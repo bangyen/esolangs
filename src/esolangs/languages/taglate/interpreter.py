@@ -1,14 +1,15 @@
 """Interpreter for Taglate.
 
-The first line seeds a queue of integers (0-65535, wrapping); the rest
-hold commands: arithmetic ``a``-``d``, rotate/discard ``e``/``f``, loops
-``gy``/``gz``, char I/O ``h``/``i``, ``j`` toggle-counter, and ``t``,
-which replaces the queue with a Google Translate URL of its text.  A
-non-command character (and a lone ``g``) is **skipped**, so ``qqq`` runs
-cleanly where a word-command queue language would reject it.  An entered
-``gy`` needs no partner.  ``t`` keeps the RFC 3986 unreserved set and
-``%XX``-encodes the rest (uppercase hex, wider above 255), narrower than
-the real page's ``!$'()*,/:;?@`` and ``+`` but within the spec.
+Syntax and execution:
+    The first line seeds a queue of integers (0-65535, wrapping); the rest
+    hold commands: arithmetic ``a``-``d``, rotate/discard ``e``/``f``, loops
+    ``gy``/``gz``, char I/O ``h``/``i``, ``j`` toggle-counter, and ``t``,
+    which replaces the queue with a Google Translate URL of its text.  A
+    non-command character (and a lone ``g``) is **skipped**, so ``qqq`` runs
+    cleanly where a word-command queue language would reject it.  An entered
+    ``gy`` needs no partner.  ``t`` keeps the RFC 3986 unreserved set and
+    ``%XX``-encodes the rest (uppercase hex, wider above 255), narrower than
+    the real page's ``!$'()*,/:;?@`` and ``+`` but within the spec.
 
 Input/output:
     ``h`` reads a character and ``i`` prints one.  ``h`` at EOF raises.

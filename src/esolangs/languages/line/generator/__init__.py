@@ -6,8 +6,9 @@ six inputs, essential inputs are read on their test stems; ignored reads
 overwrite the next kept cell, and trailing ignores drain through a spare
 cell before the saved answer is printed. Reads follow physical input order.
 
-The projected inline tree bounds default area. A complete input-order
-residual fold replaces it when no larger; equal residuals share stems and
+The projected inline tree races two straight-run lengths
+([ablations.short_inline_runs]). A complete input-order residual fold
+replaces the smaller tree when no larger; equal residuals share stems and
 constant residuals drain their remaining reads. A complete fold wins ties.
 
 Inline trees use at most 3n+2 commands and complete folds at most 3n+3,
@@ -16,7 +17,7 @@ against the preceding 5n default bound. Balanced feasibility layouts retain
 
 Size:
     Parity and and grow linearly in n, random in T; n=10 parity: 1,892,800
-    pixels, n=10 and: 1,691,200 pixels, n=8 random 1847: 23,976,000 pixels.
+    pixels, n=10 and: 1,691,200 pixels, n=8 random 1847: 14,740,800 pixels.
 """
 
 from __future__ import annotations
@@ -117,9 +118,15 @@ def _inline_boolean(projection: InputProjection) -> Node:
         if depth == len(kept):
             tail = n - kept[-1] - 1
             # Preserve the final kept bit while the spare cell drains ignores.
-            drain = ">" + "i" * tail + "<" if tail else ""
             assert known is not None
-            return chain(*drain, *correction(state, known), "o")
+            output = (*correction(state, known), "o")
+            if not tail:
+                return chain(*output)
+            return Node(
+                ">",
+                next=chain(*("i" * tail), "<", *output),
+                turn_after=1 if known == 0 else -1,
+            )
         zero, one = children[state]
         node = Node("?")
         node.zero = fork(zero, depth + 1, 0)
@@ -167,14 +174,18 @@ _SMALL_MAX = 5  # tight tree layout through n=5 (see small_tree)
 _BOOLEAN_UNIT = _UNIT
 
 
-def _tree_plan(node: Node, *, small: bool, unit: int, tight: bool = True) -> CanvasPlan:
+def _tree_plan(
+    node: Node, *, small: bool, unit: int, tight: bool = True, short_runs: bool = False
+) -> CanvasPlan:
     if small:
         return small_tree_plan(node, tight=tight, unit=unit)
     from esolangs.languages.line.generator.render import render
 
-    y0, y1, x0, x1 = tree_extents(node, tight=tight)[id(node)]
+    y0, y1, x0, x1 = tree_extents(node, tight=tight, short_runs=short_runs)[id(node)]
     return CanvasPlan(
-        partial(render, node, acyclic=True, tight=tight, unit=unit),
+        partial(
+            render, node, acyclic=True, tight=tight, unit=unit, short_runs=short_runs
+        ),
         (x1 - x0 + 2) * unit,
         (y1 - y0 + 2) * unit,
     )
@@ -201,6 +212,9 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
         else _inline_boolean(project_inputs(table))
     )
     best = _tree_plan(tree, small=n <= _SMALL_MAX, unit=unit)
+    if n > _SMALL_MAX:
+        shorter = _tree_plan(tree, small=False, unit=unit, short_runs=True)
+        best = min(best, shorter, key=lambda plan: plan.area)
     # Large inline readers already project; small trees retain their loader.
     projected = (
         next(_projected_booleans(project_inputs(table), (False,)), None)

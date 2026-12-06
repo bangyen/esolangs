@@ -88,7 +88,9 @@ have at most $d=.302w+2$ digits. The whole bank has fewer than $T$
 commands and prefix targets have at most $.302n+1$ digits. Setup, selectors
 and tail cost at most $20n+500$ (there are only eight selector leaves).
 Consequently
-$$F\le20n+500+G(13+.302n)+M(10+d)+1.01c(25+2d)<.42T.$$
+$$
+F\le20n+500+G(13+.302n)+M(10+d)+1.01c(25+2d)<.42T.
+$$
 For the tree, $A=\log_{10}P>.297n$. Distinct upper targets alone cost
 at least $(P-1)(A-1)$ digits by summing $\log_{10}i$ by integration.
 If $P\ge C$ the mixed targets add at least
@@ -121,7 +123,9 @@ A projected load can hold at most $m+2$ for $m<n$ kept inputs and its
 flags use at most $m-k(m)+q(m)$. Both fit $n-k+q$. The cursor reaches
 $R$ at halt and the register and rendered flag each cost one bit.
 The uniform witness on the last selector thus attains
-$$V=n-k+q+2+\operatorname{bitlength}(R).$$
+$$
+V=n-k+q+2+\operatorname{bitlength}(R).
+$$
 A projection adds five filled commands per omitted input to an
 $m$-input bank. The full count gains at least five per input: increasing
 $h$ adds an entire prefix level, increasing $s$ adds a decoder level,

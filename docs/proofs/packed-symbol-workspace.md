@@ -1,4 +1,4 @@
-# Packed workspace in Globe and Turing Code
+# Globe and Turing Code packed workspace
 
 From sixteen inputs let $q$ be the largest power of two at most
 $n/2$. The first candidate packs $q$ rows per symbol, or the entire

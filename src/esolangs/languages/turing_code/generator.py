@@ -243,11 +243,6 @@ def _bit_reversed(cells: list[int], bits: int) -> list[int]:
     return [cells[i] for i in _reversed_order(bits)]
 
 
-def turing_code(truth_table: str) -> str:
-    """Build a Turing Code program printing ``[1]`` or ``[]`` for the inputs."""
-    return _layout(truth_table).source
-
-
 def turing_code_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
     return _layout(request.table)

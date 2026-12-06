@@ -1,16 +1,17 @@
 """Interpreter for Thue.
 
-John Colagioia's 2000 string-rewriting language.  Each line before the
-separator is a rule ``lhs::=rhs``; everything after it, newlines included, is
-the starting state.  A step replaces one occurrence of some rule's ``lhs``
-with its ``rhs``, and the program ends when no ``lhs`` occurs.  ``:::`` as a
-right-hand side substitutes a line of input; a ``~`` prefix prints the rest.
-A state no rule matches is the normal end; nothing at runtime is invalid, so
-no HaltError arises.
+Syntax and execution:
+    John Colagioia's 2000 string-rewriting language.  Each line before the
+    separator is a rule ``lhs::=rhs``; everything after it, newlines included, is
+    the starting state.  A step replaces one occurrence of some rule's ``lhs``
+    with its ``rhs``, and the program ends when no ``lhs`` occurs.  ``:::`` as a
+    right-hand side substitutes a line of input; a ``~`` prefix prints the rest.
+    A state no rule matches is the normal end; nothing at runtime is invalid, so
+    no HaltError arises.
 
-The separator is the first ``::=`` line with nothing but whitespace on either
-side, and a ``~`` rule whose text is empty prints a newline and nothing else;
-both are the spec's, the second Vogel's convention that the wiki carries.
+    The separator is the first ``::=`` line with nothing but whitespace on either
+    side, and a ``~`` rule whose text is empty prints a newline and nothing else;
+    both are the spec's, the second Vogel's convention that the wiki carries.
 
 Input/output:
     A ``:::`` rule reads a line; ``~`` prints its text.

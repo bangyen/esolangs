@@ -3,24 +3,17 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Constant folding exceptions
+## Exact at-most cells
 
-StackFlow, Dimensional, Turing Code and A Painter Ant keep native folds (a
-zero half 0.50-0.65x random). SLOW ACV MAMMALIAN races either constant half
-and each constant quarter (3,374,706 and 6,229,008 / 6,522,496 at the
-default). Two give a reason (`folding_constant`): Lorry (625,739 / 790,765;
-skipping a run needs a counter built at run time) and Malbolge (a constant
-half costs what random does, 15,260 at n=12; from n=16 every table fills the
-59,049-word store). Chicken, oBrainfuck, ROTfuck, B-tapemark (301,562 / 578,826), Circlefuck (33,824 /
-66,552), artppeice (133,361 / 264,095), moar cheese :3 (66,026 / 131,496), EGL
-(50,440 / 99,837), bit~ (90,558 / 180,582), Globe (12,301 / 19,728), Fish
-(5,618 / 11,049) and Befunge (934 / 1,545 at its n=13 cap)
-fold a leading half but not a quarter. Race a fold on tables with a constant half or
-quarter, ship it where smaller, and drop the exception.
+Ten ledger cells claim an upper bound, not the attained worst case:
+scaling for Caballo, Dragon eater 67 loves eating children, Hot, kxgxyo,
+Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
+Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
+show the bound is attained; a proof never gates a generator.
 
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Every page through 2026-12-04 is screened,
-uncategorized articles included.
+check across every revision. Screened through 2026-12-09 03:57 UTC (revision 206377),
+including uncategorized articles.

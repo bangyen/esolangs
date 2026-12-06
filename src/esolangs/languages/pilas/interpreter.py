@@ -5,7 +5,7 @@ instruction pointer.  The lines take turns: line one runs a command, then
 line two, then line one again.  The run halts as soon as either pointer
 passes the end of its line.
 
-Commands:
+Syntax:
     ``0``-``9``  push the digit
     ``+``        pop a, then b; push b + a
     ``-``        pop a, then b; push b - a

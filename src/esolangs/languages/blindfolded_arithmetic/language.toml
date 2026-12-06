@@ -10,7 +10,7 @@ admitted = 2026-10-16T16:30:03-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its essential inputs is one integer built by Horner in base8 (parity: base16), and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer"
+qualification = "the table read at its essential inputs is one integer built by Horner in base8 (parity: base16), and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer Reversing selected inputs changes only their divisors and races the existing emissions."
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 215 }

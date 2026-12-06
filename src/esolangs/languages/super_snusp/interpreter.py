@@ -1,12 +1,14 @@
 r"""Interpreter for Super SNUSP.
 
-Super SNUSP is a grid language with a signed sparse tape and value stack.
-``"`` starts rightward.  Absent one, the page says "Starts at bottom
-right": the IP starts rightward on the last line's last non-space character,
-the one reading under which the wiki's Cat (no ``\"``) copies its input.
+Syntax:
+    Super SNUSP is a grid language with a signed sparse tape and value stack.
+    ``"`` starts rightward.  Absent one, the page says "Starts at bottom
+    right": the IP starts rightward on the last line's last non-space character,
+    the one reading under which the wiki's Cat (no ``\"``) copies its input.
 
-The execution model is a pure transition over immutable state. The shell
-alone handles I/O and random draws, then rebinds the returned state.
+Execution:
+    The execution model is a pure transition over immutable state. The shell
+    alone handles I/O and random draws, then rebinds the returned state.
 
 Input/output:
     ``,`` reads a character; ``@`` ("Input decimal number") reads a

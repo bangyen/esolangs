@@ -1,21 +1,23 @@
 r"""Interpreter for Unlambda.
 
-David Madore's 1999 pure applicative language: no variables, no lambda, only
-application.  A backtick applies the term after it to the one after that.
-``k``, ``s``, ``i`` and ``v`` are the usual combinators (``v`` swallows every
-argument), ``c`` is call/cc, ``d`` delays its operand instead of evaluating
-it, ``.x`` prints ``x`` and returns its argument, ``r`` prints a newline,
-``@`` reads, ``?x`` asks whether the character just read is ``x``, ``|``
-hands the reader the character it has, ``e`` ends the run, and ``#`` starts
-a comment.
+Syntax:
+    David Madore's 1999 pure applicative language: no variables, no lambda, only
+    application.  A backtick applies the term after it to the one after that.
+    ``k``, ``s``, ``i`` and ``v`` are the usual combinators (``v`` swallows every
+    argument), ``c`` is call/cc, ``d`` delays its operand instead of evaluating
+    it, ``.x`` prints ``x`` and returns its argument, ``r`` prints a newline,
+    ``@`` reads, ``?x`` asks whether the character just read is ``x``, ``|``
+    hands the reader the character it has, ``e`` ends the run, and ``#`` starts
+    a comment.
 
-The delay is dynamic, as the spec has it: evaluating an application whose
-*function part evaluates to* ``d`` leaves the argument as a promise, and
-forcing the promise evaluates it then applies the result.  So the evaluator
-here is an explicit continuation machine rather than a recursive walk --
-``c`` needs the continuation as a value, and one step of the machine is one
-step of the language.  Every value is applicable, so nothing at run time is
-invalid and no HaltError arises.
+Execution:
+    The delay is dynamic, as the spec has it: evaluating an application whose
+    *function part evaluates to* ``d`` leaves the argument as a promise, and
+    forcing the promise evaluates it then applies the result.  So the evaluator
+    here is an explicit continuation machine rather than a recursive walk --
+    ``c`` needs the continuation as a value, and one step of the machine is one
+    step of the language.  Every value is applicable, so nothing at run time is
+    invalid and no HaltError arises.
 
 Input/output:
     ``@`` consumes the next Unicode character, including newlines.  At EOF

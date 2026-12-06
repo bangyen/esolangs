@@ -22,6 +22,7 @@ def test_every_row_prints_its_answer() -> None:
             row = int(prefix.ljust(n, "0"), 2)
             assert run("Chicken", program, stdin=prefix, timeout=5).output == table[row]
         assert_every_row("Chicken", table, program=program)
+    _check_quarters()
 
 
 def _check_constants() -> None:
@@ -51,3 +52,27 @@ def _check_constants() -> None:
                     assert written.bits == 8 * n + 5 + 4 * int(bit)
                     assert io.past_end == 0
     assert three_input_corpus_size("Chicken") == 305139
+
+
+def _check_quarters() -> None:
+    """Every quarter's fold runs every row; from n=16 it ships smaller."""
+    import random
+    from itertools import product
+
+    from esolangs.languages.chicken.generator import _folded, chicken
+
+    for bits, index, digit in product(range(2, 6), range(4), "01"):
+        rng = random.Random(bits * 8 + index * 2 + int(digit))
+        quarter = 1 << (bits - 2)
+        cells = [rng.choice("01") for _ in range(4 * quarter)]
+        cells[index * quarter : (index + 1) * quarter] = digit * quarter
+        table = "".join(cells)
+        folded = _folded(table, bits, quarter=True)
+        # Halves that fold the rest to one row leave no quarter.
+        assert folded is not None or _folded(table, bits) is not None
+        if folded is not None:
+            assert_every_row("Chicken", table, program=folded)
+    rng = random.Random(16)
+    table = "".join(rng.choice("01") for _ in range(3 << 14)) + "0" * (1 << 14)
+    assert chicken(table) == _folded(table, 16, quarter=True)
+    assert len(chicken(table)) == 261748

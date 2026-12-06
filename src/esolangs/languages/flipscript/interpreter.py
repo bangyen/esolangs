@@ -6,7 +6,7 @@ at a time in the current direction; it halts on ``stop`` or on leaving the
 first or last line.  Lines are checked only when encountered, so
 unreachable lines are comments.
 
-Commands:
+Syntax:
     ``start(d)``               no-op when met again; takes no modifier
     ``stop``                   halt
     ``flip(cond)``             reverse the direction if ``cond`` holds

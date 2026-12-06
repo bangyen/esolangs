@@ -9,7 +9,7 @@ loop commands act on; moving a higher pointer selects a fresh lower slot, so
 moving away and back to the origin restores the previous tape.  Cells wrap
 at 8 bits (unsigned bytes), ``:CHAR`` above 255 included.
 
-Commands:
+Syntax:
     ``>d`` / ``<d``: move the axis pointer along dimension ``d`` (bare
         ``>`` / ``<`` use the value as the dimension).
     ``+`` / ``-``: adjust the value.

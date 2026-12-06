@@ -110,15 +110,36 @@ def test_projection_leaves_fully_essential_trees_to_existing_constructors() -> N
 def test_compact_loader_admits_a_shared_return_within_the_original_input_budget() -> (
     None
 ):
+    from esolangs.languages.line.generator import _raster
+    from esolangs.languages.line.generator.forward import streaming_canvas
     from esolangs.languages.line.generator.layout import _has_goto
 
     rng = random.Random(73041)
     residual = "".join(str(rng.randrange(2)) for _ in range(64))
     core = residual * 3 + "0" * 64
     table = _lift(core, 16, tuple(range(8, 16)))
+    fold = streaming_canvas(table, 1720 * 10240 + 1)
+    assert fold is not None
+    node, plan = fold
+    assert _has_goto(node)
+    width, height = line(table).dimensions
+    assert width * height < plan.area
+    _execute(
+        table,
+        _raster(node, plan),
+        [row | fill for row in range(256) for fill in (0, 255 << 8)],
+    )
+
+
+@pytest.mark.medium
+def test_short_drain_bends_preserve_the_ignored_final_read() -> None:
+    from tests.support.witness_tables import dense
+
+    table = "".join(bit * 2 for bit in dense(7))
     image = line(table)
-    assert _has_goto(image._payload)
-    _execute(table, image, [row | fill for row in range(256) for fill in (0, 255 << 8)])
+    width, height = image.dimensions
+    assert width * height == 8_974_400
+    _execute(table, image, range(256))
 
 
 @pytest.mark.medium

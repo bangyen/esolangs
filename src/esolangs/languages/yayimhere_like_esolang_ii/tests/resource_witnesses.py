@@ -6,10 +6,14 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tables = _tables(n)
     flip = str.maketrans("01", "10")
     witnesses = tables + tuple(t.translate(flip) for t in tables)
+    if n >= 3:
+        witnesses += (_shared_size_witness(n),)
     if n == 2:
         return (*witnesses, "0100")  # The largest tree once 0110 and 1001 use lists.
     if n == 3:
-        return (*witnesses, "01000110")
+        # The workspace maximum (266,758 bits, proved by exhaustion over
+        # all 256 three-input tables); P overcounts it by 5,911.
+        return (*witnesses, "01000110", "00010110")
     if 4 <= n <= 6:
         path = "10010110"  # Cross 10 and 01, then reach output zero on 111.
         sibling = _tables(3)[1]
@@ -38,3 +42,15 @@ def _tables(n: int) -> tuple[str, ...]:
     for _ in range(3, n):
         a, b, c = a + b, b + c, c + a
     return parity, a, longest
+
+
+def _shared_size_witness(n: int) -> str:
+    """Keep three distinct maximum trees cycling without a reversed sibling."""
+    left, other = "11101011", "11010111"
+    if n == 3:
+        return left
+    parity, inverse = "01101001", "10010110"
+    a, b, c = left + inverse, left + parity, other + inverse
+    for _ in range(4, n):
+        a, b, c = a + b, b + c, c + a
+    return a

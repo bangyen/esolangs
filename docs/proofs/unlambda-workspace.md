@@ -8,7 +8,8 @@ it cost $O(n\log(n+1))$ bits.
 
 For a subtree with $h$ inputs left, the unbound decision tree costs
 $O(2^h)$ characters. Each fork has constant overhead. A folded leaf
-reads the $r$ inputs it owes, costing $O(r+1)$ characters in place of
+reads the $r$ inputs it owes with $r$ delayed reads, costing $4r+4$
+characters in place of
 a full subtree of $2^r$ rows. The folded leaves are disjoint.
 Replacing a branch by a share reference does not increase that
 envelope, and a new binding is selected only when its full spelling

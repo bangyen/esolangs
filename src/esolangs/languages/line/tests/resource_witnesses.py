@@ -16,21 +16,21 @@ def _nine_pixel_witness() -> str:
     )
 
 
-_PIXEL_DIGITS = ("0000", "0010", "0110", "1000", "1001", "1010", "1011", "1110")
+def _pixel_digit(digit: int) -> str:
+    """Place a two-bit digit in the last rows of an eight-row block."""
+    return f"{digit:08b}"
 
 
 def _large_pixel_witness(n: int) -> str:
     """Encode distinct equal-box words in first-appearance order from n=14."""
-    width = 16
-    while 3 * (width // 4) < n - width.bit_length():
+    width = 8
+    while width // 4 < n - (width.bit_length() - 1):
         width *= 2
-    # All eight four-bit blocks have the extremal two-fork box.
-    digits = width // 4
+    digits = width // 8
     return "".join(
-        bit * 2
-        for word in range(1 << (n - width.bit_length()))
-        for digit in f"{word:0{digits}o}"
-        for bit in _PIXEL_DIGITS[int(digit)]
+        _pixel_digit(word >> shift & 3)
+        for word in range(1 << (n - (width.bit_length() - 1)))
+        for shift in range(2 * (digits - 1), -1, -2)
     )
 
 
@@ -63,7 +63,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
             bit * copies for mask in residuals for bit in f"{mask:0{width}b}"
         )
         return (f"{Random(1).getrandbits(rows):0{rows}b}", table)
-    if n == 14:
+    if n in (14, 15):
         return (f"{Random(1).getrandbits(rows):0{rows}b}", _large_pixel_witness(n))
     width = 1 << (n - 1).bit_length()
     count = rows // (4 * width)

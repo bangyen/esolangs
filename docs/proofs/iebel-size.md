@@ -25,7 +25,9 @@ line count, $c=2^w$ for its top alphabet size and $M=qG=T/w$.
 
 Insert the decoder after a bank's final jump. After $j$ banks the insertion
 address is
-$$4q-1+qj+2(j-1+h-\operatorname{popcount}(j-1)).$$
+$$
+4q-1+qj+2(j-1+h-\operatorname{popcount}(j-1)).
+$$
 The last term counts earlier internal nodes in preorder. Take the first
 such boundary where all full top-word entries have the same decimal width
 $d$. Their interval begins after the lower decoder levels and ends two
@@ -90,7 +92,9 @@ word blocks across the decoder. Each word costs at most $17+2d$
 characters, each dispatch at most $6+d$ and each prefix node at most
 $12+\operatorname{digits}(R)$. Setup and printers fit in 512 characters.
 Since $q=8$, the full price satisfies
-$$F/T\le512/T+(.302w+9)/w+(13+.302n)/(8w)+1.01(23+.604w)/w^2<.405.$$
+$$
+F/T\le512/T+(.302w+9)/w+(13+.302n)/(8w)+1.01(23+.604w)/w^2<.405.
+$$
 
 Let $A=\log_{10}P>.297n$. The prefix contributes at least $P(A-1)$
 digits by summing $\log_{10}i$; mixed jumps contribute at least
@@ -145,7 +149,9 @@ maximum possible jump count for the layer is bounded by
 $$j(p,c)=2p-\max(\lceil\sqrt p\rceil,\lceil c/2\rceil)
              -\max(0,p-c(c-1)).$$
 
-**Upper bound across layers.** Start with the two output leaves. At depth
+### Upper bound across layers
+
+Start with the two output leaves. At depth
 $d$ set the parent cap to $P=\min(2^d,C^2)$, where $C$ is the child cap.
 At fixed $p$, increasing $c$ by one loses at most one unit of $j$.
 At fixed $C$, increasing $p$ up to $P$ gains at least one per parent.
@@ -155,7 +161,9 @@ $j(p,c)\le j(P,C)-(P-p)+(C-c)$, also when an intermediate pair of counts
 cannot occur. Summing cancels the interior deficits. The root and the two
 leaves attain their caps. Write $B=\sum P$ and $J=\sum j(P,C)$.
 
-**Joint witness.** At a capped layer let $h=\max(\lceil\sqrt P\rceil,
+### Joint witness
+
+At a capped layer let $h=\max(\lceil\sqrt P\rceil,
 \lceil C/2\rceil)$. If $h<C$, set $t=C-h$. Start with the $h$ pairs
 $(h+(i\bmod t),i)$ for $0\le i<h$. The emitter prefers the right child,
 so each parent claims $i$ and exposes at most one of the other $t$ children.
@@ -175,7 +183,9 @@ introduce a child. The root table therefore exposes every layer in its
 chosen order, attaining $B$ reads and $J$ jumps together. Constants have
 only $n$ reads and no routing jumps.
 
-**Characters.** The last line index is at most $K=B+J+5$.
+### Characters
+
+The last line index is at most $K=B+J+5$.
 Setup and two print/halt pairs cost at most 41 characters after dropping the
 final newline. A read costs seven, and each jump costs five plus the decimal
 width of its target. This gives $U=41+7B+(5+\mathrm{digits}(K))J$. The
@@ -204,7 +214,9 @@ $U-D$ remains an upper bound with $D$ computed at the caps. Inverting
 the linear pieces of $A_i$ counts these discounts without enumerating
 the exponentially many heads.
 
-**When a short chain reaches a shared child.** At a layer attaining its
+### When a short chain reaches a shared child
+
+At a layer attaining its
 jump cap, write $r=P-h$ for the number of unmatched parents. All $r$
 use distinct off-diagonal pairs of claimed children. Excluding any one
 of those children leaves at most $(h-1)(h-2)$ pairs. Each claimed child
@@ -241,7 +253,9 @@ depth-seven node before the stated bound would put its claimed child below
 100, excluded in this case. Each head therefore saves at least one digit.
 This proves $W(10)\le5151$, attained by the joint witness.
 
-**Address loss.** Put $T=2^n$. Let $w$ be the largest power of two with
+### Address loss
+
+Put $T=2^n$. Let $w$ be the largest power of two with
 $w+\log_2 w\le n$, and $C=2^w$. The last positional layer above this
 complete alphabet has $P=T/(2w)$ parents. Here $C/2\le P<C^2$ and
 $w=\Theta(n)$. All earlier layers double in width. All later ones are

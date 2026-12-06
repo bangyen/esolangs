@@ -1,10 +1,11 @@
 """Monotonic Boolfuck: a Boolfuck whose bits can be set but never cleared.
 
-Commands act on the bit under the pointer of a two-sided, initially zero bit
-tape: ``1`` sets it, ``,`` reads a bit into it when it is 0 (and consumes a
-bit with no effect when it is 1), ``;`` writes it, ``<`` and ``>`` move the
-pointer, ``[`` skips past its ``]`` when the bit is 0, and ``]`` jumps back to
-its ``[``, which tests again.  Other characters are ignored.
+Syntax and execution:
+    Commands act on the bit under the pointer of a two-sided, initially zero bit
+    tape: ``1`` sets it, ``,`` reads a bit into it when it is 0 (and consumes a
+    bit with no effect when it is 1), ``;`` writes it, ``<`` and ``>`` move the
+    pointer, ``[`` skips past its ``]`` when the bit is 0, and ``]`` jumps back to
+    its ``[``, which tests again.  Other characters are ignored.
 
 Input/output:
     Bits move least-significant first, eight to a byte.  Unicode input is

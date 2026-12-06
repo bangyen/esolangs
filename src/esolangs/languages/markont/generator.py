@@ -5,23 +5,25 @@ init block sets every Xi to 5, then activates the root.  A node's block
 deactivates its own symbol, leaves a SELL at 9 on its one-child and a BUY at
 7 on its zero-child, and probes its input: ``SELL1Xi LIMIT1`` takes the
 highest BUY (9 if the bit is 1), else rests and ``BUY1Xi LIMIT1`` trades at 1.
-Level i's hi block (Xi > 8) BUYs at 9 on every child symbol of the level,
+Level i's hi block (Xi > 8) BUYs at 9 on the one-child symbols,
 crossing only the pending SELL; its lo block (Xi < 2) SELLs then BUYs at 1,
 crossing only the pending BUY (7) and otherwise trading with itself (1).
-Both reset Xi to 5.  A node runs once its symbol trades above 6.  The lo
-blocks are active at the start too, where their self-crossing pairs leave
+Each sweep visits only symbols reserved by its side. Both reset Xi to 5.
+A node runs once its symbol trades above 6. The lo blocks are active
+at the start too, where their self-crossing pairs leave
 the book empty.  A constant-1 child at level j is a leaf symbol whose
 block sets O to 1; a constant-0 child gets no pending order.  A node with
 equal children activates the child without reading its input.  Each node
 is one block, so equal subtables share by name.
 
 Size:
-    n=4 parity: 1,394 chars; n=10 random 1847: 31,642 chars.
+    n=4 parity: 1,357 chars; n=10 random 1847: 27,690 chars.
 """
 
 import re
 from collections.abc import Iterator
 from itertools import count, product
+from math import isqrt
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -125,23 +127,29 @@ def _parts(truth_table: str) -> list[str | InputSlot]:
     parts.append((activate(0, root) or "BUY0O LIMIT0") + "}")
     for depth in range(n):
         x = inputs[depth]
-        children: dict[str, None] = {}
+        one_children: dict[str, None] = {}
+        zero_children: dict[str, None] = {}
         for node, (zero, one) in nodes[depth].items():
             me = symbol[depth, node]
             body = _trade(me, 0)
             if zero == one:
                 body += activate(depth + 1, zero)
             else:
-                for side, child, price in (("SELL", one, 9), ("BUY", zero, 7)):
+                for side, child, price, children in (
+                    ("SELL", one, 9, one_children),
+                    ("BUY", zero, 7, zero_children),
+                ):
                     if child:
                         name = ref(depth + 1, child)
                         body += _order(side, name, price)
                         children[name] = None
                 body += _order("SELL", x, 1) + _order("BUY", x, 1)
             parts.append(f"when({me}>6){{{body}}}")
-        if children:
-            hi = "".join(_order("BUY", c, 9) for c in children)
-            lo = "".join(_order("SELL", c, 1) + _order("BUY", c, 1) for c in children)
+        if one_children or zero_children:
+            hi = "".join(_order("BUY", c, 9) for c in one_children)
+            lo = "".join(
+                _order("SELL", c, 1) + _order("BUY", c, 1) for c in zero_children
+            )
             parts.append(f"when({x}>8){{{_trade(x, 5)}{hi}}}")
             parts.append(f"when({x}<2){{{_trade(x, 5)}{lo}}}")
     for e in leaf.values():
@@ -158,11 +166,8 @@ def markont_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest layout over line widths."""
     best = request.template_source()
     parts = _parts(request.table)
-    length = len(best.source)
-    for width in range(16, length):
+    for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
         layout = _wrap(parts, width)
         if balance_score(layout.source) < balance_score(best.source):
             best = layout
-        if width * width > 4 * length:
-            break
     return best

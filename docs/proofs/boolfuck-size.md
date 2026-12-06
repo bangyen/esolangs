@@ -1,4 +1,4 @@
-# Boolfuck's worst emitted length
+# Boolfuck worst-case source size
 
 With $n$ inputs and $T=2^n$ rows, the maxima are 38 and 79 for one and
 two inputs, then $61T/4+2n^2+12n-14$ through eight inputs. From nine

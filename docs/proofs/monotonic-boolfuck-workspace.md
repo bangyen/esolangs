@@ -25,7 +25,9 @@ $A_1=35$, $B_1=25$. A nonconstant node adds 23 characters. The zero arm
 of $A_r$ consumes $r-1$ bytes and emits a constant one in $8(r-1)+12$
 characters after cancelling opposite moves. Its leading left also cancels
 the parent's preceding right. Both arms of $B_r$ are nonconstant. Hence
-$$A_r=A_{r-1}+21+8(r-1)+12,\qquad B_r=23+B_{r-1}+A_{r-1}.$$
+$$
+A_r=A_{r-1}+21+8(r-1)+12,\qquad B_r=23+B_{r-1}+A_{r-1}.
+$$
 The stored tree includes two setup characters. Substitution gives
 $L-(2+A_n)=n^2-2n+12>0$, so a profile omitting only output $n$ takes
 the tree. At $n=3$, $2+B_n$ exceeds $L$ by 42. Its next increment is

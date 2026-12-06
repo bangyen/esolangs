@@ -1,4 +1,4 @@
-# FRACTRAN’s worst emitted length
+# FRACTRAN worst-case source size
 
 The exact default maxima through four inputs are 14, 40, 74 and 138
 characters, by exhaustive generation. From five inputs the maximum is the

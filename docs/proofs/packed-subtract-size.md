@@ -1,4 +1,4 @@
-# Subleq and S*bleq source size
+# Subleq and S*bleq worst-case source size
 
 Both maxima are attained on full-support tables. With $T=2^n$ rows,
 Subleq uses one cell per bit through nine inputs and S*bleq through ten.

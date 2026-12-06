@@ -1,9 +1,12 @@
 """Tests for the Emblema Boolean generator."""
 
+import pytest
+
 from tests.support.generator_support import evaluate_generated
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
+@pytest.mark.medium
 def test_every_row_dumps_its_answer(monkeypatch) -> None:
     """Both registers hold the answer at the halt, ignored inputs included."""
     for table in (*TABLES, "00010111", "01101001", "11101000", "0101" * 4):

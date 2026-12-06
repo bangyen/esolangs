@@ -7,7 +7,7 @@ when no rule matches or the machine enters a state with no definition;
 then the tape is printed with its leading and trailing number-0 cells
 removed.
 
-Commands:
+Syntax:
     ``!!DTM``               the header, first in the file
     ``set tape [a,b,...]``  cells 0, 1, ...; ``set tape -[...]`` the cells
                             left of 0, the last item at -1

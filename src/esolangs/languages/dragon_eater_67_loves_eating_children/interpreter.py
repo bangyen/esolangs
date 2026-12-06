@@ -4,7 +4,7 @@ Every value is a queue of queues.  The cursor sits in the empty start queue;
 each command acts on the current queue, and the run ends after the last
 command.
 
-Commands:
+Syntax:
     ``^`` move up to the parent queue; ``v`` move into the front queue
     ``!`` enqueue an empty queue; ``,`` dequeue and discard the front
     ``.`` dequeue the front and enqueue it; ``:`` ... enqueue it twice

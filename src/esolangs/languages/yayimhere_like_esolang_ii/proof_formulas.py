@@ -1,8 +1,17 @@
-"""Workspace maxima for the lazy selector graph."""
+"""Workspace bounds for the lazy selector graph."""
+
+from esolangs.languages.yayimhere_like_esolang_ii.generator import _SHARED_PREFIX
 
 
-def workspace_terms(n: int, _: str) -> dict[str, int]:
-    """Price the finite peaks, then the two-zero and maximum-crossing paths."""
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """Price shared output by source width and the original routes by arity."""
+    if program.startswith(_SHARED_PREFIX):
+        pairs = (n - 1) // 2
+        width = (len(program) + 7768 + 70 * n + 253 * pairs - 1).bit_length()
+        refs = 14938 + 136 * n + 506 * pairs
+        indices = (n + 1) * n.bit_length() - (1 << n.bit_length()) + 2
+        fixed = 82335 + 796 * n + 2277 * pairs + indices
+        return {"P": refs * width + fixed}
     if n <= 6:
         return {"P": (240169, 259568, 272669, 289391, 312548, 330321)[n - 1]}
     maximum = _two_zero_maximum(n, (n - 3) // 2)

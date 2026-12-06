@@ -51,12 +51,14 @@ languages show `"template"` in the list and `None` in `describe()`.
 
 `encode-inputs` and `read-answer` wrap `run` for one input row:
 
-```bash
+```sh
 esolangs generate LaserFuck 0110 > prog.txt
 esolangs encode-inputs LaserFuck 10 | esolangs run LaserFuck prog.txt | esolangs read-answer LaserFuck  # prints 1
 ```
 
-## Run XOR
+## Python API
+
+### Run XOR
 
 A truth table is a binary string of length `2**n`, most-significant input
 first. XOR's table is `0110`, ordered by rows `00`, `01`, `10`, `11`.
@@ -126,7 +128,7 @@ capped: a gzip file expands about 1000-fold, counted on construction, so
 pass `TextLimits` when the data is untrusted. A gzip file read by `from_file`
 or `run(Path(...))` carries no limits.
 
-## Work with one language
+### Work with one language
 
 `Language(name)` binds the same functions to one canonical language name:
 
@@ -178,103 +180,9 @@ Package operations and VM/debugger factories also accept `catalog=`.
 Subprocess isolation requires runtime declarations matching the installed
 catalog; native and cooperative execution use the supplied declarations.
 
-### Balance and scale
+## Boolean input and output
 
-`balance=True` picks the supported layout that fits the smallest on-screen
-square: text minimizes max(columns, 2 x rows), since a character cell is
-about twice as tall as wide, so a shorter program can beat a squarer one.
-Image-based output minimizes max(width, height) in pixels. Ties break by
-source length (image-based: pixel area), then width. It excludes `width`.
-
-Image-based generators accept `scale=1` (CLI: `--scale N`), applied after
-layout. Rendering more than 2^28 pixels raises `ArgumentError`.
-
-- Line compares forward and reverse input-test orders. It builds O(T) pixels
-  for a truth table of length T and detects enlargement. Its committed
-  example occupies 177×341 native pixels.
-- Piet folds its path with stack-neutral turns. It builds O(T) pixels for a
-  truth table of length T and detects enlargement by the largest uniform
-  codel grid (codels are its blocks of pixels) anchored at the origin.
-  `run(..., scale=N)` or `--scale N` overrides detection; use `scale=1` for
-  native images whose blocks also fit a larger grid. Its committed example
-  uses 80-pixel codels (480×240).
-
-## Public API
-
-<!-- PUBLIC-API:START -->
-
-Functions:
-
-- `esolangs.describe` -- return a structured description of `language`
-- `esolangs.encode_inputs` -- return the stdin encoding for `bits` under the Boolean input contract
-- `esolangs.from_source` -- declare runnable source, including text that resembles a filename
-- `esolangs.generate` -- return an immutable program or template computing `truth_table`
-- `esolangs.list_languages` -- return the supported language names, sorted
-- `esolangs.prepare` -- load reusable source; each run or VM owns fresh IO, state and randomness
-- `esolangs.read_answer` -- return the answer bit, `"0"` or `"1"`, a program's `output` carries
-- `esolangs.run` -- return completion, rejection, input exhaustion, fault or limit evidence
-
-Types:
-
-- `esolangs.Artifact` -- `ProgramArtifact[Program] | TemplateArtifact`
-- `esolangs.BooleanEvaluation` -- answer bit as `read_answer` spells it, the observed IO, and any proof
-- `esolangs.CompressedText` -- validated UTF-8 gzip source; len counts expanded characters
-- `esolangs.DialectSchema` -- a language's enumerated choices and defaults, frozen at declaration
-- `esolangs.DialectSettings` -- validated overrides bound to one language schema
-- `esolangs.ExecutionLimits` -- preparation, execution and whole-invocation budgets
-- `esolangs.ExecutionOutcome` -- one completed result or failed observation, retaining its original error
-- `esolangs.ExecutionResult` -- output, stdin usage and explicit completion evidence
-- `esolangs.InputSource` -- `str | bytes | IO[str] | IO[bytes]`
-- `esolangs.Language` -- bind a canonical language name to one immutable catalog
-- `esolangs.LanguageInfo` -- what `describe` returns
-- `esolangs.PreparedProgram` -- loaded source and bound runtime; every invocation owns its IO and RNG
-- `esolangs.Program` -- `str | Raster | CompressedText`
-- `esolangs.ProgramArtifact` -- runnable source with its language and retained dialect choices
-- `esolangs.ProgramSource` -- `Program | Artifact | bytes | PathLike[str] | IO[str] | IO[bytes]`
-- `esolangs.Raster` -- an immutable 8-bit RGB image source, stored row by row
-- `esolangs.TemplateArtifact` -- text with explicit input bindings; never runnable source
-- `esolangs.TemplateBindings` -- ordered, equal-width input bindings, independent of source storage
-- `esolangs.TextLimits` -- independent raw-export, generation-work and compressed-file budgets
-
-Exceptions:
-
-- `esolangs.ArgumentError(EsolangError, ValueError)` -- an argument's value is outside what the call accepts
-- `esolangs.EsolangError(Exception)` -- base class for errors from the esolangs package
-- `esolangs.ExecutionBudgetError(HaltError)` -- a caller-set budget ran out before the program ended; `bound` names it
-- `esolangs.ExecutionCapError(ExecutionBudgetError)` -- a step, output or memory cap ran out; `bound` names it
-- `esolangs.ExecutionTimeoutError(ExecutionBudgetError, TimeoutError)` -- a deadline elapsed before the program ended; `bound` names it
-- `esolangs.GeneratorCapError(EsolangError, ValueError)` -- a boolean generator, such as a prime-based one, refusing too big a table
-- `esolangs.HaltError(EsolangError)` -- a program stopped without completing: an invalid operation or a limit
-- `esolangs.InputExhaustedError(EsolangError, EOFError)` -- a program read past the end of its input
-- `esolangs.InterpreterLimitError(HaltError)` -- an interpreter hit an implementation limit running a program
-- `esolangs.MissingDependencyError(EsolangError, ImportError)` -- an optional dependency required by one language is not installed
-- `esolangs.ProgramError(EsolangError, ValueError)` -- a program could not be loaded: it is malformed for its language
-- `esolangs.ProgramNotFoundError(ProgramError, FileNotFoundError)` -- a program file could not be read because it is not there
-- `esolangs.TemplateError(EsolangError, ValueError)` -- a parameterized generator's template was used as a program
-- `esolangs.TruthTableError(EsolangError, ValueError)` -- a truth table was not a usable binary string of length `2**n`
-- `esolangs.UnknownLanguageError(EsolangError, ValueError)` -- a language name was not in the registry
-
-<!-- PUBLIC-API:END -->
-
-Every `EsolangError` carries `partial_output`, the output written before
-the raise (empty when the program never ran), and `observation`, the
-`ExecutionResult` up to the failure (None when execution was not observed;
-an `ExecutionOutcome` then holds `partial_output` with unknown counters). Some add fields:
-
-| Exception | Attributes |
-| --- | --- |
-| `ExecutionCapError` | `bound`: `"max_steps"`, `"max_output"` or `"max_memory"` |
-| `ExecutionTimeoutError` | `bound`: the `ExecutionLimits` field that ran out: `"execution_timeout"`, `"total_timeout"` or `"preparation_timeout"`; `"total_timeout"` when an isolated call's 30-second default total ran out |
-| `InputExhaustedError` | `reads`, the reads that succeeded; `supplied`, the input units given; `unit`, what one is (`"line"` by default) |
-| `UnknownLanguageError` | `language`, the name asked for; `suggestions`, the close registered names |
-
-Catch the builtin base when a caller already does: a `ProgramError` is a
-`ValueError`, an `ExecutionTimeoutError` a `TimeoutError`.
-
-`InputSource`, `Program` and `ProgramSource` are aliases for annotations:
-`isinstance` raises `TypeError` on them, so test against their members.
-
-## Feeding a program
+### Feeding a program
 
 Build language-specific stdin for a generated Boolean program with
 `encode_inputs`:
@@ -328,7 +236,7 @@ input row and encoding.
 input support and passes the text verbatim (`ab` reads as two bits in brainfuck).
 Piped text from `generate`, `encode-inputs`, `run`, and `read-answer` also uses UTF-8.
 
-## Templates
+### Templates
 
 Some Boolean generators embed the input bits in source. For these, `generate`
 returns a template with one ordered placeholder run per input, exactly as long as
@@ -345,7 +253,7 @@ Handwritten programs follow the interpreter's input rules. See
 `esolangs describe --spec <language>` for those rules.
 `esolangs list --details` marks these languages `tmpl`.
 
-## Reading the answer
+### Reading the answer
 
 Languages give their answer in one of three ways (`answer_mode`):
 
@@ -358,14 +266,37 @@ Languages give their answer in one of three ways (`answer_mode`):
 A timeout on a termination language remains undecided. Their
 `answer_encoding` is `("halts", "diverges")`; its index gives the bit.
 
-## Width
+## Generation settings
+
+### Width
 
 `generate` and CLI `--width` request a column count, not a bound: a token
 longer than the width overruns it (a Quassaunt node body reaches 180).
 `describe(language).width_effect` identifies the three behaviours,
 including the languages it does not affect (`"none"`).
 
-## Dialect settings
+### Balance and scale
+
+`balance=True` picks the supported layout that fits the smallest on-screen
+square: text minimizes max(columns, 2 x rows), since a character cell is
+about twice as tall as wide, so a shorter program can beat a squarer one.
+Image-based output minimizes max(width, height) in pixels. Ties break by
+source length (image-based: pixel area), then width. It excludes `width`.
+
+Image-based generators accept `scale=1` (CLI: `--scale N`), applied after
+layout. Rendering more than 2^28 pixels raises `ArgumentError`.
+
+- Line compares forward and reverse input-test orders. It builds O(T) pixels
+  for a truth table of length T and detects enlargement. Its committed
+  example occupies 177×341 native pixels.
+- Piet folds its path with stack-neutral turns. It builds O(T) pixels for a
+  truth table of length T and detects enlargement by the largest uniform
+  codel grid (codels are its blocks of pixels) anchored at the origin.
+  `run(..., scale=N)` or `--scale N` overrides detection; use `scale=1` for
+  native images whose blocks also fit a larger grid. Its committed example
+  uses 80-pixel codels (480×240).
+
+### Dialect settings
 
 `describe(language).dialect_settings` lists a language's choices and
 defaults. Create overrides with
@@ -377,7 +308,9 @@ Generated artifacts retain dialect defaults and overrides. Explicit
 `settings=` can add choices. A conflicting choice raises `ProgramError`.
 Pass `.source` to run the payload with a different dialect.
 
-## Bounded execution
+## Execution and debugging
+
+### Bounded execution
 
 Untrusted programs need all three bounds: `isolated=True`, an
 `execution_timeout` and, on Linux, `max_memory`. A timeout alone does not bound memory, and a program
@@ -385,7 +318,7 @@ can grow faster than any timeout fires. Elsewhere, cap the process yourself.
 
 - Underload's `(x)(~:*~:^):^` doubles a string past a gigabyte in under a second.
 
-### Isolate a run
+#### Isolate a run
 
 `run(language, program, stdin=stdin, isolated=True,
 limits=ExecutionLimits(execution_timeout=30))` bounds reading
@@ -429,7 +362,7 @@ Subprocess execution uses a fresh budget after worker preparation.
 A total deadline covers both phases and worker startup. The CLI delivers
 output to stdout afterward, at the reader's pace.
 
-### Count steps
+#### Count steps
 
 `run(language, program, stdin=stdin,
 limits=ExecutionLimits(max_steps=100_000, execution_timeout=1))`
@@ -450,7 +383,7 @@ returns a completed outcome on halt. When a bound expires, `.unwrap()` raises an
   Ant) answers only through `run`, which proves the periodic render (a
   `max_steps` too small to prove it raises); stepped, it never halts.
 
-## Debugging
+### Debugging
 
 The stepping API lives in `esolangs.debugger`: `VM`,
 `Debugger`, `make_vm`, `make_debugger`, `StopReason`, and `STOP_REASONS`.
@@ -506,12 +439,12 @@ assert debug.run(limits=esolangs.ExecutionLimits(max_steps=20)) == "max_steps"
 assert len(debug.output) > 2
 ```
 
-## Benchmarking
+### Benchmarking
 
 Measure a generated program and check every input row, from a clone of the
 repository (`just` targets are not installed with the package):
 
-```bash
+```sh
 just benchmark brainfuck 0110 --all-rows
 ```
 
@@ -524,7 +457,86 @@ unsupported stepping is distinct from a cap or timeout.
 - `just sizes` checks the committed size and step baseline and requires each
   measured row to answer correctly.
 
-## describe
+## API reference
+
+### Public API
+
+<!-- PUBLIC-API:START -->
+
+Functions:
+
+- `esolangs.describe` -- return input, answer, and runtime metadata for a language
+- `esolangs.encode_inputs` -- return the stdin encoding for `bits` under the Boolean input contract
+- `esolangs.from_source` -- declare runnable source, including text that resembles a filename
+- `esolangs.generate` -- return an immutable artifact that computes `truth_table`
+- `esolangs.list_languages` -- return the supported language names, sorted
+- `esolangs.prepare` -- prepare a program for repeated runs or VM creation
+- `esolangs.read_answer` -- return the answer bit, `"0"` or `"1"`, a program's `output` carries
+- `esolangs.run` -- run a program and return its execution outcome
+
+Types:
+
+- `esolangs.Artifact` -- `ProgramArtifact[Program] | TemplateArtifact`
+- `esolangs.BooleanEvaluation` -- answer bit as `read_answer` spells it, the observed IO, and any proof
+- `esolangs.CompressedText` -- validated UTF-8 gzip source; len counts expanded characters
+- `esolangs.DialectSchema` -- a language's enumerated choices and defaults, frozen at declaration
+- `esolangs.DialectSettings` -- validated overrides bound to one language schema
+- `esolangs.ExecutionLimits` -- deadlines and resource caps for a program invocation
+- `esolangs.ExecutionOutcome` -- one completed result or failed observation, retaining its original error
+- `esolangs.ExecutionResult` -- output, stdin usage and explicit completion evidence
+- `esolangs.InputSource` -- `str | bytes | IO[str] | IO[bytes]`
+- `esolangs.Language` -- bind a canonical language name to one immutable catalog
+- `esolangs.LanguageInfo` -- what `describe` returns
+- `esolangs.PreparedProgram` -- loaded source and bound runtime; every invocation owns its IO and RNG
+- `esolangs.Program` -- `str | Raster | CompressedText`
+- `esolangs.ProgramArtifact` -- runnable source with its language and retained dialect choices
+- `esolangs.ProgramSource` -- `Program | Artifact | bytes | PathLike[str] | IO[str] | IO[bytes]`
+- `esolangs.Raster` -- an immutable 8-bit RGB image source, stored row by row
+- `esolangs.TemplateArtifact` -- text with explicit input bindings; never runnable source
+- `esolangs.TemplateBindings` -- ordered, equal-width input bindings, independent of source storage
+- `esolangs.TextLimits` -- independent raw-export, generation-work and compressed-file budgets
+
+Exceptions:
+
+- `esolangs.ArgumentError(EsolangError, ValueError)` -- an argument's value is outside what the call accepts
+- `esolangs.EsolangError(Exception)` -- base class for errors from the esolangs package
+- `esolangs.ExecutionBudgetError(HaltError)` -- a caller-set budget ran out before the program ended; `bound` names it
+- `esolangs.ExecutionCapError(ExecutionBudgetError)` -- a step, output or memory cap ran out; `bound` names it
+- `esolangs.ExecutionTimeoutError(ExecutionBudgetError, TimeoutError)` -- a deadline elapsed before the program ended; `bound` names it
+- `esolangs.GeneratorCapError(EsolangError, ValueError)` -- a boolean generator, such as a prime-based one, refusing too big a table
+- `esolangs.HaltError(EsolangError)` -- a program stopped without completing: an invalid operation or a limit
+- `esolangs.InputExhaustedError(EsolangError, EOFError)` -- a program read past the end of its input
+- `esolangs.InterpreterLimitError(HaltError)` -- an interpreter hit an implementation limit running a program
+- `esolangs.MissingDependencyError(EsolangError, ImportError)` -- an optional dependency required by one language is not installed
+- `esolangs.ProgramError(EsolangError, ValueError)` -- a program could not be loaded: it is malformed for its language
+- `esolangs.ProgramNotFoundError(ProgramError, FileNotFoundError)` -- a program file could not be read because it is not there
+- `esolangs.TemplateError(EsolangError, ValueError)` -- a parameterized generator's template was used as a program
+- `esolangs.TruthTableError(EsolangError, ValueError)` -- a truth table was not a usable binary string of length `2**n`
+- `esolangs.UnknownLanguageError(EsolangError, ValueError)` -- a language name was not in the registry
+
+<!-- PUBLIC-API:END -->
+
+Every `EsolangError` carries `partial_output`, the output written before
+the raise (empty when the program never ran), and `observation`, the
+`ExecutionResult` up to the failure (None when execution was not observed;
+an `ExecutionOutcome` then holds `partial_output` with unknown counters). Some add fields:
+
+| Exception | Attributes |
+| --- | --- |
+| `ExecutionCapError` | `bound`: `"max_steps"`, `"max_output"` or `"max_memory"` |
+| `ExecutionTimeoutError` | `bound`: the `ExecutionLimits` field that ran out: `"execution_timeout"`, `"total_timeout"` or `"preparation_timeout"`; `"total_timeout"` when an isolated call's 30-second default total ran out |
+| `InputExhaustedError` | `reads`, the reads that succeeded; `supplied`, the input units given; `unit`, what one is (`"line"` by default) |
+| `UnknownLanguageError` | `language`, the name asked for; `suggestions`, the close registered names |
+
+Catch the builtin base when a caller already does: a `ProgramError` is a
+`ValueError`, an `ExecutionTimeoutError` a `TimeoutError`.
+
+`InputSource`, `Program` and `ProgramSource` are aliases for annotations:
+`isinstance` raises `TypeError` on them, so test against their members.
+
+### Language metadata
+
+<a id="describe"></a>
 
 `describe(language)` returns the language’s API metadata.
 `esolangs describe --json <language>` prints it; `esolangs list --details`

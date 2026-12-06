@@ -1,8 +1,9 @@
 """Interpreter for Bitdeque.
 
-PUSH/INJECT append the register to the deque, POP/EJECT pop it (0 when
-empty), INVERT flips the register, GOTO N jumps to the Nth command,
-counting from 1 as "the Nth operation" reads, when it is nonzero.
+Syntax and execution:
+    PUSH/INJECT append the register to the deque, POP/EJECT pop it (0 when
+    empty), INVERT flips the register, GOTO N jumps to the Nth command,
+    counting from 1 as "the Nth operation" reads, when it is nonzero.
 
 Input/output:
     No input.  The deque is printed space-separated when the program ends.

@@ -10,7 +10,8 @@ planted, the print windows swapped
 when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
 into one window instead ([ablations.xor_window]). Constants drain that window
 and print from the untouched next one. A constant half of the first input
-guards the other half's program behind flags left of the origin.
+guards the other half's program behind flags left of the origin; with
+neither half constant, a constant quarter branches to each half's program.
 
 Size:
     O(T) cells, three per entry pair; n=10 random 1847: 3,104 chars, n=10 and:
@@ -59,8 +60,12 @@ def bit_tilde(truth_table: str) -> str:
     return _program(truth_table)
 
 
-def _program(truth_table: str) -> str:
-    """Build the planted lookup, or the XOR window for an affine table."""
+def _program(truth_table: str, *, branch: bool = True) -> str:
+    """Build the planted lookup, or the XOR window for an affine table.
+
+    ``branch=False`` leaves out :func:`_branched`, whose end the next arm's
+    ``>{`` does not skip, here and in a fold's live arm, which ends the fold.
+    """
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         # Reads share one window; the untouched next window holds the answer.
@@ -70,10 +75,42 @@ def _program(truth_table: str) -> str:
     if (form := affine_form(truth_table, n)) is not None:
         programs.append(_xor_window(form.bias, form.coefficients))
     programs.extend(
-        _folded(rest, side, digit, n)
+        _folded(rest, side, digit, n, branch=branch)
         for rest, side, digit in _constant_halves(truth_table, n)
     )
+    if branch and _constant_quarter(truth_table, n):
+        programs.append(_branched(truth_table))
     return min(programs, key=len)
+
+
+def _constant_quarter(truth_table: str, n: int) -> bool:
+    """Whether a quarter of the first two inputs is constant and neither half is."""
+    quarter = len(truth_table) // 4
+    constant = constant_span_test(truth_table)
+    if n < 3 or constant(0, 2 * quarter) or constant(2 * quarter, 4 * quarter):
+        return False
+    return any(constant(q * quarter, (q + 1) * quarter) for q in range(4))
+
+
+def _branched(truth_table: str) -> str:
+    """Branch on the first input to each half's own program.
+
+    The half holding the constant quarter folds it on the second input.  The
+    lead leaves flags -2 = 1-b and -1 = b and its window -10..-4 at 0011000;
+    a nested fold's lead XORs its byte over that window, leaving just its bit
+    at -3, and its digit window -20..-13 is untouched, so both arms start at
+    the origin.  The first arm ends on a print window's leading 0, whose
+    right neighbour is 0 too, so the second arm's ``>{`` skips; a branched
+    first arm would end elsewhere, so it is never one.
+    """
+    half = len(truth_table) // 2
+    return "".join(
+        [
+            "<<~" + "<" * 8 + ")" + ">" * 7 + "{~>~>~<<}",
+            ">{~>>" + _program(truth_table[:half], branch=False) + "}",
+            ">{~>" + _program(truth_table[half:]) + "}",
+        ]
+    )
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
@@ -91,7 +128,7 @@ def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
     ]
 
 
-def _folded(rest: str, side: int, digit: str, n: int) -> str:
+def _folded(rest: str, side: int, digit: str, n: int, *, branch: bool = True) -> str:
     """Guard the other half's program on the first input, left of the origin.
 
     The lead reads into cells -10..-3, leaving its bit b at -3, which sets the
@@ -108,7 +145,7 @@ def _folded(rest: str, side: int, digit: str, n: int) -> str:
             ">" * (constant + 3) + "{~" + "<" * (constant + 10) + ")" * (n - 1),
             "<" * 10 + digit_cells + "(" + ">" * (constant + 20) + "}",
             (">" if live > constant else "<") + "{~" + ">" * -live,
-            _program(rest),
+            _program(rest, branch=branch),
             "}",
         ]
     )

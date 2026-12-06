@@ -8,6 +8,7 @@ from esolangs import Language
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.q_bal.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
+from tests.support.generator_support import assert_interior_prefix_lookup
 
 _STRINGS = (
     "QQ x\nQ y\ny = 'in\n*$y -> x\n; - 3\\(#y != 0) -> ;\n"
@@ -223,3 +224,7 @@ def test_output_retry_uses_the_same_number() -> None:
 def test_errors(code: str, error: type[Exception]) -> None:
     with pytest.raises(error):
         _out(code)
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("Q-BAL", 115)

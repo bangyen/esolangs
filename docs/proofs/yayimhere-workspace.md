@@ -1,6 +1,6 @@
 # Yayimhere-like esolang II tree workspace
 
-For the set-count list and overall maximum see the [resource proof](yayimhere-profile.md).
+These maxima concern the original tree. For the set-count list and shared output see the [resource proof](yayimhere-profile.md).
 
 At three inputs the tree maximum is 272669 bits, attained by 01000110 on
 row 000. Enumerate the 256 eight-bit tables, generate each program and

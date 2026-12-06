@@ -3,7 +3,8 @@
 Reads integer bits in order. Two essential inputs form the divisor while
 later inputs Horner-index a printable nibble; larger tables use six-bit cells.
 The instruction pointer never enters the data.  A constant half of the first
-input is raced as the live half plus one cell its rows are steered to.
+input is raced as the live half plus one cell its rows are steered to; with
+neither half constant, a constant quarter of the first two inputs is too.
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 31
@@ -108,6 +109,7 @@ def befunge(truth_table: str, width: int | None = None) -> str:
     if width is not None:
         return lookup
     folds = [_steered(*fold, n) for fold in _constant_halves(truth_table, n)]
+    folds += [_quartered(*fold, n) for fold in _constant_quarters(truth_table, n)]
     return min([lookup, *folds], key=_area)
 
 
@@ -140,12 +142,47 @@ def _steered(live: str, side: int, digit: str, n: int) -> str:
         + "".join("&\\2*+" if weight else "&$" for weight in weights)
         + f"{target}-*{target}+"
     )
-    table += digit
+    return _lookup_grid(table + digit, reads)
+
+
+def _lookup_grid(table: str, reads: str) -> str:
+    """Lay out a steered table: packed past 1,024 entries, else the smaller."""
     if len(table) > 1 << 10:
         return _packed_befunge(table, reads, None)
     plain = _plain_befunge(table, reads, None)
     packed = _packed_befunge(table, reads, None)
     return packed if _wins(packed, plain) else plain
+
+
+def _constant_quarters(truth_table: str, n: int) -> list[tuple[str, int, str]]:
+    """The other three quarters, index and digit of each constant quarter.
+
+    Only where neither half is constant: a half fold is smaller.
+    """
+    quarter = len(truth_table) // 4
+    constant = constant_span_test(truth_table)
+    if n < 3 or constant(0, 2 * quarter) or constant(2 * quarter, 4 * quarter):
+        return []
+    return [
+        (
+            truth_table[: q * quarter] + truth_table[(q + 1) * quarter :],
+            q,
+            truth_table[q * quarter],
+        )
+        for q in range(4)
+        if constant(q * quarter, (q + 1) * quarter)
+    ]
+
+
+def _quartered(live: str, q: int, digit: str, n: int) -> str:
+    """Index three live quarters and the digit at X, steering quarter q to X.
+
+    The first two inputs give j = 2b0 + b1, then m = [j != q] under the live
+    quarter's index j - [j > q], which seeds the remaining reads.
+    """
+    target = _literal(len(live))
+    reads = f"&2*&+::{q}`-\\{q}-!!\\" + "&\\2*+" * (n - 2) + f"{target}-*{target}+"
+    return _lookup_grid(live + digit, reads)
 
 
 class _Lookup:

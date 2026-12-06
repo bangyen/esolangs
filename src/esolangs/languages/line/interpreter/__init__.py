@@ -1,10 +1,11 @@
 """Line image-program source and interpreter adapter.
 
-Line encodes a Brainfuck-style program as a black path on a white raster.
-Turns and kinks select tape, arithmetic, input, and output operations; a
-T-junction branches on the current cell.  The filled arrowhead chooses the
-entry point and initial direction.  Source must be a lossless PNG because
-anti-aliasing changes the path geometry.
+Syntax and execution:
+    Line encodes a Brainfuck-style program as a black path on a white raster.
+    Turns and kinks select tape, arithmetic, input, and output operations; a
+    T-junction branches on the current cell.  The filled arrowhead chooses the
+    entry point and initial direction.  Source must be a lossless PNG because
+    anti-aliasing changes the path geometry.
 
 Input/output:
     Input numbers are whitespace-delimited integer tokens.  Outputs are

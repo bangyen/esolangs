@@ -1,9 +1,6 @@
 r"""Befunge-93: the program is a grid, and a pointer walks it.
 
-The pointer starts top left heading right, carries one stack, and wraps at
-the edges of an 80x25 torus.  Each cell it lands on is a command.
-
-Commands:
+Syntax:
     0-9      push a digit
     + - * / %  pop ``a``, then ``b``, and push ``b op a``
     !        push ``not a``
@@ -26,6 +23,11 @@ Commands:
     ~        read a character
     @        halt
     other    nothing
+
+Execution:
+    The pointer starts at the top left, heading right, and carries one
+    stack. It wraps at the edges of the 80x25 grid and executes each
+    cell it lands on.
 
 Input/output:
     ``&`` reads a number and ``~`` a character; EOF on either propagates.

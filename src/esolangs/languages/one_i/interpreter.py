@@ -8,7 +8,7 @@ command is a tail call.  The program halts at its end.  The wiki's
 examples and its constants table run as stated, but for 22, whose
 expression is 12 under any operand order.
 
-Commands:
+Syntax:
     ``c l e /``: conjugate, principal log, exp, reciprocal of the top.
     ``+ * ^``: add, multiply, power; the second value popped is the left
         operand, the base of ``^``, and ``0^0`` is 1.

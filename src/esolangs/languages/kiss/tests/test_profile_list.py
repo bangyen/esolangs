@@ -110,6 +110,7 @@ def test_finite_competitors() -> None:
             assert steps == execution
 
 
+@pytest.mark.medium
 def test_native_maximizers() -> None:
     """The unshared routes attain the formulas' fixed parts.
 

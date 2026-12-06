@@ -15,6 +15,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.execution import run_observed as execute
 from tests.support.generator_support import (
     assert_constant_roots,
+    assert_interior_prefix_lookup,
     assert_saved_rows,
     measure_run,
     three_input_corpus_size,
@@ -106,15 +107,17 @@ def test_super_snusp_arithmetic_literals_preserve_stack_and_floor(
 
 def test_large_packed_literal_under_low_decimal_limit() -> None:
     language = esolangs.Language("Super SNUSP")
-    n = 12
-    table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
+    # Dense at 14 inputs: the literal passes 12,000 bits and is split.
+    n = 14
+    table = "".join(str((row ^ row // 9).bit_count() % 2) for row in range(1 << n))
     expected = language.generate(table).source
+    assert len(expected) > 4900
     cap = sys.get_int_max_str_digits()
     try:
         sys.set_int_max_str_digits(640)
         program = language.generate(table).source
         assert program == expected
-        for row in (0, 1, 2048, 4095):
+        for row in (0, 1, 2048, 16383):
             stdin = language.encode_inputs(list(map(int, f"{row:0{n}b}")))
             assert execute(language.name, program, stdin=stdin).output == table[row]
     finally:
@@ -302,3 +305,7 @@ def _check_stacked_operands() -> None:
                         )
                         assert written.bits <= bound
     assert three_input_corpus_size("Super SNUSP") == 11174
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("Super SNUSP", 140)

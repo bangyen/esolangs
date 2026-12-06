@@ -1,5 +1,7 @@
 """Tests for the moar cheese :3 interpreter."""
 
+import random
+
 import pytest
 
 import esolangs
@@ -7,6 +9,7 @@ from esolangs.exceptions import ProgramError
 from esolangs.languages.moar_cheese_3.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.support.evaluation import _evaluate
 
 
 def _out(code: str) -> str:
@@ -115,3 +118,17 @@ def test_a_balanced_program_folds_between_instructions() -> None:
         for r in range(16)
     ]
     assert "".join(rows) == table
+
+    _check_quarters()
+
+
+def _check_quarters() -> None:
+    """A constant quarter at n=9, the first size it wins, computes every row."""
+    rng = random.Random(9)
+    for q in range(4):
+        bits = [rng.choice("01") for _ in range(512)]
+        bits[q * 128 : (q + 1) * 128] = str(q & 1) * 128
+        table = "".join(bits)
+        artifact = esolangs.generate("moar cheese :3", table)
+        assert "(X))" in str(artifact.source)
+        assert _evaluate("moar cheese :3", artifact, inputs=9) == table

@@ -1,11 +1,12 @@
 """Interpreter for Unary.
 
-Count zero digits, remove the leading binary 1, and decode 3-bit commands
-in > < + - . , [ ] order. Whitespace is ignored, as in the wiki's formatted
-example. Empty source halts, though no program encodes to it ("the most
-significant bit is always 1"); one zero encodes empty Brainfuck. The
-unspecified Brainfuck dialect follows this repo: 8-bit wrapping cells, a tape
-growing in both directions.
+Syntax and execution:
+    Count zero digits, remove the leading binary 1, and decode 3-bit commands
+    in > < + - . , [ ] order. Whitespace is ignored, as in the wiki's formatted
+    example. Empty source halts, though no program encodes to it ("the most
+    significant bit is always 1"); one zero encodes empty Brainfuck. The
+    unspecified Brainfuck dialect follows this repo: 8-bit wrapping cells, a tape
+    growing in both directions.
 
 Input/output:
     Character I/O as Brainfuck.  ``,`` at EOF stores zero, as in the wiki's

@@ -7,12 +7,16 @@ and the remaining input beyond Church 257. The leaf numerals are
 spelled closed-form: a numeral m applied to n is n^m, so 257 is
 succ(16^2), 49 is 7^2 and 50 is 2*5^2. Every node emits fixed-size
 syntax, so both construction time and output size are linear in T.
-A nonconstant symmetric table from two inputs walks an R-pair list in
+From three inputs an asymmetric tree also prices a shared output emitter
+([ablations.shared_output_numerals]). A nonconstant symmetric table from
+two inputs walks an R-pair list in
 set-count order, carrying discarded arguments unevaluated.
 
 Size:
     69 chars per node, 34 per skip, 497 per crossed pair, 331 or 289 per
-    leaf; worst 2708*2^(n-3) - 67 from n=3. n=4 parity: 1,009 chars.
+    unshared leaf. A shared leaf costs 27 chars with a 668-char wrapper.
+    n=4 parity: 1,009 chars; n=8 random 1847: 18,161 chars;
+    n=12 random 1847: 288,285 chars.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -131,6 +135,25 @@ _LEAF_TERMS = _leaf(0), _leaf(1)
 _LEAVES = tuple("".join(_tokens(leaf)) for leaf in _LEAF_TERMS)
 
 
+def _shared_output() -> _Term:
+    """Select the output arm once, behind any pending input selectors."""
+    unused = _app("unused", "junk")
+    zero = _lambda(_app(_LEAF_TERMS[0], unused, "stream"), "unused", "junk", "stream")
+    one = _lambda(_app(_LEAF_TERMS[1], unused, "stream"), "junk", "unused", "stream")
+    return _lambda(_app("bit", zero, one, "junk", "stream"), "bit", "junk", "stream")
+
+
+_SHARED_LEAVES = tuple(
+    "".join(
+        _tokens(_lambda(_app("emit", bit, "junk", "stream"), "junk", "stream", "emit"))
+    )
+    for bit in ("i", "r")
+)
+# C applies the chosen tree to its input before supplying the shared emitter.
+_SHARED_PREFIX = "^^" + _C
+_SHARED_OUTPUT = "".join(_tokens(_shared_output()))
+
+
 def _skip(child: _Term) -> _Term:
     callback = _lambda(_app(child, _app("ch", "junk"), "tail"), "ch", "tail")
     return _lambda(_app("stream", callback), "junk", "stream")
@@ -195,13 +218,14 @@ def yayimhere_like_esolang_ii(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         return _profile_list(outputs)
-    return _tree(truth_table)
+    return _tree(truth_table, share_output=n >= 3)
 
 
-def _tree(truth_table: str) -> str:
+def _tree(truth_table: str, *, share_output: bool = False) -> str:
     """The lazy decision tree, sharing only crossed blocks."""
     ids = subtree_ids(truth_table)
-    fragments = ["^"]
+    fragments: list[str | int] = ["^"]
+    saving = 0
     pending: list[str | tuple[int, int]] = [(0, 0)]
     while pending:
         task = pending.pop()
@@ -211,7 +235,8 @@ def _tree(truth_table: str) -> str:
         depth, index = task
         node = ids[depth][index]
         if depth == len(ids) - 1:
-            fragments.append(_LEAVES[node])
+            fragments.append(node)
+            saving += len(_LEAVES[node]) - len(_SHARED_LEAVES[node])
             continue
         child = index * 2
         zero, one = ids[depth + 1][child : child + 2]
@@ -227,7 +252,12 @@ def _tree(truth_table: str) -> str:
                 (_AFTER, (depth + 1, child + 1), _BETWEEN, (depth + 1, child))
             )
     fragments.append("i")
-    return "".join(fragments)
+    if share_output and saving > len(_SHARED_PREFIX) + len(_SHARED_OUTPUT):
+        body = "".join(
+            _SHARED_LEAVES[f] if isinstance(f, int) else f for f in fragments
+        )
+        return _SHARED_PREFIX + body + _SHARED_OUTPUT
+    return "".join(_LEAVES[f] if isinstance(f, int) else f for f in fragments)
 
 
 def _crossed(children: tuple[int, ...], start: int) -> bool:

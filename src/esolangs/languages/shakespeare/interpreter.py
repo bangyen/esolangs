@@ -1,25 +1,26 @@
 """Interpreter for the Shakespeare Programming Language.
 
-Karl Hasselstrom and Jon Aslund's 2001 play-shaped language.  A play is a
-title, a cast (``Name, description.``), then acts and scenes; each cast member
-is a variable holding an integer and a stack.  At most two characters stand on
-stage; a speaker's "you" is the other one, and the speaker's sentences act on
-that listener.  A scene is a goto label.  The run ends when the last
-operation has run; each operation is one step.
+Syntax and execution:
+    Karl Hasselstrom and Jon Aslund's 2001 play-shaped language.  A play is a
+    title, a cast (``Name, description.``), then acts and scenes; each cast member
+    is a variable holding an integer and a stack.  At most two characters stand on
+    stage; a speaker's "you" is the other one, and the speaker's sentences act on
+    that listener.  A scene is a goto label.  The run ends when the last
+    operation has run; each operation is one step.
 
-Commands (``I``/``you`` are the speaker and the listener):
-    ``[Enter A and B]``, ``[Exit A]``, ``[Exeunt]``, ``[Exeunt A and B]``.
-    ``You are as ADJ as VALUE.`` / ``You are VALUE!`` / ``You NOUN-PHRASE!``
-    set the listener.  A value is a noun phrase (``+-1`` doubled per
-    adjective), ``nothing``/``zero``, ``I``/``me``/``myself``,
-    ``you``/``thyself``, a cast name, or the sum, difference, product,
-    quotient, remainder, square, cube, square root, factorial or ``twice`` of
-    values.  ``Am I better than you?`` (or ``worse``, ``as ADJ as``) sets the
-    flag; ``If so,`` / ``If not,`` guards any sentence.  ``Let us proceed to
-    scene III.`` jumps within the act.  ``Open your heart`` / ``Speak your
-    mind`` print the listener as a number / character; ``Listen to your
-    heart`` / ``Open your mind`` read one into the listener.  ``Remember V``
-    pushes onto the listener's stack, ``Recall ...`` pops into the listener.
+    Commands (``I``/``you`` are the speaker and the listener):
+        ``[Enter A and B]``, ``[Exit A]``, ``[Exeunt]``, ``[Exeunt A and B]``.
+        ``You are as ADJ as VALUE.`` / ``You are VALUE!`` / ``You NOUN-PHRASE!``
+        set the listener.  A value is a noun phrase (``+-1`` doubled per
+        adjective), ``nothing``/``zero``, ``I``/``me``/``myself``,
+        ``you``/``thyself``, a cast name, or the sum, difference, product,
+        quotient, remainder, square, cube, square root, factorial or ``twice`` of
+        values.  ``Am I better than you?`` (or ``worse``, ``as ADJ as``) sets the
+        flag; ``If so,`` / ``If not,`` guards any sentence.  ``Let us proceed to
+        scene III.`` jumps within the act.  ``Open your heart`` / ``Speak your
+        mind`` print the listener as a number / character; ``Listen to your
+        heart`` / ``Open your mind`` read one into the listener.  ``Remember V``
+        pushes onto the listener's stack, ``Recall ...`` pops into the listener.
 
 Input/output:
     A number read takes a whitespace-delimited signed decimal token; a

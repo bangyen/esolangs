@@ -87,7 +87,7 @@ def _check_shared_route() -> None:
     import esolangs
     from esolangs.languages.unsquare.shared import shared_bounds, shared_unsquare
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow, parity
+    from tests.support.witness_tables import mod3_narrow, parity, structured
 
     for table in (mod3_narrow(10), parity(10)):
         program = esolangs.generate("Unsquare", table).source
@@ -96,6 +96,12 @@ def _check_shared_route() -> None:
             run_unsquare(program, list(format(row, "010b"))) for row in range(1024)
         )
         assert rows == table
+    # A last-level move into 49 ran before the move out of point 48.
+    table = structured(8)[5]
+    program = shared_unsquare(table)
+    assert program is not None
+    rows = "".join(run_unsquare(program, list(format(r, "08b"))) for r in range(256))
+    assert rows == table
     small = shared_unsquare(mod3_narrow(6))
     assert small is not None
     assert shared_bounds(small) == measure(

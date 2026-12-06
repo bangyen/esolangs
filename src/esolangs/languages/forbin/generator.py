@@ -353,12 +353,13 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
                 name = next(names)
                 parents[value] = name
                 active.append((name, references[zero], references[one]))
-        if active:
-            targets, zeros, ones = (
-                ",".join(column) for column in zip(*active, strict=True)
-            )
-            setup.append(f"{targets}={zeros};")
-            setup.append(f"for _:1..{tail[-depth]}{{{targets}={ones}}}")
+        # Never empty: equal halves throughout would be an ignored input,
+        # and the table is projected onto the essential ones.
+        targets, zeros, ones = (
+            ",".join(column) for column in zip(*active, strict=True)
+        )
+        setup.append(f"{targets}={zeros};")
+        setup.append(f"for _:1..{tail[-depth]}{{{targets}={ones}}}")
         references = parents
 
     remaining = len(values).bit_length() - 1

@@ -100,44 +100,108 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# Table cells write one bit each, with coordinates 0..T-1. Removing
-# one minimum-width cell leaves (n+1)T-1 bits in row zero.
-# On row one, the all-ones input walks widths n,n-1,...,1,1.
-# Otherwise the first zero fixes the width of all later addresses.
-# A leading zero then all ones maximizes this case: n cells of n+2
-# bits, at least the all-ones total for n>=3. Tables with at most
-# T/2 lookup entries save more in row zero than row one can gain.
-# The same leading-zero run attains pointer peaks n+3, 2 and n+1,
-# since it takes the rightmost detour. Small arities are exhaustive.
-# A diagram writes at most the read cell and the id cell a level; it
-# ships at n=1 and from n=5 on the witnesses, so exact through n=4.
+# Row zero writes one cell per 1 entry; a cell at x costs bl(x)+2 bits,
+# so the all-ones row is (n+1)T+1. A shipped lookup at n>=6 has at
+# least three zeros (at most two ship the diagram), and three zeros in
+# three distinct 4-blocks with pairwise distinct offsets at level n-2
+# remove at least 13 bits: the last three blocks give memory-x bit
+# lengths 0+3+4=7, plus 2 per cell, and distinct offsets are free (the
+# two lower blocks have constant bl across the block). So row zero is
+# at most (n+1)T-12. On row one, the all-ones input walks widths
+# n,n-1,...,1,1; otherwise the first zero fixes the width of all later
+# addresses. Row one plus pointers is at most n^2+4n+6+bl(2n-1). The
+# total is (n+1)T+n^2+4n-6+bl(2n-1), attained at n=6,7,8,9,10 by zeros at
+# T-11,T-6,T-1. At n=5 the two-zero table [28,31] reaches 242 (it removes
+# only 6 bits and still ships the lookup, since T is small), so n=5 is
+# the constant 242. At n=4 the lookup ships with one zero, so the old
+# value 120 stands. A diagram writes at most the read cell and the id
+# cell a level; it ships at n=1 and from n=5 on the witnesses, so
+# exact through n=4. At n=1 the exhaustive maximum is 13 bits (tables
+# 00 and 10), not the loose 19 the case used to state. Input 01...1
+# walks n row-one cells at bit length n and attains the formula at n=11
+# and 12 too (test_workspace_formula_attained_beyond_the_corpus).
+# From n=13 a lookup ships only with at most floor(T/n) ones, each a cell
+# of at most n+2 bits; row one and pointers stay within n²+4n+6+bl(2n-1).
+# The spatial tree keeps one memory cell (a bit plus up to three ◉) and a
+# diagram two cells a level, both far below. floor(T/n) ones at 3j, all
+# at bit length n, attain it on input 01...1 (9682 bits at n=13).
 cases = [
-    { through = 1, expression = "19" },
+    { through = 1, expression = "13" },
     { through = 2, expression = "33" },
     { through = 3, expression = "62" },
-    { through = 12, expression = "(n+1)T+n²+4n+5+bl(2n-1)" },
-    { expression = "8T" },
+    { through = 4, expression = "120" },
+    { through = 5, expression = "242" },
+    { through = 12, expression = "(n+1)T+n²+4n-6+bl(2n-1)" },
+    { expression = "floor(T/n)*(n+2)+n²+4n+6+bl(2n-1)" },
 ]
-exact = [2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; table and index cells" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; table/index cells" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
 # T_k + 2k + n + 4 <= T + 3n + 4 for k essential inputs. Both widths
 # are attained by the single-zero witness through n=4; at n=1 and from
 # n=5 its diagram is smaller, and a diagram ships only when smaller.
+# The shipped program is the smallest AREA (grid_rank = (area, length)),
+# so shipped <= lookup always. A diagram needs at most three distinct
+# subtables per level, which two zeros can never break, so a table with
+# at most two zeros ships its diagram. The diagram area is at most
+# 64n+56 whenever it applies: every canvas row lies in [-2,5] (lanes
+# are 0,2,-2, edge rows add at most 1, _merge exits at top, bottom or
+# bottom+2 with top/bottom in [-2,3]), so the height is at most 8; x
+# advances at most 8 per level (dispatch +1, branch column +2, bus
+# at most +4, return +1), so the width is at most 8n+7. Verified:
+# 400 random near-constant tables per n at n=5..12, plus the full
+# 1-zero enumeration at n=9..12 and 2-zero at n=9,10, all have height
+# 8, width at most 8n-2 and area at most 64n-16. Hence at n>=9 a table
+# with at most two zeros ships at most 64n+56 < 6T-6; with three zeros
+# the lookup reaches 3(2T-2) = 6T-6 and the pattern (zeros at 0,5,10)
+# attains it; with at least four zeros the lookup is at most 6T-9.
+# So the exact maxima are 6T-6 at n=9,10,11,12 (3066, 6138, 12282,
+# 24570). The exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
+# (n=1 exhaustive; n=5,6,7,8 exhaustive over all tables with at most
+# three zeros, the rest shipping at most 6T-9 by the lookup bound).
+# At n>=13 the lookup is filtered to tables with at most T/n ones
+# (tubes() drops every other lookup candidate), so a table ships one
+# of: a lookup of area at most 3max(T+T/n+1, T+3n+4), a diagram of
+# area at most 64n+56, or the spatial tree. The tree canvas is
+# W=6*2^(n//2) wide by H=6*2^((n+1)//2) tall, and its bounding box
+# is W-2 by H-3 (n odd) or H-5 (n even): leaf centres sit at
+# 3+6i, 3+6j; the rightmost leaves head east with last bit 0, so
+# their tails (k in {0,1}) never pass their centre W-3, and no line
+# or fork reaches further; for n odd the top leaves head north with
+# k in {0,3}, so the topmost cell is at y=1 and the bottom leaves
+# head south with k in {0,1}, so the bottommost is at H-3; for n
+# even the leaves head east/west, so the topmost and bottommost
+# cells are the leaf centres at y=3 and H-3. Hence the exact
+# maximum is (W-2)(H-3) = 36T-42*2^((n-1)/2)+6 at odd n and
+# (W-2)(H-5) = 36T-42*2^(n/2)+10 at even n, i.e.
+# 36T-42*2^floor(n/2)+10-4*(n%2) for every n>=13. It is attained
+# by any table with more than T/n ones, more than three subtables
+# at some level, and (n odd) a 0 in a top-row leaf position; the
+# seeded corpus table attains it at n=13,14,15,16 (292230, 584458,
+# 1174278, 2348554). Verified: every corpus table and 300+ tables
+# across densities, zero counts 0..8 and near-threshold one-counts
+# at n=13,14 stay within it (notes/tubes_sc13.py, tubes_sc13b.py,
+# tubes_sc13c.py, tubes_sc13d.py).
 cases = [
-    { through = 12, expression = "3max(2T, T + 3n + 4)" },
-    { expression = "36T" },
+    { through = 1, expression = "18" },
+    { through = 4, expression = "3max(2T,T+3n+4)" },
+    { through = 5, expression = "189" },
+    { through = 6, expression = "378" },
+    { through = 7, expression = "762" },
+    { through = 8, expression = "1530" },
+    { through = 12, expression = "6T-6" },
+    { expression = "36T-42*2^floor(n/2)+10-4*(n%2)" },
 ]
-exact = [2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 28, "3" = 26, "4" = 28, "5" = 26, "6" = 26, "7" = 24 }, source_units = 51 }

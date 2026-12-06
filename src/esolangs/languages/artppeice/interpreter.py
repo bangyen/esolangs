@@ -6,7 +6,7 @@ Memory is a set of named queues of words.  The program stops only by
 halting: dequeuing from a missing or empty queue, or enqueuing into a
 missing one.
 
-Commands:
+Syntax:
     ``-!- N has joined. (W)``   create queue ``N`` holding words ``W``; without
                                 the parentheses, read its words from input.
                                 Nothing if ``N`` exists.

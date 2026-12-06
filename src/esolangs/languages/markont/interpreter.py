@@ -1,19 +1,21 @@
 """Interpreter for Markont.
 
-A program is a sequence of ``when ( S > k ) { ... }`` or ``when ( S < k )
-{ ... }`` blocks of orders ``BUY|SELL count S MARKET`` or ``... LIMIT p``.
-The state is the order book, a multiset of resting orders, and each
-symbol's last trade price, initially 0.  A block is active while its
-symbol's last trade price compares with its number as stated.  A step
-either chooses an active block or places one copy of the current
-instruction's order; the run ends when no block is active.
+Syntax:
+    A program is a sequence of ``when ( S > k ) { ... }`` or ``when ( S < k )
+    { ... }`` blocks of orders ``BUY|SELL count S MARKET`` or ``... LIMIT p``.
+    The state is the order book, a multiset of resting orders, and each
+    symbol's last trade price, initially 0.  A block is active while its
+    symbol's last trade price compares with its number as stated.  A step
+    either chooses an active block or places one copy of the current
+    instruction's order; the run ends when no block is active.
 
-Placing an order A that crosses resting orders (opposite side, same
-symbol, and a MARKET order or a BUY price at least the SELL price) deletes
-A and B, the crossed order with the highest price (A a SELL) or lowest (A
-a BUY), and sets the symbol's last trade price to B's price.  If any
-crossed order is a MARKET order, the program halts.  An order that
-crosses nothing rests in the book.
+Execution:
+    Placing an order A that crosses resting orders (opposite side, same
+    symbol, and a MARKET order or a BUY price at least the SELL price) deletes
+    A and B, the crossed order with the highest price (A a SELL) or lowest (A
+    a BUY), and sets the symbol's last trade price to B's price.  If any
+    crossed order is a MARKET order, the program halts.  An order that
+    crosses nothing rests in the book.
 
 Input/output:
     No input.  At exit each symbol's last trade price is printed as a

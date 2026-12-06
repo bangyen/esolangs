@@ -8,12 +8,11 @@ from esolangs.languages.markont.interpreter import _Image
 
 
 def execution_terms(n: int, _: str) -> dict[str, int]:
-    """Maximum number of distinct nonzero children swept across all levels."""
-    children = 0
-    for depth in range(1, n + 1):
-        bits = 1 << (n - depth)
-        children += (1 << bits) - 1 if bits <= depth else 1 << depth
-    return {"C": children}
+    """Cap each sweep by the available targets and one reservation per node."""
+    caps = level_caps(n)
+    return {
+        "C": sum(min(parents, children + 1) for parents, children in pairwise(caps))
+    }
 
 
 def _width(value: int) -> int:
@@ -171,6 +170,122 @@ def _pair_prices(widths: Counter[int], probe: int, leaf: int) -> Counter[int]:
     return prices
 
 
+def _sweep_widths(widths: Counter[int]) -> list[int]:
+    """Child name widths, widest first, for sweep pricing."""
+    return sorted((w for w, k in widths.items() for _ in range(k)), reverse=True)
+
+
+def _joint_pair_sweep(widths: Counter[int], probe: int) -> int:
+    """Max pairs-plus-sweep for a single parent at a complete level.
+
+    The parent's two children are distinct names from the pool (or one
+    name beside constant zero). A child on the lo side costs 23+2w, on
+    the hi side 11+w; the pair orders add 46+2*probe+w_l+w_r for two
+    nonzero children, 34+2*probe+w for a nonzero zero-child beside zero,
+    35+2*probe+w for a nonzero one-child beside zero. Equal children
+    activate directly for 23+2w and sweep nothing.
+    """
+    ws = _sweep_widths(widths)
+    best = 0
+    for w in ws:
+        best = max(
+            best,
+            57 + 2 * probe + 3 * w,  # nonzero zero-child beside zero
+            46 + 2 * probe + 2 * w,  # nonzero one-child beside zero
+            23 + 2 * w,  # equal children, direct activation
+        )
+    for i, high in enumerate(ws):
+        for low in ws[i + 1 :]:
+            best = max(best, 80 + 2 * probe + 3 * high + 2 * low)
+    return best
+
+
+def _doubling_sweep(start: int, nodes: int) -> int:
+    """Sweep cost of a doubling level, by child position.
+
+    The level's children are distinct, so each appears once in
+    ids[d+1], in slot order, and takes rank start+j. The left child
+    (even slot) rests on the lo side (23+2w) and the right child (odd
+    slot) on the hi side (11+w). This is exact for the level, and an
+    upper bound for any table at a caps-doubling level: the bound
+    counts every slot once, while the table sweeps each distinct child
+    once per side it occurs on, at its first-occurrence width, and
+    every slot's width is at least its child's first-occurrence width.
+    The old rule (P widest on lo) overcounted by 1 whenever the widths
+    straddled a boundary with a wide name on an odd slot (n=7,8,10,11).
+    """
+    total = 0
+    for j in range(nodes):
+        w = name_width(start + j)
+        total += 23 + 2 * w if j % 2 == 0 else 11 + w
+    return total
+
+
+def _transition_sweep(widths: Counter[int], parents: int) -> int:
+    """Max sweep cost at a transition level, from the side assignment.
+
+    A child name rests on the hi side (11+w), the lo side (23+2w), or
+    both (34+3w). Each parent contributes one slot per side, so with C
+    distinct children the side sets satisfy |B| + |L| <= P and
+    |B| + |H| <= P with |B| + |L| + |H| = C; a both-name also needs an
+    extra occurrence beyond its first, and the 2P slots hold C first
+    occurrences, so |B| <= 2P - C. Widths sort desc into both, then lo,
+    then hi (the side prices have slopes 3 > 2 > 1). When the repeat
+    budget is at most one (2P - C <= 1), the scan order forces one of
+    the three narrowest names into both or lo: the first-appearing
+    halves are the narrowest, and a single repeat cannot keep all three
+    off the lo side with the both-name wide. The cheapest repair is
+    charged (moving a narrow name to lo loses the width gap; to both
+    loses twice it). At n=6 the old price assumed the 8 widest names on
+    both sides (320); the slot count allows only one both-name and the
+    scan order forces a narrow name onto the lo side, so the true max
+    is 316 and S(6) is 4234, not 4238.
+    """
+    ws = sorted((w for w, k in widths.items() for _ in range(k)), reverse=True)
+    total = len(ws)
+    extra = 2 * parents - total
+    pref = [0]
+    for w in ws:
+        pref.append(pref[-1] + w)
+    narrow = min(3, total)
+    best = 0
+    # The value for (both, lo) is 11*total + pref[total] + 23*both +
+    # 12*lo + pref[both] + pref[both+lo], so for fixed both it is
+    # strictly increasing in lo (widths are positive), and the
+    # narrow-name penalty weakly decreases in lo. The max over lo is
+    # therefore at the largest feasible lo, so the inner loop over lo
+    # is replaced by that value directly. (At n=21 the big level has
+    # extra ~= 65537, so the old double loop ran ~4e9 iterations and
+    # never finished; this loop is O(total).)
+    for both in range(0, min(total, parents, extra) + 1):
+        lo = min(parents - both, total - both)
+        hi = total - both - lo
+        value = (
+            34 * both
+            + 3 * pref[both]
+            + 23 * lo
+            + 2 * (pref[both + lo] - pref[both])
+            + 11 * hi
+            + (pref[total] - pref[both + lo])
+        )
+        if extra <= 1 and hi >= narrow:
+            # The narrowest names all sit in hi; move the smallest
+            # one to lo (displacing lo's smallest) or to both
+            # (displacing both's smallest), whichever loses less.
+            smallest = ws[-1]
+            penalty = None
+            if lo:
+                penalty = ws[both + lo - 1] - smallest
+            if both:
+                alt = 2 * (ws[both - 1] - smallest)
+                penalty = alt if penalty is None else min(penalty, alt)
+            if penalty is None:
+                continue
+            value -= penalty
+        best = max(best, value)
+    return best
+
+
 @cache
 def _size_bound(n: int) -> int:
     caps = level_caps(n)
@@ -191,10 +306,21 @@ def _size_bound(n: int) -> int:
         if nodes == 2 * parents:
             # Each edge introduces a distinct child.
             pairs = parents * (46 + 2 * probe) + sum(w * k for w, k in widths.items())
+            # Each child is swept on exactly one side, and the side is
+            # fixed by position: the left child (even slot) rests on lo,
+            # the right child (odd slot) on hi; see _doubling_sweep.
+            sweep = _doubling_sweep(starts[d + 1], nodes)
+            size += pairs + 66 + 6 * probe + sweep
         else:
             leaf = name_width(leaf_rank)
             leaf_rank += 1
             widths[leaf] += 1
+            size += 58 + 3 * leaf
+            if parents == 1:
+                # One parent: its pair type and its sweep side are the
+                # same choice, so price them jointly (n=1: 62, not 75).
+                size += _joint_pair_sweep(widths, probe) + 66 + 6 * probe
+                continue
             prices = _pair_prices(widths, probe, leaf)
             # Every shorter name must occur. At the transition this and
             # the distinct-pair supply are jointly sharp (markont-size.md).
@@ -203,12 +329,33 @@ def _size_bound(n: int) -> int:
                 _priciest(prices, parents),
                 parents * (46 + 2 * probe + 2 * leaf) - deficit,
             )
-            size += 58 + 3 * leaf
-        size += pairs + 66 + 6 * probe
-        size += sum(count * (34 + 3 * w) for w, count in widths.items())
+            # A both-name needs an extra occurrence beyond its first, so
+            # the side assignment (not the P widest on both sides) prices
+            # the sweep; see _transition_sweep.
+            sweep = _transition_sweep(widths, parents)
+            # Joint pairs+sweep ceiling: a pair costs at most
+            # 46+2*probe+w_l+w_r, so pairs <= P*(46+2*probe) plus the slot
+            # widths, and the sweep splits by side. On one side a child
+            # present d times contributes d*w plus 23+2w (lo) or 11+w (hi)
+            # once; the first occurrence is worth at least 23+3w (lo) or
+            # 11+2w (hi) and later ones at most leaf, while a missing
+            # child saves at least that much, so each side is at most
+            # sum(23+3w) / sum(11+2w) plus leaf*(P-C). The separate
+            # ceilings overcount when both are near-maximal at once: the
+            # distinct deficit counts each short child once, but the sweep
+            # maximum needs every child on both sides, i.e. twice
+            # (n=12: joint 24159 vs separate 24285). Needs leaf <= 13 so
+            # the missing-child saving beats the extra-slot gain.
+            children = sum(widths.values())
+            joint = (
+                parents * (46 + 2 * probe)
+                + sum((34 + 5 * w) * k for w, k in widths.items())
+                + 2 * leaf * (parents - children)
+            )
+            size += min(pairs + sweep, joint) + 66 + 6 * probe
     return size
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Price the heaviest distinct parent pairs and their reachable children."""
+    """Bound source by pricing both sweeps over the union of their targets."""
     return {"S": _size_bound(n)}

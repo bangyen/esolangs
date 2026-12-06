@@ -1,4 +1,4 @@
-# Turing Code packed source size
+# Turing Code worst-case packed source size
 
 For a table with `m` essential inputs, let `d` be the greatest depth with
 `2^d + d ≤ m`, taking zero if no positive depth fits. The race visits depths
@@ -7,7 +7,9 @@ For a table with `m` essential inputs, let `d` be the greatest depth with
 dictionaries with each top block used equally often, excluding the header.
 The worst body size is `U(m) = min(P(m,j) for j = 0..d)`.
 
-**Upper bound.** At positive depth the top names start at 2. Each occurs twice
+## Upper bound
+
+At positive depth the top names start at 2. Each occurs twice
 in the rules. Assigning shorter decimal names to more frequent blocks minimizes
 tape length. Append missing blocks with frequency zero. The frequencies
 decrease and the widths increase, so their dot product is at most their
@@ -23,7 +25,9 @@ is independent of label order. The function `_packed_cost` sums these fields.
 The generator retains the encounter-order stopping price, so shortening
 labels preserves every previously visited packing depth.
 
-**Attainment.** For `m ≥ 3`, put `L = 2^d`. Treat a block at depth `d+1` as
+## Attainment
+
+For `m ≥ 3`, put `L = 2^d`. Treat a block at depth `d+1` as
 four quarters of length `L/2`. Splitting it into the preceding tape cells
 and splitting it into its two decoder children cut this square in the two
 different directions. Both cuts must give a uniform depth-`d` alphabet.
@@ -54,7 +58,9 @@ than the lost commas. This depth is strictly longer in either numbering, so
 the race stops. For one and two essential inputs, the tables `01` and `0110`
 attain the unpacked price and stop at the first comparison.
 
-**Projection.** The header and skip overhead are `36 + 2n + 2(n−m) + 51[m<n]`.
+## Projection
+
+The header and skip overhead are `36 + 2n + 2(n−m) + 51[m<n]`.
 At each previously compulsory depth, doubling the tape adds at least two
 characters. When a depth first becomes compulsory, its alphabet occurs exactly
 once per block. The same child-operand count shows its price exceeds the

@@ -1,10 +1,11 @@
 """Interpreter for BFStack.
 
-Brainfuck commands on a stack: ``>`` pushes 0, ``<`` pops, ``+``/``-``
-adjust the top (mod 256; the wiki gives no width), ``.`` prints it,
-``,`` pushes a Unicode code point, ``[ ]`` loop while the top is nonzero.  A ``[`` needs
-no partner while entered, as in the original's forward scan (``>+[`` runs
-and halts).
+Syntax and execution:
+    Brainfuck commands on a stack: ``>`` pushes 0, ``<`` pops, ``+``/``-``
+    adjust the top (mod 256; the wiki gives no width), ``.`` prints it,
+    ``,`` pushes a Unicode code point, and ``[ ]`` loop while the top is nonzero.
+    A ``[`` needs no partner while entered, as in the original's forward scan
+    (``>+[`` runs and halts).
 
 Input/output:
     ``,`` reads one raw Unicode character and ``.`` writes one.

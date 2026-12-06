@@ -89,6 +89,7 @@ witnesses = "esolangs.languages.egl.tests.resource_witnesses:resource_tables"
 [resource_evidence.execution]
 # The worst row paints T-1 ones and takes every guard. From n=5 such a
 # table has a constant half and folds, so the most is T-2 ones.
+# A quarter fold wins only from n=10, under it by 878 steps there.
 expression = "(1+R)*(3T+85n+5-min(1,max(0,n-4))+min(1,max(0,n-3))*(-T+2^min(n,floor((n+3)/2))+5T/2^min(n,floor((n+3)/2))-6))+R"
 source_terms = { names = ["R"], provider = "esolangs.languages.egl.proof_formulas:execution_terms" }
 exact = true
@@ -99,7 +100,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Small grids retain the original cursor offsets. Large grids use a seven-bit guard allowance.
-# A constant-half fold adds its live arm's open loop frame, F bits.
+# A constant-half fold adds its live arm's open loop frame, F bits; a
+# constant-quarter fold (from n=10) its quarter arm's two frames.
 expression = "(1-G)*(3T+2n+10+bl(L-digits(T)-3)+bl(L-digits(T)-9))+G*(W*H+7+2max(1,bl(W-1))+2max(1,bl(H-1))+2max(1,bl(B)))+2bl(n)+G*F"
 source_terms = { names = ["G", "W", "H", "B", "F"], provider = "esolangs.languages.egl.proof_formulas:workspace_terms" }
 exact = true

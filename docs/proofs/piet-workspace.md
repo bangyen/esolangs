@@ -1,10 +1,12 @@
-# Piet's worst-case written workspace
+# Piet worst-case written workspace
 
 The meter sums each written component's peak bit count. Exhausting every
 row of every one-, two- and three-input table gives 9, 25 and 32 bits.
 The tables 11, 1001 and 11111001 attain them.
 
-**Stored entries.** For m≥4 essential bits put T=2^m and C=ceil(T/3).
+## Stored entries
+
+For m≥4 essential bits put T=2^m and C=ceil(T/3).
 Let b(v)=max(1,bl(v)) and let d(v) be the entry width in the selected
 strip minus its width in the opposite polarity, excluding the final
 negation. Zero costs two columns; other values cost v. The area race
@@ -25,7 +27,9 @@ dispersed witnesses retain the same chunk counts and full support
 through nineteen inputs. Their direct strip widths beat the shared
 strips, as checked from the operation sizes.
 
-**Stack and coordinates.** Beyond the entries, the strip needs at most
+## Stack and coordinates
+
+Beyond the entries, the strip needs at most
 3m+1 stack bits. Before the first roll the largest operands are two
 m-bit rows, C+2 (at most m bits), and one. Through division by three
 there are at most two rows and the two-bit divisor. In the selector,
@@ -50,7 +54,9 @@ and eight bits respectively. Substituting full support gives the
 ledger formula. A projection can only decrease the entry and operand
 ceilings, and the full-arity area still bounds its coordinates.
 
-**Other layouts.** A folded turn adds at most four stack bits (two
+## Other layouts
+
+A folded turn adds at most four stack bits (two
 copies of three). With at most three essential inputs the ordinary
 lookup stores at most eight one-bit entries. The three-bit row,
 four-bit depth (built by doubling), two and one give at most ten

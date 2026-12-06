@@ -3,6 +3,8 @@
 With $T=2^n$ rows the maximum is 24 characters at one input, 40 at two,
 and $2T+11n+11$ at every $n\ge3$.
 
+## Lookup size
+
 The stack lookup pushes a projected table of $W=2^m$ entries in reverse.
 After each read it discards as many entries as that input contributes
 to the row index. Each set bit of weight $w\ge2$ costs $11+w/2$ source
@@ -14,6 +16,8 @@ $o=W/2+2$. Each added essential input raises the maximum by more than
 the three characters of an ignored read. Constants cost $n+3$. At one
 and two essential inputs, the largest possible nonconstant counts are
 one and three ones respectively, giving the two small maxima.
+
+## Attainment
 
 For $n\ge3$, form four quarters $ABBA$. Take $A$ from the repeated word
 1110100 and complement it to get $B$, then set the first bit of $B$.

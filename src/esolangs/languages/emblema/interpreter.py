@@ -7,7 +7,7 @@ the line, the second jumps there once the commands are done.  The run starts
 on the first line and halts after a line whose two labels are the same.  A
 label is an alphanumeric string of at least two characters.
 
-Commands:
+Syntax:
     ``+``    increment the current register.
     ``!``    swap the registers: the other one becomes current.
     ``*``    zero the current register.

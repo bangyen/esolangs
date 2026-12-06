@@ -1,8 +1,10 @@
-# Piet's worst-case execution
+# Piet worst-case execution
 
 Count machine steps through halt on the default scale-one raster. Running
 every truth table on every row gives maxima of 5, 30 and 40 at one, two
 and three inputs. Tables 00, 1001 and 11100100 attain them.
+
+## Triple-strip bound
 
 For m≥4 essential inputs, set C=ceil(2^m/3). In the triple strip each
 nonzero chunk takes one push; zero takes a push and a negation. Both
@@ -19,6 +21,8 @@ stored complement has one seven followed by C−1 zeros; its entry width
 including negation is 7+2(C−1)+1. Direct storage costs at least
 2+7(C−2)+1 columns, strictly more for C≥6. The chosen strip thus attains
 2C+4m+40 on every input.
+
+## Other layouts
 
 For the other routes, each step visits a distinct coloured block in the
 strip or folded walk, counting the final blocked step at the halt. The

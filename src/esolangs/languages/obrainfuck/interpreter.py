@@ -1,11 +1,12 @@
 """Interpreter for oBrainfuck.
 
-Brainfuck whose k-th ``[`` pairs with the k-th ``]`` by occurrence, not
-nesting.  The wiki's C lowering, ``[`` as ``goto Rk;Lk:`` and ``]`` as
-``Rk:if(*cur)goto Lk;``, makes ``[`` jump straight to its partner's test,
-which is Brainfuck's "skip on zero" test at the opener; so only the
-bracket map differs from :mod:`esolangs.languages.brainfuck.interpreter`,
-whose machine runs here unchanged.
+Syntax and execution:
+    Brainfuck whose k-th ``[`` pairs with the k-th ``]`` by occurrence, not
+    nesting.  The wiki's C lowering, ``[`` as ``goto Rk;Lk:`` and ``]`` as
+    ``Rk:if(*cur)goto Lk;``, makes ``[`` jump straight to its partner's test,
+    which is Brainfuck's "skip on zero" test at the opener; so only the
+    bracket map differs from :mod:`esolangs.languages.brainfuck.interpreter`,
+    whose machine runs here unchanged.
 
 Input/output:
     As Brainfuck: ``,`` reads one character into the cell modulo 256,

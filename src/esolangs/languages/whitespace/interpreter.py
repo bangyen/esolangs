@@ -8,7 +8,7 @@ A number is a sign (space positive, tab negative), binary digits (space 0,
 tab 1) and a line feed; a label is spaces and tabs ended by a line feed.  The
 program runs from its first command until ``end``.
 
-Commands:
+Syntax:
     [S][S] n     push n
     [S][LF][S]   duplicate the top;  [S][LF][T] swap;  [S][LF][LF] discard
     [S][T][S] n  copy the nth item (0 is the top) onto the top

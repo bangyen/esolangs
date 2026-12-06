@@ -7,8 +7,13 @@ import pytest
 import esolangs
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
+from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
+from tests.support.generator_support import (
+    assert_interior_prefix_lookup,
+    assert_saved_rows,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -52,6 +57,19 @@ def test_random_tables_past_the_chunk_width_compute_their_rows(n: int) -> None:
 
     if n == 6:
         _check_large_packing_bounds()
+
+
+def test_windowed_signed_digits_compute_their_rows() -> None:
+    language = esolangs.Language("Shakespeare")
+    for witness in construction_boundaries(language.name)["windowed_signed_digits"]:
+        n, table = witness.arity, witness.table()
+        program = language.generate(table)
+        assert isinstance(program.source, str)
+        assert "[Enter Ajax]" in program.source
+        assert ("[Enter Paris]" in program.source) == (n == 10)
+        assert_saved_rows(
+            language, program, table, (0, 1, len(table) // 3, len(table) - 1)
+        )
 
 
 def _check_large_packing_bounds() -> None:
@@ -121,3 +139,7 @@ def test_constant_audit_read_first_and_sentinel() -> None:
                     assert io.reads == n
                     assert io.input_char() == ord("\n")
                     assert io.input_char() == ord("Q")
+
+
+def test_interior_prefix_lookup() -> None:
+    assert_interior_prefix_lookup("Shakespeare", 4100)

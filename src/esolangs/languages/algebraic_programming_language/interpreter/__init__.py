@@ -1,26 +1,27 @@
 """Interpreter for Algebraic Programming Language.
 
-An algebra-shaped language with no input or output command.  A line
-*containing* ``=`` is a definition (a variable, a function ``F(x) = ...``,
-or a custom operator ``a ~ b = ...``); any other line is *executed* and its
-result printed to STDOUT.  Every lowercase variable on an executed line is
-read from user input, so naming a variable reads and having a line to
-evaluate prints.  The only data type is a number.
+Syntax and execution:
+    An algebra-shaped language with no input or output command.  A line
+    *containing* ``=`` is a definition (a variable, a function ``F(x) = ...``,
+    or a custom operator ``a ~ b = ...``); any other line is *executed* and its
+    result printed to STDOUT.  Every lowercase variable on an executed line is
+    read from user input, so naming a variable reads and having a line to
+    evaluate prints.  The only data type is a number.
 
-Branching is short-circuit evaluation.  ``&`` and ``|`` skip their
-right-hand side, and ``$`` (return) may *be* that side, so ``x & $0``
-returns 0 exactly when ``x`` is truthy -- the wiki's spelling of "not" and
-the only conditional.  Looping is the same mechanism recursing: the wiki's
-truth machine is ``x? = x & x?``.
+    Branching is short-circuit evaluation.  ``&`` and ``|`` skip their
+    right-hand side, and ``$`` (return) may *be* that side, so ``x & $0``
+    returns 0 exactly when ``x`` is truthy -- the wiki's spelling of "not" and
+    the only conditional.  Looping is the same mechanism recursing: the wiki's
+    truth machine is ``x? = x & x?``.
 
-Evaluation runs on an explicit stack of call frames, not Python recursion,
-because recursion *is* the loop.  A ``step()`` that
-evaluated a whole line would never return on ``n?``, the frame stack would
-never be seen growing, and :func:`~esolangs.vm.run_until_halt_or_ancestor`
-would have nothing to step between.  Each frame holds one call's expression
-and a cursor into its sub-evaluations, so ``step()`` advances one node and
-recursion pushes one frame per lap -- the granularity the ancestor check
-needs to prove ``x? = x & x?`` hangs.
+    Evaluation runs on an explicit stack of call frames, not Python recursion,
+    because recursion *is* the loop.  A ``step()`` that
+    evaluated a whole line would never return on ``n?``, the frame stack would
+    never be seen growing, and :func:`~esolangs.vm.run_until_halt_or_ancestor`
+    would have nothing to step between.  Each frame holds one call's expression
+    and a cursor into its sub-evaluations, so ``step()`` advances one node and
+    recursion pushes one frame per lap -- the granularity the ancestor check
+    needs to prove ``x? = x & x?`` hangs.
 
 Input/output:
     Input numbers are whitespace-delimited tokens; the spec does not define

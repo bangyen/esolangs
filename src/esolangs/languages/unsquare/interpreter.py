@@ -1,11 +1,12 @@
 """Interpreter for Unsquare.
 
-A stack with an accumulator: ``O``/``I`` push 0/1, ``A`` pops into the
-accumulator, ``S`` swaps the top two, ``+``/``-``/``x`` add 2, subtract
-2, double, ``P`` pushes it, ``o`` prints the top as a character (decimal
-if not a code point), ``i`` pushes the next Unicode character code,
-``>``/``<`` loop unless the accumulator is
-0 or 1.
+Syntax and execution:
+    A stack with an accumulator: ``O``/``I`` push 0/1, ``A`` pops into the
+    accumulator, ``S`` swaps the top two, ``+``/``-``/``x`` add 2, subtract
+    2, double, ``P`` pushes it, ``o`` prints the top as a character (decimal
+    if not a code point), ``i`` pushes the next Unicode character code,
+    ``>``/``<`` loop unless the accumulator is
+    0 or 1.
 
 Input/output:
     ``i`` reads the next Unicode character code, including whitespace.  ``i``

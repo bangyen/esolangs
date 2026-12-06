@@ -1,12 +1,14 @@
 """Interpreter for EGL.
 
-EGL stores unbounded integers in a declared rectangular grid.  A data pointer
-moves between cells; ``x`` reads a character code and ``=`` prints a decimal integer.
-Parenthesized bodies repeat while the cell on which their opening parenthesis
-was executed is nonzero.
+Syntax and execution:
+    EGL stores unbounded integers in a declared rectangular grid.  A data pointer
+    moves between cells. ``x`` reads a character code and ``=`` prints a decimal
+    integer.
+    Parenthesized bodies repeat while the cell on which their opening parenthesis
+    was executed is nonzero.
 
-A reflection negates a coordinate modulo the grid (``_`` row ``r`` to
-``-r % height``), so row 0 is fixed.
+    A reflection negates a coordinate modulo the grid (``_`` row ``r`` to
+    ``-r % height``), so row 0 is fixed.
 
 Input/output:
     ``x`` reads a character code.  Exhausted input raises (the repo-wide

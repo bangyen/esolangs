@@ -25,7 +25,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
             str(int((b or not c) if a else b and c))
             for a, b, c in product((False, True), repeat=3)
         )
-        return (*other, table)
+        return (*other, table, "11100100")
     if n == 4:
         table = "".join(
             str(int((not c and d if b else c) if a else c and (d ^ b)))

@@ -8,7 +8,7 @@ above it.  The stack top is the array end, so a pop truncates the array and
 a push appends.  A step runs the cell at ``ip`` (which starts at 2); a run
 ends at an exit and prints the top of the stack.
 
-Commands:
+Syntax:
     0 exit.  1 push ``"chicken"``.  2, 3, 4 add, subtract, multiply: pop
     ``a`` then ``b``, push ``b OP a``.  5 push ``b == a`` (loose).
     6 load: the next cell ``v`` (consumed) names the source ``cells[v]``;

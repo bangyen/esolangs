@@ -1,13 +1,16 @@
 """Interpreter for Decleq.
 
-An OISC: ``a b c`` sets ``b = a - 1`` and jumps to ``c`` if the new ``b``
-is ``<= 0``.  The source is whitespace-separated integers (``#``
-comments) forming self-modifying memory; ``x x next`` is the countdown
-idiom.  Unbounded cells; no instruction cap (a decrementing cell never
-repeats a state), so ``esolangs.run``'s ``timeout`` is the guard.
+Syntax and execution:
+    An OISC: ``a b c`` sets ``b = a - 1`` and jumps to ``c`` if the new ``b``
+    is ``<= 0``.  The source is whitespace-separated integers (``#``
+    comments) forming self-modifying memory; ``x x next`` is the countdown
+    idiom.  Unbounded cells; no instruction cap (a decrementing cell never
+    repeats a state). Use ``ExecutionLimits(execution_timeout=...)`` to bound
+    a run.
 
-``a = -2`` prints ``memory[b]`` as a byte, ``a = -1`` reads one Unicode
-character code; both ignore ``c`` and fall through.
+Input/output:
+    ``a = -2`` prints ``memory[b]`` as a byte, ``a = -1`` reads one Unicode
+    character code; both ignore ``c`` and fall through.
 
 Errors:
     ProgramError: A source token that is not an integer.

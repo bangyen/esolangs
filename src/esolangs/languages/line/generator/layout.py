@@ -87,13 +87,21 @@ _OPS: dict[str, list[tuple[tuple[int, int], int]]] = {
 }
 
 
-def _op_segments(op: str, count: int) -> list[tuple[tuple[int, int], int]]:
-    """Look up one opcode's kink template, expanding `+`/`-`'s run by `count`."""
+def _op_segments(
+    op: str, count: int, *, short_runs: bool = False
+) -> list[tuple[tuple[int, int], int]]:
+    """Look up one kink, preserving its non-straight legs."""
     if op == "+":
-        return [(_FORWARD, 2), (_diag_right(_FORWARD), count), (_FORWARD, 2)]
-    if op == "-":
-        return [(_FORWARD, 2), (_diag_left(_FORWARD), count), (_FORWARD, 2)]
-    return _OPS[op]
+        segments = [(_FORWARD, 2), (_diag_right(_FORWARD), count), (_FORWARD, 2)]
+    elif op == "-":
+        segments = [(_FORWARD, 2), (_diag_left(_FORWARD), count), (_FORWARD, 2)]
+    else:
+        segments = _OPS[op]
+    if short_runs:
+        # One unit clears the extractor's three-quarter-unit probe. Reads
+        # keep their lead-in so the start arrow stays clear of the first kink.
+        return [(_FORWARD, 2 if op == "i" else 1), *segments[1:-1], (_FORWARD, 1)]
+    return segments
 
 
 @dataclass
@@ -118,7 +126,7 @@ class _Cursor:
             self._current.append((self.y, self.x))
         self.heading = direction
 
-    def emit_op(self, op: str, count: int = 1) -> None:
+    def emit_op(self, op: str, count: int = 1, *, short_runs: bool = False) -> None:
         """Emit one opcode's kink, all legs rotated onto the heading at entry.
 
         The heading is frozen at the opcode's start: a diagonal jog is not a
@@ -126,7 +134,7 @@ class _Cursor:
         after.  ``count`` merges consecutive ``+``/``-`` (:func:`_layout` counts them).
         """
         entry_heading = self.heading
-        for rel_dir, run in _op_segments(op, count):
+        for rel_dir, run in _op_segments(op, count, short_runs=short_runs):
             self.advance(_rotate(rel_dir, entry_heading), run)
         self.heading = entry_heading
 
@@ -169,6 +177,8 @@ class Node:
     zero: Node | None = None
     nonzero: Node | None = None
     goto: Node | None = None
+    # Short inline drains turn toward the fork's stem side after the spare-cell move.
+    turn_after: int = 0
 
 
 def chain(*ops: str) -> Node:
@@ -351,6 +361,7 @@ class _Plan:
     stem: int = _TREE_GAP
     arm: int = _TREE_GAP
     tight: bool = False
+    short_runs: bool = False
 
 
 def _has_goto(node: Node | None, seen: set[int] | None = None) -> bool:
@@ -643,7 +654,10 @@ def _layout(
             ):
                 node = node.next
                 count += 1
-        cursor.emit_op(op, count)
+        cursor.emit_op(op, count, short_runs=plan.short_runs)
+        if plan.short_runs and node.turn_after:
+            turn = _turn_right if node.turn_after > 0 else _turn_left
+            cursor.heading = turn(cursor.heading)
         if node.goto is not None:
             _draw_loop_back(cursor, node.goto, entries, plan, measuring=measuring)
             return

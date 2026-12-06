@@ -9,7 +9,7 @@ spec's floating result.  ``o`` needs an integral codepoint.  Only a space and
 an empty cell are no-ops: a tab, or a control character ``p`` writes, is an
 invalid instruction.
 
-Commands:
+Syntax:
     ``> < ^ v``: set the heading.
     ``/ \ | _ #``: mirrors the fish bounces off.
     ``x``: turns at random.

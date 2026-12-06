@@ -13,8 +13,11 @@ ones than zeros packs its complement and subtracts from 1.  A constant run
 of 32 or more rows is one step, a product with ``2**L`` (a one run adds
 joy before and takes it after), when that packs shorter.  The play is one
 line of single-spaced words, so the squarest layout is a plain re-wrap.
+On at least 256 retained rows, wider signed digits can reuse off-stage
+cast values. The emitted source keeps the shortest pack.
 
 Size:
+    n=10 random 1847: 13,673 chars.
     at most ``16 * T`` characters for ``T = 2**m`` rows of the essential inputs
     plus ``O(m**2 + n)`` for the readers, so linear in T; n=4 parity: 524 chars.
     At n=16 a zero half takes 418,720 chars against 624,266 unfolded.
@@ -30,7 +33,11 @@ from __future__ import annotations
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    background_prefixes,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -42,6 +49,17 @@ _HEAD = (
     "Act I: Reading. Scene I: Reading."
 )
 _READ = "Romeo: Listen to your heart."
+
+
+# Named constants are cheaper than repeating their noun expressions.
+_DIGITS = {
+    -7: ("Venus", "the sum of old old pig and the sum of old pig and pig"),
+    -5: ("Puck", "the sum of old old pig and pig"),
+    -3: ("Ford", "the sum of old pig and pig"),
+    3: ("Ajax", "the sum of old joy and joy"),
+    5: ("Page", "the sum of old old joy and joy"),
+    7: ("Paris", "the sum of old old joy and the sum of old joy and joy"),
+}
 
 
 def _naf(value: int) -> str:
@@ -149,23 +167,71 @@ def _power(exponent: int) -> str:
     return "the square of " * exponent + _TWO
 
 
-def _factor(exponent: int) -> str:
+def _factor(exponent: int, *, flipped: bool = False) -> str:
     """Return ``1 + bit * (2 ** 2 ** exponent - 1)`` with Juliet holding the bit."""
+    bit = "the difference between joy and me" if flipped else "me"
     return (
-        "the sum of joy and the product of me and the difference between "
+        f"the sum of joy and the product of {bit} and the difference between "
         f"{_power(exponent)} and joy"
     )
 
 
-def _program(table: str, n: int, essential: list[int], *, invert: bool) -> str:
+def _windowed_pack(value: int, width: int) -> tuple[str, str]:
+    """Use odd signed digits with at least width - 1 zeroes between them."""
+    half = 1 << (width - 1)
+    digits: list[int] = []
+    while value:
+        digit = (value + half) % (2 * half) - half if value & 1 else 0
+        digits.append(digit)
+        value = (value - digit) // 2
+    digits.reverse()
+
+    names = {1: "joy", -1: "pig"}
+    cast = []
+    used = set(digits)
+    setup = []
+    for digit, (name, expression) in _DIGITS.items():
+        if digit in used:
+            names[digit] = name
+            cast.append(f"{name}, a man.")
+            setup.append(f"[Enter {name}] Romeo: You are {expression}. [Exit {name}]")
+    head = _HEAD
+    if cast:
+        setup.insert(0, "[Exit Hamlet]")
+        setup.append("[Enter Hamlet] Romeo:")
+        head = _HEAD.replace(" Act", " " + " ".join(cast) + " Act")
+
+    acc = names[digits[0]]
+    for start in range(1, len(digits), _CHUNK):
+        for digit in digits[start : start + _CHUNK]:
+            acc = f"twice {acc}"
+            if digit:
+                acc = f"the sum of {acc} and {names[digit]}"
+        setup.append(f"You are {acc}.")
+        acc = "you"
+    if len(digits) == 1:
+        setup.append(f"You are {acc}.")
+    return head, " ".join(setup)
+
+
+def _program(
+    table: str, n: int, essential: list[int], *, invert: bool, mask: int = 0
+) -> str:
     """Return the play for the reduced ``table`` over ``essential`` inputs."""
     m = len(essential)
     stored = "".join("1" if c == ("0" if invert else "1") else "0" for c in table)
-    packed = _pack(_naf(int(stored[::-1], 2)))
+    value = int(stored[::-1], 2)
+    packed = _pack(_naf(value))
     if (folded := _pack_runs(stored)) is not None and len(folded) < len(packed):
         packed = folded
+    head = _HEAD
+    if len(stored) >= 256:
+        for width in (3, 4):
+            candidate_head, candidate = _windowed_pack(value, width)
+            if len(candidate_head) + len(candidate) < len(head) + len(packed):
+                head, packed = candidate_head, candidate
     parts = [
-        _HEAD,
+        head,
         "[Enter Romeo and Hamlet]",
         "Romeo:",
         packed,
@@ -176,9 +242,8 @@ def _program(table: str, n: int, essential: list[int], *, invert: bool) -> str:
         parts.append(_READ)
         if position in essential:
             exponent = m - 1 - essential.index(position)
-            parts.append(
-                f"Juliet: You are the product of yourself and {_factor(exponent)}."
-            )
+            factor = _factor(exponent, flipped=bool(mask & (1 << exponent)))
+            parts.append(f"Juliet: You are the product of yourself and {factor}.")
     bit = (
         "the remainder of the quotient between "
         f"the quotient between Hamlet and yourself and {_TWO}"
@@ -223,7 +288,15 @@ def shakespeare(truth_table: str) -> str:
     if bias is not None:
         return _parity(n, essential, invert=bool(bias))
     # A rule, not a race: see [ablations.polarity].
-    return _program(table, n, essential, invert=2 * table.count("1") > len(table))
+    invert = 2 * table.count("1") > len(table)
+    best = _program(table, n, essential, invert=invert)
+    if len(table) >= 256:
+        for mask, _ in background_prefixes(table):
+            shifted = "".join(table[row ^ mask] for row in range(len(table)))
+            best = min(
+                best, _program(shifted, n, essential, invert=invert, mask=mask), key=len
+            )
+    return best
 
 
 def shakespeare_request(request: GenerationRequest) -> Program:

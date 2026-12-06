@@ -24,7 +24,7 @@ def test_sparse_classes_execute_at_class_and_prefix_boundaries() -> None:
     code = circuit_diagram(table)
     lines = code.splitlines()
     # The one-hot address matrix wins this witness.
-    assert len(lines) * max(map(len, lines)) == 1_485_304
+    assert len(lines) * max(map(len, lines)) == 1_085_296
     rows = sorted(
         {
             0,
@@ -40,4 +40,4 @@ def test_sparse_classes_execute_at_class_and_prefix_boundaries() -> None:
             ),
         }
     )
-    assert _execute(table, code, rows) == 12
+    assert _execute(table, code, rows) == 13

@@ -6,7 +6,15 @@ The shape is ``src/esolangs/runtime/_template.py``'s own docstring.
 import re
 
 #: The optional sections, in the order a spec gives them.
-SECTIONS = ("Commands", "Input/output", "Errors", "Decisions")
+SECTIONS = (
+    "Syntax and execution",
+    "Syntax",
+    "Commands",
+    "Execution",
+    "Input/output",
+    "Errors",
+    "Decisions",
+)
 
 #: What a caller of ``esolangs.run`` catches; ``Errors:`` names only these.
 PUBLIC_ERRORS = frozenset(

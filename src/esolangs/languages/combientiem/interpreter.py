@@ -8,7 +8,7 @@ removes the continuation's first character and performs its interpretation
 semantics in Interp mode or its compilation semantics in Comp mode.  The run
 ends when the continuation is empty.
 
-Commands:
+Syntax:
     A character whose (x, Interp) entry is non-empty prepends that string in
     Interp mode; one whose (x, Comp) entry is non-empty, in Comp mode, sets
     Interp, prepends ``R`` and then the string.  Otherwise:

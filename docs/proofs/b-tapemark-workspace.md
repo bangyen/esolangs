@@ -163,3 +163,13 @@ coordinate. Removing the single arrow leaves
 $\Omega(nT)=\Omega(T\log T)$ charged bits in the initial grid.
 The existing linear-size generator attains the matching worst-case
 upper bound.
+
+## The class is the model's floor
+
+A random table over `n` inputs carries `T` bits, and a mark carries at
+most eight, so all but a vanishing share of tables need at least `T/8`
+program cells. Distinct cells have distinct coordinate pairs, and at most
+`4^k` pairs have both widths at most `k`, so `N` cells pay at least
+`N(log₄ N - 1)` coordinate bits between them. Any program for such a
+table thus peaks at `Ω(T log T)` bits under this charge, and no layout
+lowers the class.

@@ -331,7 +331,7 @@ def _timeout_of(
     try:
         seconds = float(options[option])
     except ValueError:
-        _fail(f"{option} must be a number, got {options[option]!r}")
+        _fail(f"{option} must be a number of seconds, got {options[option]!r}")
     try:
         check_timeout(seconds)
     except EsolangError as exc:

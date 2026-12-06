@@ -1,10 +1,12 @@
-# brainfuck source size
+# brainfuck worst-case source size
 
 The worst program has 109, 186 and 286 characters at one, two and three
 inputs, by exhaustion. For $n\ge4$, let $T=2^n$, $k=\lfloor\log_2 n\rfloor$,
 $w=2^k$, $h=n-k$ and $B=T/w$. The exact maximum is
 
-$$F(n)=11T/4+16B+55n-4k+w+66.$$
+$$
+F(n)=11T/4+16B+55n-4k+w+66.
+$$
 
 It gives 390 characters at four inputs and 5,476 at ten.
 [Integer formula](../../src/esolangs/languages/brainfuck/proof_formulas.py)

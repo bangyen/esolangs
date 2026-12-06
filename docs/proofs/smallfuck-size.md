@@ -1,4 +1,4 @@
-# Smallfuck source size
+# Smallfuck worst-case source size
 
 At one through five inputs the maximum is 16, 83, 136, 239 and 429
 characters. These arities retain the banded tree and affine chain. The
@@ -7,7 +7,9 @@ half, as in revision `272e6fdf5`. From six inputs, put $T=2^n$ and
 choose the largest $k$ with $2^k+k\le n$. Write $w=2^k$, $h=n-k$ and
 $B=T/w$. The exact maximum is
 
-$$5T/2+15B+n^2+28n+2k^2-15k+(k+7)w-48.$$
+$$
+5T/2+15B+n^2+28n+2k^2-15k+(k+7)w-48.
+$$
 
 It gives 570 characters at six inputs and 6,746 at ten.
 [Integer formula](../../src/esolangs/languages/smallfuck/proof_formulas.py)
@@ -59,8 +61,8 @@ a zero (the last-octet offset within a word is fixed on the low index bits).
 Set the leading bit of the first octet, leaving its last pair intact.
 This shifts the two mark counts by one in opposite directions and makes
 the inverse version attain the floor of their mean. Each prefix splits.
-The finite witnesses through nineteen inputs attain the price in the
-public generator.
+The finite witnesses through seventeen inputs attain the price in the
+public generator; past seventeen the ledger states it as an upper bound.
 [Witnesses](../../src/esolangs/languages/smallfuck/tests/formulas.py)
 
 For $n\ge20$, the indexed octets have unequal nonconstant nibbles, and

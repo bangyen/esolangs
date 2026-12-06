@@ -3,9 +3,13 @@
 Yayimhere-like esolang II: the creature named
 "you are all destined for eternal damnation" (aka greg) strikes back!
 
-A lowercase combinator is an atom. A caret applies the two expressions after
-it. A step peels one application or contracts one head redex. Arguments are
-evaluated on demand, including the input list and the tail of the output.
+Syntax:
+    A lowercase combinator is an atom. A caret applies the two expressions after
+    it.
+
+Execution:
+    A step peels one application or contracts one head redex. Arguments are
+    evaluated on demand, including the input list and the tail of the output.
 
 Input/output:
     Bytes enter as positive Church numerals, byte plus one. EOF repeats

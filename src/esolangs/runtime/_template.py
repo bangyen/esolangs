@@ -11,10 +11,18 @@
 # tests/cases.toml (tests/interpreters/test_spec_triggers.py).
 """Interpreter for <Language>.
 
-<describe the source syntax, state, one step, halt and output, in prose>
+Syntax and execution:
+    <describe the source syntax, state, one step and halt; use separate
+    Syntax and Execution sections when the rules need separate explanations>
+
+Syntax:
+    <describe source syntax here if Execution is a separate section>
 
 Commands:
     <describe each command on one line, only where a table helps>
+
+Execution:
+    <describe execution here if Syntax is a separate section>
 
 Input/output:
     <describe the input unit and output, and what a read at EOF does>

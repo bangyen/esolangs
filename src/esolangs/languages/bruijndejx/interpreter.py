@@ -1,16 +1,18 @@
 r"""Interpreter for Bruijndejx.
 
-A program is ``;``-separated declarations ``Name = expression``; running it
-evaluates the last one.  Expressions are postfix: ``[x]`` is a lambda, a
-number a De Bruijn index, ``x y.`` applies ``y`` to ``x``, ``:`` is ``..``.
-A name is replaced by its declaration's value (its free indices stay free);
-``$Name`` substitutes the declaration's text, so the use site's lambdas bind
-them.  The value must be an I/O action: ``/x`` writes 0 and continues with
-``x``, ``\x`` writes 1, ``? a b c`` reads a bit and continues with ``a``,
-``b`` or ``c`` on 0, 1 or EOF, and ``*`` halts.
+Syntax:
+    A program is ``;``-separated declarations ``Name = expression``; running it
+    evaluates the last one.  Expressions are postfix: ``[x]`` is a lambda, a
+    number a De Bruijn index, ``x y.`` applies ``y`` to ``x``, ``:`` is ``..``.
+    A name is replaced by its declaration's value (its free indices stay free);
+    ``$Name`` substitutes the declaration's text, so the use site's lambdas bind
+    them.  The value must be an I/O action: ``/x`` writes 0 and continues with
+    ``x``, ``\x`` writes 1, ``? a b c`` reads a bit and continues with ``a``,
+    ``b`` or ``c`` on 0, 1 or EOF, and ``*`` halts.
 
-Evaluation is a Krivine machine (call-by-name, one transition a step) over
-hash-consed environment and argument cells, so a snapshot is five integers.
+Execution:
+    Evaluation is a Krivine machine (call-by-name, one transition a step) over
+    hash-consed environment and argument cells, so a snapshot is five integers.
 
 Input/output:
     One character per bit, ``0`` or ``1``, both ways.  ``?`` at EOF takes

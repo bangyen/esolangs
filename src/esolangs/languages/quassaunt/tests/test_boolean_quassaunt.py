@@ -44,7 +44,13 @@ def test_equal_subtables_share_one_node() -> None:
         assert evaluate_generated("Quassaunt", "0011") == "0000"
         assert aliased.called
     # Parity: one node per (level, parity), not one per row prefix.
-    assert generator.quassaunt("0110100110010110").count("%%Ifdisjoint") == 8
+    from esolangs.languages.quassaunt.proof_formulas import execution_terms
+
+    parity = generator.quassaunt("0110100110010110")
+    assert (
+        parity.count("%%Ifdisjoint") == 2
+    )  # One in the loader, one in the dispatcher.
+    assert execution_terms(4, parity)["D"] == 7
     _check_store_loop()
 
 
@@ -101,14 +107,18 @@ def _check_store_loop() -> None:
             assert not machine.globals["##Errormessage"]
             assert machine.globals["[_x]"] == frozenset({""})
             assert steps <= execution(3, program)
-            assert measured.bits == workspace(3, program)
+            if "@@[_step]" in program.split():
+                assert steps == execution(3, program) - row.bit_count()
+                assert measured.bits <= workspace(3, program)
+            else:
+                assert measured.bits == workspace(3, program)
             if not options:
                 baseline_steps[row] = steps
             else:
                 assert steps == baseline_steps[row] + 2 * program.split().count(
                     "%%Concatenate"
                 )
-    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 272196
+    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 221002
 
 
 @pytest.mark.medium

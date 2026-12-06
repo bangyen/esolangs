@@ -507,9 +507,6 @@ _WITNESS_BAND = {
     ("Smallfuck", 15): "medium",  # One dense source-size witness takes 1.4 s.
     ("Smallfuck", 16): "medium",
     ("Smallfuck", 17): "slow",
-    ("Smallfuck", 18): "slow",
-    ("Smallfuck", 19): "slow",
-    ("Smallfuck", 20): "slow",
     ("brainfuck", 15): "medium",
     ("brainfuck", 16): "medium",
     ("brainfuck", 17): "medium",
@@ -522,11 +519,19 @@ _WITNESS_BAND = {
     ("Line", 11): "medium",  # 4.4 s over drawn scanlines.
     ("Line", 12): "medium",  # 9.1 s over drawn scanlines.
     ("Line", 13): "medium",  # 5.6 s over drawn scanlines.
-    ("Line", 14): "medium",  # 11.7 s over drawn scanlines.
+    ("Line", 14): "slow",  # 20.2 s on CI, run 47883859719.
+    ("Qrain", 18): "medium",  # 3.7 s on CI.
+    ("Qrain", 20): "slow",  # 17.7 s on CI.
+    ("Unary", 4): "medium",  # 3.1 s on CI.
+    ("Unary", 5): "medium",  # 3.4 s on CI.
+    ("2D-Reverse", 15): "medium",  # 2.7 s.
+    ("2D-Reverse", 16): "medium",  # 6.4 s.
+    ("Hot", 12): "medium",  # 6.1 s.
+    ("Fargo", 16): "medium",  # 1.8-3.2 s on CI, run 48355715181.
+    ("Markont", 22): "slow",  # 11.0 s.
+    ("Markont", 23): "slow",  # 21.5 s.
+    ("Globe", 22): "slow",  # 15.5 s.
     ("Circuit Diagram", 11): "medium",
-    ("Monotonic Boolfuck", 22): "slow",  # 57.69 s for the full scaling corpus.
-    ("Monotonic Boolfuck", 23): "slow",
-    ("Monotonic Boolfuck", 24): "slow",
     ("Back", 15): "medium",
     ("Back", 16): "medium",
     ("Back", 17): "weekly",

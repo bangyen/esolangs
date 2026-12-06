@@ -7,7 +7,7 @@ main expression is ever rewritten, one rule a step; when the head has fewer
 arguments than its rule takes, ``F`` combinators are appended until it has
 enough.
 
-Commands:
+Syntax:
     ``K x y -> x``, ``S x y z -> x z (y z)``, ``0 x y -> y``, ``1 -> K``.
     ``F x -> x B A``.
     ``A x -> x #``, ``#`` the next input bit as ``0`` or ``1``.

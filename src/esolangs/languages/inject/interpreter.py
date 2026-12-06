@@ -1,14 +1,16 @@
 """Interpreter for Inject.
 
-The state is the program's own text: ``name;`` written once opens a
-block and twice closes it; ``send`` writes a block, ``readto`` overwrites
-it with a stdin line, ``inject`` rewrites it by regex, and ``skip`` is
-the only control flow -- skip the block a next-line label begins, else
-jump to the innermost enclosing block's start, else exit.  ``skipif X``
-(at least one line) and ``skipq X Y`` (equal) are conditional skips.
+Syntax:
+    The state is the program's own text: ``name;`` written once opens a
+    block and twice closes it; ``send`` writes a block, ``readto`` overwrites
+    it with a stdin line, ``inject`` rewrites it by regex, and ``skip`` is
+    the only control flow -- skip the block a next-line label begins, else
+    jump to the innermost enclosing block's start, else exit.  ``skipif X``
+    (at least one line) and ``skipq X Y`` (equal) are conditional skips.
 
-Running off the end halts.  A rewrite that changes a block's line count moves
-every later line, the executing one included.
+Execution:
+    Running off the end halts.  A rewrite that changes a block's line count moves
+    every later line, the executing one included.
 
 Input/output:
     ``readto`` stores the line it reads as one line, even an empty one, and

@@ -7,15 +7,23 @@ from esolangs.runtime._validate import check_memory_size, check_timeout, check_w
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExecutionLimits:
-    """Preparation, execution and whole-invocation budgets.
+    """Deadlines and resource caps for a program invocation.
 
-    A preparation deadline covers acquisition, worker startup and the source
-    preparation hook. It selects isolation when source needs preparing.
-    An execution deadline bounds acquisition and execution, each separately,
-    not worker startup; it selects isolation even with a step limit. Total, output
-    and memory limits also select isolation. Memory limits require Linux. An
-    isolated invocation without total_timeout gets 30 seconds plus any
-    execution_timeout.
+    Args:
+        preparation_timeout: Seconds for acquisition, worker startup, and
+            source preparation. Selects isolation when source needs preparing.
+        execution_timeout: Seconds for acquisition and for execution, each
+            with its own budget. Worker startup uses the total and preparation
+            deadlines. Selects isolation.
+        total_timeout: Seconds for the whole invocation, including acquisition,
+            worker startup, preparation, and execution. Selects isolation.
+        max_steps: Maximum commands, checked cooperatively.
+        max_output: Maximum output in Unicode characters. Selects isolation.
+        max_memory: Worker address-space cap in bytes. Linux only.
+            Selects isolation.
+
+    An isolated invocation without ``total_timeout`` gets 30 seconds plus any
+    ``execution_timeout``.
     """
 
     preparation_timeout: float | None = None

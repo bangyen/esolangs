@@ -8,17 +8,24 @@ def node_cap(n: int) -> int:
     return residual_count_bound(n) + (1 << min(1, n))
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Mark the shared-store route and count concatenations."""
-    return {"C": int("%%Store" in program), "Q": program.split().count("%%Concatenate")}
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """Count cuts and input-independent transitions for the record route."""
+    words = program.split()
+    cuts = words.count("%%Concatenate")
+    records = int("@@[_step]" in words)
+    # Five helper words, the dummy triple, three fixed triples, bootstrap,
+    # n seven-word calls and the final print leave three words per state.
+    states = (len(words) - 2 * cuts - 25 - 7 * n) // 3 if records else 0
+    return {
+        "C": int("%%Store" in words and not records),
+        "Q": cuts,
+        "D": states,
+        "J": records,
+    }
 
 
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Measure raw frame words and reconstruct store keys and bodies."""
-    raw = program.split()
-    chars = sum(map(len, raw))
-    if "%%Store" not in program:
-        return {"C": 0, "R": chars, "W": len(raw), "B": 0, "A": 0, "H": 0, "K": 0}
+def _joined_words(raw: list[str]) -> list[str]:
+    """Reconstruct the original words after balanced source cuts."""
     words: list[str] = []
     for word in raw:
         if word == "%%Concatenate":
@@ -26,6 +33,16 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
             words.append(left + right[2:])
         else:
             words.append(word)
+    return words
+
+
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """Measure raw frame words and reconstruct store keys and bodies."""
+    raw = program.split()
+    chars = sum(map(len, raw))
+    if "%%Store" not in raw:
+        return {"C": 0, "R": chars, "W": len(raw), "B": 0, "A": 0, "H": 0, "K": 0}
+    words = _joined_words(raw)
     # Five helper-store words, 2n fillers, three dummy words, then triples
     # and the seven-word initial call. Cuts reconstruct this same layout.
     helper = len(words[1]) - 2
@@ -41,3 +58,38 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         "H": helper,
         "K": max(names),
     }
+
+
+def workspace_bound(n: int, program: str) -> int:
+    """Price the retained source, globals, stack and active frames."""
+    raw = program.split()
+    if "@@[_step]" not in raw:
+        terms = workspace_terms(n, program)
+        if not terms["C"]:
+            return 8 * (terms["R"] + n + 1) + (n + 1).bit_length() + 1 + n.bit_length()
+        r, w, b, a, h, k = (terms[key] for key in ("R", "W", "B", "A", "H", "K"))
+        return (
+            8 * (r + 26 + 2 * b + 3 * a + 2 * h + k)
+            + 10
+            + (w - 1).bit_length()
+            + n.bit_length()
+        )
+
+    words = _joined_words(raw)
+    triples = words[8 : -8 - 7 * n]
+    names = [len(word) - 2 for word in triples[::3]]
+    bodies = [len(word) - 2 for word in triples[1::3]]
+    helper = len(words[1]) - 2
+    # Globals hold one key/body of each triple. The queue holds two keys
+    # and a body per triple. The active helper/dispatcher and child frame
+    # can retain a few further copies plus bounded cursor and local data.
+    chars = (
+        sum(map(len, raw))
+        + 3 * sum(names)
+        + 2 * sum(bodies)
+        + 3 * helper
+        + 4 * max(bodies)
+        + 5 * max(names)
+        + 64
+    )
+    return 8 * chars + 4 * len(raw).bit_length() + n.bit_length() + 32

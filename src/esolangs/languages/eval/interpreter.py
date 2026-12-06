@@ -20,7 +20,7 @@ at most once, so effects stay in the shell as in every other interpreter here.
 The machine takes the program in its constructor and stores the text in the
 first frame unparsed, since Eval's commands are one character wide.
 
-Commands:
+Syntax:
     ``0``: push 0.
     `` ` ``: push the index of the stack that is *not* current.
     ``^``: duplicate.

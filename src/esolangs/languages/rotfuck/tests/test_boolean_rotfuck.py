@@ -267,6 +267,7 @@ class TestRotfuck:
         """
         assert len(boolean.rotfuck("0" * 52 + "1" + "0" * 11)) == 632
 
+    @pytest.mark.medium
     def test_a_zero_upper_half_runs(self) -> None:
         """A zero upper half walks off a 128-entry strip, and is still correct."""
         half = "".join(str((row * 37 % 256).bit_count() & 1) for row in range(128))
@@ -275,6 +276,7 @@ class TestRotfuck:
         for combo in (0, 1, 127, 128, 200, 255):
             bits = [(combo >> (7 - i)) & 1 for i in range(8)]
             assert run_rotfuck(program, [str(b) for b in bits]) == table[combo]
+        _check_zero_quarters()
 
 
 def test_rotation_is_checked() -> None:
@@ -417,7 +419,7 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 71836
+        == 71740
     )
 
 
@@ -498,3 +500,27 @@ def _check_raw_five_digits() -> None:
             assert io.getvalue() == "1"
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
+
+
+def _check_zero_quarters() -> None:
+    """Every zero quarter's fold runs every row in both rotations."""
+    import random
+
+    from esolangs.languages.rotfuck.dialect import ROTFUCK_CYCLES
+    from tests.support.evaluation import _evaluate
+
+    for bits, index, rotation in product((3, 5), range(4), ("backward", "forward")):
+        rng = random.Random(bits * 8 + index)
+        quarter = 1 << (bits - 2)
+        cells = [rng.choice("01") for _ in range(4 * quarter)]
+        cells[index * quarter : (index + 1) * quarter] = "0" * quarter
+        table = "".join(cells)
+        program = boolean._folded(table, ROTFUCK_CYCLES[rotation], quarter=True)
+        settings = esolangs.Language("ROTfuck").settings(rotation=rotation)
+        if program is not None:
+            assert (
+                _evaluate("ROTfuck", program, inputs=bits, settings=settings) == table
+            )
+    rng = random.Random(16)
+    table = "0" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
+    assert len(boolean.rotfuck(table)) == 146298

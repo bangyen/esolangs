@@ -8,6 +8,9 @@ as ``2**row``; ``N // p mod 2`` is the answer.  An ignored input is read
 into a scratch variable.  A constant run of 64 or more rows is computed,
 ``2**L`` by squaring, when that is shorter than its digits.
 
+Complementing a common prefix can move the contrasting rows to the low end
+of the packed integer. The shorter program wins.
+
 Size:
     Theta(T) text for the literal plus 5 lines an essential input;
     n=4 parity: 320 chars, n=10 parity: 1,025 chars; n=16 zero half:
@@ -17,7 +20,11 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    background_prefixes,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
@@ -42,8 +49,8 @@ def _folded_literal(bits: str) -> list[str] | None:
 
     Rows run from the top by Horner's rule: a dense stretch shifts by its
     length and adds its literal (through ``p``), a zero run shifts by
-    ``2**L``, and a one run maps ``x`` to ``(x + 1) 2**L - 1``; a top one run
-    is ``-1``, whose floored bits are ones all the way up.  ``t`` and ``p``
+    ``2**L``, and a one run maps ``x`` to ``(x + 1) 2**L - 1``; a one run at
+    the top is ``-1``, whose floored bits are ones all the way up.  ``t`` and ``p``
     are overwritten before the inputs use them.  None when no run is 64
     rows long.
     """
@@ -54,17 +61,21 @@ def _folded_literal(bits: str) -> list[str] | None:
     started = False
     done = len(bits)
     for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        # A block outside every run is not constant, so no stretch is zero.
         if stretch := bits[stop:done]:
             literal = format_integer(int(stretch[::-1], 2))
             if started:
                 lines += [*_power(len(stretch)), "mul! N t N"]
-                if literal != "0":
-                    lines += [f"set! p {literal}", "add! N p N"]
-            elif literal != "0":
+                lines += [f"set! p {literal}", "add! N p N"]
+            else:
                 lines.append(f"set! N {literal}")
                 started = True
         if stop > start and not started and bit == "1":
-            lines.append("set! N -1")
+            # -1 only at the top; under a zero top N is 2**L - 1.
+            if stop == len(bits):
+                lines.append("set! N -1")
+            else:
+                lines += [*_power(stop - start), "sub! t one N"]
             started = True
         elif stop > start and started:
             power = [*_power(stop - start), "mul! N t N"]
@@ -78,10 +89,19 @@ def creativescript_v2(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
     table = read_at(truth_table, essential, n)
+    if not essential:
+        return "\n".join([*(["in! z"] * n), f"say! {table}"])
+    best = _lookup(n, essential, table, 0)
+    prefix = background_prefixes(table) if len(table) >= 256 else ()
+    for mask, _ in prefix:
+        shifted = "".join(table[row ^ mask] for row in range(len(table)))
+        best = min(best, _lookup(n, essential, shifted, mask), key=len)
+    return best
+
+
+def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:
     name = {k: f"x{k}" for k in essential}
     reads = [f"in! {name.get(k, 'z')}" for k in range(n)]
-    if not essential:
-        return "\n".join([*reads, f"say! {table}"])
     head = [f"set! N {format_integer(int(table[::-1], 2))}", "set! one 1", "set! two 2"]
     folded = _folded_literal(table)
     if folded is not None and len("\n".join(folded)) < len("\n".join(head)):
@@ -90,7 +110,9 @@ def creativescript_v2(truth_table: str) -> str:
     for count, k in enumerate(reversed(essential)):
         # t = 1 + x(Q - 1): 1 for a zero bit, Q for a one.
         lines += ["sub! q one t", f"mul! t {name[k]} t"]
-        lines += ["add! t one p"] if not count else ["add! t one t", "mul! p t p"]
+        # q - x*(q - 1) uses the same operations for a complemented bit.
+        factor = "sub! q t" if mask & (1 << count) else "add! t one"
+        lines += [f"{factor} p"] if not count else [f"{factor} t", "mul! p t p"]
         if count < len(essential) - 1:
             lines.append("mul! q q q")
     return "\n".join([*lines, "div! N p N", "mod! N two N", "out! N"])

@@ -1,4 +1,4 @@
-# INTERCAL’s worst-case source length
+# INTERCAL worst-case source size
 
 Let $g=\min(n,4)$, $h=\min(n-g,65535)$, and $e=n-g-h$.
 The maximum is the length of the packed program with every literal at its
@@ -42,7 +42,9 @@ Write $d(k)$ for decimal width. A word expression starts at
 $W_0=1+d(2^{2^g}-1)$; $W_j=2W_{j-1}+7+d(j)$. Count the bodies of the
 low-mask statement and the $h$ selector assignments as
 
-$$A=8+\sum_{j=0}^{g-1}(15+d(2^{2^j}-1))+\sum_{j=1}^h(36+d(j)).$$
+$$
+A=8+\sum_{j=0}^{g-1}(15+d(2^{2^j}-1))+\sum_{j=1}^h(36+d(j)).
+$$
 
 For $e=0$ the bodies cost $A+W_h+21$ and there are $S=h+3$
 statements. Otherwise put $b=2^e$. The bodies cost
@@ -129,7 +131,9 @@ $r$ reads plus a definition with its target, eight statement characters,
 and its expression. Relative to $r$ packed copies the resulting surplus
 is at least
 
-$$(17(r+1)-20r+28)(D-U)-(r+1)L-2v(11106)-8(r-1)U-40r.$$
+$$
+(17(r+1)-20r+28)(D-U)-(r+1)L-2v(11106)-8(r-1)U-40r.
+$$
 
 The final allowance covers the incomplete round. Substitution at the
 five arities gives more than $8D,11D,14D,15D,3D$ respectively,

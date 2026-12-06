@@ -35,7 +35,7 @@ parity_ladder_controls = { tables = [{ arity = 7, rule = "parity" }, { arity = 8
 "0110100110010110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 73 }
 "01101001100101101001011001101001100101100110100101101001100101101001011001101001011010011001011001101001100101101001011001101001" = { commands_by_row = { "0" = 8, "1" = 8, "64" = 8, "127" = 8 }, source_units = 142 }
 "0110100110010110100101100110100110010110011010010110100110010110100101100110100101101001100101100110100110010110100101100110100110010110011010010110100110010110011010011001011010010110011010010110100110010110100101100110100110010110011010010110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "128" = 9, "255" = 9 }, source_units = 165 }
-"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6, "8" = 6, "9" = 6, "10" = 6, "11" = 6, "12" = 6, "13" = 6, "14" = 6, "15" = 6 }, source_units = 1515 }
+"1101001101101101" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7, "8" = 7, "9" = 7, "10" = 7, "11" = 7, "12" = 7, "13" = 7, "14" = 7, "15" = 7 }, source_units = 2596 }
 "11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 452 }
 
 [catalogue]
@@ -72,13 +72,26 @@ archive_context = { audited = "2026-10-18" }
 [ablations.address_matrix_20261203]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 91200, unit = "cells" }
+source = { value = 61755, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
-notes = "One-hot row and column decoders share a synchronous XOR return. Minority polarity halves cell gates; one NAND inverts the return. Price the last occupied column before painting. Against the previous public race, three random tables per arity (seeds 184700+n through 184702+n) save 41.3% and 52.2% of cells at n=7/8, rising to 95.5% at n=13 and 94.8% at n=14. Zero and one controls ran in both versions. The dense ten-input seed 1847 uses 91200 cells and 70767 chars, previously 300724 chars. The three-input corpus is byte-identical at 144382 chars and 9480 commands."
+notes = "One-hot row and column decoders share a synchronous XOR return. Minority polarity halves cell gates; one NAND inverts the return. Price the last occupied column before painting. Against the previous public race, three random tables per arity (seeds 184700+n through 184702+n) save 41.3% and 52.2% of cells at n=7/8, rising to 95.5% at n=13 and 94.8% at n=14. Zero and one controls ran in both versions. Before repacking, the ten-input seed 1847 used 91200 cells and 70767 chars, down from 300724 chars. The repacked measurement is recorded above. The three-input corpus is byte-identical at 144382 chars and 9480 commands."
+
+[ablations.packed_address_matrix]
+kind = "replay"
+baseline_revision = "663e198b5add3bb4f0a592ee0448bee74b112121"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 290816, after = 185313, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-06
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+notes = "Use five columns per cell, move the column rail inward, place ports on consecutive rows, and use nine columns per decoder stage. Price the regular split and the split with one extra row bit before painting. Area fell 32.3%, 18.5%, and 36.3% at n=10..12 on the seed-1847 tables and 20 further seeds per arity. Every row of the three seed-1847 tables passed."
 
 [interpreter_ablations]
 archive_refs = [
@@ -118,7 +131,7 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 arity = 10
 rule = "random"
 seed = 1847
-size = 70767
+size = 56905
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
@@ -134,7 +147,7 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 [[evidence.anchors]]
 arity = 8
 rule = "dense"
-size = 24125
+size = 20140
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
@@ -142,7 +155,16 @@ construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_req
 [[evidence.anchors]]
 arity = 9
 rule = "dense"
-size = 38456
+size = 32013
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 170302
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
@@ -163,13 +185,18 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. G counts generations through quiescence" }
 
 [resource_evidence.workspace]
-expression = "C*(n+2)+(1-C)*(7T/2+2n-5+min(1,max(0,n-7))*(7T/2-4))"
+cases = [
+    { through = 3, expression = "C*(n+2)+(1-C)*(7T/2+2n-5)" },
+    { through = 4, expression = "C*(n+2)+(1-C)*63" },
+    { through = 5, expression = "C*(n+2)+(1-C)*120" },
+    { expression = "C*(n+2)+(1-C)*(7T/2+2n-5+min(1,max(0,n-7))*(7T/2-4))" },
+]
 source_terms = { names = ["C"], provider = "esolangs.languages.circuit_diagram.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. C marks direct constants" }
 
 [resource_evidence.scaling]
 # The exact large-arity regime and the explicit tags are proved in
@@ -180,7 +207,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is the address rectangle from four inputs" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is the smaller address rectangle from four inputs" }
 
 [semantic_evidence]
 version = 1
@@ -209,11 +236,11 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 kind = "measurement"
 audited = 2026-11-09
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "cells", value = 91200 }
-balanced = { unit = "cells", value = 91200 }
+source = { unit = "cells", value = 61755 }
+balanced = { unit = "cells", value = 61755 }
 scale = 1
 rows = [0, 1023]
 budget = 15
 band = "medium"
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
-notes = "Adds a balanced-only H-pool candidate: existing atomic muxes, leaf extents rounded with unchanged routing clearance, and one retained function definition. Admission preserves the primitive area ceiling and expanded G<=T+n. Direct n=9/10 pool controls execute the compact layout. The address matrix now wins this ten-input smoke witness at 91200 cells. Original strict seeded n=10/12 enclosing-square exponent: 1.069, with 12 larger rows within unchanged resource bounds. Text may grow: this repairs shape growth, not source size."
+notes = "Adds a balanced-only H-pool candidate: existing atomic muxes, leaf extents rounded with unchanged routing clearance, and one retained function definition. Admission preserves the primitive area ceiling and expanded G<=T+n. Direct n=9/10 pool controls execute the compact layout. The repacked address matrix wins this ten-input smoke witness at 61755 cells. Original strict seeded n=10/12 enclosing-square exponent: 1.069, with 12 larger rows within unchanged resource bounds. Text may grow: this repairs shape growth, not source size."

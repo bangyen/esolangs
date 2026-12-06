@@ -48,6 +48,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-27" }
 
+[ablations.shared_fold_combs]
+kind = "replay"
+baseline_revision = "157b9af3496230b1159345623295306ab4ba9732"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 13344, after = 11856, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-06
+construction = "esolangs.languages.back.generator:back_request"
+notes = "Reuse the existing fall-through planner at the six-level frontier. Cache each sparse comb between fold measurement and emission. The area race keeps the old layouts for tables that do not benefit. Over 201 random tables, mean area saved was 11.0%, 12.5%, and 11.9% at n=10, 11, and 12."
+
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
@@ -79,7 +92,16 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 12341
+size = 11210
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.back.generator:back_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 48812
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -91,6 +113,15 @@ witnesses = "esolangs.languages.back.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Folded-area selection restricts n=8/9 combs to 114/218 rows.
+# A shared base has width <=23, height <=64 (add one width cell per
+# ignored input). A beam visits at most W+H cells per frame, including
+# the root entry offset. Full-box W+H grows by at most 2(W+H)+5
+# per fold. For essential inputs the shared path is bounded by the
+# sum of those dimensions plus the 4n loader and two entry steps.
+# At n=8/9 this gives at most 252/460 steps; the old comb still
+# attains the bound. For ignored inputs the dropped tree levels
+# halve that geometric term per input, while the leaf walk grows
+# by at most one per input.
 cases = [
     { through = 1, expression = "C*(3n+2+B)+(1-C)*13" },
     { through = 2, expression = "C*(3n+2+B)+(1-C)*27" },
@@ -118,9 +149,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # second fold: max row <= 4 + (one-child width + 1), at most 25/40.
 # Its column is <128: the loader ends at <=4n and its right subtree
 # adds at most one child width plus one (<=47 at these arities).
+# A six-level shared base has the same east/south restriction. At
+# n=8 it has one fold. At n=9 its second fold has a <=23-cell base
+# width and starts within the first four rows. The northbound turn
+# stays at row <32 and column <128.
 # Thus gaining the fourth direction bit costs at least one coordinate bit.
-# At n=10/11 pruning the first quarter of each 128-row witness block
-# selects the 392x35 / 784x38 comb. The all-ones input reaches both caps.
+# At n=10/11 pruning the first quarter of each 256-row witness block
+# selects the 388x35 / 776x38 comb. The all-ones input reaches both caps.
 # From n=12 use the full Rudin-Shapiro fold. In the 196x312 and 316x392
 # bases the witness visits row/column maxima (175,276) and (280,371)
 # and both negative directions. Two leading zero edges restore the same
@@ -142,6 +177,10 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The pair fold starts at width 20 and height 32 for n=6. Each two
 # levels map width to 2W+5 and height to 2H+8. From n=8 the entry
 # column exceeds the 4n loader width, so the loader adds no rows.
+# The old area ceiling still bounds the race. At n=10 repeat a
+# half in the third quarter of the Rudin-Shapiro table. The skip
+# widens the shared candidate to 140x120, and the remaining comb
+# rows keep its 448x35 above the original fold's 96x152 ceiling.
 cases = [
     { through = 1, expression = "30" },
     { through = 2, expression = "143" },

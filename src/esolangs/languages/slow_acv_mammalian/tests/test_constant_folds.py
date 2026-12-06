@@ -14,6 +14,7 @@ from tests.support.witness_tables import dense
 from .test_boolean_slow_acv_mammalian import _check_table
 
 
+@pytest.mark.medium
 def test_constant_halves_race_the_positional_bank() -> None:
     suffix = dense(3)
     for io in (255, 256):
@@ -58,7 +59,7 @@ def _ignoring(table: str, position: int) -> str:
     )
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_constant_half_folds_read_an_ignored_input() -> None:
     # The fold keys on the physical first input; an ignored one behind it
     # stays in the remaining table, which both builders must still read.
@@ -93,8 +94,11 @@ def test_constant_half_folds_read_an_ignored_input() -> None:
                 )
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_constant_quarter_banks_the_live_offsets() -> None:
+    # A sum already on its landing needs no append.
+    sums = boolean._Sums(io_modulus=255)
+    assert boolean._raise_zero(sums, sums.n0) == []
     n = 4
     rng = random.Random(1847)
     for quarter, digit in itertools.product(range(4), (0, 1)):

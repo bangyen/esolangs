@@ -16,8 +16,8 @@ execution = 12
 labels = ["tree"]
 qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy"
 definitions = [
-    "E = source atoms, plus 2 a W, plus the halting step",
-    "V = 16AT + 2bl(n) + 16 bits for A source atoms",
+    "E = C + G + I + L + 2W + n + 2skip + 1",
+    "V = 8P + 2bl(n) + skip bits, P the max live atoms of the input-free combinator prefix",
 ]
 
 [evidence]
@@ -63,22 +63,23 @@ witnesses = "esolangs.languages.very_logical_esolang.tests.resource_witnesses:re
 [resource_evidence.execution]
 cases = [{ through = 1, expression = "3" }, { expression = "E" }]
 source_terms = { names = ["E"], provider = "esolangs.languages.very_logical_esolang.proof_formulas:execution_terms" }
-exact = false
+exact = true
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "rewrites"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# Measured peaks are near 16T bits (parity n=12: 66,760); the proof
-# bounds copies by paths in the subtree graph only.
+# The live term peaks in the input-free combinator prefix (parity n=12:
+# 66,760 bits); the provider reduces that prefix with the interpreter's own
+# term functions and returns 8*peak + 2*bl(n) + skip.
 cases = [{ through = 1, expression = "34" }, { expression = "V" }]
 source_terms = { names = ["V"], provider = "esolangs.languages.very_logical_esolang.proof_formulas:workspace_terms" }
-exact = false
+exact = true
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "T**2", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "4T-1"

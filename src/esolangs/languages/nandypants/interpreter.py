@@ -5,7 +5,7 @@ Tape a and tape b are unbounded in both directions and start all 0; ``a`` and
 decimal number (``03`` is ``3``); every other non-command character is ignored
 and ends a digit run, so a space separates adjacent labels.
 
-Commands:
+Syntax:
     { }   move tape a's pointer left / right
     < >   move tape b's pointer left / right
     ^ v   a := a NAND b / b := a NAND b

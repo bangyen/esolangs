@@ -1,10 +1,11 @@
 r"""Interpreter for Malbolge.
 
-Malbolge is a self-modifying machine of 59049 ten-trit words: three registers
-``a``/``c``/``d``, a deciphered opcode, and an instruction that is re-enciphered
-after every execution.  ``i`` and ``j`` move the pointers, ``*`` rotates and
-``p`` applies the crazy operation to memory, ``<`` prints and ``/`` reads, ``o``
-is a nop and ``v`` halts.  The run halts when the cell at ``c`` leaves 33-126.
+Syntax and execution:
+    Malbolge is a self-modifying machine of 59049 ten-trit words: three registers
+    ``a``/``c``/``d``, a deciphered opcode, and an instruction that is re-enciphered
+    after every execution.  ``i`` and ``j`` move the pointers, ``*`` rotates and
+    ``p`` applies the crazy operation to memory, ``<`` prints and ``/`` reads, ``o``
+    is a nop and ``v`` halts.  The run halts when the cell at ``c`` leaves 33-126.
 
 Input/output:
     Input consumes consecutive Unicode characters, including newlines.  EOF is

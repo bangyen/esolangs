@@ -1,21 +1,22 @@
 """Quassaunt Boolean generator: shared residuals and one definition-store loop.
 
-Every input depth reads once. Equal halves share a chain; other nodes use
-``%%Ifdisjoint`` on the read character and ``{1}`` to choose a child.
-Globals use frequency-ranked base-89 names; ``[]`` holds ``{1}``.
+Every input depth reads once. Node bodies either read and choose a child
+or supply both child IDs to a shared dispatcher. Globals use frequency-ranked
+base-89 names; ``[]`` holds ``{1}``. The generator uses the shorter spelling.
 
 A helper stores the queued name/body/key triples, then an empty dummy key
-selects the root. Two empty strings per input supply the discarded operands
-of singleton ``%%Concatenateall`` calls. Constants read and print directly.
+selects the root. Constants read and print directly.
 
 Size:
     O(T) size and construction: O(T/log T) residuals with logarithmic names.
-    n=10 random 1847: 33,170 chars, n=10 parity: 3,062 chars.
+    n=10 random 1847: 7,774 chars, n=10 parity: 1,612 chars.
+    n=12 random 1847: 22,461 chars.
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
     The store loop trades more executed words and workspace for source size
-    ([ablations.word_economy]). ``[]`` is a bracketed global name.
+    ([ablations.word_economy]). One record stores both child IDs
+    ([ablations.transition_records]).
 """
 
 from collections import Counter
@@ -70,15 +71,20 @@ def _graph(table: str, n: int) -> dict[str, _Node]:
     return nodes
 
 
-def _dense_names(nodes: dict[str, _Node]) -> dict[str, str]:
+def _dense_names(nodes: dict[str, _Node], *, records: bool = False) -> dict[str, str]:
     """Assign the shortest names to the most frequent references; ties stay stable."""
-    counts = Counter(dict.fromkeys(nodes, 1))
+    counts = Counter(
+        {key: 1 for key, node in nodes.items() if not records or node.kind != "leaf"}
+    )
     counts[next(iter(nodes))] += 1
     for node in nodes.values():
-        counts.update(node.children)
+        children = (
+            node.children * 2 if records and node.kind == "chain" else node.children
+        )
+        counts.update(child for child in children if child in counts)
     return {
         key: short_name(rank, _ALPHABET)
-        for rank, key in enumerate(sorted(nodes, key=lambda key: -counts[key]))
+        for rank, key in enumerate(sorted(counts, key=lambda key: -counts[key]))
     }
 
 
@@ -109,6 +115,57 @@ def _store_loop(root: str) -> str:
     )
 
 
+def _call_words(name: str) -> str:
+    return _code(name, fillers=True).replace("?", " ") + " %%Evaluate"
+
+
+def _stored(root: str, definitions: list[tuple[str, str]], *, fillers: int = 0) -> str:
+    """Store all definitions and evaluate the root body."""
+    return " ".join(
+        (
+            "@@[_s] @@" + _store_loop(root) + " %%Empty %%Makecontain %%Store",
+            "@@ " * fillers + "@@[_x] @@ @@",
+            *(f"@@{key} @@{body} @@{key}" for key, body in definitions),
+            _call_words("_s"),
+        )
+    )
+
+
+# Evaluate the record to push the children, then swap them on zero. The final
+# singleton concatenation takes the selected name and discards its sibling.
+_RECORD_STEP = (
+    "@@?%%Swap?@@?%%Swap?@@?%%Swap?%%Obtain?@@?%%Concatenateall?%%Evaluate?"
+    "@@%%Swap?%%Inputchar?%%Empty?%%Makecontain?@@?@@[]?%%Obtain?%%Ifdisjoint?"
+    "%%Empty?%%Makecontain?@@?%%Concatenateall"
+)
+
+
+def _record_program(nodes: dict[str, _Node], n: int) -> str:
+    """Store one record per internal state and run the shared dispatcher n times."""
+    names = _dense_names(nodes, records=True)
+    root = names[next(iter(nodes))]
+    definitions = []
+    for key, node in nodes.items():
+        if node.kind == "leaf":
+            continue
+        children = node.children * 2 if node.kind == "chain" else node.children
+        body = "?".join(
+            f"@@{nodes[child].bit}"
+            if nodes[child].kind == "leaf"
+            else f"@@[{names[child]}]"
+            for child in children
+        )
+        definitions.append((f"[{names[key]}]", body))
+    definitions.extend(
+        (("[]", "1"), ("[_root]", f"@@[{root}]"), ("[_step]", _RECORD_STEP))
+    )
+    return (
+        _stored("_root", definitions)
+        + (" " + _call_words("_step")) * n
+        + " %%Printtoconsole"
+    )
+
+
 def quassaunt(truth_table: str) -> str:
     """Build a Quassaunt program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -121,14 +178,8 @@ def quassaunt(truth_table: str) -> str:
         (f"[{names[key]}]", _node_body(node, names)) for key, node in nodes.items()
     ]
     definitions.append(("[]", "1"))
-    # [ablations.word_economy]: every path consumes at most two fillers per bit.
-    parts = [
-        "@@[_s] @@" + _store_loop(root) + " %%Empty %%Makecontain %%Store",
-        "@@ " * (2 * n) + "@@[_x] @@ @@",
-        *(f"@@{key} @@{body} @@{key}" for key, body in definitions),
-        _code("_s", fillers=True).replace("?", " ") + " %%Evaluate",
-    ]
-    return " ".join(parts)
+    inline = _stored(root, definitions, fillers=2 * n)
+    return min(inline, _record_program(nodes, n), key=len)
 
 
 def _cut(word: str, limit: int) -> list[str]:

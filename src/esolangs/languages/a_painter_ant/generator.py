@@ -24,10 +24,11 @@ All-but-one thresholds build the mirror westward from its wall too
 
 The source scan holds the index in the ant's coordinate. From six inputs
 it races corridors with at most 2T/n paint commands, keeping workspace
-linear in T.
+linear in T. Generated templates can reverse setters to move a
+contrasting prefix block next to the start of the corridor.
 
 Size:
-    O(T) characters. n=10 parity: 5,270 chars. n=10 and: 1,071 chars.
+    O(T) characters. n=10 parity: 5,270 chars. n=10 and: 1,063 chars.
 
 Decisions:
     Interior runs stay: the ant counts through every row, so no subtree
@@ -39,7 +40,7 @@ from itertools import chain
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, near_unanimity
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import background_prefixes, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -52,6 +53,7 @@ from esolangs.languages.a_painter_ant.descriptor import PAIR
 __all__ = ["a_painter_ant"]
 
 _INPUT = InputSlot(1, PAIR)
+_FLIPPED_INPUT = InputSlot(1, (PAIR[1], PAIR[0]))
 
 
 def a_painter_ant(truth_table: str) -> str:
@@ -59,7 +61,7 @@ def a_painter_ant(truth_table: str) -> str:
     return _program(truth_table).source
 
 
-def _program(truth_table: str) -> TemplateLayout:
+def _program(truth_table: str, *, reindex: bool = False) -> TemplateLayout:
     """Build the indexed corridor or a constant origin with input resets."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
@@ -79,6 +81,10 @@ def _program(truth_table: str) -> TemplateLayout:
             <= paint_limit
         )
         candidates = chain(candidates, (_coordinate(table, weights),))
+        if reindex:
+            candidates = chain(
+                candidates, _prefix_corridors(table, weights, paint_limit)
+            )
     parts = min(candidates, key=_size)
     return layout_fragments(parts)
 
@@ -95,6 +101,26 @@ def _corridors(
     for build in (_east, mirror):
         for invert in (False, True):
             yield build(table, weights, invert=invert)
+
+
+def _prefix_corridors(
+    table: str, weights: Sequence[int], paint_limit: int
+) -> Iterator[list[TemplateToken]]:
+    """Move a contrasting prefix block to index zero by reversing setters."""
+    for mask, last in background_prefixes(table):
+        if last + 2 > paint_limit:
+            continue
+        shifted = "".join(table[row ^ mask] for row in range(len(table)))
+        for invert in (False, True):
+            parts = _east(shifted, weights, invert=invert)
+            if (
+                sum(part.count("P") for part in parts if isinstance(part, str))
+                <= paint_limit
+            ):
+                setters = iter(
+                    _FLIPPED_INPUT if mask & weight else _INPUT for weight in weights
+                )
+                yield [next(setters) if part is _INPUT else part for part in parts]
 
 
 def _coordinate(table: str, weights: Sequence[int]) -> list[TemplateToken]:
@@ -190,4 +216,4 @@ def _westward_flipped(
 
 def a_painter_ant_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
-    return _program(request.table)
+    return _program(request.table, reindex=True)

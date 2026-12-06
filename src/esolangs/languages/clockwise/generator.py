@@ -20,9 +20,12 @@ width includes trailing ignored inputs).
 area ``25T + 40n + 20`` where the stack
 costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 
+From eight essential inputs, the full-width lookup sits under the reader
+band. Its answer rows end on the westbound return, reducing area to
+``24T + 64n + 40`` cells.
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 6,223 chars,
-    n=10 random 1847: 23,967 chars, n=12 random 1847: 94,703 chars.
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 5,708 chars,
+    n=10 random 1847: 21,916 chars, n=12 random 1847: 86,508 chars.
     Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells.
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
@@ -201,11 +204,12 @@ class _Lookup:
 
     def render(self, width: int | None) -> str:
         """Choose the flat or narrower stacked layout."""
-        flat = self.flat
         if width is None:
-            # All-essential area is 25T + 40n + 20, against the stack's
-            # (2T + 9n + 2)(2n + 15) >= 34T ([ablations.flat_band]).
-            return flat
+            if len(self.reads) == self.total >= 8:
+                return _clockwise_flat(self.indexed, self.reads, 0, fold=True)
+            # The five-row band beats the stacked index ([ablations.flat_band]).
+            return self.flat
+        flat = self.flat
         layout, program = self.stacked
         stacked = _fit_width(self.table, layout, program, width)
         if grid_width(flat) > width:
@@ -214,7 +218,12 @@ class _Lookup:
 
 
 def _clockwise_flat(
-    indexed: str, reads: list[int], trailing: int, *, count_ones: bool = False
+    indexed: str,
+    reads: list[int],
+    trailing: int,
+    *,
+    count_ones: bool = False,
+    fold: bool = False,
 ) -> str:
     """Lay the gadgets in one two-row band, each east of the last: O(T) area.
 
@@ -271,6 +280,8 @@ def _clockwise_flat(
         corner = east + 1
 
     grid.lay_head(corner, top, reads[-1])
+    if fold:
+        return _lookup_below_band(grid, indexed, start - 1)
     for entry, bit in enumerate(indexed):
         x = start + 2 * entry
         grid.place(x, top, "!")
@@ -292,6 +303,29 @@ def _clockwise_flat(
     else:
         for y in range(1, top + 3):
             grid.place(0, y, "." if y <= _READS * trailing else "+")
+    return grid.render()
+
+
+def _lookup_below_band(grid: _Grid, indexed: str, descent: int) -> str:
+    """Put the westbound countdown below the band and return through row six."""
+    first = 2 * len(indexed) - 1
+    turn = first + 2
+    for x, y in ((descent, 1), (descent, 7), (turn, 4), (turn, 6), (0, 6)):
+        grid.place(x, y, "R")
+    # The answer is already printed. Clear the return value so walking
+    # across the plus signs needs at most the same accumulator width.
+    grid.place(turn, 5, "S")
+    for entry, bit in enumerate(indexed):
+        x = first - 2 * entry
+        grid.place(x, 7, "!")
+        if entry + 1 < len(indexed):
+            grid.place(x - 1, 7, "-")
+        if bit == "1":
+            grid.place(x, 6, "+")
+        grid.place(x, 5, ";")
+        grid.place(x, 4, "?" if bit == "1" else "!")
+        if entry:
+            grid.place(x + 1, 4, "S" if indexed[entry - 1] == "1" else "+")
     return grid.render()
 
 

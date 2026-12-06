@@ -1,22 +1,23 @@
 r"""Interpreter for 2D-Reverse.
 
-The program is a grid, padded to a rectangle, that the program pointer
-crosses from the ``$`` heading east, wrapping at the edges.  Two infinite
-2D memory spaces hold a pair of integers (horizontal, vertical) per cell,
-all zero at the start, each with its own pointer.
+Syntax and execution:
+    The program is a grid, padded to a rectangle, that the program pointer
+    crosses from the ``$`` heading east, wrapping at the edges.  Two infinite
+    2D memory spaces hold a pair of integers (horizontal, vertical) per cell,
+    all zero at the start, each with its own pointer.
 
-    ``/`` ``\``  mirrors
-    ``1`` ``2``  move memory pointer 1 or 2 the way the program pointer goes
-    ``s``        swap the cells under the two memory pointers
-    ``X``        ``/`` if memory 1's cell is (0, 0), else ``\``
-    ``x``        ``\`` if memory 1's horizontal value is 0, else ``/``
-    ``+``        adjust memory 1's cell one step the way the pointer goes
-                 (east +1 horizontal, north +1 vertical)
-    ``=``        memory 1's horizontal value ^= memory 2's
-    ``C``        rotate memory 1's cell: heading east by -i, west by +i
-    ``;``        jump to the command past the next ``;`` ahead, wrapping
-    ``@``        halt
-    ``$`` ``.`` space  nothing
+        ``/`` ``\``  mirrors
+        ``1`` ``2``  move memory pointer 1 or 2 the way the program pointer goes
+        ``s``        swap the cells under the two memory pointers
+        ``X``        ``/`` if memory 1's cell is (0, 0), else ``\``
+        ``x``        ``\`` if memory 1's horizontal value is 0, else ``/``
+        ``+``        adjust memory 1's cell one step the way the pointer goes
+                     (east +1 horizontal, north +1 vertical)
+        ``=``        memory 1's horizontal value ^= memory 2's
+        ``C``        rotate memory 1's cell: heading east by -i, west by +i
+        ``;``        jump to the command past the next ``;`` ahead, wrapping
+        ``@``        halt
+        ``$`` ``.`` space  nothing
 
 Input/output:
     No input.  At halt the cells under memory pointers 1 and 2 are printed,

@@ -1,4 +1,4 @@
-# Bleh's worst source length
+# Bleh worst-case source size
 
 At one through four inputs exhaustive generation of 4, 16, 256 and
 65,536 truth tables gives maxima of 91, 147, 233 and 321 characters.

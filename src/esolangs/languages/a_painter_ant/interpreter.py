@@ -1,11 +1,12 @@
 """Interpreter for A Painter Ant.
 
-An ant on an infinite black grid: ``n``/``e``/``s``/``w`` move onto a
-black cell, ``N``/``E``/``S``/``W`` onto a white one, ``p``/``P`` paint;
-the program loops.  Whitespace is ignored.  A whole pass is the unit: a
-10,000-instruction budget once cut AND2 mid-pass at 95.24 passes.  Every
-generated program is a pass-stable fixed point (verified to ten passes); a
-divergent one is stepped until Brent's proves it.
+Syntax and execution:
+    An ant on an infinite black grid: ``n``/``e``/``s``/``w`` move onto a
+    black cell, ``N``/``E``/``S``/``W`` onto a white one, ``p``/``P`` paint;
+    the program loops.  Whitespace is ignored.  A whole pass is the unit: a
+    10,000-instruction budget once cut AND2 mid-pass at 95.24 passes.  Every
+    generated program is a pass-stable fixed point (verified to ten passes); a
+    divergent one is stepped until Brent's proves it.
 
 Input/output:
     No input.  :func:`run` steps whole passes until the state repeats at a

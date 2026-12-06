@@ -7,7 +7,7 @@ equal loads the literal ``b`` into register ``a``; unequal jumps to line
 ``c`` when ``c >= 0``.  A ``c`` from -5 to -1 never jumps but then runs a
 control, after the load.  Running past the last line halts.
 
-Commands:
+Syntax:
     ``-5``  increment register ``b`` (mod 256)
     ``-4``  decrement register ``b`` (mod 256)
     ``-3``  read one byte into register ``b``

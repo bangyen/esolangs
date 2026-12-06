@@ -3,7 +3,7 @@
 A two-sided tape of unbounded bit queues and one output bit queue.  Any
 character that is not a command is ignored.
 
-Commands:
+Syntax:
     ``>`` ``<``  move to the next queue right or left.
     ``+``        enqueue 1 on the current queue if its front bit equals the
                  output queue's front bit, else 0.

@@ -1,23 +1,26 @@
 """Interpreter for Globe.
 
-A state and a string of symbols, rewritten together each step.  Each
-symbol is odd or even in the current state.  A symbol's replacement depends
-on the state, the symbol, and the parity of the odd symbols before it; the
-next state, on the parity of all odd symbols.  The run halts on reaching
-the state ``$``.
+Syntax:
+    A line whose first non-space character is ``#`` is a comment.
 
-Syntax (a line whose first non-space character is ``#`` is a comment):
-    ``<string> <state>``  the first line: the initial string and state
-    ``S0x:yz``            in state S, x after an even count of odd symbols
-                          becomes yz (``S1x``: after an odd count); ``@1``
-                          after the replacement makes x odd in S (``@0``:
-                          even, the default)
-    ``S0:T``              in state S with an even total go to T (``S1``:
-                          odd); ``+``, ``!`` and then ``?`` may follow
-A state or symbol is a cased letter then subscript digits (``₀``-``₉``).
-In a symbol rule's state, ``-`` stands for any letter and ``₋`` for any
-subscript, over the states the program names.  An omitted rule leaves the
-symbol or state unchanged.
+        ``<string> <state>``  the first line: the initial string and state
+        ``S0x:yz``            in state S, x after an even count of odd symbols
+                              becomes yz (``S1x``: after an odd count); ``@1``
+                              after the replacement makes x odd in S (``@0``:
+                              even, the default)
+        ``S0:T``              in state S with an even total go to T (``S1``:
+                              odd); ``+``, ``!`` and then ``?`` may follow
+    A state or symbol is a cased letter then subscript digits (``₀``-``₉``).
+    In a symbol rule's state, ``-`` stands for any letter and ``₋`` for any
+    subscript, over the states the program names.  An omitted rule leaves the
+    symbol or state unchanged.
+
+Execution:
+    A state and a string of symbols, rewritten together each step.  Each
+    symbol is odd or even in the current state.  A symbol's replacement depends
+    on the state, the symbol, and the parity of the odd symbols before it; the
+    next state, on the parity of all odd symbols.  The run halts on reaching
+    the state ``$``.
 
 Input/output:
     ``+`` increments a counter (initially 0); ``!`` prints it as a

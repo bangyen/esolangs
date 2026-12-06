@@ -4,7 +4,7 @@ Unname4798's total language: one command a line, run once, top to bottom,
 over unboundedly many named integer variables.  No jump exists, so every run
 ends after at most one step a line.
 
-Commands:
+Syntax:
     ``say! text``: print the rest of the line.
     ``set! a b``: ``a`` = the integer literal or variable ``b``.
     ``add! a b c``, ``sub! a b c``, ``mul! a b c``, ``div! a b c``,

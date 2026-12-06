@@ -1,6 +1,6 @@
 """Nybbleist stores four-bit values in X, Y and a shared stack/queue.
 
-Commands:
+Syntax:
     * pushes at the back, < removes from the front and > from the back.
     ? reads and ! writes a nybble. +, -, ^ and & add, subtract, XOR
     and NAND modulo 16. $ swaps the registers. : defines a label,

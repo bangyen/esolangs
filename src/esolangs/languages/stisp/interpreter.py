@@ -7,7 +7,7 @@ the first equation whose left side ``head -> block[args]`` matches them under
 one consistent substitution of its variables, and replaces the two with the
 right side, substituted the same way.  The run halts when no frame is left.
 
-Commands:
+Syntax:
     ``ATOM`` (an identifier not starting with a lowercase letter) is an atom,
     ``var`` (one starting with one) a variable, ``()`` the empty list,
     ``(h . t)`` a cons cell and ``(x1 ... xn)`` the list

@@ -81,7 +81,7 @@ exact = [1, 2, 3, 6]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; E bounds the Gray scan above 62 inputs" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; E bounds the Gray scan above 62 inputs" }
 
 [resource_evidence.workspace]
 
@@ -91,7 +91,7 @@ exact = [1, 2, 3, 6]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}; V prices written registers and direction" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; V prices written registers and direction" }
 
 [resource_evidence.scaling]
 # The Gray scan gives an upper bound beyond the direct address range.

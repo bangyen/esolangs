@@ -216,8 +216,6 @@ def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> TemplateLayout 
     duplicate their children. Both alias and node passes take O(T) work.
     """
     n = _validate_truth_table(truth_table)
-    if n + 1 > _VARIABLE_MAX:
-        return None
     nodes, root = reduced_diagram(truth_table, n)
     selectors = [_Expr("input", n - 1 - perm[level]) for level in range(n)]
     negated, mask_names = _aliases(nodes, selectors)

@@ -9,6 +9,10 @@ the table and reaches the front when that pass ends.
 - Constant half: when the first essential bit's half is constant, only
   the other half is queued, then ``X``, which on that bit's side enqueues
   the constant and makes it re-enqueue itself.
+- Constant quarter: the first bit's other half, then the second bit's
+  other quarter on the quarter's side, then ``X``. On that side the
+  first pass consumes Q/2 bytes and ``X`` dispatches the second bit,
+  which on the quarter's side enqueues the constant as above.
 - Symmetric tables: each 1 drops one popcount entry. A marker ends each
   pass, and the last pass keeps only the front byte.
 
@@ -17,7 +21,8 @@ rules. The queued bit sets the rules again before any table byte runs.
 
 Size:
     Two characters per table bit plus O(n) setup and passes: O(T);
-    n=4 parity: 163 chars, n=10 random 1847: 2,352 chars
+    n=4 parity: 163 chars, n=10 random 1847: 2,352 chars;
+    n=16 constant first quarter: 98,878 chars against 131,496 unfolded
 
 Decisions:
     The screening probe's tree, which redefines the dispatch at each node,
@@ -89,7 +94,9 @@ def _passes(
 
 
 def _lookup(
-    lookup: WeightedLookup, lead: tuple[int, str] | None = None
+    lookup: WeightedLookup,
+    lead: tuple[int, str] | None = None,
+    quarter: tuple[int, int, str] | None = None,
 ) -> TemplateLayout:
     """Halve the packed queue and decode the last pair.
 
@@ -106,7 +113,21 @@ def _lookup(
         _PACKED[int(table[at : at + 2], 2)] for at in range(0, len(table), 2)
     )
     names = ["()", *_POOL[: max(0, m - 2)]]
-    if lead is None:
+    if quarter is not None:
+        s, t, digit = quarter
+        unit = names[m - 3]
+        cycle = f"{digit}(({digit}))"
+        answer = f"Z F(Z {unit}(())) X(({digit}) {cycle} K({cycle}) Z({cycle}) {_BITS})"
+        keep = f"K F(Z {unit}(())) X({_BITS})"
+        second = (keep, answer) if t else (answer, keep)
+        match = f"Z F(K) X(n({second[0]}) y({second[1]}) (X))"
+        miss = f"K F(Z) X({_BITS})"
+        first = (miss, match) if s else (match, miss)
+        head = [
+            _enqueue(packed + "X"),
+            f" K({_KEEP}) Z({_DROP}) X() n({first[0]}) y({first[1]})",
+        ]
+    elif lead is None:
         head = [_enqueue(packed), " " + (_HALVE if m > 1 else _DECODE)]
     else:
         side, digit = lead
@@ -128,6 +149,8 @@ def _lookup(
         unit = names[m - 2 - k]
         if lead is not None and k == 0:
             return f"{unit} F () {_BITS}"
+        if quarter is not None and k == 0:
+            return f"{unit} F {names[m - 3]} ()"
         finish = " " + _DECODE if k == m - 2 else ""
         return f"{unit} F {unit}" + finish
 
@@ -166,6 +189,18 @@ def _layout(truth_table: str) -> TemplateLayout:
             rest = table[(1 - side) * half : (2 - side) * half]
             lookup = WeightedLookup(weighted.weights, rest)
             candidates.append(_lookup(lookup, (side, digit)))
+    quarter = len(table) // 4
+    halves = constant(0, half) or constant(half, 2 * half)
+    for q in range(4 if len(kept) >= 3 and not halves else 0):
+        digit = table[q * quarter]
+        if constant(q * quarter, (q + 1) * quarter) and (
+            digit == "0" or kept[-1] == n - 1
+        ):
+            s, t = divmod(q, 2)
+            at = s * half + (1 - t) * quarter
+            rest = table[(1 - s) * half : (2 - s) * half] + table[at : at + quarter]
+            lookup = WeightedLookup(weighted.weights, rest)
+            candidates.append(_lookup(lookup, quarter=(s, t, digit)))
     return min(candidates, key=lambda layout: len(layout.source))
 
 

@@ -6,7 +6,7 @@ inputs, then 0.  Moving and entering or repeating a loop each burn one unit
 of fuel and are skipped on an empty tank, the only conditional.  The run
 halts at the end of the source.
 
-Commands:
+Syntax:
     ``>``  with fuel, move right, burning one
     ``<``  with fuel and not at depot 0, move left, burning one
     ``+``  with fuel, move one unit from the tank to the depot

@@ -424,9 +424,9 @@ class TestTheTopLevelUsageKeepsUp:
 
     def test_commands_are_grouped_by_who_supplies_the_program(self) -> None:
         """The first-touch split, not a docs-only taxonomy."""
-        generator = USAGE.index("Generator-made")
-        caller = USAGE.index("Caller-supplied")
-        adapters = USAGE.index("Contract adapters")
+        generator = USAGE.index("Generate programs:")
+        caller = USAGE.index("Run programs:")
+        adapters = USAGE.index("Encode inputs and read answers:")
         catalog = USAGE.index("Catalog:")
         assert generator < caller < adapters < catalog
         assert generator < USAGE.index("generate ") < caller

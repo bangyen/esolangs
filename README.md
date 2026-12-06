@@ -11,52 +11,44 @@ Interpreters and Boolean generators for 99 esoteric languages: 97 text and 2 ras
 
 <!-- PACKAGE-COUNT:END -->
 
-Give it a truth table and a language; it writes a program in that language
-that computes the table, and runs it for you.
+Give the package a truth table and a language to generate a program that
+computes the table. Then run the program on any input row.
 
 ## Try it
 
-```bash
-pip install esolangs
+### Install
+
+| Use case | Install |
+| --- | --- |
+| Text programs and in-memory raster programs | `pip install esolangs` |
+| Load or save PNG programs | `pip install 'esolangs[image]'` |
+
+### Command line
+
+Generate a brainfuck program for XOR, then run it on all four input rows.
+
+```sh
 esolangs generate brainfuck 0110 > xor.bf
-for i in 00 01 10 11; do printf $i | esolangs run --execution-timeout 5 brainfuck xor.bf; echo " <- $i"; done
-# 0 <- 00
-# 1 <- 01
-# 1 <- 10
-# 0 <- 11
+for row in 00 01 10 11; do
+    printf '%s' "$row" | esolangs run --execution-timeout 5 brainfuck xor.bf
+    printf ' <- %s\n' "$row"
+done
 ```
 
-`0110` is a *truth table*: the outputs for inputs `00, 01, 10, 11`, in that
-order. This one is XOR. `generate` wrote a brainfuck program for it, and
-`run` fed it one input row at a time.
-
-## Install
-
-| You want | Install |
-|---|---|
-| Text programs, and raster programs kept in memory | `pip install esolangs` |
-| Load or save PNG programs (image-based languages) | `pip install 'esolangs[image]'` |
-
-Image-based programs built in memory need no extra.
-
-## Command line
-
-```bash
-esolangs --help
-esolangs list
-esolangs list --input-shape char_stream --answer-mode output
-esolangs list --inputs 8 --details
-esolangs generate Suffolk 0110 > program.txt
-printf '01' | esolangs run Suffolk program.txt
+```text
+0 <- 00
+1 <- 01
+1 <- 10
+0 <- 11
 ```
 
-- `list` shows every language, well-known ones first; `list --details`
-  marks which have a generator (`gen`), a template (`tmpl`), committed
-  examples (`ex`) and at least 50 wiki backlinks (`known`).
-- Run a program under its own language. Suffolk programs look like
-  brainfuck, but brainfuck rejects or misreads them.
+The truth table `0110` gives the outputs in row order. Use `esolangs --help`
+to find commands and `esolangs list --details` to see which languages have
+generators, templates, and examples.
 
-## Python
+### Python
+
+Evaluate one row of the same XOR table.
 
 ```python
 import esolangs
@@ -66,29 +58,11 @@ row = program.evaluate([0, 1], limits=esolangs.ExecutionLimits(max_steps=10_000)
 assert row.answer == "1"
 ```
 
-| Task | Call |
-|---|---|
-| Compute a Boolean answer | `program.evaluate(bits).answer` |
-| Get runnable source and stdin for a row | `row = program.bind(bits)`, then `row.program` and `row.stdin` |
-| Execute supplied source | `esolangs.run(language, source, stdin=stdin).unwrap()` |
-
-Bound a run with `limits=esolangs.ExecutionLimits(...)`:
-
-- `max_steps`: a command count.
-- `execution_timeout`: wall time for reading the program and stdin, and for execution, enforced in a worker on all platforms.
-- `max_output`, and `max_memory` on Linux: each selects isolation.
-
-`evaluate` handles stdin encoding, template binding, and answer extraction.
-The row includes an execution observation and, for termination answers,
-a halt or divergence proof. A deadline raises `ExecutionTimeoutError`; `max_steps`, `max_output` or `max_memory` raises `ExecutionCapError`. Both are `ExecutionBudgetError`s.
-Generated artifacts expose `.source` and templates expose `.fill(bits)`.
-Artifacts generated or loaded through a custom catalog use that catalog for
-`.evaluate(bits)`. Portable JSON takes its catalog from the loader.
-The [migration guide](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#compatibility) covers the 2.5 execution and planning changes.
-
 The [usage guide](https://github.com/bangyen/esolangs/blob/main/docs/usage.md)
-covers [input](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#feeding-a-program),
-templates, answers, debugging and benchmarking.
+covers CLI options, [input encoding](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#feeding-a-program),
+templates, execution limits, debugging, and benchmarking. The
+[migration guide](https://github.com/bangyen/esolangs/blob/main/docs/usage.md#compatibility)
+covers the 2.5 execution and planning changes.
 
 ## Examples
 
@@ -103,7 +77,6 @@ templates, answers, debugging and benchmarking.
 Feeding it the two adjacent input characters prints their XOR.
 
 <!-- XOR-EXAMPLE:END -->
-
 
 <!-- EXAMPLES:START -->
 

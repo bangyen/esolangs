@@ -1,19 +1,20 @@
 """Interpreter for Smu, Zzo38's minimal Smurf over the string stack.
 
-``(...)`` pushes its nested contents; ``=`` pops a name and then a value and
-assigns; ``|`` pops a string and pushes its tail then its head (an empty
-string is just popped); ``+`` pops two names and pushes the second's value
-followed by the top's.  ``=`` and ``+`` with fewer than two strings, and
-``|`` on an empty stack, do nothing.  Each run starts by pushing one input
-bit (``|`` 0, ``+`` 1, ``=`` at EOF) and ends by popping and outputting a
-string, then popping the next one as the program to run; the stack and
-variables carry over.  No string left halts.  The preprocessor drops ``&``
-comments to end of line and whitespace, then expands macros: a name (digits
-then one ASCII letter) opens a definition the first time and closes it the
-second; afterwards the name expands.  Other characters are ignored.
+Syntax and execution:
+    ``(...)`` pushes its nested contents; ``=`` pops a name and then a value and
+    assigns; ``|`` pops a string and pushes its tail then its head (an empty
+    string is just popped); ``+`` pops two names and pushes the second's value
+    followed by the top's.  ``=`` and ``+`` with fewer than two strings, and
+    ``|`` on an empty stack, do nothing.  Each run starts by pushing one input
+    bit (``|`` 0, ``+`` 1, ``=`` at EOF) and ends by popping and outputting a
+    string, then popping the next one as the program to run; the stack and
+    variables carry over.  No string left halts.  The preprocessor drops ``&``
+    comments to end of line and whitespace, then expands macros: a name (digits
+    then one ASCII letter) opens a definition the first time and closes it the
+    second; afterwards the name expands.  Other characters are ignored.
 
-Cost: each run scans its program once for top-level literals; ``|`` and
-``+`` build Python strings, so each costs the length of what it builds.
+    Cost: each run scans its program once for top-level literals; ``|`` and
+    ``+`` build Python strings, so each costs the length of what it builds.
 
 Input/output:
     One input bit per run, bits riding bytes little-endian: each input byte

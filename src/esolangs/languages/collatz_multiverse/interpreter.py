@@ -1,16 +1,17 @@
 """Interpreter for Collatz Multiverse.
 
-Every line is ``[var1] = [var2] x + [var3], [DO|NOT] PRINT.``: an odd or
-zero var1 becomes ``var1 * var2 + var3``, an even one is halved, and
-``DO`` prints a character from the new value. Variables start at 0.
-``arr[var]`` indexes an array (bare ``arr`` is ``arr[0]``); ``negativeOne``
-starts at -1. ``input``
-reads a whitespace-delimited integer (the spec defines no delimiters) and
-cannot be a target; ``lineNumber`` is the 1-based current line; assigning
-it sets the pointer, which then advances (the Collatz rule applies to it
-too).  Non-blank lines are numbered from 1; the run halts when the pointer
-leaves.  var2/var3 and indices must be names (the wiki rejects
-``var = 3 x + 1``).
+Syntax and execution:
+    Every line is ``[var1] = [var2] x + [var3], [DO|NOT] PRINT.``: an odd or
+    zero var1 becomes ``var1 * var2 + var3``, an even one is halved, and
+    ``DO`` prints a character from the new value. Variables start at 0.
+    ``arr[var]`` indexes an array (bare ``arr`` is ``arr[0]``); ``negativeOne``
+    starts at -1. ``input``
+    reads a whitespace-delimited integer (the spec defines no delimiters) and
+    cannot be a target; ``lineNumber`` is the 1-based current line; assigning
+    it sets the pointer, which then advances (the Collatz rule applies to it
+    too).  Non-blank lines are numbered from 1; the run halts when the pointer
+    leaves.  var2/var3 and indices must be names (the wiki rejects
+    ``var = 3 x + 1``).
 
 Errors:
     ProgramError: A malformed line, numeric literal or ``input`` redefined.

@@ -1,20 +1,21 @@
 r"""Interpreter for FALSE.
 
-Wouter van Oortmerssen's 1993 stack language: digits push, ``'c`` pushes a
-character, ``$%\@`` and ``O`` (``ø``) shuffle the stack, ``+-*/_`` and
-``&|~`` compute, ``>`` and ``=`` compare with ``-1`` for true, ``a``-``z``
-push a variable reference that ``:`` stores into and ``;`` reads back,
-``[...]`` pushes a lambda that ``!`` runs, ``?`` runs on a true flag and
-``#`` drives as ``[cond][body]#``, ``.`` prints a number, ``,`` a
-character, ``"..."`` a string, ``^`` reads one, ``B`` (``ß``) flushes and
-``{...}`` is a comment.
+Syntax and execution:
+    Wouter van Oortmerssen's 1993 stack language: digits push, ``'c`` pushes a
+    character, ``$%\@`` and ``O`` (``ø``) shuffle the stack, ``+-*/_`` and
+    ``&|~`` compute, ``>`` and ``=`` compare with ``-1`` for true, ``a``-``z``
+    push a variable reference that ``:`` stores into and ``;`` reads back,
+    ``[...]`` pushes a lambda that ``!`` runs, ``?`` runs on a true flag and
+    ``#`` drives as ``[cond][body]#``, ``.`` prints a number, ``,`` a
+    character, ``"..."`` a string, ``^`` reads one, ``B`` (``ß``) flushes and
+    ``{...}`` is a comment.
 
-Integers wrap to signed 32 bits, the width the specification gives ("all
-variables (and also stack-items) are 32bits"), and ``/`` truncates toward
-zero, as C and the 68000 the language was written on do.  A lambda is a span
-into the source rather than a copied string, so ``ip`` stays a real offset
-even inside one.  Values left on the stack at the end are not an error, as in
-the 68000 compiler (Wouter's portable interpreter reports them).
+    Integers wrap to signed 32 bits, the width the specification gives ("all
+    variables (and also stack-items) are 32bits"), and ``/`` truncates toward
+    zero, as C and the 68000 the language was written on do.  A lambda is a span
+    into the source rather than a copied string, so ``ip`` stays a real offset
+    even inside one.  Values left on the stack at the end are not an error, as in
+    the 68000 compiler (Wouter's portable interpreter reports them).
 
 Input/output:
     ``^`` consumes the next Unicode character, including newlines; end of

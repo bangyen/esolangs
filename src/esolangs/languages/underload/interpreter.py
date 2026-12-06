@@ -1,8 +1,9 @@
 r"""Interpreter for Underload.
 
-Parentheses push their contents, ``~:!*a`` transform stack strings, ``^``
-splices the top string immediately after itself, and ``S`` outputs one.
-An empty program is valid.
+Syntax and execution:
+    Parentheses push their contents, ``~:!*a`` transform stack strings, ``^``
+    splices the top string immediately after itself, and ``S`` outputs one.
+    An empty program is valid.
 
 Errors:
     HaltError: an unknown non-whitespace command; unbalanced parentheses;

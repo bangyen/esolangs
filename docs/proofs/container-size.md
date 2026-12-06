@@ -1,4 +1,4 @@
-# Container's worst source length
+# Container worst-case source size
 
 The default maximum is 164, 239, 334, 465 and 633 characters at one
 through five inputs. From six inputs it is the packed price $P$ below.
@@ -66,12 +66,16 @@ The low $e+1$ bits are distinct tags. Rank-zero words have odd
 population, so no suffix input can be discarded. All prefix inputs
 matter because every word differs.
 
-**Threshold sum.** In blocks $2^j\le i<2^{j+1}$ the leading one and the
+### Threshold sum
+
+In blocks $2^j\le i<2^{j+1}$ the leading one and the
 following $j$ index bits supply $j2^{j-1}$ adjacent bit changes. Each
 lies at a row of at least $S2^j$ and costs at least
 $6+\mathrm{digits}(S2^j)$. Sum for $1\le j<e$.
 
-**Shared tree.** All $B-1$ prefix parents are distinct and branch. In
+### Shared tree
+
+All $B-1$ prefix parents are distinct and branch. In
 each word follow its right half and right quarter. Each contains its tag
 since $e+1\le S/4$. The left half of the word or left half of its right
 half is fixed by rank. At either split at most $q+1$ words can have

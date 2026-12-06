@@ -212,8 +212,13 @@ def test_forward_entry_lanes_land_two_units_per_lane() -> None:
     """
     import hashlib
 
+    from esolangs.languages.line.generator import _raster
+    from esolangs.languages.line.generator.forward import streaming_canvas
+
     table = "1100001100110000111111001111001100111111000000110000001100111111"
-    program = esolangs.generate("Line", table).source
+    fold = streaming_canvas(table, 920 * 4360 + 1)
+    assert fold is not None
+    program = _raster(*fold)
     assert (len(program.rows[0]), len(program.rows)) == (920, 4360)
     pixels = bytes(c for row in program.rows for pixel in row for c in pixel)
     assert hashlib.sha256(pixels).hexdigest() == (
@@ -367,7 +372,7 @@ def test_tighter_lattice_balance_keeps_the_area_ceiling() -> None:
         ),
         (
             "0010000000000001001000000000000100100000000000010010000000000001",
-            (840, 1620),
+            (1080, 800),
         ),
     ],
 )

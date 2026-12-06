@@ -19,6 +19,7 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
+from tests.support.generator_support import assert_saved_rows
 from tests.support.witness_tables import parity, row_bits, witnesses
 
 
@@ -141,13 +142,13 @@ class TestClockwise:
                 assert machine.inp == start, (n, combo)
 
     def test_size_is_linear_in_the_table(self) -> None:
-        """Six band rows over a doubling chain laid flat: both linear, so size is."""
+        """The folded lookup grows linearly above the layout cutoff."""
         # Flipping row 1 breaks the symmetry, so the positional lookup builds.
         with patch.object(boolean, "_diagram", return_value=None):
-            sizes = [len(boolean.clockwise(_skewed(parity(n)))) for n in (5, 7, 9)]
+            sizes = [len(boolean.clockwise(_skewed(parity(n)))) for n in (8, 10, 12)]
         rise = (sizes[2] - sizes[1]) / (sizes[1] - sizes[0])
         assert 3.5 < rise < 4.4, sizes
-        assert sizes[2] / 2**9 < 30, sizes
+        assert sizes[2] / 2**12 < 24, sizes
 
 
 def _skewed(table: str) -> str:
@@ -167,12 +168,24 @@ def _area(program: str) -> int:
     return len(program.splitlines()) * max(map(len, program.splitlines()))
 
 
+@pytest.mark.medium
+def test_folded_table_closes_after_every_row() -> None:
+    language = esolangs.Language("Clockwise")
+    for witness in construction_boundaries(language.name)["folded_table_cutoff"]:
+        n, table = witness.arity, witness.table()
+        artifact = language.generate(table)
+        assert isinstance(artifact.source, str)
+        assert len(artifact.source.splitlines()) == (5 if n == 7 else 8)
+        assert _area(artifact.source) == (3500 if n == 7 else 6696)
+        assert_saved_rows(language, artifact, table, range(len(table)))
+
+
 def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     """n=8 counting takes 1,370 cells; two subtables a level 805, 1,200 in 60 wide."""
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with patch.object(boolean, "_diagram", return_value=None):
             assert _area(boolean.clockwise(table)) == (
-                1370 if table != _narrow(8) else 6740
+                1370 if table != _narrow(8) else 6696
             )
         program = boolean.clockwise(table)
         assert _area(program) == 805
@@ -208,8 +221,8 @@ def test_width_rotates_the_lookup_without_changing_answers(width: int) -> None:
 
 def test_rotated_lookup_size_is_linear() -> None:
     """Implicit padded rails keep rotation from rendering a filled rectangle."""
-    sizes = [len(boolean.clockwise(parity(n), 1)) for n in (5, 7, 9)]
-    assert sizes[2] / 2**9 < 30
+    sizes = [len(boolean.clockwise(parity(n), 1)) for n in (8, 10, 12)]
+    assert sizes[2] / 2**12 < 24
     assert 3.5 < (sizes[2] - sizes[1]) / (sizes[1] - sizes[0]) < 4.4
 
 

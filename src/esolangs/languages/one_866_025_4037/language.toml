@@ -76,22 +76,22 @@ cases = [
     { expression = "max(7n+5,K)" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.one_866_025_4037.proof_formulas:execution_terms" }
-exact = false
+exact = [1, 2, 3, 5, 8]
 arities = [1, 2, 3, 5, 8]
 first = 1
 unit = "rewrites"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # W is a shared program's exact worst (proof_formulas): the expression is
 # the program less what it has dropped, plus at most one copied list item.
 expression = "max(16T-8+2bl(n),W)"
 source_terms = { names = ["W"], provider = "esolangs.languages.one_866_025_4037.proof_formulas:workspace_terms" }
-exact = false
+exact = [1, 2, 3, 5, 8]
 arities = [1, 2, 3, 5, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
 expression = "4T - 3"

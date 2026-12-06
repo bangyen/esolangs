@@ -1,4 +1,4 @@
-# Spatial decision trees in Tubes and 2D-Reverse
+# Tubes and 2D-Reverse spatial decision trees
 
 A node occupies the center of a rectangle and splits the rectangle
 in the direction perpendicular to its arrival. The two exits lead

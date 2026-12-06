@@ -920,3 +920,15 @@ def test_canonical_classifiers_drive_native_output(monkeypatch) -> None:
             0,
         )
         assert result.output != table[0]
+
+    # At equal area the shared layout is never the longer on the ties found
+    # (41, n=4..8), so price the shared layout out to run the other side.
+    from esolangs.languages.circuit_diagram.generator import source_size
+
+    table = "0101010111110100"
+    shipped = esolangs.generate("Circuit Diagram", table)
+    with monkeypatch.context() as priced:
+        priced.setattr(source_size, "layout_source_size", lambda _: 10**9)
+        other = esolangs.generate("Circuit Diagram", table)
+    assert (len(shipped.source), len(other.source)) == (867, 1020)
+    assert _evaluate("Circuit Diagram", other, inputs=4) == table

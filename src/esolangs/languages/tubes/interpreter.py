@@ -5,7 +5,7 @@ A program is a grid of characters.  The function pointer starts on the one
 pointer keeps its heading; a box-drawing mover turns it.  Memory is a
 plane of cells holding 0 to 3, all 0 at first, under a memory pointer.
 
-Commands:
+Syntax:
     ``◇``  read: skip input characters until a digit 0-3 and store it
     ``◆``  print the cell as a digit 0-3
     ``◉``  add 1 to the cell, 3 wrapping to 0

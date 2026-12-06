@@ -1,8 +1,11 @@
 """Interpreter for Minsky Swap.
 
-Two unbounded registers and a swappable register pointer.  The Nth ``~``
-jumps to the Nth number on the jump line, 1-based ("line N", per the wiki).
-Both registers print once at the end, space-separated, no trailing newline.
+Syntax and execution:
+    Two unbounded registers and a swappable register pointer.  The Nth ``~``
+    jumps to the Nth number on the jump line, 1-based ("line N", per the wiki).
+
+Input/output:
+    Both registers print once at the end, space-separated, no trailing newline.
 
 Errors:
     ProgramError: ``~`` with no jump number; a malformed ``inc(n);`` line.

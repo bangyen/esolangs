@@ -644,7 +644,7 @@ def test_wide_workspace_witness(n: int) -> None:
     table = witness(n)
     row = (1 << n) - 1
     if n <= 11:
-        table = "".join(bit if i % 128 >= 32 else "1" for i, bit in enumerate(table))
+        table = "".join(bit if i % 256 >= 64 else "1" for i, bit in enumerate(table))
     else:
         base = 12 + n % 2
         prefix = "000011" if base == 12 else "000001"
