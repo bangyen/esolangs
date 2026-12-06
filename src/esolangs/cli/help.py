@@ -63,21 +63,21 @@ and observe whether it halts. A timeout leaves the answer undecided."""
 USAGE = """usage: esolangs <command> [...]
 
 commands:
-  Generator-made (the API invents source from a truth table):
+  Generate programs:
     generate [--width [N] | --balance] [--bits BITS] [--scale N]
              [--settings JSON] [--set KEY=VALUE] [--plain | --gzip]
              <language> <truth-table>
                                 print a program computing a truth table
-                                (--width wraps it; --bits fills a template)
-  Caller-supplied (you supply the program):
+                                (--width requests a width; --bits fills a template)
+  Run programs:
     run [--execution-timeout S] [--total-timeout S] [--preparation-timeout S]
         [--isolated] [--max-output N] [--max-memory BYTES] [--max-steps N]
         [--seed N] [--scale N] [--settings JSON] [--set KEY=VALUE]
         <language> <file>
                                 run a program through its interpreter
-  Contract adapters (your data in, checked data out):
+  Encode inputs and read answers:
     encode-inputs <language> <bits>
-                                print the stdin that feeds those bits
+                                encode input bits as stdin
     read-answer <language>      read a program's output on stdin and print
                                 the answer bit it carries
   Catalog:
@@ -90,14 +90,14 @@ commands:
                                 where it puts the answer (--spec prints the
                                 interpreter's own description of it)
 
-Language names are case-insensitive.  `esolangs <command> --help` (-h)
-describes one command in full; `--version` (-V) prints the version.  -s is
-short for --settings.  A truth table is 2^n bits, most significant first; its
-length sets the input count (0110 is two-input XOR).
+Language names are case-insensitive. Use `esolangs <command> --help` (-h)
+for command options and examples. `--version` (-V) prints the version.
+`-s` is short for `--settings`. A truth table has 2**n rows, ordered by
+input bits from most to least significant. For example, 0110 is two-input XOR.
 
-exit codes: 0 success, 1 the program broke, 2 the ask was wrong, 70 internal
-error (a bug in esolangs), 120 stdout unavailable, 124 a budget ran out
-(time, steps, output, memory), 130 interrupted.
+exit codes: 0 success, 1 program or output encoding error, 2 invalid input
+or arguments, 70 internal error, 120 stdout unavailable, 124 execution
+limit reached (time, steps, output, memory), 130 interrupted.
 
 examples:
   esolangs list
@@ -113,8 +113,8 @@ examples:
 _HELP = {
     "encode-inputs": """usage: esolangs encode-inputs <language> <bits>
 
-Print the stdin that feeds <bits> to a <language> program, so it can be
-piped straight into `esolangs run`:
+Encode <bits> as stdin for a <language> program. Pipe the result into
+`esolangs run`:
 
     esolangs encode-inputs brainfuck 101 | esolangs run brainfuck prog.txt
 
@@ -135,13 +135,13 @@ example:
                      [--source-kind KIND] [--input-shape SHAPE]
                      [--answer-mode MODE] [--inputs N]
 
-List matching languages, one per line, well-known first (`--json` keeps
-the Python API's name order). Filters combine with AND; filter on
-other facts with `list --json --details | jq`.
+List matching languages, one per line, with well-known languages first.
+`--json` keeps the Python API's name order. Languages must match every
+filter you specify. Filter additional fields with `list --json --details | jq`.
 
 options:
   --details   add a marker column per language:
-                gen    has a boolean generator
+                gen    has a Boolean generator
                 tmpl   that generator returns a template rather than a
                        runnable program -- see `esolangs generate --help`
                 ex     a committed program beside its language modules
@@ -253,10 +253,10 @@ Piped output is written verbatim as UTF-8. A trailing newline is added
 only when stdout is a terminal. Partial output is written before the error
 on stderr. Text containing a surrogate cannot be sent to a pipe as UTF-8.
 
-exit codes: 0 ran, 1 the program broke or its output cannot be encoded,
-2 the ask was wrong (unknown language, malformed program, unreadable file),
-70 internal error (a bug in esolangs), 120 stdout unavailable, 124 a budget
-ran out (time, steps, output, memory), 130 interrupted.
+exit codes: 0 ran successfully, 1 program or output encoding error,
+2 invalid input or arguments (including an unknown language, malformed
+program, or unreadable file), 70 internal error, 120 stdout unavailable,
+124 execution limit reached (time, steps, output, memory), 130 interrupted.
 
 options:
   --isolated         run in a subprocess. The default total is 30 seconds
@@ -277,37 +277,25 @@ options:
   -s, --settings JSON    dialect overrides; describe lists supported settings.
   --set KEY=VALUE    one dialect override without JSON, repeatable and applied
                      after --settings. The last value for each key wins.
-  --seed N           fix the random draws so the run repeats.  `esolangs
-                     describe --json <language>` reports `random` for the
-                     languages that draw.  A seed for a language that draws
-                     nothing is refused rather than ignored.
+  --seed N          make random draws reproducible. This option requires a
+                     language whose `describe --json` reports `"random": true`.
+
 examples:
   printf '10' | esolangs run brainfuck prog.txt
   printf '10' | esolangs run --execution-timeout 5 brainfuck prog.txt
 """,
     "describe": """usage: esolangs describe [--json] [--spec] <language>
 
-Print what a language does with its input bits and where it puts the answer.
-
-The default layout is contract-first: how the bits go in, where the answer
-comes out, whether a truth-table generator exists and whether it embeds the
-bits (`--bits`) or reads them from stdin, and any dialect choices.  A details
-section follows with the fields that decide how to drive a generated
-program.  This exists because those facts decided every wrong answer anyone
-got out of this tool, and the only place they were readable was a Python
-session.
+Show how a language receives input bits and reports its answer. The default
+view also lists generator availability, whether generated programs read
+stdin or embed input bits, and supported dialect settings. A details
+section lists the fields used to run a generated program.
 
 options:
-  --spec      print the interpreter's own description of the language: its
-              command table, and where this implementation differs from the
-              wiki page.  Every language carries one, they run to a
-              few thousand characters, and they are the best documentation
-              here for *writing* a program rather than generating one.
-              With --json, the spec as one JSON string.
-  --json      print `esolangs.describe` verbatim as JSON: every key the
-              Python API returns, including the full spec text, dialect
-              settings and example paths that the default layout
-              summarizes or omits.
+  --spec      print the interpreter's command reference and implementation
+              notes. Combine with --json to print the spec as a JSON string.
+  --json      print all `esolangs.describe` fields as JSON, including the
+              full spec, dialect settings, and example paths.
 
 examples:
   esolangs describe brainfuck
@@ -319,10 +307,10 @@ examples:
 Read a program's output on stdin through EOF and print the answer bit it
 carries. At a terminal, paste the output and send EOF when done.
 
-For most languages the answer is the last thing printed and this is barely
-more than `tail`.  For some it is not: several dump their entire final machine
-state, and the answer sits in a tagged memory value or the current marked
-cell. `esolangs describe <language>` reports the answer convention.
+For most languages, the answer is the last value printed. Some languages
+print their final machine state, and the answer comes from a tagged memory
+value or the current marked cell. Use `esolangs describe <language>` to
+look up the answer convention.
 
 {_TERMINATION_HELP}
 
