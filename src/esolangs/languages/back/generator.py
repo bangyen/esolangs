@@ -10,9 +10,9 @@ Width requests retain the descending layout or one-column full parity reader.
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 2,000 chars,
-    n=10 random 1847: 12,341 chars.
+    n=10 random 1847: 11,210 chars; n=12 random 1847: 48,812 chars.
     Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
-    The fold's limit is 15.625T; derived Rudin-Shapiro witnesses attain the caps.
+    The fold's limit is 15.625T. Rudin-Shapiro variants attain the area caps.
 
 Decisions:
     Popcount-symmetric tables reverse the comb's input cells: the drawing
@@ -25,9 +25,10 @@ Decisions:
     (from eight rows up) was retired: 0.0% by area and by chars on random
     tables and on parity, majority, and/or and a threshold at n=7..12
     ([ablations.wrap_race]).  The fold replaces the comb only when its area is
-    smaller (ties keep the comb): from n=7, on tables whose one-edges share
+    smaller (area then characters): from n=7, on tables whose one-edges share
     little ([ablations.htree_fold]).  It spends characters, up to its area,
-    for area.  ``balance=True`` also races the fold against the comb by
+    for area. The six-level fold reuses the comb's fall-through sharing
+    ([ablations.shared_fold_combs]). ``balance=True`` races the layouts by
     squareness ([ablations.balance_htree]), at comb bases 2..6
     ([ablations.balance_comb_base]).  A bend of the first nonadjacent
     repeat through column 1 was retired: it saved at most 2.7% of characters
@@ -69,6 +70,7 @@ _PAIR_FINISHERS = {"01": "*", "10": "-*", "00": "+-*", "11": "+--*"}
 _BACK_INPUT = InputSlot(1, PAIR)
 #: Subtrees this short stay combs; taller ones fold (25-28 cells per leaf).
 _FOLD_BASE = 5
+_SHARED_FOLD_BASE = 6
 #: Comb bases the balance race folds at (inclusive); the default fold uses 5.
 _BALANCE_BASES = (2, 6)
 _MIRROR: dict[TemplateToken, TemplateToken] = {"/": "\\", "\\": "/"}
@@ -169,6 +171,7 @@ def _back_htree(
     base: int = _FOLD_BASE,
     *,
     ids: _SubtreeIds | None = None,
+    shared_combs: bool = False,
 ) -> TemplateLayout:
     r"""Fold the decision tree into an H-tree of combs, under a row of load.
 
@@ -198,10 +201,21 @@ def _back_htree(
     # (width, height, entry row) of a subtree drawn heading east from its
     # west edge; a comb block enters at its top-left.
     dims: dict[_Node, tuple[int, int, int]] = {}
+    combs: dict[_Node, _Grid] = {}
 
     def measure(level: int, lo: int) -> tuple[int, int, int]:
         if leaf(level, lo):
             box = (n - level + len(_PAIR_FINISHERS[table[lo : lo + 2]]), 1, 0)
+        elif shared_combs and levels - level <= base:
+            subtree = table[lo : lo + (2 << (levels - level))]
+            context = _BackContext(
+                subtree, levels - level, n - level, ids=subtree_ids(subtree)
+            )
+            context.plan()
+            drawing, _ = context.draw()
+            h, w = _extent(drawing)
+            combs[level, lo] = drawing
+            box = (w - 1, h, 0)
         else:
             half = 1 << (levels - level)
             block = lo // (2 * half)
@@ -225,7 +239,7 @@ def _back_htree(
     def emit(level: int, lo: int, row0: int, col0: int, *, swap: bool) -> None:
         """Draw a subtree whose frame maps (r, c) to the grid, transposed or not."""
 
-        def put(r: int, c: int, char: str) -> None:
+        def put(r: int, c: int, char: TemplateToken) -> None:
             out[row0 + (c if swap else r), col0 + (r if swap else c)] = char
 
         def sub(child: int, r: int, c: int, *, turn: bool) -> None:
@@ -237,6 +251,11 @@ def _back_htree(
             code = ">" * (n - level) + _PAIR_FINISHERS[table[lo : lo + 2]]
             for k, char in enumerate(code):
                 put(0, k, char)
+            return
+        if (drawing := combs.get((level, lo))) is not None:
+            # The comb reserves column 0 for its standalone loader.
+            for (row, col), token in drawing.items():
+                put(row, col - 1, token)
             return
         half = 1 << (levels - level)
         block = lo // (2 * half)
@@ -328,8 +347,15 @@ def _layout(
     if width is None and levels > _FOLD_BASE:
         folded = _back_htree(table, weights, ids=ids)
         default = min(default, folded, key=lambda layout: grid_rank(layout.source))
+    shared = None
+    if width is None and levels > _SHARED_FOLD_BASE + 1:
+        shared = _back_htree(
+            table, weights, _SHARED_FOLD_BASE, ids=ids, shared_combs=True
+        )
     if not balance:
-        return default
+        if shared is None:
+            return default
+        return min(default, shared, key=lambda layout: grid_rank(layout.source))
 
     # The base changes the fold aspect ratio by a factor of two per level
     # of parity (n=8: 63 x 80 at base 5, 46 x 102 at base 6).
@@ -341,6 +367,8 @@ def _layout(
         for base in range(_BALANCE_BASES[0], _BALANCE_BASES[1] + 1)
         if levels > base
     )
+    if shared is not None:
+        candidates.append(shared)
     return min(candidates, key=lambda layout: balance_score(layout.source))
 
 
