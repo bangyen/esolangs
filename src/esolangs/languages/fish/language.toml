@@ -37,9 +37,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[catalogue]
-folding_constant_local = "input_weights"  # one projected grid cell
-
 [schemes]
 folds_without_tree = true
 

@@ -12,7 +12,8 @@ Narrow widths fold the table into a block of columns, which the fish reaches
 by snaking down.  A parity table needs no table at all, and another symmetric
 one adds its bits over m + 1 entries ([ablations.symmetric_count]).  From n=3 the
 generic default is one row while coordinates are exact: the code, six powers of
-two, and six entries a cell ([ablations.packed_row]).
+two, and six entries a cell ([ablations.packed_row]).  A constant half of the
+first input is raced as the live half plus one cell its rows are steered to.
 
 Size:
     O(T) generic default: about T/6 cells while packed coordinates are exact,
@@ -34,7 +35,7 @@ from math import isqrt
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_rank
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, packed_cells
 from esolangs.generation.projection import (
     WeightedLookup,
@@ -56,19 +57,52 @@ def fish(truth_table: str, width: int | None = None) -> str:
     bias = parity_bias(truth_table)
     if bias is not None:
         return _parity(n, bias)
+    table = truth_table
     # An ignored input is read and dropped; the table indexes the rest.
     projected = input_weights(truth_table, n)
     weights, truth_table = projected
     reads = _lookup_reads(weights)
     header = "0" + reads + "1g68*-n;"
     if width is None:
-        return _default_lookup(
+        default = _default_lookup(
             projected, header + "\n" + truth_table, _packed(reads, truth_table)
         )
+        folds = [_folded_half(*fold) for fold in _constant_halves(table, n)]
+        return min([default, *filter(None, folds)], key=grid_rank)
     if max(len(header), len(truth_table)) <= width:
         return header + "\n" + truth_table
     columns = 1 << (min(max(1, width - 2), len(truth_table)).bit_length() - 1)
     return _folded(reads, truth_table, columns)
+
+
+def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
+    """The live half, side and digit for each constant half of the first input."""
+    half = len(truth_table) // 2
+    constant = constant_span_test(truth_table)
+    return [
+        (
+            truth_table[(1 - side) * half : (2 - side) * half],
+            side,
+            truth_table[side * half],
+        )
+        for side in range(2 if n >= 2 else 0)
+        if constant(side * half, (side + 1) * half)
+    ]
+
+
+def _folded_half(live: str, side: int, digit: str) -> str:
+    """Pack the live half and the digit at index X, steering the constant side to X.
+
+    The first input leaves c = [bit == side] under the live row r - 48;
+    ``:@X$-*+`` makes it r - 48 + c(X - (r - 48)), so the constant side reads
+    entry X, the one past the live half.
+    """
+    weights, table = input_weights(live, len(live).bit_length() - 1)
+    target = _number(len(table)) + "68*-"
+    flag = "i68*-" if side else "i77*$-"
+    return _packed(
+        _lookup_reads(weights), table + digit, steer=(flag, f":@{target}$-*+")
+    )
 
 
 def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
@@ -131,7 +165,11 @@ def _lookup_cells(table: str) -> str:
 
 
 def _packed(
-    reads: str, truth_table: str, *, pack: Callable[[], str] | None = None
+    reads: str,
+    truth_table: str,
+    *,
+    pack: Callable[[], str] | None = None,
+    steer: tuple[str, str] = ("", ""),
 ) -> str:
     """Return one row: the code, then six powers of two, then the packed table.
 
@@ -140,7 +178,7 @@ def _packed(
     under 1 exactly when the entry is 1.  The cells sit past ``;``, unrun.
     """
     # The raw index is r-48: mod6 is unchanged, quotient is q-8.
-    head = f"{_packed_reads(reads)}:{_WORD}%:@-{_WORD},"
+    head = f"{steer[0]}{_packed_reads(reads)}{steer[1]}:{_WORD}%:@-{_WORD},"
     # ``57*`` is _BASE, ``88*`` the powers' 64.
     # 14 = the six power cells plus the eight-word coordinate offset.
     middle, tail = "e++0g57*-$", "+0g88*-,2%1(n;"
@@ -152,7 +190,8 @@ def _packed(
     code = head + literal + middle + literal + tail
     # Both the converted offset and every float coordinate must stay exact.
     if max(start + 14, start + 6 + (len(truth_table) - 1) // _WORD) > _EXACT:
-        return "0" + reads + "1g68*-n;\n" + truth_table
+        # A steered table has no plain fallback: it leaves the race.
+        return "" if steer[0] else "0" + reads + "1g68*-n;\n" + truth_table
     cells = _lookup_cells(truth_table) if pack is None else pack()
     powers = "".join(chr(64 + (1 << bit)) for bit in range(_WORD))
     return code.ljust(start) + powers + cells
