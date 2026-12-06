@@ -178,3 +178,26 @@ def _check_reader() -> None:
         assert written.bits == workspace(3, program)
         assert io.getvalue() == table[7]
         assert io.input_char() == ord("7")
+
+
+def test_a_constant_quarter_costs_one_entry() -> None:
+    """Every quarter's fold runs every row, a two-digit index included."""
+    from itertools import product
+
+    from esolangs.generation.projection import essential_inputs, read_at
+
+    for bits, index, digit in product((3, 4, 9), range(4), "01"):
+        rng = random.Random(bits * 8 + index * 2 + int(digit))
+        quarter = 1 << (bits - 2)
+        cells = [rng.choice("01") for _ in range(4 * quarter)]
+        cells[index * quarter : (index + 1) * quarter] = digit * quarter
+        table = "".join(cells)
+        essential = essential_inputs(table, bits)
+        if len(essential) < 3:
+            continue
+        for rows, fold in boolean._quarters(essential, read_at(table, essential, bits)):
+            program = boolean._indexed(bits, essential[2:], rows, None, fold)
+            assert _evaluate("Circlefuck", program, inputs=bits) == table
+    rng = random.Random(16)
+    table = "1" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
+    assert len(boolean.circlefuck(table)) == 50251
