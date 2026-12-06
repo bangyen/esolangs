@@ -21,10 +21,11 @@ Chicken exits a constant quarter through both tests and indexes the rest
 matching a constant quarter and clears the index when both do (50,251 / 66,552
 at n=16); oBrainfuck indexes a zero quarter into its scratch (189,289 /
 222,035 unfolded at n=16); ROTfuck indexes a zero quarter past its strip
-(146,298 / 170,643 at n=16). artppeice (133,361 / 264,095) and moar cheese :3
-(66,026 / 131,496) fold a leading half but not a quarter; each needs its own
-quarter design. Race a fold on tables with a constant half or quarter, ship it
-where smaller, and drop the exception.
+(146,298 / 170,643 at n=16); artppeice prints a constant quarter on a double
+match found by routing words (233,586 / 264,095 at n=16); moar cheese :3
+queues the second bit's other quarter after the first's other half and
+dispatches it with ``X`` (98,878 / 131,496 at n=16). Race a fold on tables
+with a constant half or quarter, ship it where smaller, and drop the exception.
 
 ## Wiki intake
 

@@ -22,6 +22,7 @@ def test_every_row_prints_its_answer() -> None:
             row = int(prefix.ljust(n, "0"), 2)
             assert run("Chicken", program, stdin=prefix, timeout=5).output == table[row]
         assert_every_row("Chicken", table, program=program)
+    _check_quarters()
 
 
 def _check_constants() -> None:
@@ -53,7 +54,7 @@ def _check_constants() -> None:
     assert three_input_corpus_size("Chicken") == 305139
 
 
-def test_a_constant_quarter_exits_before_the_index() -> None:
+def _check_quarters() -> None:
     """Every quarter's fold runs every row; from n=16 it ships smaller."""
     import random
     from itertools import product
