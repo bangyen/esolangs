@@ -60,13 +60,15 @@ def generate(
     settings: DialectSettings | None = None,
     catalog: "Catalog | None" = None,
 ) -> Artifact:
-    """Return an immutable program or template computing ``truth_table``.
+    """Return an immutable artifact that computes ``truth_table``.
 
-    Languages that embed inputs in the program text return a *template*: one
-    run of one character per input (``$`` unless the language declares
-    another), as long as the code :func:`instantiate` fills it with.
-    A TemplateArtifact exposes fill(bits); run refuses an unfilled template.
-    Records retain source, language, settings and raster scale explicitly.
+    Generators that read stdin return a ``ProgramArtifact``. Generators that
+    embed inputs in source return a ``TemplateArtifact`` with one placeholder
+    run per input. Each run uses ``$`` or the language's marker and has the
+    same length as its replacement. Use ``template.fill(bits)`` or
+    ``Language(language).instantiate(template, bits)`` before calling ``run``.
+    Artifacts retain the language, source and settings, plus the raster
+    scale when applicable.
 
     Args:
         truth_table: Binary string of length ``2**n``, MSB first.

@@ -150,7 +150,7 @@ def _catalog_facts(lang: LanguageDeclaration, *, catalog: Catalog) -> _CatalogFa
 
 
 def describe(language: str, *, catalog: "Catalog | None" = None) -> _LanguageInfo:
-    """Return a structured description of ``language``.
+    """Return input, answer, and runtime metadata for a language.
 
     Returns:
         A :class:`~esolangs.registry._info.LanguageInfo` with these fields:

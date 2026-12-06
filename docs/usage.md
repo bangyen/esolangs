@@ -465,14 +465,14 @@ unsupported stepping is distinct from a cap or timeout.
 
 Functions:
 
-- `esolangs.describe` -- return a structured description of `language`
+- `esolangs.describe` -- return input, answer, and runtime metadata for a language
 - `esolangs.encode_inputs` -- return the stdin encoding for `bits` under the Boolean input contract
 - `esolangs.from_source` -- declare runnable source, including text that resembles a filename
-- `esolangs.generate` -- return an immutable program or template computing `truth_table`
+- `esolangs.generate` -- return an immutable artifact that computes `truth_table`
 - `esolangs.list_languages` -- return the supported language names, sorted
-- `esolangs.prepare` -- load reusable source; each run or VM owns fresh IO, state and randomness
+- `esolangs.prepare` -- prepare a program for repeated runs or VM creation
 - `esolangs.read_answer` -- return the answer bit, `"0"` or `"1"`, a program's `output` carries
-- `esolangs.run` -- return completion, rejection, input exhaustion, fault or limit evidence
+- `esolangs.run` -- run a program and return its execution outcome
 
 Types:
 
@@ -481,7 +481,7 @@ Types:
 - `esolangs.CompressedText` -- validated UTF-8 gzip source; len counts expanded characters
 - `esolangs.DialectSchema` -- a language's enumerated choices and defaults, frozen at declaration
 - `esolangs.DialectSettings` -- validated overrides bound to one language schema
-- `esolangs.ExecutionLimits` -- preparation, execution and whole-invocation budgets
+- `esolangs.ExecutionLimits` -- deadlines and resource caps for a program invocation
 - `esolangs.ExecutionOutcome` -- one completed result or failed observation, retaining its original error
 - `esolangs.ExecutionResult` -- output, stdin usage and explicit completion evidence
 - `esolangs.InputSource` -- `str | bytes | IO[str] | IO[bytes]`

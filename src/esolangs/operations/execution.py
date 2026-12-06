@@ -251,13 +251,17 @@ def run(
     scale: int | None = None,
     catalog: Catalog | None = None,
 ) -> ExecutionOutcome:
-    """Return completion, rejection, input exhaustion, fault or limit evidence.
+    """Run a program and return its execution outcome.
 
-    Use ``outcome.unwrap()`` for the result or original execution error.
+    The outcome distinguishes completion, rejection, input exhaustion, faults,
+    and limits. Its observation retains output and input counters when available.
+    Use ``outcome.unwrap()`` to get the completed result or raise the original
+    error.
 
     Args:
-        program: Literal source or a :class:`~pathlib.Path` naming a file.
-            Text retains line endings and terminators in every container.
+        program: Runnable artifact, literal source, or a
+            :class:`~pathlib.Path` naming a file. Text retains line endings
+            and terminators in every container.
             Bytes hold UTF-8 text or PNG; a readable stream is consumed from
             its current position and left open. Use ``Language.from_file``
             with ``normalize=True`` for native newline handling.
@@ -266,14 +270,14 @@ def run(
             leave stdin untouched when the runtime declares no stdin. Build a
             Boolean-generated program's stdin with :func:`encode_inputs`,
             which validates the bits.
-        limits: :class:`ExecutionLimits`; None is unbounded.  Every budget but
-            ``max_steps`` selects isolation.
+        limits: Optional :class:`ExecutionLimits`. Each set limit except
+            ``max_steps`` selects a subprocess for this call.
         seed: Integer fixing the languages that draw
             (``describe(language).random``); the rest refuse it.
-        isolated: Run in a subprocess whose deadline covers startup and
-            loading (30 seconds plus any ``execution_timeout``); works on
-            Windows and in worker threads.  The catalog must match installed
-            runtimes.
+        isolated: Run in a subprocess. Without an explicit
+            ``total_timeout``, the invocation gets 30 seconds plus any
+            ``execution_timeout``. Isolation works on Windows and in worker
+            threads. The catalog must match installed runtimes.
         settings: Dialect choices for plain source or choices the artifact
             does not retain. Conflicts return a rejected outcome with ProgramError.
         scale: Raster scale factor; detected when None.
@@ -299,9 +303,13 @@ def prepare(
     scale: int | None = None,
     catalog: Catalog | None = None,
 ) -> PreparedProgram:
-    """Load reusable source; each run or VM owns fresh IO, state and randomness.
+    """Prepare a program for repeated runs or VM creation.
 
-    Arguments: :func:`esolangs.run`.
+    Source decoding and language resolution happen once. Each in-process run
+    or VM uses fresh input, state, and randomness. An isolated run prepares
+    the source again in its worker.
+
+    The source, settings, scale, and catalog follow :func:`esolangs.run`.
 
     Raises:
         UnknownLanguageError: ``language`` is not registered.
