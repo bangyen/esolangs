@@ -146,6 +146,13 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # essential, and the diagram is <=262 at p>=23 by the m_4 pair cap
 # (m_4<=8) and the per-level sweep bound; symmetric tables and
 # input-5-ignored tables ship <=198. So n=6 is exact 263.
+# The n=7 max is now PROVED 436 (same doc, "Diagram at n=7"): the pair
+# route is G+p with G<=387 at full support, so pair <=436 for p<=49;
+# the diagram is <=429 for p>=50 by the corrected bound7' (tok uses
+# 6+2n, not the n=6 constant 18) minus the digit slack, maximised over
+# the feasible (m_4,m_5) block frontier with the forced jumps
+# (j_0=j_1=j_2=0 at the full early tree, j_6=1). A p=49 table ships
+# 436 (pair 436, diagram 437), so n=7 is exact 436.
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "38" },
@@ -153,14 +160,15 @@ cases = [
     { through = 4, expression = "92" },
     { through = 5, expression = "40n+11" },
     { through = 6, expression = "263" },
+    { through = 7, expression = "436" },
     { expression = "5T/2+8n+23+7digits(T+6n+13)+2D" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.minsky_swap.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 6]
-arities = [1, 2, 3, 4, 5, 6, 8, 10]
+exact = [1, 2, 3, 4, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

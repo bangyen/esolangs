@@ -128,3 +128,79 @@ Case split for the shipped length (the minimum of the routes):
 The p=22 table
 `1011101010100010101000010110111010011010101010000111101010101010`
 ships 263 (pair 263, diagram 264), so 263 is the exact maximum at n=6.
+
+## Diagram at n=7: the shipped maximum is 436
+
+Let p be the number of `10` pairs, m_d the number of distinct
+nonconstant nodes at depth d, V(k) = 4·((k−1)//2) + (k−1)%2 (V(0) = 0,
+the largest value in `_state_values(k)`), S = Σ_{d=1..6} V(m_d), and
+j_d ∈ {0,1} the jump at level d. From `_diagram`, level d contributes
+a run (2 chars), cascade_d = V(m_d)+2+j_d `~`s, and ladder_d = V(m_{d+1})
+`+`s (ladder_6 = 0); the header is 6 chars and the targets are
+3 + Σcascade_d numbers. With tok = 20 + Σcascade + Σladder
+= 34 + 2S + Σj commands, the diagram is tok + (3 + Σcascade) + Σdigits,
+where the level-d targets are entry values at most pos_{d+1}+1 (pos_{d+1}
+is the command index after level d's ladder), the header targets are 6
+and end = tok+1 twice, and the level-6 targets are all one digit (its
+children are constants). So the diagram is at most
+
+tok + (3 + Σcascade) + 1 + 2·digits(tok+1) + Σ_{d<6} cascade_d·digits(pos_{d+1}+1) + cascade_6,
+
+call this bound7′. (The round-9 version used tok = 18 + Σcascade +
+Σladder, the n=6 constant; at n=7 the command count is 6 + 2·7 = 20, so
+it undercounted by 2 — parity bounds at 132 against an actual 133. The
+corrected bound is validated on 2000 random tables: it never fails,
+minimum slack 15.)
+
+Caps. Structurally m_1 ≤ 2, m_2 ≤ 4, m_3 ≤ 8, m_6 ≤ 2, and
+m_{d+1} ≤ 2·m_d (a constant parent has constant children only). The
+depth-5 nodes are the distinct nonconstant aligned 4-blocks of the table
+(32 blocks, 2 pairs each) and the depth-4 nodes the distinct nonconstant
+aligned 8-blocks (16 blocks, 4 pairs each). Let x count the 1010 blocks
+(the only 4-block with two `10` pairs), y the blocks with exactly one,
+z the blocks with none; 2x + y = p, x + y + z = 32. With w = 32 − x
+non-1010 blocks and u distinct non-1010 types (u ≤ min(y,6) + min(z,7)),
+m_5 ≤ 1 + u. Writing the 16 aligned 8-blocks as a = #(1010,1010),
+b = #mixed, c = #(u,v) (2a + b = x, b + 2c = w), the 8-block types are
+(1010,1010), at most min(b, 2u) mixed types, and at most c pairs (u,v),
+so m_4 ≤ 1 + min(b, 2u) + c. Maximising over (x, b, u) gives the
+feasible (m_4, m_5) frontier: at p = 50 the maximum m_4 + m_5 is 22, at
+(11,11), (12,10), (13,9), (14,8), and max V(m_4) + V(m_5) = 40 at
+(11,11) and (13,9), so S ≤ 60 at p = 50; the frontier tightens as p
+grows (21 at p = 51, 20 at p = 52, 2 at p = 64).
+
+Forced jumps. The jump at level d is 0 exactly when the top sum's child
+is nonconstant and new (not seen at any earlier slot). If
+m_{d+1} = 2·m_d, the 2·m_d slots hold exactly the m_{d+1} distinct
+nonconstant children (each distinct child occupies at least one slot; a
+constant child would leave a nonconstant child unplaced), so the top
+child is new and nonconstant and j_d = 0. At the full early tree
+(m_1, m_2, m_3) = (2, 4, 8) this forces j_0 = j_1 = j_2 = 0. At the last
+level the children are constants, so j_6 = 1 always.
+
+Slack. At level 5 a constant child costs 1 digit (entry 2 or 3) against
+digits(pos_6+1) charged, and an unused sum costs 1. The constant-child
+targets at level 5 number C, the total constant children of the m_5
+distinct nonconstant 2-input functions: of the 14 such functions, 4 have
+none (x6, ¬x6, XOR, XNOR), 8 have one, 2 have two (x5, ¬x5), so
+C ≥ m_5 − 4 when 5 ≤ m_5 ≤ 12. The unused sums at level d number
+M_d = V(m_d) + 3 − 2·m_d (cascade_d targets, of which
+2·m_d − (1 − j_d) sums are used; the jump cancels). Hence the slack at
+level d is at least (digits_d − 1)·(C_d + M_d), with C_d = 0 for d < 5
+and C_5 as above, digits_d = len(str(pos_{d+1}+1)).
+
+Maximisation. Bound7′ is monotone in each m_d and j_d, and the slack
+lower bound is a function of (m_5, pos_6) and the M_d. Enumerating all
+profiles satisfying the caps, m_{d+1} ≤ 2·m_d, and the forced jumps, and
+subtracting the slack lower bound, the maximum net bound at p ≥ 50 is
+429 at p = 50, profile [1,2,4,8,13,9,2], jumps [0,0,0,1,1,1,1]
+(bound7′ 444, slack 15) — the same profile as the annealed max-diagram
+table, whose diagram is exactly 429. The net falls with p (415 at
+p = 51, 409 at p = 52, down to 189 at p = 64).
+
+Case split for the shipped length: p ≤ 49 is closed by the pair route —
+pair = G(E) + p with G ≤ 387 at full support (computed for all 127
+essential subsets), so pair ≤ 436; p ≥ 50 is closed by the diagram
+route, diagram ≤ 429. The p=49 table
+`10101011011010101010100010100101100010101010100100101010101010101010111010011010101001111110101010100110101010101010001010101010`
+ships 436 (pair 436, diagram 437), so 436 is the exact maximum at n=7.
