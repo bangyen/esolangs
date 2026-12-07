@@ -98,7 +98,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Fill every reachable level. At the first level with shared children,
 # reserve one reference per short name and fill by descending pair cost.
 # Missing parents pay for any earlier leaves (docs/proofs/markont-size.md).
-# Each side sweeps at most one child symbol per parent.
+# Each side sweeps at most one child symbol per parent: on doubling
+# levels each child is swept once (widest on lo), on complete levels at
+# most P names rest on both sides, and a single parent's pair type and
+# sweep side are priced jointly. Exact at n<=4 (exhaustive), within one
+# character at n=5 (2547 attained of 2548).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
 exact = false

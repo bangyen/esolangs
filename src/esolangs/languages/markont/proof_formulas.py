@@ -170,6 +170,38 @@ def _pair_prices(widths: Counter[int], probe: int, leaf: int) -> Counter[int]:
     return prices
 
 
+def _sweep_widths(widths: Counter[int]) -> list[int]:
+    """Child name widths, widest first, for sweep pricing."""
+    return sorted(
+        (w for w, k in widths.items() for _ in range(k)), reverse=True
+    )
+
+
+def _joint_pair_sweep(widths: Counter[int], probe: int) -> int:
+    """Max pairs-plus-sweep for a single parent at a complete level.
+
+    The parent's two children are distinct names from the pool (or one
+    name beside constant zero). A child on the lo side costs 23+2w, on
+    the hi side 11+w; the pair orders add 46+2*probe+w_l+w_r for two
+    nonzero children, 34+2*probe+w for a nonzero zero-child beside zero,
+    35+2*probe+w for a nonzero one-child beside zero. Equal children
+    activate directly for 23+2w and sweep nothing.
+    """
+    ws = _sweep_widths(widths)
+    best = 0
+    for w in ws:
+        best = max(
+            best,
+            57 + 2 * probe + 3 * w,  # nonzero zero-child beside zero
+            46 + 2 * probe + 2 * w,  # nonzero one-child beside zero
+            23 + 2 * w,  # equal children, direct activation
+        )
+    for i, high in enumerate(ws):
+        for low in ws[i + 1 :]:
+            best = max(best, 80 + 2 * probe + 3 * high + 2 * low)
+    return best
+
+
 @cache
 def _size_bound(n: int) -> int:
     caps = level_caps(n)
@@ -190,10 +222,23 @@ def _size_bound(n: int) -> int:
         if nodes == 2 * parents:
             # Each edge introduces a distinct child.
             pairs = parents * (46 + 2 * probe) + sum(w * k for w, k in widths.items())
+            # Each child is swept on exactly one side: the P widest names
+            # rest on the lo side (23+2w each), the rest on hi (11+w).
+            ws = _sweep_widths(widths)
+            sweep = sum(23 + 2 * w for w in ws[:parents]) + sum(
+                11 + w for w in ws[parents:]
+            )
+            size += pairs + 66 + 6 * probe + sweep
         else:
             leaf = name_width(leaf_rank)
             leaf_rank += 1
             widths[leaf] += 1
+            size += 58 + 3 * leaf
+            if parents == 1:
+                # One parent: its pair type and its sweep side are the
+                # same choice, so price them jointly (n=1: 62, not 75).
+                size += _joint_pair_sweep(widths, probe) + 66 + 6 * probe
+                continue
             prices = _pair_prices(widths, probe, leaf)
             # Every shorter name must occur. At the transition this and
             # the distinct-pair supply are jointly sharp (markont-size.md).
@@ -202,10 +247,11 @@ def _size_bound(n: int) -> int:
                 _priciest(prices, parents),
                 parents * (46 + 2 * probe + 2 * leaf) - deficit,
             )
-            size += 58 + 3 * leaf
-        size += pairs + 66 + 6 * probe
-        # The original union of both sides bounds each smaller sweep.
-        size += sum(count * (34 + 3 * w) for w, count in widths.items())
+            # At most P entries per side; the widest min(P, nodes+1) names
+            # may rest on both, the rest on neither.
+            ws = _sweep_widths(widths)
+            sweep = sum(34 + 3 * w for w in ws[: min(parents, len(ws))])
+            size += pairs + 66 + 6 * probe + sweep
     return size
 
 

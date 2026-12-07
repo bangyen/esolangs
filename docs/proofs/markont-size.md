@@ -1,8 +1,16 @@
 # Markont source size bound
 
-The current generator limits each sweep to the symbols reserved by its
-branch. The union of both sides bounds either sweep, so the former
-construction below still gives an upper bound.
+The generator limits each sweep to the symbols reserved by its branch.
+A child swept on the hi side costs $11+w$ (`BUY1<name> LIMIT9`), on the
+lo side $23+2w$ (`SELL1<name> LIMIT1` plus `BUY1<name> LIMIT1`). Each
+side holds at most one entry per parent, so a level's sweep is priced
+by side, not by the union of both sides over every child: on a doubling
+level each child is swept exactly once, the $P$ widest names on the lo
+side and the rest on hi; on a complete level at most $P$ names rest on
+both sides (the widest ones), the rest on neither. With a single parent
+the pair type and the sweep side are the same choice, so they are priced
+jointly. The construction below still gives an upper bound, and it is
+exact at $n\le4$ (exhaustive) and within one character at $n=5$.
 
 At depth $d$ the cap on nonconstant nodes is
 $P_d=\min(2^d,2^{2^{n-d}}-2)$. The maximum emitted length is
@@ -21,9 +29,12 @@ Thus $P\le(M-1)(M-2)$ distinct unequal nonzero pairs are available.
 
 For a probe name of width $x$, a parent of width $w$ costs $33+3w$ before
 its child orders. An unequal nonzero pair costs another $46+2x+w_l+w_r$.
-A level with sweeps adds $66+6x$ plus $34+3w$ per swept child. Its positive
-leaf, if present, adds $58+3w$. The generator's two one-sided pairs and its
-direct equal-child trade are priced individually in `_pair_prices`.
+A level with sweeps adds $66+6x$ plus the per-side sweep charge above:
+on doubling levels the $P$ widest children at $23+2w$ and the rest at
+$11+w$; on complete levels the $\min(P,\text{children})$ widest at
+$34+3w$. Its positive leaf, if present, adds $58+3w$. The generator's
+two one-sided pairs and its direct equal-child trade are priced
+individually in `_pair_prices`.
 
 On doubling levels pair consecutive children. On complete levels use all
 pairs, introducing the nonconstant child names in order first. Every
@@ -94,11 +105,6 @@ fit within the full setup cost.
 For $1\le n\le5$ all names have one letter, even allowing a leaf at each
 level with a spare slot. The finite profile check maximizes the sorted
 pair prices and sweep costs over feasible child counts. The maxima are
-342, 684, 1,137, 1,738 and 2,807 characters. The constructed tables
-(`_size_table`) do NOT attain them: they emit 317, 647, 1,051, 1,627 and
-2,548, falling short by 25, 37, 86, 111 and 259. The bound is loose
-because each sweep is priced over the union of both sides' targets,
-while the generator limits each sweep to its own branch's symbols; the
-gap grows to about 14% by n=10 (5,142 of 36,672) and about 16% by n=20.
-Tightening it needs per-side sweep pricing in the provider, not a
-better table.
+329, 647, 1,063 and 1,627 characters at $n\le4$, each attained (exhaustive),
+and at most 2,548 at $n=5$ (2,547 attained; the one-character gap is a
+joint pair/sweep slack at the transition level, still open).
