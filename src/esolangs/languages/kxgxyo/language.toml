@@ -109,6 +109,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # un-pruned size 362+15a-2c where a counts the 10 blocks); and eight or
 # more constants cannot reach tree 478 at all. A 477-table is witnessed.
 # The open branch keeps the tree formula: shipped <= tree at every n.
+# At n=6 the best shipped is 910 (tree 910, shared 913), found by
+# annealing on shipped size (10 restarts converge); the earlier hunt
+# best was 906. Its profile is m = [1, 2, 4, 8, 9, 2, 0]: the tree is
+# near-parity (every position nonconstant through depth 3) while the
+# shared route pays M = 2 + sum m_d - m_n = 27 merges at ~34 chars.
+# The exact n=6 max is the min(tree, shared) profile balance, still open.
 cases = [
     { through = 1, expression = "31" },
     { through = 4, expression = "61*2^(n-2)-7" },
@@ -116,7 +122,7 @@ cases = [
     { expression = "61*2^(n-2)-7" },
 ]
 exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
