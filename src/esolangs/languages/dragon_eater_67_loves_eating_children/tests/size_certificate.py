@@ -40,31 +40,75 @@ def _stage(width: int, targets: int, defects: int | None = None) -> int:
     )
 
 
+@cache
 def _repeats(m: int, u: int, defects: int) -> int:
+    """Max distinct-pair charge at one stage, given a defects budget.
+
+    Pure in (m, u, defects); cached because _stage re-derives the same
+    (m, u, defects) triples across its (width, targets, defects) keys.
+    Closed forms per clean value (verified against the loop version on
+    ~18k triples in notes/dragon10_repeats17.py):
+    - clean 0: only refs = 2m contributes;
+    - clean 1: concave quadratic in k = refs - m, vertex (u+2m-4)/4,
+      constant _firsts once 2k+1 >= u-1;
+    - clean 2: per refs, the b-max is O(1) — the low==0/1 boundary, or
+      the vertex (m+3d+2)/2 of the concave quadratic in b.
+    """
     best = 0
-    for clean in range(min(2, u) + 1):
-        dirty = u - clean
-        for pure in range(3 if clean == 2 else 1):
+    c0 = u * (u - 1) // 2
+    f = _firsts(m, u)
+    # clean = 0: pure 0, mixed m, dirty u; only refs = 2m contributes.
+    if 2 * m <= defects and 2 * m >= u:
+        best = max(best, c0 + (2 * m - u) * (u - 1))
+    # clean = 1: pure 0, mixed m, dirty u-1; refs in [max(u-1,m), min(defects,2m-1)].
+    if u >= 1:
+        lo = max(u - 1, m)
+        hi = min(defects, 2 * m - 1)
+        if lo <= hi:
+            k_lo, k_hi = lo - m, hi - m
+            # Regime B: 2k+1 >= u-1, i.e. k >= (u-1)//2: constant _firsts.
+            if k_hi >= max(k_lo, (u - 1) // 2):
+                best = max(best, f)
+            # Regime A: k <= (u-3)//2: const + k(u+2m-4) - 2k^2.
+            a_hi = min(k_hi, (u - 3) // 2)
+            if k_lo <= a_hi:
+                for k in {k_lo, a_hi, (u + 2 * m - 4) // 4, (u + 2 * m - 4 + 3) // 4}:
+                    if k_lo <= k <= a_hi:
+                        best = max(
+                            best,
+                            c0
+                            + (u - 1) * (m - u + 1)
+                            + (m - 1)
+                            + k * (u + 2 * m - 4)
+                            - 2 * k * k,
+                        )
+    # clean = 2: pure 0..2, mixed m-pure, dirty u-2.
+    if u >= 2:
+        for pure in range(3):
             mixed = m - pure
             if mixed < 0:
                 continue
-            for refs in range(max(dirty, mixed), min(defects, 2 * mixed) + 1):
-                repeats = 2 * m - refs - clean
-                if repeats < 0:
-                    continue
-                double = refs - mixed
-                firsts = u * (u - 1) // 2 + (refs - dirty) * (u - 1)
-                if clean == 0 and repeats == 0:
-                    best = max(best, firsts)
-                elif clean == 1:
-                    best = max(best, firsts + repeats * min(u - 1, 2 * double + 1))
-                elif clean == 2:
-                    for b in range(1, u):
-                        low = max(0, max(0, b - 2 - 2 * double) + pure - 1)
-                        if low <= repeats:
-                            a = min(b - 1, 2 * double + 1)
-                            best = max(best, firsts + low * a + (repeats - low) * b)
-    return min(best, _firsts(m, u))
+            r_lo = max(u - 2, mixed)
+            r_hi = min(defects, 2 * mixed, 2 * m - 2)
+            for r in range(r_lo, r_hi + 1):
+                d = r - mixed
+                repeats = 2 * m - r - 2
+                firsts = c0 + (r - u + 2) * (u - 1)
+                # Candidate 1: low==0 boundary (pure 0/1) or low==1 (pure 2).
+                b1 = min(u - 1, 2 * d + 3 if pure == 0 else 2 * d + 2)
+                if b1 >= 1 and (pure < 2 or repeats >= 1):
+                    best = max(
+                        best, firsts + repeats * b1 - (1 if pure == 2 else 0)
+                    )
+                # Candidate 2: quadratic region for b.
+                q_lo, q_hi = 2 * d + 3, min(u - 1, 2 * d + repeats - pure + 3)
+                if q_lo <= q_hi:
+                    k0 = firsts + (2 * d + 1) * (pure - 2 * d - 3)
+                    bcoef = repeats + 4 * d - pure + 4
+                    for b in {q_lo, q_hi, bcoef // 2, (bcoef + 1) // 2}:
+                        if q_lo <= b <= q_hi:
+                            best = max(best, k0 + bcoef * b - b * b)
+    return min(best, f)
 
 
 @cache
