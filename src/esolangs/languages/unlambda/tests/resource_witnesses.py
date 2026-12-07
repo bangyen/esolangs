@@ -8,7 +8,8 @@ FIVE_INPUT_SIZE_WITNESS = "00010010011010010001011001001001"
 # n=6..8: tables exceeding the old 519T/32-21 bound, found by pairing large
 # five-input tables and verified by executing the generated programs.
 # The old formula claimed 1017 at n=6; the first table below costs 1020.
-# True maxima are in [1020, 1021] at n=6, [2060, 2067] at n=7 and
+# True maxima are in [1020, 1020] at n=6 (proved by the six-input profile
+# certificate in tests/five_size.py), [2060, 2067] at n=7 and
 # [4141, 4159] at n=8 (upper bounds by the five-input census plus induction).
 _SIX_1020 = "1000000101110110001001110001111011010110110110010110100111100111"
 _SIX_1018A = "1001100001110011100100010100100001110010011001000100001011011011"

@@ -97,3 +97,81 @@ def prove_five_input_upper_bound() -> None:
     # Equal halves cost at most 254. Constants cost 22.
     for price in (_tree, _node, _bound, _counts):
         price.cache_clear()
+
+
+def prove_six_input_upper_bound() -> None:
+    """Exclude six-input programs above 1020 using five-input profiles.
+
+    A six-input table joins two five-input bodies at the root: 25 plus
+    the bodies unbound, or a root binding over a repeated target. Only
+    498+498 joins can exceed 1020 (25+497+498 = 1020); equal halves
+    cost at most 8+498 = 506 and constants 28. So it suffices to show
+    every two 498-bodies share a target whose root binding costs at
+    most 1020.
+
+    Bodies are compared as profiles, not tables: a five-input body is
+    determined, for size and for the six-root join, by its two
+    four-input halves' profiles (size, per-target (copies capped at 2,
+    carried price), and presence of each target within reach 4). The
+    profile size is an upper bound on the true size -- it prices
+    bindings over one- and two-input targets only, missing the
+    three-input bindings -- so a true 498-body always has profile
+    size 498 (no profile exceeds 498), and a profile binding at most
+    1020 bounds the true binding too. The check is therefore over the
+    528 distinct 498-body profiles, not the ~100M body pairs.
+    """
+    targets = [
+        (arity, word)
+        for arity in (1, 2)
+        for word in range(1, (1 << (1 << arity)) - 1)
+    ]
+    tree_t = [_tree(target) for target in targets]
+    pushes = [26 + value for value in tree_t]
+    profiles: set[tuple[int, tuple[tuple[int, int], ...], int]] = set()
+    for word in range(65536):
+        key = 4, word
+        size = _tree(key)
+        assert size <= 246
+        if size < 228:
+            continue
+        counts3 = _counts(key, 3)
+        counts4 = _counts(key, 4)
+        prices = tuple(
+            (min(2, counts3[target]), _tree(key, target)) for target in targets
+        )
+        presence4 = 0
+        for index, target in enumerate(targets):
+            if counts4[target] > 0:
+                presence4 |= 1 << index
+        profiles.add((size, prices, presence4))
+    assert max(size for size, _, _ in profiles) == 246
+
+    five: set[tuple[int, tuple[tuple[int, int], ...]]] = set()
+    ordered = sorted(profiles)
+    for index, (left, a, a_presence) in enumerate(ordered):
+        for right, b, b_presence in ordered[index:]:
+            node = 23 + left + right
+            bound = 10**9
+            for k, ((ac, at), (bc, bt)) in enumerate(zip(a, b, strict=True)):
+                if ac + bc >= 2:
+                    bound = min(bound, 26 + at + bt + tree_t[k])
+            size = min(bound, node)
+            if size < 497:
+                continue
+            carried = []
+            for k, ((ac, at), (bc, bt)) in enumerate(zip(a, b, strict=True)):
+                if (a_presence | b_presence) & (1 << k):
+                    carried.append((min(2, ac + bc), min(23 + at + bt, bound)))
+                else:
+                    carried.append((min(2, ac + bc), size))
+            five.add((size, tuple(carried)))
+    bodies = sorted(profile for profile in five if profile[0] == 498)
+    assert bodies, "no 498-body profile"
+    for index, (left, a) in enumerate(bodies):
+        for right, b in bodies[index:]:
+            assert any(
+                ac + bc >= 2 and push + at + bt <= 1020
+                for push, (ac, at), (bc, bt) in zip(pushes, a, b, strict=True)
+            ), f"498+498 join without a binding to 1020: {left} {right}"
+    for price in (_tree, _node, _bound, _counts):
+        price.cache_clear()

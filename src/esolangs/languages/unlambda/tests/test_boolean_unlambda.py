@@ -6,8 +6,12 @@ import esolangs
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.languages.unlambda import generator as boolean
 from esolangs.languages.unlambda.generator import _READ, _leaf, unlambda
-from esolangs.languages.unlambda.tests.five_size import prove_five_input_upper_bound
+from esolangs.languages.unlambda.tests.five_size import (
+    prove_five_input_upper_bound,
+    prove_six_input_upper_bound,
+)
 from esolangs.languages.unlambda.tests.resource_witnesses import (
+    _SIX_1020,
     FIVE_INPUT_SIZE_WITNESS,
     _large_size_witness,
     _size_palette,
@@ -135,6 +139,14 @@ def test_five_input_size_ceiling() -> None:
     program = esolangs.generate("Unlambda", FIVE_INPUT_SIZE_WITNESS)
     assert len(program.source) == 498
     assert _evaluate("Unlambda", program, inputs=5) == FIVE_INPUT_SIZE_WITNESS
+
+
+@pytest.mark.medium
+def test_six_input_size_ceiling() -> None:
+    prove_six_input_upper_bound()
+    program = esolangs.generate("Unlambda", _SIX_1020)
+    assert len(program.source) == 1020
+    assert _evaluate("Unlambda", program, inputs=6) == _SIX_1020
 
 
 def test_size_palette_has_distinct_six_input_blocks() -> None:

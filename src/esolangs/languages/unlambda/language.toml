@@ -102,7 +102,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # (the exact five-input maximum, attained). The old 519T/32-21 branch used
 # 496 here and is false: a six-input table costs 1020, above its 1017.
 # Measured maxima are 1020 (n=6), 2060 (n=7), 4141 (n=8); the true maxima
-# lie in [1020, 1021], [2060, 2067], [4141, 4159] by the same induction.
+# lie in [1020, 1020], [2060, 2067], [4141, 4159] by the same induction.
+# The n=6 end is exact: every 498+498 join binds to at most 1020
+# (prove_six_input_upper_bound in tests/five_size.py), so M(6) = 1020.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },
