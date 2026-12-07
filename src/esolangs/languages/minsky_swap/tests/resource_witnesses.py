@@ -20,14 +20,16 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n >= 2:
         tables += ("10" * ((1 << (n - 1)) - 1) + "11",)
     # Scaling maxima: n=1..4 proved by exhaustion (25, 38, 57, 92);
-    # n=5, 6 hunt bests (163, 262) from four converging climb restarts.
+    # n=5 hunt best 163; n=6 best 263 (pair 263, diagram 264, p=22),
+    # found by annealing on shipped size — the earlier "262 from four
+    # converging climb restarts" was a local optimum, not the max.
     _maxima = {
         1: "10",
         2: "0110",
         3: "01011001",
         4: "0101011010101001",
         5: "00100111100101101110010001011010",
-        6: "1011001110100110000110011010101010101110001010101010100010100010",
+        6: "1011101010100010101000010110111010011010101010000111101010101010",
     }
     if n in _maxima:
         tables += (_maxima[n],)

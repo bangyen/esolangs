@@ -139,9 +139,9 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # D sums the decimal widths of the n-1 distinct stage targets.
 # The 40n+11 bound is very loose below n=6: the exact maxima at n=1..4
 # are 25, 38, 57, 92 (proved by exhaustion over all tables), and the
-# hunt bests are 163 at n=5 and 262 at n=6 (formula 272), each reached
-# by four climb restarts converging. The open branch is the full
-# all-essential pair cascade.
+# hunt bests are 163 at n=5 and 263 at n=6 (formula 272), the n=6 best
+# a p=22 table shipping its pair route (263; diagram 264). The open
+# branch is the full all-essential pair cascade.
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "38" },
