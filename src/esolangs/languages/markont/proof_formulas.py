@@ -251,34 +251,40 @@ def _transition_sweep(widths: Counter[int], parents: int) -> int:
         pref.append(pref[-1] + w)
     narrow = min(3, total)
     best = 0
+    # The value for (both, lo) is 11*total + pref[total] + 23*both +
+    # 12*lo + pref[both] + pref[both+lo], so for fixed both it is
+    # strictly increasing in lo (widths are positive), and the
+    # narrow-name penalty weakly decreases in lo. The max over lo is
+    # therefore at the largest feasible lo, so the inner loop over lo
+    # is replaced by that value directly. (At n=21 the big level has
+    # extra ~= 65537, so the old double loop ran ~4e9 iterations and
+    # never finished; this loop is O(total).)
     for both in range(0, min(total, parents, extra) + 1):
-        for lo in range(0, min(parents - both, total - both) + 1):
-            hi = total - both - lo
-            if hi < 0 or hi > parents - both:
+        lo = min(parents - both, total - both)
+        hi = total - both - lo
+        value = (
+            34 * both
+            + 3 * pref[both]
+            + 23 * lo
+            + 2 * (pref[both + lo] - pref[both])
+            + 11 * hi
+            + (pref[total] - pref[both + lo])
+        )
+        if extra <= 1 and hi >= narrow:
+            # The narrowest names all sit in hi; move the smallest
+            # one to lo (displacing lo's smallest) or to both
+            # (displacing both's smallest), whichever loses less.
+            smallest = ws[-1]
+            penalty = None
+            if lo:
+                penalty = ws[both + lo - 1] - smallest
+            if both:
+                alt = 2 * (ws[both - 1] - smallest)
+                penalty = alt if penalty is None else min(penalty, alt)
+            if penalty is None:
                 continue
-            value = (
-                34 * both
-                + 3 * pref[both]
-                + 23 * lo
-                + 2 * (pref[both + lo] - pref[both])
-                + 11 * hi
-                + (pref[total] - pref[both + lo])
-            )
-            if extra <= 1 and hi >= narrow:
-                # The narrowest names all sit in hi; move the smallest
-                # one to lo (displacing lo's smallest) or to both
-                # (displacing both's smallest), whichever loses less.
-                smallest = ws[-1]
-                penalty = None
-                if lo:
-                    penalty = ws[both + lo - 1] - smallest
-                if both:
-                    alt = 2 * (ws[both - 1] - smallest)
-                    penalty = alt if penalty is None else min(penalty, alt)
-                if penalty is None:
-                    continue
-                value -= penalty
-            best = max(best, value)
+            value -= penalty
+        best = max(best, value)
     return best
 
 
