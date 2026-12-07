@@ -142,10 +142,27 @@ each. Through six inputs parity ending on a one at the last row attains
 every component maximum. This linear-in-$n$ ceiling also bounds the
 constant reader and stays below the weighted maximum from seven inputs.
 
-A lookup allocates at most $S$ answer cells and $S$ input cells.
-An answer costs at most four bits. An input cell costs at most three
-after retirement, with one transient ASCII value costing at most seven.
-Only the selected answer changes during the rewind and its final value
-costs less than the preset. Hence the tape uses at most $7S+7$ bits.
-The pointer, beam, input counters, skip and dump flags fit within
-$2n+17+2\,\mathrm{bl}(n)$ additional bits.
+A lookup allocates $S$ answer cells and $S-1$ further cells, the tape
+spanning cells $0$ through $2S-2$. Each preset answer costs three bits
+for a one ($-1$, touched) and four for a zero ($-2$, touched), so the
+answers cost $4S-s$ bits for $s$ positive rows. Of the further cells
+only the $n$ input reads are ever written: at the peak, while the last
+input is being read, $n-1$ of them hold $-1$ (three bits each) and one
+holds the raw ASCII value (seven bits); the rest stay untouched at two
+bits each, giving $2S+n+2$ bits. The pointer reaches cell $2S-2$
+($n+1$ bits). The single beam sits on row $0$ or $1$ (one bit; row $2$
+is only the funnel at column $1$) below column $8S$ ($n+3$ bits, since
+the width ceiling $5S+53n+7$ stays below $8S$ from seven inputs) with
+heading at most $3$ (two bits). The `#` skip leaves jumps at most
+$\{0\}$ (one bit); the input cursor and reads each count to $n$
+($\mathrm{bl}(n)$ bits each); the dump latch adds one. No `*` occurs,
+so there are no splits, draws, or second starts. The tape therefore
+peaks at $6S-s+n+2$ bits and the whole state at $6S-s+3n+2\mathrm{bl}(n)+11$.
+The lookup is taken only at $s\ge\mathrm{crossing}(n)$: the spread table
+attains the tree-area ceiling $A(s)$, which stays below the lookup area
+for fewer ones, and the lookup's tape falls with $s$, so the maximum is
+at $s=\mathrm{crossing}(n)$: $801$ bits at $n=7$ ($s=5$) and $1{,}572$ at
+$n=8$ ($s=7$). The old $7S+2n+24+2\mathrm{bl}(n)$ counted four bits per
+answer and three per input cell, overcounting by one bit per row: the
+input cells are mostly never written, and the answers cost three bits
+per one, not four.

@@ -61,7 +61,26 @@ def workspace(n: int, program: str) -> int:
     tree = 7 * (n + 1) + 3 * n.bit_length() + n + (12 * n + 31).bit_length() + 4
     if n <= 6:
         return tree
-    # Four bits per answer and at most three per input cell, plus one
-    # transient ASCII value. The return changes only the selected cell.
-    lookup = 7 * (1 << n) + 2 * n + 24 + 2 * n.bit_length()
+    # The lookup tape holds S answer cells and S - 1 further cells. Each
+    # preset answer costs 3 bits for a one (-1, touched) and 4 for a zero
+    # (-2, touched): 4S - ones. Of the further cells only the n input
+    # reads are ever written: at the peak, while the last input is read,
+    # n - 1 of them hold -1 (3 bits) and one holds the raw ASCII value
+    # (7 bits); the rest stay untouched at 2 bits. The pointer reaches
+    # cell 2S - 2 (n + 1 bits); the single beam sits on row 0 or 1 (1
+    # bit) below column 8S (n + 3 bits) with heading at most 3 (2 bits);
+    # the `#` skip leaves jumps at most {0} (1 bit); input cursor and
+    # reads each count to n (bl(n) bits); the dump latch adds 1. No `*`
+    # occurs, so there are no splits, draws, or second starts. The
+    # lookup is taken only at ones >= crossing(n) (the spread table
+    # attains the tree-area ceiling A(s), which stays below the lookup
+    # area for fewer ones), and its tape falls with ones, so the maximum
+    # is at ones = crossing(n).
+    lookup = (
+        6 * (1 << n)
+        - crossing(n)
+        + 3 * n
+        + 2 * n.bit_length()
+        + 11
+    )
     return max(tree, lookup)
