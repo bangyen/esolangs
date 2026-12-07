@@ -11,7 +11,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 2:
         return (*witnesses, "0100")  # The largest tree once 0110 and 1001 use lists.
     if n == 3:
-        return (*witnesses, "01000110")
+        # The workspace maximum (266,758 bits, proved by exhaustion over
+        # all 256 three-input tables); P overcounts it by 5,911.
+        return (*witnesses, "01000110", "00010110")
     if 4 <= n <= 6:
         path = "10010110"  # Cross 10 and 01, then reach output zero on 111.
         sibling = _tables(3)[1]
