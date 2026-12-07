@@ -5,6 +5,18 @@ from itertools import product
 
 FIVE_INPUT_SIZE_WITNESS = "00010010011010010001011001001001"
 
+# n=6..8: tables exceeding the old 519T/32-21 bound, found by pairing large
+# five-input tables and verified by executing the generated programs.
+# The old formula claimed 1017 at n=6; the first table below costs 1020.
+# True maxima are in [1020, 1021] at n=6, [2060, 2067] at n=7 and
+# [4141, 4159] at n=8 (upper bounds by the five-input census plus induction).
+_SIX_1020 = "1000000101110110001001110001111011010110110110010110100111100111"
+_SIX_1018A = "1001100001110011100100010100100001110010011001000100001011011011"
+_SIX_1020B = "0001111010110100000110011000011101101001011011011001110101001110"
+_SIX_1018B = "1101001010011100001000010111100111100001010001101110110110000100"
+_SEVEN_2060 = _SIX_1020 + _SIX_1018A
+_EIGHT_4141 = _SEVEN_2060 + (_SIX_1020B + _SIX_1018B)
+
 
 _SIX_INPUT_SIZE_SEEDS = (
     "0001100001111100001000110100101100100111101111000011010011011110",
@@ -56,6 +68,12 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return workspace, "1110110111000011"
     if n == 5:
         return (FIVE_INPUT_SIZE_WITNESS,)
+    if n == 6:
+        return (_large_size_witness(n), _SIX_1020)
+    if n == 7:
+        return (_large_size_witness(n), _SEVEN_2060)
+    if n == 8:
+        return (_large_size_witness(n), _EIGHT_4141)
     if n >= 6:
         return (_large_size_witness(n),)
     return (("10", "1110", "11101011")[n - 1],) if n <= 3 else ()

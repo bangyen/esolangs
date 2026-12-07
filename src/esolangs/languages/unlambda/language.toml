@@ -98,12 +98,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The five-input census reduces each four-input cofactor to its
 # standalone and carried prices. Larger compositions add at most 23
 # characters to the two subtree bodies, plus two for the root.
-# Induct by joining two five-input bodies, each at most 496 characters.
-# They remain below the share cutoff from eleven inputs.
+# Induct by joining two five-input bodies, each at most 498 characters
+# (the exact five-input maximum, attained). The old 519T/32-21 branch used
+# 496 here and is false: a six-input table costs 1020, above its 1017.
+# Measured maxima are 1020 (n=6), 2060 (n=7), 4141 (n=8); the true maxima
+# lie in [1020, 1021], [2060, 2067], [4141, 4159] by the same induction.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },
-    { expression = "519T/32 - 21" },
+    { expression = "523T/32 - 25" },
 ]
 exact = [4, 5]
 arities = [4, 5, 6, 7, 8, 9, 10, 13]
