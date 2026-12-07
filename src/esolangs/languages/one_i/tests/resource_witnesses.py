@@ -15,6 +15,24 @@ _WS_N8 = (
     "1001111110001011110001001100000100111101011010000001110110110000101000110111010100010110011010010100100100000111111001011010110100001101010011000101111010001110110010110011110011001110010100111000101111000111000011110001011001011110101011101100011010100101"
 )
 
+# Maximal-tree workspace attainers (round 6): the old formula overcounted
+# by one bit from n=6 on (the depth-3 zero offset never reaches n+3 bits),
+# so the corrected formula is one lower and these trees attain it.
+# n=6: tree 282 chars (the scaling ceiling), workspace 218.
+_WSMAX_N6 = "1001011001110110011101101001011010010111011010011001011001101001"
+# n=7: tree 570 chars (the scaling ceiling), workspace 278.
+_WSMAX_N7 = (
+    "0110100101111001011010011001011010010110011001110110011110010111011110010110"
+    "0111100101110110011110010111011110011001011001110110"
+)
+# n=8: tree 1143 chars, workspace 342.
+_WSMAX_N8 = (
+    "0111100101100111011010010111100101111001011010010110011110010110011001111001"
+    "0110100101100110011110010111011010011001011101110110011001110111100101110110"
+    "1001011101111001011001110111100101110110100101110110100101101001100101111001"
+    "0110011110011010011001100111"
+)
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
@@ -27,7 +45,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
         *_diagram_witness("one_i", n, top=27, name="workspace_witness", bottom=2),
     )
     if n == 6:
-        tables += (_WS_N6, _SIZE_N6)
+        tables += (_WS_N6, _SIZE_N6, _WSMAX_N6)
+    if n == 7:
+        tables += (_WSMAX_N7,)
     if n == 8:
-        tables += (_WS_N8,)
+        tables += (_WS_N8, _WSMAX_N8)
     return tables

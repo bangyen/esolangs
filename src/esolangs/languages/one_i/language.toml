@@ -97,20 +97,26 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Two retained functions per level, a 17-bit constant tail, and one frame.
 #
 # A maximal mixed OR/XOR tree has length 9T/2-6. Its rightmost offsets
-# need n+2 bits through the third branch, n+3 after that. The root's zero
-# offset costs one bit; each function's tag costs sixteen. The terminal
-# constant frame needs three command bits; its stack is two bits larger
-# than the four-command-bit arithmetic tail. Small offset boundaries are explicit.
+# need n+2 bits through the third branch, n+3 after that — except the
+# third branch's zero offset, which never reaches n+3 bits: it sits at
+# most 3d plus the maximal zero-subtree lengths before it, 63*2^(n-4)-9
+# at depth 3, under 2^(n+2). So one fewer offset than the old count sits
+# at n+3 (2n-11, not 2n-10) from n=6 on; at n=5 no offset reaches n+3
+# and the old expression stands. The root's zero offset costs one bit;
+# each function's tag costs sixteen. The terminal constant frame needs
+# three command bits; its stack is two bits larger than the
+# four-command-bit arithmetic tail. Small offset boundaries are explicit.
 cases = [
     { through = 2, expression = "max(24,W)" },
     { through = 3, expression = "max(64,W)" },
     { through = 4, expression = "max(112,W)" },
-    { expression = "max(2n²+34n-61+bl(2n-1),W)" },
+    { through = 5, expression = "max(2n²+34n-61+bl(2n-1),W)" },
+    { expression = "max(2n²+34n-62+bl(2n-1),W)" },
 ]
 # W is a straight-line program's exact worst (proof_formulas).  The shared
 # route's stack holds O(w) numbers built by its own text, so W is O(T).
 source_terms = { names = ["W"], provider = "esolangs.languages.one_i.proof_formulas:workspace_terms" }
-exact = [2, 3, 4, 5]
+exact = [2, 3, 4, 5, 6, 7, 8]
 arities = [2, 3, 4, 5, 6, 7, 8, 9]
 first = 2
 unit = "bits"
