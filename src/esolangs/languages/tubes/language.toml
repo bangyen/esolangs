@@ -148,6 +148,29 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # 24570). The exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
 # (n=1 exhaustive; n=5,6,7,8 exhaustive over all tables with at most
 # three zeros, the rest shipping at most 6T-9 by the lookup bound).
+# At n>=13 the lookup is filtered to tables with at most T/n ones
+# (tubes() drops every other lookup candidate), so a table ships one
+# of: a lookup of area at most 3max(T+T/n+1, T+3n+4), a diagram of
+# area at most 64n+56, or the spatial tree. The tree canvas is
+# W=6*2^(n//2) wide by H=6*2^((n+1)//2) tall, and its bounding box
+# is W-2 by H-3 (n odd) or H-5 (n even): leaf centres sit at
+# 3+6i, 3+6j; the rightmost leaves head east with last bit 0, so
+# their tails (k in {0,1}) never pass their centre W-3, and no line
+# or fork reaches further; for n odd the top leaves head north with
+# k in {0,3}, so the topmost cell is at y=1 and the bottom leaves
+# head south with k in {0,1}, so the bottommost is at H-3; for n
+# even the leaves head east/west, so the topmost and bottommost
+# cells are the leaf centres at y=3 and H-3. Hence the exact
+# maximum is (W-2)(H-3) = 36T-42*2^((n-1)/2)+6 at odd n and
+# (W-2)(H-5) = 36T-42*2^(n/2)+10 at even n, i.e.
+# 36T-42*2^floor(n/2)+10-4*(n%2) for every n>=13. It is attained
+# by any table with more than T/n ones, more than three subtables
+# at some level, and (n odd) a 0 in a top-row leaf position; the
+# seeded corpus table attains it at n=13,14,15,16 (292230, 584458,
+# 1174278, 2348554). Verified: every corpus table and 300+ tables
+# across densities, zero counts 0..8 and near-threshold one-counts
+# at n=13,14 stay within it (notes/tubes_sc13.py, tubes_sc13b.py,
+# tubes_sc13c.py, tubes_sc13d.py).
 cases = [
     { through = 1, expression = "18" },
     { through = 4, expression = "3max(2T,T+3n+4)" },
@@ -156,13 +179,13 @@ cases = [
     { through = 7, expression = "762" },
     { through = 8, expression = "1530" },
     { through = 12, expression = "6T-6" },
-    { expression = "36T" },
+    { expression = "36T-42*2^floor(n/2)+10-4*(n%2)" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 28, "3" = 26, "4" = 28, "5" = 26, "6" = 26, "7" = 24 }, source_units = 51 }
