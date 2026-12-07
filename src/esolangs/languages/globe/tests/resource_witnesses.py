@@ -9,15 +9,19 @@ def _skew_table(n: int) -> str:
     one-char fresh names and occur once each; every other cell is a
     two-char octet, and the lexicographic pairs give thousands of
     distinct 16-row blocks, so the greedy deepen stops at depth three.
-    This attains the n >= 16 scaling branch exactly.
+    This attains the n >= 16 scaling branch exactly. The distinct pairs
+    cap at 36864, so past n = 19 the pairs cycle; the distinct-block
+    count stays 36864 and the deepen still stops at depth three.
     """
     rows = 1 << n
     octets = [f"{i:08b}" for i in range(256)]
     nonplain = [o for o in octets if o[0::2] != o[1::2]]
     rare, freq = nonplain[:48], nonplain[48:]
     cells = list(rare)
-    pairs = [(a, b) for a in freq for b in freq][: (rows // 8 - 48) // 2]
-    for a, b in pairs:
+    pairs = [(a, b) for a in freq for b in freq]
+    need = (rows // 8 - 48) // 2
+    for i in range(need):
+        a, b = pairs[i % len(pairs)]
         cells += [a, b]
     assert len(cells) == rows // 8 and set(cells) == set(nonplain)
     return "".join(cells)
@@ -38,7 +42,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         # even the top decoder rules alone cost more than 192 + 64.
         alphabet = "".join(f"{i:08b}" for i in range(256))
         tables = parity, fold, alphabet + "00110011" * (rows // 8 - 256)
-        if 16 <= n <= 20:
+        if 16 <= n <= 25:
             return (*tables, _skew_table(n))
         return tables
     # An odd stride cycles through the octets. Offset each subsequent

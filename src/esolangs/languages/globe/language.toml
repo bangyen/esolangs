@@ -103,18 +103,21 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # depth-three packing instead: T/8 octet cells over the saturated
 # 240-octet dictionary, T/4 - 48 string chars plus 4,396 decode-rule
 # chars and the control states. The skew witness attains it (21,268
-# at n = 16, 37,687 at n = 17, 70,490 at n = 18, 136,061 at n = 19);
-# it spans 16..19 only — the distinct freq pairs cap at 73,776 cells,
-# so n = 20 needs a repeated-pairs variant. At n >= 32 depth seeds at
-# four and 32T stays a loose bound.
+# at n = 16, 37,687 at n = 17, 70,490 at n = 18, 136,061 at n = 19,
+# 267,168 at n = 20, 529,347 at n = 21, 1,053,670 at n = 22); past
+# n = 19 the pairs cycle (distinct pairs cap at 36,864) and the deepen
+# still stops at depth three — the cycled table attains S through
+# n = 25 by direct measurement, but the checked arities stop at 22:
+# the full test-table set doubles per arity (5.5s at n = 20, 89.6s at
+# n = 24). At n >= 32 depth seeds at four and 32T stays a loose bound.
 cases = [
     { through = 15, expression = "S" },
     { through = 31, expression = "S" },
     { expression = "32T" },
 ]
 source_terms = { names = ["S"], provider = "esolangs.languages.globe.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}. S counts packed cells, decoder rules and control states" }
