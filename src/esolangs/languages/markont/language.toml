@@ -107,17 +107,22 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # type and sweep side are priced jointly. Exact at n<=11: exhaustive at
 # n<=3 (attainers 10, 0110, 01101011), _size_table at n=4,5 (1627,
 # 2548), the annealed table at n=6 (4234), the resource tables at
-# n=7..11 (6404, 10070, 17289, 31611, 59269). The old S(6)=4238
+# n=7..11 (6404, 10070, 17289, 31611, 59269), the joint-max table at
+# n=12 (94529). The old S(6)=4238
 # overcounted the transition sweep by 4: it priced the 8 widest names on
 # both sides, but the slot count allows only one both-name and the scan
 # order forces a narrow name onto the lo side, so the sweep max is 316,
 # not 320. The old S also overcounted the doubling sweep by 1 at
 # n=7,8,10,11 (6405, 10071, 31612, 59270): the widest names are not all
 # on lo — the left children sit on even slots, the right on odd slots.
-# At n=12 the gap is 128 (94655 vs 94527), still open.
+# The old S(12)=94655 overcounted the transition pairs+sweep jointly by
+# 126: the distinct-pair deficit counts each short child once, but the
+# sweep maximum needs every child on both sides, i.e. twice; the joint
+# ceiling is 24159, attained by the cycle-plus-chord table (see
+# docs/proofs/markont-size.md).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17, 20]
 first = 1
 unit = "characters"

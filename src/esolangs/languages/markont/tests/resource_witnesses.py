@@ -90,6 +90,29 @@ _SIZE_MAX_N6 = (
 )
 
 
+def _joint_max_n12() -> str:
+    """Attain the joint pairs+sweep bound at n=12 (ships 94529 = S(12)).
+
+    At the transition level the separate ceilings overcount: the
+    distinct-pair deficit counts each short child once, but the sweep
+    maximum needs every child on both sides, i.e. twice. The joint
+    ceiling is 24159, attained when the two doubled vertices (the one
+    in-degree-2 child and the one out-degree-2 child) are both wide.
+    Build it as one 255-cycle over the level-9 children plus the chord
+    (v_200, v_210): every child has in/out degree 1 from the cycle, the
+    chord doubles v_200 out and v_210 in. Order the pairs so the first
+    63 introduce the 126 short children (a matching); v_200 and v_210
+    first appear later, so they are wide. Children are the 254
+    nonconstant 8-bit masks in numeric order, leaf last.
+    """
+    verts = [f"{i:08b}" for i in range(1, 255)] + ["11111111"]
+    edges = [(i, (i + 1) % 255) for i in range(255)]
+    edges.append((200, 210))
+    first = [(2 * j, 2 * j + 1) for j in range(63)]
+    order = first + [e for e in edges if e not in set(first)]
+    return "".join(verts[a] + verts[b] for a, b in order)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return a table attaining the worst command count."""
     finite = (
@@ -116,4 +139,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     execution = "".join(mask(i) + mask(i + shift + i // count) for i in range(pairs))
     if n == 6:
         return execution, _size_table(n), _SIZE_MAX_N6
+    if n == 12:
+        return execution, _size_table(n), _joint_max_n12()
     return execution, _size_table(n)

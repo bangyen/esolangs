@@ -329,7 +329,26 @@ def _size_bound(n: int) -> int:
             # the side assignment (not the P widest on both sides) prices
             # the sweep; see _transition_sweep.
             sweep = _transition_sweep(widths, parents)
-            size += pairs + 66 + 6 * probe + sweep
+            # Joint pairs+sweep ceiling: a pair costs at most
+            # 46+2*probe+w_l+w_r, so pairs <= P*(46+2*probe) plus the slot
+            # widths, and the sweep splits by side. On one side a child
+            # present d times contributes d*w plus 23+2w (lo) or 11+w (hi)
+            # once; the first occurrence is worth at least 23+3w (lo) or
+            # 11+2w (hi) and later ones at most leaf, while a missing
+            # child saves at least that much, so each side is at most
+            # sum(23+3w) / sum(11+2w) plus leaf*(P-C). The separate
+            # ceilings overcount when both are near-maximal at once: the
+            # distinct deficit counts each short child once, but the sweep
+            # maximum needs every child on both sides, i.e. twice
+            # (n=12: joint 24159 vs separate 24285). Needs leaf <= 13 so
+            # the missing-child saving beats the extra-slot gain.
+            children = sum(widths.values())
+            joint = (
+                parents * (46 + 2 * probe)
+                + sum((34 + 5 * w) * k for w, k in widths.items())
+                + 2 * leaf * (parents - children)
+            )
+            size += min(pairs + sweep, joint) + 66 + 6 * probe
     return size
 
 

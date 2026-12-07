@@ -17,10 +17,11 @@ with one scan-order correction when the budget is at most one (see
 `_transition_sweep`). With a single parent
 the pair type and the sweep side are the same choice, so they are priced
 jointly. The construction below still gives an upper bound, and it is
-exact at $n\le11$: exhaustive at $n\le3$ (attainers `10`, `0110`,
+exact at $n\le12$: exhaustive at $n\le3$ (attainers `10`, `0110`,
 `01101011`), `_size_table` at $n=4,5$ (1,627 and 2,548), the
-annealed table at $n=6$ (4,234), and the resource tables at $n=7..11$
-(6,404, 10,070, 17,289, 31,611, 59,269). The earlier
+annealed table at $n=6$ (4,234), the resource tables at $n=7..11$
+(6,404, 10,070, 17,289, 31,611, 59,269), and the joint-max table at
+$n=12$ (94,529). The earlier
 "within one character at $n=5$" gap is closed: `_size_table` attains
 2,548, so the joint pair/sweep slack at the transition level was not real.
 The old $S(6)=4,238$ overcounted the transition sweep by 4: it priced
@@ -29,8 +30,9 @@ both-name and the scan order forces a narrow name onto the lo side, so
 the sweep max is 316, not 320. The old $S$ also overcounted the doubling
 sweep by 1 at $n=7,8,10,11$: the $P$ widest names are not all on lo —
 the left children sit on even slots and the right children on odd slots,
-so a wide name on an odd slot is swept on hi. At $n=12$ the gap is 128
-(94,655 vs 94,527), still open.
+so a wide name on an odd slot is swept on hi. The old $S(12)=94,655$
+overcounted the transition pairs+sweep jointly by 126, and the joint
+ceiling below closes it: $S(12)=94,529$, exact at $n\le12$.
 
 At depth $d$ the cap on nonconstant nodes is
 $P_d=\min(2^d,2^{2^{n-d}}-2)$. The maximum emitted length is
@@ -91,6 +93,37 @@ remain for wide-wide pairs. Here $q\le L$. If $a\ge2$, then
 $q\ge\lceil a/2\rceil$ since $P\ge(s+a+1)/2$ and
 $L\ge\lceil a/2\rceil$. For $a=1$, $q=0$ and $t\ge2$.
 Thus the cover fits in both cases.
+
+## The joint pairs+sweep ceiling
+
+The two ceilings above are not jointly sharp. The distinct-pair deficit
+counts each short child once, but the sweep maximum needs every child on
+both sides, i.e. twice: at $n=12$ the corpus best attains the sweep
+maximum yet its pairs total is 13,570, not the separate ceiling 13,698
+— a 128 gap that is not a missing maximizer but joint slack. The joint
+ceiling prices pairs and sweep together. A pair costs at most
+$46+2x+w_l+w_r$ (unequal nonzero pairs attain it; equal pairs cost
+$23+2w\le46+2x+2w$, one-sided pairs $34+2x+w$ or $35+2x+w\le46+2x+w$),
+so pairs $\le P(46+2x)$ plus the slot widths, and the sweep splits by
+side. On one side a child present $d$ times contributes $d\cdot w$ plus
+$23+2w$ (lo) or $11+w$ (hi) once. The first occurrence is worth at least
+$23+3w$ (lo) or $11+2w$ (hi) and later ones at most $H$, while a missing
+child saves at least that much, so each side is at most
+$\sum(23+3w)$ / $\sum(11+2w)$ plus $H(P-C)$, where $C$ counts the
+children including the leaf. (This needs $H\le13$ so the missing-child
+saving beats the extra-slot gain; $H\le4$ at $n\le20$.) Hence
+pairs+sweep $\le P(46+2x)+\sum(34+5w)+2H(P-C)$. At $n=12$ that is
+24,159 against the separate 24,285, so $S(12)=94,529$.
+
+It is attained: the level-9 children form one 255-cycle plus the chord
+$(v_{200},v_{210})$ — every child has in/out degree 1 from the cycle,
+the chord doubles $v_{200}$ out and $v_{210}$ in, no self-loops, no zero
+slots. Ordering the pairs so the first 63 introduce the 126 short
+children (a matching) makes $v_{200}$ and $v_{210}$ wide, so pairs are
+13,572 and the sweep is 10,587, and the table ships 94,529
+(`_joint_max_n12` in the resource witnesses). The short-once table
+attaining pairs alone (13,698) ships only 91,982: its sweep falls by
+2,606, so the two maxima are genuinely incompatible.
 
 ## Why missing nodes cannot increase size
 
