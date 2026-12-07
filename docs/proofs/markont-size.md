@@ -10,7 +10,10 @@ side and the rest on hi; on a complete level at most $P$ names rest on
 both sides (the widest ones), the rest on neither. With a single parent
 the pair type and the sweep side are the same choice, so they are priced
 jointly. The construction below still gives an upper bound, and it is
-exact at $n\le4$ (exhaustive) and within one character at $n=5$.
+exact at $n\le5$: exhaustive at $n\le3$ (attainers `10`, `0110`,
+`01101011`) and `_size_table` at $n=4,5$ (1,627 and 2,548). The earlier
+"within one character at $n=5$" gap is closed: `_size_table` attains
+2,548, so the joint pair/sweep slack at the transition level was not real.
 
 At depth $d$ the cap on nonconstant nodes is
 $P_d=\min(2^d,2^{2^{n-d}}-2)$. The maximum emitted length is
@@ -105,6 +108,5 @@ fit within the full setup cost.
 For $1\le n\le5$ all names have one letter, even allowing a leaf at each
 level with a spare slot. The finite profile check maximizes the sorted
 pair prices and sweep costs over feasible child counts. The maxima are
-329, 647, 1,063 and 1,627 characters at $n\le4$, each attained (exhaustive),
-and at most 2,548 at $n=5$ (2,547 attained; the one-character gap is a
-joint pair/sweep slack at the transition level, still open).
+329, 647, 1,063, 1,627 and 2,548 characters at $n\le5$, each attained
+(exhaustive at $n\le3$, `_size_table` at $n=4,5$).

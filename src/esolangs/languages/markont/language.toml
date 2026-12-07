@@ -101,15 +101,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Each side sweeps at most one child symbol per parent: on doubling
 # levels each child is swept once (widest on lo), on complete levels at
 # most P names rest on both sides, and a single parent's pair type and
-# sweep side are priced jointly. Exact at n<=4 (exhaustive), within one
-# character at n=5 (2547 attained of 2548).
+# sweep side are priced jointly. Exact at n<=5: exhaustive at n<=3
+# (attainers 10, 0110, 01101011), _size_table at n=4,5 (1627, 2548).
+# At n=6 the corpus max is 4231 of 4238, gap 7, still open.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = false
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 17, 20]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices distinct nodes and swept children" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices distinct nodes and swept children" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 33, "5" = 34, "6" = 44, "7" = 51 }, source_units = 707 }
