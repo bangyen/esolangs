@@ -44,7 +44,7 @@
   "inject": "linear: worst T+71n+29+2R+3(max(0,n-49)+max(0,n-2753)+max(0,n-143361))+2(max(0,3n-49)+max(0,3n-2753)+max(0,3n-143361)) characters past n = 4",
   "intercal": "linear: worst F characters. F prices the packed words and their selectors",
   "kiss": "linear: worst 7T-5 characters: 5 a node, 2 a leaf",
-  "kxgxyo": "linear: at most 31 (n=1), 61*2^(n-2)-7 (n\u22652) characters",
+  "kxgxyo": "linear: at most 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n\u22656) characters",
   "laserfuck": "linear: worst A cells from the tree/lookup race; the shared route only lowers it",
   "line": "linear: worst pixels from n=6: 3608000, 7304000, 14740800, 29659200 at n=6..9, then 400(448\u00b72^\u230a(n\u221210)/2\u230b\u22122)(336\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters: P prefix chars",

@@ -96,14 +96,26 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Per token with its separator: a constant leaf 13 (k 48 g y z r) after
 # its reads (2 each), a 01 last-level node 17, a 10 one 32 (a z, two
-# leaves, r), so a level-2 node peaks at 6+32+17 = 55 and A(k+1) =
-# 6+2A(k) since two distinct subtables tie: 61*2^(k-2)-6, less the last
-# separator.  Parity reaches it; at n = 1 the worst is 10, 31.
+# leaves, r), so a level-2 node peaks at 6+32+17 = 55 and the TREE obeys
+# A(k+1) = 6+2A(k): 61*2^(k-2)-6, less the last separator. Parity reaches
+# it through n=4 (237); at n=1 the worst is 10, 31.
+# The shipped program is min(tree, shared), and the recurrence breaks at
+# the 4->5 step: parity's tree is 481 at n=5 but its shared route costs
+# 305, so parity ships 305. The true maximum at n=5 is 477, proved by
+# exhaustive enumeration over the sixteen 2-bit blocks: only parity and
+# its complement reach tree 481 (both ship 305); the 256 one-constant
+# tables reach tree 479 but ship at most 419; no table with two or more
+# constants reaches tree 478 (33.2M tables checked, pruned by the
+# un-pruned size 362+15a-2c where a counts the 10 blocks); and eight or
+# more constants cannot reach tree 478 at all. A 477-table is witnessed.
+# The open branch keeps the tree formula: shipped <= tree at every n.
 cases = [
     { through = 1, expression = "31" },
+    { through = 4, expression = "61*2^(n-2)-7" },
+    { through = 5, expression = "477" },
     { expression = "61*2^(n-2)-7" },
 ]
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "characters"
