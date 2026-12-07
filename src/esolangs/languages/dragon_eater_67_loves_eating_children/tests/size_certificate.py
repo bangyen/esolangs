@@ -188,7 +188,14 @@ def _weighted(palette: tuple[int, ...], clean: int, dirty: int, budget: int) -> 
     return out
 
 
+@cache
 def _h2_tail(palette: tuple[int, ...]) -> int:
+    """Price the height-two tail of a palette.
+
+    Pure in the palette; cached because _profile_price calls it once
+    per (h4, refs) grid point (round 18 profile: ~500k calls over 300
+    palettes, ~40% of probe time, all repeats).
+    """
     refs = [
         sum(part == j for tile in palette for part in divmod(tile, 4)) for j in range(4)
     ]
