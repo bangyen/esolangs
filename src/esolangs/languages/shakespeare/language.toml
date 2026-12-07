@@ -85,26 +85,27 @@ cases = [
     { through = 7, expression = "2n+⌈T/64⌉+6" },
     { expression = "2n+⌈T/64⌉+26" },
 ]
-exact = [1, 2, 3, 5, 7]
+exact = [1, 2, 3, 5, 7, 8, 10]
 arities = [1, 2, 3, 5, 7, 8, 10]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, reads, multiplies and packing assignments" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, reads, multiplies and packing assignments" }
 
 [resource_evidence.workspace]
-# AND keeps both the table and row divisor at T bits on the all-one input.
-# The wider pack adds six small constants, larger cast indices and at
-# most one carry bit. The stack remains empty.
+# The values tuple peaks with the packed value and the row divisor at T bits each,
+# plus the one-bit remainder, the six cast constants (19 bits by integer width:
+# 3+2+4+3+4+3) and the stage (5 bits: Romeo with the widest cast).
+# The stack remains empty.
 cases = [
     { through = 1, expression = "9" },
     { through = 7, expression = "2T+bl(2n+ceil(T/64)+6)+bl(2n-1)+4" },
-    { expression = "2T+bl(2n+ceil(T/64)+26)+bl(2n-1)+48" },
+    { expression = "2T+bl(2n+ceil(T/64)+26)+bl(2n-1)+25" },
 ]
-exact = [1, 2, 3, 5, 7]
+exact = [1, 2, 3, 5, 7, 8, 10]
 arities = [1, 2, 3, 5, 7, 8, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Each signed digit costs six characters plus 19 when nonzero.

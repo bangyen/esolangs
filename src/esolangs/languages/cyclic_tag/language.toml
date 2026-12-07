@@ -97,11 +97,11 @@ cases = [
     { expression = "max(n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)),K)" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.cyclic_tag.tests.formulas:execution_terms" }
-exact = false
+exact = [1, 2, 3, 5, 7, 8]
 arities = [1, 2, 3, 5, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "T**(2/3)", claim = "at most", template = "{claim} {formula}, K a shared diagram's L0+2+mP+Pm(m-1)/2" }
+description = { growth = "T**(2/3)", claim = "worst", template = "{claim} {formula}, K a shared diagram's L0+2+mP+Pm(m-1)/2" }
 
 [resource_evidence.workspace]
 # The padded queue peaks at T+1 bits; a marker10 adds one only on a
@@ -116,11 +116,11 @@ cases = [
     { expression = "max(8*(2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)))+9+bl(n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3))),W)" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.cyclic_tag.tests.formulas:workspace_terms" }
-exact = false
+exact = [1, 2, 3, 5, 7, 8]
 arities = [1, 2, 3, 5, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: queue, production pointer and output latch; W bounds a shared diagram" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: queue, production pointer and output latch; W bounds a shared diagram" }
 
 [resource_evidence.scaling]
 # Through n=4 the padded index is never longer than the blocks. From

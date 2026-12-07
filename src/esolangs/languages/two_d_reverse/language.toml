@@ -125,11 +125,11 @@ cases = [
     { expression = "8T" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.two_d_reverse.proof_formulas:workspace_terms" }
-exact = [5, 6]
+exact = [1, 2, 3, 5, 6]
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Through the index line, 2B+2 source rows reach the return column R+1.

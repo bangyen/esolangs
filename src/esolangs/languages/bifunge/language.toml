@@ -133,7 +133,7 @@ exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} bits; IP and buffers" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} bits; IP and buffers" }
 
 [resource_evidence.scaling]
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)

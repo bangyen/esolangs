@@ -73,11 +73,11 @@ construction = "esolangs.languages.markont.generator:markont_request"
 # reset, where c>=1 caps the symbols on either side.
 expression = "12n+11+2C"
 source_terms = { names = ["C"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
-exact = false
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. C sums the per-side child caps" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C sums the per-side child caps" }
 
 [resource_evidence.workspace]
 # The book starts with each input's bid at 9. Charge every branch's reserved

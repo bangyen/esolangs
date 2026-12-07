@@ -98,20 +98,20 @@ witnesses = "esolangs.languages.bitwise_cyclic_tag.tests.resource_witnesses:reso
 # crossover, hence T log**2 T.
 expression = "max(19T/4 + n + 2, K)"
 source_terms = { names = ["K"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:execution_terms" }
-exact = false
+exact = [3, 5]
 arities = [3, 5]
 first = 3
 unit = "commands"
-description = { growth = "T log**2 T", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: the walk, or K diagram passes" }
+description = { growth = "T log**2 T", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the walk, or K diagram passes" }
 
 [resource_evidence.workspace]
 expression = "max(12T + 17 + bl(13T/2+n), W)"
 source_terms = { names = ["W"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:workspace_terms" }
-exact = false
+exact = [1, 2, 3, 5]
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: walk queue, answer, head, latch; W a diagram" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: walk queue, answer, head, latch; W a diagram" }
 
 [resource_evidence.scaling]
 expression = "13T/2+2n+3"

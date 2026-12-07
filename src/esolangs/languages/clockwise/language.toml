@@ -134,11 +134,11 @@ cases = [
     { through = 7, expression = "16T+22n+2" },
     { expression = "16T+22n+14" },
 ]
-exact = [5, 6]
+exact = [5, 6, 8]
 arities = [5, 6, 8]
 first = 5
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n={previous}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} past n={previous}" }
 
 [resource_evidence.workspace]
 # A full positional return reaches accumulator 2^n only when the last
@@ -157,7 +157,7 @@ exact = [3, 6]
 arities = [3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}: 7n-character queue" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: 7n-character queue" }
 
 [resource_evidence.scaling]
 # The count route occupies five rows of 3n^2 + 9n + 10 columns.

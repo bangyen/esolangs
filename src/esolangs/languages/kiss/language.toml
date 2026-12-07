@@ -109,11 +109,11 @@ cases = [
     { expression = "max(28n+9,K)" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
-exact = false
+exact = [1, 2, 3, 6, 8]
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "rewrites"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # W is a shared-subtable program's exact worst (proof_formulas): its
@@ -130,11 +130,11 @@ cases = [
     { expression = "max(24T+17+2bl(n),W)" },
 ]
 source_terms = { names = ["P", "W"], provider = "esolangs.languages.kiss.proof_formulas:workspace_terms" }
-exact = false
+exact = [1, 2, 3, 6, 8]
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "T**2", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "T**2", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "7T-5"

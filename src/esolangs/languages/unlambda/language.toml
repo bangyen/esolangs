@@ -92,7 +92,7 @@ exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
 
 [resource_evidence.scaling]
 # The five-input census reduces each four-input cofactor to its
