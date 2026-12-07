@@ -117,12 +117,17 @@ cases = [
 ]
 # W is a shared program's exact worst (proof_formulas): the expression is
 # the program less what it has dropped, plus at most one copied list item.
+# The formula is attained at n=1 (tables 01, 10), n=2 (parity 0110 and
+# complement 1001), and n=6 (table 100...001, unshared, peak 4406 = the
+# list peak of docs/proofs/hot-profile.md). The n=4,5 constants
+# (2494/3382) are the unshared parity peaks, unattained because parity
+# ships shared; n=7 stays open (corpus max 5566 vs 6110).
 source_terms = { names = ["W"], provider = "esolangs.languages.hot.proof_formulas:workspace_terms" }
-exact = false
+exact = [1, 2, 6]
 arities = [1, 2, 3, 4, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The tree's worst tables have no equal halves, so two subtables a level.
