@@ -128,32 +128,37 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.scaling]
 # The 2T+20n+42 branch is attained at n=7..10 by hunt tables (the corpus
-# maxima sat 22/54/118/246 below it). The open 3T branch is unattained:
-# the n=11 hunt best is 4,533 (above the 2T+20n+42 extension 4,358, far
-# below 3T = 6,144), so the regime change at n=11 is real.
-# At n >= 11 the painted and packed routes are dropped when their '+'
-# count passes T/n: each statically painted slot has a setup '+', so a
-# dense table falls to the guarded lookup, which paints only the
-# prefix-selected block (prefix = (n-1).bit_length(), 4 at n = 11) and
-# reads the common suffix. A block's plain paint costs at most 2 chars
-# an entry (a zero run of length >= 9 is the only discount, via the
-# counted loop), so 16 blocks of 128 cost at most 16 * (2*128 + 7) =
-# 4208; with 15 branch guards (10 chars each), a 124-char suffix read,
-# the 2-char plane step, 48 '+' and '.', the plain guarded total is at
-# most 4533. The packed total is at least as long there (its read alone
-# is 185 chars), and an eligible painted route is at most 2T + 20n + 42
-# = 4358, so the generated maximum at n = 11 is 4533, attained by the
-# _guarded_worst table (odd entries 1, even entry 2j the parity of j).
+# maxima sat 22/54/118/246 below it). At n >= 11 the painted and packed
+# routes are dropped when their '+' count passes T/n, so a dense table
+# falls to the guarded lookup, which paints only the prefix-selected
+# block (prefix p = (n-1).bit_length(), B = 2^p blocks of S = 2^(n-p)
+# entries) and reads the common suffix. A block's plain paint costs at
+# most 2 chars an entry (a zero run of length >= 9 is the only discount,
+# via the counted loop; header 7), so B blocks cost at most B*(2S+7) =
+# 2T+7B; with (B-1) branch guards (10 chars each), a 4+20*(n-p-1)-char
+# suffix read, the 2-char plane step, 48 '+' and '.', the plain guarded
+# total is 2T+20n-20p+17B+25. The packed guarded total is longer by at
+# least 10 (its read is 10 longer than plain read+tail, and its paint
+# is at least the plain paint per block: pairs are 11 or 01 on the
+# witness). An eligible painted route is at most 2T+20n+42 for every
+# table (2T+7 paint, 20n-16 reads, 51 tail; the flipped version is
+# shorter), and an eligible packed route at most 1.25T+20n+52, below
+# 2T+20n+42 for n>=4 — so any eligible route ships below the guarded
+# total, which is the maximum at every n>=11. Attained by the
+# _guarded_worst table (odd entries 1, even entry 2j the parity of j;
+# isolated single zeros in every block, all inputs essential), measured
+# at n=11..18 (4533, 8649, 16861, 33265, 66053, 131609, 262953, 525117),
+# covering both prefix regimes (p=4,5). The old open 3T branch is
+# dropped: the guarded total is 2T+O(n) at every n, far below 3T.
 cases = [
     { through = 10, expression = "2T + 20n + 42" },
-    { through = 11, expression = "4533" },
-    { expression = "3T" },
+    { expression = "2T + 20n - 20*bl(n-1) + 17*2^bl(n-1) + 25" },
 ]
-exact = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
-arities = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+arities = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

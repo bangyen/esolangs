@@ -27,7 +27,7 @@
   "creativescript_v2": "linear: worst digits(2^T-2)+65n+2digits_sum(n)+47 characters",
   "cyclic_tag": "linear: worst 3T + 2n + 1 (n=1..4), T+2^floor((n+2)/3)*(2^floor((n+2)/3)+1)/2+3*2^floor((n+2)/3)+3*2^(n-floor((n+2)/3))+2n+5 (n\u22655) characters: weighted padding, then blocks",
   "decleq": "linear: worst 108 (n=1), 148 (n=2), 196 (n=3), 269 (n=4), D (n\u22655) characters",
-  "dimensional": "linear: at most 2T + 20n + 42 (n=1..10), 4533 (n=11), 3T (n\u226512) characters",
+  "dimensional": "linear: worst 2T + 20n + 42 (n=1..10), 2T + 20n - 20*bl(n-1) + 17*2^bl(n-1) + 25 (n\u226511) characters",
   "dragon_eater_67_loves_eating_children": "linear: at most 25 (n=1), 11T+19n-18 (n=2..4), 428 (n=5), 798 (n=6), 1515 (n=7), 2929 (n=8), 5746 (n=9), 11T+19n-18 (n\u226510) characters (exact\u22649)",
   "egl": "linear: worst 3T+25n+digits(T)+8 (n=1..3), 2T+2^\u230a(n+3)/2\u230b+5\u00b72^(n-\u230a(n+3)/2\u230b)+25n+digits(2^\u230a(n+3)/2\u230b)+digits(3\u00b72^(n-\u230a(n+3)/2\u230b))+1 (n=4), 2T+2^\u230a(n+3)/2\u230b+5\u00b72^(n-\u230a(n+3)/2\u230b)+25n+digits(2^\u230a(n+3)/2\u230b)+digits(3\u00b72^(n-\u230a(n+3)/2\u230b)) (n\u22655) characters: T-1 painted ones, T-2 from n=5",
   "emblema": "linear: worst 3T+5n+21+min(T,3n+1) characters: 5 an input, then the rows",
