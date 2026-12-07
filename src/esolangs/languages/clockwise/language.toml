@@ -149,7 +149,10 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # A winning diagram's rows and columns take at most one bit more
 # ((H - 1)(W - 1) < 5(5T + 8n + 4)), its accumulator at most
 # max(2M - 1, 9) for M subtables a level, M <= 2^(m-2) from m = 4: one bit
-# less from n = 5.  Every n <= 4 table run: 231 at n = 3, 287 at n = 4.
+# less from n = 5.  Every n <= 4 table run: 231 at n = 3, 288 at n = 4.
+# (The 230/287 figures were stale: the seeded table reaches 231 at n=3
+# and the dense witness reaches 288 at n=4, both attaining the formula,
+# so the formula ceiling settles the maxima without exhaustion.)
 # The fold stays within three row bits. Its return clears the accumulator
 # and crosses at most T-1 pluses, so it still fits the positional cap.
 # The column term is bl(W - 1) for the winning layout's width W: the flat
@@ -162,8 +165,8 @@ cases = [
     { through = 7, expression = "57n + 53 + bl(5*2^n+8n+3)" },
     { expression = "57n + 53 + bl(3*2^n+8n+4)" },
 ]
-exact = [3, 6, 8]
-arities = [3, 6, 8]
+exact = [3, 4, 6, 8]
+arities = [3, 4, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: 7n-character queue" }
