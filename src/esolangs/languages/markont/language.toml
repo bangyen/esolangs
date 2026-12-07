@@ -108,7 +108,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # n<=3 (attainers 10, 0110, 01101011), _size_table at n=4,5 (1627,
 # 2548), the annealed table at n=6 (4234), the resource tables at
 # n=7..11 (6404, 10070, 17289, 31611, 59269), the joint-max table at
-# n=12 (94529). The old S(6)=4238
+# n=12 (94529), and the resource tables at n=13..20 (155124, 275564,
+# 516324, 997724, 1979627, 4011368, 8074726, 16186928). The old S(6)=4238
 # overcounted the transition sweep by 4: it priced the 8 widest names on
 # both sides, but the slot count allows only one both-name and the scan
 # order forces a narrow name onto the lo side, so the sweep max is 316,
@@ -122,8 +123,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # docs/proofs/markont-size.md).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17, 20]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices distinct nodes and swept children" }
