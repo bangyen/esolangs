@@ -202,6 +202,27 @@ def _joint_pair_sweep(widths: Counter[int], probe: int) -> int:
     return best
 
 
+def _doubling_sweep(start: int, nodes: int) -> int:
+    """Sweep cost of a doubling level, by child position.
+
+    The level's children are distinct, so each appears once in
+    ids[d+1], in slot order, and takes rank start+j. The left child
+    (even slot) rests on the lo side (23+2w) and the right child (odd
+    slot) on the hi side (11+w). This is exact for the level, and an
+    upper bound for any table at a caps-doubling level: the bound
+    counts every slot once, while the table sweeps each distinct child
+    once per side it occurs on, at its first-occurrence width, and
+    every slot's width is at least its child's first-occurrence width.
+    The old rule (P widest on lo) overcounted by 1 whenever the widths
+    straddled a boundary with a wide name on an odd slot (n=7,8,10,11).
+    """
+    total = 0
+    for j in range(nodes):
+        w = name_width(start + j)
+        total += 23 + 2 * w if j % 2 == 0 else 11 + w
+    return total
+
+
 def _transition_sweep(widths: Counter[int], parents: int) -> int:
     """Max sweep cost at a transition level, from the side assignment.
 
@@ -281,12 +302,10 @@ def _size_bound(n: int) -> int:
         if nodes == 2 * parents:
             # Each edge introduces a distinct child.
             pairs = parents * (46 + 2 * probe) + sum(w * k for w, k in widths.items())
-            # Each child is swept on exactly one side: the P widest names
-            # rest on the lo side (23+2w each), the rest on hi (11+w).
-            ws = _sweep_widths(widths)
-            sweep = sum(23 + 2 * w for w in ws[:parents]) + sum(
-                11 + w for w in ws[parents:]
-            )
+            # Each child is swept on exactly one side, and the side is
+            # fixed by position: the left child (even slot) rests on lo,
+            # the right child (odd slot) on hi; see _doubling_sweep.
+            sweep = _doubling_sweep(starts[d + 1], nodes)
             size += pairs + 66 + 6 * probe + sweep
         else:
             leaf = name_width(leaf_rank)

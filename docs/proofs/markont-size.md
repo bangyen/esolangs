@@ -5,8 +5,11 @@ A child swept on the hi side costs $11+w$ (`BUY1<name> LIMIT9`), on the
 lo side $23+2w$ (`SELL1<name> LIMIT1` plus `BUY1<name> LIMIT1`). Each
 side holds at most one entry per parent, so a level's sweep is priced
 by side, not by the union of both sides over every child: on a doubling
-level each child is swept exactly once, the $P$ widest names on the lo
-side and the rest on hi; on a complete level the side assignment is
+level each child is swept exactly once, on the side its slot fixes — the
+left child (even slot in `ids[d+1]`) rests on lo, the right child (odd
+slot) on hi, and names run in first-occurrence (slot) order, so the $P$
+widest names are not all on lo when the widths straddle a boundary; on
+a complete level the side assignment is
 bounded by the repeat budget — a both-name needs an extra occurrence
 beyond its first, and the $2P$ slots hold $C$ first occurrences, so at
 most $2P-C$ names rest on both sides, the rest split lo/hi by width,
@@ -14,15 +17,20 @@ with one scan-order correction when the budget is at most one (see
 `_transition_sweep`). With a single parent
 the pair type and the sweep side are the same choice, so they are priced
 jointly. The construction below still gives an upper bound, and it is
-exact at $n\le6$: exhaustive at $n\le3$ (attainers `10`, `0110`,
-`01101011`), `_size_table` at $n=4,5$ (1,627 and 2,548), and the
-annealed table at $n=6$ (4,234). The earlier
+exact at $n\le11$: exhaustive at $n\le3$ (attainers `10`, `0110`,
+`01101011`), `_size_table` at $n=4,5$ (1,627 and 2,548), the
+annealed table at $n=6$ (4,234), and the resource tables at $n=7..11$
+(6,404, 10,070, 17,289, 31,611, 59,269). The earlier
 "within one character at $n=5$" gap is closed: `_size_table` attains
 2,548, so the joint pair/sweep slack at the transition level was not real.
 The old $S(6)=4,238$ overcounted the transition sweep by 4: it priced
 the 8 widest names on both sides, but the slot count allows only one
 both-name and the scan order forces a narrow name onto the lo side, so
-the sweep max is 316, not 320.
+the sweep max is 316, not 320. The old $S$ also overcounted the doubling
+sweep by 1 at $n=7,8,10,11$: the $P$ widest names are not all on lo —
+the left children sit on even slots and the right children on odd slots,
+so a wide name on an odd slot is swept on hi. At $n=12$ the gap is 128
+(94,655 vs 94,527), still open.
 
 At depth $d$ the cap on nonconstant nodes is
 $P_d=\min(2^d,2^{2^{n-d}}-2)$. The maximum emitted length is
@@ -42,8 +50,8 @@ Thus $P\le(M-1)(M-2)$ distinct unequal nonzero pairs are available.
 For a probe name of width $x$, a parent of width $w$ costs $33+3w$ before
 its child orders. An unequal nonzero pair costs another $46+2x+w_l+w_r$.
 A level with sweeps adds $66+6x$ plus the per-side sweep charge above:
-on doubling levels the $P$ widest children at $23+2w$ and the rest at
-$11+w$; on complete levels the side assignment of `_transition_sweep`
+on doubling levels the left children (even slots) at $23+2w$ and the
+right children (odd slots) at $11+w$; on complete levels the side assignment of `_transition_sweep`
 (the both-count bounded by $2P-C$, widths sorted desc into both, lo,
 hi, with the scan-order correction when $2P-C\le1$). Its positive leaf, if present, adds $58+3w$. The generator's
 two one-sided pairs and its direct equal-child trade are priced
