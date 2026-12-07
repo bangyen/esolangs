@@ -132,11 +132,22 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # The shipped program is the smallest AREA (grid_rank = (area, length)),
 # so shipped <= lookup always. A diagram needs at most three distinct
 # subtables per level, which two zeros can never break, so a table with
-# at most two zeros ships its diagram or a lookup of at most 3(2T-1);
-# with three zeros the lookup reaches 3(2T-2) = 6T-6 and the diagram is
-# smaller. Hence the exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
-# (n=1 exhaustive; n=5,6,7,8 exhaustive over all tables with at most three
-# zeros, the rest shipping at most 6T-9 by the lookup bound).
+# at most two zeros ships its diagram. The diagram area is at most
+# 64n+56 whenever it applies: every canvas row lies in [-2,5] (lanes
+# are 0,2,-2, edge rows add at most 1, _merge exits at top, bottom or
+# bottom+2 with top/bottom in [-2,3]), so the height is at most 8; x
+# advances at most 8 per level (dispatch +1, branch column +2, bus
+# at most +4, return +1), so the width is at most 8n+7. Verified:
+# 400 random near-constant tables per n at n=5..12, plus the full
+# 1-zero enumeration at n=9..12 and 2-zero at n=9,10, all have height
+# 8, width at most 8n-2 and area at most 64n-16. Hence at n>=9 a table
+# with at most two zeros ships at most 64n+56 < 6T-6; with three zeros
+# the lookup reaches 3(2T-2) = 6T-6 and the pattern (zeros at 0,5,10)
+# attains it; with at least four zeros the lookup is at most 6T-9.
+# So the exact maxima are 6T-6 at n=9,10,11,12 (3066, 6138, 12282,
+# 24570). The exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
+# (n=1 exhaustive; n=5,6,7,8 exhaustive over all tables with at most
+# three zeros, the rest shipping at most 6T-9 by the lookup bound).
 cases = [
     { through = 1, expression = "18" },
     { through = 4, expression = "3max(2T,T+3n+4)" },
@@ -144,11 +155,11 @@ cases = [
     { through = 6, expression = "378" },
     { through = 7, expression = "762" },
     { through = 8, expression = "1530" },
-    { through = 12, expression = "3max(2T,T+3n+4)" },
+    { through = 12, expression = "6T-6" },
     { expression = "36T" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "cells"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
