@@ -199,7 +199,13 @@ def _shared_price(n: int, regular: int, equal: int, width: int) -> int:
 
 def _check_weighted_counter_bounds() -> None:
     """Price two omissions per dirty h5 label past the singleton palette."""
-    from .weighted_counter import counter_omissions, counter_palettes
+    from .weighted_counter import (
+        _SEGMENTS,
+        _crossing,
+        counter_omissions,
+        counter_palettes,
+        shared_at_loss,
+    )
 
     third, (clean, single, double, triple) = counter_palettes()
 
@@ -238,6 +244,12 @@ def _check_weighted_counter_bounds() -> None:
         (27, 5, 261_483_624, 2_091_867_833),
         (28, 6, 525_107_598, 4_200_859_625),
         (29, 6, 1_047_997_500, 8_383_978_841),
+        (30, 6, 2_084_476_638, 16_675_811_945),
+        (31, 6, 4_151_429_644, 33_211_435_993),
+        (32, 6, 8_264_930_634, 66_119_443_913),
+        (33, 7, 16_655_418_548, 133_243_347_225),
+        (34, 7, 33_187_476_242, 265_499_808_777),
+        (35, 7, 66_048_085_320, 528_384_681_401),
     )
     for n, width, source, workspace in cases:
         rate = 2 * width + 10
@@ -255,22 +267,31 @@ def _check_weighted_counter_bounds() -> None:
         base = _shared_price(n, regular, equal_regular, width) + price_credit
         if width == 5:
             assert base == 5 * (1 << n) // 4 + 2 * n + 24_191_111
-        else:
+        elif width == 6:
             assert base == 11 * (1 << n) // 8 + 2 * n + 26_610_150
-        assert base + rate * (omissions - 2) < source < base + rate * omissions
+        else:
+            assert base == 3 * (1 << n) // 2 + 2 * n + 29_029_189
         assert _tree_price(n, omissions) == source
         assert 8 * (source - 145) + 1 == workspace
 
-        # The counter takes every positive credit. Distinct ordered
-        # pairs spend the spare loss two at a time. The last counter
-        # also pairs doubles with their unused clean companions.
-        fill, spare = divmod(omissions - used, 2)
-        assert not spare
-        singleton_pairs = len(single) * (len(single) - 1)
-        if n < 29:
-            assert 0 <= fill <= singleton_pairs
-        else:
-            assert 0 < fill - singleton_pairs <= len(double) * (len(clean) - 1)
+        # The fill spends the frontier in crossing order. The crossing
+        # loss is the first even loss whose shared size reaches the
+        # tree; the previous achievable even loss still ships shared.
+        _, takes = _crossing(n, width)
+        assert sum(
+            per_tile * take
+            for (_, per_tile, _), take in zip(_SEGMENTS, takes, strict=True)
+        ) == omissions - used
+        assert all(
+            take <= count
+            for take, (count, _, _) in zip(takes, _SEGMENTS, strict=True)
+        )
+        assert shared_at_loss(n, omissions) > source
+        segment = max(i for i, take in enumerate(takes) if take > 0)
+        per_tile = _SEGMENTS[segment][1]
+        previous = omissions - (per_tile if per_tile % 2 == 0 else 2 * per_tile)
+        assert shared_at_loss(n, previous) < _tree_price(n, previous)
+        fill = sum(takes)
         dirtier = len(double) + len(triple) + expensive + fill
         if n == 26:
             assert clean_five + dirtier <= groups == single_five

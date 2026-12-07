@@ -84,7 +84,7 @@
   "taglate": "linear: worst 3T+12n\u00b2+17n+12 characters past n = 2: nibble leaves",
   "three_x": "linear: worst 24 (n=1), 40 (n=2), 2T+11n+11 (n\u22653) characters, reverse stack lookup",
   "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n\u22657) characters; pairs pack from n = 7",
-  "trml": "linear: at most 148+2n (n=1..5), 146+2T+2n (n=6..21), 8324262 (n=22), 16523776 (n=23), 33084742 (n=24), 66039989 (n=25), 2T+2n+146-2D (n=26..29), 146+2T+2n (n\u226530) characters",
+  "trml": "linear: worst 148+2n (n=1..5), 146+2T+2n (n=6..21), 8324262 (n=22), 16523776 (n=23), 33084742 (n=24), 66039989 (n=25), 2T+2n+146-2D (n=26..35), 146+2T+2n (n\u226536) characters",
   "tubes": "linear: worst 18 (n=1), 3max(2T,T+3n+4) (n=2..4), 189 (n=5), 378 (n=6), 762 (n=7), 1530 (n=8), 6T-6 (n=9..12), 36T-42*2^floor(n/2)+10-4*(n%2) (n\u226513) cells",
   "turing_code": "linear: worst S. S prices the best packed depth on a uniform block alphabet",
   "two_d_reverse": "linear: at most (2B+2)*(R+3)+1+3n+A+B*(3+3V)/2 (n=1..13), 210T (n\u226514) characters",

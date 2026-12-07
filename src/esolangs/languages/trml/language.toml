@@ -83,14 +83,20 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # names give 11T/8+2n+26610150+22D shared characters with a 22-character
 # saving for odd D. The first winning trees lose 5881758 and 12872264 nodes.
 # In the formula case, D is the first even loss after the crossing.
-# At n>=30 the open branch is the tree cap, proved from the code: the
-# tree layout is always a candidate, its header is 145 characters, its
-# slots 2n, and its body at most 2T-1 (one P per internal node, one char
-# per leaf; constant spans only fold it), so every generated program is
-# at most 146+2T+2n. The counter family attains cap-2D through n=29
-# and the deficit grows with the name width, so the tight n>=30 branch
-# needs the crossing re-derived at seven-letter names; the cap itself
-# is not claimed attained there.
+# At n>=30 the crossing is re-derived over the full height-five tile
+# frontier. A new distinct non-equal subtable costs 4w+20 characters
+# at name width w, an equal one 2w+12, so the fill spends the
+# highest-cost-per-loss tiles first: non-equal loss two, then three,
+# equal loss two, then non-equal four, five, six, equal four, six.
+# Six-letter names hold through n=32 and seven-letter names from
+# n=33. The first even losses after the crossing are 31503608,
+# 71768930, 162502084, 262225424, 586131170 and 1335695816 at
+# n=30..35, and the counter attains the tree maximum there. At n>=36
+# the palette is exhausted before the crossing, so the tree cap stays
+# open: the tree layout is always a candidate, its header is 145
+# characters, its slots 2n, and its body at most 2T-1 (one P per
+# internal node, one char per leaf; constant spans only fold it), so
+# every generated program is at most 146+2T+2n.
 cases = [
     { through = 5, expression = "148+2n" },
     { through = 21, expression = "146+2T+2n" },
@@ -98,15 +104,15 @@ cases = [
     { through = 23, expression = "16523776" },
     { through = 24, expression = "33084742" },
     { through = 25, expression = "66039989" },
-    { through = 29, expression = "2T+2n+146-2D" },
+    { through = 35, expression = "2T+2n+146-2D" },
     { expression = "146+2T+2n" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
 source_terms = { names = ["D"], provider = "esolangs.languages.trml.tests.weighted_counter:crossing_terms" }
 arities = [1, 2, 3, 4, 5, 6, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Every rewrite shortens the object, and the halt flag changes.
@@ -118,13 +124,14 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # At n=25 the tree can win only from loss 534536 (or after projection,
 # which costs much less). The second witness hits that first loss.
 # At n=26..29 the tree reaches its exact source ceiling again.
-# At n>=30 the open branch is the tree-object cap, proved from the code:
-# the initial object is the root plus 2n input slots plus N plus the tree
-# body, at most 2T+2n+1 characters, every rewrite shortens it, and the
-# halt flag adds one bit, so the workspace is at most 8(2T+2n+1)+1 =
-# 16T+16n+9 bits. The shared and parity routes peak far below it. The
-# counter family attains cap-16D through n=29; the tight n>=30 branch
-# needs the crossing re-derived at seven-letter names.
+# At n=30..35 the same crossing gives the workspace maximum
+# 16T+16n+9-16D: the tree object peaks at 8(source-145)+1 bits, and
+# the counter attains the source maximum there. At n>=36 the open
+# branch is the tree-object cap, proved from the code: the initial
+# object is the root plus 2n input slots plus N plus the tree body,
+# at most 2T+2n+1 characters, every rewrite shortens it, and the halt
+# flag adds one bit, so the workspace is at most 8(2T+2n+1)+1 =
+# 16T+16n+9 bits. The shared and parity routes peak far below it.
 cases = [
     { through = 5, expression = "16n+25" },
     { through = 21, expression = "16T+16n+9" },
@@ -132,15 +139,15 @@ cases = [
     { through = 23, expression = "132189049" },
     { through = 24, expression = "264676777" },
     { through = 25, expression = "528318745" },
-    { through = 29, expression = "16T+16n+9-16D" },
+    { through = 35, expression = "16T+16n+9-16D" },
     { expression = "16T+16n+9" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]
 source_terms = { names = ["D"], provider = "esolangs.languages.trml.tests.weighted_counter:crossing_terms" }
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [audits]
 trick_prototype = 2026-11-27
