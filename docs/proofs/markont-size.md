@@ -94,5 +94,11 @@ fit within the full setup cost.
 For $1\le n\le5$ all names have one letter, even allowing a leaf at each
 level with a spare slot. The finite profile check maximizes the sorted
 pair prices and sweep costs over feasible child counts. The maxima are
-342, 684, 1,137, 1,738 and 2,807 characters. The constructed tables attain
-each one.
+342, 684, 1,137, 1,738 and 2,807 characters. The constructed tables
+(`_size_table`) do NOT attain them: they emit 317, 647, 1,051, 1,627 and
+2,548, falling short by 25, 37, 86, 111 and 259. The bound is loose
+because each sweep is priced over the union of both sides' targets,
+while the generator limits each sweep to its own branch's symbols; the
+gap grows to about 14% by n=10 (5,142 of 36,672) and about 16% by n=20.
+Tightening it needs per-side sweep pricing in the provider, not a
+better table.
