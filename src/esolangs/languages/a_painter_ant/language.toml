@@ -125,23 +125,27 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 [resource_evidence.scaling]
 # The east corridor costs 13T/2+3n-2 at its largest (size T, half its
 # cells ones, after choosing the cheaper invert). From n = 6 the
-# corridors are filtered to at most 2T/n paint commands (a corridor's
-# paint count is its length plus its ones, size + k), which caps a
-# surviving corridor far below the coordinate route; and the coordinate
-# route is exactly 5T+10n+50 for every full-support table (42 fixed +
-# 10n + 2(T-1) for the weights + 2 + 3T for the answers + 8), so it is
-# both the cap and the maximum from n = 6. The 2-char gap at n = 6 was
-# the coordinate undercutting the east corridor (430 vs 432), not a
-# missing table.
+# corridors are filtered to at most 2T/n paint commands, and the
+# coordinate route is exactly 5T+10n+50 for every full-support table
+# (42 fixed + 10n+2(T-1) for the weights + 2 + 3T for the answers + 8),
+# so it is both the cap and the maximum from n = 6: a surviving
+# corridor has size+k' <= 2T/n (east/westward; flipped len+k'+2 <= 2T/n,
+# prefix corridors are east corridors on shifted tables under the same
+# filter), and its length is 4*size+3k'+T+2n+O(1) (east/westward) or
+# 5*len+3k'+T+2n+O(1) (flipped), so at most T+10T/n+2n+16, far below
+# the coordinate for every n>=6 (at n=6 the measured adversarial max
+# is 119 against the 430 coordinate). Partial-support tables ship at
+# most 5*2^m+10m+50 by the same argument, and constant tables ~2n+2.
+# Attained by parity (and every full-support table) at n=6..12.
 cases = [
     { through = 5, expression = "13T/2 + 3n - 2" },
     { expression = "5T + 10n + 50" },
 ]
-exact = [1, 2, 3, 5, 6, 7, 8]
-arities = [1, 2, 3, 5, 6, 7, 8]
+exact = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
