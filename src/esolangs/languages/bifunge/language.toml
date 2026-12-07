@@ -101,17 +101,23 @@ witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables
 # Vertical travel is at most 1+2m+6S: each hop spans at most
 # 3 times the larger endpoint layer, plus two turns. Since
 # S<=mM, its command area is >=3S²/m and below 2^(n+6).
+# Diagram steps are exactly P+2n+S+V+19, V the sum of |3*delta +/- 1|
+# over the taken edges (delta = child slot - parent slot, +1 on a
+# 1-exit, -1 on a 0-exit), verified against the interpreter at n=4,5
+# (parity4 107, parity5 130, dense4 120). The walk lemma bounding V
+# for shipped diagrams is still open, so the open branch stands
+# from n=9; the tree formula is attained at n=6,7,8 (seeded table).
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "52" },
-    { through = 5, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
+    { through = 8, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
     { expression = "18n+19+7isqrt(floor(n*2^(n+6)/3))" },
 ]
-exact = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} steps (exact through n=5)" }
+description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=8)" }
 
 [resource_evidence.workspace]
 # Through n=3 the maxima cover every table. At n=4 the tree
@@ -133,7 +139,7 @@ exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} bits; IP and buffers" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; IP and buffers" }
 
 [resource_evidence.scaling]
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
