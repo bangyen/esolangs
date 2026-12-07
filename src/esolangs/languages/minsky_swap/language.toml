@@ -106,16 +106,22 @@ witnesses = "esolangs.languages.minsky_swap.tests.resource_witnesses:resource_ta
 [resource_evidence.execution]
 # The maximal native commands before the post-halt dump.
 # A diagram (shorter on every witness here) is bounded by K instead.
+# The base term is attained at n=6 (105 steps) and n=8 (309 steps) by
+# the hunt tables in resource_witnesses.py; below n=6 the corpus stays
+# well under it (10, 14, 21, 64 steps at n=1, 2, 3, 5).
 expression = "max(T+6n+5,16n-3,K)"
 source_terms = { names = ["K"], provider = "esolangs.languages.minsky_swap.tests.formulas:execution_terms" }
-exact = false
-arities = [1, 2, 3, 5]
+exact = [6, 8]
+arities = [1, 2, 3, 5, 6, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: unary index or ignored-tail macros, K a diagram's commands; dump follows" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: unary index or ignored-tail macros, K a diagram's commands; dump follows" }
 
 [resource_evidence.workspace]
 # See docs/proofs/minsky-swap-resources.md for the four-input crossover.
+# The base term is attained at n=6 (16 bits) and n=8 (20 bits) by the
+# hunt tables in resource_witnesses.py; below n=6 the corpus stays 1-2
+# bits under it (9, 10, 10, 12, 14 bits at n=1..5).
 cases = [
     { through = 2, expression = "max(n+4+bl(max(T+6n+12,16n+4)),W)" },
     { through = 3, expression = "max(12,W)" },
@@ -123,11 +129,11 @@ cases = [
     { expression = "max(n+3+bl(T+6n+12),W)" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.minsky_swap.tests.formulas:workspace_terms" }
-exact = false
+exact = [6, 8]
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}. W bounds a diagram" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. W bounds a diagram" }
 
 [resource_evidence.scaling]
 # D sums the decimal widths of the n-1 distinct stage targets.

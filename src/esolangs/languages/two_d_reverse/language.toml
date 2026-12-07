@@ -101,14 +101,20 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 #
 # A diagram's run never revisits a cell, so its area plus the print step
 # D bounds it. Below n=5 the diagram wins on every full-row table, so the
-# lookup's maximum is only a bound there.
-expression = "max((B+2)*R+6B+2n+3,D)"
+# lookup's maximum is only a bound there. The exact maxima at n=1, 2 are
+# 14 and 25 (proved by exhaustion over all tables); at n=3 the lookup
+# maximum 85 is attained (table 00011001, exhaustive).
+cases = [
+    { through = 1, expression = "14" },
+    { through = 2, expression = "25" },
+    { expression = "max((B+2)*R+6B+2n+3,D)" },
+]
 source_terms = { names = ["B", "R", "D"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
-exact = [5, 6]
+exact = [1, 2, 3, 5, 6]
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B rows turn at column R; D is a diagram's area" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. B rows turn at column R; D is a diagram's area" }
 
 [resource_evidence.workspace]
 # W prices the source's stored cells. Memory 2 peaks when the last stored

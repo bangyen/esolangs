@@ -31,4 +31,13 @@ def resource_tables(n: int) -> tuple[str, ...]:
     }
     if n in _maxima:
         tables += (_maxima[n],)
+    # Execution + workspace maxima: the n=6 table attains 105 steps and
+    # 16 bits; the n=8 table attains 309 steps and 20 bits (both formulas'
+    # base terms, with K and W below them).
+    _ex_ws = {
+        6: "1000011011101111011101011101001101101100111001111100110010111101",
+        8: "1101101000100101011110110010000010111101110001100000010011000111101000000000111011101100010101110000010111011011011000111111011100100010111111010110011000001110101111010011100011111010100001101101110111011010010001001001101000011101111001011011100110111101",
+    }
+    if n in _ex_ws:
+        tables += (_ex_ws[n],)
     return tables

@@ -9,6 +9,10 @@ from esolangs.languages.two_d_reverse.proof_formulas import geometry
 # a full-row table, so the docstring's "bounds there" still holds for those.
 _WIDE_N4 = "1101100111111111"
 
+# Execution maxima: n=1 (14, table 10), n=2 (25, table 0110), n=3 (85,
+# table 00011001) — all proved by exhaustion over every table.
+_MAXIMA = {1: "10", 2: "0110", 3: "00011001"}
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """A full first memory row over seeded bits.
@@ -24,4 +28,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tables = ("1" * columns + "".join(rng.choice("01") for _ in range(rest)),)
     if n == 4:
         tables += (_WIDE_N4,)
+    if n in _MAXIMA:
+        tables += (_MAXIMA[n],)
     return tables
