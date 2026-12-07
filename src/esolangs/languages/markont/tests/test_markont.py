@@ -142,7 +142,12 @@ def test_single_letter_size_profiles(n: int) -> None:
     from esolangs.languages.markont.generator import markont
 
     assert len(markont(_size_table(n))) <= 61 + 37 * n + upper(0, 1)
-    assert 61 + 37 * n + upper(0, 1) == size_terms(n, "")["S"]
+    # `upper` is the pre-round-4 bound (it prices both sweeps over the
+    # union of their targets); the provider was tightened below it in
+    # round 4 (per-side sweep pricing) and again at n=6 in round 7
+    # (transition sweep 316, not 320), so S now sits strictly under it.
+    # Attainment of S is enforced by the scaling formula tests.
+    assert size_terms(n, "")["S"] <= 61 + 37 * n + upper(0, 1)
 
 
 @pytest.mark.parametrize("short", range(15))

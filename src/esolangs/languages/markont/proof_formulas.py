@@ -202,6 +202,65 @@ def _joint_pair_sweep(widths: Counter[int], probe: int) -> int:
     return best
 
 
+def _transition_sweep(widths: Counter[int], parents: int) -> int:
+    """Max sweep cost at a transition level, from the side assignment.
+
+    A child name rests on the hi side (11+w), the lo side (23+2w), or
+    both (34+3w). Each parent contributes one slot per side, so with C
+    distinct children the side sets satisfy |B| + |L| <= P and
+    |B| + |H| <= P with |B| + |L| + |H| = C; a both-name also needs an
+    extra occurrence beyond its first, and the 2P slots hold C first
+    occurrences, so |B| <= 2P - C. Widths sort desc into both, then lo,
+    then hi (the side prices have slopes 3 > 2 > 1). When the repeat
+    budget is at most one (2P - C <= 1), the scan order forces one of
+    the three narrowest names into both or lo: the first-appearing
+    halves are the narrowest, and a single repeat cannot keep all three
+    off the lo side with the both-name wide. The cheapest repair is
+    charged (moving a narrow name to lo loses the width gap; to both
+    loses twice it). At n=6 the old price assumed the 8 widest names on
+    both sides (320); the slot count allows only one both-name and the
+    scan order forces a narrow name onto the lo side, so the true max
+    is 316 and S(6) is 4234, not 4238.
+    """
+    ws = sorted((w for w, k in widths.items() for _ in range(k)), reverse=True)
+    total = len(ws)
+    extra = 2 * parents - total
+    pref = [0]
+    for w in ws:
+        pref.append(pref[-1] + w)
+    narrow = min(3, total)
+    best = 0
+    for both in range(0, min(total, parents, extra) + 1):
+        for lo in range(0, min(parents - both, total - both) + 1):
+            hi = total - both - lo
+            if hi < 0 or hi > parents - both:
+                continue
+            value = (
+                34 * both
+                + 3 * pref[both]
+                + 23 * lo
+                + 2 * (pref[both + lo] - pref[both])
+                + 11 * hi
+                + (pref[total] - pref[both + lo])
+            )
+            if extra <= 1 and hi >= narrow:
+                # The narrowest names all sit in hi; move the smallest
+                # one to lo (displacing lo's smallest) or to both
+                # (displacing both's smallest), whichever loses less.
+                smallest = ws[-1]
+                penalty = None
+                if lo:
+                    penalty = ws[both + lo - 1] - smallest
+                if both:
+                    alt = 2 * (ws[both - 1] - smallest)
+                    penalty = alt if penalty is None else min(penalty, alt)
+                if penalty is None:
+                    continue
+                value -= penalty
+            best = max(best, value)
+    return best
+
+
 @cache
 def _size_bound(n: int) -> int:
     caps = level_caps(n)
@@ -247,10 +306,10 @@ def _size_bound(n: int) -> int:
                 _priciest(prices, parents),
                 parents * (46 + 2 * probe + 2 * leaf) - deficit,
             )
-            # At most P entries per side; the widest min(P, nodes+1) names
-            # may rest on both, the rest on neither.
-            ws = _sweep_widths(widths)
-            sweep = sum(34 + 3 * w for w in ws[: min(parents, len(ws))])
+            # A both-name needs an extra occurrence beyond its first, so
+            # the side assignment (not the P widest on both sides) prices
+            # the sweep; see _transition_sweep.
+            sweep = _transition_sweep(widths, parents)
             size += pairs + 66 + 6 * probe + sweep
     return size
 

@@ -83,6 +83,13 @@ def _size_table(n: int) -> str:
     return blocks[0]
 
 
+# n=6: annealed table ships 4234, the corrected S(6) (32 restarts
+# saturate at 4234; the old 4238 priced an unrealizable sweep).
+_SIZE_MAX_N6 = (
+    "1111101001010100100010111101000100100011011011111100011111101001"
+)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return a table attaining the worst command count."""
     finite = (
@@ -107,4 +114,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
 
     shift = (count + 1) // 2 if pairs < count else 1
     execution = "".join(mask(i) + mask(i + shift + i // count) for i in range(pairs))
+    if n == 6:
+        return execution, _size_table(n), _SIZE_MAX_N6
     return execution, _size_table(n)

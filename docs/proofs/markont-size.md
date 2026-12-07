@@ -6,14 +6,23 @@ lo side $23+2w$ (`SELL1<name> LIMIT1` plus `BUY1<name> LIMIT1`). Each
 side holds at most one entry per parent, so a level's sweep is priced
 by side, not by the union of both sides over every child: on a doubling
 level each child is swept exactly once, the $P$ widest names on the lo
-side and the rest on hi; on a complete level at most $P$ names rest on
-both sides (the widest ones), the rest on neither. With a single parent
+side and the rest on hi; on a complete level the side assignment is
+bounded by the repeat budget — a both-name needs an extra occurrence
+beyond its first, and the $2P$ slots hold $C$ first occurrences, so at
+most $2P-C$ names rest on both sides, the rest split lo/hi by width,
+with one scan-order correction when the budget is at most one (see
+`_transition_sweep`). With a single parent
 the pair type and the sweep side are the same choice, so they are priced
 jointly. The construction below still gives an upper bound, and it is
-exact at $n\le5$: exhaustive at $n\le3$ (attainers `10`, `0110`,
-`01101011`) and `_size_table` at $n=4,5$ (1,627 and 2,548). The earlier
+exact at $n\le6$: exhaustive at $n\le3$ (attainers `10`, `0110`,
+`01101011`), `_size_table` at $n=4,5$ (1,627 and 2,548), and the
+annealed table at $n=6$ (4,234). The earlier
 "within one character at $n=5$" gap is closed: `_size_table` attains
 2,548, so the joint pair/sweep slack at the transition level was not real.
+The old $S(6)=4,238$ overcounted the transition sweep by 4: it priced
+the 8 widest names on both sides, but the slot count allows only one
+both-name and the scan order forces a narrow name onto the lo side, so
+the sweep max is 316, not 320.
 
 At depth $d$ the cap on nonconstant nodes is
 $P_d=\min(2^d,2^{2^{n-d}}-2)$. The maximum emitted length is
@@ -34,8 +43,9 @@ For a probe name of width $x$, a parent of width $w$ costs $33+3w$ before
 its child orders. An unequal nonzero pair costs another $46+2x+w_l+w_r$.
 A level with sweeps adds $66+6x$ plus the per-side sweep charge above:
 on doubling levels the $P$ widest children at $23+2w$ and the rest at
-$11+w$; on complete levels the $\min(P,\text{children})$ widest at
-$34+3w$. Its positive leaf, if present, adds $58+3w$. The generator's
+$11+w$; on complete levels the side assignment of `_transition_sweep`
+(the both-count bounded by $2P-C$, widths sorted desc into both, lo,
+hi, with the scan-order correction when $2P-C\le1$). Its positive leaf, if present, adds $58+3w$. The generator's
 two one-sided pairs and its direct equal-child trade are priced
 individually in `_pair_prices`.
 

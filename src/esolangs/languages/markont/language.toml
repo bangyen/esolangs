@@ -99,14 +99,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # reserve one reference per short name and fill by descending pair cost.
 # Missing parents pay for any earlier leaves (docs/proofs/markont-size.md).
 # Each side sweeps at most one child symbol per parent: on doubling
-# levels each child is swept once (widest on lo), on complete levels at
-# most P names rest on both sides, and a single parent's pair type and
-# sweep side are priced jointly. Exact at n<=5: exhaustive at n<=3
-# (attainers 10, 0110, 01101011), _size_table at n=4,5 (1627, 2548).
-# At n=6 the corpus max is 4231 of 4238, gap 7, still open.
+# levels each child is swept once (widest on lo), on complete levels the
+# side assignment is bounded by the repeat budget (a both-name needs an
+# extra occurrence: at most 2P-C of them), and a single parent's pair
+# type and sweep side are priced jointly. Exact at n<=6: exhaustive at
+# n<=3 (attainers 10, 0110, 01101011), _size_table at n=4,5 (1627,
+# 2548), the annealed table at n=6 (4234). The old S(6)=4238 overcounted
+# the transition sweep by 4: it priced the 8 widest names on both sides,
+# but the slot count allows only one both-name and the scan order forces
+# a narrow name onto the lo side, so the sweep max is 316, not 320.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 16, 17, 20]
 first = 1
 unit = "characters"
