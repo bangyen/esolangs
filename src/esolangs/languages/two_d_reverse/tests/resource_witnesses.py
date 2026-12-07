@@ -4,6 +4,11 @@ import random
 
 from esolangs.languages.two_d_reverse.proof_formulas import geometry
 
+# n=4: a table whose lookup reaches the scaling formula (189 characters),
+# found by exhaustive search over all 65536 four-input tables. It is not
+# a full-row table, so the docstring's "bounds there" still holds for those.
+_WIDE_N4 = "1101100111111111"
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """A full first memory row over seeded bits.
@@ -16,4 +21,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     columns = geometry(n, "")["A"]
     rng = random.Random(2)
     rest = (1 << n) - columns
-    return ("1" * columns + "".join(rng.choice("01") for _ in range(rest)),)
+    tables = ("1" * columns + "".join(rng.choice("01") for _ in range(rest)),)
+    if n == 4:
+        tables += (_WIDE_N4,)
+    return tables
