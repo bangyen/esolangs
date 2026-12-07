@@ -173,11 +173,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Collapsed pairs attain the ceilings at n = 5 and 6. The crossing
 # from n = 7 bounds the race, including the shared candidate.
 provider = "esolangs.languages.laserfuck.proof_formulas:area"
-exact = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} from the tree/lookup race; the shared route only lowers it", formula = "A" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} from the tree/lookup race; the shared route only lowers it", formula = "A" }
 
 [semantic_evidence]
 version = 1

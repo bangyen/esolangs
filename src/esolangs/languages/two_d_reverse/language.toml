@@ -147,7 +147,7 @@ cases = [
     { expression = "256T" },
 ]
 source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
-exact = [5, 6, 7, 8, 9, 10, 11, 12, 13]
+exact = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"

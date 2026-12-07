@@ -131,8 +131,8 @@ cases = [
     { through = 10, expression = "2T + 20n + 42" },
     { expression = "3T" },
 ]
-exact = [1, 2, 3, 5]
-arities = [1, 2, 3, 5]
+exact = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
