@@ -83,6 +83,14 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # names give 11T/8+2n+26610150+22D shared characters with a 22-character
 # saving for odd D. The first winning trees lose 5881758 and 12872264 nodes.
 # In the formula case, D is the first even loss after the crossing.
+# At n>=30 the open branch is the tree cap, proved from the code: the
+# tree layout is always a candidate, its header is 145 characters, its
+# slots 2n, and its body at most 2T-1 (one P per internal node, one char
+# per leaf; constant spans only fold it), so every generated program is
+# at most 146+2T+2n. The counter family attains cap-2D through n=29
+# and the deficit grows with the name width, so the tight n>=30 branch
+# needs the crossing re-derived at seven-letter names; the cap itself
+# is not claimed attained there.
 cases = [
     { through = 5, expression = "148+2n" },
     { through = 21, expression = "146+2T+2n" },
@@ -110,6 +118,13 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # At n=25 the tree can win only from loss 534536 (or after projection,
 # which costs much less). The second witness hits that first loss.
 # At n=26..29 the tree reaches its exact source ceiling again.
+# At n>=30 the open branch is the tree-object cap, proved from the code:
+# the initial object is the root plus 2n input slots plus N plus the tree
+# body, at most 2T+2n+1 characters, every rewrite shortens it, and the
+# halt flag adds one bit, so the workspace is at most 8(2T+2n+1)+1 =
+# 16T+16n+9 bits. The shared and parity routes peak far below it. The
+# counter family attains cap-16D through n=29; the tight n>=30 branch
+# needs the crossing re-derived at seven-letter names.
 cases = [
     { through = 5, expression = "16n+25" },
     { through = 21, expression = "16T+16n+9" },
