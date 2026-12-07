@@ -131,11 +131,25 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # maxima sat 22/54/118/246 below it). The open 3T branch is unattained:
 # the n=11 hunt best is 4,533 (above the 2T+20n+42 extension 4,358, far
 # below 3T = 6,144), so the regime change at n=11 is real.
+# At n >= 11 the painted and packed routes are dropped when their '+'
+# count passes T/n: each statically painted slot has a setup '+', so a
+# dense table falls to the guarded lookup, which paints only the
+# prefix-selected block (prefix = (n-1).bit_length(), 4 at n = 11) and
+# reads the common suffix. A block's plain paint costs at most 2 chars
+# an entry (a zero run of length >= 9 is the only discount, via the
+# counted loop), so 16 blocks of 128 cost at most 16 * (2*128 + 7) =
+# 4208; with 15 branch guards (10 chars each), a 124-char suffix read,
+# the 2-char plane step, 48 '+' and '.', the plain guarded total is at
+# most 4533. The packed total is at least as long there (its read alone
+# is 185 chars), and an eligible painted route is at most 2T + 20n + 42
+# = 4358, so the generated maximum at n = 11 is 4533, attained by the
+# _guarded_worst table (odd entries 1, even entry 2j the parity of j).
 cases = [
     { through = 10, expression = "2T + 20n + 42" },
+    { through = 11, expression = "4533" },
     { expression = "3T" },
 ]
-exact = [1, 2, 3, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
 arities = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "characters"

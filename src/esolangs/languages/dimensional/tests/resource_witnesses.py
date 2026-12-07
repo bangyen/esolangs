@@ -16,9 +16,25 @@ _MAXIMA = {
 }
 
 
+def _guarded_worst(n: int) -> str:
+    """Odd entries 1, even entry 2j the parity of the pair index j.
+
+    Every block then has isolated single zeros (plain paint 263) and
+    every pair is 11 or 01 (packed paint at least 263 a block), while
+    all n inputs are essential, so the painted/packed routes are
+    ineligible on '+' count and the guarded lookup is generated. This
+    attains the n = 11 scaling maximum 4533 by construction.
+    """
+    return "".join(
+        "1" if i % 2 else str(bin(i // 2).count("1") % 2) for i in range(1 << n)
+    )
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     tables = (_dimensional_worst(n),) if n >= 4 else ()
     if n in _MAXIMA:
         tables += (_MAXIMA[n],)
+    if n == 11:
+        tables += (_guarded_worst(n),)
     return tables
