@@ -116,21 +116,23 @@ cases = [
 # W is a straight-line program's exact worst (proof_formulas).  The shared
 # route's stack holds O(w) numbers built by its own text, so W is O(T).
 source_terms = { names = ["W"], provider = "esolangs.languages.one_i.proof_formulas:workspace_terms" }
-exact = [2, 3, 4, 5, 6, 7, 8]
+exact = [2, 3, 4, 5, 6, 7, 8, 9]
 arities = [2, 3, 4, 5, 6, 7, 8, 9]
 first = 2
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: default frame, stack and input position" }
 
 [resource_evidence.scaling]
-# Exhaustive at n=2..3.  A maximal tree has few distinct subtables, which
-# the shared route undercuts at n=6, so larger n only bound it.
+# Exhaustive at n=2..3. A maximal mixed OR/XOR tree attains 9T/2-6 and
+# ships as the tree at every n from 2 to 9 (its subtables are almost all
+# distinct, so the shared route does not undercut it); the old "shared
+# undercuts at n=6" note was wrong for the maximal tree.
 expression = "9T/2 - 6"
-exact = [2, 3]
-arities = [2, 3, 6]
+exact = [2, 3, 4, 5, 6, 7, 8, 9]
+arities = [2, 3, 4, 5, 6, 7, 8, 9]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
 
 [semantic_evidence]
 version = 1
