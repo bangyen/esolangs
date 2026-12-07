@@ -148,13 +148,33 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Thus m=n attains the maximum. Constants use at most 2n+3 chars. A
 # diagram ships only when shorter than the table's lookup; below n=5 it
 # is shorter on every full-row table, so the maximum is a bound there.
+# n>=14: the spatial tree is the binding route, and 210T bounds it. The
+# tree canvas lives in the rectangle x in [L, L+W), y in [top, top+Hh),
+# W = 14*2^(n//2), Hh = 14*2^((n+1)//2), L = 2n+4, top = 3: branch()
+# rects nest inside the root rectangle, every route stays within its
+# sub-rectangle (west detours reach at most 2 cells past a sub-rect's
+# west edge, never past the parent's; east steps land at cx+1 <= x+w-1),
+# and the input rows end at <= 2n+2. So no cell has x >= L+W or
+# y >= top+Hh, and _chars = sum_rows(last_x+1) + (height-1) satisfies
+# _chars <= (top+Hh)*(L+W) + (top+Hh-1)
+#       = 196T + 3W + Hh*(2n+5) + 6n+14, since Hh*W = 196T.
+# The extra is 64610 (3.94T) at n=14, 130920 (4.00T) at n=15, then
+# 2.19T, 2.22T, 1.20T, 1.22T, 0.66T at n=16..20, falling thereafter
+# (extra is O(n*2^(n/2)) against T = 2^n), so _chars < 201T < 210T at
+# every n>=14 (verified: notes/tdr210.py — extent holds and worst
+# _chars is 111.93T even / 84.40T odd at n=14..20). The shipped program
+# is min(spatial, diagram) when marks > T/n, else the lookup, whose
+# size follows the same geometry at ~(2B+2)*(R+3) ~= 6T (sparse shipped
+# sizes <= 17821 at n<=16); the diagram only ever shrinks the shipped
+# size. So 210T bounds the shipped size at every n>=14. The true max
+# (~112T even, ~84T odd) needs the critical-leaf optimization.
 cases = [
     { through = 13, expression = "(2B+2)*(R+3)+1+3n+A+B*(3+3V)/2" },
-    { expression = "256T" },
+    { expression = "210T" },
 ]
 source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
 exact = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
