@@ -249,6 +249,13 @@ def _check_pair_leaves_now() -> None:
                 assert esolangs.read_answer("Minsky Swap", io.getvalue()) == table[row]
 
 
+#: Largest pair-cascade price with fewer than n essential inputs, for
+#: n=1..8 (n=1 has no m<n; the doc's list runs 91,131,171,211,258,312
+#: at n=2..7 and 498 at n=8). From the essential-subset enumeration in
+#: docs/proofs/minsky-swap-resources.md.
+_PAIR_M_LT_N = {1: 0, 2: 91, 3: 131, 4: 171, 5: 211, 6: 258, 7: 312, 8: 498}
+
+
 def _check_pair_source_cap() -> None:
     """A single non-10 pair retains every input and maximizes target digits."""
     with _without_diagram():
@@ -268,14 +275,20 @@ def _check_pair_source_cap_now() -> None:
     from esolangs.languages.minsky_swap.interpreter import _Machine
 
     bounds = resource_bounds("Minsky Swap")
-    scaling = bounds["scaling"].formula
     execution = bounds["execution"].formula
     workspace = bounds["workspace"].formula
 
     for n in range(1, 9):
         table = "0" * (1 << (n - 1)) + "1" * (1 << (n - 1))
         template = minsky_swap(table)
-        assert len(template) <= scaling(n, template)
+        # This runs under _without_diagram, so the template is the pair
+        # route, not the shipped program: judge it against the pair
+        # price, not the shipped bound. The shipped maxima at n<=4
+        # (25, 38, 57, 92) are the diagram's; the pair route there is
+        # 50, 90, 130, 170. The pair price is the max of the
+        # all-essential price (_full_chars) and the largest m<n price
+        # (docs/proofs/minsky-swap-resources.md).
+        assert len(template) <= max(_full_chars(n, ""), _PAIR_M_LT_N[n])
         code = fill_runs(
             template, TEMPLATE_CHAR, minsky_swap_setters(template, n), [1] * n
         )

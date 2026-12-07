@@ -140,18 +140,23 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The 40n+11 bound is very loose below n=6: the exact maxima at n=1..4
 # are 25, 38, 57, 92 (proved by exhaustion over all tables), and the
 # hunt bests are 163 at n=5 and 263 at n=6 (formula 272), the n=6 best
-# a p=22 table shipping its pair route (263; diagram 264). The open
-# branch is the full all-essential pair cascade.
+# a p=22 table shipping its pair route (263; diagram 264). The n=6 max
+# is now PROVED 263 (docs/proofs/minsky-swap-resources.md, "Diagram
+# at n=6"): the pair route is G+p with G<=241 when input 5 is
+# essential, and the diagram is <=262 at p>=23 by the m_4 pair cap
+# (m_4<=8) and the per-level sweep bound; symmetric tables and
+# input-5-ignored tables ship <=198. So n=6 is exact 263.
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "38" },
     { through = 3, expression = "57" },
     { through = 4, expression = "92" },
     { through = 5, expression = "40n+11" },
+    { through = 6, expression = "263" },
     { expression = "5T/2+8n+23+7digits(T+6n+13)+2D" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.minsky_swap.tests.formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 6]
 arities = [1, 2, 3, 4, 5, 6, 8, 10]
 first = 1
 unit = "characters"
