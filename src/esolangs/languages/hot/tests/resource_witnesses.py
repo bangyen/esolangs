@@ -13,4 +13,13 @@ def resource_tables(n: int) -> tuple[str, ...]:
     ending_in_one = (
         table if table[-1] == "1" else table.translate(str.maketrans("01", "10"))
     )
-    return ending_in_one, table[0] + "0" + table[2:]
+    tables = (ending_in_one, table[0] + "0" + table[2:])
+    if n == 4:
+        # Exhaustive maximum 141 (formula 147).
+        tables += ("0001001001101001",)
+    if n == 6:
+        # Hunt-best 609 (formula 627).
+        tables += (
+            "1001011001100010011110010110100110010001011010011001011010010100",
+        )
+    return tables

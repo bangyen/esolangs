@@ -125,15 +125,20 @@ unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# The tree's worst tables have no equal halves, so two subtables a level,
-# and the shared route undercuts them: exhaustively the worst is 13, 29
-# and 67 chars at n=1..3, and from n=4 the tree's 10T-13 is only a bound.
+# The tree's worst tables have no equal halves, so two subtables a level.
+# Parity's tree reaches 10T-7 (153 at n=4, 313 at n=5, 633 at n=6), but
+# the shared route undercuts it there (57, 71, 85). Exhaustively the worst
+# shipped sizes are 13, 29 and 67 chars at n=1..3, and at n=4 the
+# exhaustive maximum is 141. From n=5 the tree's 10T-13 is only a bound
+# (hunt best 301 at n=5, 609 at n=6).
 cases = [
     { through = 1, expression = "10T-7" },
     { through = 2, expression = "29" },
+    { through = 3, expression = "10T-13" },
+    { through = 4, expression = "141" },
     { expression = "10T-13" },
 ]
-exact = [1, 2, 3]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "characters"

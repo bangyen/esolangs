@@ -108,9 +108,11 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # (exhaustive worst 53 at n=2 and 97 at n=3).
 cases = [
     { through = 1, expression = "20" },
+    { through = 2, expression = "53" },
+    { through = 3, expression = "97" },
     { expression = "20T-22" },
 ]
-exact = [1]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "characters"
