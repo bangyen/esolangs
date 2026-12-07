@@ -166,7 +166,7 @@ exact = [3, 6, 8]
 arities = [3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} bits: 7n-character queue" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: 7n-character queue" }
 
 [resource_evidence.scaling]
 # The count route occupies five rows of 3n^2 + 9n + 10 columns.
