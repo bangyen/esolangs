@@ -114,16 +114,14 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Full dictionaries and equal tape multiplicities maximize each compulsory
 # depth. One balanced table attains all of them and stops the deeper race.
 # The construction and projection maximum are in docs/proofs/turing-code-size.md.
-cases = [
-    { through = 15, expression = "S" },
-    { expression = "32T" },
-]
+# S is the exact maximum at every arity, so the old 32T ceiling is dropped.
+expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 10, 12, 13, 14, 15]
-arities = [1, 2, 3, 4, 5, 6, 7, 10, 12, 13, 14, 15, 16, 19]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S prices the best packed depth on a uniform block alphabet" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. S prices the best packed depth on a uniform block alphabet" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }
