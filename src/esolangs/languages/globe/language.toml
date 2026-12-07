@@ -97,16 +97,25 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # From ten essential inputs the compact four-row candidate always runs.
 # The octet witness fills its dictionary and stops the greedy route at
 # that same depth; see tests/resource_witnesses.py.
+# From sixteen inputs the generator seeds depth three, so the four-row
+# candidate is never built and the n <= 15 branch undercounts (S(16) =
+# 17,089 against a 19,697 corpus max). The n >= 16 branch prices the
+# depth-three packing instead: T/8 octet cells over the saturated
+# 240-octet dictionary, T/4 - 48 string chars plus 4,396 decode-rule
+# chars and the control states. The skew witness attains it (21,268
+# at n = 16, 70,490 at n = 18); at n >= 32 depth seeds at four and
+# 32T stays a loose bound.
 cases = [
     { through = 15, expression = "S" },
+    { through = 31, expression = "S" },
     { expression = "32T" },
 ]
 source_terms = { names = ["S"], provider = "esolangs.languages.globe.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S counts packed cells, decoder rules and control states" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. S counts packed cells, decoder rules and control states" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 173 }
