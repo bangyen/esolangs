@@ -129,11 +129,25 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # T_k + 2k + n + 4 <= T + 3n + 4 for k essential inputs. Both widths
 # are attained by the single-zero witness through n=4; at n=1 and from
 # n=5 its diagram is smaller, and a diagram ships only when smaller.
+# The shipped program is the smallest AREA (grid_rank = (area, length)),
+# so shipped <= lookup always. A diagram needs at most three distinct
+# subtables per level, which two zeros can never break, so a table with
+# at most two zeros ships its diagram or a lookup of at most 3(2T-1);
+# with three zeros the lookup reaches 3(2T-2) = 6T-6 and the diagram is
+# smaller. Hence the exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
+# (n=1 exhaustive; n=5,6,7,8 exhaustive over all tables with at most three
+# zeros, the rest shipping at most 6T-9 by the lookup bound).
 cases = [
-    { through = 12, expression = "3max(2T, T + 3n + 4)" },
+    { through = 1, expression = "18" },
+    { through = 4, expression = "3max(2T,T+3n+4)" },
+    { through = 5, expression = "189" },
+    { through = 6, expression = "378" },
+    { through = 7, expression = "762" },
+    { through = 8, expression = "1530" },
+    { through = 12, expression = "3max(2T,T+3n+4)" },
     { expression = "36T" },
 ]
-exact = [2, 3, 4]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
