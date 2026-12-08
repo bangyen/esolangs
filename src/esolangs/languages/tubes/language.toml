@@ -100,28 +100,35 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# Table cells write one bit each, with coordinates 0..T-1. Removing
-# one minimum-width cell leaves (n+1)T-1 bits in row zero.
-# On row one, the all-ones input walks widths n,n-1,...,1,1.
-# Otherwise the first zero fixes the width of all later addresses.
-# A leading zero then all ones maximizes this case: n cells of n+2
-# bits, at least the all-ones total for n>=3. Tables with at most
-# T/2 lookup entries save more in row zero than row one can gain.
-# The same leading-zero run attains pointer peaks n+3, 2 and n+1,
-# since it takes the rightmost detour. Small arities are exhaustive.
-# A diagram writes at most the read cell and the id cell a level; it
-# ships at n=1 and from n=5 on the witnesses, so exact through n=4.
-# At n=1 the exhaustive maximum is 13 bits (tables 00 and 10), not
-# the loose 19 the case used to state.
+# Row zero writes one cell per 1 entry; a cell at x costs bl(x)+2 bits,
+# so the all-ones row is (n+1)T+1. A shipped lookup at n>=6 has at
+# least three zeros (at most two ship the diagram), and three zeros in
+# three distinct 4-blocks with pairwise distinct offsets at level n-2
+# remove at least 13 bits: the last three blocks give memory-x bit
+# lengths 0+3+4=7, plus 2 per cell, and distinct offsets are free (the
+# two lower blocks have constant bl across the block). So row zero is
+# at most (n+1)T-12. On row one, the all-ones input walks widths
+# n,n-1,...,1,1; otherwise the first zero fixes the width of all later
+# addresses. Row one plus pointers is at most n^2+4n+6+bl(2n-1). The
+# total is (n+1)T+n^2+4n-6+bl(2n-1), attained at n=6,7,8,9,10 by zeros at
+# T-11,T-6,T-1. At n=5 the two-zero table [28,31] reaches 242 (it removes
+# only 6 bits and still ships the lookup, since T is small), so n=5 is
+# the constant 242. At n=4 the lookup ships with one zero, so the old
+# value 120 stands. A diagram writes at most the read cell and the id
+# cell a level; it ships at n=1 and from n=5 on the witnesses, so
+# exact through n=4. At n=1 the exhaustive maximum is 13 bits (tables
+# 00 and 10), not the loose 19 the case used to state.
 cases = [
     { through = 1, expression = "13" },
     { through = 2, expression = "33" },
     { through = 3, expression = "62" },
-    { through = 12, expression = "(n+1)T+n²+4n+5+bl(2n-1)" },
+    { through = 4, expression = "120" },
+    { through = 5, expression = "242" },
+    { through = 12, expression = "(n+1)T+n²+4n-6+bl(2n-1)" },
     { expression = "8T" },
 ]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}; table and index cells" }
