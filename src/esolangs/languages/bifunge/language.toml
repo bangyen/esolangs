@@ -109,18 +109,24 @@ witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables
 # level widths. At n=9, pricing every width profile that wins the area
 # race against its tree (one area per essential count m) caps diagrams
 # at 183,184,201,212,247,280,361,434 for m=2..9, below the tree's 487;
-# the seeded table attains the tree formula at n=6..9.
+# the seeded table attains the tree formula at n=6..9. At n=10 a level
+# of w nodes over x children can send node p's exit e to slot r iff
+# r <= 2p+e (r = 2p+e when x = 2w); a DP over widths, walk and area
+# race prices diagrams at 219,230,265,289,369,452,617 for m=4..10
+# (none win at m<=3), and building the m=10 optimum level by level
+# gives a table measured at 617, above the tree's 534.
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "52" },
     { through = 9, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
+    { through = 10, expression = "617" },
     { expression = "18n+19+7isqrt(floor(n*2^(n+6)/3))" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "steps"
-description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=9)" }
+description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=10)" }
 
 [resource_evidence.workspace]
 # Through n=3 the maxima cover every table. At n=4 the tree
