@@ -111,16 +111,24 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # are counted (parity) or shared: one outer flip of parity costs 5 and
 # breaks countedness, giving the exact maxima 172 at n=3 and 368 at n=4
 # (both by exhaustive search). At n>=6 the shared route binds too, so
-# the witnesses need more defects (gaps 10..75 at n=6..12); the defect
-# count that would tighten the open formula is not proved.
+# the witnesses need more defects (gaps 10..75 at n=6..12).
+# At n=5..7 a distinct-halves node costs at most its children plus 19
+# (every pair through height 3), equal halves far less, so every table
+# whose tree beats the witness is a pair of near-maximal halves: 2 at
+# n=5 (parity, counted to 274), 1026 at n=6 (all ship <= 1058) and
+# 1,395,714 at n=7 (all ship <= 2281). Hence the witnesses 760, 1539
+# and 3102 are the maxima.
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "79" },
     { through = 3, expression = "172" },
     { through = 4, expression = "368" },
+    { through = 5, expression = "760" },
+    { through = 6, expression = "1539" },
+    { through = 7, expression = "3102" },
     { expression = "49T/2-19" },
 ]
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"

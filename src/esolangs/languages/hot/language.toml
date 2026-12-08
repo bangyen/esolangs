@@ -134,17 +134,22 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Parity's tree reaches 10T-7 (153 at n=4, 313 at n=5, 633 at n=6), but
 # the shared route undercuts it there (57, 71, 85). Exhaustively the worst
 # shipped sizes are 13, 29 and 67 chars at n=1..3, and at n=4 the
-# exhaustive maximum is 141. From n=5 the tree's 10T-13 is only a bound
-# (hunt best 301 at n=5, 609 at n=6).
+# exhaustive maximum is 141. A node with equal halves at height k saves
+# 5*2^k-4 plus its child's savings, distinct halves add theirs, so tables
+# enumerate by tree savings s; at n=5 every table with s < 12 (tree above
+# 301) ships at most 172, and the 21,248 at s = 12 reach 301. At n=6 the
+# 23.5M tables with s < 24 (tree above 609) ship at most 583.
 cases = [
     { through = 1, expression = "10T-7" },
     { through = 2, expression = "29" },
     { through = 3, expression = "10T-13" },
     { through = 4, expression = "141" },
+    { through = 5, expression = "301" },
+    { through = 6, expression = "609" },
     { expression = "10T-13" },
 ]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

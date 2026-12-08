@@ -17,7 +17,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 4:
         # Exhaustive maximum 141 (formula 147).
         tables += ("0001001001101001",)
+    if n == 5:
+        # Exact maximum 301 (formula 307).
+        tables += ("01101001100101100110010001100111",)
     if n == 6:
-        # Hunt-best 609 (formula 627).
+        # Exact maximum 609 (formula 627).
         tables += ("1001011001100010011110010110100110010001011010011001011010010100",)
     return tables
