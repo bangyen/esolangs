@@ -122,7 +122,14 @@ scans when their factors outgrew the prime index. Forbin and EGL saved a
 declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
-n = 14 (2026-11-28). See the archived measurements for the other trials.
+n = 14 (2026-11-28). Kiss's shared route reaches `T**2` workspace only
+because shared references are charged each time: its lazy state is an
+unforced chain that each level copies into w pending arguments, and at
+w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
+from 8,217 characters. Applying the state before passing it down cut that
+peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
+places an argument as `K c f`, which references `f` (2026-12-08). See the
+archived measurements for the other trials.
 
 ### Searches
 

@@ -20,8 +20,8 @@ Size:
     levels cost 55 chars a level plus their selector vectors: on a narrow
     mod-3 counter (three subtables a level) 1,072 chars at n=8 (1,787 as a
     tree), 1,630 at n=12 (28,667) and 2,202 at n=16 (458,747).  Their
-    state thunks are forced only at the leaves, so workspace can reach
-    T**2: speed is traded for size.
+    state thunks are forced only at the leaves, so workspace charged per
+    shared reference can reach T**2: workspace is traded for size.
 """
 
 from collections.abc import Sequence

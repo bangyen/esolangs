@@ -120,7 +120,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # state thunks are forced only at the leaves, each holding a continuation.
 # Each of Σw = O(T/log T) thunks holds at most (n+2)L atoms for L < 7T
 # source atoms: T**2.  A 48-state automaton at n=16 ships 108,008 chars
-# (vs 357,532) and needs 924,657,555 bits.
+# (vs 357,532) and needs 924,657,555 bits.  Shared references are charged
+# each time; the distinct nodes stay below L (limitations: Optimizations
+# not shipped).
 cases = [
     { through = 1, expression = "max(43,W)" },
     { through = 3, expression = "max(24T+2bl(n)+17,W)" },
