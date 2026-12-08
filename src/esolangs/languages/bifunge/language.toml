@@ -104,20 +104,23 @@ witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables
 # Diagram steps are exactly P+2n+S+V+19, V the sum of |3*delta +/- 1|
 # over the taken edges (delta = child slot - parent slot, +1 on a
 # 1-exit, -1 on a 0-exit), verified against the interpreter at n=4,5
-# (parity4 107, parity5 130, dense4 120). The walk lemma bounding V
-# for shipped diagrams is still open, so the open branch stands
-# from n=9; the tree formula is attained at n=6,7,8 (seeded table).
+# (parity4 107, parity5 130, dense4 120). Walk lemma: a child's slot
+# is at most 2*parent+1 (first appearance), so V is a walk DP over the
+# level widths. At n=9, pricing every width profile that wins the area
+# race against its tree (one area per essential count m) caps diagrams
+# at 183,184,201,212,247,280,361,434 for m=2..9, below the tree's 487;
+# the seeded table attains the tree formula at n=6..9.
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "52" },
-    { through = 8, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
+    { through = 9, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
     { expression = "18n+19+7isqrt(floor(n*2^(n+6)/3))" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "steps"
-description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=8)" }
+description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=9)" }
 
 [resource_evidence.workspace]
 # Through n=3 the maxima cover every table. At n=4 the tree
