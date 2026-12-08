@@ -32,6 +32,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from math import gcd
 from typing import TYPE_CHECKING
 
 from esolangs.runtime.source_hints import syntax_error
@@ -96,6 +97,7 @@ class _TreeCompiler:
         self.unit = unit
         self.strokes: list[tuple[_Compiled, list[Vertex], list[OpCall]]] = []
         self.leaves: list[_Compiled] = []
+        self._index: _MergeIndex | None = None
 
     def compile(self, stroke: Stroke) -> _Compiled:
         """Build the tree, then link each leaf's loop-back, if it has one."""
@@ -144,33 +146,80 @@ class _TreeCompiler:
         """Find where a leaf ending at ``point`` reconnects, if anywhere.
 
         Tests every other stroke's final vertex, then every straight leg
-        (exact integer cross/dot product; no tolerance needed).
+        (exact integer cross/dot product; no tolerance needed).  The first
+        match in stroke order wins, a stroke's final vertex before its legs.
+        An index built once over the strokes answers each leaf by lookup, so
+        compiling is not leaves x legs.
         """
-        py, px = point
-        for target, vertices, ops in self.strokes:
-            if target is exclude:
-                # A leaf trivially matches its own final vertex; skip it.
-                continue
+        if self._index is None or self._index.size != len(self.strokes):
+            self._index = _MergeIndex(self.strokes)
+        return self._index.find(point, exclude)
+
+
+class _MergeIndex:
+    """Final vertices by point and straight legs by their line, in rank order.
+
+    A leg's line is keyed by its reduced direction ``(dy, dx)`` and the
+    invariant ``dy * x - dx * y``; a point is on it iff the invariant matches.
+    Each candidate keeps its rank ``(stroke, -1)`` for a final vertex and
+    ``(stroke, leg)`` for a leg, so the earliest match is the one the
+    stroke-by-stroke scan would return.
+    """
+
+    def __init__(
+        self, strokes: list[tuple[_Compiled, list[Vertex], list[OpCall]]]
+    ) -> None:
+        self.size = len(strokes)
+        self.ends: dict[tuple[int, int], list[tuple[int, _Compiled, int]]] = {}
+        self.lines: dict[
+            tuple[int, int, int],
+            list[tuple[int, int, Vertex, int, int, _Compiled, int]],
+        ] = {}
+        for rank, (target, vertices, ops) in enumerate(strokes):
             last = vertices[-1]
-            if (last.y, last.x) == point:
-                # Its own final vertex is a fork or dead end, never a shared
-                # corner: the common case, a loop-back right at a `?`.
-                return target, len(ops)
+            self.ends.setdefault((last.y, last.x), []).append((rank, target, len(ops)))
             for i in range(len(vertices) - 1):
                 v0, v1 = vertices[i], vertices[i + 1]
+                dy, dx = v1.y - v0.y, v1.x - v0.x
+                if not (dy or dx):
+                    continue
+                step = gcd(dy, dx)
+                ry, rx = dy // step, dx // step
+                if ry < 0 or (ry == 0 and rx < 0):
+                    ry, rx = -ry, -rx
+                resume = next(
+                    (at for at, call in enumerate(ops) if call.index > i), len(ops)
+                )
+                self.lines.setdefault((ry, rx, ry * v0.x - rx * v0.y), []).append(
+                    (rank, i, v0, dy, dx, target, resume)
+                )
+        self.directions = {(ry, rx) for ry, rx, _ in self.lines}
+
+    def find(
+        self, point: tuple[int, int], exclude: _Compiled
+    ) -> tuple[_Compiled, int] | None:
+        py, px = point
+        best: tuple[int, int] | None = None
+        found: tuple[_Compiled, int] | None = None
+        for rank, target, resume in self.ends.get(point, ()):
+            if target is not exclude:
+                best, found = (rank, -1), (target, resume)
+                break
+        for ry, rx in self.directions:
+            for rank, i, v0, dy, dx, target, resume in self.lines.get(
+                (ry, rx, ry * px - rx * py), ()
+            ):
+                if best is not None and (rank, i) >= best:
+                    break
+                if target is exclude:
+                    continue
                 # Strictly interior: sibling arms share the fork's corner,
                 # and a merge lands inside a leg.
-                dy, dx = v1.y - v0.y, v1.x - v0.x
-                oy, ox = py - v0.y, px - v0.x
-                if dy * ox - dx * oy != 0:
-                    continue
-                t_num = oy * dy + ox * dx
-                t_den = dy * dy + dx * dx
-                if 0 < t_num < t_den:
-                    return target, next(
-                        (at for at, call in enumerate(ops) if call.index > i), len(ops)
-                    )
-        return None
+                t_num = (py - v0.y) * dy + (px - v0.x) * dx
+                if 0 < t_num < dy * dy + dx * dx:
+                    best, found = (rank, i), (target, resume)
+                    break
+        return found
 
 
 def _compile(stroke: Stroke, unit: int) -> _Compiled:

@@ -3,15 +3,6 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Line load time
-
-On random 1847 tables Line generates in 1.2 s at n=9, 3.2 s at n=10 and
-6.4 s at n=11, against a 22 ms median generator at n=10. A whole benchmark
-run takes 16, 38 and 93 s for 29 to 35 commands, so loading the image
-dominates. Find the rescan or rebuild and remove it, then time loading for
-the other raster interpreters (Back, Bifunge, Circuit Diagram, Piet,
-2D-Reverse).
-
 ## Kiss workspace
 
 Kiss's shared route has the ledger's only `T**2` Workspace cell: its state
