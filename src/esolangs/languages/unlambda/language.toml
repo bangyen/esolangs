@@ -102,18 +102,20 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # each binds a two-input target to at most 998 (prove_six_input_upper_bound
 # in tests/five_size.py). Above six inputs a body costs at most 23 plus
 # its halves, so bodies are at most 1041*2^(n-6)-23 and tables, adding 2,
-# at most 1041T/64-21. Exact at n=6 (1020) and n=7 (2061, two disjoint
-# 1018 bodies); measured 4141 at n=8 against 4143.
+# at most 1041T/64-21. _SIX_1020 attains it at n=6. From n=7,
+# exact_size_witness attains it: two 1018 bodies whose five-input halves
+# share no three-input block make 2061, and translates of that table keep
+# every four-level window repeat-free, so no node above seven inputs binds.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },
     { expression = "1041T/64 - 21" },
 ]
-exact = [4, 5, 6, 7]
+exact = [4, 5, 6, 7, 8, 9, 10, 13]
 arities = [4, 5, 6, 7, 8, 9, 10, 13]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} from n={first} (exact n≤7)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} from n={first}" }
 
 [semantic_evidence]
 version = 1
