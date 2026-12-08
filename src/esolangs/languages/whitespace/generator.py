@@ -85,7 +85,7 @@ def _folded_push(bits: str) -> str | None:
 
     Rows run from the top by Horner's rule: a dense stretch shifts by its
     length and adds its literal, a zero run shifts by ``2**L``, and a one run
-    maps ``x`` to ``(x + 1) 2**L - 1``; a one run at the top is just ``-1``.  None
+    maps ``x`` to ``(x + 1) 2**L - 1``; a top one run is just ``-1``.  None
     when no run is 64 rows long.
     """
     runs = constant_spans(bits, _LEAST_RUN)
@@ -94,20 +94,16 @@ def _folded_push(bits: str) -> str | None:
     parts: list[str] = []
     done = len(bits)
     for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
-        # A block outside every run is not constant, so no stretch is zero.
         if stretch := bits[stop:done]:
             value = int(stretch[::-1], 2)
             if parts:
-                parts += [_power(len(stretch)), _MUL, _push(value), _ADD]
-            else:
+                parts += [_power(len(stretch)), _MUL]
+                parts += [_push(value), _ADD] if value else []
+            elif value:
                 parts.append(_push(value))
         if stop > start and not parts and bit == "1":
-            if stop == len(bits):
-                # Floored division reads -1's bits as ones all the way up.
-                parts.append(_PUSH_MINUS_ONE)
-            else:
-                # Under a zero top nothing is pushed yet: 0 maps to 2**L - 1.
-                parts += [_power(stop - start), _push(1), _SUB]
+            # Floored division reads -1's bits as ones all the way up.
+            parts.append(_PUSH_MINUS_ONE)
         elif stop > start and parts:
             if bit == "1":
                 parts += [_push(1), _ADD]

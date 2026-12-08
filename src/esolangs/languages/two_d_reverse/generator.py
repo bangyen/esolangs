@@ -58,6 +58,11 @@ _INPUT = InputSlot(1, PAIR)
 _TOP = 2
 
 
+def two_d_reverse(truth_table: str) -> str:
+    """Return a template whose first output line is ``1 0`` or ``0 0``."""
+    return _layout(truth_table).source
+
+
 def _table(
     truth_table: str, n: int, used: list[int]
 ) -> tuple[list[int], list[int], list[list[bool]]]:
@@ -106,13 +111,14 @@ def _write(canvas: _Canvas, stored: list[list[bool]], width: int) -> int:
         y = 2 * count - 2 - 2 * r
         pad = "." * (right - 1 - len(seq))
         _put(canvas, 1, y, pad + seq[::-1] if r % 2 == 0 else seq + pad)
+        last = r == count - 1
         if r % 2 == 0:
             _put(canvas, 0, y, "\\")
             canvas[(right, y)] = "\\"
-            # The row count is even, so an even row is never the last.
-            _put(canvas, 0, y - 1, "2")
-            _put(canvas, 0, y - 2, "/")
-        elif r < count - 1:
+            if not last:
+                _put(canvas, 0, y - 1, "2")
+                _put(canvas, 0, y - 2, "/")
+        elif not last:
             canvas[(right, y)] = "/"
             canvas[(right, y - 1)] = "2"
             canvas[(right, y - 2)] = "\\"
@@ -287,19 +293,18 @@ def _diagram(truth_table: str, n: int, pitch: int) -> _Canvas | None:
     _put(canvas, n, _TOP + 1, "\\")
     rows = {ids[0][0]: _TOP + 1}
     x = n + 1
-    d = 0
-    while True:
-        edges, wide = _branch(canvas, levels[d], rows, x, pitch)
-        if not edges:  # at the last level, if not above it
-            return canvas
+    for d, level in enumerate(levels):
+        edges, wide = _branch(canvas, level, rows, x, pitch)
+        if not edges:
+            break
         joins = _join_rows(edges)
         if joins is None:
             return None
         x, final = _merge(canvas, edges, joins, x + 2 + wide)
         for row in final.values():
             canvas[(x, row)] = "1"
-        d += 1
-        x, rows = _spread(canvas, final, levels[d], x + 1, pitch)
+        x, rows = _spread(canvas, final, levels[d + 1], x + 1, pitch)
+    return canvas
 
 
 def _branch(

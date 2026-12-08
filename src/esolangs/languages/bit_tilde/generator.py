@@ -60,12 +60,8 @@ def bit_tilde(truth_table: str) -> str:
     return _program(truth_table)
 
 
-def _program(truth_table: str, *, branch: bool = True) -> str:
-    """Build the planted lookup, or the XOR window for an affine table.
-
-    ``branch=False`` leaves out :func:`_branched`, whose end the next arm's
-    ``>{`` does not skip, here and in a fold's live arm, which ends the fold.
-    """
+def _program(truth_table: str) -> str:
+    """Build the planted lookup, or the XOR window for an affine table."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         # Reads share one window; the untouched next window holds the answer.
@@ -75,10 +71,10 @@ def _program(truth_table: str, *, branch: bool = True) -> str:
     if (form := affine_form(truth_table, n)) is not None:
         programs.append(_xor_window(form.bias, form.coefficients))
     programs.extend(
-        _folded(rest, side, digit, n, branch=branch)
+        _folded(rest, side, digit, n)
         for rest, side, digit in _constant_halves(truth_table, n)
     )
-    if branch and _constant_quarter(truth_table, n):
+    if _constant_quarter(truth_table, n):
         programs.append(_branched(truth_table))
     return min(programs, key=len)
 
@@ -100,14 +96,13 @@ def _branched(truth_table: str) -> str:
     a nested fold's lead XORs its byte over that window, leaving just its bit
     at -3, and its digit window -20..-13 is untouched, so both arms start at
     the origin.  The first arm ends on a print window's leading 0, whose
-    right neighbour is 0 too, so the second arm's ``>{`` skips; a branched
-    first arm would end elsewhere, so it is never one.
+    right neighbour is 0 too, so the second arm's ``>{`` skips.
     """
     half = len(truth_table) // 2
     return "".join(
         [
             "<<~" + "<" * 8 + ")" + ">" * 7 + "{~>~>~<<}",
-            ">{~>>" + _program(truth_table[:half], branch=False) + "}",
+            ">{~>>" + _program(truth_table[:half]) + "}",
             ">{~>" + _program(truth_table[half:]) + "}",
         ]
     )
@@ -128,7 +123,7 @@ def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
     ]
 
 
-def _folded(rest: str, side: int, digit: str, n: int, *, branch: bool = True) -> str:
+def _folded(rest: str, side: int, digit: str, n: int) -> str:
     """Guard the other half's program on the first input, left of the origin.
 
     The lead reads into cells -10..-3, leaving its bit b at -3, which sets the
@@ -145,7 +140,7 @@ def _folded(rest: str, side: int, digit: str, n: int, *, branch: bool = True) ->
             ">" * (constant + 3) + "{~" + "<" * (constant + 10) + ")" * (n - 1),
             "<" * 10 + digit_cells + "(" + ">" * (constant + 20) + "}",
             (">" if live > constant else "<") + "{~" + ">" * -live,
-            _program(rest, branch=branch),
+            _program(rest),
             "}",
         ]
     )

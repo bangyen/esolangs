@@ -377,10 +377,12 @@ def _ordinary_columns(source: bytes) -> dict[int, _Column]:
     """Derive an answer alphabet for each column without navigation operands."""
     decoder = _decoder()
     restricted = {_word_column(word) for word in _SOURCE_OPS}
-    return {
-        col: next(_marker_labels(source, decoder.hubs, col))
-        for col in decoder.columns.keys() - restricted
-    }
+    columns: dict[int, _Column] = {}
+    for col in decoder.columns.keys() - restricted:
+        for column in _marker_labels(source, decoder.hubs, col):
+            columns[col] = column
+            break
+    return columns
 
 
 @cache

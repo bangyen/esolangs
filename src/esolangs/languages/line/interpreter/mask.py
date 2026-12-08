@@ -117,18 +117,16 @@ class Mask:
     def nonzero(self) -> Iterator[tuple[int, int]]:
         """Yield ``(y, x)`` for every set pixel, in row-major order.
 
-        Blank rows cost nothing.  An inked row is written once as binary
-        text, low bit first, and its set bits found by ``str.find``: clearing
-        bits from the int instead costs a whole-row operation per pixel.
+        Walks each row by repeatedly clearing its lowest set bit, so the cost
+        follows the ink rather than the canvas -- the drawings here are almost
+        entirely blank, which is the same reason ``crop_to_content`` exists.
         """
         for y, row in enumerate(self.rows):
-            if not row:
-                continue
-            bits = bin(row)[:1:-1]
-            x = bits.find("1")
-            while x >= 0:
-                yield y, x
-                x = bits.find("1", x + 1)
+            remaining = row
+            while remaining:
+                low = remaining & -remaining
+                yield y, low.bit_length() - 1
+                remaining ^= low
 
     def bounds(self) -> tuple[int, int, int, int] | None:
         """Ink's bounding box as ``(top, left, bottom, right)``, or ``None``.

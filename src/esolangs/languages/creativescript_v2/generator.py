@@ -49,8 +49,8 @@ def _folded_literal(bits: str) -> list[str] | None:
 
     Rows run from the top by Horner's rule: a dense stretch shifts by its
     length and adds its literal (through ``p``), a zero run shifts by
-    ``2**L``, and a one run maps ``x`` to ``(x + 1) 2**L - 1``; a one run at
-    the top is ``-1``, whose floored bits are ones all the way up.  ``t`` and ``p``
+    ``2**L``, and a one run maps ``x`` to ``(x + 1) 2**L - 1``; a top one run
+    is ``-1``, whose floored bits are ones all the way up.  ``t`` and ``p``
     are overwritten before the inputs use them.  None when no run is 64
     rows long.
     """
@@ -61,21 +61,17 @@ def _folded_literal(bits: str) -> list[str] | None:
     started = False
     done = len(bits)
     for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
-        # A block outside every run is not constant, so no stretch is zero.
         if stretch := bits[stop:done]:
             literal = format_integer(int(stretch[::-1], 2))
             if started:
                 lines += [*_power(len(stretch)), "mul! N t N"]
-                lines += [f"set! p {literal}", "add! N p N"]
-            else:
+                if literal != "0":
+                    lines += [f"set! p {literal}", "add! N p N"]
+            elif literal != "0":
                 lines.append(f"set! N {literal}")
                 started = True
         if stop > start and not started and bit == "1":
-            # -1 only at the top; under a zero top N is 2**L - 1.
-            if stop == len(bits):
-                lines.append("set! N -1")
-            else:
-                lines += [*_power(stop - start), "sub! t one N"]
+            lines.append("set! N -1")
             started = True
         elif stop > start and started:
             power = [*_power(stop - start), "mul! N t N"]

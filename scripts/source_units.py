@@ -9,7 +9,5 @@ def source_units(program: object) -> int:
     if isinstance(program, CompressedText):
         return len(program)
     if isinstance(program, Raster):
-        # Rasters are rectangular; dimensions avoids building the RGB view.
-        width, height = program.dimensions
-        return width * height
+        return sum(map(len, program.rows))
     return len(str(program))

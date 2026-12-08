@@ -93,7 +93,7 @@ cases = [
     { expression = "max(V,W)" },
 ]
 source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
@@ -111,30 +111,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # are counted (parity) or shared: one outer flip of parity costs 5 and
 # breaks countedness, giving the exact maxima 172 at n=3 and 368 at n=4
 # (both by exhaustive search). At n>=6 the shared route binds too, so
-# the witnesses need more defects (gaps 10..75 at n=6..12).
-# At n=5..7 a distinct-halves node costs at most its children plus 19
-# (every pair through height 3), equal halves far less, so every table
-# whose tree beats the witness is a pair of near-maximal halves: 2 at
-# n=5 (parity, counted to 274), 1026 at n=6 (all ship <= 1058) and
-# 1,395,714 at n=7 (all ship <= 2281). Hence the witnesses 760, 1539
-# and 3102 are the maxima. At n=8..10 a tree above the witness saves under
-# 5(D+1) for D = 4, 6, 8: only savings-5 quads (0010 1000 1011 1110) fit and
-# equal halves above them save >= 90, so clean subtrees are parity. The
-# defect-width ceiling (notes/mbf/umbf.py) settles D below 4, 6, 7; a level
-# DP over node types (clean, one or two dirty children) with exact quads
-# caps the rest at 5710, 11994, 23150 (notes/mbf/dgen.py). In-class climbs
-# reach 5710 and 11939. At n=11 only D=11 can beat the 50097 witness and
-# its trees stay <= 50102; the DP argmax, built with distinct pairs, ships
-# 50102 (notes/mbf/dbuild2.py).
+# the witnesses need more defects (gaps 10..75 at n=6..12); the defect
+# count that would tighten the open formula is not proved.
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "79" },
-    { through = 5, expression = "49T/2-24" },
-    { through = 6, expression = "1539" },
-    { through = 11, expression = "49T/2-10n+36" },
+    { through = 3, expression = "172" },
+    { through = 4, expression = "368" },
     { expression = "49T/2-19" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"

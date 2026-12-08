@@ -2,7 +2,7 @@
 
 import math
 
-from tests.support.tag_diagram import peak_bits, worst_steps
+from esolangs.generation.tag_diagram import peak_bits, worst_steps
 
 
 def _split(program: str) -> tuple[list[str], int, int]:

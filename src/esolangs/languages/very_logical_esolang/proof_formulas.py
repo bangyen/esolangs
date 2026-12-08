@@ -29,7 +29,6 @@ from esolangs.languages.very_logical_esolang.generator import _SKIP, _W, _unlamb
 from esolangs.languages.very_logical_esolang.interpreter import (
     _advance,
     _prepare_source,
-    _State,
 )
 from esolangs.runtime.combinators import count, stack
 
@@ -52,7 +51,7 @@ def _term_atoms(term: object) -> int:
     return 0
 
 
-def _live_atoms(state: _State) -> tuple[int, int]:
+def _live_atoms(state: tuple) -> tuple[int, int]:
     """Return (expression, frames) live atoms of a machine state."""
     head, args, frame = state
     expr = (head, tuple(stack((head, args))[1:]))
@@ -73,7 +72,7 @@ def _prefix_peak(program: str) -> int:
     until the head is a ``?`` with two arguments (the first input read).
     No input is read and no row is run; the peak is a function of the term.
     """
-    state: _State | None = _prepare_source(program)
+    state = _prepare_source(program)
     peak_expr = peak_frames = 0
     steps = 0
     while state is not None:

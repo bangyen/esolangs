@@ -4,8 +4,6 @@ from collections import Counter
 from functools import cache
 from itertools import combinations, pairwise
 
-import pytest
-
 from esolangs.languages.retrograde.tests.resource_witnesses import resource_tables
 from tests.support.generator_support import evaluate_generated
 
@@ -204,7 +202,6 @@ def _shortcut_cap(h3: int, h2: int, *, distinct: bool) -> int:
     )
 
 
-@pytest.mark.medium
 def test_nine_input_size_certificate() -> None:
     """All tree profiles that could exceed the witness choose shorter sharing."""
     assert _shortcut_cap(10, 8, distinct=False) <= 4559

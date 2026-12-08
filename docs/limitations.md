@@ -122,24 +122,7 @@ scans when their factors outgrew the prime index. Forbin and EGL saved a
 declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
-n = 14 (2026-11-28). Kiss's shared route reaches `T**2` workspace only
-because shared references are charged each time: its lazy state is an
-unforced chain that each level copies into w pending arguments, and at
-w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
-from 8,217 characters. Applying the state before passing it down cut that
-peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
-places an argument as `K c f`, which references `f` (2026-12-08).
-Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
-program (`T log² T` steps) because each round re-appends a P-bit copy of
-every input still to be read, 84-86% of its tag steps on narrow tables at
-n = 12 and 14. The copy must stay that long: a tag `0` appends nothing, so an
-input survives only as a present `1`, and an absent copy must not move the
-phase. Carrying inputs as phases fails because material derived from an
-earlier queue item always stays ahead of later material, so a copy's length
-drifts every later read by the running sum of the inputs, never by one
-input alone. Tolerating that drift needs about `m^2` productions, and every
-node region is a production long (2026-12-09). See the archived
-measurements for the other trials.
+n = 14 (2026-11-28). See the archived measurements for the other trials.
 
 ### Searches
 
@@ -191,8 +174,8 @@ readout set.
 
 `describe(language).generator_max_inputs` reports the three caps:
 
-- Befunge supports all tables through thirteen inputs via a six-bit ASCII
-  lookup in the 80×25 grid. Counting byte grids excludes some fourteen-input tables
+- Befunge supports thirteen inputs via a six-bit ASCII lookup in the
+  80×25 grid. Finite source space excludes some sixteen-input tables
   ([exceptions and walls](proofs/index.md#exceptions-and-walls)).
 - Unary's current unrolled generator supports [at most nine inputs](#unary).
 - Malbolge supports all tables through seventeen inputs. Through sixteen,
@@ -312,9 +295,7 @@ measurements, witnesses and reopening conditions for the older audits.
   [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark peaks at 746 written bits on the one-input counted lookup.
   From two inputs onward the full positional lookup attains the maximum.
-  Its `T log T` class is the model's floor, not the layout's: every mark
-  is charged its coordinate widths, so any program of Ω(T) cells costs
-  Ω(T log T) bits. [Workspace proof](proofs/b-tapemark-workspace.md).
+  [Workspace proof](proofs/b-tapemark-workspace.md).
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. Its worst-case source size is the packed-word price at every
   arity. [Proof](proofs/intercal-size.md)

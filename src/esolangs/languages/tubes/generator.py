@@ -96,8 +96,9 @@ def _dispatch(
         for row in range(1, y):
             canvas[(x, row)] = "│"
         canvas[(x, y)] = "┘"
-        # One id means one node a level up, whose flat merge leaves y at 0.
-        if ids == [0, 2]:
+        if ids == [0]:
+            canvas[(x, 0)] = "╒"
+        elif ids == [0, 2]:
             canvas[(x, 0)] = "╪"
         else:
             canvas[(x, 0)] = "┌"
@@ -180,8 +181,7 @@ def _diagram(truth_table: str) -> str | None:
     canvas: _Canvas = {(0, 0): "▶"}
     level = {ids[0][0]: 0}
     x, y = 1, 0
-    d = 0
-    while True:
+    for d in range(n):
         if len(level) > 3:
             return None
         below = ids[d + 1]
@@ -202,7 +202,7 @@ def _diagram(truth_table: str) -> str | None:
             return _render(canvas)
         flat = {lanes[i] for node, i in level.items() if len(set(children[node])) == 1}
         level, x, y = _merge(canvas, edges, flat, x + 2)
-        d += 1
+    return None
 
 
 def _render(canvas: _Canvas) -> str:
