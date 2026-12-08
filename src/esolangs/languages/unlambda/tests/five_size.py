@@ -121,9 +121,7 @@ def prove_six_input_upper_bound() -> None:
     528 distinct 498-body profiles, not the ~100M body pairs.
     """
     targets = [
-        (arity, word)
-        for arity in (1, 2)
-        for word in range(1, (1 << (1 << arity)) - 1)
+        (arity, word) for arity in (1, 2) for word in range(1, (1 << (1 << arity)) - 1)
     ]
     tree_t = [_tree(target) for target in targets]
     pushes = [26 + value for value in tree_t]

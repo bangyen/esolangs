@@ -68,14 +68,14 @@ _NAME_CONSTANT = 1_153_637
 # products of the palette sizes (clean 256, single 2048, double 6656,
 # triple 11776), less the tiles the base already uses.
 _SEGMENTS = (
-    (7_593_472, 2, False),    # (clean,double), (double,clean[1:]), (single,single)
-    (33_280_512, 3, False),   # (clean,triple), (triple,clean[1:]), (single,double)x2
-    (2_048, 2, True),         # (single,single) diagonal
-    (92_530_176, 4, False),   # (single,triple)x2, (double,double)
+    (7_593_472, 2, False),  # (clean,double), (double,clean[1:]), (single,single)
+    (33_280_512, 3, False),  # (clean,triple), (triple,clean[1:]), (single,double)x2
+    (2_048, 2, True),  # (single,single) diagonal
+    (92_530_176, 4, False),  # (single,triple)x2, (double,double)
     (156_762_112, 5, False),  # (double,triple)x2
     (138_662_400, 6, False),  # (triple,triple)
-    (6_656, 4, True),         # (double,double) diagonal
-    (11_776, 6, True),        # (triple,triple) diagonal
+    (6_656, 4, True),  # (double,double) diagonal
+    (11_776, 6, True),  # (triple,triple) diagonal
 )
 
 
@@ -88,12 +88,7 @@ def _base_shared(n: int, width: int) -> int:
     and the rest is 2**(n-5) + 1,153,281 at the base loss; subtracting
     the rate (2w + 10) times the base loss leaves this intercept.
     """
-    return (
-        (width + 5) * (1 << n) // 8
-        + 2 * n
-        + 2_419_039 * width
-        + 12_095_916
-    )
+    return (width + 5) * (1 << n) // 8 + 2 * n + 2_419_039 * width + 12_095_916
 
 
 def _crossing(n: int, width: int) -> tuple[int, tuple[int, ...]]:
@@ -127,9 +122,7 @@ def _crossing(n: int, width: int) -> tuple[int, tuple[int, ...]]:
                     shared + cost * candidate >= tree0 - 2 * reached
                 ):
                     takes.append(candidate)
-                    takes.extend(
-                        0 for _ in range(len(_SEGMENTS) - len(takes))
-                    )
+                    takes.extend(0 for _ in range(len(_SEGMENTS) - len(takes)))
                     return reached, tuple(takes)
         takes.append(count)
         loss += per_tile * count

@@ -89,8 +89,10 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         slots = n + sum(w(k) for k in range(n))
         string = (1 << (n - 2)) - 48
         decoders = 62 + 2 * (w(n - 1) + w(n - 2) + w(n - 3) + w(n - 4))
-        states = sum(8 + 3 * w(k) for k in range(n - 3)) + 10 + sum(
-            2 * (5 + w(k) + w(k - 1)) for k in range(1, n - 3)
+        states = (
+            sum(8 + 3 * w(k) for k in range(n - 3))
+            + 10
+            + sum(2 * (5 + w(k) + w(k - 1)) for k in range(1, n - 3))
         )
         return {"S": slots + string + 4396 + decoders + states + 91 + 3}
     if n >= 32:

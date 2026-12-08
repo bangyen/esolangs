@@ -1,6 +1,5 @@
 """Witnesses for kxgxyo's exact resource bounds."""
 
-
 # n=5: the exact maximum 477 (tree 477, shared 495), found by hill-climbing
 # in December 2026 and proved maximal by exhaustive enumeration over the
 # 2-bit block assignments (see the scaling comment in language.toml).

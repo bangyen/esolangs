@@ -85,9 +85,7 @@ def _size_table(n: int) -> str:
 
 # n=6: annealed table ships 4234, the corrected S(6) (32 restarts
 # saturate at 4234; the old 4238 priced an unrealizable sweep).
-_SIZE_MAX_N6 = (
-    "1111101001010100100010111101000100100011011011111100011111101001"
-)
+_SIZE_MAX_N6 = "1111101001010100100010111101000100100011011011111100011111101001"
 
 
 def _joint_max_n12() -> str:
