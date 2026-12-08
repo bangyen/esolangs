@@ -79,7 +79,6 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size(monkeypatch) -> None:
-    _check_shared_ceiling()
     _check_profile_race()
     assert three_input_corpus_size("Hot") == 13016
     from esolangs.languages.hot import generator
@@ -211,39 +210,3 @@ def _check_shared_terms() -> None:
     tree = generator._tree("0110")
     assert execution_terms(2, tree) == {"K": 0}
     assert workspace_terms(2, tree) == {"W": 0}
-
-
-def _check_shared_ceiling() -> None:
-    """Tables whose tree beats the witness ship the shared route below it.
-
-    Savings s < S allow D = (S-1)//6 equal-halves nodes (each saves at
-    least 6); a subtree without one is parity or its complement, and a
-    first occurrence is never a folded copy, so a level holds at most 2 + D
-    subtables (4 two-bit ones).  Each next-level index is referenced once,
-    the remaining child slots take the longest selector.
-    """
-    from itertools import product
-
-    from esolangs.languages.hot.generator import _group, _select, hot
-    from esolangs.languages.hot.tests.resource_witnesses import resource_tables
-
-    def ceiling(widths: tuple[int, ...]) -> int:
-        total = -2
-        for d, width in enumerate(widths[:-1]):
-            below = widths[d + 1]
-            if 2 * width < below:
-                return 0
-            prices = sorted(len(_group(_select(below, j))) for j in range(below))
-            total += 5 * width + sum(prices) + (2 * width - below) * prices[-1]
-        return total + 5 * widths[-1]
-
-    for n, witness in ((7, 1243), (8, 2511)):
-        assert max(len(hot(t)) for t in resource_tables(n)) == witness
-        bound = (10 * 2**n - 7 - witness - 1) // 6
-        caps = [min(2**d, 2 + bound) for d in range(n)]
-        caps[-1] = min(caps[-1], 4)
-        ranges = [range(1, c + 1) for c in caps[1:]]
-        worst = max(
-            ceiling((1, *m, leaves)) for m in product(*ranges) for leaves in (1, 2)
-        )
-        assert worst < witness, (n, worst)

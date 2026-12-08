@@ -13,6 +13,7 @@ labels = ["tree"]
 definitions = [
     "K = a shared-subtable program's worst rewrites, walked over its states between reads",
     "W = 8 bits an atom of a shared-subtable program's largest expression, plus 3 + bl(n)",
+    "U = max over D of min(10T-7-6D, the shared route's ceiling over D-defect width profiles)",
 ]
 qualification = "AA0 branches on one framed input. Equal halves use A0A0, and symmetric tables can use a [list indexed by set-bit count](hot-profile.md). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list"
 
@@ -130,36 +131,23 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# Through n=3 the exact maxima 13, 29, 67 fit 11n^2-17n+19.
-# The tree's worst tables have no equal halves, so two subtables a level.
-# Parity's tree reaches 10T-7 (153 at n=4, 313 at n=5, 633 at n=6), but
-# the shared route undercuts it there (57, 71, 85). Exhaustively the worst
-# shipped sizes are 13, 29 and 67 chars at n=1..3, and at n=4 the
-# exhaustive maximum is 141. A node with equal halves at height k saves
-# 5*2^k-4 plus its child's savings, distinct halves add theirs, so tables
-# enumerate by tree savings s; at n=5 every table with s < 12 (tree above
-# 301) ships at most 172, and the 21,248 at s = 12 reach 301. At n=6 the
-# 23.5M tables with s < 24 (tree above 609) ship at most 583. From n=7
-# a ceiling replaces the count: s < S leaves at most (S-1)/6 equal-halves
-# nodes, hence at most that many subtables a level beside parity and its
-# complement; pricing every width profile under those caps (each index
-# referenced once, other slots the longest selector) gives 1115 at n=7
-# and 2452 at n=8, below the witnesses 1243 (five constant leaf pairs)
-# and 2511 (seven). At n=9 the ceiling (5275) passes the witness 5053.
-cases = [
-    { through = 3, expression = "11n^2-17n+19" },
-    { through = 4, expression = "141" },
-    { through = 5, expression = "301" },
-    { through = 6, expression = "609" },
-    { through = 7, expression = "1243" },
-    { through = 8, expression = "2511" },
-    { expression = "10T-13" },
-]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+# Tree savings s = (10T-7) - tree: an equal-halves node at height k saves
+# 5*2^k-4 plus its kept child's, distinct halves add their children's, so
+# D equal nodes cost at least 6D. A subtree with none is parity or its
+# complement and a first occurrence is never a folded copy, so a level
+# holds at most 2 + D subtables, at most 10 quads (a one-defect quad has
+# 8 shapes). U prices the shared route over every such width profile
+# (proof_formulas.scaling_terms) and takes the largest min(10T-7-6D,
+# ceiling). Parity with D constant leaf pairs attains it through n=10
+# (D = 0,1,1,2,2,4,5,7,10,13; exhaustive through n=6 as well), where the
+# shared route ties the tree; past n=10 attainment is not proved.
+expression = "U"
+source_terms = { names = ["U"], provider = "esolangs.languages.hot.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤10)" }
 
 [semantic_evidence]
 version = 1
