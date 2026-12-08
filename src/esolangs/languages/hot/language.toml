@@ -138,16 +138,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # holds at most 2 + D subtables, at most 10 quads (a one-defect quad has
 # 8 shapes). U prices the shared route over every such width profile
 # (proof_formulas.scaling_terms) and takes the largest min(10T-7-6D,
-# ceiling). Parity with D constant leaf pairs attains it through n=11
-# (D = 0,1,1,2,2,4,5,7,10,13,18; exhaustive through n=6 as well), where
-# the shared route ties the tree; past n=11 attainment is not proved.
+# ceiling). Parity with D constant leaf pairs attains it through n=12
+# (D = 0,1,1,2,2,4,5,7,10,13,18,25; exhaustive through n=6 as well),
+# where the shared route ties the tree; past n=12 attainment is not proved.
 expression = "U"
 source_terms = { names = ["U"], provider = "esolangs.languages.hot.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤11)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤12)" }
 
 [semantic_evidence]
 version = 1
