@@ -33,25 +33,25 @@ so the first completed pass is already a fixed point.
 
 ## Bounds
 
-The scan emits $S=5M+10n+50$ commands. The $2(M-1)$ weighted
-steps and $3M$ scan commands account for its table-dependent length.
-For $n\ge6$, $5T+10n+50\le 13T/2+3n-2$, the old corridor ceiling.
-The shortest eligible route therefore preserves the source ceiling.
-Both layouts reach their fixed point after one pass, so the interpreter
-detects the repeat after two passes of $S$ commands.
+The scan emits $S=5M+10n+50$ commands and keeps its $2n+11$ paint cells
+whatever the row; row $0$ puts each input's marks farthest east, and a
+1 answer adds 4 bits. Its maximum is 191, 226, 265 bits at $n=6,7,8$.
 
-Let $P$ count both paint letters in the selected source and let
-$b=\operatorname{bitlength}(2S)$. In two passes the horizontal
-coordinate has magnitude at most $2S$. Vertical coordinates lie within
-$[-1,3]$ in interpreter coordinates. Since even black paint leaves a
-stored cell, the fixed-point grid contains all cells ever painted and
-has at most $P$ cells from the first pass. The workspace bound is
-$W=P(b+5)+4b+20$ bits. A cell pays for the signed horizontal coordinate,
-vertical coordinate and color. The other terms cover position, extent,
-instruction cursor and final output bookkeeping.
+An eligible corridor has $F=\lfloor 2T/n\rfloor$ paints at most:
+$L$ lane cells and $a$ answers, $L+a\le F$. A cell at $x$ costs
+$\operatorname{ib}(x)+2$ bits, where $\operatorname{ib}$ adds a sign bit
+to the bit length (1 for zero). The ant's $x$, the extent and the
+instruction cursor add $\operatorname{bl}(L-1)+1$, $\operatorname{bl}(L-1)+5$
+and $\operatorname{bl}(\ell-1)$ for source length $\ell=4L+3a+3n+T-2$;
+$y$ adds 2. One answer is forced to $x\in\{0,-1\}$; any other costs at
+most $\operatorname{bl}(L-1)+3$, and a lane cell in its place never costs
+less, so $a=2$, $L=F-2$ is largest. With $a=1$ the answer is the
+threshold's $x=0$, one bit cheaper since $F-2$ is never a power of two
+from $n=6$. Mirrors sit at $x\ge0$ and save a sign bit a cell; a
+reindexed corridor has the east geometry. Hence, from $n=7$, the maximum is
 
-The scan uses two paint commands per input and a constant-size
-fixture, so its workspace is $O(n^2)$. An eligible corridor uses
-at most $2T/n$ paint commands. Since $b=O(n)$, either route uses
-$O(T)$ workspace. Constants paint only the origin. The finitely many
-smaller arities retain the original corridor bounds.
+$$(F+1)\operatorname{bl}(F-3)-2^{\operatorname{bl}(F-3)}+3F+10+\operatorname{bl}(4F+3n+T-5)$$
+
+bits, attained by ones at $0$ (or $1$ when $F-4$ is a power of two) and
+$F-4$: 285, 538, 1029, 2017, 3983 at $n=7..11$. At $n=6$ the corridor
+reaches 159 and the scan's 191 is the maximum.

@@ -245,7 +245,6 @@ def _check_constants() -> None:
 
 
 def _check_coordinate_witness() -> None:
-    from esolangs.languages.a_painter_ant.proof_formulas import workspace_terms
     from esolangs.languages.a_painter_ant.tests.resource_witnesses import (
         resource_tables,
     )
@@ -254,7 +253,6 @@ def _check_coordinate_witness() -> None:
     table = resource_tables(n)[-1]
     template = a_painter_ant(table)
     assert len(template) == 430
-    bound = workspace_terms(n, template)["W"]
     for row in (0, 1, 31, 32, 62, 63):
         source = _instantiate_apa(template, list(map(int, f"{row:0{n}b}")))
         machine = _Machine(source)
@@ -267,7 +265,8 @@ def _check_coordinate_witness() -> None:
             machine.step()
             written.sample(machine.workspace_snapshot())
         assert machine.snapshot() == after
-        assert written.bits <= bound
+        # The scan's six-input maximum, reached on rows 0 and 1 answering 1.
+        assert written.bits <= 191
         assert machine.grid.get((machine.x, machine.y), 0) == int(table[row])
 
 

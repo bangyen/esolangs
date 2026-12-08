@@ -11,7 +11,6 @@ admitted = 2026-08-13T22:20:56-04:00
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "embedded inputs walk by weight; long lookups scan answers in source and short corridors clamp constant runs, including prefix blocks moved to the corridor entrance by reversed setters"
-definitions = ["W = [paint and control bound](a-painter-ant-workspace.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 34 }
@@ -108,19 +107,31 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # answers. Only x=-T costs n+4; other answers cost at most n+3.
 # Its two extra coordinate bits do not close the gap from n=4.
 # Arities one to three are exhaustive.
+# From n=6 a corridor ships only with at most F = floor(2T/n) paints:
+# L cells and a answers, L+a <= F. A cell at x costs ib(x)+2 (ib adds a
+# sign bit), the ant x, extent and instruction add bl(L-1)+1, bl(L-1)+5
+# and bl(len-1), y adds 2. One answer sits at x in {0,-1}; each further
+# answer at most bl(L-1)+3, and trading it for a corridor cell never
+# loses, so a = 2, L = F-2 is largest (a = 1 forces x = 0 and loses one
+# bit, as F-2 is never a power of two from n=6). Mirrors sit at x >= 0,
+# a bit cheaper a cell; a reindexed corridor has the east geometry.
+# corridor_workspace_attainer attains it (285, 538, 1029, 2017, 3983 at
+# n=7..11). The scan keeps 2n+11 cells, all farthest on row 0, and its
+# answer cell adds 4 for a 1: 191, 226, 265 at n=6..8, above the corridor
+# (159) only at n=6. Proof: docs/proofs/a-painter-ant-workspace.md.
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "43" },
     { through = 3, expression = "83" },
     { through = 5, expression = "(3n+7)T/2+2n+13" },
-    { expression = "W" },
+    { through = 6, expression = "191" },
+    { expression = "(floor(2T/n)+1)*bl(floor(2T/n)-3)-2^bl(floor(2T/n)-3)+3*floor(2T/n)+10+bl(4*floor(2T/n)+3n+T-5)" },
 ]
-source_terms = { names = ["W"], provider = "esolangs.languages.a_painter_ant.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The east corridor costs 13T/2+3n-2 at its largest (size T, half its

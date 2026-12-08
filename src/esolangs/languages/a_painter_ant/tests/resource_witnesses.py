@@ -1,12 +1,27 @@
 """Named witnesses for the generated resource bounds."""
 
 
+def corridor_workspace_attainer(n: int) -> str:
+    """Ones at j and L-2 for L = floor(2T/n)-2: the paint budget, all essential.
+
+    The east corridor then paints L cells and two answers, one at the far end;
+    j = 1 only when L-2 is a power of two, whose lone input would be ignored.
+    """
+    size = 1 << n
+    corridor = 2 * size // n - 2
+    table = ["0"] * size
+    table[1 if (corridor - 2) & (corridor - 3) == 0 else 0] = "1"
+    table[corridor - 2] = "1"
+    return "".join(table)
+
+
 # One-cell runs at both ends: neither corridor direction shortens it (size);
 # the balanced full corridor paints its most expensive addresses.
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     half = 1 << (n - 1)
-    return (
+    corridor = (corridor_workspace_attainer(n),) if n >= 7 else ()
+    return corridor + (
         (
             "0" + "1" * ((1 << n) - 2) + "0",
             "110" + "1" * ((1 << n) - 4) + "0",
