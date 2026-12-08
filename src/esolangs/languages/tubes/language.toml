@@ -131,7 +131,7 @@ exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; table and index cells" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; table/index cells" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
