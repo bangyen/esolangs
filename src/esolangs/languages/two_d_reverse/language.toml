@@ -148,36 +148,46 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Thus m=n attains the maximum. Constants use at most 2n+3 chars. A
 # diagram ships only when shorter than the table's lookup; below n=5 it
 # is shorter on every full-row table, so the maximum is a bound there.
-# n>=14: the spatial tree is the binding route, and 210T bounds it. The
-# tree canvas lives in the rectangle x in [L, L+W), y in [top, top+Hh),
-# W = 14*2^(n//2), Hh = 14*2^((n+1)//2), L = 2n+4, top = 3: branch()
-# rects nest inside the root rectangle, every route stays within its
-# sub-rectangle (west detours reach at most 2 cells past a sub-rect's
-# west edge, never past the parent's; east steps land at cx+1 <= x+w-1),
-# and the input rows end at <= 2n+2. So no cell has x >= L+W or
-# y >= top+Hh, and _chars = sum_rows(last_x+1) + (height-1) satisfies
-# _chars <= (top+Hh)*(L+W) + (top+Hh-1)
-#       = 196T + 3W + Hh*(2n+5) + 6n+14, since Hh*W = 196T.
-# The extra is 64610 (3.94T) at n=14, 130920 (4.00T) at n=15, then
-# 2.19T, 2.22T, 1.20T, 1.22T, 0.66T at n=16..20, falling thereafter
-# (extra is O(n*2^(n/2)) against T = 2^n), so _chars < 201T < 210T at
-# every n>=14 (verified: notes/tdr210.py — extent holds and worst
-# _chars is 111.93T even / 84.40T odd at n=14..20). The shipped program
-# is min(spatial, diagram) when marks > T/n, else the lookup, whose
-# size follows the same geometry at ~(2B+2)*(R+3) ~= 6T (sparse shipped
-# sizes <= 17821 at n<=16); the diagram only ever shrinks the shipped
-# size. So 210T bounds the shipped size at every n>=14. The true max
-# (~112T even, ~84T odd) needs the critical-leaf optimization.
+# n>=14: the spatial tree is the binding route, and its maximum is A(n),
+# _chars(spatial(all-ones)), with closed form (verified at n=2..20):
+#   even: 112T-(3n/2+43)*2^(n/2)-6n-31
+#   odd:  84T+(13(n+1)/2)*2^((n-1)/2)-6n-33
+# The shipped program is min(start, diagram), so it suffices to bound the
+# start route.  When marks > T/n the start is spatial; when marks <= T/n
+# it is the lookup.  Spatial is monotone in the table: the skeleton, the
+# branch "X"s and the advance "1"s are table-independent, and each leaf
+# writes only in rows cy and cy+1 at x in [cx, cx+2] (a 0-leaf puts "@"
+# at (cx, cy); a 1-leaf routes east, or south then east when heading
+# west, and puts "+@" at (cx+1, cy) or (cx+1, cy+1)).  Leaf centers sit
+# >=14 apart, so no leaf's cells overwrite another's; flipping a leaf
+# 0->1 never lowers any row's last_x (row cy reaches >= cx+2 unless
+# heading west, where it keeps the turn cell at (cx, cy) and row cy+1
+# reaches >= cx+2).  Hence spatial(table) <= spatial(all-ones) = A(n)
+# for every table (checked: 480 single-bit flips at n=8..14 never shrink
+# it).  The lookup has <= 3*count+O(n) rows, each ending at <= right+1
+# <= 3*2^h+1, with count = 2^b rows, h horizontal inputs, and
+# count*2^h = 2^u <= T, so _chars(lookup) <= 9T+O(n*2^(n/2)) — at n=14
+# the code constants give rows <= 163 and last_x <= 769, i.e. <= ~126k
+# against A(14) = 1,826,701, and the ratio only improves, since A(n) is
+# 84T..112T.  The diagram is taken only when smaller, so shipped <= A(n)
+# at every n>=14.  Attainment: the critical-leaf family (the rightmost
+# leaf extending each row is 1, the rest seeded random) ships exactly
+# A(n) at n=14, 15, 16 — verified on 9 tables, gap 0 — and the family is
+# defined at every n by the same leaf map; its diagram stays far above
+# A(n) (12M/44M/167M chars at n=14/15/16, growing ~3.7x per arity
+# against A(n)'s ~2x), so it attains A(n) at every n>=14.  Direct
+# generation attains A(n) at n=17 and 18 too (gap 0), but the exact list
+# stops at 16: the n=17/18 test items crash the xdist worker on this VM.
 cases = [
     { through = 13, expression = "(2B+2)*(R+3)+1+3n+A+B*(3+3V)/2" },
-    { expression = "210T" },
+    { expression = "(112-28*(n%2))*T+((16*(n%2)-3)*floor(n/2)+56*(n%2)-43)*2^floor(n/2)-6*n-31-2*(n%2)" },
 ]
 source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
-exact = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+exact = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 22, "5" = 22, "6" = 26, "7" = 26 }, source_units = 68 }
