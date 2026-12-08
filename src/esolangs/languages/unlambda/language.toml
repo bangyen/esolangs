@@ -98,24 +98,22 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The five-input census reduces each four-input cofactor to its
 # standalone and carried prices. Larger compositions add at most 23
 # characters to the two subtree bodies, plus two for the root.
-# Induct by joining two five-input bodies, each at most 498 characters
-# (the exact five-input maximum, attained). The old 519T/32-21 branch used
-# 496 here and is false: a six-input table costs 1020, above its 1017.
-# Measured maxima are 1020 (n=6), 2060 (n=7), 4141 (n=8); the true maxima
-# lie in [1020, 1020], [2060, 2067], [4141, 4159] by the same induction.
-# The n=6 end is exact: every 498+498 join binds to at most 1020
-# (prove_six_input_upper_bound in tests/five_size.py), so M(6) = 1020.
+# A six-input body costs at most 1018: only a 498+498 join tops it, and
+# each binds a two-input target to at most 998 (prove_six_input_upper_bound
+# in tests/five_size.py). Above six inputs a body costs at most 23 plus
+# its halves, so bodies are at most 1041*2^(n-6)-23 and tables, adding 2,
+# at most 1041T/64-21. Exact at n=6 (1020) and n=7 (2061, two disjoint
+# 1018 bodies); measured 4141 at n=8 against 4143.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },
-    { through = 6, expression = "1020" },
-    { expression = "523T/32 - 25" },
+    { expression = "1041T/64 - 21" },
 ]
-exact = [4, 5, 6]
+exact = [4, 5, 6, 7]
 arities = [4, 5, 6, 7, 8, 9, 10, 13]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} from n={first}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} from n={first} (exact n≤7)" }
 
 [semantic_evidence]
 version = 1

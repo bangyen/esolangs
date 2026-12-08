@@ -7,15 +7,18 @@ FIVE_INPUT_SIZE_WITNESS = "00010010011010010001011001001001"
 
 # n=6..8: tables exceeding the old 519T/32-21 bound, found by pairing large
 # five-input tables and verified by executing the generated programs.
-# The old formula claimed 1017 at n=6; the first table below costs 1020.
-# True maxima are in [1020, 1020] at n=6 (proved by the six-input profile
-# certificate in tests/five_size.py), [2060, 2067] at n=7 and
-# [4141, 4159] at n=8 (upper bounds by the five-input census plus induction).
+# The six-input body certificate (tests/five_size.py) bounds tables by
+# 1041T/64 - 21: exact at n=6 (1020) and n=7 (2061, two disjoint 1018
+# bodies; hill climbing stalled at 2060). n=8 lies in [4141, 4143].
 _SIX_1020 = "1000000101110110001001110001111011010110110110010110100111100111"
 _SIX_1018A = "1001100001110011100100010100100001110010011001000100001011011011"
 _SIX_1020B = "0001111010110100000110011000011101101001011011011001110101001110"
 _SIX_1018B = "1101001010011100001000010111100111100001010001101110110110000100"
 _SEVEN_2060 = _SIX_1020 + _SIX_1018A
+SEVEN_INPUT_SIZE_WITNESS = (
+    "0010110001110011010010000110010010010001100101101101011011100001"
+    "0001011000011001011010011011011101001100100000110111011011101101"
+)
 _EIGHT_4141 = _SEVEN_2060 + (_SIX_1020B + _SIX_1018B)
 
 
@@ -72,7 +75,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 6:
         return (_large_size_witness(n), _SIX_1020)
     if n == 7:
-        return (_large_size_witness(n), _SEVEN_2060)
+        return (_large_size_witness(n), SEVEN_INPUT_SIZE_WITNESS)
     if n == 8:
         return (_large_size_witness(n), _EIGHT_4141)
     if n >= 6:

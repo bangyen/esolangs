@@ -100,25 +100,23 @@ def prove_five_input_upper_bound() -> None:
 
 
 def prove_six_input_upper_bound() -> None:
-    """Exclude six-input programs above 1020 using five-input profiles.
+    """Bound six-input bodies by 1018, so tables by 1020 at n=6, 2061 at n=7.
 
-    A six-input table joins two five-input bodies at the root: 25 plus
-    the bodies unbound, or a root binding over a repeated target. Only
-    498+498 joins can exceed 1020 (25+497+498 = 1020); equal halves
-    cost at most 8+498 = 506 and constants 28. So it suffices to show
-    every two 498-bodies share a target whose root binding costs at
-    most 1020.
+    A body joins two five-input bodies at cost 23 plus both, or binds a
+    repeated target. Only a 498+498 join tops 1018 (23+497+498 = 1018);
+    equal halves cost at most 6+498 and constants 28. A root adds 2, so
+    six-input tables cost at most 1020 and seven-input ones 25+1018+1018.
+
+    Every 498+498 join binds a two-input target to at most 998. Only
+    two-input targets are offered: they sit four levels down, the most a
+    node binds (generator ``_REACH``), and repeat by pigeonhole.
 
     Bodies are compared as profiles, not tables: a five-input body is
-    determined, for size and for the six-root join, by its two
-    four-input halves' profiles (size, per-target (copies capped at 2,
-    carried price), and presence of each target within reach 4). The
-    profile size is an upper bound on the true size -- it prices
-    bindings over one- and two-input targets only, missing the
-    three-input bindings -- so a true 498-body always has profile
-    size 498 (no profile exceeds 498), and a profile binding at most
-    1020 bounds the true binding too. The check is therefore over the
-    528 distinct 498-body profiles, not the ~100M body pairs.
+    determined, for size and for the join, by its two four-input halves'
+    profiles (size, per-target (copies capped at 2, carried price), and
+    presence of each target within reach 4). Profile sizes bound true sizes
+    from above, so the check covers the 528 distinct 498-body profiles,
+    not the ~100M body pairs.
     """
     targets = [
         (arity, word) for arity in (1, 2) for word in range(1, (1 << (1 << arity)) - 1)
@@ -165,11 +163,20 @@ def prove_six_input_upper_bound() -> None:
             five.add((size, tuple(carried)))
     bodies = sorted(profile for profile in five if profile[0] == 498)
     assert bodies, "no 498-body profile"
-    for index, (left, a) in enumerate(bodies):
-        for right, b in bodies[index:]:
-            assert any(
-                ac + bc >= 2 and push + at + bt <= 1020
-                for push, (ac, at), (bc, bt) in zip(pushes, a, b, strict=True)
-            ), f"498+498 join without a binding to 1020: {left} {right}"
+    reach = [arity == 2 for arity, _ in targets]
+    worst = 0
+    for index, (_, a) in enumerate(bodies):
+        for _, b in bodies[index:]:
+            worst = max(
+                worst,
+                min(
+                    push + at + bt
+                    for push, (ac, at), (bc, bt), near in zip(
+                        pushes, a, b, reach, strict=True
+                    )
+                    if near and ac + bc >= 2
+                ),
+            )
+    assert worst == 998, worst
     for price in (_tree, _node, _bound, _counts):
         price.cache_clear()
