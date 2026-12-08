@@ -93,7 +93,7 @@ cases = [
     { expression = "max(V,W)" },
 ]
 source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
@@ -117,21 +117,22 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # whose tree beats the witness is a pair of near-maximal halves: 2 at
 # n=5 (parity, counted to 274), 1026 at n=6 (all ship <= 1058) and
 # 1,395,714 at n=7 (all ship <= 2281). Hence the witnesses 760, 1539
-# and 3102 are the maxima. At n=8 a tree above 6228 saves at most 24, so
-# exactly four savings-5 quads sit in a parity tree with no other equal
-# halves (fewer defects cap the shared route at 4625). A level DP over
-# node types with exact refs caps that class's shared route at 5720
-# (climbs reach 5710), so the witness 6228 is the maximum.
+# and 3102 are the maxima. At n=8..10 a tree above the witness saves under
+# 5(D+1) for D = 4, 6, 8: only savings-5 quads (0010 1000 1011 1110) fit and
+# equal halves above them save >= 90, so clean subtrees are parity. The
+# defect-width ceiling (notes/mbf/umbf.py) settles D below 4, 6, 7; a level
+# DP over node types (clean, one or two dirty children) with exact quads
+# caps the rest at 5710, 11994, 23150 (notes/mbf/dgen.py). In-class climbs
+# reach 5710 and 11939.
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "79" },
     { through = 5, expression = "49T/2-24" },
     { through = 6, expression = "1539" },
-    { through = 7, expression = "3102" },
-    { through = 8, expression = "6228" },
+    { through = 10, expression = "49T/2-10n+36" },
     { expression = "49T/2-19" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
