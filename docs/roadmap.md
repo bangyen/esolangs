@@ -5,11 +5,13 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Race candidates
 
-Size races (`min(..., key=len)`, 77 sites in 52 files) ship their shortest
-candidate unrun, so a candidate that rarely wins is rarely executed; the
-Whitespace, CreativeScript v2 and APL wrong answers all sat in one.
-Measure each candidate's wins over a fixed corpus. Delete candidates that
-never win; give rare winners a check that runs them directly, win or not.
+The weekly `test_forced_race_candidates_answer` forces every
+`min`/`sorted(..., key=len)` outcome that default requests at n<=8 reach.
+Not forced yet: races written as `len(a) < len(b)` (46 sites; one forced
+pass found the Unsquare shared-route bug), and outcomes only width, balance
+or dialect requests or n>=9 reach (`packed_decoder.py:98`, Dimensional's
+n>=11 and packed routes, Fargo's width path, SLOW ACV MAMMALIAN's modulus
+255, `balance_thue`).
 
 ## Exact at-most cells
 
