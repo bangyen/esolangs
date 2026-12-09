@@ -19,4 +19,13 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     if n == 10:
         return (*asymmetric(n), format(int(_TEN, 16), "01024b"))
+    if n == 11:
+        # A dense table's wide diagram loses the area race, so it ships
+        # the tree's worst path (853 steps).
+        return (*asymmetric(n), _dense(n))
     return asymmetric(n)
+
+
+def _dense(n: int) -> str:
+    """Bit 13 of a multiplicative hash of the row: dense, no long runs."""
+    return "".join(str((r * 0x9E3779B1 >> 13) & 1) for r in range(1 << n))
