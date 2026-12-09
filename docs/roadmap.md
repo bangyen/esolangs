@@ -6,11 +6,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 ## Superlinear execution
 
 Bitwise Cyclic Tag runs `T log² T` steps against a linear locality floor;
-Lorry, Whitespace and CreativeScript v2 run `T log T`; B-tapemark's
-workspace is `T log T`. Look for size-neutral constructions that lower the
-class. A gain that costs characters goes to the user, never ships by
-default. Cyclic tag's `T**(2/3)` is excluded: its `sqrt T` split lost on
-size.
+Lorry runs `T log T`; B-tapemark's workspace is `T log T`. Check first
+that each class is the construction's, not a loose bound, then look for
+size-neutral constructions that lower the class. A gain that costs
+characters goes to the user, never ships by default. Cyclic tag's
+`T**(2/3)` is excluded: its `sqrt T` split lost on size.
 
 ## Wiki intake
 

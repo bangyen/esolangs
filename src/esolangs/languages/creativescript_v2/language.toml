@@ -66,19 +66,20 @@ version = 2
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence.execution]
-# From n=7 a folded literal replaces one set!: at most T/64 runs of 64+
-# rows and one dense stretch beside each, every piece at most 2n+4
-# commands (2**L by squaring, its multiply, a dense add or a one run's
-# +-1).
+# Straight-line code runs each line once.  From n=7 a folded literal's F
+# lines replace the three head lines (set! N, one, two) and ship only when
+# shorter than their D + 29 characters, D the literal's digits; every
+# folded line has at least 8 characters, so 9F - 1 < D + 29.  The other
+# lines are the 6n + 2 of the plain lookup.
 cases = [
     { through = 6, expression = "6n + 5" },
-    { expression = "6n + 4 + (T/32 + 1)*(2n + 4)" },
+    { expression = "6n + 2 + floor((digits(2^T-1) + 29)/9)" },
 ]
 exact = [1, 2, 3, 6]
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "commands"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Immediately before division on the last row, N and p take T bits each,
@@ -91,7 +92,7 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 cases = [
     { through = 1, expression = "16" },
     { through = 6, expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
-    { expression = "3T+n+5+bl(6n+4+(T/32+1)*(2n+4))+bl(2n-1)" },
+    { expression = "3T+n+5+bl(6n+2+floor((digits(2^T-1)+29)/9))+bl(2n-1)" },
 ]
 exact = [1, 2, 3, 6]
 arities = [1, 2, 3, 6, 8]
