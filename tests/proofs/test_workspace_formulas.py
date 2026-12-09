@@ -19,11 +19,12 @@ from tests.proofs.workspace import FORMULAS
 from tests.support.generator_support import CHECK
 
 # language-owners: ["6-5", "Container", "Fargo", "Malbolge", "Subleq",
-#                   "Yayimhere-like esolang II"]
+#                   "Unsquare", "Yayimhere-like esolang II"]
 #: Smallest-arity cases that still measure past the medium band run alone
 #: (Container-7 5.7s and Fargo-6 4.6s overrun under load; the 6-5 walk
 #: now starts in the eight-input witness corpus; Subleq-9, its first packed
 #: decoder, 28s with written state; Malbolge-3 5.3s, 16s on CI;
+#: Unsquare-8 9.3s, 7.7-14.9s on CI;
 #: Yayimhere-like esolang II-2 7.8s, 28s on Python 3.12, and -3 25s, each
 #: past 60s on CI, runs 47039534365 and 47036016597): the
 #: per-step state measurement dominates, so they run in the slow band.
@@ -34,6 +35,7 @@ _SLOW_AT_MIN: frozenset[tuple[str, int]] = frozenset(
         ("Fargo", 6),
         ("Malbolge", 3),
         ("Subleq", 9),
+        ("Unsquare", 8),
         ("Yayimhere-like esolang II", 2),
         ("Yayimhere-like esolang II", 3),
     }

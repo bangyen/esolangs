@@ -70,6 +70,7 @@ def test_nodes_diverge_by_pointer_not_by_flag() -> None:
     assert out(monotonic_boolfuck("0101"), "10") == "0"
 
 
+@pytest.mark.medium
 def test_declared_byte_lifecycle(monkeypatch) -> None:
     check_byte_lifecycle("Monotonic Boolfuck", "1")
     check_final_byte_retry("Monotonic Boolfuck", "1", monkeypatch)
