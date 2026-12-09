@@ -129,10 +129,13 @@ def test_run_timeout_halts_runaway_program() -> None:
 
 
 def test_run_timeout_halts_a_growing_program() -> None:
-    """The deadline interrupts a loop whose state never repeats."""
+    """The deadline interrupts a loop whose state never repeats.
+
+    It covers loading too: 0.01 s ran out there in weekly run 48397608997.
+    """
     with pytest.raises(esolangs.ExecutionTimeoutError, match="timeout"):
         esolangs.run(
-            REFERENCE, "+[>+]", limits=esolangs.ExecutionLimits(execution_timeout=0.01)
+            REFERENCE, "+[>+]", limits=esolangs.ExecutionLimits(execution_timeout=0.5)
         ).unwrap()
 
 
