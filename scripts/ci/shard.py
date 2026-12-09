@@ -310,7 +310,7 @@ def refresh_main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path("snapshot.json"),
     )
-    parser.add_argument("--marker", default="slow and not weekly")
+    parser.add_argument("--marker", default="slow or weekly")
     parser.add_argument("--shards", type=int, default=4)
     parser.add_argument("--serial-node", action="append", default=[])
     args = parser.parse_args(argv)
