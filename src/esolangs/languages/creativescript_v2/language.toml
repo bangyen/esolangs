@@ -7,6 +7,9 @@ admitted = 2026-10-29T15:05:01-04:00
 
 [proof_status]
 labels = ["linear lookup"]
+definitions = [
+    "R = 18q+floor((r+2[r>=86]+2[r>=106])/11), digits(2^T-1)-3 = 192q+r: the most lines a shipped fold adds",
+]
 qualification = "the table read at its essential inputs is one integer literal, and each essential input of the row multiplies a divisor by 1 or by 2^2^m, squared up from 2, so the quotient's low bit is the answer A complemented input uses q minus the same multiplier product."
 
 [ablations]
@@ -66,20 +69,31 @@ version = 2
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence.execution]
-# Straight-line code runs each line once.  From n=7 a folded literal's F
-# lines replace the three head lines (set! N, one, two) and ship only when
-# shorter than their D + 29 characters, D the literal's digits; every
-# folded line has at least 8 characters, so 9F - 1 < D + 29.  The other
-# lines are the 6n + 2 of the plain lookup.
+# Straight-line code runs each line once: 6n + 2 lines past the head, the
+# three plain head lines or a folded literal's F lines, shipped only when
+# its text fits D + 29 characters (D the literal's digits). A fold is a
+# start and then zero runs, one runs and stretches of 64-row blocks; each
+# line costs its characters plus a newline. Weighing a line at 3/32 of its
+# characters, a one-block stretch nets +1/16 and every other element at
+# most -1/16, and two stretches never touch. A top one-run (set! N -1)
+# absorbs every spare row, so past the head a stretch and zero-run pair
+# adds 18 lines in 192 characters: R(X+192) = R(X) + 18 for X > 376, X the
+# D - 3 characters left (pairs insert into and drop out of a long optimum),
+# with DP over the base (notes/cs2/rx.py). Other starts leave fewer
+# characters. The witness has every input essential and no background
+# mask. At n=7, 8 no fold adds lines; at n=9 the two 15-line folds have
+# all ones in one top block, so a mask variant ships shorter (notes/cs2).
 cases = [
-    { through = 6, expression = "6n + 5" },
-    { expression = "6n + 2 + floor((digits(2^T-1) + 29)/9)" },
+    { through = 8, expression = "6n + 5" },
+    { through = 9, expression = "70" },
+    { expression = "6n + 5 + R" },
 ]
-exact = [1, 2, 3, 6]
-arities = [1, 2, 3, 6, 8]
+source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
+exact = [1, 2, 3, 6, 8, 9, 10, 11]
+arities = [1, 2, 3, 6, 8, 9, 10, 11]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Immediately before division on the last row, N and p take T bits each,
@@ -91,11 +105,13 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # the later peak, and only lengthens the command counter.
 cases = [
     { through = 1, expression = "16" },
-    { through = 6, expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
-    { expression = "3T+n+5+bl(6n+2+floor((digits(2^T-1)+29)/9))+bl(2n-1)" },
+    { through = 8, expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
+    { through = 9, expression = "3T+n+5+bl(70)+bl(2n-1)" },
+    { expression = "3T+n+5+bl(6n+5+R)+bl(2n-1)" },
 ]
+source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
 exact = [1, 2, 3, 6]
-arities = [1, 2, 3, 6, 8]
+arities = [1, 2, 3, 6, 8, 9, 10, 11]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
