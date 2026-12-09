@@ -1,6 +1,6 @@
 """Source terms bounding a shared tag diagram; zero for any other route."""
 
-from esolangs.generation.tag_diagram import peak_bits, worst_steps
+from tests.support.tag_diagram import peak_bits, worst_steps
 
 
 def _split(program: str) -> tuple[list[str], int]:
