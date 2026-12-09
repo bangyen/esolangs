@@ -88,14 +88,12 @@ def _plan(n: int, essential: list[int]) -> int:
         return sum(4 * k + 2 * (1 << (e - 1 - i)) + 7 for i, k in enumerate(essential))
 
     def horner(m: int) -> int:
-        j = e - m
         cost = 0 if essential[0] == 1 else 4 * essential[0] + 9
         cost += sum(
             12 * _scratch(n, essential, i) + 26 + 4 * k + 9
             for i, k in enumerate(essential[1:m], 1)
         )
-        if j:
-            cost += 12 * _scratch(n, essential, m) + 22 + 2 * (1 << j)
+        cost += 12 * _scratch(n, essential, m) + 22 + 2 * (1 << (e - m))
         return cost + sum(
             4 * k + 2 * (1 << (e - 1 - i)) + 7
             for i, k in enumerate(essential)
@@ -103,7 +101,8 @@ def _plan(n: int, essential: list[int]) -> int:
         )
 
     best, plan = unary(), 0
-    for m in range(2, e + 1):
+    # Folding the last input too costs what adding it does, so m stops short.
+    for m in range(2, e):
         if horner(m) < best:
             best, plan = horner(m), m
     return plan
@@ -128,13 +127,11 @@ def _prefix(n: int, essential: list[int]) -> str:
             prefix += _scale(d, 2) + _back(d)
         if k != 1:
             prefix += _test(k) + "[" + _INC1 + "]"
-    if m < e:
-        d = _scratch(n, essential, m)
-        prefix += _scale(d, 1 << (e - m)) + _back(d)
-        prefix += "".join(
-            _add(k, 1 << (e - 1 - i)) for i, k in enumerate(essential) if i >= m
-        )
-    return prefix
+    d = _scratch(n, essential, m)
+    prefix += _scale(d, 1 << (e - m)) + _back(d)
+    return prefix + "".join(
+        _add(k, 1 << (e - 1 - i)) for i, k in enumerate(essential) if i >= m
+    )
 
 
 def _flip(k: int, s: int) -> str:

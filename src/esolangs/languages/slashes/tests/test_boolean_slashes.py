@@ -286,12 +286,24 @@ def test_balanced_program_folds_behind_the_newline_rule(table: str) -> None:
     assert _evaluate("///", balanced, inputs=n) != table[:-1] + str(1 - int(table[-1]))
 
 
-def test_balanced_side_is_square_at_n8() -> None:
-    """Seed 8 folds to a 28-wide side behind the newline rule."""
+def test_balanced_side_is_square_at_n8(monkeypatch) -> None:
+    """Seed 8 folds to a 28-wide side behind the newline rule.
+
+    Out of sharing symbols, the literal table still answers.
+    """
     table = format(random.Random(8).getrandbits(256), "0256b")
     balanced = esolangs.generate("///", table, balance=True)
     assert balance_score(balanced.source)[0] == 28
     assert balanced.source.startswith("/\n//")
+    small = format(random.Random(8).getrandbits(64), "064b")
+    assert boolean._shared(small)[0]
+    monkeypatch.setattr(boolean, "_SYMBOLS", "c")
+    assert boolean._shared(small) == (
+        "",
+        small.replace("0", "qA").replace("1", "qB"),
+    )
+    literal = esolangs.generate("///", small)
+    assert _evaluate("///", literal, inputs=6) == small
 
 
 def _check_run_macros() -> None:

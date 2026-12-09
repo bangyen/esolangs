@@ -186,6 +186,7 @@ def test_quarter_folds_steer_every_constant_quarter(monkeypatch) -> None:
     from random import Random
 
     import esolangs
+    from esolangs.generation.wrap import balance_score
     from esolangs.languages.globe import generator
 
     language = esolangs.Language("Globe")
@@ -208,3 +209,13 @@ def test_quarter_folds_steer_every_constant_quarter(monkeypatch) -> None:
     # The race picks it from n=13: 2,410 chars against 2,648 here.
     rows = f"{Random(13).getrandbits(6144):06144b}"
     assert "\nL1Z:" in generator.globe("1" * 2048 + rows)
+    # A fold can ship shorter but less square than the plain layout.
+    table = "0" * 32 + "".join(str(int(i.bit_count() > 3)) for i in range(32, 64))
+    folded, plain = generator._layout(table).source, generator._layout(table, 0).source
+    assert len(folded) < len(plain)
+    assert balance_score(plain)[0] < balance_score(folded)[0]
+    balanced = language.generate(table, balance=True)
+    assert balance_score(balanced.source)[0] <= balance_score(plain)[0]
+    for row, expected in enumerate(table):
+        native = language.instantiate(balanced, list(map(int, f"{row:06b}"))).source
+        assert esolangs.read_answer("Globe", _output(native)) == expected

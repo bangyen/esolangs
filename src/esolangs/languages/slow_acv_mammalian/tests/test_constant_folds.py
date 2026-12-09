@@ -96,6 +96,9 @@ def test_constant_half_folds_read_an_ignored_input() -> None:
 
 @pytest.mark.slow
 def test_constant_quarter_banks_the_live_offsets() -> None:
+    # A sum already on its landing needs no append.
+    sums = boolean._Sums(io_modulus=255)
+    assert boolean._raise_zero(sums, sums.n0) == []
     n = 4
     rng = random.Random(1847)
     for quarter, digit in itertools.product(range(4), (0, 1)):

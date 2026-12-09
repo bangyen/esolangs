@@ -16,8 +16,6 @@ Size:
     Constants: n+3 commands; n=8: 102 chars.
 """
 
-from itertools import islice
-
 from esolangs.generation.helpers import (
     _ASCII_ONE,
     _ASCII_ZERO,
@@ -67,13 +65,8 @@ def decleq(truth_table: str) -> str:
     tree = builder(reduced, n, essential).build()
     if n < 8 or len(tree) <= 2 * (1 << word_bits(n)):
         return tree
-    # A word needs three or four selector bits. Short projections already fit
-    # the diagram, but the packed price also covers them with unused reads.
-    low = word_bits(n).bit_length() - 1
-    if len(essential) < low:
-        missing = (i for i in range(n) if i not in essential)
-        essential = sorted([*essential, *islice(missing, low - len(essential))])
-        reduced = read_at(truth_table, essential, n)
+    # A word needs three or four selector bits, and a table past the return
+    # has them: at two essential inputs a tree is at most 351 of 512 chars.
     lookup = Lookup(n, essential).emit(reduced)
     return min((tree, lookup), key=len)
 

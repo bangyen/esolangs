@@ -64,11 +64,6 @@ def _leaf(sub: str) -> str:
     return sub[0] if sub.count(sub[0]) == len(sub) else sub
 
 
-def stackflow(truth_table: str) -> str:
-    """Return a template that prints ``truth_table[row]`` and a newline."""
-    return _layout(truth_table).source
-
-
 def _runs(used: list[int]) -> list[list[int]]:
     """One run per read input, with the ignored inputs just below it."""
     runs: list[list[int]] = []

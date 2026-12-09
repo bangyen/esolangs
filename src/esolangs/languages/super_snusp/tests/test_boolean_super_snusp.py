@@ -107,15 +107,17 @@ def test_super_snusp_arithmetic_literals_preserve_stack_and_floor(
 
 def test_large_packed_literal_under_low_decimal_limit() -> None:
     language = esolangs.Language("Super SNUSP")
-    n = 12
-    table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
+    # Dense at 14 inputs: the literal passes 12,000 bits and is split.
+    n = 14
+    table = "".join(str((row ^ row // 9).bit_count() % 2) for row in range(1 << n))
     expected = language.generate(table).source
+    assert len(expected) > 4900
     cap = sys.get_int_max_str_digits()
     try:
         sys.set_int_max_str_digits(640)
         program = language.generate(table).source
         assert program == expected
-        for row in (0, 1, 2048, 4095):
+        for row in (0, 1, 2048, 16383):
             stdin = language.encode_inputs(list(map(int, f"{row:0{n}b}")))
             assert execute(language.name, program, stdin=stdin).output == table[row]
     finally:
