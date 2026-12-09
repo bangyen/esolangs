@@ -128,8 +128,18 @@ unforced chain that each level copies into w pending arguments, and at
 w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
 from 8,217 characters. Applying the state before passing it down cut that
 peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
-places an argument as `K c f`, which references `f` (2026-12-08). See the
-archived measurements for the other trials.
+places an argument as `K c f`, which references `f` (2026-12-08).
+Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
+program (`T log² T` steps) because each round re-appends a P-bit copy of
+every input still to be read, 84-86% of its tag steps on narrow tables at
+n = 12 and 14. The copy must stay that long: a tag `0` appends nothing, so an
+input survives only as a present `1`, and an absent copy must not move the
+phase. Carrying inputs as phases fails because material derived from an
+earlier queue item always stays ahead of later material, so a copy's length
+drifts every later read by the running sum of the inputs, never by one
+input alone. Tolerating that drift needs about `m^2` productions, and every
+node region is a production long (2026-12-09). See the archived
+measurements for the other trials.
 
 ### Searches
 
