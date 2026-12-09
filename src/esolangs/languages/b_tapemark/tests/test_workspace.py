@@ -73,8 +73,13 @@ def test_projected_ceiling_before_asymptotic_cutoff() -> None:
         assert ceiling < _workspace(n, ""), n
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [9, 10])
+@pytest.mark.parametrize(
+    "n",
+    [
+        pytest.param(9, marks=pytest.mark.medium),
+        pytest.param(10, marks=pytest.mark.slow),  # 8.0-11.5 s on CI.
+    ],
+)
 def test_folded_workspace_witness(n: int) -> None:
     width = 1 << n
     # Parity with row 1 flipped: the full lookup, since it does not count.

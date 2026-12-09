@@ -35,6 +35,7 @@ class TestUnsquare:
         for value in range(256):
             assert boolean.unsquare(format(value, "08b")).count("i") == 3
 
+    @pytest.mark.medium
     def test_one_push_and_one_pop_a_row(self) -> None:
         """Size is the table plus its addressing, not a tree over it."""
         _check_shared_route()

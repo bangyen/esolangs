@@ -129,7 +129,7 @@ def _check_constants(arities: range) -> None:
                 assert written.bits == _workspace(n, program)
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Unlambda")
 

@@ -374,6 +374,10 @@ def _check_majority() -> None:
                 assert isinstance(image, Raster)
                 image = Raster.from_png(image.to_png())
                 scale = 3 if options == {"scale": 3} else 1
+                if not options:
+                    assert _codels(image) <= bound_area(n, image)
+                    most_steps = bound_steps(n, image)
+                    most_written = bound_written(n, image)
                 for row in (0, 1, (1 << n) // 3, (1 << n) - 1):
                     io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)
                     machine = _Machine(image, io, scale=scale)
@@ -384,11 +388,8 @@ def _check_majority() -> None:
                     assert io.past_end == 0
                     assert io.input_token() == "7"
                     if not options:
-                        assert len(image.rows) * len(image.rows[0]) <= bound_area(
-                            n, image
-                        )
-                        assert steps <= bound_steps(n, image)
-                        assert written.bits <= bound_written(n, image)
+                        assert steps <= most_steps
+                        assert written.bits <= most_written
     # Ignored reads before, between and after the five essential positions.
     selected = (1, 2, 4, 6, 7)
     table = "".join(
@@ -491,6 +492,10 @@ def _check_triples() -> None:
                 image = esolangs.generate("Piet", truth_table, **options).source
                 assert isinstance(image, Raster)
                 image = Raster.from_png(image.to_png())
+                if not options:
+                    assert _codels(image) <= bound_area(n, image)
+                    most_steps = bound_steps(n, image)
+                    most_written = bound_written(n, image)
                 for row in (0, (1 << n) // 3, (1 << n) - 1):
                     io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
                     machine = _Machine(image, io, scale=1)
@@ -501,9 +506,8 @@ def _check_triples() -> None:
                     assert io.past_end == 0
                     assert io.input_token() == "7"
                     if not options:
-                        assert _codels(image) <= bound_area(n, image)
-                        assert steps <= bound_steps(n, image)
-                        assert written.bits <= bound_written(n, image)
+                        assert steps <= most_steps
+                        assert written.bits <= most_written
     # The divisor is essential: modulo3 cannot decode three packed bits.
     table = "00110110"
     operations = _chunks(table, [0, 1, 2], 3, flip=False)
