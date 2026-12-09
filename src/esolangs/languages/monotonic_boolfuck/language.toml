@@ -123,16 +123,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # defect-width ceiling (notes/mbf/umbf.py) settles D below 4, 6, 7; a level
 # DP over node types (clean, one or two dirty children) with exact quads
 # caps the rest at 5710, 11994, 23150 (notes/mbf/dgen.py). In-class climbs
-# reach 5710 and 11939.
+# reach 5710 and 11939. At n=11 only D=11 can beat the 50097 witness and
+# its trees stay <= 50102; the DP argmax, built with distinct pairs, ships
+# 50102 (notes/mbf/dbuild2.py).
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "79" },
     { through = 5, expression = "49T/2-24" },
     { through = 6, expression = "1539" },
-    { through = 10, expression = "49T/2-10n+36" },
+    { through = 11, expression = "49T/2-10n+36" },
     { expression = "49T/2-19" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
