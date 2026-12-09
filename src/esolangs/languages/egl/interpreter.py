@@ -50,10 +50,17 @@ from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import match_brackets
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer
+from esolangs.runtime.persistent import CHUNK, Chunked, flatten, get, put
 from esolangs.runtime.source_hints import syntax_error
 
-type _State = tuple[int, int, int, tuple[int, ...], tuple[tuple[int, int, int], ...]]
+type _State = tuple[int, int, int, Chunked[int], tuple[tuple[int, int, int], ...]]
 type _Output = int | str | None
+
+
+def _blank(size: int) -> Chunked[int]:
+    """Return ``size`` zero cells; the full chunks are one object."""
+    full, rest = divmod(size, CHUNK)
+    return ((0,) * CHUNK,) * full + (((0,) * rest,) if rest else ())
 
 
 def _render_grid(grid: tuple[int, ...], width: int) -> str:
@@ -73,9 +80,8 @@ def _advance(
     value: int | None = None,
 ) -> tuple[_State, _Output]:
     """Return the state after one command and an optional output value."""
-    pc, row, col, grid, loops = state
+    pc, row, col, cells, loops = state
     command = code[pc]
-    cells = list(grid)
     index = row * width + col
     output: _Output = None
 
@@ -94,17 +100,17 @@ def _advance(
     elif command == "%":
         row, col = -row % height, -col % width
     elif command == "+":
-        cells[index] += 1
+        cells = put(cells, index, get(cells, index) + 1)
     elif command == "-":
-        cells[index] -= 1
+        cells = put(cells, index, get(cells, index) - 1)
     elif command == "x" and value is not None:
-        cells[index] = value
+        cells = put(cells, index, value)
     elif command == "=":
-        output = cells[index]
+        output = get(cells, index)
     elif command == "#":
-        output = _render_grid(tuple(cells), width)
+        output = _render_grid(flatten(cells), width)
     elif command == "(":
-        if cells[index] == 0:
+        if get(cells, index) == 0:
             pc = pairs[pc]
         else:
             loops = (*loops, (pc, row, col))
@@ -114,7 +120,7 @@ def _advance(
                 "unmatched ')' in EGL program", "pair each closing ) with an earlier ("
             )
         opening, loop_row, loop_col = loops[-1]
-        if cells[loop_row * width + loop_col] != 0:
+        if get(cells, loop_row * width + loop_col) != 0:
             pc = opening
         else:
             loops = loops[:-1]
@@ -127,7 +133,7 @@ def _advance(
                 "height, or enlarge the grid"
             ),
         )
-    return (pc + 1, row, col, tuple(cells), loops), output
+    return (pc + 1, row, col, cells, loops), output
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
@@ -176,7 +182,7 @@ class _Machine:
             0,
             0,
             0,
-            (0,) * (self.width * self.height),
+            _blank(self.width * self.height),
             (),
         )
 
@@ -192,7 +198,7 @@ class _Machine:
 
     @property
     def memory(self) -> list[int]:
-        return list(self.state[3])
+        return list(flatten(self.state[3]))
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
@@ -206,7 +212,7 @@ class _Machine:
             ),
             row=self.state[1],
             column=self.state[2],
-            cells=self.state[3],
+            cells=flatten(self.state[3]),
             loops=self.state[4],
             input_cursor=self.io.progress(),
             input_reads=self._input_reads,
