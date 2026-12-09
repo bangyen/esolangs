@@ -302,7 +302,9 @@ measurements, witnesses and reopening conditions for the older audits.
   [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark peaks at 746 written bits on the one-input counted lookup.
   From two inputs onward the full positional lookup attains the maximum.
-  [Workspace proof](proofs/b-tapemark-workspace.md).
+  Its `T log T` class is the model's floor, not the layout's: every mark
+  is charged its coordinate widths, so any program of Ω(T) cells costs
+  Ω(T log T) bits. [Workspace proof](proofs/b-tapemark-workspace.md).
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. Its worst-case source size is the packed-word price at every
   arity. [Proof](proofs/intercal-size.md)
