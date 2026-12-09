@@ -16,5 +16,5 @@ costs characters goes to the user, never ships by default. Cyclic tag's
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-06 22:05 UTC (revision 206150),
+check across every revision. Screened through 2026-12-09 03:57 UTC (revision 206377),
 including uncategorized articles.
