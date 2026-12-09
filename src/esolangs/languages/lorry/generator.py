@@ -3,23 +3,27 @@
 Depot 0's fuel is infinite, so every test starts and ends there: ``'-'*2k``
 then ``'>'*k``, ``-``, ``'<'*k`` leaves exactly ``x_k`` in the tank back
 home, and ``[`` enters iff it is 1 with the tank empty again.  The
-essential inputs build the row index in depot 1: Horner doubling (through
-scratch depot ``n+1``) over the leading ones, then one multiply and unary
-weights for the rest. Bounded guards withdraw consecutive unchanged
-rows in one visit, returning home to test the withdrawn units. Each
+essential inputs build the row index in depot 1: Horner doubling over the
+leading ones, then one multiply and unary weights for the rest.  Doubling
+moves the index through the nearest empty depot, an emptied input's where
+one exists, since every index unit pays the trip.  Bounded guards
+withdraw consecutive unchanged rows in one visit, returning home to test
+the withdrawn units. Each
 change adjusts the answer in depot 2 by ``t[j] - t[j-1]``; depot 1 is then
 drained (unless the chain reached the last index) and the answer moved there.
 
 Size:
     O(n^2) prefix plus at most 17 chars per row; n=4 parity: 300 chars;
-    n=10 random 1847: 11,613 chars; n=16 zero first half: 330,737 chars
-    against 656,711 random
+    n=10 random 1847: 11,201 chars; n=16 zero first half: 330,568 chars
+    against 658,006 random.  Steps: O(T), about 16 a row for the index
+    trips once the scratch is depot 2.
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
-    2^(n+1) chars but no loop, each Horner stage 12n+38, so unary wins
-    through n = 7. At n = 8 random 1847: 3,227 chars.  A decision tree refuelling at a
-    staged hub was about 20 times larger.
+    2^(n+1) chars but no loop, each Horner stage 12d+35+4k for scratch d,
+    so unary wins through n = 7. At n = 8 random 1847: 3,055 chars.  Depot
+    n+1 as the only scratch costs 4n steps an index unit (T log T).  A
+    decision tree refuelling at a staged hub was about 20 times larger.
 """
 
 from itertools import pairwise
@@ -46,6 +50,29 @@ def _add(k: int, w: int) -> str:
     return _test(k) + "[" + "-" * (w + 2) + ">" + "+" * w + "<" + "]"
 
 
+def _scratch(n: int, essential: list[int], folded: int) -> int:
+    """Return the nearest empty depot once ``folded`` essential inputs are in.
+
+    A folded input's depot was emptied by its test, and an ignored depot 2
+    was burned; past them depot ``n + 1`` is always empty.  Travel to the
+    scratch is paid per index unit, so the nearest keeps each unit O(1).
+    """
+    free = [k for k in essential[:folded] if k >= 2]
+    if n >= 2 and 2 not in essential:
+        free.append(2)
+    return min(free, default=n + 1)
+
+
+def _scale(d: int, w: int) -> str:
+    """Move depot 1 into scratch ``d``, ``w`` units for each unit."""
+    return "-->-<[" + "-" * (2 * d + w) + ">" * d + "+" * w + "<" * d + "-->-<]"
+
+
+def _back(d: int) -> str:
+    """Return scratch ``d`` to depot 1 one unit at a time."""
+    return _test(d) + "[" + _INC1 + _test(d) + "]"
+
+
 def _plan(n: int, essential: list[int]) -> int:
     """Return how many leading essential inputs Horner doubling folds.
 
@@ -53,7 +80,7 @@ def _plan(n: int, essential: list[int]) -> int:
     a closed form in the inputs' depots, so the shortest prefix is chosen
     without building the candidates.
     """
-    e, s = len(essential), n + 1
+    e = len(essential)
 
     def unary() -> int:
         if essential == [1]:
@@ -63,9 +90,12 @@ def _plan(n: int, essential: list[int]) -> int:
     def horner(m: int) -> int:
         j = e - m
         cost = 0 if essential[0] == 1 else 4 * essential[0] + 9
-        cost += sum(12 * s + 26 + 4 * k + 9 for k in essential[1:m])
+        cost += sum(
+            12 * _scratch(n, essential, i) + 26 + 4 * k + 9
+            for i, k in enumerate(essential[1:m], 1)
+        )
         if j:
-            cost += 12 * s + 22 + 2 * (1 << j)
+            cost += 12 * _scratch(n, essential, m) + 22 + 2 * (1 << j)
         return cost + sum(
             4 * k + 2 * (1 << (e - 1 - i)) + 7
             for i, k in enumerate(essential)
@@ -81,7 +111,7 @@ def _plan(n: int, essential: list[int]) -> int:
 
 def _prefix(n: int, essential: list[int]) -> str:
     """Leave the essential inputs' row index in depot 1, depot 2 empty."""
-    s, e = n + 1, len(essential)
+    e = len(essential)
     # An ignored input in depot 1 or 2 would corrupt the index or the
     # answer: drain it into the tank and burn it with `[]`.
     prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
@@ -92,17 +122,15 @@ def _prefix(n: int, essential: list[int]) -> str:
         return prefix + "".join(
             _add(k, 1 << (e - 1 - i)) for i, k in enumerate(essential)
         )
-    double = "-->-<[" + "-" * (2 * s + 2) + ">" * s + "++" + "<" * s + "-->-<]"
-    back = _test(s) + "[" + _INC1 + _test(s) + "]"
     for i, k in enumerate(essential[:m]):
         if i:
-            prefix += double + back
+            d = _scratch(n, essential, i)
+            prefix += _scale(d, 2) + _back(d)
         if k != 1:
             prefix += _test(k) + "[" + _INC1 + "]"
     if m < e:
-        w = 1 << (e - m)
-        prefix += "-->-<[" + "-" * (2 * s + w) + ">" * s + "+" * w + "<" * s + "-->-<]"
-        prefix += back
+        d = _scratch(n, essential, m)
+        prefix += _scale(d, 1 << (e - m)) + _back(d)
         prefix += "".join(
             _add(k, 1 << (e - 1 - i)) for i, k in enumerate(essential) if i >= m
         )

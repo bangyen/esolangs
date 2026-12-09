@@ -12,16 +12,16 @@ folding_constant_local = "_flip"  # complement leading inputs so a constant run 
 version = 1
 archive_context = {}
 
-[ablations.split_prefix_20261202]
+[ablations.split_prefix_20261208]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3227, unit = "chars" }
+source = { value = 3055, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-02
+audited = 2026-12-08
 construction = "esolangs.languages.lorry.generator:lorry_request"
-notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point. The current run guards use 3227 chars at n=8. Before grouping, 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
+notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point. The current run guards, doubling through the emptied depot 2, use 3055 chars at n=8 (3227 through depot n+1). Before grouping, 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -43,7 +43,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 11613
+size = 11201
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -78,7 +78,9 @@ witnesses = "esolangs.languages.lorry.tests.resource_witnesses:resource_tables"
 # drain takes the index's last unit (14), the head 10 and the answer
 # move 17.  A change at every index would fold to one input; a longer
 # drain costs 6 a unit against 17 a level. A grouped guard of d rows
-# costs at most 3d+4 steps, at most the 7d it replaces.
+# costs at most 3d+4 steps, at most the 7d it replaces.  Q is linear:
+# past input 2 the doubling scratch is the emptied depot 2, so each index
+# unit costs a constant trip (16 a unit on the return, proof_formulas.py).
 cases = [
     { through = 1, expression = "37" },
     { expression = "17*2^n+7+Q" },
@@ -88,7 +90,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "steps"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula}: Q prefix steps" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: Q prefix steps" }
 
 [resource_evidence.workspace]
 # Peaks summed: the instruction index reaches the program length, the

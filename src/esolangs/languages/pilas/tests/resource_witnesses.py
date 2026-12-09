@@ -11,4 +11,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
         tables += ("1000",)  # exhaustive maximum 53 (formula 58)
     if n == 3:
         tables += ("00100111",)  # exhaustive maximum 97 (formula 138)
+    if n == 4:
+        tables += ("0000100010100111",)  # exhaustive maximum 147 (formula 298)
     return tables

@@ -82,13 +82,14 @@ def lookup_commands(n: int, program: str) -> int:
     if not program.startswith((_EXTRACT, _OPERATORS)):
         return 0
     last = program.rsplit("\n", 1)[1]
-    ignored = last.partition("|")[0].count("&") if last.startswith("0&") else 0
-    n -= ignored
+    head, _, call = last.partition("|") if last.startswith("0&") else ("", "", last)
+    named = head.count("&")
+    n = sum(1 for c in set(call) if c.islower())
     _, k, _, digits = _layout(n)
     return (
         6 * n
         + 2 * k
         + 26
-        + (2 * ignored + 4 if ignored else 0)
+        + (2 * named + 4 if named else 0)
         + (40 + 12 * digits if digits else 0)
     )

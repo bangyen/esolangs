@@ -172,9 +172,7 @@ def _pair_prices(widths: Counter[int], probe: int, leaf: int) -> Counter[int]:
 
 def _sweep_widths(widths: Counter[int]) -> list[int]:
     """Child name widths, widest first, for sweep pricing."""
-    return sorted(
-        (w for w, k in widths.items() for _ in range(k)), reverse=True
-    )
+    return sorted((w for w, k in widths.items() for _ in range(k)), reverse=True)
 
 
 def _joint_pair_sweep(widths: Counter[int], probe: int) -> int:

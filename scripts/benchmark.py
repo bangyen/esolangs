@@ -11,6 +11,7 @@ import json
 import os
 import platform
 import queue
+import re
 import statistics
 import subprocess
 import sys
@@ -75,8 +76,41 @@ def artifact_hash(program: esolangs.Program) -> str:
     if isinstance(program, str):
         payload = b"text\0" + program.encode("utf-8")
     else:
+        grey = program._grey_rows()  # noqa: SLF001 - skip the RGB view
+        if grey is not None:
+            return _grey_rgb_digest(grey)
         payload = b"rgb\0" + json.dumps(program.rows, separators=(",", ":")).encode()
     return hashlib.sha256(payload).hexdigest()
+
+
+_GREY_RUN = re.compile(rb"(.)\1*", re.DOTALL)
+_GREY_PIXEL_JSON = tuple(b"[%d,%d,%d]" % (v, v, v) for v in range(256))
+
+
+def _grey_rgb_digest(rows: tuple[bytes, ...]) -> str:
+    """The RGB digest of greyscale rows without building the RGB view.
+
+    Streams exactly the bytes ``json.dumps`` writes for the RGB rows, a grey
+    value v being the pixel [v,v,v]; equal scanlines are encoded once.
+    """
+    digest = hashlib.sha256(b"rgb\0[")
+    encoded: dict[bytes, bytes] = {}
+    for at, row in enumerate(rows):
+        text = encoded.get(row)
+        if text is None:
+            # One repeat per run of equal bytes; drawn rows are mostly runs.
+            body = b"".join(
+                (_GREY_PIXEL_JSON[run[0]] + b",") * len(run)
+                for run in (m.group() for m in _GREY_RUN.finditer(row))
+            )
+            text = b"[" + body[:-1] + b"]"
+            if len(encoded) < 1024:
+                encoded[row] = text
+        if at:
+            digest.update(b",")
+        digest.update(text)
+    digest.update(b"]")
+    return digest.hexdigest()
 
 
 def source_identity(timeout: float = 60) -> dict[str, Any]:

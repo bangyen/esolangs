@@ -76,11 +76,5 @@ def workspace(n: int, program: str) -> int:
     # attains the tree-area ceiling A(s), which stays below the lookup
     # area for fewer ones), and its tape falls with ones, so the maximum
     # is at ones = crossing(n).
-    lookup = (
-        6 * (1 << n)
-        - crossing(n)
-        + 3 * n
-        + 2 * n.bit_length()
-        + 11
-    )
+    lookup = 6 * (1 << n) - crossing(n) + 3 * n + 2 * n.bit_length() + 11
     return max(tree, lookup)

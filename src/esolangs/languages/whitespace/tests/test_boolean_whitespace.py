@@ -127,3 +127,18 @@ def test_cli_exports_exact_command_bytes(
 
 def test_interior_prefix_lookup() -> None:
     assert_interior_prefix_lookup("Whitespace", 303)
+    _check_one_run_under_a_zero_top()
+
+
+def _check_one_run_under_a_zero_top() -> None:
+    """A folded one run is -1 only at the top; below a zero top it is 2**L - 1.
+
+    Complementing the top input moves this table's zero run to the top, and
+    the shipped fold once printed 1 on all 128 rows below it.
+    """
+    table = "0" * 129 + "1" * 127
+    artifact = esolangs.generate("Whitespace", table)
+    for row in (0, 1, 127, 128, 129, 255):
+        stdin = artifact.bind(list(map(int, f"{row:08b}"))).stdin
+        output = run("Whitespace", artifact.source, stdin=stdin).unwrap().output
+        assert output == table[row], row

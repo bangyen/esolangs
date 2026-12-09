@@ -14,6 +14,18 @@ def _workspace_attainer(n: int) -> str:
     return "".join(table)
 
 
+def sparse_workspace_attainer(n: int) -> str:
+    """floor(T/n) ones at 3j: all in the high-address half, not a diagram.
+
+    From thirteen inputs a lookup ships only with at most floor(T/n) ones;
+    these sit at memory x > T/2, so each cell costs n+2 bits.
+    """
+    table = ["0"] * (1 << n)
+    for j in range((1 << n) // n):
+        table[3 * j] = "1"
+    return "".join(table)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Maximize grid width and omit a minimum-width memory address."""
     ones = "1" * ((1 << n) - 2)

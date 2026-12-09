@@ -23,7 +23,8 @@ def _skew_table(n: int) -> str:
     for i in range(need):
         a, b = pairs[i % len(pairs)]
         cells += [a, b]
-    assert len(cells) == rows // 8 and set(cells) == set(nonplain)
+    assert len(cells) == rows // 8
+    assert set(cells) == set(nonplain)
     return "".join(cells)
 
 

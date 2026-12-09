@@ -105,15 +105,17 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # spans and ignored tests are cheaper. Repeatedly join the two distinct
 # maximizers in both orders. The root trades its add for a five-char tail.
 # The race only shortens: from n=2 the shared route takes the maximizers
-# (exhaustive worst 53 at n=2 and 97 at n=3).
+# (exhaustive worst 53 at n=2, 97 at n=3 and 147 at n=4; at n=4 the
+# 110 maximizers all ship the shared route, tree 176 or more).
 cases = [
     { through = 1, expression = "20" },
     { through = 2, expression = "53" },
     { through = 3, expression = "97" },
+    { through = 4, expression = "147" },
     { expression = "20T-22" },
 ]
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

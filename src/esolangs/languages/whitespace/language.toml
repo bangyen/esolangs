@@ -97,20 +97,21 @@ witnesses = "esolangs.languages.whitespace.tests.resource_witnesses:resource_tab
 # n+1 bits. Parity with row 1 flipped attains all three bounds; every
 # one-input table counts, which ends at 14 commands.
 # One inline step, or n calls each executing mark, nine steps and return.
-# From n=7 a folded literal replaces one push: at most T/64 runs of 64+
-# rows and one dense stretch beside each, every piece at most 4n+6
-# commands (2**L by squaring, its multiply, a +-1 around a one run).
-# A complemented inline step uses no more commands than a shared call.
+# From n=7 a folded literal replaces one push.  It is straight-line code,
+# run once, and ships only when shorter than the push of at most T + 4
+# characters; every instruction has at least 3, so it runs at most
+# (T + 3)/3.  A complemented inline step uses no more commands than a
+# shared call.
 cases = [
     { through = 1, expression = "14" },
     { through = 6, expression = "12n+7" },
-    { expression = "12n+6+(T/32+1)*(4n+6)" },
+    { expression = "12n+6+floor((T+3)/3)" },
 ]
 exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 8]
 first = 1
 unit = "commands"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula}, calls never nest" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, calls never nest" }
 
 [resource_evidence.workspace]
 # The full-essential, top-bit-one table and all-one row attain the bound.

@@ -97,9 +97,7 @@ def _repeats(m: int, u: int, defects: int) -> int:
                 # Candidate 1: low==0 boundary (pure 0/1) or low==1 (pure 2).
                 b1 = min(u - 1, 2 * d + 3 if pure == 0 else 2 * d + 2)
                 if b1 >= 1 and (pure < 2 or repeats >= 1):
-                    best = max(
-                        best, firsts + repeats * b1 - (1 if pure == 2 else 0)
-                    )
+                    best = max(best, firsts + repeats * b1 - (1 if pure == 2 else 0))
                 # Candidate 2: quadratic region for b.
                 q_lo, q_hi = 2 * d + 3, min(u - 1, 2 * d + repeats - pure + 3)
                 if q_lo <= q_hi:

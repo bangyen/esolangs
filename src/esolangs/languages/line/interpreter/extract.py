@@ -110,8 +110,21 @@ def _blocks_uniform(rows: list[int], k: int) -> bool:
     """Whether every ``k`` x ``k`` block of ``rows`` is all ink or all blank.
 
     Each group of ``k`` rows collapses to "any set" and "all set" per column
-    with two row-wide ops; uniform iff those agree.
+    with two row-wide ops; the columns are uniform iff those agree, and the
+    blocks iff the row equals its block-leading bits spread ``k`` wide.  Every
+    test is a whole-row integer op, so the cost is per row, not per block.
     """
+    if k == 1:
+        return True
+    if len(rows) < k:
+        # Only a partial group, which cannot be a block, so it must be blank;
+        # k may also be far too large to build the masks below.
+        return not any(rows)
+    block = (1 << k) - 1
+    width = max(rows, default=0).bit_length()
+    blocks = -(-width // k)
+    # Bits 0, k, 2k, ...: the repunit (2^(k*blocks) - 1) / (2^k - 1).
+    leads = ((1 << (k * blocks)) - 1) // block
     for y0 in range(0, len(rows), k):
         group = rows[y0 : y0 + k]
         any_set = 0
@@ -124,12 +137,9 @@ def _blocks_uniform(rows: list[int], k: int) -> bool:
             if any_set:
                 return False
             continue
-        block = (1 << k) - 1
-        while any_set or all_set:
-            if (any_set & block) and (all_set & block) != block:
-                return False
-            any_set >>= k
-            all_set >>= k
+        # Leading bits are k apart, so multiplying by ``block`` cannot carry.
+        if any_set != all_set or any_set != (any_set & leads) * block:
+            return False
     return True
 
 

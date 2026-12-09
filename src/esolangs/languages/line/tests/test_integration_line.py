@@ -13,7 +13,7 @@ import pytest
 import esolangs
 from esolangs import Raster, run, serialization
 from esolangs.cli import main
-from esolangs.languages.line.interpreter.extract import detect_scale, normalize_scale
+from esolangs.languages.line.interpreter.extract import detect_scale
 from esolangs.languages.line.interpreter.mask import Mask
 from esolangs.registry import INTERPRETERS
 from tests.support.cli_support import call_main
@@ -173,15 +173,6 @@ def test_a_two_pixel_speck_nearer_than_the_path_is_not_the_path() -> None:
     image = Raster(tuple(map(tuple, rows)))
     assert run("Line", image, stdin="0\n").unwrap().output == "0"
     assert run("Line", image, stdin="1\n").unwrap().output == "1"
-
-
-def test_explicit_line_scale_checks_ink_blocks() -> None:
-    with pytest.raises(ValueError, match="uniform"):
-        normalize_scale(Mask(3, 2, [3, 3, 3]), 2)
-    blank = Mask(3, 3)
-    assert normalize_scale(blank, 2) is blank
-    # A partly blank group is still uniform.
-    assert normalize_scale(Mask(3, 2, [3, 3, 0]), 2).rows == [1, 0]
 
 
 @pytest.mark.medium

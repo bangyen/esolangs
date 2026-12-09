@@ -131,6 +131,24 @@ def test_lookup_transitions() -> None:
             assert read_answer(NAME, machine.io.getvalue()) == answer
             if commands:
                 assert steps == commands - 2 * (answer == "0")
+    _check_ignored_last_input(lookup_commands)
+
+
+def _check_ignored_last_input(lookup_commands) -> None:
+    """The ignored-input prefix binds inputs in order: here f is ignored."""
+    table = "110011" * 10 + "1100"  # period 6: the last input never matters
+    program = str(esolangs.generate(NAME, table).source)
+    assert program.rsplit("\n", 1)[1].startswith("0&a&b&c&d&e&f|")
+    commands = lookup_commands(6, program)
+    for row in range(64):
+        bits = list(map(int, f"{row:06b}"))
+        machine = _Machine(program, ScriptedIO(esolangs.encode_inputs(NAME, bits)))
+        steps = 0
+        while not machine.halted:
+            machine.step()
+            steps += 1
+        assert read_answer(NAME, machine.io.getvalue()) == table[row], row
+        assert steps == commands - 2 * (table[row] == "0")
 
 
 def test_paired_block_size_bridge() -> None:

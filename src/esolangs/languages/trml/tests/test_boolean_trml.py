@@ -278,13 +278,15 @@ def _check_weighted_counter_bounds() -> None:
         # loss is the first even loss whose shared size reaches the
         # tree; the previous achievable even loss still ships shared.
         _, takes = _crossing(n, width)
-        assert sum(
-            per_tile * take
-            for (_, per_tile, _), take in zip(_SEGMENTS, takes, strict=True)
-        ) == omissions - used
+        assert (
+            sum(
+                per_tile * take
+                for (_, per_tile, _), take in zip(_SEGMENTS, takes, strict=True)
+            )
+            == omissions - used
+        )
         assert all(
-            take <= count
-            for take, (count, _, _) in zip(takes, _SEGMENTS, strict=True)
+            take <= count for take, (count, _, _) in zip(takes, _SEGMENTS, strict=True)
         )
         assert shared_at_loss(n, omissions) > source
         segment = max(i for i, take in enumerate(takes) if take > 0)

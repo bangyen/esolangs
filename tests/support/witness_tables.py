@@ -173,3 +173,65 @@ def mod3_narrow(n: int) -> str:
             state = (2 * state + (row >> (n - 1 - depth) & 1) + depth) % 3
         rows.append("1" if state == 1 else "0")
     return "".join(rows)
+
+
+def structured(n: int) -> list[str]:
+    """Run-structured tables that size races fold, split or complement.
+
+    Unequal splits put a one run under a zero top (and the reverse); a
+    constant quarter or half sits in each place among random rows; runs,
+    periods and sparse rows follow, each again with inputs flipped so its
+    runs leave the top.  Period 6 leaves the last input ignored.  Seeded,
+    so a failure reproduces.
+    """
+    size, rng = 1 << n, random.Random(f"structured:{n}")
+
+    def rand(k: int) -> str:
+        return format(rng.getrandbits(k), f"0{k}b") if k else ""
+
+    q, h = size // 4, size // 2
+    tables = [
+        "0" * (h + 1) + "1" * (h - 1),
+        "1" * (h + 1) + "0" * (h - 1),
+        "0" + "1" * (h - 1) + "0" * h,
+        "0" * q + "1" * (size - q),
+        "1" * (3 * q + 1) + "0" * (q - 1),
+        *(rand(q * i) + "01"[i % 2] * q + rand(size - q * (i + 1)) for i in range(4)),
+        "1" * h + rand(h),
+        rand(h) + "0" * h,
+        ("110" * size)[:size],
+        ("110011" * size)[:size],
+    ]
+    for scale in (4, 32):
+        runs, bit = "", rng.randrange(2)
+        while len(runs) < size:
+            runs += str(bit) * max(1, int(rng.expovariate(1 / scale)))
+            bit ^= 1
+        tables.append(runs[:size])
+    sparse = ["0"] * size
+    for row in rng.sample(range(size), max(1, size // 64)):
+        sparse[row] = "1"
+    tables += ["".join(sparse), "".join(sparse).translate(str.maketrans("01", "10"))]
+    flipped = []
+    for table in tables:
+        mask = sum(
+            1 << bit for bit in rng.sample(range(n), min(n, 1 + rng.randrange(2)))
+        )
+        flipped.append("".join(table[row ^ mask] for row in range(size)))
+    return [t for t in dict.fromkeys(tables + flipped) if len(set(t)) == 2]
+
+
+def boundary_rows(
+    table: str, rng: random.Random, extra: int = 16, most: int = 48
+) -> list[int]:
+    """Rows beside changes in ``table`` (at most ``most``), the ends, and
+    ``extra`` random rows."""
+    size = len(table)
+    rows = {0, 1, size - 2, size - 1}
+    for row in range(1, size):
+        if table[row] != table[row - 1]:
+            rows.update((row - 1, row, row + 1))
+    rows = {row for row in rows if 0 <= row < size}
+    if len(rows) > most:
+        rows = set(rng.sample(sorted(rows), most))
+    return sorted(rows | set(rng.sample(range(size), min(extra, size))))

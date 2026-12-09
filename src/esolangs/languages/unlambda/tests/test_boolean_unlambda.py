@@ -13,6 +13,7 @@ from esolangs.languages.unlambda.tests.five_size import (
 from esolangs.languages.unlambda.tests.resource_witnesses import (
     _SIX_1020,
     FIVE_INPUT_SIZE_WITNESS,
+    SEVEN_INPUT_SIZE_WITNESS,
     _large_size_witness,
     _size_palette,
 )
@@ -147,6 +148,9 @@ def test_six_input_size_ceiling() -> None:
     program = esolangs.generate("Unlambda", _SIX_1020)
     assert len(program.source) == 1020
     assert _evaluate("Unlambda", program, inputs=6) == _SIX_1020
+    program = esolangs.generate("Unlambda", SEVEN_INPUT_SIZE_WITNESS)
+    assert len(program.source) == 2061
+    assert _evaluate("Unlambda", program, inputs=7) == SEVEN_INPUT_SIZE_WITNESS
 
 
 def test_size_palette_has_distinct_six_input_blocks() -> None:

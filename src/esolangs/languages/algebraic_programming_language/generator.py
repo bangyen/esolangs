@@ -80,8 +80,11 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     used = essential_inputs(truth_table, n)
     if 5 <= len(used) < n:
         names = "".join(_NAMES[i] for i in used)
-        ignored = "".join("&" + name for name in _NAMES[:n] if name not in names)
-        prefix = f"0{ignored}|"
+        # Input binds in first-appearance order, so the prefix names every
+        # input through the last ignored one; the lookup names the rest in
+        # order.  Naming only the ignored ones would shift every input.
+        last = max(i for i in range(n) if i not in used)
+        prefix = "0" + "".join("&" + name for name in _NAMES[: last + 1]) + "|"
         if lookup_size(len(used)) + len(prefix) < min(lookup_size(n), len(diagram)):
             return lookup(read_at(truth_table, used, n), names, prefix)
     if lookup_size(n) < len(diagram):

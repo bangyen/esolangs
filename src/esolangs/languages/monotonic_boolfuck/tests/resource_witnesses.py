@@ -2,6 +2,19 @@
 
 from tests.support.witness_tables import mod3_narrow, parity
 
+# n=11: the argmax of the node-type DP (notes/mbf/dbuild2.py), built with
+# distinct pairs; it ships 50102, the ceiling of its defect class.
+_N11_HEX = (
+    "e9699669699696699669699669969669b6966996966969969669699669969669"
+    "8696699696696996966969966996966926966996966969969669699669969669"
+    "6296699696696996966969966996966929966996966969969669699669969669"
+    "6896699696696996699696699669699692966996966969966996966996696996"
+    "899669969669699669969669966969966b966996966969966996966996696996"
+    "9896699696696996699696699669699669969669966969969669699669969669"
+    "9669699669969669699696699669699669969669966969969669699669969669"
+    "6996966996696996966969966996966996696996699696696996966996696996"
+)
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Provide the inverted final pair on the root-zero witness row.
@@ -31,6 +44,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
             (3 * quarter, "1000"),
             (quarter // 2, "0010"),
         )
+    elif n == 11:
+        return (*witnesses, f"{int(_N11_HEX, 16):0{1 << n}b}")
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n))
     else:

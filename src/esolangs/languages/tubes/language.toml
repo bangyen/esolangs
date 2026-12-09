@@ -117,7 +117,14 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # value 120 stands. A diagram writes at most the read cell and the id
 # cell a level; it ships at n=1 and from n=5 on the witnesses, so
 # exact through n=4. At n=1 the exhaustive maximum is 13 bits (tables
-# 00 and 10), not the loose 19 the case used to state.
+# 00 and 10), not the loose 19 the case used to state. Input 01...1
+# walks n row-one cells at bit length n and attains the formula at n=11
+# and 12 too (test_workspace_formula_attained_beyond_the_corpus).
+# From n=13 a lookup ships only with at most floor(T/n) ones, each a cell
+# of at most n+2 bits; row one and pointers stay within n²+4n+6+bl(2n-1).
+# The spatial tree keeps one memory cell (a bit plus up to three ◉) and a
+# diagram two cells a level, both far below. floor(T/n) ones at 3j, all
+# at bit length n, attain it on input 01...1 (9682 bits at n=13).
 cases = [
     { through = 1, expression = "13" },
     { through = 2, expression = "33" },
@@ -125,13 +132,13 @@ cases = [
     { through = 4, expression = "120" },
     { through = 5, expression = "242" },
     { through = 12, expression = "(n+1)T+n²+4n-6+bl(2n-1)" },
-    { expression = "8T" },
+    { expression = "floor(T/n)*(n+2)+n²+4n+6+bl(2n-1)" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; table/index cells" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; table/index cells" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
