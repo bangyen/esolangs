@@ -146,6 +146,7 @@ def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> N
     assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=6) == table
 
 
+@pytest.mark.medium
 def test_emitted_pixels_are_linear_in_the_table() -> None:
     _check_shared_route()
     _check_signature_witnesses()

@@ -425,7 +425,7 @@ def test_exhaustive_small_source_size(n: int) -> None:
     check_exhaustive_size("Smallfuck", n)
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 @pytest.mark.parametrize("prefix", [0, 1])
 def test_exhaustive_four_input_source_size(prefix: int) -> None:
     # The default layout is the same as in the registry request. Split

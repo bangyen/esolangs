@@ -445,6 +445,7 @@ def test_overhead_funnel_executes_the_witness_tables(heading: int) -> None:
                 )
 
 
+@pytest.mark.medium
 def test_overhead_funnel_floor_and_corpus_size() -> None:
     _check_shared_route()
     assert max(map(len, boolean.laserfuck("0110", 1).splitlines())) == 4

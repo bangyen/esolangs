@@ -579,7 +579,7 @@ def test_plain_layout_cannot_silently_clamp_an_invalid_label() -> None:
     assert _Layout(share=True)._label(36) == "Z"
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_exhaustive_short_tree_sizes() -> None:
     for n in range(1, 4):
         width = 1 << n
