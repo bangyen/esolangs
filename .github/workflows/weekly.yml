@@ -33,7 +33,8 @@ permissions:
 jobs:
   slow:
     runs-on: ubuntu-latest
-    # Run 42665501725 reached 45m on 3.13 with a workspace proof unfinished.
+    # Run 42665501725 reached 45m on 3.13 with a workspace proof unfinished;
+    # run 48376187439 did with two shards, on a runner 1.7x slower.
     # Partition the whole collection; the referee below requires every node.
     timeout-minutes: 45
     strategy:
@@ -43,7 +44,7 @@ jobs:
       matrix:
         # Python 3.14 runs the full corpus in deadcode-scan below.
         python-version: ["3.12", "3.13", "3.15"]
-        shard: [0, 1]
+        shard: [0, 1, 2]
     # Band overruns in run 42675320187 match per-push CI's serial cohort.
     # Keep those bands and execute the same witnesses without workers.
     env:
@@ -75,7 +76,7 @@ jobs:
         read -r -a nodes <<< "$CI_SERIAL_NODES"
         excluded=()
         for node in "${nodes[@]}"; do excluded+=(--exclude-node "$node"); done
-        uv run python scripts/ci/shard.py shard --marker "" --durations snapshot.json --shard ${{ matrix.shard }} --shards 2 --manifest notes/ci/weekly.shard.json "${excluded[@]}" -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
+        uv run python scripts/ci/shard.py shard --marker "" --durations snapshot.json --shard ${{ matrix.shard }} --shards 3 --manifest notes/ci/weekly.shard.json "${excluded[@]}" -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
 
     - name: Check witnesses without competing workers
       if: ${{ !cancelled() && matrix.shard == 0 }}
@@ -131,7 +132,7 @@ jobs:
         pattern: test-durations-${{ matrix.python-version }}-*
         path: shard-evidence
     - name: Require complete selection and execution
-      run: uv run python checks/check_shard_manifests.py shard-evidence --marker "" --shards 2
+      run: uv run python checks/check_shard_manifests.py shard-evidence --marker "" --shards 3
 
   costs:
     runs-on: ubuntu-latest
