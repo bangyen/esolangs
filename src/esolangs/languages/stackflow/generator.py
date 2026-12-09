@@ -14,6 +14,10 @@ ignored input is never read: those below every read input sit under stack
 between two read ones under the next read input's stack.  A leaf halts by
 popping an added stack holding only a halt symbol.
 
+``balance=True`` races that list of 45-char rules against a grid: the diagram
+stops at subtables of C entries, whose one rule pushes an entry on each of C
+column stacks, and a tree over the remaining inputs pops one column.
+
 Size:
     One rule per node per continuation stack it is pushed onto, about 45
     chars each, and one stack definition per read input.
@@ -28,6 +32,7 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.stackflow.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
@@ -179,6 +184,86 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     return _layout(request.table)
 
 
+def _columns(truth_table: str) -> TemplateLayout | None:
+    """Lay the table out on column stacks, or None below four read inputs.
+
+    R subtables of C entries take about 2R + 12C lines, least at C = sqrt(T/6).
+    """
+    n = len(truth_table).bit_length() - 1
+    used = essential_inputs(truth_table, n)
+    if len(used) < 4:
+        return None
+    low = (len(used) - 2) // 2
+    width = 1 << low
+    runs = _runs(used)
+    stack_of = {i: 3 + k for k, run in enumerate(runs) for i in run}
+    halt = 3 + len(runs)
+    first = halt + 1
+    out = first + width
+    answer = f"on {out}; pop {halt}"
+
+    # A column tree's node is its (stride, offset); a subtable is its string.
+    table = read_at(truth_table, used, n)
+    order, kids = _diagram(table)
+    top = [sub for sub in order if len(sub) >= width]
+    nodes = [(1 << k, at) for k in range(1, low + 1) for at in range(1 << k)]
+    name: dict[object, str] = {"0": "0", "1": "1"}
+    name.update(zip([*top, *nodes], _names(), strict=False))
+
+    def branch(zero: object, one: object, level: int) -> str:
+        read = stack_of[used[level]]
+        return f"push `{name[zero]}` on 1; push `{name[one]}` on 2; pop {read}"
+
+    rules: dict[int, list[str]] = {s: ["`h`: halt"] for s in (1, 2)}
+    on: dict[str, set[int]] = {table: {1}}
+    for sub in top:
+        if len(sub) > width:
+            for stack, child in enumerate(kids[sub], 1):
+                on.setdefault(child, set()).add(stack)
+    for bit in "01":
+        # Stack 2's ignored inputs need rules even where no leaf lands on it.
+        for stack in sorted(on.get(bit, set()) | ({2} if used[0] else set())):
+            rules[stack].append(f"`{bit}`: push `{bit}` {answer}")
+    for sub in top:
+        if len(sub) > width:
+            body = branch(*kids[sub], len(sub).bit_length() - 2)
+        else:
+            entries = "".join(f"push `{b}` on {first + c}; " for c, b in enumerate(sub))
+            body = entries + branch((2, 0), (2, 1), low - 1)
+        for stack in sorted(on[sub]):
+            rules[stack].append(f"`{name[sub]}`: {body}")
+    for stride, at in nodes:
+        # The read that chose this node also chose its stack: 1 on a zero.
+        body = (
+            f"pop {first + at}"
+            if stride == width
+            else branch(
+                (2 * stride, at),
+                (2 * stride, at + stride),
+                low - stride.bit_length(),
+            )
+        )
+        rules[1 + (at >= stride // 2)].append(f"`{name[stride, at]}`: {body}")
+
+    parts = _stack(1, ["h", name[table]], rules[1])
+    parts += ["\n\n", *_stack(2, ["h", *[_INPUT] * used[0]], rules[2])]
+    for k, run in enumerate(runs):
+        reads = ["`h`: halt", "`0`: pop 1", "`1`: pop 2"]
+        parts += ["\n\n", *_stack(3 + k, ["h", *[_INPUT] * len(run)], reads)]
+    parts += ["\n\n", *_stack(halt, ["h"], ["`h`: halt"])]
+    for column in range(first, out):
+        # The tail `0` pushes itself back, so a column needs no halt rule.
+        entry = [f"`0`: push `0` on {column}; push `0` {answer}"]
+        parts += ["\n\n", *_stack(column, ["0"], [*entry, f"`1`: push `1` {answer}"])]
+    tail: list[str | InputSlot] = [_INPUT] * (n - used[-1] - 1) or ["0"]
+    parts += ["\n\n", *_stack(out, tail, ["`0`: halt", "`1`: halt"])]
+    return layout_fragments(tuple(parts))
+
+
 def stackflow_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The one layout: every line of a stack definition is fixed syntax."""
-    return request.template_source()
+    """The squarer of the emitted diagram and its column grid."""
+    default = request.template_source()
+    grid = _columns(request.table)
+    if grid is None:
+        return default
+    return min(default, grid, key=lambda layout: balance_score(layout.source))
