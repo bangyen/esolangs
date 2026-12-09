@@ -15,7 +15,12 @@ import pytest
 import esolangs
 from esolangs import ExecutionLimits
 from esolangs.registry import LANGUAGES
-from tests.support.witness_tables import boundary_rows, row_bits, structured
+from tests.support.witness_tables import (
+    boundary_rows,
+    narrow_automaton,
+    row_bits,
+    structured,
+)
 
 #: A step cap per row: a structured row runs far below it everywhere.
 _LIMITS = ExecutionLimits(max_steps=2 * 10**7)
@@ -52,3 +57,27 @@ def test_structured_tables_answer_the_checked_rows(name: str) -> None:
     for n in (8, 10):
         if cap is None or n <= cap:
             check_structured_rows(name, n)
+
+
+#: (inputs, states, seed): few distinct subtables a level, where routes that
+#: share subtables win.  Sixteen inputs take some interpreters a minute a row.
+_NARROW = ((13, 8, 0), (14, 4, 1), (14, 12, 5), (14, 26, 2))
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "wrong answers shipped only from n=14: a shared route's last-level move "
+    "order (92ced316d)"
+)
+@pytest.mark.parametrize("name", _generators())
+def test_large_narrow_tables_answer_sampled_rows(name: str) -> None:
+    """Past the arities every other sweep reaches, on 24 random rows a table."""
+    cap, rng = LANGUAGES[name].backend.max_inputs, random.Random(name)
+    for n, states, seed in _NARROW:
+        if cap is not None and n > cap:
+            continue
+        table = narrow_automaton(n, states, seed)
+        artifact = esolangs.generate(name, table)
+        for row in rng.sample(range(len(table)), 24):
+            answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
+            assert answer == table[row], (name, n, states, seed, row)
