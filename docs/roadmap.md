@@ -11,6 +11,22 @@ Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
 Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
+## Remaining page examples
+
+57 languages record some page examples, not necessarily all. 161 of the 320
+code blocks in their pages' example sections, over 33 languages, match no text
+in the language's tests. Run each that states its result; pin it, or state in
+the Decisions why it fails.
+
+## Fresh readings
+
+The independent models of 75 languages live in this repository and may share
+our misreadings. Write blind interpreters for ten, starting with the nine whose
+models draw fixed cases only (Bifunge, Fargo, Inject, Malbolge, Nybbleist,
+Quassaunt, Shakespeare, Smallfuck, Unary), and compare each with ours on random
+programs over the whole command set, with a faulted copy as the control. Stop
+if the ten find no bug.
+
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
