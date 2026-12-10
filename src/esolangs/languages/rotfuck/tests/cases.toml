@@ -1,3 +1,5 @@
+oldid = 194513
+
 [[spec_triggers]]
 program = "+."
 settings = { rotation = "sideways" }

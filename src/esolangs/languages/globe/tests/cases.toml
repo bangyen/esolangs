@@ -1,3 +1,5 @@
+oldid = 165023
+
 [[spec_triggers]]
 program = "a A\nA0a:b@1\nA1a:c"
 stdin = ""

@@ -1,3 +1,5 @@
+oldid = 188418
+
 [[spec_triggers]]
 program = 'output("x")'
 stdin = ""

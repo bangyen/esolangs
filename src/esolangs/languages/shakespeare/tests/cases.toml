@@ -1,5 +1,5 @@
 language = "Shakespeare"
-oldid = 189483
+oldid = 203474
 
 [[examples]]
 id = "truth-machine-zero"
@@ -10,7 +10,7 @@ expected = "0"
 
 [[examples]]
 id = "cat"
-note = "Spelling repaired (the page has Ooen for Open); it echoes its input and ends reading past it."
+note = "It echoes its input and ends reading past it."
 source_file = "fixtures/cat.spl"
 stdin = "ab"
 expected = "ab"

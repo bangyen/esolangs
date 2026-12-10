@@ -1,3 +1,5 @@
+oldid = 189082
+
 [[spec_triggers]]
 program = "x = input x + x, NOT PRINT."
 stdin = "x"

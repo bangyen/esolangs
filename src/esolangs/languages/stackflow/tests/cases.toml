@@ -1,3 +1,5 @@
+oldid = 70334
+
 [[spec_triggers]]
 program = "Stack 2\n-------\n\nInitial contents: `h`\n\nRules:\n\n* `h`: halt"
 stdin = ""

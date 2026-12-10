@@ -65,13 +65,21 @@ def test_moving_above_the_start_queue_dumps_its_parent() -> None:
     assert _dump("!^") == "[[[]]]"
 
 
-def test_whitespace_is_ignored() -> None:
+def test_unknown_commands_take_no_step() -> None:
     assert _dump("! \n!") == "[[][]]"
+    io = ScriptedIO()
+    machine = _Machine("x!y z!w", io)
+    steps = 0
+    while not machine.halted:
+        machine.step()
+        steps += 1
+    assert io.getvalue() == "[[][]]"
+    assert steps == 3  # two enqueues and the dump
 
 
 @pytest.mark.parametrize(
     ("code", "message"),
-    [("x", "unknown"), ("[", r"unmatched \["), ("]", r"unmatched \]")],
+    [("[", r"unmatched \["), ("]", r"unmatched \]")],
 )
 def test_malformed_programs_are_rejected(code: str, message: str) -> None:
     with pytest.raises(ValueError, match=message):

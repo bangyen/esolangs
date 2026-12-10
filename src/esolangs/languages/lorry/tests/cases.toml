@@ -1,3 +1,5 @@
+oldid = 98960
+
 [[spec_triggers]]
 program = ""
 stdin = "1 x"

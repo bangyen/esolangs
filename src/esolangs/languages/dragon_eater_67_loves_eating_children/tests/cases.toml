@@ -1,11 +1,27 @@
 language = "!dragon!eater!67!loves!eating!children!"
-oldid = 205414
+oldid = 205909
+
+[[examples]]
+id = "a-plus-b-repaired"
+note = "1 + 2, a number n being a queue of n empty queues. The page omits the ^ before the loop and has , for both . in its body."
+source = """
+!v!^!.v!!
+^[v,^.v!^.],
+"""
+expected = "[[[][][]]]"
 
 [[spec_triggers]]
-program = "?"
+program = "]"
 stdin = ""
 expect = "ProgramError"
-claim = "unknown non-whitespace characters are rejected"
+claim = "an unmatched bracket is rejected"
+
+[[spec_triggers]]
+program = "!x?v!"
+stdin = ""
+expect = "output"
+output = "[[[]]]"
+claim = "unknown commands are no-ops"
 
 [[spec_triggers]]
 program = ","

@@ -1,5 +1,5 @@
 language = "brainfuck"
-oldid = 196617
+oldid = 205620
 
 [[examples]]
 id = "nested-hello"
@@ -129,7 +129,7 @@ max_steps = 3000
 
 [[examples]]
 id = "xkcd-random"
-source = "++++[->+++<]>+[->++++<]>."
+source = "-[-[-->]<<--]>++++."
 expected = "4"
 
 [[examples]]

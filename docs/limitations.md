@@ -651,9 +651,8 @@ is silent or contradictory.
   a missing scene is a load error. Integers are unbounded; quotient and
   remainder truncate toward zero. A read at EOF raises, so the Cat program
   echoes its input and then ends on `InputExhaustedError` (the package
-  stores -1 and fails printing it). The page's Cat has `Ooen`, which raises;
-  the pinned program is the repair `Open`. Number input is a signed token
-  (the package reads digits only).
+  stores -1 and fails printing it). Number input is a signed token (the
+  package reads digits only).
 - **Pinyin.** Rejected because its spelling rule contradicts its examples
   and its input-1 truth-machine example has no deterministic reading.
 

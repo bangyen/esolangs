@@ -21,6 +21,10 @@ Decisions:
     * When ``i`` lands ``c`` on such a cell, the cell is left as it is rather
       than encrypted: the spec's table has no entry for it (the reference
       indexes outside its array), and the next instruction runs at ``c + 1``.
+    * The reference loader admits non-graphic bytes unvalidated; this one
+      rejects them, as the spec allows only instructions and whitespace.
+    * The spec gives no fill seeds for a source under two characters, where the
+      reference reads out of bounds; the missing cells count as 0.
     * The spec does not define input encoding or framing.
 """
 

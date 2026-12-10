@@ -1,3 +1,5 @@
+oldid = 68872
+
 [[spec_triggers]]
 program = "$*@"
 stdin = ""

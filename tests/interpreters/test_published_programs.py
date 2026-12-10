@@ -25,6 +25,7 @@ import pytest
 import esolangs
 from esolangs.exceptions import ExecutionCapError, InputExhaustedError
 from esolangs.vm import complete_vm, make_vm
+from tests.support.cases import cases
 from tests.support.execution import run_observed
 
 _DIR = Path(__file__).resolve().parents[2] / "src/esolangs/languages"
@@ -66,6 +67,13 @@ def _cases():
                 if "band" in example
                 else [],
             )
+
+
+def test_every_language_pins_its_wiki_revision() -> None:
+    """CreativeScript v2 cited ``oldid = 0``; 40 others cited nothing."""
+    ids = [path.parent.name for path in _DIR.glob("*/descriptor.py")]
+    assert ids
+    assert [i for i in ids if cases(i).get("oldid", 0) <= 0] == []
 
 
 @pytest.mark.parametrize(("language", "page", "example", "citation"), tuple(_cases()))

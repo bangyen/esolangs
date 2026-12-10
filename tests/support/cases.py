@@ -1,10 +1,10 @@
 """A language's ``tests/cases.toml``: wiki examples and spec/generator triggers.
 
-One file per language, so its cases leave with it.  Keys: ``language`` and
-``oldid`` (the cited wiki revision) with ``[[examples]]``; ``[[spec_triggers]]``
-and ``[spec_untriggerable]`` for the interpreter's ``Errors:``.  A generator's
-``Raises:`` lives in ``language.toml``.  A ``*_file`` value is relative to
-``tests/``.
+One file per language, so its cases leave with it.  Keys: ``oldid``, the wiki
+revision last checked against; ``language`` with ``[[examples]]``;
+``[[spec_triggers]]`` and ``[spec_untriggerable]`` for the interpreter's
+``Errors:``.  A generator's ``Raises:`` lives in ``language.toml``.  A
+``*_file`` value is relative to ``tests/``.
 """
 
 import tomllib
