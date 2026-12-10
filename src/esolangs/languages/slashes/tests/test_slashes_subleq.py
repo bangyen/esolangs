@@ -168,3 +168,51 @@ def test_deletions_can_reach_back_into_the_preserved_prefix():
         assert machine.state == (prefix + "a" * left + "b" * left + "!", ("ab", ""))
     machine.step()
     assert machine.state == (prefix + "!", None)
+
+
+def _assert_steps_match_replace(text: str) -> None:
+    """Compare up to 300 steps with ``str.replace`` on the whole text."""
+    machine, rule = native._Machine(text, ScriptedIO()), None
+    for _ in range(300):
+        # An empty pattern matches forever.
+        if not (rule[0] if rule else text):
+            break
+        if rule is not None:
+            if rule[0] in text:
+                text = text.replace(*rule, 1)
+            else:
+                rule = None
+        elif text.startswith("/"):
+            _, pattern, replacement, text = text.split("/", 3)
+            rule = pattern, replacement
+        else:
+            text = text[1:]
+        machine.step()
+        assert machine.state == (text, rule)
+
+
+def test_tracked_rewrites_match_searching_the_whole_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Rules reuse patterns, and texts cross ``_SHORT`` in mid-rule."""
+    monkeypatch.setattr(native, "_EDITED", 0)
+    monkeypatch.setattr(native, "_SHORT", 60)
+    # Keeping the old rule's bounds below ``_SHORT`` missed a match here.
+    _assert_steps_match_replace(
+        "/c///ba///cd/egeffef//eef///cd/egeffef//bb/edegfe//cd/egeffef//d/fhfhg/"
+        "cbcabbcaacbacbcbccabcbacaa"
+    )
+    rng = random.Random(20261209)
+    for edited, short in ((0, 0), (2, 24), (native._EDITED, native._SHORT)):
+        monkeypatch.setattr(native, "_EDITED", edited)
+        monkeypatch.setattr(native, "_SHORT", short)
+        for _ in range(500):
+            rules = [
+                (
+                    "".join(rng.choices("ab", k=rng.randint(2, 4))),
+                    rng.choice(("", "a", "b", "ba")),
+                )
+                for _ in range(4)
+            ]
+            text = "".join(f"/{p}/{r}/" for p, r in rng.choices(rules, k=8))
+            _assert_steps_match_replace(text + "".join(rng.choices("ab", k=30)))

@@ -60,15 +60,17 @@ def _advance(state: _Core, code: str, byte: int | None = None) -> _Core:
     sym = code[ind]
     if sym == ">":
         ptr += 1
-        if ptr >= len(tape[0]) and ptr == persistent.length(tape):
+        if ptr >= len(tape[0][0]) and ptr == persistent.length(tape):
             tape = persistent.append(tape, 0)
     elif sym == "<":
-        acc += tape[0][ptr] if ptr < len(tape[0]) else persistent.get(tape, ptr)
+        cells = tape[0][0]
+        acc += cells[ptr] if ptr < len(cells) else persistent.get(tape, ptr)
         ptr = 0
     elif sym == "!":
-        if len(tape) == 1:
-            cells = tape[0]
-            tape = ((*cells[:ptr], max(0, cells[ptr] + 1 - acc), *cells[ptr + 1 :]),)
+        if len(tape) == len(tape[0]) == 1:
+            cells = tape[0][0]
+            cells = (*cells[:ptr], max(0, cells[ptr] + 1 - acc), *cells[ptr + 1 :])
+            tape = ((cells,),)
         else:
             tape = persistent.put(
                 tape, ptr, max(0, persistent.get(tape, ptr) + 1 - acc)
@@ -109,7 +111,7 @@ class _Machine:
         self.io = io
         self._writer = _BufferedOutput()
         self.code = code
-        self._core: _Core = (0, 0, 0, ((0,),))
+        self._core: _Core = (0, 0, 0, (((0,),),))
         self._exhausted = False
 
     # The language's own names.  They are views on the current state rather
@@ -139,7 +141,9 @@ class _Machine:
     @property
     def tape(self) -> tuple[int, ...]:
         tape = self._core[3]
-        return tape[0] if len(tape) == 1 else persistent.flatten(tape)
+        return (
+            tape[0][0] if len(tape) == len(tape[0]) == 1 else persistent.flatten(tape)
+        )
 
     @property
     def halted(self) -> bool:

@@ -107,10 +107,10 @@ def test_reflections() -> None:
 
 
 def test_transition_does_not_mutate_its_input() -> None:
-    state = (0, 0, 0, ((0, 0),), ())
+    state = (0, 0, 0, (((0, 0),),), ())
     advanced, output = _advance(state, "+", {}, 2, 1)
-    assert state == (0, 0, 0, ((0, 0),), ())
-    assert advanced == (1, 0, 0, ((1, 0),), ())
+    assert state == (0, 0, 0, (((0, 0),),), ())
+    assert advanced == (1, 0, 0, (((1, 0),),), ())
     assert output is None
 
 
@@ -132,4 +132,4 @@ def test_a_close_without_an_open_is_rejected_at_the_transition() -> None:
     """``match_brackets`` rejects this at parse time, so only the pure
     transition can be asked what it does with a bare ``)``."""
     with pytest.raises(ValueError, match=re.escape("unmatched ')'")):
-        _advance((0, 0, 0, ((0,) * 4,), ()), ")", {}, 2, 2)
+        _advance((0, 0, 0, (((0,) * 4,),), ()), ")", {}, 2, 2)

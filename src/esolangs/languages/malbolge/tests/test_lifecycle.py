@@ -29,7 +29,7 @@ def test_factory_reuses_image_with_private_memory_and_chunks():
     assert first.workspace_snapshot() == saved
     first.memory.extend([12345, 67890])
     assert first.workspace_snapshot() == saved
-    first._chunks[:] = interpreter.chunked(first.memory[: interpreter._WORDS])
+    first._chunks[:] = interpreter.split(first.memory[: interpreter._WORDS])
     first.step()
     assert first.state[0] == 59048
     assert first.memory[0] != ord("u")

@@ -2,6 +2,7 @@
 
 import re
 from functools import partial
+from itertools import product
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -517,3 +518,17 @@ def test_a_rewrite_landing_on_the_first_line_is_legal() -> None:
     """A pointer that moves to line 0 or 1 is inside the program."""
     assert _run("a;\nreadto a\na;", "") == ""
     assert _run("a;\nreadto a\nx\na;", "") == ""
+
+
+def test_a_tail_pattern_substitutes_as_re_does() -> None:
+    from esolangs.languages.inject.interpreter import _advance, _parse
+
+    for pattern, line, replacement in product(
+        ("..$", ".{2}$", ".{02}$", ".{0}$", ".{9}$"),
+        ("abcde", "ab", "a", "", "abc\n"),
+        ("", "x", r"<\g<0>>"),
+    ):
+        image = _parse([f"inject t={pattern}/{replacement}", "t;", line, "t;"])
+        (lines, *_), _ = _advance((image.lines, image.spans, 0, False))
+        expected = re.sub(pattern, replacement, line)
+        assert lines[2] == expected, (pattern, line, replacement)

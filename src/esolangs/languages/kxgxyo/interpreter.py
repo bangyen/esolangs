@@ -187,6 +187,10 @@ class _Machine:
         self.io = io
         self._core: _Core = (0, None, 0)
         self._writer = _BufferedOutput()
+        #: ``repeat_key``'s numbers: by (top, number below), and by cell.  The
+        #: second keeps each cell, so its ``id`` is not reused.
+        self._numbers: dict[tuple[int, int], int] = {}
+        self._numbered: dict[int, tuple[Stack[int], int]] = {}
 
     @property
     def halted(self) -> bool:
@@ -220,6 +224,23 @@ class _Machine:
         """Return the complete internal state, hashable for cycle detection."""
         ind, stk, _ = self._core
         return self._writer.snapshot((ind, values(stk), self.io.progress()))
+
+    def repeat_key(self) -> tuple[object, ...]:
+        """Return a key equal exactly when :meth:`snapshot` is, without the copy.
+
+        Equal stacks get one number.  Only cells built since the last call are
+        numbered, so a key a step costs O(1) amortized, not the stack's depth.
+        """
+        ind, stk, _ = self._core
+        fresh = []
+        while stk is not None and id(stk) not in self._numbered:
+            fresh.append(stk)
+            stk = stk[1]
+        number = 0 if stk is None else self._numbered[id(stk)][1]
+        for cell in reversed(fresh):
+            number = self._numbers.setdefault((cell[0], number), len(self._numbers) + 1)
+            self._numbered[id(cell)] = cell, number
+        return ind, number, self.io.progress(), self._writer.accepted
 
     def mark(self) -> tuple[Any, ...]:
         """Return a repeat checkpoint that shares the stack instead of copying it."""

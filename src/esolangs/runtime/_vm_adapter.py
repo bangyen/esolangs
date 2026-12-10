@@ -192,7 +192,10 @@ class _DelegatingVM:
             return None
         with self._interpreter_errors():
             if exact_repeat:
-                return drive_until_repeat(machine, step=step)
+                # A machine whose snapshot copies a deep store names its states
+                # by a cheaper key, equal exactly when the snapshots are.
+                key = getattr(machine, "repeat_key", None)
+                return drive_until_repeat(machine, step=step, key=key)
             stride = getattr(machine, "commands_per_pass", None)
             try:
                 stride = check_whole(stride, "commands_per_pass")

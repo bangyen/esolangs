@@ -18,12 +18,19 @@ from esolangs.runtime.persistent import (
     put,
 )
 
+#: Histories from this seed on start near a page boundary.
+_PAGED = 100
+
 
 def _random_history(seed: int) -> tuple[list[int], Chunked[int]]:
     """Apply one random mix of appends, prepends and writes to both shapes."""
     rng = random.Random(seed)
     reference: list[int] = []
     tape: Chunked[int] = ()
+    if seed >= _PAGED:
+        # Nearly a page, so both ends open a new one.
+        reference = list(range(CHUNK * CHUNK - 8))
+        tape = chunked(reference)
     for _ in range(rng.randint(0, 3 * CHUNK + 5)):
         roll = rng.random()
         value = rng.randint(0, 9)
@@ -40,8 +47,8 @@ def _random_history(seed: int) -> tuple[list[int], Chunked[int]]:
     return reference, tape
 
 
-# Seed 1 stays in one chunk; 5 and 6 grow to three.
-@pytest.mark.parametrize("seed", [1, 5, 6])
+# Seed 1 stays in one chunk; 5 and 6 grow to three; the last spans three pages.
+@pytest.mark.parametrize("seed", [1, 5, 6, 101])
 def test_every_history_reads_back_as_the_list(seed: int) -> None:
     """Flatten, length and every index agree with a list after any history."""
     reference, tape = _random_history(seed)
@@ -51,13 +58,17 @@ def test_every_history_reads_back_as_the_list(seed: int) -> None:
         assert get(tape, index) == expected
 
 
-# Seed 1 stays in one chunk; 5 and 6 grow to three.
-@pytest.mark.parametrize("seed", [1, 5, 6])
+# Seed 1 stays in one chunk; 5 and 6 grow to three; the last spans three pages.
+@pytest.mark.parametrize("seed", [1, 5, 6, 101])
 def test_the_chunk_invariant_holds(seed: int) -> None:
-    """Every chunk but the first and last is full; none is empty."""
+    """Every chunk and page but the first and last is full; none is empty."""
     _reference, tape = _random_history(seed)
-    assert all(len(chunk) == CHUNK for chunk in tape[1:-1])
-    assert all(chunk for chunk in tape)
+    assert all(len(page) == CHUNK for page in tape[1:-1])
+    assert len(tape) >= 3 or seed < _PAGED
+    chunks = [chunk for page in tape for chunk in page]
+    assert all(len(chunk) == CHUNK for chunk in chunks[1:-1])
+    assert all(chunks)
+    assert all(tape)
 
 
 def test_reads_past_the_end_raise() -> None:
@@ -78,11 +89,11 @@ def test_reads_past_the_end_raise() -> None:
 
 
 def test_a_write_shares_every_untouched_chunk() -> None:
-    """The point of the shape: a write rebuilds one chunk, not the tape."""
-    tape = chunked(range(4 * CHUNK))
+    """The point of the shape: a write rebuilds one chunk and one page."""
+    tape = chunked(range(2 * CHUNK * CHUNK))
     written = put(tape, CHUNK + 1, -1)
-    assert written[1] is not tape[1]
-    assert all(written[i] is tape[i] for i in (0, 2, 3))
+    assert written[1] is tape[1]
+    assert [i for i in range(CHUNK) if written[0][i] is not tape[0][i]] == [1]
     assert flatten(written)[CHUNK + 1] == -1
 
 

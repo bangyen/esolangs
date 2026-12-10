@@ -10,6 +10,7 @@ from itertools import product
 import pytest
 
 from esolangs.languages.laserfuck.interpreter import _Machine
+from esolangs.runtime.persistent import flatten
 from tests.interpreters.oracle_support import stalled
 from tests.interpreters.semantic_oracles import signed32
 from tests.support import workspace_oracle as workspace
@@ -178,7 +179,7 @@ def _model(source, stdin, heading, split):
 def _view(machine):
     return (
         machine.ptr,
-        tuple(cell for chunk in machine.tape for cell in chunk),
+        flatten(machine.tape),
         tuple(machine.lsrs),
         machine.ind,
         machine.jmp,

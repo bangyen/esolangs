@@ -1,10 +1,10 @@
 """Boolean image masks as one integer per row, with no third-party arrays.
 
 Almost everything done to a Line drawing is a whole-image bitwise step (erode,
-redraw-and-compare) or a single-pixel probe from the walker.  Storing each row
-as one Python ``int`` -- bit ``x`` set means pixel ``(y, x)`` is ink -- serves
-both: CPython does bigint bitwise ops a word at a time, so a row-wide AND is
-one operation, while ``(row >> x) & 1`` is as quick as any scalar read.
+redraw-and-compare) or a single-pixel probe from the walker.  Each row is one
+Python ``int`` -- bit ``x`` set means pixel ``(y, x)`` is ink -- so a row-wide
+AND is one operation.  A probe reads the row's bytes instead (:meth:`Mask.ink`):
+``(row >> x) & 1`` copies the row, 35,800 bits on a 14-input drawing.
 
 Against numpy, on the largest canvas the test suite builds (a 5-input decision
 tree, 3600x2600), eroding via row bitmasks and scanning for the upscale factor
@@ -20,7 +20,7 @@ padded copy per candidate.  Single-pixel reads measured identical to numpy's.
 from __future__ import annotations
 
 import operator
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 from esolangs.runtime.source_hints import syntax_error
 
@@ -28,13 +28,14 @@ from esolangs.runtime.source_hints import syntax_error
 class Mask:
     """A 2-D boolean image, one row bitmask per scanline."""
 
-    __slots__ = ("height", "rows", "width")
+    __slots__ = ("_bytes", "height", "rows", "width")
 
     def __init__(self, height: int, width: int, rows: list[int] | None = None) -> None:
         """Create a ``height`` x ``width`` mask, blank unless ``rows`` is given."""
         self.height = height
         self.width = width
         self.rows = [0] * height if rows is None else rows
+        self._bytes: dict[int, bytes] = {}
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -46,9 +47,20 @@ class Mask:
         y, x = index
         return bool((self.rows[y] >> x) & 1)
 
+    def ink(self, y: int, x: int) -> bool:
+        """Whether ``(y, x)`` is on the canvas and set."""
+        if not (0 <= y < self.height and 0 <= x < self.width):
+            return False
+        row = self._bytes.get(y)
+        if row is None:
+            row = self.rows[y].to_bytes(self.width + 7 >> 3, "little")
+            self._bytes[y] = row
+        return bool(row[x >> 3] >> (x & 7) & 1)
+
     def __setitem__(self, index: tuple[int, int], value: bool) -> None:
         """Set pixel ``(y, x)``."""
         y, x = index
+        self._bytes.pop(y, None)
         if value:
             self.rows[y] |= 1 << x
         else:
@@ -185,6 +197,22 @@ class Mask:
             band &= self.rows[y + 1] if y + 1 < self.height else 0
             rows.append(band & (band << 1) & (band >> 1) & full)
         return Mask(self.height, self.width, rows)
+
+    @classmethod
+    def from_pixels(
+        cls, height: int, width: int, pixels: Iterable[tuple[int, int]]
+    ) -> Mask:
+        """Build from the set pixels; one write each, not one row copy each."""
+        rows: dict[int, bytearray] = {}
+        for y, x in pixels:
+            row = rows.get(y)
+            if row is None:
+                row = rows[y] = bytearray(width + 7 >> 3)
+            row[x >> 3] |= 1 << (x & 7)
+        mask = cls(height, width)
+        for y, row in rows.items():
+            mask.rows[y] = int.from_bytes(row, "little")
+        return mask
 
     @classmethod
     def from_rows(cls, rows: list[list[bool]] | list[str]) -> Mask:

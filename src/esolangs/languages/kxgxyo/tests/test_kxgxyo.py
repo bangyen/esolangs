@@ -163,3 +163,21 @@ def test_generated_spin_carries_replayable_cycle_evidence(row: int) -> None:
         debugger.step()
     assert debugger.snapshot() == cycle.state
     assert not debugger.halted
+
+
+def test_repeat_keys_are_equal_exactly_when_snapshots_are() -> None:
+    """A rebuilt equal stack gets its old key; a different one does not."""
+    for code in (
+        "k 1 z g o k 2 o r",
+        "k 3 z k -1 x r o k 3 k 3 o",
+        "a a x g y z g o r",
+    ):
+        machine = _Machine(code, ScriptedIO("01"))
+        keys: dict[object, object] = {}
+        snapshots: dict[object, object] = {}
+        for _ in range(60):
+            key, snapshot = machine.repeat_key(), machine.snapshot()
+            assert keys.setdefault(key, snapshot) == snapshot
+            assert snapshots.setdefault(snapshot, key) == key
+            machine.step()
+        assert len(keys) < 60

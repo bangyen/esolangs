@@ -248,6 +248,19 @@ regressions stay: `tests/proofs/deep/linearity.py` for emitted size and
 lines run plus bytes allocated on one random table. A candidate that can
 outgrow the table must stop at the size it has to beat.
 
+A row's time should grow as its steps do, about 4x from 14 to 16 inputs. On
+random tables these grow faster:
+
+- Sonata, 6.5x (0.03 s then 0.19 s): a rewrite builds the whole string anew.
+- B-tapemark, 5.4x (0.40 s then 2.2 s): a write copies the index of its tiles,
+  15% of the time at 16 inputs. The rest is undiagnosed.
+- Shakespeare, Super SNUSP, Blindfolded Arithmetic, CreativeScript v2 and
+  Q-BAL, 5x to 10x, each under 0.3 s: they build or parse a number of `O(T)`
+  digits.
+- Line's time is loading, 4.4x from 12 to 14 inputs. A 14-input drawing is
+  26,840 by 35,800 pixels, takes 31 s and 4 GB, and quadruples in area every
+  two inputs, so 16 inputs was not run.
+
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
   Its area per entry tends to 36 cells for odd arities and 48 for even arities.
   [Proof](proofs/circuit-diagram-sharing.md#exact-default-rectangle)

@@ -246,6 +246,8 @@ def _prepare_source(
 class _Machine:
     """One SLOW ACV MAMMALIAN run: the 23 arrays, pointer, acc, and cursor."""
 
+    _arrays: _Arrays
+
     def __init__(
         self,
         code: str | _Image,
@@ -267,23 +269,50 @@ class _Machine:
         )
         self.moduli, self.tokens = image
         self.io = io
-        self._accepted_tail: list[int] = []
-        self._arrays: _Arrays = tuple((0,) for _ in range(_ARRAYS))
+        self.lst = tuple((0,) for _ in range(_ARRAYS))
         self.ind = self.ptr = self.acc = 0
         self._halted_by_command = False
         self._writer = _BufferedOutput()
 
+    # SEED, EXCRETE, DIGEST and ACCEPT are nearly every step of a generated
+    # program.  They edit a list copy of each array they touch, kept with its
+    # sum, until something reads ``lst``: rebuilding the tuples copied 11,000
+    # cells a step at 16 inputs.
+
     @property
     def lst(self) -> _Arrays:
-        if self._accepted_tail:
-            self._arrays = ((*self._arrays[0], *self._accepted_tail), *self._arrays[1:])
-            self._accepted_tail.clear()
+        if self._open:
+            self._arrays = tuple(
+                tuple(self._open[at]) if at in self._open else array
+                for at, array in enumerate(self._arrays)
+            )
+            self._open.clear()
         return self._arrays
 
     @lst.setter
     def lst(self, arrays: _Arrays) -> None:
         self._arrays = arrays
-        self._accepted_tail.clear()
+        self._open: dict[int, list[int]] = {}
+        self._sums: dict[int, int] = {}
+
+    def _cells(self, at: int) -> list[int]:
+        """Return array ``at`` as the list being edited."""
+        cells = self._open.get(at)
+        if cells is None:
+            cells = self._open[at] = list(self._arrays[at])
+            self._sums[at] = sum(cells)
+        return cells
+
+    def _append(self, at: int, value: int) -> None:
+        self._cells(at).append(value)
+        self._sums[at] += value
+
+    def _seed(self) -> None:
+        for at in range(len(self._arrays)):
+            if cells := self._cells(at):
+                head = cells[0]
+                cells[0] = (head + at + 1) % self.moduli.cell_modulus
+                self._sums[at] += cells[0] - head
 
     @property
     def halted(self) -> bool:
@@ -354,7 +383,18 @@ class _Machine:
 
         if n == 8:
             byte = self.io.input_char()
-            self._accepted_tail.append(_accepted(byte, self.acc, self.moduli))
+            self._append(0, _accepted(byte, self.acc, self.moduli))
+            self.ind += 1
+            return
+        if n in (0, 2, 5):
+            if n == 0:
+                self._seed()
+            elif n == 2:
+                self._append(self.ptr, self.acc % self.moduli.io_modulus)
+                self.acc = 0
+            else:
+                self._cells(self.ptr)
+                self.acc ^= self._sums[self.ptr]
             self.ind += 1
             return
         if n == 9:

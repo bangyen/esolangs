@@ -11,6 +11,7 @@ star-probe: a 4-way crossing is not a local per-pixel question.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import pairwise
 from math import gcd
@@ -561,39 +562,38 @@ def classify_ops(
     return calls
 
 
-def _redraw(vertex_lists: list[list[lattice.Vertex]], mask: Mask) -> Mask:
-    """Draw every walked vertex-to-vertex leg's real ink onto a blank canvas.
+def _walked(
+    vertex_lists: list[list[lattice.Vertex]], mask: Mask
+) -> Iterator[tuple[int, int]]:
+    """Yield every walked vertex-to-vertex leg's real ink.
 
     Re-walks ``mask`` pixel by pixel along each heading (as
     :func:`lattice._walk_segment`) rather than assuming a straight line:
     :func:`lattice._snap` can land a vertex a pixel off, so a straight-line
-    replay could stop one short.  Each leg's endpoint vertex is marked too.
+    replay could stop one short.  Each leg's endpoint vertex is yielded too.
     """
-    canvas = Mask(*mask.shape)
     for vertices in vertex_lists:
         for v0, v1 in pairwise(vertices):
             if v0.heading is None:
                 raise AssertionError("walker produced a vertex without a heading")
             dy, dx = _DIRS[v0.heading]
             py, px = v0.y, v0.x
-            canvas[py, px] = True
+            yield py, px
             while _ink(mask, py + dy, px + dx):
                 py, px = py + dy, px + dx
-                canvas[py, px] = True
-            canvas[v1.y, v1.x] = True
-    return canvas
+                yield py, px
+            yield v1.y, v1.x
 
 
 def coverage_gap(mask: Mask, cursor: Cursor, stroke: lattice.Stroke) -> int:
     """How many source-image ink pixels ``stroke`` leaves unaccounted for.
 
-    XOR of :func:`_redraw` against the source, cursor blob excluded; a
+    XOR of :func:`_walked` against the source, cursor blob excluded; a
     perfect extraction returns exactly :data:`_ARROWHEAD_TIP_GAP`.  Larger
     means ink was never walked: a severed 1px stroke stops the walker with
     no other symptom.
     """
-    vertex_lists = flatten(stroke)
-    redrawn = _redraw(vertex_lists, mask)
+    redrawn = Mask.from_pixels(*mask.shape, _walked(flatten(stroke), mask))
     reference = mask & ~cursor.blob
     return (redrawn ^ reference).sum()
 

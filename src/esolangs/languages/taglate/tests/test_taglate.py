@@ -3,6 +3,7 @@
 import importlib
 import subprocess
 import sys
+from collections import deque
 from pathlib import Path
 from typing import ClassVar
 
@@ -22,11 +23,12 @@ from tests.support.vm_support import assert_rejected_output_retry
 run_and_capture = run_lines(run)
 
 
-@pytest.mark.parametrize("count", [0, 1, 2, 3, 4, 17, 257])
-def test_consecutive_rotations_compose(count) -> None:
+def test_consecutive_rotations_compose() -> None:
     seed = "ABC"
-    offset = count % len(seed)
-    assert run_and_capture([seed, "e" * count + "iii"]) == seed[offset:] + seed[:offset]
+    for count in (0, 1, 2, 3, 4, 17, 257):
+        offset = count % len(seed)
+        rotated = run_and_capture([seed, "e" * count + "iii"])
+        assert rotated == seed[offset:] + seed[:offset], count
 
 
 @pytest.mark.parametrize(
@@ -360,3 +362,20 @@ def test_output_drain_does_not_slice_the_queue() -> None:
     io = ScriptedIO()
     interpreter._execute(image._replace(queue=Seed(image.queue)), io)
     assert io.getvalue() == text
+
+
+def test_a_long_run_drops_the_popped_front() -> None:
+    """Rotating five times round a 600-cell queue keeps its order and size."""
+    from esolangs.languages.taglate.interpreter import _Machine
+
+    expected = deque(range(600))
+    for token in "eeej" * 751:
+        value = expected.popleft()
+        expected.append(value if token == "e" else value - 1 if value else 1)
+    for bulk in (False, True):
+        machine = _Machine(["".join(map(chr, range(600))), "eeej" * 751], ScriptedIO())
+        while not machine.halted:
+            if not (bulk and machine.bulk()):
+                machine.step()
+        assert machine.queue == tuple(expected)
+        assert len(machine._cells) < 2000

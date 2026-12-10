@@ -50,7 +50,7 @@ from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.brackets import match_brackets
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
 from esolangs.runtime.memory import format_integer, parse_integer
-from esolangs.runtime.persistent import CHUNK, Chunked, flatten, get, put
+from esolangs.runtime.persistent import CHUNK, Chunked, flatten, get, put, split
 from esolangs.runtime.source_hints import syntax_error
 
 type _State = tuple[int, int, int, Chunked[int], tuple[tuple[int, int, int], ...]]
@@ -60,7 +60,7 @@ type _Output = int | str | None
 def _blank(size: int) -> Chunked[int]:
     """Return ``size`` zero cells; the full chunks are one object."""
     full, rest = divmod(size, CHUNK)
-    return ((0,) * CHUNK,) * full + (((0,) * rest,) if rest else ())
+    return split(((0,) * CHUNK,) * full + (((0,) * rest,) if rest else ()))
 
 
 def _render_grid(grid: tuple[int, ...], width: int) -> str:
