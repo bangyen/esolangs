@@ -108,6 +108,8 @@ def test_input_reads_codes_and_eof_pushes_zero() -> None:
 
 def test_comments_run_to_the_end_of_the_line() -> None:
     assert _run("k 49 # y y y\ny") == ("1", Completion.HALTED)
+    # A comment begins at its ``#``, even against a token.
+    assert _run("k 49# y y y\ny#") == ("1", Completion.HALTED)
 
 
 def test_an_empty_spin_is_an_exact_repeat() -> None:

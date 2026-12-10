@@ -5,6 +5,7 @@ from itertools import product
 import pytest
 
 import esolangs
+from esolangs.exceptions import HaltError
 from esolangs.languages.yayimhere_like_esolang_ii.generator import (
     yayimhere_like_esolang_ii,
 )
@@ -17,6 +18,15 @@ def test_identity_echoes_bytes_and_halts() -> None:
     io = ScriptedIO(stdin)
     assert run("i", io) == 0
     assert io.getvalue() == stdin
+
+
+def test_output_list_gets_one_consumer() -> None:
+    # E I I I acts as the identity on one argument; E I I waits for a second.
+    io = ScriptedIO("A")
+    assert run("^^^eiii", io) == 0
+    assert io.getvalue() == "A"
+    with pytest.raises(HaltError, match="incomplete"):
+        run("^^eii", ScriptedIO("A"))
 
 
 @pytest.mark.parametrize("source", ["", "^i", "ii", "k"])
