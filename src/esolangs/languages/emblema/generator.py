@@ -129,7 +129,7 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
     The lookup races the shared route (shared.py) and keeps ties.
     """
     lookup = _layout(request.table)
-    shared = shared_emblema(request.table)
+    shared = shared_emblema(request.table, len(lookup.source))
     if shared is not None and len(shared.source) < len(lookup.source):
         return shared
     return lookup

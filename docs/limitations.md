@@ -242,8 +242,11 @@ cover constant-factor changes. Execution measurements exclude
 loading and use the worst sampled parity row. A sub-10 ms run does not
 establish an exponent. Every generator targets `O(T)` generation time
 and emitted size; a gap closes only with an executed construction or a
-language-wide lower bound, never with measured scaling, and the registry-wide
-regression in `tests/proofs/deep/linearity.py` stays.
+language-wide lower bound, never with measured scaling. Two registry-wide
+regressions stay: `tests/proofs/deep/linearity.py` for emitted size and
+`tests/generators/test_generation_work.py` for generation work, counted as
+lines run plus bytes allocated on one random table. A candidate that can
+outgrow the table must stop at the size it has to beat.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
   Its area per entry tends to 36 cells for odd arities and 48 for even arities.

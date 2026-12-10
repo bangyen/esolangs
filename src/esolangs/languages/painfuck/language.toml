@@ -6,6 +6,10 @@ backlinks = 3
 admitted = 2022-05-08T15:14:15-04:00
 bf_derivative = true
 
+[deep_arities]
+# Counting n=14 takes 21 s.
+generation_work = 12
+
 [proof_status]
 labels = ["tree"]
 qualification = "streaming branches read and halt at a leaf; shared residuals, affine sums and set counts cover structured tables"

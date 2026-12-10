@@ -71,8 +71,12 @@ class _Row:
         return "\n".join("".join(row).rstrip() for row in self.rows)
 
 
-def shared_laserfuck(truth_table: str) -> str | None:
-    """The shared-route program, or None for a constant table."""
+def shared_laserfuck(truth_table: str, beat: int | None = None) -> str | None:
+    """The shared-route program; None for a constant or past ``beat`` columns.
+
+    A level's tests are quadratic in its width, so a row that has already
+    lost must stop growing.
+    """
     root, levels = _levels(truth_table)
     if root < 2:
         return None
@@ -112,6 +116,8 @@ def shared_laserfuck(truth_table: str) -> str | None:
                 if target is not None:
                     body += _move(cell, target) + "+" + _move(target, cell)
                 row.test(body)
+                if beat is not None and len(row.rows[0]) > beat:
+                    return None
         row.straight(_move(offset, -1))
         row.test("-<")
         row.straight(_move(_BIT - 1, _BIT))

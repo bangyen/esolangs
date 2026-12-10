@@ -68,6 +68,10 @@ tests = [
     "src/esolangs/languages/two_d_reverse/tests/test_two_d_reverse.py::test_page_loop_halts",
 ]
 
+[deep_arities]
+# The default route changes at n=14.
+generation_work = 13
+
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1; or the diagram: level d's X sends input d's 0 north and 1 south, a child's edges meet on x heading north on a nonzero cell and south on a zero one (+ on the lowest edge, C on the rest, + between joins), the spent cell is never read again, and an edge into a constant halts with the answer under pointer 1 (as is, s from untouched memory 2, or +)"

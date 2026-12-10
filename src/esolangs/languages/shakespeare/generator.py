@@ -67,12 +67,15 @@ def _naf(value: int) -> str:
 
     Digits are ``1``, ``0`` and ``-`` (minus one); the first is ``1``.
     """
-    digits = []
-    while value:
-        digit = 2 - value % 4 if value & 1 else 0
-        value = (value - digit) >> 1
-        digits.append("-" if digit < 0 else str(digit))
-    return "".join(reversed(digits))
+    # Digit i is bit i+1 of 3v less that of v.  Peeling digits off v instead
+    # shifts a T-bit integer T times.
+    tripled = 3 * value
+    plus = f"{(tripled & ~value) >> 1:b}"
+    minus = f"{(value & ~tripled) >> 1:0{len(plus)}b}"
+    return "".join(
+        "1" if p == "1" else "-" if m == "1" else "0"
+        for p, m in zip(plus, minus, strict=True)
+    )
 
 
 def _pack(bits: str) -> str:
@@ -179,11 +182,23 @@ def _factor(exponent: int, *, flipped: bool = False) -> str:
 def _windowed_pack(value: int, width: int) -> tuple[str, str]:
     """Use odd signed digits with at least width - 1 zeroes between them."""
     half = 1 << (width - 1)
+    # Read windows off the bit string, carrying one past a negative digit:
+    # shifting the T-bit value per digit is quadratic.
+    bits = f"{value:b}"[::-1] + "0" * (width + 1)
     digits: list[int] = []
-    while value:
-        digit = (value + half) % (2 * half) - half if value & 1 else 0
-        digits.append(digit)
-        value = (value - digit) // 2
+    carry = at = 0
+    while at + width <= len(bits):
+        if int(bits[at]) == carry:
+            digits.append(0)
+            at += 1
+            continue
+        window = int(bits[at : at + width][::-1], 2) + carry
+        digit = (window + half) % (2 * half) - half
+        carry = int(digit < 0)
+        digits += [digit] + [0] * (width - 1)
+        at += width
+    while not digits[-1]:
+        digits.pop()
     digits.reverse()
 
     names = {1: "joy", -1: "pig"}

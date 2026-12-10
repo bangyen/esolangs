@@ -9,6 +9,10 @@ embedded_setter_width_floor = { tables = [{ arity = 3, rule = "dense" }], benchm
 backlinks = 66
 bf_derivative = true
 
+[deep_arities]
+# Counting n=14 takes 28 s.
+generation_work = 12
+
 [proof_status]
 labels = ["parameterized tree"]
 qualification = "a banded Davio tree, affine chain and packed word lookup compete; suffix inputs fold the selected word down to one answer"

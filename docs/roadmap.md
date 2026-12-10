@@ -3,16 +3,6 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Linear generation time
-
-The ledger's `linear` covers size and time, but
-`tests/proofs/deep/linearity.py` measures only size. On random tables Eval
-takes 0.24 s at n=12 and 15.2 s at n=15 (`_select` rebuilds the cell list per
-entry), and Clockwise 0.14 s at n=12 and 18.7 s at n=16 (a `max` over a
-growing list per node). LaserFuck and Piet also exceed 2x an input,
-undiagnosed. Fix each with byte-identical programs, screen the other
-generators, and check generation work by count, not wall clock.
-
 ## Interpreter time per row
 
 A row's time should grow about 4x from n=14 to n=16, as its steps do. On

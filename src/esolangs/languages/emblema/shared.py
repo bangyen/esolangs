@@ -71,8 +71,12 @@ def _line(parts: Sequence[TemplateToken]) -> list[TemplateToken]:
     return out
 
 
-def shared_emblema(truth_table: str) -> TemplateLayout | None:
-    """The shared-route template, or None for a constant table."""
+def shared_emblema(truth_table: str, beat: int | None = None) -> TemplateLayout | None:
+    """The shared-route template; None for a constant or from ``beat`` chars.
+
+    A level is quadratic in its width, so a route that has already lost
+    must stop growing.
+    """
     root, levels = _levels(truth_table)
     if root < 2:
         return None
@@ -85,6 +89,7 @@ def shared_emblema(truth_table: str) -> TemplateLayout | None:
         index.append(below)
     rows: list[list[TemplateToken]] = []
     used: set[int] = set()
+    size = 0
     for depth, level in enumerate(levels):
         last = depth == len(levels) - 1
 
@@ -109,6 +114,9 @@ def shared_emblema(truth_table: str) -> TemplateLayout | None:
             for i in index[depth + 1].values():
                 handler = [f"h{depth}x{i}", "!*" + "+" * (4 * i) + "!", f"l{depth + 1}"]
                 rows.append(_line(handler))
+                size += 4 * i
+                if beat is not None and size >= beat:
+                    return None
     rows += [[_HALT[str(bit)]] for bit in (1, 0) if bit in used]
     tokens: list[TemplateToken] = []
     for row in rows:

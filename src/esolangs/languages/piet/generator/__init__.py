@@ -157,7 +157,7 @@ def _default(table: str, *, plan: _ProgramPlan | None = None) -> Raster:
     from esolangs.languages.piet.shared import shared_piet
 
     default = _render_default(plan or _ProgramPlan(table))
-    shared = shared_piet(table)
+    shared = shared_piet(table, _area(default))
     if shared is not None and _area(shared) < _area(default):
         return shared
     return default

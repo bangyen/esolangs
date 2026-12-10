@@ -51,18 +51,23 @@ class _Queue:
     def __init__(self, names: list[str]) -> None:
         self.names = names
         self.out: list[str] = []
+        self.size = 0
+
+    def emit(self, text: str) -> None:
+        self.out.append(text)
+        self.size += len(text)
 
     def rotate(self, count: int) -> None:
         count %= len(self.names)
         self.names = self.names[count:] + self.names[:count]
-        self.out.append("e" * count)
+        self.emit("e" * count)
 
     def reach(self, name: str) -> None:
         self.rotate(self.names.index(name))
 
     def combine(self, op: str, name: str) -> None:
         """``op`` pops the front two and queues their result as ``name``."""
-        self.out.append(op)
+        self.emit(op)
         self.names = [*self.names[2:], name]
 
 
@@ -72,19 +77,30 @@ def _scan(
     bit: int,
     here: list[str],
     there: list[str],
-) -> None:
-    """Test each current cell with a ``bit`` child; the hot one marks it."""
+    beat: int | None,
+) -> bool:
+    """Test each current cell with a ``bit`` child; the hot one marks it.
+
+    False once the queue's commands reach ``beat``.
+    """
     for (b, cell), target in sorted(points.items()):
         if b != bit:
             continue
         queue.reach(here[cell])
         size = len(queue.names)
         ahead = (queue.names.index(there[target]) - 1) % size
-        queue.out.append("gyj" + "e" * ahead + "j" + "e" * (size - ahead - 2) + "gz")
+        queue.emit("gyj" + "e" * ahead + "j" + "e" * (size - ahead - 2) + "gz")
+        if beat is not None and queue.size >= beat:
+            return False
+    return True
 
 
-def shared_taglate(truth_table: str) -> str | None:
-    """The shared-route program, or None for a constant table."""
+def shared_taglate(truth_table: str, beat: int | None = None) -> str | None:
+    """The shared-route program; None for a constant or from ``beat`` chars.
+
+    A level is quadratic in its width, so a route that has already lost
+    must stop growing.
+    """
     root, levels = _levels(truth_table)
     if root < 2:
         return None
@@ -101,7 +117,7 @@ def shared_taglate(truth_table: str) -> str | None:
     seed = "0" * n + ("\1" + "\0" * (width - 1) + "0") + ("\0" * width + "0")
     queue = _Queue([f"c{k}" for k in range(n)] + [*regions[0], "kx", *regions[1], "ky"])
     for k in range(n):
-        queue.out.append("h")
+        queue.emit("h")
         queue.names.append("x")
         queue.reach("x")
         queue.combine("b", f"b{k}")
@@ -115,13 +131,15 @@ def shared_taglate(truth_table: str) -> str | None:
                 points[bit, index[depth][node]] = target
 
         queue.reach(f"b{depth}")
-        queue.out.append("gyj")
+        queue.emit("gyj")
         queue.names = [*queue.names[1:], "z"]
-        _scan(queue, points, 1, here, there)
+        if not _scan(queue, points, 1, here, there, beat):
+            return None
         queue.reach("z")
-        queue.out.append("gzf")
+        queue.emit("gzf")
         queue.names = queue.names[1:]
-        _scan(queue, points, 0, here, there)
+        if not _scan(queue, points, 0, here, there, beat):
+            return None
     queue.reach(regions[n % 2][width - 1])
     queue.combine("a", "answer")
     queue.reach("answer")

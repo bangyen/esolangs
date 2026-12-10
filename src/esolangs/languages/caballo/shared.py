@@ -43,8 +43,12 @@ def _levels(truth_table: str) -> tuple[int, list[_Level]]:
     return ids[0][0], levels
 
 
-def shared_caballo(truth_table: str) -> str | None:
-    """The shared-route program, or None for a constant table."""
+def shared_caballo(truth_table: str, beat: int | None = None) -> str | None:
+    """The shared-route program; None for a constant or from ``beat`` chars.
+
+    A level is quadratic in its width, so a route that has already lost
+    must stop growing.
+    """
     root, levels = _levels(truth_table)
     if root < 2:
         return None
@@ -56,6 +60,7 @@ def shared_caballo(truth_table: str) -> str | None:
                 below.setdefault(child, len(below))
         index.append(below)
     out = ["q"]
+    size = 0
     for depth, level in enumerate(levels):
         last = depth == len(levels) - 1
         arms = []
@@ -65,6 +70,9 @@ def shared_caballo(truth_table: str) -> str | None:
                 child = level[node][bit]
                 target = child if last else index[depth + 1][child]
                 branches.append("d" * index[depth][node] + _ZERO + "i" * target)
+                size += len(branches[-1])
+                if beat is not None and size >= beat:
+                    return None
             arms.append(_ARMS[bit] + "(" + "+".join(branches) + ")")
         out.append("2(" + "+".join(arms) + ")")
     return "".join(out)

@@ -76,7 +76,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = len(truth_table).bit_length() - 1
     if (outputs := counted_outputs(truth_table, n)) is not None:
         layouts.append(_counted(outputs))
-    if (shared := shared_dragon(truth_table)) is not None:
+    beat = min(len(layout.source) for layout in layouts)
+    if (shared := shared_dragon(truth_table, beat)) is not None:
         layouts.append(shared)
     # min keeps the first of equals: ties keep the tree.
     return min(layouts, key=lambda layout: len(layout.source))

@@ -85,7 +85,7 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
             best = counted
     if best is None:
         best = _Lookup(truth_table, total, used).render(width)
-    shared = _diagram(truth_table, total, used, width)
+    shared = _diagram(truth_table, total, used, width, beat=grid_area(best))
     if shared is None or (width is not None and grid_width(shared) > width):
         return best
     return min(best, shared, key=lambda p: (grid_area(p), len(p)))
@@ -163,7 +163,8 @@ class _Grid:
 
         The interpreter pads short rows, so trailing filler is never reached.
         """
-        grid = [[" "] * self.span() for _ in range(self.height())]
+        span = self.span()
+        grid = [[" "] * span for _ in range(self.height())]
         for (x, y), char in self.cells.items():
             grid[y][x] = char
         return "\n".join("".join(row).rstrip() for row in grid)
@@ -330,7 +331,12 @@ def _lookup_below_band(grid: _Grid, indexed: str, descent: int) -> str:
 
 
 def _diagram(
-    table: str, total: int, used: list[int], width: int | None = None
+    table: str,
+    total: int,
+    used: list[int],
+    width: int | None = None,
+    *,
+    beat: int | None = None,
 ) -> str | None:
     """Lay the quasi-reduced diagram: one block per level, each east of the last.
 
@@ -345,8 +351,9 @@ def _diagram(
     like :func:`_clockwise_flat`'s table, on a return row under every lane.
     Past ``width`` the blocks wrap into bands: a band's exit drops down an
     east column, runs west under the next band and climbs column 1 into
-    it.  None when the trailing reads outrun the return row or a block
-    alone is too wide.
+    it.  None when the trailing reads outrun the return row, a block
+    alone is too wide, or the area passes ``beat``: lanes times columns is
+    quadratic on a random table, so a loser must not be drawn.
     """
     indexed = read_at(table, used, total)
     reads = _head_widths(total, used)
@@ -371,6 +378,12 @@ def _diagram(
         return None
     # A band's rows reach its deepest lane, and at least the loop's row.
     depth = [max([2] + [sizes[d + 1] for d in band if d + 1 < m]) for band in bands]
+    if beat is not None:
+        # The last band's return row, and a wrapped band's drop column.
+        rows = sum(depth) + (3 if len(bands) == 1 else 3 * len(bands))
+        columns = corner + 2 + sum(spans) if len(bands) == 1 else width - 1  # type: ignore[operator]
+        if rows * columns > beat:
+            return None
     grid = _Grid()
     for i, char in enumerate(_DIGIT):
         grid.place(i, 0, char)
@@ -795,9 +808,9 @@ def _balance(table: str, default: str | None = None) -> str:
         *(_clockwise_banded(table, s, lookup=lookup) for s in sorted(splits)),
         key=balance_score,
     )
-    whole = _diagram(table, inputs, used)
     # Wrapping only adds rows, so a diagram twice the area cannot square up.
-    if whole is None or grid_area(whole) > 2 * grid_area(best):
+    whole = _diagram(table, inputs, used, beat=2 * grid_area(best))
+    if whole is None:
         return best
     wrapped = (_diagram(table, inputs, used, w) for w in _wrap_widths(table, used))
     return min(

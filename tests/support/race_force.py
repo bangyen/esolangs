@@ -80,10 +80,16 @@ def _measures(node: ast.AST) -> bool:
 
 
 class _Compared(ast.NodeTransformer):
-    """Pass each ordering of two lengths through ``__race__``."""
+    """Pass each ordering of two lengths through ``__race__``; build losers.
+
+    A route given the size to beat as ``beat`` returns None once it has
+    lost, so ``beat is not None`` reads False here and the loser is built.
+    """
 
     def visit_Compare(self, node: ast.Compare) -> ast.AST:
         self.generic_visit(node)
+        if ast.unparse(node) == "beat is not None":
+            return ast.copy_location(ast.Constant(value=False), node)
         ordered = (ast.Lt, ast.LtE, ast.Gt, ast.GtE)
         if not (
             len(node.ops) == 1
