@@ -3,15 +3,6 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## One result on every run path
-
-A run with a step limit drives the machine; one without calls the language's
-own runner. kxgxyo's `k 65 z g y g y r` prints `AAAA` without a limit and `AA`
-with `max_steps=1000`, both ending as periodic. `test_run_bounded.py` compares
-one halting sample in each of two languages. Compare output, completion and
-errors in every language on random programs, above all loops that print, and
-fix each mismatch.
-
 ## Every generator route executed
 
 A generator that ships the smallest of several programs hides a broken route

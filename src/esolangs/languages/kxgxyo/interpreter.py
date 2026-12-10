@@ -46,13 +46,9 @@ from types import MappingProxyType
 from typing import Any, NamedTuple
 
 from esolangs.exceptions import HaltError
+from esolangs.runtime._drive import drive_until_repeat
 from esolangs.runtime._entry import script_main
-from esolangs.runtime._lifecycle import (
-    HALTED_REPORT,
-    BoundaryCycle,
-    Completion,
-    CompletionReport,
-)
+from esolangs.runtime._lifecycle import CompletionReport
 from esolangs.runtime._linked_stack import Stack, values
 from esolangs.runtime._machine import RuntimePlan
 from esolangs.runtime._program import RunnerProgram
@@ -170,15 +166,6 @@ def _advance(
 _WORKSPACE_MODEL = WorkspaceModel("kxgxyo-v1", ("instruction", "stack", "input_cursor"))
 
 
-def _same(left: Stack[int], right: Stack[int]) -> bool:
-    """Compare two equal-depth stacks down to their first shared tail."""
-    while left is not right:
-        if left is None or right is None or left[0] != right[0]:
-            return False
-        left, right = left[1], right[1]
-    return True
-
-
 class _Machine:
     """A kxgxyo run: the instruction index and an immutable linked stack."""
 
@@ -242,18 +229,6 @@ class _Machine:
             self._numbered[id(cell)] = cell, number
         return ind, number, self.io.progress(), self._writer.accepted
 
-    def mark(self) -> tuple[Any, ...]:
-        """Return a repeat checkpoint that shares the stack instead of copying it."""
-        ind, stk, depth = self._core
-        return ind, depth, self.io.progress(), self._writer.accepted, stk
-
-    def matches(self, mark: tuple[Any, ...]) -> bool:
-        """Whether the machine is in exactly the state ``mark`` recorded."""
-        ind, stk, depth = self._core
-        return (ind, depth, self.io.progress(), self._writer.accepted) == mark[
-            :4
-        ] and _same(stk, mark[4])
-
     def step(self) -> None:
         """Run one instruction; reads, writes and stack checks happen here."""
         if self.halted:
@@ -292,23 +267,9 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: str | _Image, io: IO) -> CompletionReport:
-    """Run to a halt or an exact repeat, found by Brent's doubling checkpoint.
-
-    One checkpoint, moved at power-of-two step counts, shares the linked
-    stack, so a check costs O(1) plus the cells built since the checkpoint;
-    a per-step snapshot table would cost O(depth) per step.
-    """
+    """Run to a halt or the first exact repeat, where a stepped run ends too."""
     machine = _Machine(code, io)
-    mark, mark_step, power, steps = machine.mark(), 0, 1, 0
-    while not machine.halted:
-        machine.step()
-        steps += 1
-        if machine.matches(mark):
-            cycle = BoundaryCycle(machine.snapshot(), mark_step, steps, 1)
-            return CompletionReport(Completion.PERIODIC, cycle)
-        if steps - mark_step == power:
-            mark, mark_step, power = machine.mark(), steps, power * 2
-    return HALTED_REPORT
+    return drive_until_repeat(machine, key=machine.repeat_key)
 
 
 def run(code: str, io: IO) -> None:

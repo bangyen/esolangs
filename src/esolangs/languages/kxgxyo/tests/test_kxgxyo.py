@@ -181,3 +181,13 @@ def test_repeat_keys_are_equal_exactly_when_snapshots_are() -> None:
             assert snapshots.setdefault(snapshot, key) == key
             machine.step()
         assert len(keys) < 60
+
+
+def test_a_printing_loop_stops_at_its_first_repeat_with_or_without_a_limit() -> None:
+    """The runner's own doubling checkpoint printed ``AAAA``."""
+    limits = esolangs.ExecutionLimits(max_steps=1000)
+    code = "k 65 z g y g y r"
+    whole = esolangs.run("kxgxyo", code).unwrap()
+    bounded = esolangs.run("kxgxyo", code, limits=limits).unwrap()
+    assert whole.output == bounded.output == "AA"
+    assert whole.completion == bounded.completion
