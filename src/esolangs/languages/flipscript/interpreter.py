@@ -36,9 +36,9 @@ Errors:
     whole number, or a decay that is not whole.
 
 Decisions:
-    * A num is an IEEE double: the page leaves the size to the
-      implementation and its brainfuck interpreter floors with
-      ``0-X%1+X``, which needs a fractional part and floor remainder.
+    * A num is an IEEE double and ``%`` takes the dividend's sign.  The page
+      leaves both open, but its brainfuck interpreter drops a typed number's
+      fraction with ``0-X%1+X``, which a floored ``%`` would round up.
     * After a flip the next line is the neighbour in the new direction: the
       parity example prints "The number is even" two lines above its flip.
     * Each ``input`` reads one line, since the password example reads a
@@ -335,7 +335,7 @@ def _eval(expr: _Expr, env: Mapping[str, tuple[str, _Value]]) -> _Value:
         elif op == "/":
             value = left / right
         else:
-            value = left % right
+            value = math.fmod(left, right)
         if not math.isfinite(value):
             raise HaltError("a num overflowed", hint="keep values finite")
     return value

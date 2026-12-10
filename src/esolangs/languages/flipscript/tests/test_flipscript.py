@@ -83,7 +83,10 @@ def test_the_array_example_fills_ten_cells() -> None:
         # Strictly left to right, both for math and for || and &&.
         ("start(0)\nflip(1==1||1==0&&1==0)\noutput(1)", "", "1"),
         ("start(0)\nflip(1==0&&1==0||1==1)\noutput(1)", "", ""),
-        ("start(0)\noutput(0-7%3,new,7/2,new,1/4)", "", "2\n3.5\n0.25"),
+        ("start(0)\noutput(0-7%3,new,7/2,new,1/4)", "", "-1\n3.5\n0.25"),
+        ("start(0)\noutput(0-6%3)", "", "0"),
+        # The page's brainfuck interpreter makes a typed number whole this way.
+        ("start(0)\nnum X = input\noutput(0-X%1+X)", "3.5", "3"),
         ('start(0)\nstring S = input\noutput(S,"|")', " a b \r\n", " a b |"),
         ("start(0)\nstring S = input\noutput(S)", "A\r\r\n", "A\r"),
         ("start(0)\nnum N = input\noutput(N+1)", " -1.5 \n", "-0.5"),
