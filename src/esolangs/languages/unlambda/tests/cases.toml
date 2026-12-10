@@ -83,6 +83,20 @@ expected = "10"
 note = "prints the Church numeral 10 in decimal"
 source_file = "fixtures/unlambda_print-numeral.txt"
 
+[[examples]]
+id = "palindrome-d"
+source = '''
+`?d`?c`?d`?c`?d`?c`?d``v````````````.H.e.l.l.o.,. .W.o.r.l.di`d
+```````````````
+d`id.l.r.o.W. .,.o.l.l.e.H.````````````v``d?`c?`d?`c?`d?`c?`d?`'''
+expected = "Hello, World"
+
+[[examples]]
+id = "cat-steady"
+source = "```s`d`@|i`ci"
+stdin = "abc"
+expected = "abc"
+
 [[spec_triggers]]
 program = "."
 stdin = ""

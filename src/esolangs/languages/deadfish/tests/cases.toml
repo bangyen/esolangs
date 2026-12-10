@@ -80,6 +80,14 @@ expected = '''
 83521
 '''
 
+[[examples]]
+id = "square-growth"
+source = "iissisoso"
+expected = '''
+289
+83521
+'''
+
 [[spec_triggers]]
 program = "iqz"
 stdin = ""

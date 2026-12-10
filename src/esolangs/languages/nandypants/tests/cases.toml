@@ -7,6 +7,12 @@ source = '''^^\ v^\'''
 expected = "\u0001"
 note = "the page's only example, cat, needs input (tested in test_nandypants.py); this one shows ^ is a NAND write: a stays 1 while b is 0 and clears once v sets b to 1"
 
+[[examples]]
+id = "boolfuck-translation"
+note = "Boolfuck +>+<[;+>;<]; by the page's table: bits 110"
+source = "v^}^{1 2 \\^}\\{2 1 \\"
+expected = "\u0003"
+
 [[spec_triggers]]
 program = "/"
 stdin = ""

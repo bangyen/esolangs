@@ -1,0 +1,4 @@
+/NL/
+//@/ bottles of beer on the wallNL//^/bottles of beer//%/^NLtake one down pass it around//#/ %NL//$/NL99@99#98@98#97@97#96@96#95@95#94@94#93@93#92@92#91@91#90@90 %/$/NL9/NL8/$/NL8/NL7/$/NL7/NL6/$/NL6/NL5/$/NL5/NL4/$/NL4/NL3/$/NL3/NL2/$/NL2/NL1/$/NL11 bottles/NL* bottle//NL1/NL//0@0 %///*/1//e of beer
+take one/e of beer
+take it/$no more@no more ^

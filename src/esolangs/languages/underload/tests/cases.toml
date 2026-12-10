@@ -168,6 +168,81 @@ expected = ""
 stop = "steps"
 max_steps = 2000
 
+[[examples]]
+id = "fibonacci-unary"
+source = "(()(*))(~:^:S*a~^a~!~*~:(/)S^):^"
+stop = "steps"
+max_steps = 200
+expected = "*/*/**/***/*****/********/*************"
+
+[[examples]]
+id = "quine-palindrome"
+source = "(:aS(:^S^:)Sa:):^S^:(:aS(:^S^:)Sa:)"
+expected = "(:aS(:^S^:)Sa:):^S^:(:aS(:^S^:)Sa:)"
+
+[[examples]]
+id = "looping-counter"
+source = '''
+(
+)(~(*)~*:S~:^):^'''
+stop = "steps"
+max_steps = 300
+expected = '''
+*
+**
+***
+****
+*****
+******
+*******
+********
+'''
+
+[[examples]]
+id = "numeral-add"
+note = "3 + 2, applied to x"
+source = "(x)(::**)(:*)(~)~**(:)~*(*)*^S"
+expected = "xxxxx"
+
+[[examples]]
+id = "list-first"
+source = "((x)~^(y)~^(z)~^)(()(!:)(a~a*~!^:))~a*^^!!S"
+expected = "x"
+
+[[examples]]
+id = "list-last"
+source = "((x)~^(y)~^(z)~^)(()(a~a*~!^:):)~a*^^!!S"
+expected = "z"
+
+[[examples]]
+id = "list-second"
+note = "the page's N is the numeral 1, the empty program"
+source = "((x)~^(y)~^(z)~^)()(()(!:)(a~a*~!^:)(a~a~*(!^)))~(^)**~a*^^!!S"
+expected = "y"
+
+[[examples]]
+id = "list-rest"
+note = "printed by the page's iteration"
+source = "(S:):((x)~^(y)~^(z)~^)(()(~(a(~^)**)~a*^:)(!:))~a*^^!!^"
+expected = "yz"
+
+[[examples]]
+id = "list-reverse"
+note = "printed by the page's iteration"
+source = "(S:):((x)~^(y)~^(z)~^)(()(~(a(~^)*~*)~a*^:):)~a*^^!!^"
+expected = "zyx"
+
+[[examples]]
+id = "list-rotate"
+note = "printed by the page's iteration"
+source = "(S:):((x)~^(y)~^(z)~^)((~(a(~^)**)~a*^:)(a(~^)*~()~:))~a*^^!!~*^"
+expected = "yzx"
+
+[[examples]]
+id = "swap-without-swap"
+source = "(p)(q)a(!a)(!)(a*a*:*^!a*^):*^SS"
+expected = "pq"
+
 [[spec_triggers]]
 program = "x"
 stdin = ""

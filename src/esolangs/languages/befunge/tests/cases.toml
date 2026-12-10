@@ -302,6 +302,61 @@ expected = '''
 5 
 '''
 
+[[examples]]
+id = "hello-straight"
+source = "\"!dlroW olleH\",,,,,,,,,,,,@"
+expected = "Hello World!"
+
+[[examples]]
+id = "hello-short-loop"
+source = "\"!dlroW olleH\">:#,_@"
+expected = "Hello World!"
+
+[[examples]]
+id = "hello-two-line"
+source = '''
+"!dlroW ,olleH">:v
+               ^,_@'''
+expected = "Hello, World!"
+
+[[examples]]
+id = "tic-tac-toe"
+source = ">\"EOT-CAT-CIT\">:#,_52*,v                     \nx???v,gg20g10<<p20p10:1<                         \ny???>01g1+:01v|-4p20<>1.\"?\",v                 \nt???XYv_v#-4p<>52*,#:^v&p34&<                 \n>1g03v  5>$101p02g1+^$>:43g\\gv                \ngvg2g<>#2    vv:&p34<|   -\"?\"<               \n3>03g3gv*,v<  >43g\\v&>\"X\"\\43g\\pv              \n0>v#:++<>^\"|! -\"?\"g<^,\"?\".2,*25<            \n^ >\"X\"3*-vO>$ 2.\"?\",^                   \np        >\"\"# #v_0\"!NIW X\">:#,_@        \n^301p\\g34\\5#<  >\"O\"3*-#v_0\"!NIW O\">:#,_@\n          2 , v-4:+1g30<      v                                                 \n          >*^#>#v_103p>103ggv  v<                                               \n^            p30<vgg303gg302< >  v                                              \n                 >++: # \"X\"3*-^#^_0\"!NIW X\">:#,_@                               \n                  v!:< \"O WIN!\"_v#!-*<                                          \n                 @_, ^^ p<     > \"O\"3^                                          \n                      >03^      v                                               \n                      | -4:+1g30<                                               \n                      >11g22g33g++:\"X\"3*-#v_0\"!NIW X\">:#,_@                     \n                         \"O WIN!\"_v#!*3\"O\"<                                     \n               v-*3\"X\":++g13g22g31<                                             \n               >#v_0\"!NIW X\">:#,_@                                              \n                 >\"O\"3*#v_\"!NIW O\">:#,_@                                        \n             #         v>$$$$"
+stdin = "1 1\n2 1\n1 2\n2 2\n3 3\n2 3\n"
+expected = '''
+TIC-TAC-TOE
+???
+???
+???
+
+1 ?
+2 ?
+XO?
+???
+???
+
+1 ?
+2 ?
+XO?
+XO?
+???
+
+1 ?
+2 ?
+O WIN!'''
+
+[[examples]]
+id = "self-interpreter"
+note = "The text before ; is the program run, the rest its input."
+source = '''
+<xyXYvp01<>110vv5_v#`0+1:_v#+!-"g"\<v"<":::<>1v#p03-1_>! g20gp00g1+0v25p
+v2g02 < p0 20p<+vp020p01-10$_:"p"-!^>>-!\ v^ <>0p20pv|!*-";"\+1::~p0<
+v2-10<^v# ^#<  <<$<       < ^+!-"_"\+!-"?"<>#^_1v>vp<:^00 _$20g1+20p^
+v21p010>#<40g20v> %:40p5+g:92p:75*1--00g!\#^_00p$v>4v>91+-^
+<3+g01g 03p04+g<^\++g04g02:*54p03:%\++g03g01:"P"<<p0<'''
+stdin = "&.@;42 "
+expected = "42 "
+
 [[spec_triggers]]
 program = "&@"
 stdin = "x"

@@ -17,6 +17,10 @@ Input/output:
 Errors:
     ProgramError: any character but ``nsew``, ``NSEW``, ``pP`` and
     whitespace (exit 2).
+
+Decisions:
+    * The page's snippet that "creates new left and right cells" has no ``P``,
+      so it paints nothing; its cell shapes are only in an image.
 """
 
 from collections.abc import Mapping

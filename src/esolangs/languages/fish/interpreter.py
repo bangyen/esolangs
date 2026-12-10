@@ -50,7 +50,8 @@ Errors:
 Decisions:
     * An IP that ``.`` sends past the box re-enters it modulo the box's size;
       the spec leaves this open, and fish.py instead walks the empty cells to
-      the edge.
+      the edge.  A negative target does too: the wiki's calculator jumps to
+      column -1 to land on column 0, which fish.py refuses.
     * A string pushes an empty cell (past a short row) as 0, its ``g`` value;
       fish.py pushes a space, as it stores spaces as 0.
 """
@@ -205,13 +206,6 @@ def _coordinates(stack: Stack[Number]) -> tuple[int, int, Stack[Number]]:
     iy = _integer(y)
     x, stack = _pop(stack)
     return _integer(x), iy, stack
-
-
-def _destination(stack: Stack[Number]) -> tuple[int, int, Stack[Number]]:
-    x, y, stack = _coordinates(stack)
-    if x < 0 or y < 0:
-        _fail()
-    return x, y, stack
 
 
 def _rotated(stack: list[Number], shift: int) -> list[Number]:
@@ -370,7 +364,7 @@ def _tick(
                 if test == 0:
                     x, y = _moved(x, y, dx, dy, width, height)
             case ".":
-                x, y, stack = _destination(stack)
+                x, y, stack = _coordinates(stack)
             case "[" | "]" | "&":
                 stack, held, parents = _scope(command, stack, held, parents)
             case "g":

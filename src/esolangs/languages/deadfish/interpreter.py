@@ -22,6 +22,8 @@ Decisions:
       characters therefore do not raise ``ProgramError`` or ``HaltError``.
     * A newline after each number matches the wiki transcript and separates
       consecutive outputs such as 1 and 2.
+    * The wiki says ``iissiso`` prints 17; its commands reach 289, the value
+      listed for the next program.
 """
 
 from __future__ import annotations
