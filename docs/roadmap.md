@@ -3,6 +3,14 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
+## Very logical esolang's blind reimplementation
+
+It is the only first implementation without the
+[blind reimplementation](CONTRIBUTING.md) its admission calls for, and its
+tests are examples, not a model. Write an interpreter from the wiki page
+alone, diff it over the generated corpus with live controls, settle each
+difference and record the audit date.
+
 ## Exact at-most cells
 
 Ten ledger cells claim an upper bound, not the attained worst case:
