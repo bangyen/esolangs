@@ -20,8 +20,16 @@ from scripts.docs import ablation_replay, ablations
 from tests.support.reference import REFERENCE
 
 _BASELINE = "f7b3e290cf5e6fc555bdeb87a9570d76ef9d4fd7"
+#: Each replays at ``_BASELINE``, so a language audited only since cannot be one.
 _PILOTS = {
-    next(name for name, lang in LANGUAGES.items() if lang.backend and predicate(lang))
+    next(
+        name
+        for name, lang in LANGUAGES.items()
+        if lang.backend
+        and predicate(lang)
+        and (audit := ablations.load(name))
+        and audit.context.get("audited")
+    )
     for predicate in (
         lambda lang: lang.runtime.source_kind == "raster",
         lambda lang: lang.parameterized and lang.contract.answer_mode == "output",

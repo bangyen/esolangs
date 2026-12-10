@@ -1,0 +1,35 @@
+language = '_@/"'
+oldid = 206378
+
+[[examples]]
+id = "xkcd-random-number"
+note = "the page's XKCD random number prints 4 and halts"
+source = "4._"
+stdin = ""
+expected = "4"
+
+[[spec_triggers]]
+program = "~^._\n x"
+stdin = ""
+expect = "output"
+output = "x"
+claim = "~ turns the data pointer 45 degrees clockwise"
+
+[[spec_triggers]]
+program = ",._"
+stdin = "q"
+expect = "output"
+output = "q"
+claim = ", replaces the cell at the data pointer with the input"
+
+[[spec_triggers]]
+program = ",."
+stdin = ""
+expect = "InputExhaustedError"
+claim = "InputExhaustedError: , at EOF"
+
+[[spec_triggers]]
+program = ""
+stdin = ""
+expect = "ProgramError"
+claim = "ProgramError: an empty program"
