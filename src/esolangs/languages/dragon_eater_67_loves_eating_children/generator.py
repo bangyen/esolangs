@@ -39,11 +39,6 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.shared import (
 _INPUT = InputSlot(1, PAIR)
 
 
-def dragon_eater_67_loves_eating_children(truth_table: str) -> str:
-    """Return a template whose final dump answers ``truth_table`` for its inputs."""
-    return _layout(truth_table).source
-
-
 #: A last-level node in ``W_n = [M, F, L]`` by its (zero, one) rows: the tail
 #: reads ``W_n``'s front, and M, F and L are the input, non-empty and empty.
 _LAST = {(0, 0): "..", (1, 1): ",", (0, 1): "", (1, 0): "[,,!],"}
@@ -81,7 +76,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = len(truth_table).bit_length() - 1
     if (outputs := counted_outputs(truth_table, n)) is not None:
         layouts.append(_counted(outputs))
-    if (shared := shared_dragon(truth_table)) is not None:
+    beat = min(len(layout.source) for layout in layouts)
+    if (shared := shared_dragon(truth_table, beat)) is not None:
         layouts.append(shared)
     # min keeps the first of equals: ties keep the tree.
     return min(layouts, key=lambda layout: len(layout.source))

@@ -50,6 +50,9 @@ def test_page_syntax_example_parses() -> None:
     io = ScriptedIO()
     run(program, io)
     assert io.getvalue() == ""
+    # A rule may name each stack once.
+    with pytest.raises(ProgramError, match="mentioned twice"):
+        run(program.replace("push `D` on 2", "push `A` on 1"), ScriptedIO())
 
 
 def test_pushes_onto_an_unpopped_stack_print() -> None:
@@ -138,24 +141,6 @@ def test_programs_outside_the_rules_are_rejected(program: str) -> None:
         run(program, ScriptedIO())
 
 
-def test_a_stack_mentioned_twice_is_rejected() -> None:
-    with pytest.raises(ProgramError):
-        run(
-            "\n\n".join(
-                [
-                    _stack(
-                        1,
-                        "`h` `x`",
-                        "`h`: halt",
-                        "`x`: push `h` on 2; push `h` on 2; pop 1",
-                    ),
-                    _stack(2, "`h`", "`h`: halt"),
-                ]
-            ),
-            ScriptedIO(),
-        )
-
-
 def test_mixed_input_reaches_peak_workspace() -> None:
     from esolangs import Language
     from esolangs.languages.stackflow.proof_formulas import workspace_terms
@@ -174,3 +159,49 @@ def test_mixed_input_reaches_peak_workspace() -> None:
         peaks.append(written.bits)
     assert peaks == [28, 34, 31]
     assert workspace_terms(5, template.source)["W"] == max(peaks)
+
+
+def _check_column_grid(table: str) -> None:
+    """The grid answers every row, whether or not it is the squarer layout."""
+    from esolangs._bindings import TEMPLATE_CHAR
+    from esolangs.languages.stackflow.generator import _columns
+
+    layout = _columns(table)
+    assert layout is not None
+    n = len(table).bit_length() - 1
+    for row, answer in enumerate(table):
+        source = layout.source
+        for bit in f"{row:0{n}b}":
+            source = source.replace(TEMPLATE_CHAR, bit, 1)
+        assert _out(source) == f"{answer}\n"
+
+
+def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
+    import random
+
+    from esolangs import Language
+    from esolangs.generation.wrap import balance_score
+
+    dense = "01101110010111000010110111010010"
+    for table in (
+        "0110100110010110",
+        "0000000000000001",
+        dense,
+        "0" * 32 + dense,
+        # Inputs 0, 2 and 6 of 7 are ignored: below, between and above the read.
+        "".join("0110111010010001"[(i >> 1 & 7) | (i >> 2 & 8)] for i in range(128)),
+    ):
+        _check_column_grid(table)
+
+    language = Language("StackFlow")
+    rng = random.Random(1847)
+    small, large = ("".join(rng.choice("01") for _ in range(1 << n)) for n in (10, 12))
+    plain = language.generate(small).source
+    assert language.generate(small, balance=True).source == plain
+    assert balance_score(language.generate(large).source)[0] > 2000
+    balanced = language.generate(large, balance=True)
+    assert balance_score(balanced.source)[0] < 1700
+    for row in (0, 1, 1365, 2730, 4095):
+        bits = [int(b) for b in f"{row:012b}"]
+        source = language.instantiate(balanced, bits).source
+        assert _out(source) == f"{large[row]}\n"

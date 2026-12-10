@@ -118,6 +118,7 @@ def _check_folded() -> None:
                 assert io.input_char() == ord("7")
 
 
+@pytest.mark.medium
 def test_quarter_folds_steer_every_constant_quarter() -> None:
     from tests.proofs.measurement import measure
     from tests.proofs.workspace import FORMULAS

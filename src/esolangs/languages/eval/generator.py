@@ -175,20 +175,6 @@ def _ordered(truth_table: str, ops: str, n: int, used: list[int]) -> TemplateLay
     return layout_fragments(out)
 
 
-def _select(size: int, reads: list[int]) -> list[int]:
-    """Cells left, bottom first, after halving ``size`` cells by ``reads``."""
-    stack = list(range(size))
-    for bit in reads:
-        if bit:
-            stack.reverse()
-        del stack[len(stack) // 2 :]
-    return stack
-
-
-def _bits(value: int, width: int) -> list[int]:
-    return [value >> (width - 1 - i) & 1 for i in range(width)]
-
-
 def _diagram(table: str, n: int) -> TemplateLayout:
     """Select each level group's child id from a list of ids.
 
@@ -227,17 +213,19 @@ def _diagram(table: str, n: int) -> TemplateLayout:
             tokens.append("~;~" * reads)
             a = b
             continue
-        cells = [0] * (out << reads)
-        for node, chunk in levels[a].items():
-            prefix = _bits(index[a][node], width[a])
-            for x in range(1 << span):
-                child = ids[b][chunk << span | x]
-                code = child if b == n else index[b][child]
-                left = _select(len(cells), prefix + _bits(x, span))
-                for cell, bit in zip(left, _bits(code, out), strict=True):
-                    cells[cell] = bit
-        tokens.append("".join("`" if bit else "0" for bit in cells))
-        size = len(cells)
+        chunks = list(levels[a].values())
+        cells: list[str] = []
+        # The halvings leave block g for entry Gray(g), reversed when g is odd.
+        for g in range(1 << reads):
+            k, x = divmod(g ^ (g >> 1), 1 << span)
+            if k >= len(chunks):
+                cells.append("0" * out)
+                continue
+            child = ids[b][chunks[k] << span | x]
+            code = f"{child if b == n else index[b][child]:0{out}b}"
+            cells.append(code[::-1] if g & 1 else code)
+        tokens.append("".join(cells).replace("1", "`"))
+        size = out << reads
         for _ in range(reads):
             tokens.append("~=~?*" + ";" * (size // 2))
             size //= 2

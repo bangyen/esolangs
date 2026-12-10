@@ -6,7 +6,7 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import HaltError
-from esolangs.languages.lorry.generator import _body
+from esolangs.languages.lorry.generator import _body, _plan, _prefix, _scratch
 from esolangs.languages.lorry.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
@@ -70,6 +70,19 @@ def test_malformed_programs_are_rejected(code: str, message: str) -> None:
 def test_whitespace_is_ignored() -> None:
     assert _run("- - -\n>\t+", "0") == "1\n"
     _check_constant_runs_top_the_index()
+    _check_ignored_depot_is_the_scratch()
+
+
+def _check_ignored_depot_is_the_scratch() -> None:
+    """Seven live inputs are the fewest whose fold doubles through depot 2."""
+    live = [1, *range(3, 9)]
+    assert (_plan(8, live), _scratch(8, live, 1)) == (3, 2)
+    rng = random.Random(1847)
+    reduced = "".join(rng.choice("01") for _ in range(128))
+    table = (reduced[:64] * 2) + (reduced[64:] * 2)
+    artifact = esolangs.generate("lorry", table)
+    assert _prefix(8, live) in str(artifact.source)
+    assert _evaluate("lorry", artifact, inputs=8) == table
 
 
 def _check_constant_runs_top_the_index() -> None:

@@ -1,11 +1,13 @@
 """Bounded and portable execution paths."""
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
 import esolangs
+from esolangs.registry._table import LANGUAGES
 from tests.support.pick import languages
 from tests.support.reference import REFERENCE
 from tests.support.samples import SAMPLES
@@ -13,27 +15,24 @@ from tests.support.samples import SAMPLES
 pytestmark = pytest.mark.medium
 
 
-# ``max_steps`` is one driver for every language: a tape and a grid one.
-@pytest.mark.parametrize(
-    "language",
-    [
-        next(n for n in languages(state_model=model, self_halts=True) if n in SAMPLES)
-        for model in ("tape", "grid")
-    ],
-)
-def test_bounded_run_matches_whole_program_execution(language: str) -> None:
-    program, stdin = SAMPLES[language]
-    assert (
-        esolangs.run(
+def test_bounded_run_matches_whole_program_execution() -> None:
+    """``max_steps`` drives the machine; without it a language's runner does."""
+    compared = 0
+    for language, (program, stdin) in SAMPLES.items():
+        seed = {"seed": 0} if LANGUAGES[language].runtime.random else {}
+        bounded = esolangs.run(
             language,
             program,
             stdin=stdin,
-            limits=esolangs.ExecutionLimits(max_steps=100_000),
+            limits=esolangs.ExecutionLimits(max_steps=10_000),
+            **seed,
         )
-        .unwrap()
-        .output
-        == esolangs.run(language, program, stdin=stdin).unwrap().output
-    )
+        if isinstance(bounded.error, esolangs.ExecutionCapError):
+            continue
+        whole = esolangs.run(language, program, stdin=stdin, **seed).unwrap()
+        assert replace(bounded.unwrap(), steps=None) == whole, language
+        compared += 1
+    assert compared > 90
 
 
 def test_step_exhaustion_keeps_partial_output() -> None:

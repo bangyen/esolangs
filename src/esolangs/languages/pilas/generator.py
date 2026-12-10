@@ -60,8 +60,9 @@ def pilas(truth_table: str) -> str:
     candidates = [_tree(truth_table, n)]
     if (outputs := counted_outputs(truth_table, n)) is not None:
         candidates.append(_counted(outputs))
-    if (shared := shared_pilas(truth_table)) is not None:
-        candidates.append(shared)
+    shared = shared_pilas(truth_table)
+    assert shared is not None  # None only for a constant table
+    candidates.append(shared)
     # min keeps the first of equal lengths: tree, then counted, then shared.
     return min(candidates, key=len)
 

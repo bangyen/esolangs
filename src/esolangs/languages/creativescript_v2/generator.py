@@ -61,13 +61,13 @@ def _folded_literal(bits: str) -> list[str] | None:
     started = False
     done = len(bits)
     for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        # A block outside every run is not constant, so no stretch is zero.
         if stretch := bits[stop:done]:
             literal = format_integer(int(stretch[::-1], 2))
             if started:
                 lines += [*_power(len(stretch)), "mul! N t N"]
-                if literal != "0":
-                    lines += [f"set! p {literal}", "add! N p N"]
-            elif literal != "0":
+                lines += [f"set! p {literal}", "add! N p N"]
+            else:
                 lines.append(f"set! N {literal}")
                 started = True
         if stop > start and not started and bit == "1":

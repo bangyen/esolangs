@@ -314,6 +314,6 @@ def _check_select_bits() -> None:
     assert wrong == 8
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("INTERCAL")

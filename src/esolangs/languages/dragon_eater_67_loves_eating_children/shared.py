@@ -61,8 +61,12 @@ def _body(target: int, *, last: bool) -> str:
     return ("[,!^!.v" + build + "^.v]").replace("v^", "")
 
 
-def shared_dragon(truth_table: str) -> TemplateLayout | None:
-    """The shared-route template, or None for a constant table."""
+def shared_dragon(truth_table: str, beat: int | None = None) -> TemplateLayout | None:
+    """The shared-route template; None for a constant or from ``beat`` chars.
+
+    A level is quadratic in its width, so a route that has already lost
+    must stop growing.
+    """
     root, levels = _levels(truth_table)
     if root < 2:
         return None
@@ -75,6 +79,7 @@ def shared_dragon(truth_table: str) -> TemplateLayout | None:
         index.append(below)
     # S = [X], X = [E, hot]: the root's index 0 at position 1.
     tokens: list[TemplateToken] = ["!v!v!^!.^"]
+    size = 0
     for depth, level in enumerate(levels):
         last = depth == len(levels) - 1
         tokens += ["!.v!", _SLOT, "^[,v.^!.],v"]
@@ -83,10 +88,12 @@ def shared_dragon(truth_table: str) -> TemplateLayout | None:
             i = index[depth][node]
             points[2 * i] = one if last else index[depth + 1][one]
             points[2 * i + 1] = zero if last else index[depth + 1][zero]
-        scan = [
-            _body(points[p], last=last) if p in points else ""
-            for p in range(max(points) + 1)
-        ]
+        scan = []
+        for p in range(max(points) + 1):
+            scan.append(_body(points[p], last=last) if p in points else "")
+            size += len(scan[-1])
+            if beat is not None and size >= beat:
+                return None
         tokens.append(".".join(scan) + "^,")
     return layout_fragments(tuple(tokens))
 

@@ -23,6 +23,7 @@ Size:
 import re
 from collections.abc import Iterator
 from itertools import count, product
+from math import isqrt
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -165,11 +166,8 @@ def markont_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest layout over line widths."""
     best = request.template_source()
     parts = _parts(request.table)
-    length = len(best.source)
-    for width in range(16, length):
+    for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
         layout = _wrap(parts, width)
         if balance_score(layout.source) < balance_score(best.source):
             best = layout
-        if width * width > 4 * length:
-            break
     return best

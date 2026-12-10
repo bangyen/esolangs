@@ -45,7 +45,8 @@ Decisions:
 
 import re
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from itertools import chain, islice
 from typing import Any
 
 from esolangs.exceptions import HaltError, ProgramError
@@ -105,6 +106,31 @@ def _parse(code: str) -> tuple[_Op, ...]:
     return tuple(ops)
 
 
+class _Queue:
+    """A queue of words that keeps each pushed run as the source's own tuple.
+
+    A 16-input row pushes 10^9 words and pops few of them: copying each word
+    took 5 s of its 7.
+    """
+
+    __slots__ = ("at", "runs")
+
+    def __init__(self, words: tuple[str, ...]) -> None:
+        #: No run is empty.
+        self.runs = deque((words,) if words else ())
+        #: Words already popped from the first run.
+        self.at = 0
+
+    def popleft(self) -> None:
+        self.at += 1
+        if self.at == len(self.runs[0]):
+            self.runs.popleft()
+            self.at = 0
+
+    def __iter__(self) -> Iterator[str]:
+        return islice(chain.from_iterable(self.runs), self.at, None)
+
+
 def _reads(pc: int, ops: tuple[_Op, ...], queues: Mapping[str, Any]) -> bool:
     """Return whether the instruction at ``pc`` reads an input line."""
     kind, name, arg = ops[pc]
@@ -114,7 +140,7 @@ def _reads(pc: int, ops: tuple[_Op, ...], queues: Mapping[str, Any]) -> bool:
 def _advance(
     pc: int,
     ops: tuple[_Op, ...],
-    queues: Mapping[str, deque[str]],
+    queues: Mapping[str, _Queue],
     line: str | None = None,
 ) -> tuple[int, _Effect, str | None, bool]:
     """Run one instruction; return the next line, the effect, the print, halt.
@@ -135,9 +161,12 @@ def _advance(
         return nxt, ("rename", name, arg), None, False
     if kind == "route":
         source = queues.get(name)
-        if not source or source[0] not in queues:
+        if source is None or not source.runs:
             return pc, None, None, True
-        return nxt, ("move", name, source[0], arg), None, False
+        target = source.runs[0][source.at]
+        if target not in queues:
+            return pc, None, None, True
+        return nxt, ("move", name, target, arg), None, False
     return nxt, None, None, False
 
 
@@ -153,7 +182,7 @@ class _Machine:
         self.ops = _parse(code) if isinstance(code, str) else code
         self.io = io
         self.ind = 0
-        self.queues: dict[str, deque[str]] = {}
+        self.queues: dict[str, _Queue] = {}
         self.halted = False
         self._writer = _BufferedOutput()
 
@@ -195,7 +224,7 @@ class _Machine:
         if effect is None:
             return
         if effect[0] == "create":
-            self.queues[effect[1]] = deque(effect[2])
+            self.queues[effect[1]] = _Queue(effect[2])
         elif effect[0] == "delete":
             del self.queues[effect[1]]
         elif effect[0] == "rename":
@@ -203,7 +232,8 @@ class _Machine:
         else:
             _, source, target, words = effect
             self.queues[source].popleft()
-            self.queues[target].extend(words)
+            if words:
+                self.queues[target].runs.append(words)
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

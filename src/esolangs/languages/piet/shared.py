@@ -103,10 +103,17 @@ def shared_operations(truth_table: str) -> list[_Operation] | None:
     return operations
 
 
-def shared_piet(truth_table: str) -> Raster | None:
-    """The shared-route strip, or None for a constant table."""
+def shared_piet(truth_table: str, beat: int | None = None) -> Raster | None:
+    """The shared-route strip; None for a constant or from ``beat`` codels.
+
+    Pushed indices are unary blocks, quadratic in a level's width, so a
+    strip that has already lost must not be drawn.
+    """
     operations = shared_operations(truth_table)
     if operations is None:
+        return None
+    # Three rows; the strip may absorb the first operation.
+    if beat is not None and 3 * sum(op.size for op in operations[1:]) >= beat:
         return None
     return strip(operations, _INITIAL, _next_colour)
 

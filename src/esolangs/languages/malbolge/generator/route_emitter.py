@@ -224,18 +224,16 @@ class _KnownRoute(_RouteEmitter):
         )
 
     def join(self, *others: _KnownRoute) -> _KnownRoute:
-        """Keep register values shared by all incoming paths."""
+        """Keep cells shared by all incoming paths, whose registers agree."""
         assert all(other.pointer == self.pointer for other in others)
+        assert all(other.accumulator == self.accumulator for other in others)
         memory: dict[int, int | None] = {
             cell: value
             for cell, value in self.memory.items()
             if value is not None
             and all(other.memory.get(cell) == value for other in others)
         }
-        acc = self.accumulator
-        if any(other.accumulator != acc for other in others):
-            acc = None
-        return _KnownRoute(self.pointer, self._hub_masks, memory, acc)
+        return _KnownRoute(self.pointer, self._hub_masks, memory, self.accumulator)
 
     def _emit(self, op: str, target: int | None) -> None:
         if op == "/":

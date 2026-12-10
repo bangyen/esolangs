@@ -39,7 +39,7 @@ from esolangs.runtime._program import RunnerProgram
 from esolangs.runtime._state import WorkspaceModel, WorkspaceSnapshot, WorkspaceVariant
 from esolangs.runtime._validate import require_text_source
 from esolangs.runtime.io import IO, _BufferedOutput
-from esolangs.runtime.persistent import CHUNK, Chunked, chunked
+from esolangs.runtime.persistent import CHUNK, Page, split
 from esolangs.runtime.source_hints import syntax_error
 
 #: Instruction decipherment: ``(cell - 33 + c) % 94`` indexes this.
@@ -189,12 +189,12 @@ _WORKSPACE_MODEL = WorkspaceModel(
 )
 
 
-type _Image = tuple[tuple[int, ...], Chunked[int]]
+type _Image = tuple[tuple[int, ...], Page[int]]
 
 
 def _prepare_source(code: str) -> _Image:
     memory = _initial_memory(code)
-    return memory, chunked(memory)
+    return memory, split(memory)
 
 
 class _Machine:

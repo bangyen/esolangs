@@ -229,7 +229,7 @@ def _check_lookup_and_cached_formula() -> None:
             assert io.reads == 7
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("FALSE")
 

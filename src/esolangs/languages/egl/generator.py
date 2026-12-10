@@ -40,10 +40,11 @@ def egl(truth_table: str, width: int | None = None) -> str:
         for k, build in enumerate(builds)
         if build is not None
     ]
-    programs.extend(
-        _grid(*input_weights(rest, n - 1), width, folded=True, lead=lead)
-        for rest, lead in _constant_halves(truth_table, n)
-    )
+    for rest, lead in _constant_halves(truth_table, n):
+        live = input_weights(rest, n - 1)
+        # Projection can leave the live grid under the lead's four columns.
+        if len(live[1]) >= 4:
+            programs.append(_grid(*live, width, folded=True, lead=lead))
     programs.extend(
         _wrap(_quartered(truth_table, n, q), width)
         for q in _constant_quarters(truth_table, n)
@@ -54,7 +55,8 @@ def egl(truth_table: str, width: int | None = None) -> str:
 def _constant_halves(truth_table: str, n: int) -> list[tuple[str, tuple[int, str]]]:
     """The live half and (side, digit) for each constant half of the first input.
 
-    The flags sit at columns 1 and 2, so the live grid needs four columns.
+    The flags sit at columns 1 and 2, so the live grid needs four columns;
+    the caller checks that after projecting the live half.
     """
     half = len(truth_table) // 2
     constant = constant_span_test(truth_table)

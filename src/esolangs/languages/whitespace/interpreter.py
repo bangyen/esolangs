@@ -141,9 +141,9 @@ def _parse(code: str) -> tuple[list[_Instruction], list[int]]:
 
     def number() -> int:
         negative = take() == _TAB
-        value = 0
-        while (bit := take()) != _LINE:
-            value = value * 2 + (bit == _TAB)
+        # Base 2 converts in linear time; doubling an int per digit does not.
+        digits = label().replace(_SPACE, "0").replace(_TAB, "1")
+        value = int(digits or "0", 2)
         return -value if negative else value
 
     def label() -> str:

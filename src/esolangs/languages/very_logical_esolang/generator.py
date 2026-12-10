@@ -42,10 +42,15 @@ _SKIP: _Term = (("?", "I"), "I")
 
 
 class _Abstraction:
-    """Bracket abstraction with cached free variables."""
+    """Bracket abstraction that climbs from a variable's occurrences.
+
+    Free-variable sets hold every bound subtree near the root, so keeping
+    them costs the bindings squared.
+    """
 
     def __init__(self) -> None:
-        self._free: dict[int, tuple[_Term, frozenset[int]]] = {}
+        self._parent: dict[int, tuple[_Term, _Term]] = {}
+        self._holders: dict[int, dict[int, tuple[_Term, _Term]]] = {}
         self._atoms: dict[int, tuple[_Term, int]] = {}
 
     def atoms(self, term: _Term) -> int:
@@ -66,52 +71,60 @@ class _Abstraction:
                 todo.extend((t[0], t[1]))
         return self._atoms[id(term)][1]
 
-    def free(self, term: _Term) -> frozenset[int]:
-        """Return the variables of ``term``, iteratively."""
-        todo = [term]
-        while todo:
-            t = todo[-1]
-            if id(t) in self._free:
-                todo.pop()
-            elif isinstance(t, str):
-                self._free[id(t)] = (t, frozenset())
-                todo.pop()
-            elif isinstance(t, int):
-                self._free[id(t)] = (t, frozenset((t,)))
-                todo.pop()
-            elif id(t[0]) in self._free and id(t[1]) in self._free:
-                fv = self._free[id(t[0])][1] | self._free[id(t[1])][1]
-                self._free[id(t)] = (t, fv)
-                todo.pop()
-            else:
-                todo.extend((t[0], t[1]))
-        return self._free[id(term)][1]
+    def join(self, fun: _Term, arg: _Term) -> _Term:
+        """Return ``(fun, arg)``, recording it as the parent of both."""
+        node = (fun, arg)
+        for child in node:
+            if isinstance(child, int):
+                self._holders.setdefault(child, {})[id(node)] = node
+            elif isinstance(child, tuple):
+                self._parent[id(child)] = node
+        return node
+
+    def _above(self, x: int, term: _Term) -> set[int]:
+        """Return the ids of the applications in ``term`` containing ``x``."""
+        above: set[int] = set()
+        for holder in self._holders[x].values():
+            node = holder
+            while id(node) not in above:
+                above.add(id(node))
+                if node is term:
+                    break
+                node = self._parent[id(node)]
+        return above
 
     def abstract(self, x: int, term: _Term) -> _Term:
         """Return ``[x] term``; ``x`` must occur in ``term``.
 
-        Iterative: a let chain nests deeper than Python's recursion limit.
+        Every application must come from :meth:`join`, and one holding a
+        variable must be used once.  Iterative: a let chain nests deeper than
+        Python's recursion limit.
         """
+        above = self._above(x, term)
+        join = self.join
         done: list[_Term] = []
         todo: list[tuple[_Term, str]] = [(term, "")]
         while todo:
             t, rule = todo.pop()
             if rule == "W":
                 arg, fun = done.pop(), done.pop()
-                done.append((_W, (("G", fun), arg)))
+                done.append(join(_W, join(join("G", fun), arg)))
             elif rule == "C":
                 assert isinstance(t, tuple)
-                done.append((("C", done.pop()), t[1]))
+                done.append(join(join("C", done.pop()), t[1]))
             elif rule == "B":
                 assert isinstance(t, tuple)
-                done.append(((_B, t[0]), done.pop()))
+                done.append(join(join(_B, t[0]), done.pop()))
             elif t == x:
                 done.append("I")
             else:
                 assert isinstance(t, tuple)
                 fun, arg = t
-                in_fun = fun == x or x in self.free(fun)
-                in_arg = arg == x or x in self.free(arg)
+                for child in t:
+                    if isinstance(child, int):
+                        self._holders[child].pop(id(t), None)
+                in_fun = fun == x or id(fun) in above
+                in_arg = arg == x or id(arg) in above
                 if in_fun and in_arg:
                     todo.extend(((t, "W"), (arg, ""), (fun, "")))
                 elif in_fun:
@@ -200,18 +213,24 @@ def _build(
                 made[v] = ("O", leaf[node]) if skip else leaf[node]
                 continue
             zero, one = children[v]
-            term: _Term = (("?", ref(one)), ref(zero))
+            term = ab.join(ab.join("?", ref(one)), ref(zero))
             # W ? X is 8 + |X| atoms against 1 + 2|X|.
             if zero == one and ab.atoms(ref(one)) > 7:
                 # An ignored input: W ? X = ? X X reads and keeps one X.
-                term = ((_W, "?"), ref(one))
+                term = ab.join((_W, "?"), ref(one))
             for u in sorted(lets.get(v, ()), key=lambda u: u[0]):
-                term = (ab.abstract(bound[u], term), made[u])
+                term = ab.join(ab.abstract(bound[u], term), made[u])
                 # A let chain at one dominator costs its length per binding.
                 if ab.atoms(term) >= cap:
                     return None
             made[v] = term
     return _unlambda((made[root], _SKIP if skip else "I"))
+
+
+def _limits(truth_table: str) -> list[int]:
+    """Return each depth limit that binds a subtree the one before does not."""
+    levels = [len(set(row)) for row in subtree_ids(truth_table)]
+    return [d + 1 for d in range(1, len(levels) - 1) if levels[d] < 2 * levels[d - 1]]
 
 
 def very_logical_esolang(truth_table: str) -> str:
@@ -220,10 +239,10 @@ def very_logical_esolang(truth_table: str) -> str:
     n = len(truth_table).bit_length() - 1
     best = _build(truth_table, 0, 1 << (n + 2))
     assert best is not None
-    races = [(truth_table, limit, False) for limit in range(1, n + 1)]
+    races = [(truth_table, limit, False) for limit in _limits(truth_table)]
     pairs = truth_table[::2]
     if n >= 2 and pairs == truth_table[1::2]:
-        races += [(pairs, limit, True) for limit in range(n)]
+        races += [(pairs, limit, True) for limit in (0, *_limits(pairs))]
     for table, limit, skip in races:
         built = _build(table, limit, (len(best) + 1) // 2, skip=skip)
         if built is not None and len(built) < len(best):

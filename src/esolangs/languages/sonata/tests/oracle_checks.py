@@ -3,11 +3,12 @@
 import itertools
 import random
 import re
-from dataclasses import replace
+from dataclasses import astuple, replace
 
 import pytest
 
-from esolangs.languages.sonata.interpreter import _Machine
+from esolangs.languages.sonata.interpreter import _Machine, _Segment
+from esolangs.languages.sonata.interpreter import _parse as _native_rules
 from tests.support import workspace_oracle as workspace
 
 _WORKSPACE = workspace.workspace_model("sonata-v1", "text stopped rendered")
@@ -153,6 +154,12 @@ def check_raw_sonata():
         "early": ("a->b", "a"),
         "repeat": ("", "a"),
     }
+
+    class Rightmost(_Segment):
+        def find(self, text, start, end):
+            spots = range(end - self.size, start - 1, -1)
+            return next((at for at in spots if self.at(text, at)), -1)
+
     for fault, (source, stdin) in controls.items():
 
         class Fault(_Machine):
@@ -165,10 +172,7 @@ def check_raw_sonata():
                 if self.mode == "greedy":
                     self.rules = tuple(
                         replace(
-                            rule,
-                            pattern=re.compile(
-                                rule.pattern.pattern.replace("(.*?)", "(.*)"), re.DOTALL
-                            ),
+                            rule, lhs=tuple(Rightmost(*astuple(s)) for s in rule.lhs)
                         )
                         for rule in self.rules
                     )
@@ -177,15 +181,7 @@ def check_raw_sonata():
                 elif self.mode == "initial":
                     self.text = self.text.rstrip("\n")
                 elif self.mode == "single":
-                    self.rules = tuple(
-                        replace(
-                            rule,
-                            pattern=re.compile(
-                                rule.pattern.pattern.replace("(.)", "(.*)"), re.DOTALL
-                            ),
-                        )
-                        for rule in self.rules
-                    )
+                    self.rules = _native_rules(code.replace("^", "_"))
 
             def step(self):
                 if self.mode == "repeat" and self.halted:

@@ -51,8 +51,12 @@ def _move(point: int, target: int) -> str:
     return _push(target) + "SAPS" + "-" * (point // 2) + ">SOA<SA"
 
 
-def shared_unsquare(truth_table: str) -> str | None:
-    """The shared-route program, or None for a constant table."""
+def shared_unsquare(truth_table: str, beat: int | None = None) -> str | None:
+    """The shared-route program; None for a constant or from ``beat`` chars.
+
+    A level is quadratic in its width, so a route that has already lost
+    must stop growing.
+    """
     root, levels = _levels(truth_table)
     if root < 2:
         return None
@@ -69,17 +73,27 @@ def shared_unsquare(truth_table: str) -> str | None:
         return 2 * (index[depth][node] + width * (depth % 2))
 
     out = ["O"]
+    size = 0
     for depth, level in enumerate(levels):
         last = depth == len(levels) - 1
         branch = []
+        # Moves run in turn, so a target must not be a later move's point.
+        # Levels alternate offsets, so only the answer code 48 (points are
+        # even) can be one: at the last level the point-48 move runs first.
+        order = sorted(level, key=index[depth].__getitem__)
+        if last:
+            order.sort(key=lambda node: value(depth, node) != 48)
         for bit in (0, 1):
             moves = []
-            for node in sorted(level, key=index[depth].__getitem__):
+            for node in order:
                 point = value(depth, node)
                 child = level[node][bit]
                 target = 48 + child if last else value(depth + 1, child)
                 if point != target:
                     moves.append(_move(point, target))
+                    size += len(moves[-1])
+                    if beat is not None and size >= beat:
+                        return None
             branch.append("".join(moves))
         out.append("iA>-<x>" + branch[1] + "IA<x->" + branch[0] + "OA<")
     return "".join(out) + "o"

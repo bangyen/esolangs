@@ -7,6 +7,7 @@ from decimal import Decimal
 import pytest
 
 from esolangs.languages.egl.interpreter import _Machine
+from esolangs.runtime.persistent import flatten
 from tests.support import workspace_oracle
 
 _WORKSPACE = workspace_oracle.workspace_model(
@@ -116,7 +117,14 @@ def _model(source, stdin):
 _agrees = workspace_oracle.checker(
     _model,
     (_WORKSPACE, lambda row: (*row[0][:5], row[-1], row[0][-1])),
-    lambda m: (*m.state, tuple(m.memory), m.ip, m.snapshot()[-1]),
+    lambda m: (
+        *m.state[:3],
+        flatten(m.state[3]),
+        m.state[4],
+        tuple(m.memory),
+        m.ip,
+        m.snapshot()[-1],
+    ),
 )
 
 

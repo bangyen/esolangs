@@ -221,24 +221,21 @@ def _paint(truth_table: str, points: list[int]) -> str:
 
 def _advance(length: int) -> str:
     """Move along dimension 1 using bare steps or a square-root-stride counted loop."""
-    bare = f">{_INDEX}" * length
     # The loop is the build on long-run classes, inert on random tables
     # ([ablations.zero_run_loops]).  Nine is the first zero run that a counted
-    # loop shortens.
+    # loop shortens, and from there it always does: at most 2(3*sqrt(L) + 7)
+    # characters against 2L, exact through L = 200,000.
     if length < 9:
-        return bare
-
-    def counted(stride: int) -> str:
-        count, rest = divmod(length, stride)
-        return (
-            f">{_COUNTER}" * count
-            + f"{{{_COUNTER}<{_COUNTER}"
-            + f">{_INDEX}" * stride
-            + "}"
-            + f">{_INDEX}" * rest
-        )
-
-    return min(bare, counted(max(1, isqrt(length))), key=len)
+        return f">{_INDEX}" * length
+    stride = isqrt(length)
+    count, rest = divmod(length, stride)
+    return (
+        f">{_COUNTER}" * count
+        + f"{{{_COUNTER}<{_COUNTER}"
+        + f">{_INDEX}" * stride
+        + "}"
+        + f">{_INDEX}" * rest
+    )
 
 
 def _dimensional_bare(table: str, n: int) -> str:

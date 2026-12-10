@@ -104,5 +104,5 @@ def unsquare(truth_table: str) -> str:
 def unsquare_request(request: GenerationRequest) -> Program:
     """Emit the shorter of the lookup and the shared route (:mod:`.shared`)."""
     lookup = unsquare(request.table)
-    shared = shared_unsquare(request.table)
+    shared = shared_unsquare(request.table, len(lookup))
     return shared if shared is not None and len(shared) < len(lookup) else lookup

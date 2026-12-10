@@ -14,6 +14,8 @@ rationale, formerly the ledger's comments:
   four times the last; overrides are lowered where a generator's top rung
   passed about three seconds.  FALSE and BFStack keep 9, since their
   ``poly n`` fit (x1.49, x1.48) is steeper lower down.
+- generation_work: ``tests/generators/test_generation_work.py``'s larger
+  arity; moved off a route change, or lowered where the count takes 20 s.
 - workspace_step_exempt: ``poly n`` rows whose dense increments may grow
   past ``STEP_GROWTH`` at the measured arities; values are the reasons.
 """
@@ -31,7 +33,7 @@ PACKAGES = ROOT / "src" / "esolangs" / "languages"
 TABLE = "deep_arities"
 
 #: Sections whose values are arity ceilings.
-ARITY_SECTIONS = ("linearity", "execution", "workspace")
+ARITY_SECTIONS = ("linearity", "execution", "workspace", "generation_work")
 #: Sections whose values are exemption reasons.
 REASON_SECTIONS = ("workspace_step_exempt", "linearity_exempt")
 SECTIONS = ARITY_SECTIONS + REASON_SECTIONS

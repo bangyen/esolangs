@@ -159,8 +159,6 @@ def _stream_tree(table: str, ids: tuple[tuple[int, ...], ...]) -> str:
 
 def _zero_chain(n: int, *, disjunction: bool) -> str:
     """Return OR/NOR using inverted-bit guards, without level flags."""
-    if n == 1:
-        return _encode("io" if disjunction else "isko")
     header = "ir" * (n - 1) + "i" + ("rpsll" if disjunction else "")
     # sk negates a bit; a/s consumes the selected zero input. Any skipped
     # descendant inputs are dead after the enclosing guards return.

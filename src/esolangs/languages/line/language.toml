@@ -5,6 +5,8 @@
 loaded_tree_to_inline_fallback = { tables = [{ arity = 5, rule = "dense" }, { arity = 6, rule = "dense" }], benchmark = false, test = "test_boolean_line_streaming.py::test_default_reader_layout_boundaries" }
 
 [deep_arities]
+# Counting n=14 takes 39 s.
+generation_work = 12
 # Line uses the default twelve for linearity: the six-input cap mixed
 # small-tree and tree layouts.
 # Loading through n=12 costs 99s.

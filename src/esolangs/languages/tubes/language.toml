@@ -20,6 +20,10 @@ tests = [
     "src/esolangs/languages/tubes/tests/test_tubes.py::test_the_truth_machine",
 ]
 
+[deep_arities]
+# The default route changes at n=13.
+generation_work = 15
+
 [proof_status]
 labels = ["linear lookup"]
 qualification = "row 0 writes a cell per table entry. The double splitter exit starts the memory walk for a 1, with w - 1 double cells completing its weight w. Both arms set the cell to 1 before merging. An ignored input is a bare read"

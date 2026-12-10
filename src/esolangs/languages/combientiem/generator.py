@@ -18,6 +18,7 @@ Size:
 """
 
 import unicodedata
+from math import isqrt
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -50,11 +51,6 @@ def _names(count: int) -> list[str]:
         ):
             _POOL.append(c)
     return _POOL[:count]
-
-
-def combientiem(truth_table: str) -> str:
-    """Return a template whose final current definition answers ``truth_table``."""
-    return _layout(truth_table).source
 
 
 def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
@@ -116,11 +112,8 @@ def combientiem_request(request: GenerationRequest) -> TemplateLayout:
 def combientiem_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest layout over line widths from the longest definition up."""
     best = request.template_source()
-    length = len(best.source)
-    for width in range(16, length):
+    for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
         layout = _layout(request.table, width)
         if balance_score(layout.source) < balance_score(best.source):
             best = layout
-        if width * width > 4 * length:
-            break
     return best

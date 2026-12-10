@@ -54,7 +54,7 @@ def _check_spatial_tree() -> None:
         assert io.getvalue() == bit
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_workspace_formula_attained_beyond_the_corpus() -> None:
     """Input 01...1 reaches the workspace formula past the measured arities."""
     formula, _, _ = FORMULAS["Tubes"]

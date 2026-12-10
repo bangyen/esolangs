@@ -83,5 +83,5 @@ def _tree(truth_table: str, n: int) -> str:
 def caballo_request(request: GenerationRequest) -> Program:
     """Emit the shorter of the tree and the shared route (:mod:`.shared`)."""
     tree = caballo(request.table)
-    shared = shared_caballo(request.table)
+    shared = shared_caballo(request.table, len(tree))
     return shared if shared is not None and len(shared) < len(tree) else tree

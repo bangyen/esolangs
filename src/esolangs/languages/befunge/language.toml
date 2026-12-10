@@ -10,7 +10,7 @@ execution = 13
 
 [proof_status]
 labels = ["exception"]
-qualification = "one-row nibbles through eight essential inputs, six-bit ASCII above; ships through thirteen inputs; finite source space excludes some sixteen-input tables"
+qualification = "one-row nibbles through eight essential inputs, six-bit ASCII above; ships through thirteen inputs; the byte grid excludes some fourteen-input tables"
 
 [proof_status.audit]
 totality = "Exception"

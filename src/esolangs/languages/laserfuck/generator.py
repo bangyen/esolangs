@@ -407,9 +407,10 @@ def laserfuck(truth_table: str, width: int | None = None) -> str:
         return _laserfuck_pool(truth_table, width)
     default = _laserfuck_default(truth_table, n)
     # The default build races the shared route by area; ties keep the default.
+    from esolangs.languages.laserfuck.shared import _FUNNEL as _SHARED_FUNNEL
     from esolangs.languages.laserfuck.shared import shared_laserfuck
 
-    shared = shared_laserfuck(truth_table)
+    shared = shared_laserfuck(truth_table, grid_area(default) // len(_SHARED_FUNNEL))
     if shared is not None and grid_area(shared) < grid_area(default):
         return shared
     return default

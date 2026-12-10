@@ -104,8 +104,6 @@ def _shared(truth_table: str, n: int, limit: int) -> str | None:
     """
     ids = subtree_ids(truth_table)
     nodes = [list(dict.fromkeys(level)) for level in ids]
-    if n == 0 or len(nodes[0]) != 1:
-        return None
     vectors: list[tuple[list[int], list[int]]] = []
     length = 5 + _vector_length([7] * len(nodes[n]))  # (SKK) and R_n
     for depth in range(n):

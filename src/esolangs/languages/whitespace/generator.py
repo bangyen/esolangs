@@ -94,12 +94,12 @@ def _folded_push(bits: str) -> str | None:
     parts: list[str] = []
     done = len(bits)
     for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        # A block outside every run is not constant, so no stretch is zero.
         if stretch := bits[stop:done]:
             value = int(stretch[::-1], 2)
             if parts:
-                parts += [_power(len(stretch)), _MUL]
-                parts += [_push(value), _ADD] if value else []
-            elif value:
+                parts += [_power(len(stretch)), _MUL, _push(value), _ADD]
+            else:
                 parts.append(_push(value))
         if stop > start and not parts and bit == "1":
             if stop == len(bits):

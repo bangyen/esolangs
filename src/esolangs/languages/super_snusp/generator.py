@@ -98,13 +98,12 @@ def _folded(value: int, rows: int) -> str | None:
     parts: list[str] = []
     done = rows
     for start, stop, bit in [*reversed(runs), (0, 0, "0")]:
+        # A block outside every run is not constant, so no stretch is zero.
         if stretch := bits[stop:done]:
             literal = _decimal(int(stretch[::-1], 2))
             if parts:
-                parts.append(f"{len(stretch)}{{<[>$")
-                if literal != "0":
-                    parts.append(f"{literal}{{<+>$")
-            elif literal != "0":
+                parts.append(f"{len(stretch)}{{<[>${literal}{{<+>$")
+            else:
                 parts.append(f"<{literal}>")
         if stop > start and (parts or bit == "1"):
             shift = f"{stop - start}{{<[>$"

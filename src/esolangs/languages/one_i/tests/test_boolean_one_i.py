@@ -3,6 +3,8 @@
 from fractions import Fraction
 from unittest.mock import patch
 
+import pytest
+
 import esolangs
 from checks.certification.resource_evidence import resource_bounds
 from esolangs.generation.algebraic import parity_bias
@@ -15,6 +17,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
+@pytest.mark.medium
 def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
     for table in (*TABLES, "00010111", "01101001", "11101000"):

@@ -29,10 +29,7 @@ _DIRS: list[tuple[int, int]] = [
 ]
 
 
-def _ink(mask: Mask, y: int, x: int) -> bool:
-    return (
-        0 <= y < mask.height and 0 <= x < mask.width and bool((mask.rows[y] >> x) & 1)
-    )
+_ink = Mask.ink
 
 
 # render.py's _UNIT.  Only the probe's scale; the band reads real lengths,

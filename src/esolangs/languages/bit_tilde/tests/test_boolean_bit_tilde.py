@@ -155,6 +155,11 @@ def test_quarter_folds_branch_on_every_constant_quarter() -> None:
                     continue
                 program = boolean._branched(table)
                 assert _evaluate("bit~", program, inputs=n) == table
+    # A first arm that branches, directly or in a fold's live arm, ends where
+    # the second arm's guard does not skip: the first shipped wrong.
+    for table in ("0001001100001111", "00000000101111000110100110010110"):
+        n = len(table).bit_length() - 1
+        assert _evaluate("bit~", boolean._branched(table), inputs=n) == table
     # The race picks it at n=10 on random live quarters: 2,781 against 2,975.
     rows = "".join(Random(10).choices("01", k=768))
     assert boolean.bit_tilde("1" * 256 + rows).startswith("<<~<<<<<<<<)")

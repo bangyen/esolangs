@@ -129,7 +129,7 @@ def _taglate_raw(truth_table: str) -> str:
     table = read_at(truth_table, used, n) if kept < n else truth_table
     program = _affine(table) if kept == 1 else _full_layout(table, kept)
     lookup = _with_discards(program, used, n) if kept < n else program
-    shared = shared_taglate(truth_table)
+    shared = shared_taglate(truth_table, len(lookup))
     return shared if shared is not None and len(shared) < len(lookup) else lookup
 
 

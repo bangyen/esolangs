@@ -192,15 +192,6 @@ def _partner(match: Mapping[int, int], ind: int, tok: str) -> int:
 _POPS = {"a": 2, "b": 2, "c": 2, "d": 2, "e": 1, "f": 1, "i": 1, "j": 1}
 
 
-def _consumed(state: _State, tok: str) -> _State:
-    """Return the state a halting ``tok`` leaves behind.
-
-    Drops as many values as the queue held, up to what the token wanted.
-    """
-    queue, ind = state
-    return (queue[min(_POPS.get(tok, 0), len(queue)) :], ind)
-
-
 _WORKSPACE_MODEL = WorkspaceModel(
     "taglate-v1", ("queue", "instruction", "input_cursor")
 )
@@ -228,20 +219,48 @@ class _Machine:
     def __init__(self, code: list[str] | _Image, io: IO) -> None:
         self.io = io
         image = code if isinstance(code, _Image) else _prepare_source(code)
-        self._queue, self.tokens, self.match = image
-        self._head = 0
+        self.queue, self.tokens, self.match = image
         self.ind = 0
         self._fault: tuple[tuple[object, ...], tuple[str, ...]] | None = None
         self._writer = _BufferedOutput()
 
+    # The queue is ``_cells[_head:]``: a push appends and a pop moves the
+    # head, where a tuple copied all T cells per command.
+
     @property
     def queue(self) -> tuple[int, ...]:
-        return self._queue[self._head :] if self._head else self._queue
+        return tuple(self._cells[self._head :])
 
     @queue.setter
     def queue(self, values: tuple[int, ...]) -> None:
-        self._queue = values
+        self._cells = list(values)
         self._head = 0
+
+    def _shift(self, popped: int, pushed: Iterable[int] = ()) -> None:
+        """Pop ``popped`` cells and push ``pushed``, dropping a long dead front."""
+        self._cells.extend(pushed)
+        self._head += popped
+        if self._head > 1024 and 2 * self._head > len(self._cells):
+            del self._cells[: self._head]
+            self._head = 0
+
+    def bulk(self) -> bool:
+        """Run a whole ``e`` or ``f`` run at once; False for another command."""
+        tok, size = self.tokens[self.ind], len(self._cells) - self._head
+        if tok not in ("e", "f") or not size:
+            return False
+        end = self.ind + 1
+        while end < len(self.tokens) and self.tokens[end] == tok:
+            end += 1
+        if tok == "e":
+            offset = (end - self.ind) % size
+            self._shift(offset, self._cells[self._head : self._head + offset])
+            self.ind = end
+        else:
+            consumed = min(end - self.ind, size)
+            self._shift(consumed)
+            self.ind += consumed
+        return True
 
     @property
     def halted(self) -> bool:
@@ -300,43 +319,32 @@ class _Machine:
         tok = self.tokens[self.ind]
 
         byte = self.io.input_char() if tok == "h" else None
-        if tok == "i" and self._head < len(self._queue):
-            char, head, ind = _tick(self._queue, self._head, self.ind)
+        if tok == "i" and self._head < len(self._cells):
+            char, ind = _tick(self._cells[self._head], self.ind)
             self._writer.write(self.io, char, first=partial(self.io.print_char, char))
-            self._head, self.ind = head, ind
+            self._shift(1)
+            self.ind = ind
+            return
+        if tok == "t":
+            self.queue, self.ind = _advance((self.queue, self.ind), tok, self.match)
             return
 
-        state = (self.queue if self._head else self._queue, self.ind)
+        # Every other token reads at most the two front cells and pushes one.
+        front = tuple(self._cells[self._head : self._head + 2])
+        popped = min(_POPS.get(tok, 0), len(front))
         try:
-            self._queue, self.ind = _advance(state, tok, self.match, byte)
-            self._head = 0
+            after, self.ind = _advance((front, self.ind), tok, self.match, byte)
         except HaltError as error:
             # The successful pops stand, but the failed command cannot restart.
-            self._queue, self.ind = _consumed(state, tok)
-            self._head = 0
+            self._shift(popped)
             self._fault = error.args, tuple(getattr(error, "__notes__", ()))
             raise
+        self._shift(popped, after[len(front) - popped :])
 
 
-def _tick(queue: tuple[int, ...], head: int, ind: int) -> tuple[str, int, int]:
-    """Read one output character and return the cursors after acceptance."""
-    return chr(queue[head]), head + 1, ind + 1
-
-
-def _advance_bulk(state: _State, tokens: tuple[str, ...]) -> _State | None:
-    """Return a batched rotation/pop successor, or None for another command."""
-    queue, ind = state
-    tok = tokens[ind]
-    if tok not in ("e", "f") or not queue:
-        return None
-    end = ind + 1
-    while end < len(tokens) and tokens[end] == tok:
-        end += 1
-    if tok == "e":
-        offset = (end - ind) % len(queue)
-        return queue[offset:] + queue[:offset], end
-    consumed = min(end - ind, len(queue))
-    return queue[consumed:], ind + consumed
+def _tick(front: int, ind: int) -> tuple[str, int]:
+    """Return ``i``'s character and the cursor once it is accepted."""
+    return chr(front), ind + 1
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:
@@ -347,23 +355,16 @@ def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> Runtim
 
 
 def _execute(code: _Image, io: IO) -> CompletionReport:
-    """Run Taglate, applying pure batched rotation/pop transitions."""
+    """Run Taglate, taking each rotation or pop run at once."""
     machine = _Machine(code, io)
     while not machine.halted:
-        moved = (
-            _advance_bulk((machine.queue, machine.ind), machine.tokens)
-            if machine.tokens[machine.ind] in ("e", "f")
-            else None
-        )
-        if moved is None:
+        if not machine.bulk():
             machine.step()
-        else:
-            machine.queue, machine.ind = moved
     return HALTED_REPORT
 
 
 def run(code: list[str], io: IO) -> None:
-    """Run Taglate, applying pure batched rotation/pop transitions."""
+    """Run Taglate, taking each rotation or pop run at once."""
     prepare_machine(code, {}).run(io)
 
 

@@ -128,8 +128,18 @@ unforced chain that each level copies into w pending arguments, and at
 w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
 from 8,217 characters. Applying the state before passing it down cut that
 peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
-places an argument as `K c f`, which references `f` (2026-12-08). See the
-archived measurements for the other trials.
+places an argument as `K c f`, which references `f` (2026-12-08).
+Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
+program (`T log² T` steps) because each round re-appends a P-bit copy of
+every input still to be read, 84-86% of its tag steps on narrow tables at
+n = 12 and 14. The copy must stay that long: a tag `0` appends nothing, so an
+input survives only as a present `1`, and an absent copy must not move the
+phase. Carrying inputs as phases fails because material derived from an
+earlier queue item always stays ahead of later material, so a copy's length
+drifts every later read by the running sum of the inputs, never by one
+input alone. Tolerating that drift needs about `m^2` productions, and every
+node region is a production long (2026-12-09). See the archived
+measurements for the other trials.
 
 ### Searches
 
@@ -181,8 +191,8 @@ readout set.
 
 `describe(language).generator_max_inputs` reports the three caps:
 
-- Befunge supports thirteen inputs via a six-bit ASCII lookup in the
-  80×25 grid. Finite source space excludes some sixteen-input tables
+- Befunge supports all tables through thirteen inputs via a six-bit ASCII
+  lookup in the 80×25 grid. Counting byte grids excludes some fourteen-input tables
   ([exceptions and walls](proofs/index.md#exceptions-and-walls)).
 - Unary's current unrolled generator supports [at most nine inputs](#unary).
 - Malbolge supports all tables through seventeen inputs. Through sixteen,
@@ -232,8 +242,24 @@ cover constant-factor changes. Execution measurements exclude
 loading and use the worst sampled parity row. A sub-10 ms run does not
 establish an exponent. Every generator targets `O(T)` generation time
 and emitted size; a gap closes only with an executed construction or a
-language-wide lower bound, never with measured scaling, and the registry-wide
-regression in `tests/proofs/deep/linearity.py` stays.
+language-wide lower bound, never with measured scaling. Two registry-wide
+regressions stay: `tests/proofs/deep/linearity.py` for emitted size and
+`tests/generators/test_generation_work.py` for generation work, counted as
+lines run plus bytes allocated on one random table. A candidate that can
+outgrow the table must stop at the size it has to beat.
+
+A row's time should grow as its steps do, about 4x from 14 to 16 inputs. On
+random tables these grow faster:
+
+- Sonata, 6.5x (0.03 s then 0.19 s): a rewrite builds the whole string anew.
+- B-tapemark, 5.4x (0.40 s then 2.2 s): a write copies the index of its tiles,
+  15% of the time at 16 inputs. The rest is undiagnosed.
+- Shakespeare, Super SNUSP, Blindfolded Arithmetic, CreativeScript v2 and
+  Q-BAL, 5x to 10x, each under 0.3 s: they build or parse a number of `O(T)`
+  digits.
+- Line's time is loading, 4.4x from 12 to 14 inputs. A 14-input drawing is
+  26,840 by 35,800 pixels, takes 31 s and 4 GB, and quadruples in area every
+  two inputs, so 16 inputs was not run.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
   Its area per entry tends to 36 cells for odd arities and 48 for even arities.

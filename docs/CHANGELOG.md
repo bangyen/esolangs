@@ -5,6 +5,26 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.7.1
+
+- **Correctness fix.** Five generators in 2.7.0 could emit programs with
+  wrong answers; regenerate programs saved from it:
+  - Algebraic Programming Language, when an ignored input follows an
+    essential one.
+  - bit~, on 206 of the 65,536 four-input tables.
+  - Whitespace and CreativeScript v2, on some tables with a long run of
+    ones between runs of zeros.
+  - Unsquare, on some large tables with few distinct subtables (found at
+    14 inputs).
+- Shrink generated programs on a random 8-input table: Quassaunt 71%,
+  Yayimhere-like esolang II 70%, Line 39%, LaserFuck 34%, Bifunge 33%,
+  Lorry 19%, Circuit Diagram 17%, Markont 12%, and Clockwise, Unlambda,
+  Monotonic Boolfuck and Shakespeare 3-8%.
+- `balance=True` gives StackFlow a 22% smaller side on a random 12-input
+  table.
+- Speed up EGL on large programs (15x a row at 14 inputs) and loading
+  Line images (19x at nine inputs).
+
 ## 2.7.0
 
 ### Breaking changes in 2.7.0
