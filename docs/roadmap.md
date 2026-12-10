@@ -3,13 +3,6 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Every generator route executed
-
-A generator that ships the smallest of several programs hides a broken route
-until a table selects it. 2.7.0 shipped wrong answers in five generators; bit~
-was wrong on 206 of the 65,536 four-input tables. Count the routes no test
-selects, then run a table through each.
-
 ## Exact at-most cells
 
 Ten ledger cells claim an upper bound, not the attained worst case:

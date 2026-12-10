@@ -1,12 +1,17 @@
 """Tests for the Bruijndejx interpreter."""
 
+import random
+import re
+
 import pytest
 
+import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.languages.bruijndejx.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.execution import assert_digit_cap_independent
+from tests.support.witness_tables import row_bits
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -52,3 +57,14 @@ def test_exhaustive_four_input_size() -> None:
 
 def test_deep_lambda_declaration() -> None:
     assert _out("unused=" + "[" * 2000 + "0" + "]" * 2000 + ";main=*;") == ""
+
+
+def test_a_line_break_never_splits_a_two_character_name() -> None:
+    """Eleven inputs need more than the 51 one-character names."""
+    rng = random.Random(0)
+    table = "".join(rng.choices("01", k=1 << 11))
+    assert re.search(r";\w\w=", str(esolangs.generate("Bruijndejx", table)))
+    for options in ({"width": 1}, {"width": 40}, {"balance": True}):
+        program = esolangs.generate("Bruijndejx", table, **options)
+        for row in rng.sample(range(len(table)), 4):
+            assert program.evaluate(row_bits(row, 11)).answer == table[row]
