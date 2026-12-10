@@ -56,7 +56,10 @@ Decisions:
       indent every line by one space.
     * The page's brainfuck interpreter is not run as a test: it assigns
       without a type (``down CODELOC = ...``) and reads the undefined
-      ``LOOPCOUNTER``, both errors under the page's own rules.
+      ``LOOPCOUNTER``, both errors under the page's own rules.  Without loops
+      it still prints nothing for ``+.``: its ``jump 6``, ``jump 5`` and
+      ``jump 4`` pass over the tests for ``+``, ``,`` and ``.``, and its last
+      line reads one character past the program.
 """
 
 import math

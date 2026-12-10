@@ -83,6 +83,32 @@ class TestTheWikiExample:
         bits = run_and_capture(_WIKI_HELLO).replace(" ", "")
         assert bits == "".join(format(ord(c), "07b") for c in "Hello, world!")
 
+    @pytest.mark.parametrize(
+        ("productions", "queue", "left"),
+        [
+            (("011", "10", "101"), "1", "1101"),
+            (("01", "", "0"), "1101", "010"),
+            (("1", "00"), "01", "00"),
+        ],
+    )
+    def test_the_cyclic_tag_construction(self, productions, queue, left) -> None:
+        """It halts once the last production is produced from."""
+
+        def push(bits: str) -> str:
+            return "".join(
+                " PUSH" if bit == "0" else " INVERT PUSH INVERT" for bit in bits
+            )
+
+        starts = [len(push(queue).split()) + 1]
+        for production in productions:
+            starts.append(starts[-1] + 3 + len(push(production).split()))
+        code = push(queue)
+        for production, after in zip(
+            productions, [*starts[1:-1], starts[0]], strict=True
+        ):
+            code += f" EJECT INVERT GOTO {after}{push(production)}"
+        assert run_and_capture(code).replace(" ", "") == left
+
     def test_a_goto_past_the_last_command_ends_the_run(self) -> None:
         assert run_and_capture("INVERT GOTO 9 PUSH") == ""
         api = esolangs.Language("Bitdeque")

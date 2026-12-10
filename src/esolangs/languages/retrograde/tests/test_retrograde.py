@@ -72,3 +72,46 @@ def check_instruction_semantics(monkeypatch: pytest.MonkeyPatch) -> None:
     check_image_reuse(
         "Retrograde", "< * > /", native, "_parse", monkeypatch, cases=(("", "1"),) * 3
     )
+
+
+def test_the_wikis_program_structures() -> None:
+    """Each structure entered forward and backward on a 0 and a 1 bit.
+
+    ``A`` toggles the cell to the right, ``B`` the one after; a result is the
+    pointer, whether the direction is kept, and the three cells.
+    """
+    a, b = ">*<", ">>*<<"
+
+    def ends(source: str, way: int, bit: int) -> tuple[int, bool, str]:
+        code, pairs, _ = _parse(source)
+        state = _State(0 if way > 0 else len(code) - 1, 0, way, 0, bit)
+        for _ in range(200):
+            if not 0 <= state.cursor < len(code):
+                cells = "".join(str(state.right >> k & 1) for k in range(3))
+                return state.pointer * way, state.direction == way, cells
+            state = _advance(state, code, pairs)
+        return 0, True, "loops"
+
+    both_ways = {
+        "{*}": [(0, False, "100"), (0, False, "000")],
+        "{*{*>*}*}": [(-1, True, "000"), (-1, True, "100")],
+        f"*{{{{*{a}}}{{*}}}}": [(0, True, "000"), (0, True, "110")],
+        "*{{*>}{*}}": [(0, True, "000"), (0, True, "loops")],
+        f"*{{{{*{a}}}{{*{b}}}}}": [(0, True, "001"), (0, True, "110")],
+        # A is undone, B stays; the clutch records a reversal in its bit.
+        f"{{{a}{{{b}*}}}}*": [(0, True, "001"), (0, True, "101")],
+        f"{{/{a}/}}": [(0, True, "010"), (0, True, "110")],
+        "{/>{*}</}": [(0, True, "110"), (0, True, "010")],
+        "/{*}/": [(0, False, "000"), (0, False, "100")],
+    }
+    for source, expected in both_ways.items():
+        for way in (1, -1):
+            assert [ends(source, way, bit) for bit in (0, 1)] == expected, source
+    for source, runs in (
+        (f"\\{{{{\\}}{{\\{a}}}{{\\}}}}", 1),
+        (f"/{{{{/}}{{/{a}}}{{/}}}}", -1),
+    ):
+        for way in (1, -1):
+            cell = int(way == runs)
+            expected = [(0, True, f"{bit}{cell}0") for bit in (0, 1)]
+            assert [ends(source, way, bit) for bit in (0, 1)] == expected, source

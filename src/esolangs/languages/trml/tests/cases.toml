@@ -1,1 +1,12 @@
+language = "Trml"
 oldid = 140496
+
+[[examples]]
+id = "k-rule"
+source = "s;k;`(a)(b);``k(a)(b):(a);$``ksk"
+expected = "s"
+
+[[examples]]
+id = "s-rule"
+source = "s;k;`(a)(b);```s(a)(b)(c):``(a)(c)`(b)(c);$```sskk"
+expected = "``sk`kk"

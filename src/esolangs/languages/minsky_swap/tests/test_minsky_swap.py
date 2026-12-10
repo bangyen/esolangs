@@ -42,6 +42,10 @@ class TestMinskySwapBasicCommands:
 
         check_raw_minsky()
         assert _capture("~+~\n2 1") == "0 0"
+        # The page's ``~Y * ~X`` from a counter of n: Y adds 1, X swaps back.
+        for n, left in enumerate(("1 0", "0 0", "1 0")):
+            code = "+" * n + "~*~" + "+*~" + "*"
+            assert _capture(f"{code}\n{n + 4} {n + 7} {n + 8}") == left
         # Padding is removed, rather than replaced with something inert.
         assert _capture(" ~++\n3") == "1 0"
 

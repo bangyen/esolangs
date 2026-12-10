@@ -28,6 +28,9 @@ Decisions:
     list is an error: ``^^eii`` does not echo, though ``E I I L`` and ``L``
     are the same function.  An empty program is an error; Crazy J's empty
     identity belongs to its own syntax.
+    The page's combinator table reduces as stated but for six rows: Q3 and F**
+    state Q2's and R**'s results, numeral 2 is L's expression, and S, S' and
+    phi do not reduce to theirs.
 """
 
 from collections.abc import Mapping

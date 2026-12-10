@@ -1,0 +1,19 @@
+@@[DummyTop] %%Swap %%Store
+@@[DummyElse] %%Swap
+  @@@@[DummyTop]?%%Delete?@@[DummyBottom]?%%Delete?@@[DummyElse]?%%Delete?@@[DummyIf]?%%Delete?
+  %%Swap %%Concatenate
+  %%Empty %%Makecontain %%Store
+@@[DummyBottom] %%Swap %%Store
+@@[DummyIf] %%Swap
+  @@@@[DummyTop]?%%Delete?@@[DummyBottom]?%%Delete?@@[DummyElse]?%%Delete?@@[DummyIf]?%%Delete?
+  %%Swap %%Concatenate
+  %%Empty %%Makecontain %%Store
+
+@@[DummyElse] %%Obtain @@ %%Swap @@ %%Swap @@ %%Concatenateall
+@@[DummyBottom] %%Obtain
+@@@@[DummyElse]?%%Obtain?@@?%%Swap?@@?%%Swap?@@?%%Concatenateall?@@[DummyTop]?%%Obtain?
+@@@@[DummyIf]?%%Obtain?@@?%%Swap?@@?%%Swap?@@?%%Concatenateall?@@[DummyBottom]?%%Obtain?
+@@%%Ifpropersubset
+  %%Concatenate %%Concatenate
+@@[DummyTop] %%Obtain
+%%Ifpropersubset

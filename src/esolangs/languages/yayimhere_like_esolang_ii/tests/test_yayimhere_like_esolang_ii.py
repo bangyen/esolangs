@@ -11,6 +11,7 @@ from esolangs.languages.yayimhere_like_esolang_ii.generator import (
 )
 from esolangs.languages.yayimhere_like_esolang_ii.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
+from tests.support.fixtures import text
 
 
 def test_identity_echoes_bytes_and_halts() -> None:
@@ -27,6 +28,49 @@ def test_output_list_gets_one_consumer() -> None:
     assert io.getvalue() == "A"
     with pytest.raises(HaltError, match="incomplete"):
         run("^^eii", ScriptedIO("A"))
+
+
+def test_the_wikis_combinator_table() -> None:
+    """Each row: the arguments, the stated result, and the expression."""
+    from esolangs.languages.yayimhere_like_esolang_ii.interpreter import (
+        _ARITY,
+        _advance,
+    )
+
+    def normal(term):
+        head, args = term, []
+        while isinstance(head, tuple):
+            head, arg = head
+            args.insert(0, arg)
+        arity = _ARITY.get(head, len(args) + 1)
+        if len(args) >= arity:
+            term = _advance(head, tuple(args[:arity]), head)
+            for arg in args[arity:]:
+                term = term, arg
+            return normal(term)
+        for arg in args:
+            head = head, normal(arg)
+        return head
+
+    def stated(chars):
+        term = None
+        for c in chars:
+            if c == ")":
+                break
+            item = stated(chars) if c == "(" else c.upper()
+            term = item if term is None else (term, item)
+        return term
+
+    rows = text("yayimhere_like_esolang_ii", "wiki_combinators.txt").splitlines()
+    for row in rows:
+        names, result, code = row.split()
+        stack: list = []
+        for c in reversed(code):
+            stack.append((stack.pop(), stack.pop()) if c == "^" else c)
+        (term,) = stack
+        for name in names.upper():
+            term = term, name
+        assert normal(term) == stated(iter(result)), row
 
 
 @pytest.mark.parametrize("source", ["", "^i", "ii", "k"])

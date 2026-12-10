@@ -11,12 +11,6 @@ Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
 Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
-## Published examples
-
-44 languages have no `[[examples]]` in their `cases.toml`, though some run
-page examples in their own tests. Run every example on those pages that states
-its output; pin it, or state in the Decisions why it fails.
-
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
