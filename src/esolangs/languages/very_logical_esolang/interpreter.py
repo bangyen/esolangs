@@ -34,13 +34,13 @@ Decisions:
     * A bare ``1`` or ``0`` heading the expression prints its bit and
       continues as ``I``: the truth machine's 0 branch reaches a bare ``0``,
       and a truth machine prints ``0`` there.
-    * At EOF ``? x y`` continues as ``I``: the page says it "returns
-      neither" argument (revision 206042) and names no value.
+    * At EOF ``? x y`` continues as ``I``, as the page states from revision
+      206092.
     * Once the head has too few arguments, its arguments are normalized left
       to right.  A stuck head stays stuck, so this is the page's leftmost
       redex order.
     * Only the special-combinator I/O is implemented; the page lets the user
-      choose it over Lazy K-style I/O, and its examples use it.
+      choose it over Crazy J-style I/O, and its examples use it.
     * Bits are ``0``/``1`` characters; the page gives no framing.
 """
 
