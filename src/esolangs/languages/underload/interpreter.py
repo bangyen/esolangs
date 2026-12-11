@@ -156,7 +156,10 @@ class _Machine:
         )
 
     def snapshot(self) -> tuple[object, ...]:
-        boundary = (*self.state, self.io.progress())
+        # Only the unrun text: ``^`` splices after the cursor, so the full
+        # program grows on every loop and ``(:^):^`` never repeated.
+        program, at, stack = self.state
+        boundary = (program[at:], stack, self.io.progress())
         return (*boundary, self._writer.accepted) if self._writer.accepted else boundary
 
     def step(self) -> None:
