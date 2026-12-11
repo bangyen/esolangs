@@ -11,16 +11,6 @@ Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
 Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
-## Cycle verdicts
-
-A cycle verdict is sound only if `snapshot()` holds the whole machine
-state; a missing field makes a halting program look non-halting.  The
-contract tests check that snapshots hash, change and carry the input
-cursor, not that a reported repeat is real.  Run every cycle verdict in
-the tracediff corpus past the repeat with detection off: a real cycle
-recurs exactly, prints nothing new and never halts.  Control: a copy with
-one snapshot field dropped must be caught.
-
 ## Counting-bound gap
 
 Some table at n inputs needs at least 2^n / log2(A) characters over an

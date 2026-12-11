@@ -33,6 +33,10 @@ Exceptions and per-language notes:
 - Decleq uses Unicode character codes where input framing is unspecified;
   optional memory-mapped I/O is enabled.
 - Forbin expression calls retain their documented host-recursion limit.
+- A repeated snapshot proves a hang.  Underload's snapshot keeps the
+  executed program text and Yayimhere-like esolang II's graph never frees a
+  node, so neither repeats: `run_until_halt_or_cycle` does not return on
+  `(:^):^` or `^mm`.
 
 - NQ ignores input whitespace; `R` reads through EOF. Empty-queue reads
   and writes fail. The cyclic-tag example switches `>1` to `>0`.
