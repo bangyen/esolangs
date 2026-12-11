@@ -119,6 +119,18 @@ def test_the_cyclic_tag_encoding(bits: str, rules: list[str]) -> None:
             "",
             "x",
         ),
+        # Renaming onto an existing queue halts before the quit: the
+        # author's Talk-page ruling.
+        (
+            _log(
+                "-!- a has joined. (x)",
+                "-!- b has joined. (y)",
+                "-!- a has changed nick to b.",
+                "-!- a has quit.",
+            ),
+            "",
+            "",
+        ),
         # A join reads only when it creates; quit text prints as written.
         (
             _log(
@@ -173,15 +185,6 @@ def test_halts(code: str, steps: int) -> None:
     [
         ("", ProgramError, "no instructions"),
         ("0:00:00 <a> b", ProgramError, "cannot parse"),
-        (
-            _log(
-                "-!- a has joined. ()",
-                "-!- b has joined. ()",
-                "-!- a has changed nick to b.",
-            ),
-            HaltError,
-            "b already exists",
-        ),
         (_log("-!- a has joined."), InputExhaustedError, None),
     ],
 )

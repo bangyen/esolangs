@@ -59,7 +59,7 @@ from esolangs.runtime.io import IO, _BufferedOutput
 from esolangs.runtime.memory import format_integer
 from esolangs.runtime.source_hints import syntax_error
 
-_TOKEN = re.compile(r"#[^\n]*|(\S+)")
+_TOKEN = re.compile(r"#[^\n]*|([^\s#]+)")
 _NUMBER = re.compile(r"-?[0-9]+")
 _OPS = frozenset("kxgyoazr")
 #: Values each instruction needs on the stack.

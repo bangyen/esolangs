@@ -20,6 +20,13 @@ expected = "1111111111"
 stop = "steps"
 max_steps = 100
 
+[[examples]]
+id = "talk-multiply"
+note = "Talk-page correction of the page's multiply"
+source = "??#333x#v333x^#3#v3333x3x3333x3x3^x(3#v3333x3x3333x3x3^x#333x^(3#v3333x3x3333x3x3^x#3#v3333x3x33333xx3^x#)3333x3x#v#)#!"
+stdin = "3 4"
+expected = "12"
+
 [[spec_triggers]]
 program = "333x33x"
 stdin = ""

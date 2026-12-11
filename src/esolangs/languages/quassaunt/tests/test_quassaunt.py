@@ -11,6 +11,7 @@ from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.contract import CycleContract, EmptyProgramContract
 from tests.interpreters.oracle_support import check_terminal
 from tests.interpreters.runner import run_program
+from tests.support.fixtures import text
 from tests.support.vm_support import assert_rejected_output_retry
 
 HELLO = " @@Hello_world! %%Printtoconsole"
@@ -70,6 +71,23 @@ def test_the_truth_machine_prints_0_once_or_1_forever() -> None:
 
 def test_the_wikis_duplicate_idiom_copies_a_string() -> None:
     assert _run(f"@@ab {DUPLICATE} %%Concatenate %%Printtoconsole") == "abab"
+
+
+def test_the_wikis_emulated_conditions() -> None:
+    superset = text("quassaunt", "wiki_superset.txt")
+    neither = text("quassaunt", "wiki_neither_subset.txt")
+    sets = {
+        frozenset(s): "%%Empty" + "".join(f" @@{x} %%Swap %%Makecontain" for x in s)
+        for s in ("", "a", "b", "ab", "bc")
+    }
+    for bottom, top in product(sets, repeat=2):
+        stack = (
+            f"@@@@T?%%Printtoconsole {sets[bottom]} @@@@F?%%Printtoconsole {sets[top]} "
+        )
+        assert _run(stack + superset) == ("T" if top > bottom else "F")
+        # The page's "disjoint or equal", by its own reduction.
+        related = top < bottom or bottom < top
+        assert _run(stack + neither) == ("F" if related else "T")
 
 
 def test_set_operations_and_their_error_messages() -> None:

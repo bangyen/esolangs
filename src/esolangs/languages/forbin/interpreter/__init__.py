@@ -42,6 +42,8 @@ Decisions:
     * ``f;``, and ``(f)`` inside an expression, call with no arguments (as a
       statement, ``(f);`` calls ``f``'s result), though the wiki says
       "something has to be passed to call it" (generated code passes ``0``).
+    * The page's ``while`` runs its body twice per pass: its test
+      ``for _:!r..r`` is the range 0..1, two passes by the page's own rule.
 """
 
 from __future__ import annotations

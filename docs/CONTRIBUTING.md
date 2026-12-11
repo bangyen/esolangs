@@ -275,6 +275,8 @@ steps; bound each piece's upside before choosing it.
    to detect an injected output byte (60 s total). Use `kind = "model"` for
    independent models; `"examples"` records bounded literal/arithmetic checks
    while model coverage remains open. Purity and snapshot gates still apply.
+   `oldid` in `tests/cases.toml` is the wiki revision the interpreter was last
+   checked against.
    Optional published examples belong in `tests/cases.toml` as `[[examples]]`
    with stated output (schema: `tests/interpreters/test_published_programs.py`).
    Bound potentially looping programs with `ExecutionLimits(max_steps=10_000)` or

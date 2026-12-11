@@ -21,7 +21,8 @@ Decisions:
     * ``o`` outputs "the top of the stack", so the wiki's Hello, world
       (``OA++...o``, an empty stack at every ``o``) errors here; its ``+``
       counts miss under any reading (printing the accumulator spells
-      "Heffi, world").
+      "Heffi, world").  The Talk page's corrected Hello, world and truth
+      machine run as stated.
     * The spec leaves input representation unspecified; ``i`` reads the next
       Unicode character code.
 """

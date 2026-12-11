@@ -8,6 +8,10 @@
 backlinks = 1
 admitted = 2026-12-05T20:00:00+00:00
 
+[audits]
+# Against revision 206095.
+blind_reimplementation = 2026-12-10
+
 [deep_arities]
 # Parity changes route at n=6; five rungs past it need n=10.
 execution = 12

@@ -9,6 +9,7 @@ run 30-100 ms a row).
 """
 
 import random
+from typing import Any
 
 import pytest
 
@@ -62,6 +63,9 @@ def test_structured_tables_answer_the_checked_rows(name: str) -> None:
 #: (inputs, states, seed): few distinct subtables a level, where routes that
 #: share subtables win.  Sixteen inputs take some interpreters a minute a row.
 _NARROW = ((13, 8, 0), (14, 4, 1), (14, 12, 5), (14, 26, 2))
+#: Enough shared subtables that names outgrow one character, which a line
+#: break once split: this one is also wrapped.
+_WIDEST = 26
 
 
 @pytest.mark.weekly
@@ -77,7 +81,11 @@ def test_large_narrow_tables_answer_sampled_rows(name: str) -> None:
         if cap is not None and n > cap:
             continue
         table = narrow_automaton(n, states, seed)
-        artifact = esolangs.generate(name, table)
-        for row in rng.sample(range(len(table)), 24):
-            answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
-            assert answer == table[row], (name, n, states, seed, row)
+        requests: list[tuple[dict[str, Any], int]] = [({}, 24)]
+        if states == _WIDEST:
+            requests += [({"width": 40}, 8), ({"balance": True}, 8)]
+        for options, rows in requests:
+            artifact = esolangs.generate(name, table, **options)
+            for row in rng.sample(range(len(table)), rows):
+                answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
+                assert answer == table[row], (name, n, states, seed, options, row)

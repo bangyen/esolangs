@@ -357,8 +357,13 @@ def _do_w(step: _Step) -> None:
 
 
 def _do_q(step: _Step) -> None:
-    """Copy the left neighbour into the cell (zero past the start)."""
-    step.cell = _get(step.cells, step.pos - 1)
+    """Copy the left neighbour into the cell; at the leftmost cell, nothing.
+
+    The author on the Talk page: at the beginning of the tape "it stays
+    where it was".
+    """
+    if step.pos > step.span[0]:
+        step.cell = _get(step.cells, step.pos - 1)
 
 
 def _do_c(step: _Step) -> None:

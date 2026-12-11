@@ -1,3 +1,5 @@
+oldid = 138325
+
 [[spec_triggers]]
 program = "when(A<1){BUY1A}"
 stdin = ""

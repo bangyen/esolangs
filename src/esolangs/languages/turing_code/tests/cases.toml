@@ -1,3 +1,5 @@
+oldid = 204341
+
 [[spec_triggers]]
 program = "!!DTM\nset state A\nA{0,1,R,A|0,2,L,A}"
 stdin = ""

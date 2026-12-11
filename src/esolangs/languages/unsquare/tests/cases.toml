@@ -24,6 +24,38 @@ decode = "codes"
 stop = "steps"
 max_steps = 200
 
+[[examples]]
+id = "talk-hello"
+note = "Talk-page correction of the page's Hello, world"
+source = """OA++++++++++++++++++++++++++++++++++++Po
+IA++++++++++++++++++++++++++++++++++++++++++++++++++Po
+OA++++++++++++++++++++++++++++++++++++++++++++++++++++++Poo
+IA+++++++++++++++++++++++++++++++++++++++++++++++++++++++Po
+OA++++++++++++++++++++++Po
+------Po
+IA+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++Po
+----Po
+OA+++++++++++++++++++++++++++++++++++++++++++++++++++++++++Po
+---Po
+----Po
+IA++++++++++++++++Po"""
+expected = "Hello, world!"
+
+[[examples]]
+id = "talk-truth-machine-0"
+note = "Talk-page truth machine, reading the character 0"
+source = "ioA------------------------x>IA++++++++++++++++++++++++Po<"
+stdin = "0"
+expected = "0"
+
+[[examples]]
+id = "talk-truth-machine-1"
+source = "ioA------------------------x>IA++++++++++++++++++++++++Po<"
+stdin = "1"
+expected = "1111111111"
+stop = "steps"
+max_steps = 400
+
 [[spec_triggers]]
 program = ">"
 stdin = ""

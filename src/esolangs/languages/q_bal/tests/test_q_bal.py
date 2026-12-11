@@ -139,6 +139,8 @@ def test_null_queues_and_override_prefixes() -> None:
     assert _out(deferred + "1 -> &f\n0 -> out\n-> f") == "0\n1\n"
     assert _out(deferred + "1 -> f\n0 -> out") == "1\n0\n"
     assert _out("Q x = {1,2}\n#x -> out\n*x -> out\nx =\n#x -> out") == "2\n1\n0\n"
+    # A literal is a queue: attaching one attaches its top.
+    assert _out("Q x\n{7,8} -> x\n#x -> out\nx -> out") == "1\n7\n"
     assert _out("Q x = {1,2}\nQ y = {3}\n$x -> y\n#x -> out\n" + "y -> out\n" * 3) == (
         "0\n3\n1\n2\n"
     )

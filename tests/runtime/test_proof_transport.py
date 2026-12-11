@@ -201,7 +201,7 @@ def test_actual_branch_workers_retain_the_complete_graph():
             assert model.branching_halted(worker.decision.branches.terminal)
         reached += 1
     assert reached == 2
-    assert refused == 6
+    assert refused == 7
 
 
 def test_wire_steps_match_a_deterministic_proof() -> None:

@@ -3,8 +3,8 @@
 A program is an IRC log, one instruction per line, run top to bottom in an
 endless loop.  Each line opens with an ``hh:mm:ss`` timestamp and a space.
 Memory is a set of named queues of words.  The program stops only by
-halting: dequeuing from a missing or empty queue, or enqueuing into a
-missing one.
+halting: dequeuing from a missing or empty queue, enqueuing into a
+missing one, or renaming a queue onto another existing one.
 
 Syntax:
     ``-!- N has joined. (W)``   create queue ``N`` holding words ``W``; without
@@ -28,7 +28,6 @@ Input/output:
 Errors:
     ProgramError: a line matching no form, or no lines.
     InputExhaustedError: a join that reads at EOF.
-    HaltError: a rename onto another existing queue.
 
 Decisions:
     * Quits print with no separator.  The page's Hello and XKCD examples
@@ -36,8 +35,9 @@ Decisions:
       byte-framing ruling chose none.
     * EOF on a reading join raises: the page gives it no value, and its
       cat program re-reads on every pass.
-    * Renaming onto another existing queue is unspecified and raises
-      HaltError; renaming a queue to itself is nothing.
+    * Renaming onto another existing queue halts: the page is silent, and
+      its author ruled on the Talk page (2026-11-01) that any error halts.
+      Renaming a queue to itself is nothing.
     * The page's cyclic-tag rules ``-!- <1> bits`` match no instruction
       form and raise ProgramError; ``<1> bits`` is the evident intent.
     * A final newline is allowed; any other blank line is an error.
@@ -49,7 +49,7 @@ from collections.abc import Iterator, Mapping
 from itertools import chain, islice
 from typing import Any
 
-from esolangs.exceptions import HaltError, ProgramError
+from esolangs.exceptions import ProgramError
 from esolangs.languages.artppeice.lifecycle import CAPABILITIES
 from esolangs.runtime._drive import drive
 from esolangs.runtime._entry import script_main
@@ -157,7 +157,7 @@ def _advance(
         return nxt, ("delete", name), out, False
     if kind == "nick" and name in queues and arg != name:
         if arg in queues:
-            raise HaltError(f"{arg} already exists", hint="rename to a free name")
+            return pc, None, None, True
         return nxt, ("rename", name, arg), None, False
     if kind == "route":
         source = queues.get(name)

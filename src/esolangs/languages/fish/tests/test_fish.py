@@ -209,9 +209,9 @@ def test_branching_protocol_covers_random_input_plain_and_halted_states(
 
 
 def test_errors_are_fishy() -> None:
-    # a negative jump target and a non-codepoint 'o' are errors (author's fish.py),
+    # a non-codepoint 'o' is an error (author's fish.py),
     # and so are a tab and a newline that 'p' writes: only a space is a NOP
-    errors = ("~;", "10,;", "10%;", "};", "{;", "2[;", "z;", "01-0.;", "01-o;")
+    errors = ("~;", "10,;", "10%;", "};", "{;", "2[;", "z;", "01-o;")
     for source in (*errors, "\t;", "1a60p 2n;"):
         with pytest.raises(HaltError, match="fishy"):
             _run(source)
@@ -396,6 +396,11 @@ def test_only_x_draws_from_the_source() -> None:
 
 def test_jumping_to_column_zero_is_allowed() -> None:
     assert _run("01.\n 9n;") == "9"
+
+
+def test_a_jump_to_column_minus_one_lands_on_column_zero() -> None:
+    # the wiki's calculator enters its third row this way
+    assert _run("01-1.\n9n;") == "9"
 
 
 def test_the_quote_view_names_the_open_quote() -> None:

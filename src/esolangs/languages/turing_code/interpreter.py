@@ -41,8 +41,11 @@ Decisions:
       matched: the state is a DTM error whenever it reads that symbol.
     * The printed format is the ``set tape`` list syntax, which the page's
       initialization uses and which reads back as the same tape.
-    * Whitespace may separate a block's fields and the statements; a
-      ``set`` may not repeat for one side of the tape or the state.
+    * Whitespace may separate a block's fields and the statements but is
+      required only after ``set`` and a state name that another word follows:
+      ``!!DTMset stateA`` reads as ``!!DTM``, ``set state A``.  The page
+      refuses whitespace only before a ``{`` and requires none.
+    * A ``set`` may not repeat for one side of the tape or the state.
 """
 
 from __future__ import annotations

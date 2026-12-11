@@ -18,7 +18,7 @@ Input/output:
     empty queue.
 
 Errors:
-    ProgramError: an unknown non-whitespace character or unmatched bracket.
+    ProgramError: an unmatched bracket.
     HaltError: ``,`` ``.`` ``:`` ``;`` ``v`` or ``[`` on too few queues.
 
 Decisions:
@@ -29,7 +29,11 @@ Decisions:
       give one queue two parents, leaving ``^`` undefined.
     * ``;`` enqueues the second queue dequeued, then the first.
     * ``[`` on an empty current queue is an error, as dequeuing one is.
-    * Whitespace is ignored; other characters are rejected.
+    * Any other character is skipped and takes no step, the page's rule since
+      revision 205893.
+    * As printed, two of the page's examples miss their stated results: A+B
+      leaves two ones, Fibonacci halts after one pass.  A+B adds with ``^``
+      before its loop and its body's last two ``,`` as ``.``.
     * The page has no I/O, so the final dump is this package's output.
 """
 
@@ -74,13 +78,8 @@ def _parse(source: str) -> _Image:
     pairs: list[int] = []
     stack: list[int] = []
     for offset, c in enumerate(source):
-        if c.isspace():
-            continue
         if c not in _COMMANDS:
-            raise syntax_error(
-                f"unknown !dragon!eater!67!loves!eating!children! command {c!r}",
-                "use ^ v ! , . : ; [ ]",
-            )
+            continue
         i = len(code)
         code.append(c)
         offsets.append(offset)

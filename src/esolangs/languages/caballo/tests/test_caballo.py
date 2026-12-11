@@ -52,6 +52,14 @@ def test_the_wiki_pairing_pops_its_result_with_pp() -> None:
     assert _run(PAIRING_REPAIRED, "1 2") == "[12]"
 
 
+def test_the_wiki_register_machine_instructions() -> None:
+    """The instruction number is on top; the second element is the register."""
+    jump = "2(d2pqiiiii+(1+di-)2i)"
+    assert _run(jump, "0 3") == "[5,2]"
+    assert _run(jump, "0 0") == "[1]"
+    assert _run("2i2", "0 3") == "[0,4]"
+
+
 def test_decrement_drops_a_zero_top_above_other_elements() -> None:
     assert _run("d", "0 4") == ""
 

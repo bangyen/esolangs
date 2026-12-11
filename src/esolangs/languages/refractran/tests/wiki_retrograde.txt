@@ -1,0 +1,63 @@
+@temp_2 / @temp_1
+@temp_2 / @current_is_0
+@temp_2 / @current_is_1
+@temp_2 / @temp_1
+@temp_1 / @temp_2
+@current_is_0 / @temp_2
+@current_is_1 / @temp_2
+@temp_1 / @temp_2
+
+@temp_1 / @temp_2 * @current_is_0
+@temp_1 / @current_is_1
+@temp_1 / @temp_2 * @temp_2
+@temp_1 / @left_tape
+@temp_1 / @left_tape
+@temp_1 / @temp_2
+@temp_1 / @temp_2
+@temp_1 / @right_tape
+@temp_1 / @right_tape
+@temp_1 / @temp_2 * @temp_2
+@temp_1 / @current_is_1
+@temp_1 / @temp_2 * @current_is_0
+@temp_2 * @current_is_0 / @temp_1
+@current_is_1 / @temp_1
+@temp_2 * @temp_2 / @temp_1
+@left_tape / @temp_1
+@left_tape / @temp_1
+@temp_2 / @temp_1
+@temp_2 / @temp_1
+@right_tape / @temp_1
+@right_tape / @temp_1
+@temp_2 * @temp_2 / @temp_1
+@current_is_1 / @temp_1
+@temp_2 * @current_is_0 / @temp_1
+
+@temp_1 / @jump_from_outside_N
+@temp_1 / @current_is_1
+@jump_from_outside_N / @current_is_1 * @inner_forward_N
+@jump_from_inside_N / @temp_1
+@current_is_1 / @temp_1
+@current_is_1 * @inner_reverse_N / @jump_from_inside_N
+@temp_1 / @temp_2
+@temp_1 / @current_is_0
+@temp_1 / @current_is_0 * @inner_forward_N
+@temp_1 / @temp_2
+@temp_2 / @temp_1
+@current_is_0 / @temp_1
+@current_is_0 * @inner_reverse_N / @temp_1
+@temp_2 / @temp_1
+
+@temp_1 / @temp_2
+@temp_1 / @current_is_0 * @inner_forward_N
+@temp_1 / @current_is_0
+@temp_1 / @temp_2
+@temp_2 / @temp_1
+@current_is_0 * @inner_reverse_N / @temp_1
+@current_is_0 / @temp_1
+@temp_2 / @temp_1
+@jump_from_inside_N / @current_is_1 * @inner_forward_N
+@temp_1 / @current_is_1
+@temp_1 / @jump_from_inside_N
+@current_is_1 * @inner_reverse_N / @jump_from_outside_N
+@current_is_1 / @temp_1
+@jump_from_outside_N / @temp_1

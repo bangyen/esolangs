@@ -1,5 +1,5 @@
 language = "Deadfish"
-oldid = 196539
+oldid = 203469
 
 [[examples]]
 id = "shell-transcript"
@@ -77,6 +77,14 @@ note = """\
 id = "complexity-p2-repaired"
 source = "iissi ss o"
 expected = '''
+83521
+'''
+
+[[examples]]
+id = "square-growth"
+source = "iissisoso"
+expected = '''
+289
 83521
 '''
 

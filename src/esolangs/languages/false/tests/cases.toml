@@ -39,6 +39,14 @@ source = '''
 [b;0>][a;!" on the wall"10,a;!10,"Take one down, pass it around"10,b;1-b:a;!" on the wall"]#'''
 expected_file = "fixtures/false_99_bottles.txt"
 
+[[examples]]
+id = "fibonacci-recursive-10"
+note = "The page computes the 33rd, as a speed test."
+source = '''
+[$ 1 > [1- $ f;! \ 1- f;! +]?]f:
+10 f;! . {compute & print 10th fibonacci number}'''
+expected = "55"
+
 [[spec_triggers]]
 program = "1 0/."
 stdin = ""

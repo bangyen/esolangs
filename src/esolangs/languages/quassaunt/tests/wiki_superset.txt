@@ -1,0 +1,4 @@
+%%Swap @@Dummy %%Swap %%Empty %%Makecontain %%Store
+%%Swap @@Dummy %%Obtain @@ %%Swap @@ %%Swap @@ %%Concatenateall
+%%Swap %%Ifpropersubset
+@@Dummy %%Delete

@@ -70,8 +70,11 @@ Decisions:
       body. Functions inherit it at declaration and can override it locally.
     * Raised as never exercised: directives ``.I`` and ``.M``, variable I/O
       (``?``, ``FILE``, ``ALLOC``), types other than Q, QQ and F, ``%``,
-      ``&``/``@`` on queues, ``#`` of stdin and multi-number ``in``/``out``
-      assignment.
+      ``&``/``@`` on queues or joined to ``*`` or ``#``, ``#`` of stdin,
+      multi-number ``in``/``out`` assignment, and assigning a number, an
+      expression or a prefixed queue (``x = 5``, ``x = *y``).
+    * A literal is a queue, so attaching one attaches its top: ``{1,2} -> x``
+      appends 1.  Appending every element is the other reading.
 """
 
 from collections import deque

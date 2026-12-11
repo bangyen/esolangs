@@ -27,13 +27,14 @@ Input/output:
 Errors:
     ProgramError: A definition whose code is not exactly one outer call (a
     bare literal or value argument is none), or a call left wanting arguments.
-    HaltError: An undefined name, calling a non-function argument, a ``:``
-    body taking arguments, bad array indexing, and shifting or combining an
-    array.
+    HaltError: An undefined name, calling a non-function argument, bad array
+    indexing, and shifting or combining an array.
 
 Decisions:
-    * ``:`` is lazy, forced by the wiki truth machine's ``: @ 0 one`` (strict
-      evaluation would loop on input 0).
+    * ``: x y`` evaluates ``y`` only if ``x`` is nonzero, forced by the wiki
+      truth machine's ``: @ 0 one`` (strict evaluation would loop on input
+      0).  ``y`` is an expression: only a ``:``-marked token is raw, so
+      ``one`` there is a call and ``: 1 % 0 1`` sets bit 0.
     * ``%``, ``$`` and a failed ``:`` return 0.
     * A definition's code must be exactly one outer call, though a top-level
       line may hold several (``$ $``).
@@ -41,6 +42,10 @@ Decisions:
       y=10 open; the clean-room reading writes 1 for any nonzero y).
     * Redefinition is unreachable, since a defined first token parses as a
       call.
+    * A top-level line headed by a literal (``1 0``), a ``:``-marked name
+      outside a raw slot (``: 1 :f`` yields ``f``), and an undefined name in
+      a definition never called are accepted; a clean-room reading refuses
+      all three.
 """
 
 from __future__ import annotations
@@ -83,7 +88,7 @@ class _Func:
     def __init__(self, name: str, arity: int, raw: tuple[int, ...] = ()) -> None:
         self.name = name
         self.arity = arity
-        #: Parameter positions taking a function unevaluated (``:``'s second).
+        #: Parameter positions taking a function unevaluated (``:``-marked).
         self.raw = raw
 
     def __repr__(self) -> str:
@@ -101,16 +106,6 @@ type _Value = int | tuple[_Value, ...] | _Func
 type _Outcome = tuple[tuple[_Frame, ...], int, int | None]
 
 
-class _Pending:
-    """The "no value to deliver" marker returned by ``:`` (see below)."""
-
-
-# ``:`` alone can finish without a value of its own, because invoking its
-# body hands the delivery to that call instead.  A sentinel rather than
-# ``None`` so it cannot be confused with a legitimate result.
-_PENDING = _Pending()
-
-
 # The builtins, by name.  ``$`` alone takes no arguments, which is why a
 # bare ``$`` is a complete call and can sit in an argument position.
 _BUILTINS: dict[str, _Func] = {
@@ -125,7 +120,7 @@ _BUILTINS: dict[str, _Func] = {
     "@": _Func("@", 1),
     "%": _Func("%", 2),
     "$": _Func("$", 0),
-    ":": _Func(":", 2, raw=(1,)),
+    ":": _Func(":", 2),
 }
 
 
@@ -582,8 +577,12 @@ def _supply(
     if not frame.pending:
         return _retop(frames, replace(frame, result=value)), output, None
     fn, args = frame.pending[-1]
-    # A raw slot takes whatever arrives unchanged: a function to invoke
-    # later, or a plain value ``:`` will simply yield.
+    if fn is _BUILTINS[":"] and not args and not _number(value):
+        # A zero guard skips ``y`` unevaluated: the wiki truth machine's
+        # ``: @ 0 one`` recurses through ``one`` and would never halt.
+        frame = replace(frame, pos=_skipped(frame, defs), pending=frame.pending[:-1])
+        return _supply(_retop(frames, frame), 0, number, output, defs)
+    # A raw slot takes whatever arrives unchanged.
     args = (*args, value)
     # ``==`` rather than ``>=``, and the two cannot be told apart: an
     # argument arrives one at a time and the call is popped the moment
@@ -600,6 +599,28 @@ def _supply(
     )
 
 
+def _skipped(frame: _Frame, defs: Mapping[str, _Def]) -> int:
+    """Return the position past the one expression starting at ``frame.pos``."""
+    pos, expected_raw = frame.pos, [False]
+    while expected_raw:
+        if pos >= len(frame.tokens):
+            raise syntax_error(
+                "call wants more args",
+                "supply every argument required by the pending prefix call",
+            )
+        token = frame.tokens[pos]
+        pos += 1
+        raw = token.startswith(":") and len(token) > 1
+        if expected_raw.pop() or raw or _is_literal(token):
+            continue
+        bound = frame.bound(token) if frame.binds else None
+        if bound is not None and not isinstance(bound, _Func):
+            continue
+        fn = _lookup(token, frame, defs)
+        expected_raw.extend(i in fn.raw for i in reversed(range(fn.arity)))
+    return pos
+
+
 def _invoke(
     frames: tuple[_Frame, ...],
     fn: _Func,
@@ -610,11 +631,7 @@ def _invoke(
 ) -> _Outcome:
     """Apply ``fn`` to ``args``, pushing a frame for a user function."""
     if fn.name in _BUILTINS and fn.name not in defs:
-        result, frames, output, effect = _builtin(
-            frames, fn, args, number, output, defs
-        )
-        if isinstance(result, _Pending):
-            return frames, output, effect
+        result, frames, output, effect = _builtin(frames, fn, args, number, output)
         frames, output, supplied = _supply(frames, result, number, output, defs)
         return frames, output, effect if effect is not None else supplied
     definition = defs[fn.name]
@@ -682,8 +699,7 @@ def _builtin(
     args: list[_Value] | tuple[_Value, ...],
     number: int,
     output: int,
-    defs: Mapping[str, _Def],
-) -> tuple[_Value | _Pending, tuple[_Frame, ...], int, int | None]:
+) -> tuple[_Value, tuple[_Frame, ...], int, int | None]:
     """Apply one builtin to its finished arguments."""
     name = fn.name
     if name in _PURE:
@@ -694,7 +710,7 @@ def _builtin(
         return 0, frames, _set_bit(output, args[0], args[1]), None
     if name == "$":
         return 0, frames, output, output
-    return _conditional(frames, args, number, output, defs)
+    return args[1], frames, output, None  # ``:``: _supply skipped y on a zero x
 
 
 def _array(value: _Value) -> tuple[_Value, ...]:
@@ -731,36 +747,6 @@ def _set_bit(output: int, which: _Value, value: _Value) -> int:
     if _number(value) & 1:
         return output | (1 << pos)
     return output & ~(1 << pos)
-
-
-def _conditional(
-    frames: tuple[_Frame, ...],
-    args: list[_Value] | tuple[_Value, ...],
-    number: int,
-    output: int,
-    defs: Mapping[str, _Def],
-) -> tuple[_Value | _Pending, tuple[_Frame, ...], int, int | None]:
-    """``: x y`` -- do ``y`` iff ``x`` is nonzero.
-
-    ``y`` arrives raw; a zero guard yields 0 without touching it.
-    Invoking a user body pushes a frame that supplies the waiting slot
-    later, so this returns :data:`_PENDING` rather than a second value.
-    """
-    if not _number(args[0]):
-        return 0, frames, output, None
-    body = args[1]
-    if not isinstance(body, _Func):
-        return body, frames, output, None
-    if body.arity:
-        raise HaltError(
-            f"conditional body {body.name!r} takes {body.arity} argument(s)",
-            hint="pass the conditional body its declared number of arguments",
-        )
-    frames, output, effect = _invoke(frames, body, (), number, output, defs)
-    # Either way the value is already accounted for: a user function's
-    # arrives when its pushed frame finishes, and a zero-arity builtin
-    # body (``: 1 $``) was supplied by ``_invoke`` itself.
-    return _PENDING, frames, output, effect
 
 
 def prepare_machine(source: RunnerProgram, options: Mapping[str, Any]) -> RuntimePlan:

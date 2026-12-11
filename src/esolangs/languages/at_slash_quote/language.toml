@@ -1,0 +1,114 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+# Wiki page @/" rev. 206378; 1 backlink (User:Dragoneater67) on 2026-12-10.
+# Tagged Unimplemented in its only revision, which links no implementation.
+backlinks = 1
+admitted = 2026-12-10T20:00:00+00:00
+
+[audits]
+# Against revision 206378: 0 of 3,452 generated and 0 of 5,522 random runs
+# differ. A command executing itself was a no-op there and a loop here.
+blind_reimplementation = 2026-12-10
+
+[proof_status]
+labels = ["finite lookup"]
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; a steered constant half walks a lane where no read test fires"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 104
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 4196
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.symmetric_walk]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 432, unit = "cells" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-10
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+notes = "The symmetric walk covers 432 cells at n=8 against the generic lookup's 1,328; both cover 208 at n=4."
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+witnesses = "esolangs.languages.at_slash_quote.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# The instruction pointer crosses the first row once.
+cases = [{ through = 1, expression = "6" }, { expression = "T+10n-4" }]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "commands"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.workspace]
+# On all ones, read i > 0 leaves a 1 at (2^(i+1)-2, 2^(i+1)-2): 2(i+1)+8 bits.
+# With ten for read 0 at the origin that is n^2+9n. The data pointer peaks
+# at 2n+3, the instruction pointer at bl(T+10n-5)+2, the halt flag at 1 and
+# the input cursor at bl(n). A steered half writes at (1, 1), (4, 4) and then
+# (2^(i+1)+2, 2^(i+1)+2) over n-1 reads: n^2+9n+2, with a T/2+10n+5 row. That
+# exceeds the plain walk wherever it is used; at n = 5 the symmetric walk
+# holds more than either.
+cases = [
+    { through = 1, expression = "20" },
+    { through = 4, expression = "n^2+11n+6+bl(T+10n-5)+bl(n)" },
+    { through = 5, expression = "102" },
+    { expression = "n^2+11n+8+bl(T/2+10n+4)+bl(n)" },
+]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.scaling]
+cases = [{ through = 1, expression = "12" }, { expression = "4T+40n-16" }]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "cells"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_page_examples",
+    "src/esolangs/languages/at_slash_quote/tests/test_at_slash_quote.py::test_commands",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 62 }
+"00001100" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 37 }
+"00110110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 62 }
+"0110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20 }, source_units = 36 }
+"01101001" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 62 }
+"0110100110010110" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 52, "5" = 52, "6" = 52, "7" = 52, "8" = 52, "9" = 52, "10" = 52, "11" = 52, "12" = 52, "13" = 52, "14" = 52, "15" = 52 }, source_units = 104 }
+"1101001101101101" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 52, "5" = 52, "6" = 52, "7" = 52, "8" = 52, "9" = 52, "10" = 52, "11" = 52, "12" = 52, "13" = 52, "14" = 52, "15" = 52 }, source_units = 104 }
+"11111110" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 34, "3" = 34, "4" = 34, "5" = 34, "6" = 34, "7" = 34 }, source_units = 62 }

@@ -59,7 +59,7 @@ class RefusalError(Exception):
 
 
 BUILTINS = {
-    name: CallableValue(name, count, (1,) if name == ":" else ())
+    name: CallableValue(name, count)
     for name, count in (
         ("<", 1),
         (">", 1),
@@ -294,11 +294,37 @@ def next_token(frame, definitions):
     return None
 
 
-def accept_value(frame, value):
+def skip_expression(frame, definitions):
+    """Move past one unevaluated prefix expression: ``:``'s body under a 0 guard."""
+    owed = [False]
+    while owed:
+        if frame["offset"] == len(frame["code"]):
+            raise RefusalError("syntax", "call wants more args")
+        word = frame["code"][frame["offset"]]
+        frame["offset"] += 1
+        if owed.pop() or binary(word) or (word.startswith(":") and len(word) > 1):
+            continue
+        bound = frame["bindings"].get(word)
+        if bound is not None and not isinstance(bound, CallableValue):
+            continue
+        fn = lookup(word, frame, definitions)
+        owed.extend(i in fn.unevaluated for i in reversed(range(fn.arguments)))
+
+
+def accept_value(frame, value, definitions):
     if not frame["waiting"]:
         frame["last"] = value
         return None
     fn, gathered = frame["waiting"][-1]
+    if (
+        fn.name == ":"
+        and fn.name not in definitions
+        and not gathered
+        and not numeric(value)
+    ):
+        frame["waiting"].pop()
+        skip_expression(frame, definitions)
+        return "value", 0
     gathered.append(value)
     if len(gathered) < fn.arguments:
         return None
@@ -338,18 +364,7 @@ def builtin_call(fn, args, number, output):
     elif name == "$":
         return ("value", 0), output, output
     elif name == ":":
-        if not numeric(args[0]):
-            value = 0
-        elif isinstance(args[1], CallableValue):
-            if args[1].arguments:
-                raise RefusalError(
-                    "halt",
-                    f"conditional body {args[1].name!r} "
-                    f"takes {args[1].arguments} argument(s)",
-                )
-            return ("call", (args[1], ())), output, None
-        else:
-            value = args[1]
+        value = args[1]  # a zero guard never gets here: its body was skipped
     else:
         raise AssertionError("unmodeled builtin")
     return ("value", value), output, None
@@ -378,7 +393,7 @@ def transition(state, definitions, calls):
     while actions:
         kind, payload = actions.pop()
         if kind == "value":
-            action = accept_value(frames[-1], payload)
+            action = accept_value(frames[-1], payload, definitions)
         else:
             fn, args = payload
             if fn.name not in BUILTINS:

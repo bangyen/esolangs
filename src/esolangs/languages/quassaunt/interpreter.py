@@ -39,6 +39,11 @@ Decisions:
       run literally, so they keep its leading ``@@``.
     * Empty words (``a??b``, a trailing ``?``) are skipped.
     * The halting cases above get no result from the wiki.
+    * Two of the wiki's five emulated conditions run.  Its "disjoint or equal"
+      tests that neither set is a proper subset of the other, as its text
+      reduces it, so an empty and a nonempty set fail it.  "Equal" omits the
+      ``@@`` that quotes its nested code, and "superset" and "subset" give
+      ``%%Makecontain`` its operands in the wrong order.
 """
 
 from __future__ import annotations

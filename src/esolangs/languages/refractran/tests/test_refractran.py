@@ -1,6 +1,8 @@
 """REFRACTRAN's multiply/divide directions and fraction cursor."""
 
+import re
 import sys
+from math import prod
 
 import pytest
 
@@ -11,6 +13,7 @@ from esolangs.languages.refractran.tests.test_integration_refractran import (
     check_serialized_narrow_template_and_vm,
 )
 from esolangs.runtime.io import ScriptedIO
+from tests.support.fixtures import text
 from tests.support.prepared_support import check_image_reuse
 from tests.support.vm_support import assert_rejected_output_retry
 
@@ -83,3 +86,76 @@ def _check_large_operands() -> None:
         assert api.run(code, limits=limits).unwrap().output == format(10**641 - 1, "b")
     finally:
         sys.set_int_max_str_digits(original)
+
+
+def _retrograde(code: str, depth: int = 0) -> list[str]:
+    """Compile ``* > { }`` with the page's fraction lists."""
+    toggle, shift, enter, leave = (
+        part.splitlines()
+        for part in text("refractran", "wiki_retrograde.txt").strip().split("\n\n")
+    )
+    out: list[str] = []
+    while code:
+        if code[0] != "{":
+            out += toggle if code[0] == "*" else shift
+            code = code[1:]
+            continue
+        level = end = 0
+        while not end or level:
+            level += {"{": 1, "}": -1}.get(code[end], 0)
+            end += 1
+        # The page makes a block conditional by multiplying each fraction.
+        body = [
+            f"@inner_reverse_N * {fraction.replace('/', '/ @inner_forward_N *')}"
+            for fraction in _retrograde(code[1 : end - 1], depth + 1)
+        ]
+        out += [x.replace("_N", f"_{depth}") for x in enter + body + leave]
+        code = code[end:]
+    return out
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "*>*>",
+        "{*}",
+        "*{>*}",
+        "{*{*>*}*}",
+        "**{{**>*}{*}}",
+        "*>*{*{*>*}*}",
+        "*{>{*}>*}>*",
+    ],
+)
+def test_the_wikis_retrograde_simulation(code: str) -> None:
+    from esolangs.languages.retrograde.interpreter import _Machine as Retrograde
+
+    fractions = _retrograde(code)
+    names = ["@left_tape", "@right_tape", "@current_is_1", "@current_is_0"]
+    names += sorted(set(re.findall(r"@\w+", " ".join(fractions))) - set(names))
+    primes = [p for p in range(2, 100) if all(p % q for q in range(2, p))]
+    prime = dict(zip(names, primes, strict=False))
+
+    def value(side: str) -> int:
+        return prod(prime[name] for name in re.findall(r"@\w+", side))
+
+    source = " ".join(
+        "/".join(str(value(side)) for side in fraction.split("/"))
+        for fraction in fractions
+    )
+    io = ScriptedIO()
+    run(f"{prime['@current_is_0']} {source}", io)
+
+    direct = Retrograde(code, ScriptedIO())
+    while not direct.halted:
+        direct.step()
+    _, at, _, left, right = direct.state
+    cells = [
+        int(bool((right >> q if q >= 0 else left >> ~q) & 1)) for q in range(-9, 10)
+    ]
+    here = at + 9
+    expected = (
+        2 ** sum(bit << k for k, bit in enumerate(reversed(cells[:here])))
+        * 3 ** sum(bit << k for k, bit in enumerate(cells[here + 1 :]))
+        * prime["@current_is_1" if cells[here] else "@current_is_0"]
+    )
+    assert int(io.getvalue(), 2) == expected

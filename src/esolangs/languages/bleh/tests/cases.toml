@@ -105,6 +105,11 @@ main := io::debug(sum(101, 11), 0, sum(1111, 1));
 '''
 expected = "1000010000"
 
+[[examples]]
+id = "booleans"
+source = "^: std::io;\n// Small little library for boolean operations on 0 and 1. \n// Passing anything other than exactly 0 and 1 to these functions will crash.\n\nNOT\n:   0 = 1\n: [_] = 0\n;\n\n// Short-circuiting because _ won't evaluate argument\nAND\n:   0,   _ = 0\n: [_], [x] = x\n;\n\n// Short-circuiting, ditto\nOR\n:   1,   _ = 1\n: [_], [x] = x\n;\n\nXOR\n: [x], [x] = 0\n: [_], [_] = 1\n;\nshow : 0 = io::print(\"0\") : 1 = io::print(\"1\");\nmain := show XOR(AND(1, 0), OR(0, NOT(0)));"
+expected = "1"
+
 [[spec_triggers]]
 program = '''
 ^: std::io;

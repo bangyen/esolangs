@@ -152,7 +152,8 @@ class _Model:
                 self.tape[self.pointer + 1] if self.pointer + 1 < len(self.tape) else 0
             )
         elif command == "q":
-            self.tape[self.pointer] = self.tape[self.pointer - 1] if self.pointer else 0
+            if self.pointer:
+                self.tape[self.pointer] = self.tape[self.pointer - 1]
         elif command == "o":
             self.output += str(value)
         elif command == "u":
