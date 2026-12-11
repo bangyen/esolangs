@@ -11,18 +11,9 @@ Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
 Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
-## Fresh readings
-
-The independent models of 75 languages live in this repository and may share
-our misreadings. Write blind interpreters for ten, starting with the nine whose
-models draw fixed cases only (Bifunge, Fargo, Inject, Malbolge, Nybbleist,
-Quassaunt, Shakespeare, Smallfuck, Unary), and compare each with ours on random
-programs over the whole command set, with a faulted copy as the control. Stop
-if the ten find no bug.
-
 ## Outside interpreters
 
-Every model above was read by us or a blind agent; none is another reader's.
+Every model here was read by us or a blind agent; none is another reader's.
 The 24 fame-route languages have public interpreters, often the author's own.
 Run our generated programs and random programs over the whole command set
 through each, sandboxed, and compare with ours, with a faulted copy as the
