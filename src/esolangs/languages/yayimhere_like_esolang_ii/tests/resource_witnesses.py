@@ -1,5 +1,7 @@
 """Parity, cyclic triples of maximum-size subtrees and their complements."""
 
+from random import Random
+
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Each witness and its complement: the 0 leaf is the slower one."""
@@ -7,7 +9,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     flip = str.maketrans("01", "10")
     witnesses = tables + tuple(t.translate(flip) for t in tables)
     if n >= 3:
-        witnesses += (_shared_size_witness(n),)
+        witnesses += (_shared_size_witness(n), _pair_witness(n))
     if n == 2:
         return (*witnesses, "0100")  # The largest tree once 0110 and 1001 use lists.
     if n == 3:
@@ -54,3 +56,11 @@ def _shared_size_witness(n: int) -> str:
     for _ in range(4, n):
         a, b, c = a + b, b + c, c + a
     return a
+
+
+def _pair_witness(n: int) -> str:
+    """A table the pair tree wins, with a 0 on the all-ones row."""
+    if n == 3:
+        return "00010010"
+    rows = format(Random(n).getrandbits(1 << n), f"0{1 << n}b")
+    return rows[:-1] + "0"

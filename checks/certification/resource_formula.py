@@ -18,6 +18,7 @@ type SourceTerms = tuple[frozenset[str], TermProvider]
 type ArityCases = tuple[tuple[int | None, str], ...]
 _FUNCTIONS = {
     "bl",
+    "bit_count",
     "bit_sum",
     "bit_stride",
     "digits",
@@ -39,6 +40,14 @@ _NAMES = {"n", "T", "L"} | _FUNCTIONS
 def bl(value: Fraction | int) -> int:
     """Bit length of a non-negative integer, as the ledger uses it."""
     return int(value).bit_length()
+
+
+def _bit_count(value: int | Fraction) -> int:
+    """Count the set bits of a non-negative integer."""
+    count = int(value)
+    if count < 0 or count != value:
+        raise ValueError("resource bit count requires a non-negative integer")
+    return count.bit_count()
 
 
 def _bit_sum(value: int | Fraction) -> int:
@@ -251,6 +260,7 @@ def expression_formula(
             "T": 2**n if reads_table_size else None,
             "L": len(program) if reads_length else None,
             "bl": bl,
+            "bit_count": _bit_count,
             "bit_sum": _bit_sum,
             "bit_stride": _bit_stride,
             "digits": _digits,

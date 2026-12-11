@@ -11,16 +11,24 @@ From three inputs an asymmetric tree also prices a shared output emitter
 ([ablations.shared_output_numerals]). A nonconstant symmetric table from
 two inputs walks an R-pair list in
 set-count order, carrying discarded arguments unevaluated.
+Either races a pair tree, the table as pairs ``r L (r R)`` over leaves
+i and r, which one picker applied Church-n times halves per input
+([ablations.pair_tree]); a skip reads each run of ignored inputs where
+that is shorter. The shortest ships.
 
 Size:
     69 chars per node, 34 per skip, 497 per crossed pair, 331 or 289 per
     unshared leaf. A shared leaf costs 27 chars with a 668-char wrapper.
-    n=4 parity: 1,009 chars; n=8 random 1847: 18,161 chars;
-    n=12 random 1847: 288,285 chars.
+    The pair tree is 6T+26bl(n)+50bit_count(n)+1003 chars.
+    n=4 parity: 1,009 chars; n=8 random 1847: 2,693 chars;
+    n=12 random 1847: 25,783 chars.
 """
+
+from itertools import groupby
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -213,12 +221,117 @@ _CROSSED = "^^" + "".join(
 )
 
 
+def _pick() -> _Term:
+    """One input picks a half of a pair ``r L (r R)``; the other joins junk."""
+    arms = (
+        _lambda(
+            _app(
+                "data",
+                _lambda(
+                    _app("next", keep, _app("unused", _app(drop, "junk")), "tail"),
+                    "a",
+                    "b",
+                ),
+            ),
+            "unused",
+            "next",
+            "data",
+            "junk",
+            "tail",
+        )
+        for keep, drop in (("a", "b"), ("b", "a"))
+    )
+    zero, one = arms
+    callback = _lambda(
+        _app("ch", _T, zero, _app(_T, one), "next", "data", "junk"), "ch"
+    )
+    return _lambda(_app("stream", callback), "next", "data", "junk", "stream")
+
+
+def _pick_done() -> _Term:
+    """A leaf i or r selects its output arm: r a0 a1 j s = a1 j a0 s."""
+    arm0, arm1 = (
+        _lambda(_app(leaf, _app("other", "x"), "stream"), "other", "x", "stream")
+        for leaf in _LEAF_TERMS
+    )
+    return _lambda(_app("bit", arm0, arm1, "junk", "tail"), "bit", "junk", "tail")
+
+
+def _skip_input() -> _Term:
+    """Read an ignored input into junk and keep the whole pair tree."""
+    callback = _lambda(_app("next", "data", _app("ch", "junk"), "tail"), "ch", "tail")
+    return _lambda(_app("stream", callback), "next", "data", "junk", "stream")
+
+
+_PICK_TERM, _SKIP_TERM = _pick(), _skip_input()
+_PICK = "".join(_tokens(_PICK_TERM))
+_PICK_SKIP = "".join(_tokens(_SKIP_TERM))
+_PICK_DONE = "".join(_tokens(_pick_done()))
+
+
+def _church(k: int) -> _Term:
+    """Church k from i, doubling per bit and adding its ones."""
+    count: _Term = "i"
+    for bit in bin(k)[3:]:
+        count = _app(_DOUBLE, count)
+        if bit == "1":
+            count = _app(_SUCC, count)
+    return count
+
+
+def _pairs(truth_table: str, n: int, *, fold: bool = False) -> str:
+    """Church counts apply the picker to a balanced pair tree of the table.
+
+    Folded, the tree holds the essential inputs only and a skip reads each
+    run of ignored ones; that costs more than it saves at small T.
+    """
+    essential = essential_inputs(truth_table, n) if fold else list(range(n))
+    table = read_at(truth_table, essential, n) if essential else truth_table[0]
+    kept = set(essential)
+    runs = [(used, len(list(g))) for used, g in groupby(i in kept for i in range(n))]
+    if sum(used for used, _ in runs) > 1:
+        # Bind the picker once: abstracting it costs less than a second copy.
+        chain: _Term = "done"
+        for used, run in reversed(runs):
+            chain = _app(_church(run), "pick" if used else _SKIP_TERM, chain)
+        text = "".join(_tokens(_app(_lambda(chain, "pick"), _PICK_TERM)))
+        tokens = ["^^", text.replace("done", _PICK_DONE)]
+    else:
+        text = _PICK_DONE
+        for used, run in reversed(runs):
+            text = (
+                "^^"
+                + "".join(_tokens(_church(run)))
+                + (_PICK if used else _PICK_SKIP)
+                + text
+            )
+        tokens = ["^^", text]
+    pending: list[str | tuple[int, int]] = [(0, len(table))]
+    while pending:
+        task = pending.pop()
+        if isinstance(task, str):
+            tokens.append(task)
+            continue
+        start, stop = task
+        if stop - start == 1:
+            tokens.append("ir"[int(table[start])])
+            continue
+        middle = (start + stop) // 2
+        tokens.append("^^r")
+        pending.extend(((middle, stop), "^r", (start, middle)))
+    tokens.append("i")
+    return "".join(tokens)
+
+
 def yayimhere_like_esolang_ii(truth_table: str) -> str:
     """Return a program that prints the selected Boolean digit."""
     n = _validate_truth_table(truth_table)
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
-        return _profile_list(outputs)
-    return _tree(truth_table, share_output=n >= 3)
+        selector = _profile_list(outputs)
+    else:
+        selector = _tree(truth_table, share_output=n >= 3)
+    pairs = _pairs(truth_table, n), _pairs(truth_table, n, fold=True)
+    return min(selector, *pairs, key=len)
 
 
 def _tree(truth_table: str, *, share_output: bool = False) -> str:

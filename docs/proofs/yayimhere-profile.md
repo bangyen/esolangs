@@ -69,6 +69,43 @@ selectors leave the extra emitter argument alone until the selected
 leaf. The tree attains 15,382 at one input. From two the list still
 attains the execution bound.
 
+## Pair tree
+
+Any table may instead ship as a balanced tree of pairs: a node is
+$r\,L\,(r\,R)$, so applied to $f$ it reaches $f\,L\,R$, and a leaf is
+i or r. The program is Church $n$ applied to the picker, then the leaf
+selector, the tree and junk i. Church $n$ is spelled in binary from i by
+doubling (26 characters) and successor (50). Each picker reads one digit
+and swaps continuations as above; the kept half becomes the data and
+the other joins the junk. The leaf selects its output arm as a list
+head does. A table with ignored inputs may instead build the tree over its
+essential inputs and read each run of ignored ones with a skip, which
+puts the digit in the junk and keeps the tree; with two or more picker
+runs the picker is bound once by abstraction. That costs 84 to 118
+characters an ignored input at eight inputs against 694 for a real one,
+more than it saves at four. The generator ships the shortest of these
+and the selector,
+so the size is $6T+26\operatorname{bl}(n)+50\operatorname{bit\_count}(n)+1003$
+from three inputs, where it undercuts every tree maximum, and it is
+never chosen at one or two inputs.
+
+No reduction inspects the tree except the final leaf, and the balanced
+shape fixes every address, so a row's steps and allocations depend on
+$n$ and that leaf alone (checked on every row of a random table against
+the constant ones through $n=9$). A one digit costs one more step than a
+zero and leaf 0 more than leaf 1, so the worst is the all-ones row with
+leaf 0: $15149+553n+24\operatorname{bl}(n)+80\operatorname{bit\_count}(n)$
+steps, exact through $n=16$. It exceeds the tree's $15275+467n$ from
+three inputs.
+
+The run allocates at most $A=7348+275n+13\operatorname{bl}(n)+41\operatorname{bit\_count}(n)$
+applications and $M=310+4n$ other nodes. With
+$w=\operatorname{bl}(L+A+M)$ for source length $L$, and at most 13
+stack references, 257 force references, the head and the tail live, the
+workspace is at most $A(9+2w)+M(57+2w)+272w+n$, which the provider
+returns for pair programs. Measured peaks fall 64,000 to 75,000 bits
+below it at one through seven inputs; at three it is 270,927 bits.
+
 ## Workspace
 
 The [tree proof](yayimhere-workspace.md) covers the original tree.
