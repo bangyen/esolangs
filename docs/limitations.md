@@ -236,6 +236,14 @@ and `b42d79e` on the old module layout.
 
 See the [coverage proofs](proofs/index.md).
 
+Counting gives a floor for every generator: the 2^T tables at n inputs need
+distinct programs, so some table needs at least T/log2(A) symbols over the
+A the generator emits.  Worst random-table size over that floor, at n=16
+or the largest n measured (2026-12-11, `notes/counting/gap.py`): Line
+58,000 (n=12, area over 2 colours), SLOW ACV MAMMALIAN 415, Yayimhere-like
+esolang II 165 (n=12), Bifunge 132, Circuit Diagram 99, Markont 83; Fish
+1.03, Befunge 1.26 (n=12), Super SNUSP 1.35, Q-BAL 1.39.
+
 ### Scaling
 
 Size is measured from rendered output, and correctness claims require running

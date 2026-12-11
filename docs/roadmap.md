@@ -11,12 +11,6 @@ Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
 Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
-## Counting-bound gap
-
-Some table at n inputs needs at least 2^n / log2(A) characters over an
-A-letter alphabet.  Rank each generator by its worst emitted size at its
-largest n over that floor, to aim size work where the waste is largest.
-
 ## Shortest programs at small n
 
 Size proofs bound our generators from above; nothing measures the gap to the
