@@ -156,6 +156,44 @@ def test_write_read_and_input() -> None:
         assert io.position() == 1
 
 
+@pytest.mark.parametrize(
+    ("source", "stdin", "expected"),
+    [
+        # ``l`` after every command that changes a stack's length, and across
+        # ``[``, ``]`` and ``&``, which move items between scopes and the
+        # register.  The tracediff corpus reaches none of the scope cases.
+        ("12+ln;", "", "1"),
+        ("1:ln;", "", "2"),
+        ("12~ln;", "", "1"),
+        ("123@ln;", "", "3"),
+        ("1232[ln;", "", "2"),
+        ("1232[]ln;", "", "3"),
+        ("1232[l]ln;", "", "4"),
+        ("12340[]ln;", "", "4"),
+        ("12343[1[l]l]ln;", "", "6"),
+        ("12&ln;", "", "1"),
+        ("12&3&ln;", "", "3"),
+        ("1232[&l]ln;", "", "3"),
+        ("1233[&]&ln;", "", "1"),
+        ("1200gln;", "", "3"),
+        ("91300pln;", "", "2"),
+        ("9560.  ln;", "", "2"),
+        ("50?ln;n;", "", "5"),
+        ("iiln;", "ab", "2"),
+        ("12nln;", "", "21"),
+        ('"abc"ln;', "", "3"),
+        ("123{rln;", "", "3"),
+        ("llllln;", "", "4"),
+    ],
+)
+def test_length_counts_the_current_stack(
+    source: str, stdin: str, expected: str
+) -> None:
+    io = ScriptedIO(stdin)
+    run([source], io)
+    assert io.getvalue() == expected
+
+
 def test_get_put_and_negative_storage() -> None:
     assert _run("'A'01p01go;") == "A"
     plan = prepare_machine(["'A'01p01go;"], {})

@@ -95,7 +95,9 @@ type _Run[S, R] = tuple[
     int,
 ]
 type _Core = _Run[tuple[tuple[Number, ...], ...], tuple[Number | None, ...]]
-type _Scope = tuple[Stack[Number], Number | None]
+#: A live scope: its stack, register, and stack length, kept so ``l`` is
+#: O(1) (counting the list made a loop of ``l`` quadratic: 100k steps 160 s).
+type _Scope = tuple[Stack[Number], Number | None, int]
 type _Live = _Run[_Scope, Stack[_Scope]]
 type _Write = tuple[tuple[int, int], int]
 #: The hashable snapshot: a core with its codebox flattened and the input
@@ -227,22 +229,15 @@ _STACK_OPS: dict[str, tuple[int, Callable[..., tuple[Number, ...]]]] = {
 }
 
 
-def _with_length(stack: Stack[Number]) -> Stack[Number]:
-    size = 0
-    tail = stack
-    while tail is not None:
-        size += 1
-        tail = tail[1]
-    return size, stack
-
-
-def _stack_op(command: str, stack: Stack[Number]) -> Stack[Number]:
+def _stack_op(command: str, stack: Stack[Number]) -> tuple[Stack[Number], int]:
+    """Apply a top-only command; return the stack and its length change."""
     arity, operation = _STACK_OPS[command]
     popped = []
     for _ in range(arity):
         value, stack = _pop(stack)
         popped.append(value)
-    return from_values(operation(*popped), stack)
+    pushed = operation(*popped)
+    return from_values(pushed, stack), len(pushed) - arity
 
 
 #: Commands that rearrange the whole stack.
@@ -269,8 +264,9 @@ def _scope(
     command: str,
     stack: Stack[Number],
     held: Number | None,
+    size: int,
     parents: Stack[_Scope],
-) -> tuple[Stack[Number], Number | None, Stack[_Scope]]:
+) -> tuple[Stack[Number], Number | None, int, Stack[_Scope]]:
     if command == "[":
         value, stack = _pop(stack)
         count = _integer(value)
@@ -282,31 +278,33 @@ def _scope(
                 stack, "use a stack split count from 0 to the current stack length"
             )
             moved.append(value)
-        return from_values(reversed(moved)), None, ((stack, held), parents)
+        saved = (stack, held, size - 1 - count)
+        return from_values(reversed(moved)), None, count, (saved, parents)
     if command == "]":
         if parents is None:
-            return None, None, None
-        (outer, register), parents = parents
-        return from_values(values(stack), outer), register, parents
+            return None, None, 0, None
+        (outer, register, below), parents = parents
+        return from_values(values(stack), outer), register, size + below, parents
     if held is None:
         held, stack = _pop(stack)
-        return stack, held, parents
-    return (held, stack), None, parents
+        return stack, held, size - 1, parents
+    return (held, stack), None, size + 1, parents
 
 
 def _linked(core: _Core) -> _Live:
     stacks, registers = core[5:7]
     parents = from_values(
-        (from_values(stack), held)
+        (from_values(stack), held, len(stack))
         for stack, held in zip(stacks[:-1], registers[:-1], strict=True)
     )
-    return (*core[:5], (from_values(stacks[-1]), registers[-1]), parents, *core[7:])
+    top = (from_values(stacks[-1]), registers[-1], len(stacks[-1]))
+    return (*core[:5], top, parents, *core[7:])
 
 
 def _flat(core: _Live) -> _Core:
     scopes = (*values(core[6]), core[5])
-    stacks = tuple(values(stack) for stack, _ in scopes)
-    registers = tuple(held for _, held in scopes)
+    stacks = tuple(values(stack) for stack, _, _ in scopes)
+    registers = tuple(held for _, held, _ in scopes)
     return (*core[:5], stacks, registers, *core[7:])
 
 
@@ -335,18 +333,21 @@ def _tick(
     Pure.  ``char_input`` is what ``i`` pushes (``None`` is EOF, so -1);
     ``random_dir`` is the draw ``x`` selects from.  The shell supplies both.
     """
-    x, y, dx, dy, cells, (stack, held), parents, quote, halted, width, height = state
+    x, y, dx, dy, cells, (stack, held, size), parents, quote, halted, width, height = (
+        state
+    )
     write = None
     effect: _Effect = None
     if quote is not None:
         if command == quote:
             quote = None
         else:
-            stack = ord(command), stack
+            stack, size = (ord(command), stack), size + 1
     elif command in _STACK_OPS:
-        stack = _stack_op(command, stack)
+        stack, change = _stack_op(command, stack)
+        size += change
     elif command == "l":
-        stack = _with_length(stack)
+        stack, size = (size, stack), size + 1
     elif command in _SHUFFLES:
         stack = from_values(_SHUFFLES[command](list(values(stack))))
     elif command in _TURNS:
@@ -361,24 +362,29 @@ def _tick(
                 x, y = _moved(x, y, dx, dy, width, height)
             case "?":
                 test, stack = _pop(stack)
+                size -= 1
                 if test == 0:
                     x, y = _moved(x, y, dx, dy, width, height)
             case ".":
                 x, y, stack = _coordinates(stack)
+                size -= 2
             case "[" | "]" | "&":
-                stack, held, parents = _scope(command, stack, held, parents)
+                stack, held, size, parents = _scope(command, stack, held, size, parents)
             case "g":
                 px, py, stack = _coordinates(stack)
-                stack = cells.get((px, py), 0), stack
+                stack, size = (cells.get((px, py), 0), stack), size - 1
             case "p":
                 px, py, stack = _coordinates(stack)
                 value, stack = _pop(stack)
+                size -= 3
                 write = (px, py), _integer(value)
                 width, height = max(width, px + 1), max(height, py + 1)
             case "i":
                 stack = (-1 if char_input is None else char_input), stack
+                size += 1
             case "o" | "n":
                 value, stack = _pop(stack)
+                size -= 1
                 effect = _output(command, value)
             case ";":
                 return (*state[:8], True, width, height), None, None
@@ -392,7 +398,7 @@ def _tick(
             dx,
             dy,
             cells,
-            (stack, held),
+            (stack, held, size),
             parents,
             quote,
             halted,
@@ -507,7 +513,7 @@ class _Machine:
             1,
             0,
             image.cells,
-            (None, None),
+            (None, None, 0),
             None,
             None,
             False,
@@ -560,12 +566,13 @@ class _Machine:
     @property
     def stacks(self) -> list[list[Number]]:
         return [
-            list(values(stack)) for stack, _ in (*values(self._core[6]), self._core[5])
+            list(values(stack))
+            for stack, _, _ in (*values(self._core[6]), self._core[5])
         ]
 
     @property
     def registers(self) -> list[Number | None]:
-        return [held for _, held in (*values(self._core[6]), self._core[5])]
+        return [held for _, held, _ in (*values(self._core[6]), self._core[5])]
 
     @property
     def quote(self) -> str | None:
