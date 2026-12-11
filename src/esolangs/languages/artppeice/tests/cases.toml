@@ -15,5 +15,6 @@ claim = "InputExhaustedError: a join that reads at EOF."
 [[spec_triggers]]
 program = "00:00:00 -!- a has joined. ()\n00:00:00 -!- b has joined. ()\n00:00:00 -!- a has changed nick to b."
 stdin = ""
-expect = "HaltError"
-claim = "HaltError: a rename onto another existing queue."
+expect = "output"
+output = ""
+claim = "renaming a queue onto another existing one halts"

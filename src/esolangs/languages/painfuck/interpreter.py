@@ -50,9 +50,9 @@ Decisions:
       zero cell on the left.  The wiki says nothing about the left edge, and
       cells left of the start are allowed.
     * ``d`` ("go back to the start of tape") returns to the cell the run
-      started on, wherever the tape has grown since, and ``q`` at the leftmost
-      cell copies the zero to its left, as ``w`` at the rightmost copies the
-      zero to its right.
+      started on, wherever the tape has grown since.  ``q`` at the leftmost
+      cell leaves it unchanged (the author on the Talk page: "it stays where
+      it was"); ``w`` at the rightmost copies the zero to its right.
     * A ``c`` run is one count: ``ccc`` is ``7**3``. ``cp`` runs ``p`` seven
       times; ``pt`` four, and ``ptt`` thirteen (the author's ``ptto`` prints
       26). Each successive ``t`` contributes the next power of three.  ``ct``

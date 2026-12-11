@@ -110,8 +110,8 @@ _OUTPUT = {
     # start 2, grow left and add 6; r lands one past the start, then
     # two l print the start cell and the grown one
     "left_of_zero_and_back_keeps_both_cells": ("plppprloloe", "26"),
-    # The cell left of the leftmost exists and is zero, as ``w``'s is.
-    "copy_from_left_at_the_leftmost_cell_copies_a_zero": ("ppqoe", "0"),
+    # The author on the Talk page: at the beginning "it stays where it was".
+    "copy_from_left_at_the_leftmost_cell_keeps_the_cell": ("ppqoe", "4"),
 }
 
 
@@ -386,7 +386,8 @@ class TestRepeatCollapsing:
             elif op == "w":
                 tape = _set(tape, ptr, tape[ptr + 1] if ptr + 1 < len(tape) else 0)
             elif op == "q":
-                tape = _set(tape, ptr, tape[ptr - 1] if ptr else 0)
+                if ptr:
+                    tape = _set(tape, ptr, tape[ptr - 1])
             elif op == "d":
                 ptr = origin
             elif op == "h":

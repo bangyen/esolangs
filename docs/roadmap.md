@@ -28,12 +28,6 @@ Run our generated programs and random programs over the whole command set
 through each, sandboxed, and compare with ours, with a faulted copy as the
 control. Stop if the first ten find no bug.
 
-## Talk pages
-
-Spec drift and intake read every revision of each main page, but no package
-cites its Talk page, where authors settle ambiguities. Read each member's Talk
-page and check every Specification decision against it.
-
 ## Shortest programs at small n
 
 Size proofs bound our generators from above; nothing measures the gap to the

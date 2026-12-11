@@ -22,7 +22,8 @@ Decisions:
     * ``[`` with no ``]`` prints nothing (the rest runs as code) and a stray
       ``]`` is ignored, the wiki naming neither.
     * The page's multiply, marked "Potentially incorrect", prints 0 for 3 and
-      4, as it does under an independent reading of the command table.
+      4, as it does under an independent reading of the command table; the
+      Talk page's corrected multiply prints 12.
 """
 
 from __future__ import annotations
