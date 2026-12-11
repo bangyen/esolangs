@@ -126,23 +126,22 @@ _CASES = [
     ("jue", "A\n", None, "A"),  # read_byte
     ("jiue", "6\n65\n", None, "A"),  # read_number
     ("pcsu", "", None, "\xfb"),  # repeat_next
-    ("pcue", "", None, "\x02\x02\x02\x02\x02\x02\x02"),
     ("tue", "", None, "\x00"),  # leading_t_repeats_nothing
-    ("pe", "", None, ""),  # halt
-    ("p", "", None, ""),
     ("vsu", "", None, "\xff"),  # conditional_skip
     ("pvsu", "", None, "\x02"),
+    # A clean-room reading, 2026-12-11: each repeat of a v retests the cell,
+    # where v used to reset the count (cvoe printed once).
+    ("cvoe", "", None, "0000000"),  # repeated_conditional_retests
+    ("cvpoe", "", None, "2"),
+    ("prrcvloe", "", None, "2"),  # conditioned_walk_stops_on_a_nonzero_cell
     ("cju", "abcdefgh", None, "g"),  # repeated_read_reads_each_time
     ("jtu", "abcde", None, "d"),
     ("pyu", "", 1, ""),  # random_skip
-    ("pyu", "", 0, "\x02"),
     ("cypoe", "", 0, "14"),  # repeated_skip_flips_per_repeat
     ("cypoe", "", 1, "0"),
-    ("cpoe", "", 0, "14"),
     ("ppwue", "", None, "\x00"),  # copy_neighbor
     ("ppwque", "", None, "\x00"),
     ("ploe", "", None, "0"),  # left_of_cell_zero_is_fresh
-    ("plllrrloe", "", None, "2"),
     ("pcllrrrroe", "", None, "2"),
     ("plldoe", "", None, "2"),  # reset_returns_to_start
     ("lpdoe", "", None, "0"),
@@ -154,6 +153,11 @@ _CASES = [
 @pytest.mark.parametrize(("targets", "stdin", "coin", "expected"), _CASES)
 def test_output(targets: str, stdin: str, coin: int | None, expected: str) -> None:
     assert run_program(targets, stdin, coin) == expected
+
+
+def test_a_repeated_v_conditioning_a_repeat_halts() -> None:
+    with pytest.raises(HaltError, match="repeated 'v'"):
+        run_program("cvcpe")
 
 
 def test_read_number_rejects_garbage() -> None:

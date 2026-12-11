@@ -53,6 +53,9 @@ Decisions:
       variable won't be input" says nothing of the others).
     * ``$`` binds like unary ``-``, so ``$y * 2`` is ``($y) * 2``: the
       wiki's ``CEIL`` writes ``$(n - n % 1 + 1)``.
+    * A custom operator's operand takes no unary ``-``: ``2 ~ -1`` is
+      refused (write ``2 ~ (-1)``), since custom operators outrank
+      negation; ``**``'s right operand may still be negated (``2 ** -1``).
     * Truthiness and the value of a short-circuit.  The wiki pins only the
       false case ("false -> 0 or 0.0").  Zero is false, every other number
       true; ``&`` returns its right operand when the left is truthy and ``0``
