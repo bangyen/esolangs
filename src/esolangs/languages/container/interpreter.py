@@ -4,7 +4,8 @@ Syntax and execution:
     Headers declare containers (``name = initial:`` or a bare ``name:``);
     following indented lines attach conditional deltas (``n cond``) to the
     most recent container.  Each tick updates every container from the *old*
-    values; PRINT outputs OUT mod 128 (an ASCII character) when it turns on, the
+    values; PRINT outputs OUT mod 128 (an ASCII character) when it turns on
+    (nothing if OUT is undeclared, as an undeclared container has no value), the
     empty-named container reads a character into IN when it fires, and EXIT
     halts.  An empty program halts at once.  ``run`` returns the EXIT code
     (``None`` if EXIT never fired) rather than exiting.
