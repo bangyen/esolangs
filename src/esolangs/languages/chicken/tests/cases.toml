@@ -40,3 +40,11 @@ program = "chicken chicken chicken chicken chicken chicken chicken chicken chick
 stdin = ""
 expect = "InterpreterLimitError"
 claim = "a store past the cell limit"
+
+# From the wiki's A+B Problem page.
+[[examples]]
+id = "xlang-a-plus-b"
+oldid = 205810
+source = "chicken chicken chicken chicken chicken chicken chicken chicken chicken chicken\nchicken chicken chicken chicken chicken chicken\nchicken\nchicken chicken chicken chicken chicken chicken chicken chicken chicken chicken\nchicken chicken chicken\nchicken chicken chicken chicken chicken chicken chicken chicken chicken chicken chicken chicken\nchicken chicken chicken chicken chicken chicken\nchicken\nchicken chicken chicken chicken chicken chicken chicken chicken chicken chicken\nchicken chicken chicken\nchicken chicken\n"
+stdin = "1 2"
+expected = "3"

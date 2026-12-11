@@ -47,7 +47,9 @@ def test_the_pages_examples_and_binding_rules() -> None:
         with pytest.raises(ValueError, match=message):
             _out(code)
     with pytest.raises(HaltError, match="argument"):
-        _out("* *.")
+        _out("/")
+    # Extra arguments pass to the continuation (the author's Truth-machine).
+    assert _out("* *.") == ""
 
 
 @pytest.mark.medium

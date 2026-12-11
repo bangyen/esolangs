@@ -48,3 +48,21 @@ stdin = "A"
 expect = "output"
 output = "A"
 claim = "bits move least-significant first, eight to a byte"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine"
+oldid = 206428
+source = " ,>,>,>,>,>,>,>,<<<<<<<\n[;>;>;>;>;>;>;>;<<<<<<<]\n ;>;>;>;>;>;>;>;"
+stdin = "0"
+expected = "0"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine-1"
+oldid = 206428
+source = " ,>,>,>,>,>,>,>,<<<<<<<\n[;>;>;>;>;>;>;>;<<<<<<<]\n ;>;>;>;>;>;>;>;"
+stdin = "1"
+stop = "steps"
+max_steps = 500
+expected = "111"

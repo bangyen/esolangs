@@ -242,3 +242,21 @@ program = "^: std::io; main := io::next;"
 stdin = ""
 expect = "ProgramError"
 claim = "a qualified name without arguments is not a variable"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine"
+oldid = 206428
+source = "^: std::io;\n\n\nmain := choice io::next();\n\n\nchoice\n: \"0\" = print0()\n: .. = spin()\n; \n\n\n\n\nprint0 := io::debug 0;\n\n\nspin := {\n  io::debug 1;\n  spin() \n};"
+stdin = "0"
+expected = "0"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine-1"
+oldid = 206428
+source = "^: std::io;\n\n\nmain := choice io::next();\n\n\nchoice\n: \"0\" = print0()\n: .. = spin()\n; \n\n\n\n\nprint0 := io::debug 0;\n\n\nspin := {\n  io::debug 1;\n  spin() \n};"
+stdin = "1"
+stop = "steps"
+max_steps = 500
+expected = "111"

@@ -24,8 +24,8 @@ Errors:
         stray bracket, a bare expression before the last item, or no item.
     ArgumentError: an input character other than ``0`` or ``1``.
     HaltError: a value that is not an I/O action (a lambda with no
-        argument, an I/O primitive with the wrong number of arguments) or
-        an unbound index.
+        argument, an I/O primitive short of its arguments) or an unbound
+        index.
 
 Decisions:
     * The final item may be a bare expression: the page's halting example
@@ -37,6 +37,9 @@ Decisions:
     * Missing operands are index 0 on the left, as the page says (``.`` and
       empty expressions); missing ``.`` are added at the end.
     * Duplicate declarations are refused; the page gives no override rule.
+    * An I/O primitive applied to more arguments than it takes continues
+      with the rest applied to its continuation, as the author's own
+      Truth-machine needs (``dis = [*0 0?]`` is applied to ``no yes *``).
     * Bits are the characters ``0`` and ``1``: the page says only "bit".
 """
 
@@ -333,10 +336,15 @@ class _Machine:
         return int(char)
 
     def _perform(self, primitive: str) -> None:
-        """Run an I/O action whose arguments are on the stack."""
+        """Run an I/O action whose arguments are on the stack.
+
+        Arguments past its arity stay on the stack for the continuation:
+        Zzo38's own Truth-machine (rev. 30574) applies ``no yes *`` to a
+        ``?`` that a ``dis`` already holds.
+        """
         operands: list[_Cell] = []
         args = self.args
-        while args and len(operands) <= _ARITY[primitive]:
+        while args and len(operands) < _ARITY[primitive]:
             operands.append(self._cells[args])
             args = self._cells[args][2]
         if len(operands) != _ARITY[primitive]:
@@ -355,7 +363,7 @@ class _Machine:
             chosen = operands[0]
             text = "0" if primitive == "/" else "1"
             self._writer.write(self.io, text, first=lambda: self.io.print_char(text))
-        self.term, self.env, self.args = chosen[0], chosen[1], 0
+        self.term, self.env, self.args = chosen[0], chosen[1], args
 
     def step(self) -> None:
         """Make one Krivine transition, or perform the I/O action at the head."""

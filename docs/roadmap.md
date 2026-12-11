@@ -21,13 +21,6 @@ the tracediff corpus past the repeat with detection off: a real cycle
 recurs exactly, prints nothing new and never halts.  Control: a copy with
 one snapshot field dropped must be caught.
 
-## Cross-language program pages
-
-The wiki's Truth-machine, Hello world, Cat program, Quine and similar
-pages hold programs by writers other than each language's author; 13
-files cite them, ad hoc.  Sweep those pages for every member and pin each
-program in one of our languages with its stated output.
-
 ## Counting-bound gap
 
 Some table at n inputs needs at least 2^n / log2(A) characters over an

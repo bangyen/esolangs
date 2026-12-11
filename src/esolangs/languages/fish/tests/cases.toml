@@ -267,3 +267,10 @@ stdin = ""
 expect = "output"
 output = "-1"
 claim = "i pushes -1 at EOF and the run goes on"
+
+# From the wiki's XKCD Random Number page.
+[[examples]]
+id = "xlang-xkcd-random"
+oldid = 204797
+source = "4n;"
+expected = "4"

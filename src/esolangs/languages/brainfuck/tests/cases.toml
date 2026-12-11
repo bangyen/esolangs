@@ -195,3 +195,53 @@ program = "["
 expect = "ProgramError"
 claim = "unbalanced brackets"
 stdin = ""
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine"
+oldid = 206428
+source = ">>>,.[[->+<<+>]>-]<<<[<<]>[.]"
+stdin = "0"
+expected = "0"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine-1"
+oldid = 206428
+source = ">>>,.[[->+<<+>]>-]<<<[<<]>[.]"
+stdin = "1"
+stop = "steps"
+max_steps = 50000
+expected = "111"
+
+# From the wiki's Kolakoski sequence page.
+[[examples]]
+id = "xlang-kolakoski"
+oldid = 204962
+source = "+++++++[>+++++++<-]>.+..-..[-] ; Print out \"12211\"\n+>>>>++>>>>++>>>>+>+>>>+>>+<<<<<<<<<<<<<<<<<<< ; Store 1 2 2 1 1\n                                               ;            s^ f^\n+[ ; Infinite loop\n    >>-[+>>>>-]+ ; Go to the slow pointer\n    <[\n        >>-[+>>>>-]+ ; Go to the fast pointer\n        >>[>>>>]+++ ; Set top value to 3\n        <<-[+<<<<-]+ ; Go back to the fast pointer\n        <<[>>>+>[>>>>]<<<<-<<-[+<<<<-]+<<-] ; Set top value to 3 minus fast pointer value\n        >>>[<<<+>>>-] ; Restore fast pointer value\n        <<<[>>>>]<<<++++++[<++++++++>-]<. ; Output top value as character\n        >++++++[<-------->-] ; Restore to number\n        -[+<<<<-]+<- ; Decrement slow pointer value\n    ]\n    >>>[<<<+>>>-] ; Restore slow pointer value\n    <-[+>>>>-]+ ; Go to the fast pointer\n    [>>[>>>>]<<+<<<<-[+<<<<-]] ; Move fast pointer to top\n    <-[+<<<<-]+[>>>>+<<<<-] ; Move slow pointer to the next\n    >>-[+<<<<-]+ ; Move back to infinite loop flag\n]\n"
+stop = "steps"
+max_steps = 50000
+expected = "1221121221221121122121121221121121221221"
+
+# From the wiki's Ruler function page.
+[[examples]]
+id = "xlang-ruler-function"
+oldid = 196724
+source = "+[>[.[-]>>]>--[<+>++++++]<-.<-[+<-]++++++++++.[-]+]"
+stop = "steps"
+max_steps = 10000
+expected = "*\n**\n*\n***\n*\n**\n*\n****\n*\n**\n*\n***\n*\n**\n*\n*****\n"
+
+# From the wiki's XKCD Random Number page.
+[[examples]]
+id = "xlang-xkcd-random"
+oldid = 204797
+source = ">+>+>+[>+[-<+++>]<<]>."
+expected = "4"
+
+# From the wiki's Vertical tab 'N page.
+[[examples]]
+id = "xlang-vertical-tab-n"
+oldid = 175334
+source = "+++++++++++.++[>+++<-]>.[>++<-]>."
+expected = "\u000b'N"
