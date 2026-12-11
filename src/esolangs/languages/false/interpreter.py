@@ -110,7 +110,9 @@ class _Loop(_Frame):
 #: halts rather than reading as zero -- the reference leaves the slot
 #: uninitialized, so a program that reads one has no defined value to get.
 type _State = tuple[tuple[_Value, ...], tuple[_Value | None, ...], tuple[_Frame, ...]]
-type _Core = tuple[Stack[_Value], tuple[_Value | None, ...], tuple[_Frame, ...]]
+#: The working form keeps the frames as a linked stack, top first, so a step
+#: touches only the running frame and never copies the ones it returns to.
+type _Core = tuple[Stack[_Value], tuple[_Value | None, ...], Stack[_Frame]]
 
 #: What one step may hand back for the shell to write.
 type _Effect = tuple[str, int | str] | None
@@ -252,17 +254,16 @@ def _finalize(state: _Core) -> _Core:
     frame pushes the condition again.
     """
     stack, variables, frames = state
-    while frames and frames[-1].pc >= frames[-1].end:
-        frame = frames[-1]
-        frames = frames[:-1]
+    while frames and frames[0].pc >= frames[0].end:
+        frame, frames = frames
         if not isinstance(frame, _Loop):
             continue
         if frame.testing:
             flag, stack = _pop(stack)
             if _number(flag, "'#'"):
-                frames = (*frames, _pass(frame, testing=False))
+                frames = (_pass(frame, testing=False), frames)
         else:
-            frames = (*frames, _pass(frame, testing=True))
+            frames = (_pass(frame, testing=True), frames)
     return (stack, variables, frames)
 
 
@@ -273,7 +274,8 @@ class _Dispatch:
     code: str
     closers: Mapping[int, int]
     frame: _Frame
-    frames: tuple[_Frame, ...]
+    #: The frames under ``frame``, which a step never touches.
+    below: Stack[_Frame]
     stack: Stack[_Value]
     variables: tuple[_Value | None, ...]
 
@@ -291,12 +293,13 @@ class _Dispatch:
         push: tuple[_Frame, ...] = (),
     ) -> _Core:
         """Return the state with this frame at ``pc`` (default next), ``push`` above."""
-        at = _at(self.frame, self.frame.pc + 1 if pc is None else pc)
-        return (
-            new_stack,
-            self.variables if variables is None else variables,
-            (*self.frames[:-1], at, *push),
+        frames: Stack[_Frame] = (
+            _at(self.frame, self.frame.pc + 1 if pc is None else pc),
+            self.below,
         )
+        for frame in push:
+            frames = (frame, frames)
+        return (new_stack, self.variables if variables is None else variables, frames)
 
 
 def _literal_step(step: _Dispatch) -> tuple[_Core, _Effect] | None:
@@ -462,7 +465,7 @@ def _advance(
     stack, variables, frames = state
     if not frames:
         return state, None
-    step = _Dispatch(code, closers, frames[-1], frames, stack, variables)
+    step = _Dispatch(code, closers, frames[0], frames[1], stack, variables)
     for handler in _STEP_HANDLERS:
         result = handler(step)
         if result is not None:
@@ -495,18 +498,18 @@ class _Machine:
             _prepare_source(code) if isinstance(code, str) else code
         )
         self.io = io
-        self._core: _Core = (None, (None,) * _VARS, (_Frame(0, len(self.code)),))
+        self._core: _Core = (None, (None,) * _VARS, (_Frame(0, len(self.code)), None))
         self._writer = _BufferedOutput()
 
     @property
     def state(self) -> _State:
         stack, variables, frames = self._core
-        return values(stack), variables, frames
+        return values(stack), variables, values(frames)
 
     @state.setter
     def state(self, state: _State) -> None:
         stack, variables, frames = state
-        self._core = from_values(stack), variables, frames
+        self._core = from_values(stack), variables, from_values(frames)
 
     @property
     def halted(self) -> bool:
@@ -519,7 +522,7 @@ class _Machine:
     @property
     def ip(self) -> int | None:
         frames = _finalize(self._core)[2]
-        return frames[-1].pc if frames else None
+        return frames[0].pc if frames else None
 
     @property
     def memory(self) -> list[int]:
@@ -545,7 +548,7 @@ class _Machine:
             (frame.pc, frame.end, value(frame.cond), value(frame.body), frame.testing)
             if isinstance(frame, _Loop)
             else (frame.pc, frame.end)
-            for frame in self._core[2]
+            for frame in values(self._core[2])
         )
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
@@ -570,7 +573,7 @@ class _Machine:
         frames = state[2]
         if not frames:
             return
-        char = self.code[frames[-1].pc]
+        char = self.code[frames[0].pc]
         char_input: int | None = None
         if char == "^":
             try:
