@@ -22,7 +22,9 @@ Errors:
 
 Decisions:
     Whitespace is ignored and registers start at zero. Labels are local
-    to their bracket scope and resolve after the division in ~. A named
+    to their bracket scope and resolve after the division in ~; a named
+    bracket's name lives outside it, so the block cannot call itself and
+    may hold a ``:`` label of the same name. A named
     bracket also executes when reached in order, and | starts with empty
     history. An odd final output nybble is padded with a low zero. The
     wiki's shorter ASCII decrement tests X, so input @ prints O under

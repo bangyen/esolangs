@@ -120,6 +120,13 @@ class TestBuiltins:
         assert run_program("g | 1 0\n% 0 : 1 g\n$") == "1"
         assert run_program("g | 1 0\n% 0 : 0 g\n$") == "0"
 
+    def test_a_zero_guard_skips_its_body_unevaluated(self) -> None:
+        # Found by a clean-room reading on random programs (2026-12-10):
+        # ``: 1 % 0 1`` halted with "conditional body '%' takes 2".
+        assert run_program(": 1 % 0 1\n$") == "1"
+        assert run_program(": 0 % 0 1\n$") == "0"
+        assert run_program("% 0 : 0 [?] 1 $\n$") == "0"
+
     def test_conditional_with_a_builtin_body(self) -> None:
         # ``$`` is zero-arity, so it is a legal body and prints when run.
         assert run_program("% 0 1\n: 1 $\n") == "1"
@@ -183,7 +190,7 @@ class TestSyntax:
 
     def test_a_one_character_name_still_takes_the_raw_mark(self) -> None:
         """``:s`` is the shortest raw reference there is."""
-        assert run_program("s % 0 1\n: 1 :s\n$") == "1"
+        assert run_program("apply :c c\ns % 0 1\napply :s\n$") == "1"
         assert run_program("apply c : 1 c\ns % 0 1\napply :s\n$") == "1"
 
     def test_a_bound_zero_arity_function_runs_in_argument_position(self) -> None:
@@ -246,9 +253,9 @@ class TestWikiExamples:
         run_program("f x & x nope\n$\n")
 
     def test_a_raw_mark_or_slot_supplies_a_name_not_a_call(self) -> None:
-        """A marked name, or any name in ``:``'s raw slot, owes nothing."""
+        """A marked name owes nothing, even in ``:``'s body."""
         assert run_program("f x & :& x\n$") == "0"
-        assert run_program("f : 1 &\n$") == "0"
+        assert run_program("f : 1 :&\n$") == "0"
 
     def test_a_raw_parameter_owes_at_most_one_token(self) -> None:
         """``f :x x`` is one complete call: the lone ``x`` is the call."""
@@ -282,13 +289,15 @@ class TestErrors:
         assert str(caught.value) == "call wants more args"
 
     def test_calling_a_parameter_bound_to_a_plain_value(self) -> None:
-        # ``c`` sits in ``:``'s body slot but was given the number 1.
+        # ``c`` fills ``g``'s raw slot, which wants a function, but holds 1.
         with pytest.raises(HaltError, match="non-function argument"):
-            run_program("apply c : 1 c\napply 1\n$\n")
+            run_program("g :h h\napply c g c\napply 1\n$\n")
 
-    def test_conditional_body_taking_arguments(self) -> None:
-        # ``<`` needs an argument and ``:`` has none to give it.
-        with pytest.raises(HaltError, match="takes 1 argument"):
+    def test_conditional_body_is_an_expression(self) -> None:
+        # Only a ``:``-marked token is raw (wiki), so ``<`` takes the next
+        # token as its argument, and a body short of arguments is malformed.
+        assert run_program("% 0 : 1 < 11\n$\n") == "1"
+        with pytest.raises(ValueError, match="wants more args"):
             run_program("% 0 : 1 <\n$\n")
 
     def test_array_index_out_of_range(self) -> None:
