@@ -11,14 +11,6 @@ Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
 Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
-## Outside interpreters
-
-Every model here was read by us or a blind agent; none is another reader's.
-The 24 fame-route languages have public interpreters, often the author's own.
-Run our generated programs and random programs over the whole command set
-through each, sandboxed, and compare with ours, with a faulted copy as the
-control. Stop if the first ten find no bug.
-
 ## Shortest programs at small n
 
 Size proofs bound our generators from above; nothing measures the gap to the
