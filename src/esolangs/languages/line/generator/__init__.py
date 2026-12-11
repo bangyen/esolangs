@@ -2,22 +2,23 @@
 
 Line's ``i`` reads a number and ``o`` prints one. Through five inputs,
 inputs are loaded into separate cells before a pruned decision tree. From
-six inputs, essential inputs are read on their test stems; ignored reads
-overwrite the next kept cell, and trailing ignores drain through a spare
-cell before the saved answer is printed. Reads follow physical input order.
+six inputs, every essential input is read into one cell on its test stem;
+ignored reads land there first and are overwritten, and trailing ignores
+drain through a spare cell before the saved answer is printed. Reads follow
+physical input order.
 
 The projected inline tree races two straight-run lengths
 ([ablations.short_inline_runs]). A complete input-order residual fold
 replaces the smaller tree when no larger; equal residuals share stems and
 constant residuals drain their remaining reads. A complete fold wins ties.
 
-Inline trees use at most 3n+2 commands and complete folds at most 3n+3,
+Inline trees use at most 2n+4 commands and complete folds at most 3n+3,
 against the preceding 5n default bound. Balanced feasibility layouts retain
 5n; n<=5 retains its previous construction.
 
 Size:
     Parity and and grow linearly in n, random in T; n=10 parity: 1,892,800
-    pixels, n=10 and: 1,691,200 pixels, n=8 random 1847: 14,740,800 pixels.
+    pixels, n=10 and: 1,691,200 pixels, n=8 random 1847: 10,857,600 pixels.
 """
 
 from __future__ import annotations
@@ -132,8 +133,9 @@ def _inline_boolean(projection: InputProjection) -> Node:
         node.zero = fork(zero, depth + 1, 0)
         node.nonzero = fork(one, depth + 1, 1)
         previous = kept[depth - 1] if depth else -1
-        reads = "i" * (kept[depth] - previous)
-        head = chain(*((">" if depth else "") + reads))
+        # One cell for every test: the fork has consumed the bit, and ignored
+        # reads land before the kept read overwrites them.
+        head = chain(*("i" * (kept[depth] - previous)))
         chain_onto(head, node)
         return head
 
@@ -204,7 +206,7 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     _check_unit(unit)
     n, truth_table = table.arity, table.bits
 
-    # Inline tests plus projected readers cost at most 3n+2 commands; folds
+    # Inline tests plus projected readers cost at most 2n+4 commands; folds
     # retain 3n+3. See [ablations.inline_level_reads] for the pixel cost.
     tree = (
         line_boolean(truth_table)

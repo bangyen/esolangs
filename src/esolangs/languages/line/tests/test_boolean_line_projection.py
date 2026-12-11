@@ -138,18 +138,24 @@ def test_short_drain_bends_preserve_the_ignored_final_read() -> None:
     table = "".join(bit * 2 for bit in dense(7))
     image = line(table)
     width, height = image.dimensions
-    assert width * height == 8_974_400
+    assert width * height == 7_457_600
     _execute(table, image, range(256))
 
 
 @pytest.mark.medium
-def test_public_multiple_returns_reduce_mixed_residual_area() -> None:
+def test_multiple_returns_reduce_mixed_residual_area() -> None:
+    from esolangs.languages.line.generator import _raster
+    from esolangs.languages.line.generator.forward import streaming_canvas
+
     rng = random.Random(15)
     a = "".join(rng.choice("01") for _ in range(64))
     b, c = ["".join(rng.choice("01") for _ in range(16)) * 4 for _ in range(2)]
     core = permute_truth_table(a * 4 + a + b + a + c, (1, 0, *range(2, 9)))
     table = _lift(core, 16, tuple(range(7, 16)))
-    image = line(table)
+    fold = streaming_canvas(table, 47454400)
+    assert fold is not None
+    node, plan = fold
+    image = _raster(node, plan)
 
     def returns(node):
         if node is None:
@@ -160,10 +166,13 @@ def test_public_multiple_returns_reduce_mixed_residual_area() -> None:
             return returns(node.zero) + returns(node.nonzero)
         return returns(node.next)
 
-    assert returns(image._payload) == 35
+    assert returns(node) == 35
     assert len(image.rows) * len(image.rows[0]) == 23496000 < 47454400 < 4031899200
     rows = [row | fill for row in range(512) for fill in (0, 127 << 9)]
     assert _execute(table, image, rows) == 32
+    # One-cell readers make the inline tree smaller here: 22,132,800 pixels.
+    width, height = line(table).dimensions
+    assert width * height == 22132800
 
 
 @pytest.mark.parametrize("n", [1, 3, 6, 12])

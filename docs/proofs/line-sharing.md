@@ -113,7 +113,7 @@ Rejected candidates retain only $O(M+n)$ nodes and segments. They never
 expand a rectangle or a long segment into grid cells. A selected drawing is
 no larger than the tree fallback. For the projected-inline tree, let $m$
 inputs be essential and $k=n-m$
-ignored. Each reader stem contains at most $k+1$ reads and one move;
+ignored. Each reader stem contains at most $k+1$ reads;
 leaf drains add at most $k$ reads and two moves. Alternating perpendicular
 forks bound both sides by $O((k+1)2^{m/2})$. Thus the rectangle has area
 $O((k+1)^2 2^m)=O(T)$, since $(k+1)^2/2^k\le9/4$.
@@ -127,14 +127,15 @@ linear-area claim is made for an unselected complete bus.
 ## Execution and written workspace
 
 A projected-inline fork consumes the physical inputs since the preceding
-kept input, overwriting its next kept cell until that essential bit arrives.
-The next fork advances one cell. At the leaf, trailing ignored inputs are
+kept input, all into one cell: the essential bit arrives last and overwrites
+the ignored ones. The tested bit is dead after its fork, so every fork
+reuses that cell. At the leaf, trailing ignored inputs are
 read into one spare cell, then the pointer returns to the saved kept bit.
 Correction and output follow all reads. Induction on kept inputs proves
 input order, full consumption and the table's answer. With $m>0$ kept bits,
-there are $n$ reads, $m-1$ moves, $m$ tests, at most one correction, output
-and halt: $n+2m+2$ commands, plus two moves if a tail is drained. A nonempty
-tail implies $m\le n-1$, so either case costs at most $3n+2$. Constants keep
+there are $n$ reads, $m$ tests, at most one correction, output and halt:
+$n+m+3$ commands, plus two moves if a tail is drained. A nonempty tail
+implies $m\le n-1$, so either case costs at most $2n+4$. Constants keep
 the existing read-first $n+4$ chain. The small construction is unchanged.
 These command improvements concern
 default generation. The legacy balanced feasibility layouts retain their
@@ -142,7 +143,7 @@ $5n$ bound; balance may additionally retain a better default raster. At
 eight inputs, OR still balances to $900\times1880$ rather than accepting
 the narrower but taller $260\times5200$ streaming default.
 
-The spare is cell $m$ only when a tail exists, hence below $n$; all values
+The spare is cell one, used only when a tail exists; all values
 remain bits. A binary tree uses at most $2^{m+1}-1\le2T$ extracted frames.
 Its longest reader/drain frame has at most $n+3\le3n-2$ operations for
 $n\ge6$. Thus the previous frame-index, opcode-index, tape and input-cursor
@@ -238,8 +239,8 @@ extractor's three-quarter-unit probe. A trailing drain turns toward the
 fork's stem side after moving into the spare cell. It shares the original inline tree
 and its execution and workspace bounds.
 
-At six through nine inputs the maxima are 3,608,000, 7,304,000, 14,740,800
-and 29,659,200 pixels. The projection recurrence in
+At six through nine inputs the maxima are 2,683,200, 5,435,200, 10,996,800
+and 22,132,800 pixels. The projection recurrence in
 `tests/formulas.py` accounts for each ignored read once. The default
 rasters in `resource_tables` reach these ceilings. The shared layout and
 original inline layout can only decrease the selected area.
@@ -248,13 +249,12 @@ original inline layout can only decrease the selected area.
 
 In layout units, let
 $B(h,w)=(9-h,h+5,2-w,w-2)$ give the top, bottom, left and right extents.
-At ten inputs the pairs $(112,336),(168,224),(208,112)$ cover all
+At ten inputs the pairs $(60,200),(88,184),(160,176)$ cover all
 projections. The finite check in `tests/test_inline_maximum.py` uses one
 box per projection for all leaf choices, so both arms share an envelope.
 
-Prepending a kept input sends $(h,w)$ to $(w,2h)$. The move on each arm
-adds three forward units, the fork rotates its arms with a two-unit gap,
-and the read adds five forward units. Substitution in `_fork` gives
+Prepending a kept input sends $(h,w)$ to $(w,2h)$. The fork rotates its
+arms with a two-unit gap, and the read adds five forward units. Substitution in `_fork` gives
 $B(w,2h)$ on these boxes. An ignored prefix shifts the box forward by
 five, so a following pair $(x,y)$ covers it when $x\ge h+5$ and
 $y\ge w$. Both base parities satisfy these inequalities. Two kept
@@ -262,13 +262,13 @@ transitions double the pairs and preserve the inequalities. Constant
 readers and single kept forks with ignored drains have unsigned
 extents at most $6n+16$, covered by these envelopes from ten inputs.
 
-The area of $B(h,w)$ with borders is $(2h-2)(2w-2)$. The second pair
+The area of $B(h,w)$ with borders is $(2h-2)(2w-2)$. The third pair
 maximizes both $hw$ and $(h-1)(w-1)$ at both parities. Scaling both
 coordinates by $d\ge1$ preserves those comparisons because
 $(dh-1)(dw-1)=d(d-1)hw+d(h-1)(w-1)+1-d$. The 20-pixel pitch gives
 
-$$400(448\cdot2^{\lfloor(n-10)/2\rfloor}-2)
-     (336\cdot2^{\lfloor(n-9)/2\rfloor}-2).$$
+$$400(352\cdot2^{\lfloor(n-10)/2\rfloor}-2)
+     (320\cdot2^{\lfloor(n-9)/2\rfloor}-2).$$
 
 ### Attainment
 
@@ -278,9 +278,10 @@ $k=n-\log_2 L\le L/4$. Write each of the $K=2^k$ successive indices in
 $L/8$ base-four digits. Each digit occupies the last two bits of an
 eight-row block. Distinct words make each index bit essential. The
 word for index one has exactly one set bit at its last position, making
-each within-word address bit essential too. All four digits draw
-$B(14,21)$ as three-fork blocks. Seven more kept inputs give
-$B(168,224)$ and the kept transition applies thereafter.
+each within-word address bit essential too. Every digit draws within
+$B(11,20)$ as a three-fork block, and some digit draws it exactly. Seven
+more kept inputs give $B(160,176)$ and the kept transition applies
+thereafter.
 
 The distinct words keep the first $k$ fold levels unshared. With $p$
 parents, child columns are $8j$ and source rails are
@@ -293,5 +294,5 @@ At fourteen and fifteen inputs the emitted witnesses retain the inline
 tree. For $16\le n\le22$, $L=64$ and $L^2\le 2^{n-4}$.
 Thereafter minimality gives $L/8<n$. Since $(8n)^2\le2^{n-4}$ at
 $n=23$ and the right side grows faster, $16K^2\ge256\cdot2^n$.
-The short inline ceiling is below $147\cdot2^n$ layout units squared,
+The short inline ceiling is below $110\cdot2^n$ layout units squared,
 so the fold cannot displace the attaining inline witness.

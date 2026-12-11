@@ -12,7 +12,7 @@ from esolangs.languages.line.generator.tree_layout import tree_extents
 from .formulas import Box, _chain, _fork, _pixels, inline_boxes
 from .resource_witnesses import _pixel_digit
 
-_TEN = ((112, 336), (168, 224), (208, 112))
+_TEN = ((60, 200), (88, 184), (160, 176))
 
 
 def _box(h: int, w: int) -> Box:
@@ -48,11 +48,11 @@ def test_kept_and_ignored_prefix_induction() -> None:
     for _ in range(2):
         following = [(w, 2 * h) for h, w in pairs]
         for h, w in pairs:
-            body = _chain(">", _box(h, w))
+            body = _box(h, w)
             assert _chain("i", _fork(body, body)) == _box(w, 2 * h)
             assert any(x >= h + 5 and y >= w for x, y in following)
-        # Both the area and its leading coefficient are maximal at index one.
-        h, w = pairs[1]
+        # Both the area and its leading coefficient are maximal at the last index.
+        h, w = pairs[-1]
         assert all(
             h * w >= x * y and (h - 1) * (w - 1) >= (x - 1) * (y - 1) for x, y in pairs
         )
@@ -64,9 +64,9 @@ def test_pixel_digits_have_the_extremal_box() -> None:
     for digit in range(4):
         graph = _inline_boolean(InputProjection(3, (0, 1, 2), _pixel_digit(digit)))
         boxes.add(tree_extents(graph, short_runs=True)[id(graph)])
-    assert boxes == {_box(14, 21)}
-    (root,) = boxes
+    root = _box(11, 20)
+    assert root in boxes
+    assert all(_contains(root, box) for box in boxes)
     for _ in range(7):
-        arm = _chain(">", root)
-        root = _chain("i", _fork(arm, arm))
-    assert root == _box(*_TEN[1])
+        root = _chain("i", _fork(root, root))
+    assert root == _box(*_TEN[-1])
