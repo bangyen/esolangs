@@ -5,10 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Ten ledger cells claim an upper bound, not the attained worst case:
+Twelve ledger cells claim an upper bound, not the attained worst case:
 scaling for Caballo, Dragon eater 67 loves eating children, Hot, kxgxyo,
-Monotonic Boolfuck, Pilas and Retrograde; execution for Bifunge and
-Whitespace; workspace for Yayimhere-like esolang II. Prove each exact or
+Line (from n=6), Monotonic Boolfuck, Pilas and Retrograde; execution for
+Bifunge, Line (from n=6) and Whitespace; workspace for Yayimhere-like
+esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
 ## Shortest programs at small n
