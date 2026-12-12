@@ -1,10 +1,15 @@
 """Workspace bounds for the lazy selector graph."""
 
-from esolangs.languages.yayimhere_like_esolang_ii.generator import _SHARED_PREFIX
+from esolangs.languages.yayimhere_like_esolang_ii.generator import (
+    _PICK_DONE,
+    _SHARED_PREFIX,
+)
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Price shared output by source width and the original routes by arity."""
+    if _PICK_DONE in program:
+        return {"P": _pair_bound(n, len(program))}
     if program.startswith(_SHARED_PREFIX):
         pairs = (n - 1) // 2
         width = (len(program) + 7768 + 70 * n + 253 * pairs - 1).bit_length()
@@ -33,3 +38,23 @@ def _two_zero_maximum(n: int, pairs: int) -> int:
     refs = 14813 + 136 * n + 506 * pairs
     fixed = 81686 + 796 * n + 2277 * pairs + indices
     return (refs - 36) * (n + 9) + fixed - 248
+
+
+def _pair_bound(n: int, length: int) -> int:
+    """Bound the pair route: every level and every table reduce alike.
+
+    Only the final leaf's opcode depends on the table, and the tree's shape
+    fixes every address, so allocations depend on n alone: at most ``A``
+    applications (the count numeral unfolds by bits of n) and ``M`` other
+    nodes.  At most 13 stack and 257 force references and the head and
+    tail are live, each one address wide, plus one bit per input byte.
+    """
+    applications = 7348 + 275 * n + 13 * n.bit_length() + 41 * n.bit_count()
+    others = 310 + 4 * n
+    width = (length + applications + others).bit_length()
+    return (
+        applications * (9 + 2 * width)
+        + others * (57 + 2 * width)
+        + (13 + 257 + 2) * width
+        + n
+    )

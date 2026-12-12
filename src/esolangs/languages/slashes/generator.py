@@ -25,7 +25,8 @@ Size:
     Beyond, O(T) chars: run sweeps expand from one fixed macro
     ([ablations.sweep_macro_runs_20261102]) and shared subtables shrink
     the table ([ablations.shared_subtables]); n=10 random
-    1847: 740 chars, n=12 random 1847: 2,254 chars.  Counted: n=10
+    1847: 740 chars, n=12 random 1847: 2,254 chars, n=14 random 1847:
+    8,293 chars.  Counted: n=10
     parity, 111 chars.
     Constants: n + 4 chars and three commands.
 
@@ -157,7 +158,9 @@ def _shared(bits: str) -> tuple[str, str]:
     A subtable spelled in two parents' halves gets a symbol and a
     ``/s/halves/`` rule once its spelling outweighs the rule; parents come
     first, so each rule rewrites its symbol where an earlier one put it.
-    Out of symbols, the literal comes back with no rules.
+    Out of symbols, the rest is spelled through the rules already made, or
+    the literal if that is shorter: dropping every rule made a random n=14
+    table 36,946 characters, 2.26 per entry, against 0.52 at n=13.
     """
     ids = subtree_ids(bits)
     last = len(ids) - 1
@@ -178,13 +181,17 @@ def _shared(bits: str) -> tuple[str, str]:
         zero, one = halves[key]
         spelled = text[zero] + text[one]
         refs = uses.get(key, 0)
-        if refs > 1 and len(spelled) * (refs - 1) > refs + 4:
-            if (symbol := next(symbols, None)) is None:
-                return "", "".join(("qA", "qB")[int(bit)] for bit in bits)
+        if (
+            refs > 1
+            and len(spelled) * (refs - 1) > refs + 4
+            and (symbol := next(symbols, None)) is not None
+        ):
             rules.append(f"/{symbol}/{spelled}/")
             spelled = symbol
         text[key] = spelled
-    return "".join(reversed(rules)), text[(0, ids[0][0])]
+    shared = "".join(reversed(rules)), text[(0, ids[0][0])]
+    literal = "", "".join(("qA", "qB")[int(bit)] for bit in bits)
+    return min(shared, literal, key=lambda pair: len(pair[0]) + len(pair[1]))
 
 
 def _rows(truth_table: str, n: int) -> TemplateLayout:

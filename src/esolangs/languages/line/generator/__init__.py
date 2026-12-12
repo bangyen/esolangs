@@ -2,22 +2,25 @@
 
 Line's ``i`` reads a number and ``o`` prints one. Through five inputs,
 inputs are loaded into separate cells before a pruned decision tree. From
-six inputs, essential inputs are read on their test stems; ignored reads
-overwrite the next kept cell, and trailing ignores drain through a spare
-cell before the saved answer is printed. Reads follow physical input order.
+six inputs, every essential input is read into one cell on its test stem;
+ignored reads land there first and are overwritten, and trailing ignores
+drain through a spare cell before the saved answer is printed: on each leaf
+in grid layouts, once per last test stem in the packed one. Reads follow
+physical input order.
 
-The projected inline tree races two straight-run lengths
-([ablations.short_inline_runs]). A complete input-order residual fold
+The projected inline tree races two grid layouts of different straight-run
+lengths ([ablations.short_inline_runs]) and a pixel-packed one
+([ablations.packed_inline_layout]). A complete input-order residual fold
 replaces the smaller tree when no larger; equal residuals share stems and
 constant residuals drain their remaining reads. A complete fold wins ties.
 
-Inline trees use at most 3n+2 commands and complete folds at most 3n+3,
+Inline trees use at most 2n+4 commands and complete folds at most 3n+3,
 against the preceding 5n default bound. Balanced feasibility layouts retain
 5n; n<=5 retains its previous construction.
 
 Size:
     Parity and and grow linearly in n, random in T; n=10 parity: 1,892,800
-    pixels, n=10 and: 1,691,200 pixels, n=8 random 1847: 14,740,800 pixels.
+    pixels, n=10 and: 1,691,200 pixels, n=8 random 1847: 4,143,714 pixels.
 """
 
 from __future__ import annotations
@@ -43,6 +46,7 @@ from esolangs.languages.line.generator.layout import (
     correction,
     loader_reads,
 )
+from esolangs.languages.line.generator.packed import packed_plan
 from esolangs.languages.line.generator.render import _UNIT, Canvas, _check_unit
 from esolangs.languages.line.generator.shared import CanvasPlan
 from esolangs.languages.line.generator.small_tree import small_tree_plan
@@ -107,8 +111,11 @@ def _line_tree(
     return head
 
 
-def _inline_boolean(projection: InputProjection) -> Node:
-    """Read physical inputs on essential-test stems; drain trailing ignores."""
+def _inline_boolean(projection: InputProjection, *, stem_drains: bool = False) -> Node:
+    """Read physical inputs on essential-test stems; drain trailing ignores.
+
+    Drains sit on each leaf, or with ``stem_drains`` once per last test stem.
+    """
     n, kept, reduced = projection
     if not kept:
         return chain(*("i" * n + ">" + "+" * int(reduced[0]) + "o"))
@@ -116,7 +123,7 @@ def _inline_boolean(projection: InputProjection) -> Node:
 
     def fork(state: int, depth: int, known: int | None) -> Node:
         if depth == len(kept):
-            tail = n - kept[-1] - 1
+            tail = 0 if stem_drains else n - kept[-1] - 1
             # Preserve the final kept bit while the spare cell drains ignores.
             assert known is not None
             output = (*correction(state, known), "o")
@@ -132,8 +139,15 @@ def _inline_boolean(projection: InputProjection) -> Node:
         node.zero = fork(zero, depth + 1, 0)
         node.nonzero = fork(one, depth + 1, 1)
         previous = kept[depth - 1] if depth else -1
+        # One cell for every test: the fork has consumed the bit, and ignored
+        # reads land before the kept read overwrites them.
         reads = "i" * (kept[depth] - previous)
-        head = chain(*((">" if depth else "") + reads))
+        tail = n - kept[-1] - 1
+        if stem_drains and depth == len(kept) - 1 and tail:
+            # After the final kept read: half as many drains as leaves.  The
+            # grid layouts keep leaf drains, whose area docs/proofs bound.
+            reads += ">" + "i" * tail + "<"
+        head = chain(*reads)
         chain_onto(head, node)
         return head
 
@@ -204,7 +218,7 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     _check_unit(unit)
     n, truth_table = table.arity, table.bits
 
-    # Inline tests plus projected readers cost at most 3n+2 commands; folds
+    # Inline tests plus projected readers cost at most 2n+4 commands; folds
     # retain 3n+3. See [ablations.inline_level_reads] for the pixel cost.
     tree = (
         line_boolean(truth_table)
@@ -215,6 +229,17 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     if n > _SMALL_MAX:
         shorter = _tree_plan(tree, small=False, unit=unit, short_runs=True)
         best = min(best, shorter, key=lambda plan: plan.area)
+        projection = project_inputs(table)
+        _, kept, _ = projection
+        # Only a trailing ignore makes the stem-drained tree differ.
+        stemmed = (
+            _inline_boolean(projection, stem_drains=True)
+            if kept and kept[-1] < n - 1
+            else tree
+        )
+        packed = packed_plan(stemmed, unit)
+        if packed.area < best.area:
+            tree, best = stemmed, packed
     # Large inline readers already project; small trees retain their loader.
     projected = (
         next(_projected_booleans(project_inputs(table), (False,)), None)

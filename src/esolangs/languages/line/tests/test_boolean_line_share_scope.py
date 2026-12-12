@@ -26,14 +26,15 @@ class TestLineReturnScope:
     """Forward joins admit the structured tables."""
 
     def test_forward_joins_admit_parity_beyond_ancestor_return_scope(self) -> None:
-        """Streaming stems admit parity at n=5 and majority at n=6."""
-        for build in (parity, _majority):
+        """Streaming stems win parity from n=5 and majority from n=8.
+
+        Packed trees beat them on parity at n=6 (1,031,610 against 1,176,000
+        pixels) and on majority at n=6, 7 (2,067,738 against 3,404,000 at 7).
+        """
+        for build, wins in ((parity, {5, 7, 8}), (_majority, {8})):
             for n in range(5, 9):
                 payload = esolangs.generate("Line", build(n)).source._payload
-                assert _has_goto(payload) == (n >= (5 if build is parity else 6)), (
-                    build.__name__,
-                    n,
-                )
+                assert _has_goto(payload) == (n in wins), (build.__name__, n)
 
     @pytest.mark.medium
     @pytest.mark.parametrize("start", [0, 100])

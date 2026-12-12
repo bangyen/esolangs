@@ -22,7 +22,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 8
 rule = "random"
 seed = 1847
-size = 18161
+size = 2693
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -31,7 +31,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 12
 rule = "random"
 seed = 1847
-size = 288285
+size = 25783
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -43,37 +43,49 @@ archive_context = {}
 [ablations.crossed]
 kind = "measurement"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { value = 1933, unit = "chars" }
+source = { value = 1227, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Two bits choose one of two crossed cofactors, each emitted once. Before shared output: 3487 chars against 4209 without (n=4 random 1853; parity, 3393 against 5997, now counts). On random tables it saves 1.75/1.80/1.55% at n=7/8/9; it stays as the generator's sharing of B C C B tables (test_boolean_sharing_catalogue)"
+notes = "Two bits choose one of two crossed cofactors, each emitted once. Before shared output: 3487 chars against 4209 without (n=4 random 1853; parity, 3393 against 5997, now counts). On random tables it saves 1.75/1.80/1.55% at n=7/8/9; it stays as the generator's sharing of B C C B tables (test_boolean_sharing_catalogue). The pair tree (1227 chars) now ships for this witness."
 
 [ablations.numerals_20261202]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 2703, unit = "chars" }
+source = { value = 1373, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2) before shared output: 7129 chars against 11683 doubling from 1 (n=5 random 1847; 61599 against 101109 at n=8); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373)"
+notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2) before shared output: 7129 chars against 11683 doubling from 1 (n=5 random 1847; 61599 against 101109 at n=8); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373). The pair tree (1373 chars), whose output arms use the same numerals, now ships for this witness."
 
 [ablations.shared_output_numerals]
 kind = "replay"
 baseline_revision = "40076a5a6bbee5a1483ef3dce08510ecf8adeaa0"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 61599, after = 18161, unit = "chars" }
+source = { before = 61599, after = 2693, unit = "chars" }
 scale = 1
 rows = [0, 85, 255]
 budget = 25
 band = "fast"
 audited = 2026-12-06
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Retain one selector tree and choose between plain output leaves and a shared continuation. The continuation stays below selector arguments and is emitted once. The n=12 audit table drops from 995875 to 289723 chars. The new end-to-end path adds 104 steps for zero and 118 for one."
+notes = "Retain one selector tree and choose between plain output leaves and a shared continuation. The continuation stays below selector arguments and is emitted once. The n=12 audit table drops from 995875 to 289723 chars. The new end-to-end path adds 104 steps for zero and 118 for one. The selector measured 18161 here; the pair tree (2693) now ships."
+
+[ablations.pair_tree]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 25783, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-11
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+1003 chars, raced against the tree by length. Random 1847: 2,693 against 18,161 at n=8, 25,783 against 288,285 at n=12, 394,399 against 4,646,773 at n=16; 96 of 256 three-input and 65,166 of 65,536 four-input tables take it. Worst steps rise from 15275+467n to 15149+553n+24bl(n)+80bit_count(n) (24,197 at n=16), still poly n. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
 
 [semantic_evidence]
 version = 1
@@ -88,7 +100,7 @@ tests = [
 [proof_status]
 labels = ["tree"]
 definitions = ["P = [workspace maximum by arity](yayimhere-profile.md#workspace)"]
-qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md)"
+qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead"
 
 [ablations.profile_list]
 kind = "measurement"
@@ -109,14 +121,13 @@ witnesses = "esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witness
 
 [resource_evidence.scaling]
 # Shared cores have 27-char leaves, 69-char branches, 34-char skips
-# and 497-char crosses. The symmetric height-3 maxima cost 743 and
-# the asymmetric maxima 681. A height-4 plain pair peaks at 1493.
-# Three distinct height-4 maxima cycle under ordinary pairing.
+# and 497-char crosses. From n=3 the pair tree, 6 chars an entry plus
+# the picker and Church n, undercuts the tree's maximum (1351 at n=3)
+# and has one size per arity, so it is the worst.
 cases = [
     { through = 1, expression = "691" },
     { through = 2, expression = "1125" },
-    { through = 3, expression = "1351" },
-    { expression = "1562*2^(n-4)+601" },
+    { expression = "6T+26bl(n)+50bit_count(n)+1003" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5]
@@ -127,7 +138,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.execution]
 cases = [
     { through = 1, expression = "15382" },
-    { expression = "15275+467n" },
+    { through = 2, expression = "16209" },
+    { expression = "15149+553n+24bl(n)+80bit_count(n)" },
 ]
 exact = true
 arities = [1, 2, 3]
@@ -136,13 +148,14 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# P is attained at n=1, 2 (240,169 and 259,568 bits). At n=3 the true
-# maximum is 266,758 bits (table 00010110, proved by exhaustion over all
-# 256 three-input tables); P's constant 272,669 overcounts by 5,911.
+# P is attained at n=1, 2 (240,169 and 259,568 bits). At n=3 the pair
+# tree peaks at 270,927 bits on row 7 of any routed table with a 0
+# there (00010010); the tree-routed tables stay within the 266,758 that
+# exhaustion over all 256 tables found for the tree.
 cases = [
     { through = 1, expression = "240169" },
     { through = 2, expression = "259568" },
-    { through = 3, expression = "266758" },
+    { through = 3, expression = "270927" },
     { expression = "P" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
@@ -150,14 +163,14 @@ exact = [1, 2, 3]
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}. Selected tree or list" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}. Selected tree, list or pair tree" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }
 "00001100" = { commands_by_row = { "0" = 15579, "1" = 15579, "2" = 15579, "3" = 15579, "4" = 15577, "5" = 15577, "6" = 15679, "7" = 15679 }, source_units = 1025 }
-"00110110" = { commands_by_row = { "0" = 15649, "1" = 15649, "2" = 15577, "3" = 15577, "4" = 15734, "5" = 15662, "6" = 15662, "7" = 15764 }, source_units = 1245 }
+"00110110" = { commands_by_row = { "0" = 17013, "1" = 17014, "2" = 16915, "3" = 16916, "4" = 17014, "5" = 16916, "6" = 16916, "7" = 17016 }, source_units = 1203 }
 "0110" = { commands_by_row = { "0" = 15927, "1" = 15969, "2" = 15969, "3" = 16209 }, source_units = 945 }
 "01101001" = { commands_by_row = { "0" = 16253, "1" = 16295, "2" = 16295, "3" = 16535, "4" = 16295, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }
 "0110100110010110" = { commands_by_row = { "0" = 16579, "1" = 16621, "2" = 16621, "3" = 16861, "4" = 16621, "5" = 16861, "6" = 16861, "7" = 16903, "8" = 16621, "9" = 16861, "10" = 16861, "11" = 16903, "12" = 16861, "13" = 16903, "14" = 16903, "15" = 17143 }, source_units = 1009 }
-"1101001101101101" = { commands_by_row = { "0" = 15686, "1" = 15686, "2" = 15858, "3" = 15786, "4" = 15788, "5" = 15788, "6" = 15716, "7" = 15716, "8" = 15858, "9" = 15786, "10" = 15786, "11" = 15888, "12" = 15716, "13" = 15716, "14" = 15888, "15" = 15816 }, source_units = 1889 }
+"1101001101101101" = { commands_by_row = { "0" = 17410, "1" = 17411, "2" = 17510, "3" = 17412, "4" = 17510, "5" = 17511, "6" = 17412, "7" = 17413, "8" = 17510, "9" = 17412, "10" = 17412, "11" = 17512, "12" = 17412, "13" = 17413, "14" = 17512, "15" = 17414 }, source_units = 1227 }
 "11111110" = { commands_by_row = { "0" = 16154, "1" = 16295, "2" = 16295, "3" = 16436, "4" = 16295, "5" = 16436, "6" = 16436, "7" = 16676 }, source_units = 977 }

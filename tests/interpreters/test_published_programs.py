@@ -5,7 +5,9 @@ Each language's ``tests/cases.toml`` holds its wiki page's examples (CC0):
 an ``id``, its ``source`` (or a ``source_file`` relative to the TOML),
 optional ``stdin``, and the page's stated output as ``expected`` (or
 ``expected_file``).  Expected values come from the cited page, not local
-execution.
+execution.  A program from another page (Truth-machine, Cat program, ...)
+cites that page's revision as the example's own ``oldid``; its ``expected``
+is that page's stated output or the output its task defines.
 
 ``stop`` says how the run ends: ``halt`` (default); ``steps`` for a program
 that never halts, whose output after ``max_steps`` must start with
@@ -61,7 +63,8 @@ def _cases():
                 data["language"],
                 page,
                 example,
-                f"https://esolangs.org/w/index.php?oldid={data['oldid']}",
+                "https://esolangs.org/w/index.php?oldid="
+                f"{example.get('oldid', data['oldid'])}",
                 id=f"{page.relative_to(_DIR).parts[0]}-{example['id']}",
                 marks=[getattr(pytest.mark, example["band"])]
                 if "band" in example

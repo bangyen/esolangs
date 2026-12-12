@@ -68,6 +68,6 @@ def check_inline_readers(*, balanced: bool) -> None:
         _native(table, balanced=balanced)
     table = format(random.Random(1853).getrandbits(64), "064b")
     commands = _native(table, balanced=balanced)
-    assert commands <= 30 if balanced else commands == 20
+    assert commands <= 30 if balanced else commands == 15
     parity = "".join(str(row.bit_count() & 1) for row in range(64))
     assert _native(parity, balanced=balanced) <= (30 if balanced else 22)

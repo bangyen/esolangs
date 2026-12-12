@@ -47,7 +47,7 @@
   "kiss": "linear: worst 7T-5 characters: 5 a node, 2 a leaf",
   "kxgxyo": "linear: at most 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n\u22656) characters",
   "laserfuck": "linear: worst A cells from the tree/lookup race; the shared route only lowers it",
-  "line": "linear: worst pixels from n=6: 3608000, 7304000, 14740800, 29659200 at n=6..9, then 400(448\u00b72^\u230a(n\u221210)/2\u230b\u22122)(336\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
+  "line": "linear: at most pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352\u00b72^\u230a(n\u221210)/2\u230b\u22122)(320\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "linear: worst S characters. S prices distinct nodes and swept children",
@@ -95,5 +95,5 @@
   "unsquare": "linear: worst T+T/2^max(0,\u230a(n-3)/2\u230b)+16\u00b72^max(0,\u230a(n-3)/2\u230b)+10(n-max(0,\u230a(n-3)/2\u230b))+10 characters",
   "very_logical_esolang": "linear: worst 4T-1 characters: the plain tree, which every binding races",
   "whitespace": "linear: worst 58 (n=1), T+4n+70 (n\u22652) characters, one literal and shared step",
-  "yayimhere_like_esolang_ii": "linear: worst 691 (n=1), 1125 (n=2), 1351 (n=3), 1562*2^(n-4)+601 (n\u22654) characters"
+  "yayimhere_like_esolang_ii": "linear: worst 691 (n=1), 1125 (n=2), 6T+26bl(n)+50bit_count(n)+1003 (n\u22653) characters"
 }

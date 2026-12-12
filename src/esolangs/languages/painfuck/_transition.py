@@ -221,6 +221,8 @@ class _Step:
         self.reads = _Cursor(reads, _NeedRead)
         self.coins = _Cursor(coins, _NeedCoin)
         self.effects: list[_Effect] = []
+        #: Each remaining repeat retests the cell: a ``v`` under a ``c`` or ``t``.
+        self.retest = False
         self.cmd = self.prog[self.ind]
         self.ind += 1
 
@@ -396,11 +398,32 @@ def _do_e(_step: _Step) -> _After:
 
 
 def _do_v(step: _Step) -> None:
-    """Run the next command only when the cell is zero; consume it either way."""
+    """Run the next command only when the cell is zero; consume it either way.
+
+    Under a ``c`` or ``t`` each repeat is its own test, so ``cvo`` prints
+    seven times and ``cvpo`` runs ``p`` once (found by a clean-room reading,
+    2026-12-11: ``rep = int(cell == 0)`` dropped the outer count).
+    """
     if step.ind < step.n:
+        owed = step.rep + 1
         step.cmd = step.prog[step.ind]
-        step.rep = int(step.cell == 0)
         step.ind += 1
+        if owed == 1:
+            step.rep = int(step.cell == 0)
+            return
+        if step.cmd in "ctyv":
+            # One (command, count) pair cannot hold a test per repeat of a
+            # repeat; refuse rather than run it a wrong number of times.
+            raise _Halted(
+                step.snapshot(),
+                step.effects,
+                HaltError(
+                    "a repeated 'v' conditions another repeat",
+                    hint="split the repeat; one count cannot retest per repeat",
+                ),
+            )
+        step.rep = owed
+        step.retest = True
 
 
 def _do_d(step: _Step) -> None:
@@ -464,6 +487,13 @@ def _collapse_repeat(step: _Step) -> bool:
     if step.rep <= 1:
         return False
     cmd, rep = step.cmd, step.rep
+    if step.retest:
+        if cmd in "ps":
+            # The first run leaves the cell nonzero, so the rest are skipped.
+            return False
+        if cmd in "rl":
+            _retest_walk(step)
+            return True
     if cmd == "p":
         step.cell += 2 * rep
     elif cmd == "s":
@@ -498,6 +528,24 @@ def _collapse_repeat(step: _Step) -> bool:
     return True
 
 
+def _retest_walk(step: _Step) -> None:
+    """Move a conditioned ``r``/``l`` run to the first nonzero cell it lands on.
+
+    Each repeat moves only while the cell under the pointer is zero, so the
+    run stops on the first nonzero landing cell; cells off the visited tape
+    are zero, so the run's span can be 7**13 and is not walked.
+    """
+    stride = 2 if step.cmd == "r" else -1
+    landings = (
+        (q - step.pos) // stride
+        for q in step.cells[0]
+        if (q - step.pos) * stride > 0 and (q - step.pos) % stride == 0
+    )
+    k = min((i for i in landings if i <= step.rep), default=step.rep)
+    step.move(step.pos + stride * k)
+    step.rep = 0
+
+
 def _advance(
     state: _State,
     prog: str,
@@ -516,6 +564,11 @@ def _advance(
     step = _Step(state, prog, n, reads, coins)
 
     while step.rep > 0:
+        if step.retest and step.cell != 0:
+            # Only the conditioned command changes the cell, so every later
+            # test fails too.
+            step.rep = 0
+            break
         if _collapse_repeat(step):
             continue
         step.rep -= 1

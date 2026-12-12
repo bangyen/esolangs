@@ -83,17 +83,17 @@ def inline_boxes(n: int, kept: tuple[int, ...]) -> list[Box]:
     one = {leaf_box(leaf, _turn_left(_FORWARD)) for leaf in ("o", "-o")}
     level = _maximal({_fork(a, b) for a, b in product(zero, one)})
     for depth in reversed(range(len(kept) - 1)):
-        stem = ">" + "i" * (kept[depth + 1] - kept[depth])
+        stem = "i" * (kept[depth + 1] - kept[depth])
         arms = _maximal({_chain(stem, box) for box in level})
         level = _maximal({_fork(a, b) for a, b in product(arms, repeat=2)})
     return [_chain("i" * (kept[0] + 1), box) for box in level]
 
 
-_SMALL_AREAS = (3_608_000, 7_304_000, 14_740_800, 29_659_200)
+_SMALL_AREAS = (2_683_200, 5_435_200, 10_996_800, 22_132_800)
 
 
 def _pixels(n: int, _: str) -> int:
     """Return the short inline ceiling, proved in docs/proofs/line-sharing.md."""
     if n < 10:
         return _SMALL_AREAS[n - 6]
-    return _UNIT**2 * ((448 << ((n - 10) // 2)) - 2) * ((336 << ((n - 9) // 2)) - 2)
+    return _UNIT**2 * ((352 << ((n - 10) // 2)) - 2) * ((320 << ((n - 9) // 2)) - 2)

@@ -267,3 +267,21 @@ stdin = ""
 expect = "output"
 output = "a"
 claim = "S outputs the top string"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine-1"
+oldid = 206428
+source = "(!)((1)S:^)~((0)S)~^:^"
+stop = "steps"
+max_steps = 500
+expected = "111"
+
+# From the wiki's Ruler function page.
+[[examples]]
+id = "xlang-ruler-function"
+oldid = 196724
+source = "(()(*))(~^:(\n)*a(S)*:^~((:^:)~a*^*~*)~a*^(*)*~a~a*~:^):^"
+stop = "steps"
+max_steps = 500
+expected = "*\n**\n*\n***\n*\n**\n*\n****\n*\n**\n*\n***\n*\n**\n*\n*****\n"

@@ -189,3 +189,45 @@ Romeo:
 stdin = ""
 expect = "InterpreterLimitError"
 claim = "an expression nested past the host recursion limit"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine"
+oldid = 206428
+source = "H.\n\nAjax, h.\nPage, h.\n\nAct I: h.\nScene I: h.\n\n[ Enter Ajax and Page ]\nAjax: Listen to your heart. Are you as good as a cat? If so, Let us return to Scene II.\nAjax: If not, Let us return to Scene III.\n\nScene II: h.\nAjax: Open your heart. Let us return to Scene II.\n\nScene III: h.\nAjax: Open your heart.\n\n[ Exeunt ]"
+stdin = "0"
+expected = "0"
+
+# From the wiki's Truth-machine page.
+[[examples]]
+id = "xlang-truth-machine-1"
+oldid = 206428
+source = "H.\n\nAjax, h.\nPage, h.\n\nAct I: h.\nScene I: h.\n\n[ Enter Ajax and Page ]\nAjax: Listen to your heart. Are you as good as a cat? If so, Let us return to Scene II.\nAjax: If not, Let us return to Scene III.\n\nScene II: h.\nAjax: Open your heart. Let us return to Scene II.\n\nScene III: h.\nAjax: Open your heart.\n\n[ Exeunt ]"
+stdin = "1"
+stop = "steps"
+max_steps = 500
+expected = "111"
+
+# From the wiki's One Time Cat page.
+[[examples]]
+id = "xlang-one-time-cat"
+oldid = 205809
+source = "The One-Time Cat.\n\nRomeo, the commander.\nJuliet, the obeyer.\n\n    Act I: Le Program.\n\n    Scene I: The copying of the user.\n\n[Enter Juliet and Romeo]\n\nRomeo:\n Open your mind.\n Speak your mind!\n\n[Exeunt]\n"
+stdin = "a"
+expected = "a"
+
+# From the wiki's Factorial page.
+[[examples]]
+id = "xlang-factorial"
+oldid = 202883
+source = "Factorial.\nRomeo, the commander.\nJuliet, the obeyer.\nAct I:a.\nScene I:a.\n[Enter Romeo and Juliet]\nRomeo: Listen to your heart! You is the factorial of you! Open your heart!"
+stdin = "5\n"
+expected = "120"
+
+# From the wiki's Factorial page.
+[[examples]]
+id = "xlang-factorial-no-builtin"
+oldid = 202883
+source = "Factorial without the builtin.\nRomeo, the commander.\nJuliet, who remembers the result.\nHamlet, who counts everything down.\nAct I:a.\nScene I:a.\n[Enter Romeo and Juliet]\nRomeo: You cat!\n[Exit Juliet]\n[Enter Hamlet]\nRomeo: Listen to your heart!\nScene II: b.\n[Exit Hamlet]\n[Enter Juliet]\nRomeo: You are the product of you and Hamlet!\n[Exit Juliet]\n[Enter Hamlet]\nRomeo: You are the difference between you and a cat! Are you better than me? If so, let us proceed to Scene II.\nScene III:c.\n[Exit Hamlet]\n[Enter Juliet]\nRomeo: Open your heart!"
+stdin = "5\n"
+expected = "120"
