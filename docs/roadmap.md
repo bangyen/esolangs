@@ -22,7 +22,7 @@ control. A shorter program is a size lead. Price it before launch.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-10 15:43 UTC (revision 206600),
+check across every revision. Screened through 2026-12-12 00:06 UTC (revision 206738),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.
