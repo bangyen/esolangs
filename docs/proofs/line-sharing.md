@@ -130,7 +130,9 @@ A projected-inline fork consumes the physical inputs since the preceding
 kept input, all into one cell: the essential bit arrives last and overwrites
 the ignored ones. The tested bit is dead after its fork, so every fork
 reuses that cell. At the leaf, trailing ignored inputs are
-read into one spare cell, then the pointer returns to the saved kept bit.
+read into one spare cell, then the pointer returns to the saved kept bit;
+the packed tree does the same on each last test stem, after the final kept
+read and before its fork, with the same command count.
 Correction and output follow all reads. Induction on kept inputs proves
 input order, full consumption and the table's answer. With $m>0$ kept bits,
 there are $n$ reads, $m$ tests, at most one correction, output and halt:
@@ -239,11 +241,18 @@ extractor's three-quarter-unit probe. A trailing drain turns toward the
 fork's stem side after moving into the spare cell. It shares the original inline tree
 and its execution and workspace bounds.
 
-At six through nine inputs the maxima are 2,683,200, 5,435,200, 10,996,800
-and 22,132,800 pixels. The projection recurrence in
-`tests/formulas.py` accounts for each ignored read once. The default
-rasters in `resource_tables` reach these ceilings. The shared layout and
-original inline layout can only decrease the selected area.
+At six through nine inputs the grid maxima are 2,683,200, 5,435,200,
+10,996,800 and 22,132,800 pixels. The projection recurrence in
+`tests/formulas.py` accounts for each ignored read once. The grid rasters
+of `resource_tables` reach these ceilings. The shared layout, the original
+inline layout and the packed layout can only decrease the selected area, so
+the bound is not attained by default output (n=8 random 1847: 4,143,714).
+
+The packed layout (`generator/packed.py`) draws the same tree with trailing
+drains moved onto the last test stems, in pixels: fork children turn
+straight, down or up, and parts keep two blank pixels apart on their
+bounding boxes. Its area has no separate bound; the grid bound covers it
+through the race.
 
 ### Inline upper bound
 
@@ -272,7 +281,7 @@ $$400(352\cdot2^{\lfloor(n-10)/2\rfloor}-2)
 
 ### Attainment
 
-The seeded tables attain the ceiling through thirteen
+The seeded tables attain the grid ceiling through thirteen
 inputs. For $n\ge14$, let $L\ge8$ be the least power of two with
 $k=n-\log_2 L\le L/4$. Write each of the $K=2^k$ successive indices in
 $L/8$ base-four digits. Each digit occupies the last two bits of an

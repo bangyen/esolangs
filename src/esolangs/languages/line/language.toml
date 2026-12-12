@@ -22,6 +22,9 @@ labels = ["tree"]
 qualification = "small loaded trees and projected inline readers race straight-run lengths and preserve totality and physical input order; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback"
 evidence = "docs/proofs/line-sharing.md"
 
+[catalogue]
+folding_ignored_read = "packed trees shrink a real input faster than the trailing-ignore drains: at n=8 dense the eighth real input adds 2,075,976 pixels to 2,067,738 and an ignored last input 2,365,238; its >i< drains on 64 last-test stems are 0.43x a real input in ink, and output must follow the last read"
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 12, "5" = 12, "6" = 14, "7" = 14 }, source_units = 155127 }
 "00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 132957 }
@@ -55,7 +58,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "a084ad9af2a20bda8f3e21e1fc9fb8f248e489ee"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 5896000, after = 2614400, unit = "codels" }
+source = { before = 5896000, after = 1031610, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -68,7 +71,7 @@ notes = "Reuse the inline graph. A layout flag shortens straight leads and tails
 kind = "replay"
 baseline_revision = "1b5ff8aa1e42227820b5f89b3b6eaca6e70c33c7"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 3608000, after = 2614400, unit = "codels" }
+source = { before = 3608000, after = 1031610, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -76,6 +79,19 @@ scale = 1
 audited = 2026-12-11
 construction = "esolangs.languages.line.generator:line_request"
 notes = "Drop the move before each inline test read: the fork consumes its bit, so every test reuses one cell and ignored reads land there before the kept read. One kink less per fork. n=8 seed 1847: 14,740,800 -> 10,857,600 pixels; every row checked on random, ignored-input, two-input and constant tables at n=6..8. Inline commands fall from 3n+2 to 2n+4; workspace above n=5 becomes an envelope."
+
+[ablations.packed_inline_layout]
+kind = "replay"
+baseline_revision = "1d5eb4d8ea8f7e57869af811e5a2ba967c7fab1f"
+witness = { arity = 6, rule = "random", seed = 1847 }
+source = { before = 2614400, after = 1031610, unit = "codels" }
+budget = 45
+band = "medium"
+rows = [0, 1, 21, 63]
+scale = 1
+audited = 2026-12-11
+construction = "esolangs.languages.line.generator:line_request"
+notes = "Race a pixel-packed layout of the inline tree: each fork child goes straight, down or up, parts 2 blank pixels apart on their boxes (the narrowest gap every probe read: fork arm and bend facing a line; 1 pixel refuses there, never misreads). Trailing-ignore drains move onto the last test stems. n=8 seed 1847: 10,857,600 -> 4,143,714 pixels; n=6..12 random about 2.5x smaller; every row checked on random, constant, parity and ignored-input tables at n=6..12."
 
 [interpreter_ablations]
 archive_refs = [
@@ -115,7 +131,7 @@ construction = "esolangs.languages.line.generator:line_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 10857600
+size = 4143714
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -131,16 +147,17 @@ witnesses = "esolangs.languages.line.tests.resource_witnesses:resource_tables"
 # fold fits in 14 by 32(n+1)+16 layout units. The short inline
 # parity boxes start at (h,w)=(40,42),(42,80) for n=6,7 (see
 # line-sharing.md). They grow by (h,w) -> (w,2h), so the
-# inline stays larger as the fold height grows linearly.
+# inline stays larger as the fold height grows linearly.  From n=6 the
+# packed inline tree can beat the fold (parity n=6), so 3n+3 is a bound.
 cases = [
     { through = 5, expression = "5n" },
     { expression = "3n+3" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} by default, with balanced layouts retaining the first bound" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} by default, with balanced layouts retaining the first bound" }
 
 [resource_evidence.workspace]
 # The tape widths sum to n*bl(n-1)-2^bl(n-1)+2 with one bit for zero.
@@ -158,12 +175,14 @@ unit = "bits"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} by default ([proof](#line-workspace))" }
 
 [resource_evidence.scaling]
+# The grid tree's maximum; the raced packed tree is smaller (n=8 random
+# 1847: 4,143,714 pixels), so from n=6 this is a bound, not attained.
 provider = "esolangs.languages.line.tests.formulas:_pixels"
-exact = true
+exact = false
 arities = [6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 6
 unit = "pixels"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit} from n={first}: {formula}", formula = "2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352·2^⌊(n−10)/2⌋−2)(320·2^⌊(n−9)/2⌋−2)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {unit} from n={first}: {formula}", formula = "2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352·2^⌊(n−10)/2⌋−2)(320·2^⌊(n−9)/2⌋−2)" }
 
 [semantic_evidence]
 version = 1

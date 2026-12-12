@@ -47,7 +47,7 @@
   "kiss": "linear: worst 7T-5 characters: 5 a node, 2 a leaf",
   "kxgxyo": "linear: at most 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n\u22656) characters",
   "laserfuck": "linear: worst A cells from the tree/lookup race; the shared route only lowers it",
-  "line": "linear: worst pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352\u00b72^\u230a(n\u221210)/2\u230b\u22122)(320\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
+  "line": "linear: at most pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352\u00b72^\u230a(n\u221210)/2\u230b\u22122)(320\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "linear: worst S characters. S prices distinct nodes and swept children",

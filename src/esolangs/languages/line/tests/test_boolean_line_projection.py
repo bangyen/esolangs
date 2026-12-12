@@ -132,13 +132,13 @@ def test_compact_loader_admits_a_shared_return_within_the_original_input_budget(
 
 
 @pytest.mark.medium
-def test_short_drain_bends_preserve_the_ignored_final_read() -> None:
+def test_stem_drains_preserve_the_ignored_final_read() -> None:
     from tests.support.witness_tables import dense
 
     table = "".join(bit * 2 for bit in dense(7))
     image = line(table)
     width, height = image.dimensions
-    assert width * height == 7_457_600
+    assert width * height == 2404 * 1844
     _execute(table, image, range(256))
 
 
@@ -170,9 +170,9 @@ def test_multiple_returns_reduce_mixed_residual_area() -> None:
     assert len(image.rows) * len(image.rows[0]) == 23496000 < 47454400 < 4031899200
     rows = [row | fill for row in range(512) for fill in (0, 127 << 9)]
     assert _execute(table, image, rows) == 32
-    # One-cell readers make the inline tree smaller here: 22,132,800 pixels.
+    # The packed inline tree is smaller here: 8,296,482 pixels.
     width, height = line(table).dimensions
-    assert width * height == 22132800
+    assert width * height == 3018 * 2749
 
 
 @pytest.mark.parametrize("n", [1, 3, 6, 12])
