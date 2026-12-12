@@ -240,9 +240,18 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-11, `notes/counting/gap.py`): Line
-58,000 (n=12, area over 2 colours), SLOW ACV MAMMALIAN 415, Yayimhere-like
-esolang II 165 (n=12), Bifunge 132, Circuit Diagram 99, Markont 83; Fish
-1.03, Befunge 1.26 (n=12), Super SNUSP 1.35, Q-BAL 1.39.
+58,000 (n=12, area over 2 colours), SLOW ACV MAMMALIAN 415, Bifunge 132,
+Circuit Diagram 99, Markont 83; Fish 1.03, Befunge 1.26 (n=12), Super
+SNUSP 1.35, Q-BAL 1.39.
+
+From above, an exhaustive search below the shipped length (89 tables at
+n=1, 2 in 20 languages, every string over the generator's alphabet,
+`notes/shortest/enumerate.py`) found shorter programs that read every
+input before printing for 20.  All are constant slack on a constant,
+projection or ignored input: Very logical esolang 7 -> 3 and Hot 7 -> 1
+at n=1, neither rule holding at n=2.  Only Circuit Diagram's constants
+(2n+3 -> 2n+2) and some of 1 + i's ignored reads (`B$` -> `B`) save a
+character at larger n.
 
 ### Scaling
 
