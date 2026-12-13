@@ -17,7 +17,8 @@ equal children activates the child without reading its input.  Each node
 is one block, so equal subtables share by name.
 
 Size:
-    n=4 parity: 1,357 chars; n=10 random 1847: 27,690 chars.
+    n=4 parity: 1,357 chars; n=10 random 1847: 12,370 chars,
+    n=12 random 1847: 45,387 chars.
 """
 
 import re
@@ -26,6 +27,7 @@ from itertools import count, product
 from math import isqrt
 
 from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
@@ -57,7 +59,7 @@ def markont(truth_table: str) -> str:
 
 def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     """Lay the program out on lines of at most ``width`` chars (0: one line)."""
-    return _wrap(_parts(truth_table), width)
+    return _wrap(_best_parts(truth_table), width)
 
 
 def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
@@ -80,7 +82,7 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
     line = 0
     for atom in atoms:
         size = len(atom) if isinstance(atom, str) else 1
-        if line and line + size > width:
+        if line and line + size > width and isinstance(atom, str):
             out.append("\n")
             line = 0
         out.append(atom)
@@ -157,6 +159,121 @@ def _parts(truth_table: str) -> list[str | InputSlot]:
     return parts
 
 
+def _best_parts(truth_table: str) -> list[str | InputSlot]:
+    """Race the decision-diagram template against k-split interval runs from n=7."""
+    best = _parts(truth_table)
+    n = len(truth_table).bit_length() - 1
+    if n < 7:
+        return best
+    used = essential_inputs(truth_table, n)
+    if len(used) < 4:
+        return best
+
+    def _length(parts: list[str | InputSlot]) -> int:
+        return sum(len(part) if isinstance(part, str) else 1 for part in parts)
+
+    best_len = _length(best)
+    ks = [2, 3]
+    first_u, last_u = used[0], used[-1]
+    if last_u - first_u + 1 != len(used):
+        used_set = set(used)
+        gaps = [i for i in range(first_u, last_u) if i not in used_set]
+        if gaps:
+            gap_k = last_u - gaps[-1]
+            if 1 <= gap_k <= 4 and gap_k not in ks:
+                ks.append(gap_k)
+    for k in ks:
+        if k < len(used):
+            candidate = _interval_parts(truth_table, n, used, k)
+            if (cand_len := _length(candidate)) < best_len:
+                best, best_len = candidate, cand_len
+    return best
+
+
+def _interval_parts(
+    truth_table: str, total: int, used: list[int], k: int
+) -> list[str | InputSlot]:
+    """Pack top essential inputs into one price, dispatching to ``k``-bit tails."""
+    first_u, last_u = used[0], used[-1]
+    used_set = set(used)
+    # Split into A-span [a_lo..a_hi] and B-span [b_lo..b_hi], skipping any
+    # ignored inputs before A, between A and B, or after B.
+    b_lo = last_u - k + 1
+    a_hi = b_lo - 1
+    while a_hi >= first_u and a_hi not in used_set:
+        a_hi -= 1
+    span_a = list(range(first_u, a_hi + 1))
+    span_b = list(range(b_lo, last_u + 1))
+    active_inputs = span_a + span_b
+    indexed = read_at(truth_table, active_inputs, total)
+    top = len(span_a)
+    chunk_len = 1 << len(span_b)
+    zero_chunk, one_chunk = "0" * chunk_len, "1" * chunk_len
+    runs: list[tuple[int, str]] = []
+    for idx in range(1 << top):
+        ch = indexed[idx * chunk_len : (idx + 1) * chunk_len]
+        if not runs or runs[-1][1] != ch:
+            runs.append((idx, ch))
+
+    names = _names()
+    init, sym_a, sym_b = next(names), next(names), next(names)
+    r_syms = [next(names) for _ in range(chunk_len)]
+    nonconst = list(
+        dict.fromkeys(ch for _, ch in runs if ch not in (zero_chunk, one_chunk))
+    )
+    s_syms = {ch: next(names) for ch in nonconst}
+
+    parts: list[str | InputSlot] = [
+        f"when({init}<1){{{_trade(init, 1)}{_order('BUY', 'O', 1)}"
+        f"{_order('BUY', sym_a, 0)}"
+    ]
+    for _ in range(first_u):
+        parts += ["BUY", _INPUT, f"{init} LIMIT0"]
+    parts += [f"BUY1{sym_a} LIMIT1", *([_INPUT] * top), _order("SELL", sym_a, 1)]
+    for _ in range(b_lo - 1 - a_hi):
+        parts += ["BUY", _INPUT, f"{init} LIMIT0"]
+    parts += [
+        f"{_order('BUY', sym_b, 0)}BUY1{sym_b} LIMIT1",
+        *([_INPUT] * len(span_b)),
+        _order("SELL", sym_b, 1),
+    ]
+    for _ in range(total - 1 - last_u):
+        parts += ["BUY", _INPUT, f"{init} LIMIT0"]
+    parts += [
+        *(_order("BUY", s, 0) + _order("BUY", s, 1) for s in s_syms.values()),
+        *(_order("BUY", r_sym, 0) for r_sym in r_syms),
+        "}",
+    ]
+    for j in range(len(runs) - 1, -1, -1):
+        start_idx, ch = runs[j]
+        if j == 0 and ch == zero_chunk:
+            continue
+        thresh = 0 if j == 0 else int("1" + f"{start_idx:0{top}b}") - 1
+        if ch == zero_chunk:
+            body = _order("SELL", sym_a, 0)
+        elif ch == one_chunk:
+            body = _order("SELL", "O", 1) + _order("SELL", sym_a, 0)
+        else:
+            body = _order("SELL", s_syms[ch], 1) + _order("SELL", sym_a, 0)
+        parts.append(f"when({sym_a}>{thresh}){{{body}}}")
+    for ch, s in s_syms.items():
+        buys = "".join(
+            _order("BUY", r_syms[r], 1) for r, bit in enumerate(ch) if bit == "1"
+        )
+        parts.append(f"when({s}>0){{{buys}{_order('SELL', s, 0)}}}")
+    for r in range(chunk_len - 1, -1, -1):
+        thresh = 0 if r == 0 else int("1" + f"{r:0{k}b}") - 1
+        parts.append(
+            f"when({sym_b}>{thresh}){{{_order('SELL', r_syms[r], 1)}"
+            f"{_order('SELL', sym_b, 0)}}}"
+        )
+    parts.extend(
+        f"when({r_sym}>0){{{_order('SELL', 'O', 1)}{_order('SELL', r_sym, 0)}}}"
+        for r_sym in r_syms
+    )
+    return parts
+
+
 def markont_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
     return _layout(request.table)
@@ -165,7 +282,7 @@ def markont_request(request: GenerationRequest) -> TemplateLayout:
 def markont_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest layout over line widths."""
     best = request.template_source()
-    parts = _parts(request.table)
+    parts = _best_parts(request.table)
     for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
         layout = _wrap(parts, width)
         if balance_score(layout.source) < balance_score(best.source):
