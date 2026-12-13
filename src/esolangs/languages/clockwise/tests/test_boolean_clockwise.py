@@ -169,15 +169,31 @@ def _area(program: str) -> int:
 
 
 @pytest.mark.medium
-def test_folded_table_closes_after_every_row() -> None:
+def test_four_lane_cutoff() -> None:
     language = esolangs.Language("Clockwise")
-    for witness in construction_boundaries(language.name)["folded_table_cutoff"]:
+    for witness in construction_boundaries(language.name)["four_lane_cutoff"]:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
         assert isinstance(artifact.source, str)
-        assert len(artifact.source.splitlines()) == (5 if n == 7 else 8)
-        assert _area(artifact.source) == (3500 if n == 7 else 6696)
+        assert len(artifact.source.splitlines()) == (6 if n == 4 else 18)
+        assert _area(artifact.source) == (570 if n == 4 else 918)
         assert_saved_rows(language, artifact, table, range(len(table)))
+    # Four-lane layout skips ignored middle (input 3) and trailing (input 6) inputs.
+    base = format(random.Random(1847).getrandbits(32), "032b")
+    projected = "".join(
+        base[
+            ((r >> 6) & 1) << 4
+            | ((r >> 5) & 1) << 3
+            | ((r >> 4) & 1) << 2
+            | ((r >> 2) & 1) << 1
+            | ((r >> 1) & 1)
+        ]
+        for r in range(128)
+    )
+    program = boolean.clockwise(projected)
+    assert len(program.splitlines()) == 18
+    for row, expected in enumerate(projected):
+        assert run_clockwise(program, row_bits(row, 7)) == expected
 
 
 def test_counted_lookup_and_diagram_preserve_each_input() -> None:
@@ -185,7 +201,7 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with patch.object(boolean, "_diagram", return_value=None):
             assert _area(boolean.clockwise(table)) == (
-                1370 if table != _narrow(8) else 6696
+                1370 if table != _narrow(8) else 4878
             )
         program = boolean.clockwise(table)
         assert _area(program) == 805

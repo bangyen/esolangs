@@ -20,12 +20,13 @@ width includes trailing ignored inputs).
 area ``25T + 40n + 20`` where the stack
 costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 
-From eight essential inputs, the full-width lookup sits under the reader
-band. Its answer rows end on the westbound return, reducing area to
-``24T + 64n + 40`` cells.
+From five essential inputs, :func:`_four_lane` splits the doubling gadgets
+across two bands and shares four westbound tail lanes (``00``, ``01``, ``10``,
+``11``) for the last essential input, reducing area to ``18T + 270`` cells
+from ``n = 6`` (``918`` cells at ``n = 5``).
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 5,708 chars,
-    n=10 random 1847: 21,916 chars, n=12 random 1847: 86,508 chars.
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 3,765 chars,
+    n=10 random 1847: 14,181 chars, n=12 random 1847: 55,701 chars.
     Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells.
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
@@ -204,18 +205,56 @@ class _Lookup:
         return layout, grid.render()
 
     def render(self, width: int | None) -> str:
-        """Choose the flat or narrower stacked layout."""
+        """Choose the flat, four-lane, or narrower stacked layout."""
         if width is None:
-            if len(self.reads) == self.total >= 8:
-                return _clockwise_flat(self.indexed, self.reads, 0, fold=True)
-            # The five-row band beats the stacked index ([ablations.flat_band]).
-            return self.flat
+            best = self.flat
+            if len(self.reads) >= 5:
+                four = _four_lane(self.indexed, self.reads, self.trailing)
+                best = min(best, four, key=lambda p: (grid_area(p), len(p)))
+            return best
         flat = self.flat
         layout, program = self.stacked
-        stacked = _fit_width(self.table, layout, program, width)
-        if grid_width(flat) > width:
-            return stacked
-        return min(stacked, flat, key=lambda p: (grid_area(p), len(p)))
+        candidates = [_fit_width(self.table, layout, program, width)]
+        if grid_width(flat) <= width:
+            candidates.append(flat)
+        if len(self.reads) >= 5:
+            four = _four_lane(self.indexed, self.reads, self.trailing)
+            if grid_width(four) <= width:
+                candidates.append(four)
+        return min(candidates, key=lambda p: (grid_area(p), len(p)))
+
+
+def _place_gadget(
+    grid: _Grid,
+    corner: int,
+    top: int,
+    count: int,
+    groups: int,
+    *,
+    count_ones: bool = False,
+) -> int:
+    """Lay one head and its doubling (or counting) gadget; return the next corner."""
+    grid.lay_head(corner, top, count)
+    base = corner + count + 3
+    grid.place(base - 1, top + 1, "R")
+    for group in range(groups):
+        grid.place(base + 3 * group, top, "!")
+        grid.place(base + 3 * group, top + 1, "!")
+        if group + 1 < groups:
+            grid.place(base + 3 * group + 1, top, "-")
+            grid.place(base + 3 * group + 1, top + 1, "+")
+            if not count_ones:
+                grid.place(base + 3 * group + 2, top + 1, "+")
+    if count_ones:
+        # Restore index + 1. The next read clears its low bit and
+        # inserts the next input, leaving 2*count + input.
+        grid.place(base, top - 1, "+")
+    east = base + 3 * (groups - 1)
+    for x, y in ((base - 1, top - 1), (east + 2, top - 1)):
+        grid.place(x, y, "R")
+    grid.place(east + 2, top + 2, "R")
+    grid.place(east + 1, top + 2, "R")
+    return east + 1
 
 
 def _clockwise_flat(
@@ -224,7 +263,6 @@ def _clockwise_flat(
     trailing: int,
     *,
     count_ones: bool = False,
-    fold: bool = False,
 ) -> str:
     """Lay the gadgets in one two-row band, each east of the last: O(T) area.
 
@@ -258,31 +296,9 @@ def _clockwise_flat(
     grid.place(corner, top + 2, "R")
 
     for count, groups in zip(reads[:-1], group_counts, strict=True):
-        grid.lay_head(corner, top, count)
-        base = corner + count + 3
-        grid.place(base - 1, top + 1, "R")
-        for group in range(groups):
-            grid.place(base + 3 * group, top, "!")
-            grid.place(base + 3 * group, top + 1, "!")
-            if group + 1 < groups:
-                grid.place(base + 3 * group + 1, top, "-")
-                grid.place(base + 3 * group + 1, top + 1, "+")
-                if not count_ones:
-                    grid.place(base + 3 * group + 2, top + 1, "+")
-        if count_ones:
-            # Restore index + 1. The next read clears its low bit and
-            # inserts the next input, leaving 2*count + input.
-            grid.place(base, top - 1, "+")
-        east = base + 3 * (groups - 1)
-        for x, y in ((base - 1, top - 1), (east + 2, top - 1)):
-            grid.place(x, y, "R")
-        grid.place(east + 2, top + 2, "R")
-        grid.place(east + 1, top + 2, "R")
-        corner = east + 1
+        corner = _place_gadget(grid, corner, top, count, groups, count_ones=count_ones)
 
     grid.lay_head(corner, top, reads[-1])
-    if fold:
-        return _lookup_below_band(grid, indexed, start - 1)
     for entry, bit in enumerate(indexed):
         x = start + 2 * entry
         grid.place(x, top, "!")
@@ -307,26 +323,81 @@ def _clockwise_flat(
     return grid.render()
 
 
-def _lookup_below_band(grid: _Grid, indexed: str, descent: int) -> str:
-    """Put the westbound countdown below the band and return through row six."""
-    first = 2 * len(indexed) - 1
-    turn = first + 2
-    for x, y in ((descent, 1), (descent, 7), (turn, 4), (turn, 6), (0, 6)):
+def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
+    """Two-band gadget lookup over ``n - 1`` inputs into four shared tail lanes.
+
+    Each pair of entries shares one of four westbound lanes (``00``, ``01``,
+    ``10``, ``11``) that read the last essential input once, print the
+    selected bit, and merge onto column 0.
+    """
+    m = len(reads)
+    grid = _Grid()
+    corner = len(_DIGIT) - 1
+    for i, char in enumerate(_DIGIT):
+        grid.place(i, 0, char)
+    top = 1
+    grid.place(corner + 1, 0, "R")
+    grid.place(corner + 1, top + 2, "R")
+    grid.place(corner, top + 2, "R")
+
+    for level in range(m - 3):
+        corner = _place_gadget(grid, corner, top, reads[level], 1 << (level + 1))
+    band1_end = corner
+
+    top2 = 5
+    corner2 = _place_gadget(grid, 8, top2, reads[m - 3], 1 << (m - 2))
+    grid.lay_head(corner2, top2, reads[m - 2])
+
+    west_row = top2 + 3
+    cd_row = max(west_row + 1, _READS * trailing + 1)
+    climb_col = 5 + reads[-1]
+    cd_start = climb_col + 1
+    ret_row = cd_row + 8
+    half = 1 << (m - 1)
+
+    descent = max(corner2 + reads[m - 2] + 2, cd_start + 2 * half)
+    drop_x = max(band1_end + 2, descent + 1)
+
+    for x, y in (
+        (band1_end, top),
+        (drop_x, top),
+        (drop_x, west_row),
+        (8, west_row),
+        (descent, top2),
+        (descent, ret_row),
+        (climb_col, ret_row),
+        (climb_col, cd_row),
+    ):
         grid.place(x, y, "R")
-    # The answer is already printed. Clear the return value so walking
-    # across the plus signs needs at most the same accumulator width.
-    grid.place(turn, 5, "S")
-    for entry, bit in enumerate(indexed):
-        x = first - 2 * entry
-        grid.place(x, 7, "!")
-        if entry + 1 < len(indexed):
-            grid.place(x - 1, 7, "-")
-        if bit == "1":
-            grid.place(x, 6, "+")
-        grid.place(x, 5, ";")
-        grid.place(x, 4, "?" if bit == "1" else "!")
-        if entry:
-            grid.place(x + 1, 4, "S" if indexed[entry - 1] == "1" else "+")
+
+    seen = [False] * 4
+    for j in range(half):
+        x = cd_start + 2 * j
+        grid.place(x, cd_row, "!")
+        if j + 1 < half:
+            grid.place(x + 1, cd_row, "-")
+        c = int(indexed[2 * j : 2 * j + 2], 2)
+        ly = cd_row + 1 + 2 * c
+        grid.place(x, ly, "!")
+        if seen[c]:
+            grid.place(x - 1, ly, "+")
+        seen[c] = True
+
+    for c in range(4):
+        ly = cd_row + 1 + 2 * c
+        grid.place(0, ly, "R" if c == 3 else "!")
+        if c:
+            grid.place(0, ly - 1, "+")
+        grid.place(1, ly, "S")
+        grid.place(2, ly, ";")
+        if c in (2, 3):
+            grid.place(3, ly, "+")
+        if c in (0, 3):
+            grid.place(4, ly, "S")
+        for k in range(reads[-1]):
+            grid.place(5 + k, ly, ".")
+    for y in range(1, _READS * trailing + 1):
+        grid.place(0, y, ".")
     return grid.render()
 
 

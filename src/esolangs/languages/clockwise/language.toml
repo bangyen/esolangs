@@ -4,7 +4,7 @@
 [construction_boundaries]
 two_column_fallback_arity_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_clockwise.py::test_entry_digit_prefix_executes_every_small_table" }
 
-folded_table_cutoff = { tables = [{ arity = 7, rule = "random", seed = 1847 }, { arity = 8, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_clockwise.py::test_folded_table_closes_after_every_row" }
+four_lane_cutoff = { tables = [{ arity = 4, rule = "random", seed = 1847 }, { arity = 5, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_clockwise.py::test_four_lane_cutoff" }
 
 [curation]
 backlinks = 4
@@ -17,12 +17,12 @@ qualification = "the ring is the table: one `!` per entry in a countdown row, an
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 295 }
 "00001100" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 106, "5" = 106, "6" = 110, "7" = 110 }, source_units = 187 }
+"0000110000000111" = { commands_by_row = { "0" = 256, "1" = 260, "8" = 276, "15" = 336 }, source_units = 535 }
+"00001100000001111011011101010010" = { commands_by_row = { "0" = 268, "1" = 268, "16" = 350, "31" = 402 }, source_units = 685 }
 "00110110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
 "0110" = { commands_by_row = { "0" = 92, "1" = 96, "2" = 106, "3" = 110 }, source_units = 187 }
 "01101001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 190, "3" = 194, "4" = 206, "5" = 210, "6" = 194, "7" = 198 }, source_units = 293 }
 "0110100110010110" = { commands_by_row = { "0" = 234, "1" = 238, "2" = 254, "3" = 258, "4" = 270, "5" = 274, "6" = 258, "7" = 262, "8" = 286, "9" = 290, "10" = 274, "11" = 278, "12" = 258, "13" = 262, "14" = 278, "15" = 282 }, source_units = 393 }
-"0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 1784, "1" = 1788, "128" = 3058, "255" = 4286 }, source_units = 5708 }
-"01111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 976, "1" = 980, "64" = 1610, "127" = 2204 }, source_units = 3239 }
 "1101001101101101" = { commands_by_row = { "0" = 220, "1" = 224, "2" = 234, "3" = 238, "4" = 254, "5" = 258, "6" = 268, "7" = 272, "8" = 294, "9" = 298, "10" = 308, "11" = 312, "12" = 328, "13" = 332, "14" = 342, "15" = 346 }, source_units = 545 }
 "11111110" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 293 }
 
@@ -76,7 +76,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 5708
+size = 3765
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -85,7 +85,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 21916
+size = 14181
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -94,7 +94,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 86508
+size = 55701
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -131,14 +131,14 @@ witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tabl
 # its diagram winners reach 214 at n = 3 and 352 at n = 4.
 # Passing below the band adds twelve steering/return cells per path.
 cases = [
-    { through = 7, expression = "16T+22n+2" },
-    { expression = "16T+22n+14" },
+    { through = 5, expression = "16T+22n+2" },
+    { expression = "10T+18n" },
 ]
-exact = [5, 6, 8]
+exact = false
 arities = [5, 6, 8]
 first = 5
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} past n={previous}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n={previous}" }
 
 [resource_evidence.workspace]
 # A full positional return reaches accumulator 2^n only when the last
@@ -162,8 +162,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # at start - 1 = 3T + 8n + 4. A table with m < n essential inputs uses the
 # flat width 5*2^m + 8m + 4, so the n >= 8 max is the full-support fold.
 cases = [
-    { through = 7, expression = "57n + 53 + bl(5*2^n+8n+3)" },
-    { expression = "57n + 53 + bl(3*2^n+8n+4)" },
+    { through = 4, expression = "57n + 53 + bl(5*2^n+8n+3)" },
+    { expression = "58n + 55" },
 ]
 exact = [3, 4, 6, 8]
 arities = [3, 4, 6, 8]
@@ -180,13 +180,12 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # that depends on k and t alone.  Never above 5(5T + 8n + 4) for any k, t
 # (k <= n, t <= n - k), reached when every input is essential, where the
 # stacked box (2T + 9n + 2)(2n + 15) is always larger.
-# At n>=8 the folded full-support lookup has 8 rows and width 3T+8n+5.
-# A projected five-row lookup is at most 25T/2+40n+20. If its trailing
-# reads require a rail, start<=7t and start>=3*2^k imply width<=35t/3.
-# Its area is then at most (35n/3)(7n+4), below the folded bound from n=8.
+# At n>=6 the two-band four-lane lookup has 18 rows and width T+15 (area 18T+270);
+# at n=5 its second gadget band is 51 columns wide (area 918 = 18T+342).
 cases = [
-    { through = 7, expression = "25T+40n+20" },
-    { expression = "24T+64n+40" },
+    { through = 4, expression = "25T+40n+20" },
+    { through = 5, expression = "18T+342" },
+    { expression = "18T+270" },
 ]
 exact = true
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
