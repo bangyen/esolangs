@@ -11,6 +11,12 @@ from esolangs.languages.shakespeare.interpreter import (
 )
 
 
+def execution_terms(_n: int, program: str) -> dict[str, int]:
+    """Return executed command count ``C`` for a straight-line Shakespeare play."""
+    _, ops = _prepare_source(program)
+    return {"C": len(ops)}
+
+
 def workspace_terms(_n: int, program: str) -> dict[str, int]:
     """Return command count ``C`` and constant cast+stage bit overhead ``W``."""
     size, ops = _prepare_source(program)

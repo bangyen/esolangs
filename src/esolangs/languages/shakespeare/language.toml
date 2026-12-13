@@ -103,20 +103,19 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 witnesses = "esolangs.languages.shakespeare.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Packing uses at most ceil(T/64) assignments, plus reads and multiplies.
-# A windowed pack adds at most six enters, assignments and exits, plus
-# leaving and re-entering Hamlet.
+# Every play is straight-line: all rows execute all C = len(ops) commands.
 cases = [
     { through = 1, expression = "6" },
     { through = 7, expression = "2n+⌈T/64⌉+6" },
     { through = 9, expression = "2n+⌈T/64⌉+26" },
-    { expression = "2n+⌈T/64⌉+455" },
+    { expression = "C" },
 ]
-exact = [1, 2, 3, 5, 7, 8]
+source_terms = { names = ["C"], provider = "esolangs.languages.shakespeare.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 5, 7, 8, 10]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, reads, multiplies and packing assignments (exact through n=8)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, reads, multiplies and packing assignments" }
 
 [resource_evidence.workspace]
 # The values tuple peaks with the packed value and the row divisor at T bits each,

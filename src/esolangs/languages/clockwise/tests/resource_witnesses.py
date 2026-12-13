@@ -9,4 +9,8 @@ from tests.support.witness_tables import asymmetric
 # From n = 4 those share subtables; a dense table leaves the diagram none.
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
-    return (*asymmetric(n), dense(n))
+    table = dense(n)
+    if n >= 7:
+        # Ending in "11" routes the last pair through lane 3, attaining 9T+6n+72.
+        return (*asymmetric(n), table, table[:-2] + "11")
+    return (*asymmetric(n), table)

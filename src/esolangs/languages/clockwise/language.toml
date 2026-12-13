@@ -134,24 +134,18 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Each count stage uses no more groups than the positional stage and puts
-# its bias increment on the existing return route.  A diagram of width W,
-# H rows and S subtables below the root takes at most 4W + 2S + 2H - 40
-# steps, W = 7S + 7(n - t) - m + 15 for m indexed inputs, t trailing: at
-# most 84n - 30 (H = 5, S <= 2(m - 1)), 114n - 58 (H = 6) or, by
-# WH <= 25T + 40n + 20 when it wins, (30/49)(25T + 40n + 20) - 33
-# (H >= 7), each under 16T + 22n + 2 from n = 5.  Every n <= 4 table run:
-# its diagram winners reach 214 at n = 3 and 352 at n = 4.
-# Passing below the band adds twelve steering/return cells per path.
-cases = [
-    { through = 5, expression = "16T+22n+2" },
-    { expression = "10T+18n" },
-]
-exact = false
-arities = [5, 6, 8]
-first = 5
+# Past n=6, full-support tables ship the two-band four-lane lookup (area 18T+270
+# vs 25T+40n+20 flat), taking 9T+6n+72 steps on row 1...1 when the last pair is
+# 11 (lane 3). With m < n essential inputs, flat/four-lane take <= 8T+22n+2.
+# A winning diagram of width W, H rows and S <= (H-3)(n-1) subtables satisfies
+# WH <= 18T+270 and takes <= 4W+2S+2H-40 <= 1186 < 1266 at n=7, 1862 < 2424 at
+# n=8, and O(sqrt(nT)) < 9T+6n+72 for all n>=7. Count routes are O(n^2).
+expression = "9T+6n+72"
+exact = true
+arities = [7, 8]
+first = 7
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n={previous}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} past n={previous}" }
 
 [resource_evidence.workspace]
 # A full positional return reaches accumulator 2^n only when the last
