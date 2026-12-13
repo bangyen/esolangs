@@ -476,12 +476,28 @@ class _Chain:
         for weight, pool in plan:
             level, state = self.level(state, weight, len(tokens), pool)
             tokens += level
-        target = 2 * len(tokens) + 8192
-        for digit, array in enumerate(self.prints):
-            tokens += self.plant_print(state, array, 48 + digit, target)
-        tokens += self.route(state, self.weight)
-        tokens += self.set_head(state, self.dispatch_head)
-        tokens += ["DIGEST", "LEAPFROG"]
+        base_len = len(tokens)
+
+        def _print_tail(cand: int) -> list[str]:
+            probe = state.clone()
+            out: list[str] = []
+            for digit, array in enumerate(self.prints):
+                out += self.plant_print(probe, array, 48 + digit, cand)
+            out += self.route(probe, self.weight)
+            out += self.set_head(probe, self.dispatch_head)
+            out += ["DIGEST", "LEAPFROG"]
+            return out
+
+        target = (base_len * 109) // 100 + 1800
+        tail_tokens = _print_tail(target)
+        if base_len + len(tail_tokens) >= target:
+            target = (base_len * 126) // 100 + 3300
+            tail_tokens = _print_tail(target)
+        elif (refined := base_len + len(tail_tokens) + 520) < target:
+            refined_tokens = _print_tail(refined)
+            if base_len + len(refined_tokens) < refined:
+                target, tail_tokens = refined, refined_tokens
+        tokens += tail_tokens
         assert len(tokens) < target
         tokens += ["SEED"] * (target - 1 - len(tokens))
         return [*tokens, "SPRINT", "CONSUME", "PRONOUNCE"], base

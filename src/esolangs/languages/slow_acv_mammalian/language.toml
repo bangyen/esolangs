@@ -13,14 +13,14 @@ labels = ["linear lookup"]
 qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the leaf address; up to four pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of 256, which puts the stride at an eight-token leaf"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 2952, "1" = 2957, "2" = 2957, "3" = 2962, "4" = 2957, "5" = 2962, "6" = 2962, "7" = 2968 }, source_units = 84566 }
-"00001100" = { commands_by_row = { "0" = 3235, "1" = 3237, "2" = 3240, "3" = 3242, "4" = 3240, "5" = 3242, "6" = 3244, "7" = 3246 }, source_units = 84638 }
-"00110110" = { commands_by_row = { "0" = 3561, "1" = 3566, "2" = 3567, "3" = 3572, "4" = 3565, "5" = 3571, "6" = 3571, "7" = 3575 }, source_units = 84904 }
-"0110" = { commands_by_row = { "0" = 2604, "1" = 2610, "2" = 2610, "3" = 2614 }, source_units = 73702 }
-"01101001" = { commands_by_row = { "0" = 2952, "1" = 2958, "2" = 2958, "3" = 2962, "4" = 2958, "5" = 2962, "6" = 2962, "7" = 2968 }, source_units = 84566 }
-"0110100110010110" = { commands_by_row = { "0" = 3003, "1" = 3265, "2" = 3009, "3" = 3269, "4" = 3009, "5" = 3269, "6" = 3013, "7" = 3275, "8" = 3009, "9" = 3269, "10" = 3013, "11" = 3275, "12" = 3013, "13" = 3275, "14" = 3019, "15" = 3279 }, source_units = 95438 }
-"1101001101101101" = { commands_by_row = { "0" = 4376, "1" = 4381, "2" = 4380, "3" = 4386, "4" = 4380, "5" = 4385, "6" = 4386, "7" = 4391, "8" = 4635, "9" = 4641, "10" = 4641, "11" = 4645, "12" = 4641, "13" = 4646, "14" = 4645, "15" = 4651 }, source_units = 98851 }
-"11111110" = { commands_by_row = { "0" = 2953, "1" = 2958, "2" = 2958, "3" = 2963, "4" = 2958, "5" = 2963, "6" = 2963, "7" = 2967 }, source_units = 84566 }
+"00000001" = { commands_by_row = { "0" = 2579, "1" = 2584, "2" = 2584, "3" = 2589, "4" = 2584, "5" = 2589, "6" = 2589, "7" = 2595 }, source_units = 30823 }
+"00001100" = { commands_by_row = { "0" = 2862, "1" = 2864, "2" = 2867, "3" = 2869, "4" = 2867, "5" = 2869, "6" = 2871, "7" = 2873 }, source_units = 30895 }
+"00110110" = { commands_by_row = { "0" = 3188, "1" = 3193, "2" = 3194, "3" = 3199, "4" = 3192, "5" = 3198, "6" = 3198, "7" = 3202 }, source_units = 31161 }
+"0110" = { commands_by_row = { "0" = 2343, "1" = 2349, "2" = 2349, "3" = 2353 }, source_units = 22326 }
+"01101001" = { commands_by_row = { "0" = 2579, "1" = 2585, "2" = 2585, "3" = 2589, "4" = 2585, "5" = 2589, "6" = 2589, "7" = 2595 }, source_units = 30823 }
+"0110100110010110" = { commands_by_row = { "0" = 3075, "1" = 3337, "2" = 3081, "3" = 3341, "4" = 3081, "5" = 3341, "6" = 3085, "7" = 3347, "8" = 3081, "9" = 3341, "10" = 3085, "11" = 3347, "12" = 3085, "13" = 3347, "14" = 3091, "15" = 3351 }, source_units = 35487 }
+"1101001101101101" = { commands_by_row = { "0" = 4061, "1" = 4066, "2" = 4065, "3" = 4071, "4" = 4065, "5" = 4070, "6" = 4071, "7" = 4076, "8" = 4320, "9" = 4326, "10" = 4326, "11" = 4330, "12" = 4326, "13" = 4331, "14" = 4330, "15" = 4336 }, source_units = 37631 }
+"11111110" = { commands_by_row = { "0" = 2580, "1" = 2585, "2" = 2585, "3" = 2590, "4" = 2585, "5" = 2590, "6" = 2590, "7" = 2594 }, source_units = 30823 }
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
@@ -66,7 +66,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 260455
+size = 130644
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -75,7 +75,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 583406
+size = 316678
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -91,7 +91,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 138910
+size = 57868
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -99,7 +99,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 138910
+size = 57868
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -209,7 +209,7 @@ tests = [
 kind = "measurement"
 audited = 2026-11-05
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 84638 }
+source = { unit = "chars", value = 30895 }
 scale = 1
 budget = 10
 band = "fast"

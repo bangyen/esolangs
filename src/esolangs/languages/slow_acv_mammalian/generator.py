@@ -23,11 +23,11 @@ leaf bank. A two-bit guard similarly banks offsets into the live quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 260,455 chars, n=12 random 1847: 583,406 chars.
-    n=16 leading zero half: 3,374,706 chars, or 3,828,363 with the coprime-array chain.
-    n=16 leading zero quarter: 6,229,008 chars.
+    n=10 random 1847: 130,644 chars, n=12 random 1847: 316,678 chars.
+    n=16 leading zero half: 1,957,946 chars, or 2,205,340 with the coprime-array chain.
+    n=16 leading zero quarter: 3,554,641 chars.
     From two inputs symmetric tables reuse one eight-token weight:
-    n=8 parity: 138,910 chars, n=8 and: 138,910 chars.
+    n=8 parity: 57,868 chars, n=8 and: 57,868 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -753,6 +753,36 @@ def _quarter_256(table: str, inputs: int, constant_quarter: tuple[int, int]) -> 
     return " ".join(tokens)
 
 
+def _close_print_tail(st: _Sums, base_len: int) -> tuple[list[str], int, _Sums]:
+    """Emit both print banks and the dispatch jump against a tight target.
+
+    Both print banks add at most ``(46 / 224) * target + 2573`` tokens (proved
+    ceiling ``(L * 126) // 100 + 3300``).  Tries a tight estimate first and
+    refines once so end-padding stays small.
+    """
+
+    def _print_tail(cand: int) -> tuple[list[str], _Sums]:
+        probe = st.clone()
+        out: list[str] = []
+        for digit, array in enumerate(_PRINT):
+            out += _print_bank(probe, array, _ASCII_ZERO + digit, cand)
+        out += _route(probe, _W)
+        tail = [*["SEED"] * _dispatch_head(probe), "DIGEST", "LEAPFROG"]
+        _replay(probe, tail)
+        return out + tail, probe
+
+    target = (base_len * 109) // 100 + 1800
+    tail_tokens, st_end = _print_tail(target)
+    if base_len + len(tail_tokens) >= target:
+        target = (base_len * 126) // 100 + 3300
+        tail_tokens, st_end = _print_tail(target)
+    elif (refined := base_len + len(tail_tokens) + 520) < target:
+        refined_tokens, refined_st = _print_tail(refined)
+        if base_len + len(refined_tokens) < refined:
+            target, tail_tokens, st_end = refined, refined_tokens, refined_st
+    return tail_tokens, target, st_end
+
+
 def _emit(
     weights: Sequence[int],
     pools: Sequence[int | None],
@@ -793,15 +823,8 @@ def _emit(
         tokens += level
         if len(tokens) != pos:  # pragma: no cover - the merge address is the length
             raise AssertionError(f"level ended at {len(tokens)}, merged at {pos}")
-    # Both print banks together take less than a quarter of this target,
-    # plus fixed routing and final-appends overhead.
-    target = 2 * len(tokens) + 8192
-    for digit, array in enumerate(_PRINT):
-        tokens += _print_bank(st, array, _ASCII_ZERO + digit, target)
-    tokens += _route(st, _W)
-    tail = [*["SEED"] * _dispatch_head(st), "DIGEST", "LEAPFROG"]
-    _replay(st, tail)
-    tokens += tail
+    tail_tokens, target, st = _close_print_tail(st, len(tokens))
+    tokens += tail_tokens
     if st.nw != base:  # pragma: no cover - the prologue raise is exact
         raise AssertionError(f"the dispatch sum is {st.nw}, not {base}")
     if (_W + st.hw) % _ARRAYS != _PRINT[0] or (

@@ -43,8 +43,8 @@ def test_constant_halves_race_the_positional_bank() -> None:
                         leapfrog_resume=resume,
                     )
     table = "0" * 128 + dense(7)
-    assert len(boolean.slow_acv_mammalian(table)) == 149499
-    assert len(boolean.slow_acv_mammalian(table, cell_modulus=255)) == 351239
+    assert len(boolean.slow_acv_mammalian(table)) == 65547
+    assert len(boolean.slow_acv_mammalian(table, cell_modulus=255)) == 171587
 
 
 def _ignoring(table: str, position: int) -> str:
@@ -131,7 +131,7 @@ def public_quarter() -> tuple[str, str]:
     rng = random.Random(1847)
     table = "0" * span + "".join(rng.choices("01", k=4 * span))[span:]
     source = boolean.slow_acv_mammalian(table)
-    assert len(source) == 6229008
+    assert len(source) == 3554641
     return source, table
 
 

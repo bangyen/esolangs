@@ -24,12 +24,7 @@ def _size(tokens: list[str]) -> int:
 
 
 def _ending(state: g._Sums, position: int) -> int:
-    target = 2 * position + 8192
-    tokens: list[str] = []
-    for digit, array in enumerate(g._PRINT):
-        tokens += g._print_bank(state, array, g._ASCII_ZERO + digit, target)
-    tokens += g._route(state, g._W)
-    tokens += ["SEED"] * g._dispatch_head(state) + ["DIGEST", "LEAPFROG"]
+    tokens, target, _ = g._close_print_tail(state, position)
     fill = target - 1 - position - len(tokens)
     return _size(tokens) + 5 * fill + len("SPRINT CONSUME PRONOUNCE")
 

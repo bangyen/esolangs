@@ -16,11 +16,9 @@ show the bound is attained; a proof never gates a generator.
 
 Worst random-table size over the counting floor
 ([size lower bounds](limitations.md#size-lower-bounds)), outside Line and
-Circuit Diagram's H-layout wall: SLOW ACV MAMMALIAN 415, Bifunge 132,
-Markont 83, Shakespeare 56 (n=16, falling: fixed overhead); Clockwise 70,
-Monotonic Boolfuck 54, Unlambda 49 (n=12, flat: per-entry cost). Try
-shared-subtable or pair-tree routes on the flat rows first; they gave 11x
-on Yayimhere-like esolang II and 4.5x on ///.
+Circuit Diagram's H-layout wall: Bifunge 132, Markont 83, Shakespeare 56
+(n=16, falling: fixed overhead).  Clockwise, Monotonic Boolfuck, Unlambda and
+SLOW ACV MAMMALIAN shipped their first-round cuts.
 
 ## Wiki intake
 
