@@ -86,7 +86,7 @@ def _check_shared_non_symmetric_subtable() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     # Small tables never take the shared route; check every row where it wins.
-    small = mod3_narrow(8)
+    small = mod3_narrow(10)
     shared = esolangs.generate("Monotonic Boolfuck", small).source
     assert isinstance(shared, str)
     assert shared.endswith("]]>" + _PRINT_BLOCK)

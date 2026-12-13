@@ -17,7 +17,8 @@ the two different leaves prints bit 0 itself (``x`` or its negation, by one
 loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
 Size:
-    Ceiling in T = 2^n: 49T/2 - 19 chars from n=2.
+    Ceiling in T = 2^n: 49T/2 - 19 chars through n=5, 5T + 13n + 9 from n=6
+    (stride-2 tape blocks); n=12 random 1847: 18,576 chars.
     Counted route: n=4 parity: 202 chars. Shared route: n=16 parity: 1,488 chars.
     Shared tape bands:
     mod3_narrow n=16 uses 3,212 chars.
@@ -30,6 +31,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -77,6 +79,8 @@ def monotonic_boolfuck(truth_table: str) -> str:
     built = ("1>" + tree(0, 0, 0)).replace("><", "")
     if (outputs := counted_outputs(truth_table, n)) is not None:
         built = min(built, _counted(outputs), key=len)
+    if len(used := essential_inputs(truth_table, n)) >= 6:
+        built = min(built, _flat_tape(truth_table, n, used), key=len)
     levels, answers = subtable_levels(truth_table)
     return _shared(levels, answers, len(built)) or built
 
@@ -84,6 +88,30 @@ def monotonic_boolfuck(truth_table: str) -> str:
 #: From count k's offset 0: bit 0 is the output, then 0 0 0 1 1 0 0 from the
 #: block's 0 at offset 1 and 1 at offset 2.
 _PRINT_BLOCK = ";>;;;>;;<;;"
+#: From flat block j's offset 0 (0) with t[j] at offset 1: print t[j] + 0001100.
+_FLAT_PRINT = ">;<;;;<1;;>;;"
+
+
+def _flat_tape(truth_table: str, total: int, used: list[int]) -> str:
+    """Lay out stride-2 blocks (0, bit) and index by power-of-two forward jumps."""
+    indexed = read_at(truth_table, used, total)
+    m = len(used)
+    top = 2 * indexed.rfind("1") + 1
+    setup = "".join(
+        "1<" if cell % 2 == 1 and indexed[cell // 2] == "1" else "<"
+        for cell in range(top, 0, -1)
+    )
+    parts = [setup]
+    prev = -1
+    for i, pos in enumerate(used):
+        if gap := pos - prev - 1:
+            parts.append("<1" + "," * (8 * gap) + ">")
+        parts.append(",<1,,,,,,,>[" + ">" * (1 << (m - i)) + "]")
+        prev = pos
+    if trailing := total - used[-1] - 1:
+        parts.append("<1" + "," * (8 * trailing) + ">")
+    parts.append(_FLAT_PRINT)
+    return "".join(parts)
 
 
 def _counted(outputs: str) -> str:

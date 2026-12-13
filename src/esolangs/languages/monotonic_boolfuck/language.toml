@@ -68,6 +68,15 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 18576
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -126,15 +135,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # reach 5710 and 11939. At n=11 only D=11 can beat the 50097 witness and
 # its trees stay <= 50102; the DP argmax, built with distinct pairs, ships
 # 50102 (notes/mbf/dbuild2.py).
+# From n=6, _flat_tape lays out stride-2 blocks (0, bit) and indexes by
+# power-of-two forward jumps: at most 3T - 2 setup + 2T + 13n - 2 indexing + 13
+# print tail = 5T + 13n + 9 chars.
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "79" },
     { through = 5, expression = "49T/2-24" },
-    { through = 6, expression = "1539" },
-    { through = 11, expression = "49T/2-10n+36" },
-    { expression = "49T/2-19" },
+    { expression = "5T+13n+9" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"

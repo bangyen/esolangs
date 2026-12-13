@@ -1,20 +1,24 @@
 """Resource bounds for the counted and shared layouts."""
 
-from esolangs.languages.monotonic_boolfuck.generator import _PRINT_BLOCK
+from esolangs.languages.monotonic_boolfuck.generator import _FLAT_PRINT, _PRINT_BLOCK
 
 
 def _is_shared(source: str) -> bool:
     return source.endswith("]]>" + _PRINT_BLOCK)
 
 
+def _is_flat(source: str) -> bool:
+    return source.endswith(_FLAT_PRINT)
+
+
 def execution_terms(n: int, source: str) -> dict[str, int]:
-    """Bound the shared source plus at most two guard retests per input."""
-    return {"E": len(source) + 2 * n if _is_shared(source) else 0}
+    """Bound the shared or flat-tape source plus at most two guard retests per input."""
+    return {"E": len(source) + 2 * n if (_is_shared(source) or _is_flat(source)) else 0}
 
 
 def _shared_workspace(n: int, source: str) -> int:
-    """Bound the shared tape, pointer, PC, buffers and input cursor."""
-    if not _is_shared(source):
+    """Bound the shared or flat-tape workspace: tape, pointer, PC, buffers, cursor."""
+    if not (_is_shared(source) or _is_flat(source)):
         return 0
     length = len(source)
     setup_ones = source.partition("[")[0].count("1")
