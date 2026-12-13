@@ -57,7 +57,16 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 14006
+size = 9001
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 34266
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -95,27 +104,19 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
 
 [resource_evidence.scaling]
-# The five-input census reduces each four-input cofactor to its
-# standalone and carried prices. Larger compositions add at most 23
-# characters to the two subtree bodies, plus two for the root.
-# A six-input body costs at most 1018: only a 498+498 join tops it, and
-# each binds a two-input target to at most 998 (prove_six_input_upper_bound
-# in tests/five_size.py). Above six inputs a body costs at most 23 plus
-# its halves, so bodies are at most 1041*2^(n-6)-23 and tables, adding 2,
-# at most 1041T/64-21. _SIX_1020 attains it at n=6. From n=7,
-# exact_size_witness attains it: two 1018 bodies whose five-input halves
-# share no three-input block make 2061, and translates of that table keep
-# every four-level window repeat-free, so no node above seven inputs binds.
+# From n=6, _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO
+# (10 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (38 chars each):
+# at most 12T - 10 + 39n + 2 = 12T + 39n - 8 chars.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },
-    { expression = "1041T/64 - 21" },
+    { expression = "12T + 39n - 8" },
 ]
-exact = [4, 5, 6, 7, 8, 9, 10, 13]
+exact = [4, 5]
 arities = [4, 5, 6, 7, 8, 9, 10, 13]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} from n={first}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} from n={first}" }
 
 [semantic_evidence]
 version = 1

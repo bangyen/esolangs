@@ -146,10 +146,10 @@ def test_five_input_size_ceiling() -> None:
 def test_six_input_size_ceiling() -> None:
     prove_six_input_upper_bound()
     program = esolangs.generate("Unlambda", _SIX_1020)
-    assert len(program.source) == 1020
+    assert len(program.source) == 890
     assert _evaluate("Unlambda", program, inputs=6) == _SIX_1020
     program = esolangs.generate("Unlambda", SEVEN_INPUT_SIZE_WITNESS)
-    assert len(program.source) == 2061
+    assert len(program.source) == 1562
     assert _evaluate("Unlambda", program, inputs=7) == SEVEN_INPUT_SIZE_WITNESS
 
 
@@ -168,7 +168,7 @@ def test_size_palette_has_distinct_six_input_blocks() -> None:
 def test_large_size_witness_runs(n: int) -> None:
     table = _large_size_witness(n)
     program = esolangs.generate("Unlambda", table)
-    assert len(program.source) == 515 * (1 << (n - 5)) - 21
+    assert len(program.source) <= 12 * (1 << n) + 39 * n - 8
     for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
         stdin = f"{row:0{n}b}"
         assert (

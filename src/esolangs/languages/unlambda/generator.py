@@ -12,7 +12,8 @@ eleven inputs, a bound promise covers at most T/n rows, keeping the
 workspace linear in T.
 
 Size:
-    ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 14,006 chars.
+    ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 9,001 chars,
+    n=12 random 1847: 34,266 chars.
     n=11 majority: 8,619 chars.
     Root constants use 4n+2 chars and 14n+2 machine steps; nested leaves
     retain their absorbing value.
@@ -58,6 +59,24 @@ _NOT = "``s``?0i``s.1e.0"
 #: One ``?`` test and one promise wrapper.
 _TEST = "``?{}i"
 _PROMISE = "`d"
+#: Read one bit character and return ``k`` on ``'0'`` or `` `ki `` on ``'1'``.
+_READ_SEL = "`@`d`k`c``s`k`k`ki``s``s`k`?0ii`kk"
+
+
+def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
+    """Build a pure SKI pair tree of ``.0``/``.1`` leaves fed by ``n`` selectors."""
+    halves = diagram.halves
+
+    @cache
+    def build(key: int) -> str:
+        if key < 2:
+            return f".{key}"
+        zero, one = halves[key]
+        if zero == one:
+            return "`k" + build(zero)
+        return "``s``si`k" + build(zero) + "`k" + build(one)
+
+    return "`" * (n + 1) + build(diagram.root) + _READ_SEL * n + "v"
 
 
 def _leaf(n: int, level: int, bit: str) -> str:
@@ -123,7 +142,10 @@ def unlambda(truth_table: str) -> str:
         # Each read forces the next promise; the final flag applies the printer.
         return _READ * n + f".{root}"
     # The root is applied to a share either way: ``v`` when nothing is bound.
-    return min(("`" + node(root, None) + "v", *bound(root)), key=len)
+    best = min(("`" + node(root, None) + "v", *bound(root)), key=len)
+    if n >= 6:
+        return min(best, _pair_tree(diagram, n), key=len)
+    return best
 
 
 def unlambda_request(request: GenerationRequest) -> Program:
