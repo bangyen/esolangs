@@ -23,6 +23,7 @@ def test_every_row_prints_its_answer() -> None:
         program = esolangs.generate("Monotonic Boolfuck", table).source
         assert_native_rows("Monotonic Boolfuck", table, program, run, sentinel="Q")
     _check_shared_non_symmetric_subtable()
+    _check_flat_tape_cutoff()
 
 
 def test_plain_cli_source_can_exceed_the_stream_cap(
@@ -113,3 +114,21 @@ def _check_shared_non_symmetric_subtable() -> None:
         assert io.getvalue() == table[row]
         assert machine.state.remaining == io.past_end == 0
         assert io.input_char() == ord("Q")
+
+
+def _check_flat_tape_cutoff() -> None:
+    """Exercise both sides of the n=6 flat-tape switch."""
+    from scripts.docs import evidence
+
+    for witness in evidence.construction_boundaries("Monotonic Boolfuck")[
+        "flat_tape_cutoff"
+    ]:
+        n = witness.arity
+        table = witness.table()
+        source = esolangs.generate("Monotonic Boolfuck", table).source
+        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
+            stdin = esolangs.encode_inputs(
+                "Monotonic Boolfuck", [int(b) for b in f"{row:0{n}b}"]
+            )
+            out = esolangs.run("Monotonic Boolfuck", source, stdin=stdin).unwrap()
+            assert esolangs.read_answer("Monotonic Boolfuck", out.output) == table[row]

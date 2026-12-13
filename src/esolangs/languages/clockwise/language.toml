@@ -55,6 +55,19 @@ audited = 2026-12-04
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 notes = "Canonical repeated-subtree rule: one block per level of the quasi-reduced diagram (subtree_ids) holds 2c in the accumulator for subtable rank c, reads the input into the low bit and counts down two entries per subtable; each entry drops to its child's westbound lane, and every lane zeroes with S and climbs to a row where rank c joins 2c increments west of the block's loop. A join needs a zero/nonzero difference, so merging resets rather than tags. Races the flat, count and stacked builds on area then characters, ties to them. Area vs the baseline: narrow n=8 6740 -> 1134..1218 (-82..-83%), n=10 26020 -> 1458..1542 (-94%) (notes/narrow-scan-20261203 samples); parity/and n=8 1370 -> 805, n=10 2000 -> 1005; majority and random keep their builds. Steps exceed 16T + 22n + 2 at n=3 (214) and n=4 (352), so the bound starts at n=5. Added state: none. Scripts: notes/clockwise-shared-20261204/{size,sym,exhaust,formula}.py."
 
+[ablations.four_lane]
+kind = "replay"
+baseline_revision = "ff11c480dd0dda10a480a16d6734c121cde4f7fa"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 99112, after = 73998, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "Added path: _four_lane splits doubling gadgets across two bands and routes the n-1 input countdown into four shared westbound tail lanes (00, 01, 10, 11) that read the last essential input once and merge onto column 0, replacing the retired n>=8 folded-table route. Added state: none. Reduces n=8 random 1847 from 6,696 to 4,878 cells (5,708 -> 3,765 chars), n=10 from 25,256 to 18,702 cells (21,916 -> 14,181 chars), and n=12 from 99,112 to 73,998 cells (86,508 -> 55,701 chars, 1.55x); scaling drops to 18T + 270 from n=6."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30

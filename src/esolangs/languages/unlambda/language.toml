@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+pair_tree_cutoff = { tables = [{ arity = 5, rule = "random", seed = 1847 }, { arity = 6, rule = "random", seed = 1847 }], benchmark = false, test = "test_boolean_unlambda.py::test_six_input_size_ceiling" }
+
 [deep_arities]
 workspace = 6
 
@@ -36,6 +39,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.pair_tree]
+kind = "replay"
+baseline_revision = "ea7065b3ca8bd3745a2c6e23914baaf4ad7b629b"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 14006, after = 9001, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (10 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (38 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 12T + 39n - 8 from n=6."
 
 [audits]
 plain_rewrite = 2026-10-29

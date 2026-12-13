@@ -209,6 +209,7 @@ class _Lookup:
         if width is None:
             best = self.flat
             if len(self.reads) >= 5:
+                # Two-band four-lane lookup beats flat from n=5 ([ablations.four_lane]).
                 four = _four_lane(self.indexed, self.reads, self.trailing)
                 best = min(best, four, key=lambda p: (grid_area(p), len(p)))
             return best

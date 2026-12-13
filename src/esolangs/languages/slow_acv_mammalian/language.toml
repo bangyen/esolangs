@@ -215,3 +215,16 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "Current replay includes the common in-range print tail; original repair evidence is scoped in its commit: construction repair: precompute weight-minus-suffix carry deltas, then update a leaf address at the lowest set bit of each binary row. Weight reads n5/6/7 fall160/384/896->5/6/7, removing the nT scan without changing leaf order or tokens.562 before/after programs are byte-identical;102 native controls include generic n5..12 and both IO moduli. All8 pins and Size anchors remain unchanged; numerical proof bounds/scopes unchanged. Pool wording now distinguishes the four blind pooled weights from the first light read arm."
+
+[ablations.tight_print_bank]
+kind = "replay"
+baseline_revision = "9cc018fbf2367ba1c2ba5c647a2ea77448439613"
+witness = { arity = 8, rule = "parity" }
+source = { before = 138910, after = 57868, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 255]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "Replaced the 2 * len(tokens) + 8192 print-bank target in _emit (via shared _close_print_tail) and _mammalian_compact._Chain.emit with a two-pass closed-form estimate and (L * 126) // 100 + 3300 fallback. No extra construction path or state. Reduces n=4 random 1847 from 98,851 to 37,631 chars (2.63x), n=8 parity/and from 138,910 to 57,868 chars (2.40x), n=10 random 1847 from 260,455 to 130,644 chars (1.99x), and n=12 from 583,406 to 316,678 chars (1.84x)."

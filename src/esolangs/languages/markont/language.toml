@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+interval_parts_cutoff = { tables = [{ arity = 6, rule = "random", seed = 1847 }, { arity = 7, rule = "random", seed = 1847 }], benchmark = false, test = "test_markont.py::test_the_first_active_block_runs_and_repeats_while_active" }
+
 [curation]
 backlinks = 0
 admitted = 2026-12-02T12:00:00+00:00
@@ -19,6 +22,19 @@ scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.markont.generator:markont_request"
 notes = "a node probes its input with a SELL then a BUY at 1: 1357 chars with side-specific sweeps (n=4 parity). A BUY at 1 rested under each input made the probe one SELL (1358 chars before the sweep split), saving 6.36% and 7.15% over 200 random tables at n=7, 8 and 8.64% at n=12; it was retired. Dropping the lo sweep's BUY saves 8.85/9.25/9.71/9.85% at n=7/8/10/12 and 10.0-10.1% only from n=14"
+
+[ablations.interval_parts]
+kind = "replay"
+baseline_revision = "624c06e7a63f1309f3b9c7aa151f39e4a5cb597b"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 27690, after = 12370, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "Added path: _interval_parts (raced from n=7 for k in {2, 3} plus interior-gap splits) packs top essential inputs into one LIMIT price on A and the last k into B, dispatching descending interval runs to shared k-bit subtable blocks without MARKET orders. Existing DAG emitter stays for n<=6 and narrow/structured tables. Added state: none. Reduces n=10 random 1847 from 27,690 to 12,370 chars (2.24x), n=12 from 85,205 to 45,387 chars (1.88x), and n=16 from 997,724 to 441,192 chars (2.26x)."
 
 [audits]
 blind_reimplementation = 2026-12-02

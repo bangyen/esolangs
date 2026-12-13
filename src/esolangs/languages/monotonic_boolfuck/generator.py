@@ -80,6 +80,8 @@ def monotonic_boolfuck(truth_table: str) -> str:
     if (outputs := counted_outputs(truth_table, n)) is not None:
         built = min(built, _counted(outputs), key=len)
     if len(used := essential_inputs(truth_table, n)) >= 6:
+        # Stride-2 flat tape beats tree/shared on dense tables from n=6
+        # ([ablations.flat_tape]).
         built = min(built, _flat_tape(truth_table, n, used), key=len)
     levels, answers = subtable_levels(truth_table)
     return _shared(levels, answers, len(built)) or built

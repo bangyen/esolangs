@@ -144,6 +144,8 @@ def unlambda(truth_table: str) -> str:
     # The root is applied to a share either way: ``v`` when nothing is bound.
     best = min(("`" + node(root, None) + "v", *bound(root)), key=len)
     if n >= 6:
+        # Pure SKI pair tree beats bound promises on dense tables from n=6
+        # ([ablations.pair_tree]).
         return min(best, _pair_tree(diagram, n), key=len)
     return best
 

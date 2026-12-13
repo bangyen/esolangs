@@ -372,6 +372,8 @@ def _program(
             if len(candidate_head) + len(candidate) < len(head) + len(packed):
                 head, packed = candidate_head, candidate
     if len(stored) >= 1024:
+        # Width-5..8 signed digits with named power shifts beat width-4 from n=10
+        # ([ablations.windowed_pow_pack]).
         for width in (5, 6, 7, 8):
             built = _windowed_pow_pack(value, width)
             if built is not None and len(built[0]) + len(built[1]) < len(head) + len(

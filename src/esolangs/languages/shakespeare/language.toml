@@ -42,6 +42,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
+[ablations.windowed_pow_pack]
+kind = "replay"
+baseline_revision = "cd7ecf81b6946a9874140ead54ddcca484b33e86"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 13673, after = 12390, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+notes = "Added path: _windowed_pow_pack (raced for width in {5, 6, 7, 8} from 1,024 retained rows) assigns the shortest off-stage character names to the most frequent power-of-two shifts and odd signed digits, replacing repeated twice chains with single products. Existing width-4 signed-digit route stays below 1,024 retained rows. Added state: off-stage character map for shifts and odd digits. Reduces n=10 random 1847 from 13,673 to 12,390 chars (1.10x), n=12 from 45,590 to 34,622 chars (1.32x), and n=16 from 624,266 to 371,988 chars (1.68x; zero half 2.12x)."
+
 [interpreter_ablations]
 archive_refs = [
     "speedup_prototype_20261103",

@@ -172,6 +172,8 @@ def _best_parts(truth_table: str) -> list[str | InputSlot]:
     def _length(parts: list[str | InputSlot]) -> int:
         return sum(len(part) if isinstance(part, str) else 1 for part in parts)
 
+    # Race split price-interval dispatch against the DAG from n=7
+    # ([ablations.interval_parts]).
     best_len = _length(best)
     ks = [2, 3]
     first_u, last_u = used[0], used[-1]

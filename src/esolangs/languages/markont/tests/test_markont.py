@@ -82,6 +82,7 @@ def test_the_first_active_block_runs_and_repeats_while_active() -> None:
         "when(A<5){BUY1A LIMIT9}"
     )
     assert _out(code) == "Z 1\nA 6\n"
+    _check_interval_parts_cutoff()
 
 
 @pytest.mark.parametrize("code", ["when(A<1){BUY1a LIMIT1}", "when(A=1){}", "BUY1A"])
@@ -175,3 +176,19 @@ def test_transition_pair_cover(short: int) -> None:
         excess = parents - wide * (wide - 1)
         loss = sum(i < short for pair in pairs for i in pair)
         assert loss == max(short, excess, 2 * excess - 2 * wide * short)
+
+
+def _check_interval_parts_cutoff() -> None:
+    """Exercise both sides of the n=7 split-price-interval switch."""
+    import esolangs
+    from scripts.docs import evidence
+
+    language = esolangs.Language("Markont")
+    for witness in evidence.construction_boundaries("Markont")["interval_parts_cutoff"]:
+        n = witness.arity
+        table = witness.table()
+        template = esolangs.generate("Markont", table)
+        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
+            inst = language.instantiate(template, [int(b) for b in f"{row:0{n}b}"])
+            out = esolangs.run("Markont", inst.source).unwrap()
+            assert esolangs.read_answer("Markont", out.output) == table[row]

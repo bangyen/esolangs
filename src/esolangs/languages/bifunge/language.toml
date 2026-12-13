@@ -1,3 +1,6 @@
+[construction_boundaries]
+shared_tail_cutoff = { tables = [{ arity = 4, rule = "random", seed = 1847 }, { arity = 5, rule = "random", seed = 1847 }], benchmark = false, test = "test_bifunge.py::test_bifunge_execution" }
+
 [curation]
 backlinks = 5
 admitted = 2026-11-15T13:34:00-05:00
@@ -80,6 +83,19 @@ scale = 1
 audited = 2026-12-06
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "Replace the last split's two tails with one unary leaf. The split row before each lower half keeps vertical output lanes clear. No extra candidate or state. On 33 random tables per arity, area fell 37.5%, 41.3%, and 40.8% at n=10..12. Across all n=3 tables area fell from 444,568 to 324,392 cells and execution from 216,600 to 185,384 commands."
+
+[ablations.shared_bottom_tail]
+kind = "replay"
+baseline_revision = "d07297755bacf42a76c41d16330ce228c0c470a8"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 403456, after = 67596, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "Added path: _bifunge_shared_tree + _snake_reader (raced from n=5 by grid_rank) lays the input reader in a horizontal snake and routes every 4-row leaf band east into one shared horizontal bottom output tail. Existing alternating tree, reduced diagram, and counted lattice stay for n<=4 and structured tables. Added state: none. Reduces n=10 random 1847 from 117,131 to 17,815 chars (6.57x), n=12 from 403,456 to 67,596 cells (405,031 -> 67,857 chars, 5.97x), and n=16 from 5,472,256 to 1,055,755 chars (5.18x)."
 
 [resource_evidence]
 version = 2

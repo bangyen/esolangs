@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+flat_tape_cutoff = { tables = [{ arity = 5, rule = "random", seed = 1847 }, { arity = 6, rule = "random", seed = 1847 }], benchmark = false, test = "test_boolean_monotonic_boolfuck.py::test_every_row_prints_its_answer" }
+
 [curation]
 backlinks = 4
 admitted = 2026-10-29T21:49:41-04:00
@@ -34,6 +37,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
+
+[ablations.flat_tape]
+kind = "replay"
+baseline_revision = "fa46f0d74d26d74d2066a48a7911f6903e6604be"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 78062, after = 18576, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
+notes = "Added path: _flat_tape lays out the projected table in stride-2 (0, bit) tape blocks and indexes via power-of-two forward jumps from six essential inputs, racing the tree, counted, and shared routes (which stay for structured tables and below n=6). Added state: none. Reduces n=12 random 1847 from 78,062 to 18,576 chars (4.20x) and lowers the scaling ceiling from 49T/2 - 19 to 5T + 13n + 9 from n=6."
 
 [audits]
 trick_prototype = 2026-11-01

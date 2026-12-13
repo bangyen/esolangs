@@ -102,6 +102,8 @@ def bifunge(truth_table: str) -> str:
     best = _bifunge_tree(truth_table)
     n = len(truth_table).bit_length() - 1
     if n >= 5:
+        # Shared bottom tail + snake reader beats per-leaf tails from n=5
+        # ([ablations.shared_bottom_tail]).
         best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
     if (outputs := counted_outputs(truth_table, n)) is not None:
         best = min(best, _bifunge_counted(outputs, n), key=grid_rank)
