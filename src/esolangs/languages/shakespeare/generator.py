@@ -17,10 +17,10 @@ On at least 256 retained rows, wider signed digits can reuse off-stage
 cast values. The emitted source keeps the shortest pack.
 
 Size:
-    n=10 random 1847: 13,673 chars.
+    n=10 random 1847: 12,390 chars, n=12 random 1847: 34,622 chars.
     at most ``16 * T`` characters for ``T = 2**m`` rows of the essential inputs
     plus ``O(m**2 + n)`` for the readers, so linear in T; n=4 parity: 524 chars.
-    At n=16 a zero half takes 418,720 chars against 624,266 unfolded.
+    At n=16 a zero half takes 197,963 chars against 371,988 unfolded.
 
 Decisions:
     * A stack of ``Remember`` sentences would pop once per row. Packing
@@ -30,6 +30,11 @@ Decisions:
 """
 
 from __future__ import annotations
+
+import tomllib
+from collections import Counter
+from functools import cache
+from pathlib import Path
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
@@ -229,6 +234,127 @@ def _windowed_pack(value: int, width: int) -> tuple[str, str]:
     return head, " ".join(setup)
 
 
+@cache
+def _cast_pool() -> tuple[str, ...]:
+    """Return non-reserved Shakespeare character names ordered shortest first."""
+    words = tomllib.loads((Path(__file__).with_name("words.toml")).read_text())
+    reserved = {"romeo", "juliet", "hamlet"}
+    return tuple(
+        " ".join(word.capitalize() for word in name.split())
+        for name in sorted(words["character"], key=lambda s: (len(s), s))
+        if name not in reserved
+    )
+
+
+def _signed_expr(value: int) -> str:
+    """Build a short NAF noun expression for a nonzero signed integer."""
+    pos_noun, neg_noun = ("pig", "joy") if value < 0 else ("joy", "pig")
+    bits = _naf(abs(value))
+    acc = pos_noun
+    for bit in bits[1:]:
+        if bit == "0":
+            acc = f"twice {acc}"
+        else:
+            acc = f"the sum of twice {acc} and {pos_noun if bit == '1' else neg_noun}"
+    return acc
+
+
+def _power_expr(exponent: int) -> str:
+    """Return ``2 ** exponent`` via nested squares or repeated ``twice``."""
+    scaled = _scale(exponent)
+    doubled = "twice " * exponent + "joy"
+    return scaled if len(scaled) < len(doubled) else doubled
+
+
+def _windowed_pow_pack(value: int, width: int) -> tuple[str, str] | None:
+    """Pack ``value`` with width-``w`` signed digits and named power-of-two shifts."""
+    half = 1 << (width - 1)
+    bits = f"{value:b}"[::-1] + "0" * (width + 1)
+    terms: list[tuple[int, int]] = []
+    carry = at = 0
+    while at + width <= len(bits):
+        if int(bits[at]) == carry:
+            at += 1
+            continue
+        window = int(bits[at : at + width][::-1], 2) + carry
+        digit = (window + half) % (2 * half) - half
+        carry = int(digit < 0)
+        terms.append((at, digit))
+        at += width
+    terms.reverse()
+    shifts = [terms[i][0] - terms[i + 1][0] for i in range(len(terms) - 1)]
+    tail_shift = terms[-1][0]
+    all_shifts = shifts + ([tail_shift] if tail_shift else [])
+
+    pool = _cast_pool()
+    pow_counts = Counter(s for s in all_shifts if s >= 5)
+    dig_counts = Counter(d for _, d in terms if abs(d) > 1)
+    if len(dig_counts) >= len(pool):
+        return None
+    max_pows = min(12, len(pool) - len(dig_counts))
+    chosen_pows = [s for s, _ in pow_counts.most_common(max_pows)]
+    if width >= 5 and width not in chosen_pows and len(chosen_pows) < max_pows:
+        chosen_pows.append(width)
+
+    items = sorted(
+        [
+            *((pow_counts[s], "pow", s) for s in chosen_pows),
+            *((cnt, "dig", d) for d, cnt in dig_counts.items()),
+        ],
+        reverse=True,
+    )
+    pow_name: dict[int, str] = {}
+    dig_name: dict[int, str] = {1: "joy", -1: "pig"}
+    cast: list[str] = []
+    setup: list[str] = []
+    for idx, (_, kind, val) in enumerate(items):
+        cname = pool[idx]
+        cast.append(f"{cname}, a man.")
+        if kind == "pow":
+            pow_name[val] = cname
+            expr = _power_expr(val)
+        else:
+            dig_name[val] = cname
+            expr = _signed_expr(val)
+        setup.append(f"[Enter {cname}] Romeo: You are {expr}. [Exit {cname}]")
+
+    head = _HEAD
+    if cast:
+        setup.insert(0, "[Exit Hamlet]")
+        setup.append("[Enter Hamlet] Romeo:")
+        head = _HEAD.replace(" Act", " " + " ".join(cast) + " Act")
+
+    def shift_expr(acc: str, s: int) -> str:
+        while s > 0:
+            if s in pow_name:
+                return f"the product of {acc} and {pow_name[s]}"
+            if s < 5 or not pow_name:
+                return "twice " * s + acc
+            best_p = max((p for p in pow_name if p <= s), default=0)
+            if best_p >= 5:
+                acc = f"the product of {acc} and {pow_name[best_p]}"
+                s -= best_p
+            else:
+                return "twice " * s + acc
+        return acc
+
+    ops = [(shifts[i], terms[i + 1][1]) for i in range(len(shifts))]
+    if tail_shift:
+        ops.append((tail_shift, 0))
+    acc = dig_name[terms[0][1]]
+    step_chunk = _CHUNK // 2
+    for start in range(0, len(ops), step_chunk):
+        for s, d in ops[start : start + step_chunk]:
+            acc = shift_expr(acc, s)
+            if d:
+                acc = f"the sum of {acc} and {dig_name[d]}"
+        setup.append(f"You are {acc}.")
+        acc = "you"
+    if not ops:
+        setup.append(f"You are {acc}.")
+    return head, " ".join(setup)
+
+
 def _program(
     table: str, n: int, essential: list[int], *, invert: bool, mask: int = 0
 ) -> str:
@@ -245,6 +371,13 @@ def _program(
             candidate_head, candidate = _windowed_pack(value, width)
             if len(candidate_head) + len(candidate) < len(head) + len(packed):
                 head, packed = candidate_head, candidate
+    if len(stored) >= 1024:
+        for width in (5, 6, 7, 8):
+            built = _windowed_pow_pack(value, width)
+            if built is not None and len(built[0]) + len(built[1]) < len(head) + len(
+                packed
+            ):
+                head, packed = built
     parts = [
         head,
         "[Enter Romeo and Hamlet]",

@@ -87,7 +87,7 @@ def _check_large_packing_bounds() -> None:
     written = WrittenState(machine.workspace_snapshot())
     steps = count_steps(machine, 42, written=written)
     assert steps == 42
-    assert written.bits == 2063
+    assert written.bits == 2136
     assert io.getvalue() == "1"
 
 

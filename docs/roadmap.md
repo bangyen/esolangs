@@ -12,14 +12,6 @@ Bifunge, Line (from n=6) and Whitespace; workspace for Yayimhere-like
 esolang II. Prove each exact or
 show the bound is attained; a proof never gates a generator.
 
-## Counting-gap size work
-
-Worst random-table size over the counting floor
-([size lower bounds](limitations.md#size-lower-bounds)), outside Line and
-Circuit Diagram's H-layout wall: Shakespeare 56
-(n=16, falling: fixed overhead).  Clockwise, Monotonic Boolfuck, Unlambda,
-SLOW ACV MAMMALIAN, Bifunge and Markont shipped their first-round cuts.
-
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
