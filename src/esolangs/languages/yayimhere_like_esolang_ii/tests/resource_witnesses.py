@@ -59,8 +59,11 @@ def _shared_size_witness(n: int) -> str:
 
 
 def _pair_witness(n: int) -> str:
-    """A table the pair tree wins, with a 0 on the all-ones row."""
+    """A table the pair tree wins, with 0 on the all-ones and peak-workspace rows."""
     if n == 3:
         return "00010010"
-    rows = format(Random(n).getrandbits(1 << n), f"0{1 << n}b")
-    return rows[:-1] + "0"
+    rows = list(format(Random(n).getrandbits(1 << n), f"0{1 << n}b"))
+    rows[-1] = "0"
+    peak = 0 if n == 5 else (1 << (n - 1)) - 1 if n in (6, 7) else (1 << (n - 2)) - 1
+    rows[peak] = "0"
+    return "".join(rows)

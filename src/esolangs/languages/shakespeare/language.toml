@@ -9,6 +9,10 @@ backlinks = 54
 
 [proof_status]
 labels = ["linear lookup"]
+definitions = [
+    "C = executed play commands",
+    "W = 2 + bl(cast - 1) + sum of signed cast-constant widths",
+]
 qualification = "parity sums retained inputs modulo two; otherwise the table is one number packed by Horner's rule; each input multiplies a running power of two by 1 + bit * (2^w - 1), and the answer is the number divided by that power, mod 2. Prefix inputs can be complemented inside the multipliers"
 [schemes]
 folds_without_tree = true
@@ -116,19 +120,20 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 
 [resource_evidence.workspace]
 # The values tuple peaks with the packed value and the row divisor at T bits each,
-# plus the one-bit remainder, the cast constants and the stage.
-# The stack remains empty.
+# plus Juliet's one-bit answer, the stage ({0, cast-1}: 1+bl(cast-1) bits), cast
+# constants, pc (bl(C) bits) and input cursor (bl(2n-1) bits). Stacks stay empty.
 cases = [
     { through = 1, expression = "9" },
     { through = 7, expression = "2T+bl(2n+ceil(T/64)+6)+bl(2n-1)+4" },
     { through = 9, expression = "2T+bl(2n+ceil(T/64)+26)+bl(2n-1)+25" },
-    { expression = "2T+bl(2n+ceil(T/64)+455)+bl(2n-1)+1400" },
+    { expression = "2T+bl(C)+bl(2n-1)+W" },
 ]
-exact = [1, 2, 3, 5, 7, 8]
+source_terms = { names = ["C", "W"], provider = "esolangs.languages.shakespeare.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 5, 7, 8, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact through n=8)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Each signed digit costs six characters plus 19 when nonzero.

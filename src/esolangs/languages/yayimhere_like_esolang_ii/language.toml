@@ -148,10 +148,10 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# P is attained at n=1, 2 (240,169 and 259,568 bits). At n=3 the pair
-# tree peaks at 270,927 bits on row 7 of any routed table with a 0
-# there (00010010); the tree-routed tables stay within the 266,758 that
-# exhaustion over all 256 tables found for the tree.
+# P is attained at n=1, 2 (240,169 and 259,568 bits) and from n=3 by the full
+# pair tree on a routed table with leaf 0 at the worst row (111 at n=3, 0011 at
+# n=4, 00000 at n=5, 01...1 at n=6..7, 001...1 from n=8); folded pair, shared
+# tree and list routes stay within their per-program P bounds.
 cases = [
     { through = 1, expression = "240169" },
     { through = 2, expression = "259568" },
@@ -159,11 +159,11 @@ cases = [
     { expression = "P" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
+exact = true
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}. Selected tree, list or pair tree" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. Selected tree, list or pair tree" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }

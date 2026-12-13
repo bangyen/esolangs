@@ -46,9 +46,13 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n <= len(small):
         return (small[n - 1],)
     if n == 6:
+        # Duplicating a 5-input random table forces a single trailing drain (tail=1),
+        # attaining n+8+bl(2n-1) = 18 workspace bits.
+        tail = "".join(bit * 2 for bit in f"{Random(1).getrandbits(32):032b}")
         return (
             f"{Random(1).getrandbits(64):064b}",
             "0011010011011000010101010000100101110000110000100100011001000111",
+            tail,
         )
     rows = 1 << n
     if n == 9:
@@ -62,6 +66,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
         table = "".join(
             bit * copies for mask in residuals for bit in f"{mask:0{width}b}"
         )
+        if n == 8:
+            # Duplicating a 7-input random table forces tail=1, attaining 20 bits.
+            tail = "".join(bit * 2 for bit in f"{Random(1).getrandbits(128):0128b}")
+            return (f"{Random(1).getrandbits(rows):0{rows}b}", table, tail)
         return (f"{Random(1).getrandbits(rows):0{rows}b}", table)
     if n in (14, 15):
         return (f"{Random(1).getrandbits(rows):0{rows}b}", _large_pixel_witness(n))

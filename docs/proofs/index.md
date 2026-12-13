@@ -87,32 +87,36 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   input cursor. [The arity checks](../../src/esolangs/languages/malbolge/tests/test_workspace_maximum.py)
   compare this ceiling with the executed constant witness at all seventeen arities.
 
-- Line: <a id="line-workspace"></a> An inline tree over `m` kept inputs
-  has at most `2^(m+1)-1` stroke frames. It writes at most `n` bit
-  cells, with address widths summing to `n bl(n-1)-2^bl(n-1)+2`.
-  The pointer and input cursor reach `n-1` and `2n-1`. From six
-  inputs, a full tree uses at most two ops per stroke. Leaving out
-  `r` reads saves `r` frame-index bits. The longest drain uses at most
-  `r+4` ops, so its offset fits in `r+2` bits. Loaded trees through
-  five inputs use at most `3n-2` ops per stroke. Their two constant
-  routes fit the same bound from two inputs. Arity one through three
-  is exhaustive. The fold has at most three frames per table row,
-  two bit cells and a stroke offset bounded by `3n+3` commands, so
-  its peak is smaller from four inputs.
+- Line: <a id="line-workspace"></a> Through five inputs, loaded trees write
+  up to `n` bit cells (address widths summing to `n bl(n-1)-2^bl(n-1)+2`),
+  with pointer and input cursor reaching `n-1` and `2n-1` and at most `3n-2`
+  ops per stroke; arities one through three are exhaustive. From six inputs,
+  inline trees read every essential input into cell zero. Over `m = n - r`
+  kept inputs there are `2^(m+1)-1` frames (`m+1` frame-index bits). With no
+  trailing ignored input (`tail = 0`), pointer stays zero (`0` bits), at most
+  one cell is nonzero (`2` bits), and stroke offset is at most `r+2`, totaling
+  at most `n+5+bl(2n-1)` bits. With `tail >= 1` (`r >= 1`), the trailing drain
+  reaches pointer `1` (`1` bit), two nonzero cells (`4` bits) and stroke offset
+  at most `r+3`, totaling `(n-r+1) + bl(r+3) + 5 + bl(2n-1) <= n+8+bl(2n-1)`
+  bits, with equality uniquely at `r = 1, tail = 1` (constants use `1` frame,
+  at most `bl(n+2)+5+bl(2n-1)` bits). A winning complete fold has height
+  `>= 24n+12+2S` and width `>= 8 ceil((S-3)/(n-1)) - 4` in layout units over
+  `S` states (`f <= S-2` forks, at most `3f` frames); beating the inline area
+  (`< 110T` grid from `n=14`, `< 50T` packed at `n=6..13`) keeps
+  `bl(3f-1) + bl(ins) <= n+3` (any `ins >= 8` needs `>= 5` non-fork states,
+  giving `f <= S-7`), so every winning fold stays within `n+8+bl(2n-1)` bits.
 
-  The full tree reaches each component bound on the all-ones input.
-  The finite witness corpus keeps the full layout through fourteen
-  inputs. From fifteen, let `B` be the least power of two at least
-  `n` and `K=T/(4B)`. Take `K` distinct `B`-row words encoding
-  `0..K-1`. Pair identical words in the first half, then pair every
-  word with its cyclic successor in the second. The encoding retains
-  all inputs. The first half owns all `K` arrivals, so the second
-  half's left joins have mutually overlapping spans. The fold has
-  width at least `16K-7` and height at least `2K` in layout units.
-  The full inline box has upper widths `W1=26, W2=32` and
-  `W(d+2)=2W(d)+2` by the alternating arm rotations. Its height
-  is at most `W(d-1)` from two inputs. The inline area is below
-  `240T`, while `K>=32B` makes the fold larger.
+  Duplicating every bit of an `(n-1)`-input fold-defeating table yields an
+  `n`-input inline witness with `m = n-1, tail = 1` attaining `n+8+bl(2n-1)`
+  bits on the all-ones input (the extra non-fork level only increases the
+  fold's height while the `(n-1)`-input inline area stays below `55T`). From
+  `n=16`, apply this to the `(n-1)`-input construction below: let `B` be the
+  least power of two at least `n-1` and `K = 2^(n-1)/(4B)`. Take `K` distinct
+  `B`-row words encoding `0..K-1`, pair identical words in the first half, and
+  pair every word with its cyclic successor in the second. The first half owns
+  all `K` arrivals, so the second half's left joins have mutually overlapping
+  spans: fold width `>= 16K-7` and height `>= 2K` in layout units, exceeding
+  the inline area `< 110·2^(n-1)` once `K >= 32B`.
 
 The ledger records coverage of every `2**n`-bit table for every finite `n`.
 “Total” means mathematical coverage. Ignore explicit digit, instruction,
@@ -441,7 +445,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Kiss | tree | S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector | linear: worst 7T-5 characters: 5 a node, 2 a leaf | proved | linear: worst max(4n-1,K) (n=1..3), max(29,K) (n=4), max(41,K) (n=5), max(127,K) (n=6), max(293,K) (n=7), max(28n+9,K) (n≥8) rewrites | T**2: worst max(43,W) (n=1), max(24T+2bl(n)+17,W) (n=2..3), max(P,W) (n=4..10), max(85T/2-47+2bl(n),W) (n=11..13), max(40T-39+2bl(n),W) (n=14..15), max(24T+17+2bl(n),W) (n≥16) bits |
 | kxgxyo | tree | each input is a byte 0 or 1; a node `a z <one> r <zero>` enters its one-branch on a nonzero byte and never leaves it, since with no negative literal a nonzero top never returns to zero; each leaf prints its digit and spins in `z r`, so no answer depends on whether `z` pops the zero it skips on; constant subtables are leaves and equal halves read their input untested; where shorter, a shared route holds the subtable id on the stack, adds each input to it, and merges points with equal children by a loop adding w to every id but c (signed literals give the subtraction); each merge leaves its loop past one zero test, and a reservoir of one zero a merge under the id makes the closing add see a zero whether or not z pops it | linear: at most 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n≥6) characters | proved | linear: worst max(2n+5,K) steps, K a shared program's longest path | linear: worst max(2n+15+bl(n),W) bits, W a shared program's widest stack, index and cursor |
 | LaserFuck | finite lookup | above six inputs the pruned tree races a three-row weighted lookup | linear: worst A cells from the tree/lookup race; the shared route only lowers it | proved | linear: worst E steps at seed 2. Other headings add up to two | linear: worst W bits including the final dump |
-| Line | tree | small loaded trees and projected inline readers race straight-run lengths and preserve totality and physical input order; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback | linear: at most pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352·2^⌊(n−10)/2⌋−2)(320·2^⌊(n−9)/2⌋−2) | proved | poly n: at most 5n (n=1..5), 3n+3 (n≥6) commands by default, with balanced layouts retaining the first bound | poly n: at most 10 (n=1), 2n+1+bl(3n-2)+bl(n-1)+bl(2n-1)+(n*bl(n-1)-2^bl(n-1)+2) (n=2..5), 2n+3+bl(n-1)+bl(2n-1)+(n*bl(n-1)-2^bl(n-1)+2) (n≥6) bits by default ([proof](#line-workspace)) |
+| Line | tree | small loaded trees and projected inline readers race straight-run lengths and preserve totality and physical input order; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback | linear: at most pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352·2^⌊(n−10)/2⌋−2)(320·2^⌊(n−9)/2⌋−2) | proved | poly n: at most 5n (n=1..5), 3n+3 (n≥6) commands by default, with balanced layouts retaining the first bound | poly n: worst 10 (n=1), 2n+1+bl(3n-2)+bl(n-1)+bl(2n-1)+(n*bl(n-1)-2^bl(n-1)+2) (n=2..5), n+8+bl(2n-1) (n≥6) bits by default ([proof](#line-workspace)) |
 | Lorry | linear lookup | each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1 | linear: worst 44 (n=1), 17*2^n+1+P (n≥2) characters: P prefix chars | proved | linear: worst 37 (n=1), 17*2^n+7+Q (n≥2) steps: Q prefix steps | poly n: worst 15 (n=1), bl(17*2^n+1+P)+bl(R)+bl(K)+V+1 (n≥2) bits: P prefix chars, peak depot R, tank K, tape V |
 | Malbolge | exception | positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound)) | linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n≥16) characters | proved | poly n: worst M commands. M counts the prefix and longest reachable stub through 16 inputs, then 9075 | poly n: worst K bits. K counts the larger constant program’s peak component widths |
 | Markont | parameterized tree | each input is a resting BUY at 9 or none on its symbol, set to 5 above a BUY at 1; a node's SELL at 1 trades at 9 or 1, so exactly one of its level's blocks Xi > 8 and Xi < 2 runs; that block crosses only the pending order the node left on the child it selects, raising that child above 6; one block is active at a time after init, the lo blocks' start-up runs leave the book empty, and no program places a MARKET order | linear: at most S characters. S prices distinct nodes and swept children (exact through n=6) | proved | linear: worst 12n+11+2C steps. C sums the per-side child caps | linear: worst W bits. W prices peak order-book, price and control storage over input rows |
@@ -462,7 +466,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | ROTfuck | finite lookup | every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count | linear: worst 3T+79n+43 (n=2..6), 3T+48+31n+(97⌊n/5⌋+16floor((⌊n/5⌋+(n%5)%2)/2))/3-5min(1,(n%5))+min((48(2^(n%5)-1)%256),256-(48(2^(n%5)-1)%256))+32(T-2^(n%5))/93 (n≥7) characters: lone-zero witness n=2..10 | proved | linear: worst E commands for the selected rotation and layout, including comments and constant loops | linear: worst C*(16+F+bl(S+80))+(1-C)*(2T+n+8+bl(2T+6)+bl(X))+bl(L)+bl(n) (n=2..6), C*(16+F+bl(S+80))+(1-C)*(2T+5n+35+bl(2080L)+bl(2T+6))+bl(L)+bl(n) (n≥7) bits. C selects constants, F selects forward, S counts commands, X bounds lookup execution |
 | S*bleq | finite lookup | projected bit or packed lookup against a hoisted tree in either polarity | linear: worst A characters. Bit table through n=10, then packed chunks | proved | linear: worst E+(1-K)*(3n+3) instructions. E counts the emitted path on lookups and small trees. Parity attains the tree bound from n=6 | linear: worst P + bl(R) + bl(n) bits. P counts peak written memory and R counts cells |
 | SendStuff | tree | distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail | linear: worst characters: saturated layers and widest feasible references | proved | poly n: worst U*(n+1+R) + (1-U)*(4n+2) steps: unary U adds R sends | poly n: worst U*(10+bl(n+R))+(1-U)*(10n+12+W)+bl(n) bits. U marks unary readers, R counts their extra sends and W sums frame index widths |
-| Shakespeare | linear lookup | parity sums retained inputs modulo two; otherwise the table is one number packed by Horner's rule; each input multiplies a running power of two by 1 + bit * (2^w - 1), and the answer is the number divided by that power, mod 2. Prefix inputs can be complemented inside the multipliers | linear: worst 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n≥3) characters | proved | linear: at most 6 (n=1), 2n+⌈T/64⌉+6 (n=2..7), 2n+⌈T/64⌉+26 (n=8..9), 2n+⌈T/64⌉+455 (n≥10) commands, reads, multiplies and packing assignments (exact through n=8) | linear: at most 9 (n=1), 2T+bl(2n+ceil(T/64)+6)+bl(2n-1)+4 (n=2..7), 2T+bl(2n+ceil(T/64)+26)+bl(2n-1)+25 (n=8..9), 2T+bl(2n+ceil(T/64)+455)+bl(2n-1)+1400 (n≥10) bits (exact through n=8) |
+| Shakespeare | linear lookup | parity sums retained inputs modulo two; otherwise the table is one number packed by Horner's rule; each input multiplies a running power of two by 1 + bit * (2^w - 1), and the answer is the number divided by that power, mod 2. Prefix inputs can be complemented inside the multipliers | linear: worst 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n≥3) characters | proved | linear: at most 6 (n=1), 2n+⌈T/64⌉+6 (n=2..7), 2n+⌈T/64⌉+26 (n=8..9), 2n+⌈T/64⌉+455 (n≥10) commands, reads, multiplies and packing assignments (exact through n=8) | linear: worst 9 (n=1), 2T+bl(2n+ceil(T/64)+6)+bl(2n-1)+4 (n=2..7), 2T+bl(2n+ceil(T/64)+26)+bl(2n-1)+25 (n=8..9), 2T+bl(C)+bl(2n-1)+W (n≥10) bits |
 | SLOW ACV MAMMALIAN | linear lookup | a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the leaf address; up to four pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of 256, which puts the stride at an eight-token leaf | linear: worst characters: essential-set maximum; full parity from n=7 | proved | linear: worst E commands. E counts the longest feasible route | linear: worst M + bl(n) bits. M counts written machine peaks |
 | Smallfuck | parameterized tree | a banded Davio tree, affine chain and packed word lookup compete; suffix inputs fold the selected word down to one answer | linear: worst F characters (exact≤17) | proved | poly n: worst E commands. E counts the longest feasible path | linear: worst L + bl(L) + bl(3n) + 1 bits: one tape bit per source character and one native output-phase bit |
 | Smu | tree | a node stores its halves under the input bit's own names and pushes the one the bit names as the next run's program, above seven skip runs except at the final byte, where the leaf takes the last bit; a node with equal halves is a pad; macros carry the repeated text, and a subtree two parents reach is one more when that is shorter; a fixed four-row dictionary races the shared tree from ten inputs | linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), D (n≥10) characters; D prices the four-row dictionary | proved | poly n: worst 55n - 1 commands, eight runs per input byte | linear: worst 1490 (n=1), 24(177T/2-80)-1214+bl(177T/2-80)+bl(n) (n≥2) bits; expanded code, stack and bindings |
@@ -483,7 +487,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Unsquare | linear lookup | the first (n-3)//2 essential reads branch on a half of the table, each branch pushes one O/I per row, reversed, and the remaining reads pop their bit's weight in cells off the top of it | linear: worst T+T/2^max(0,⌊(n-3)/2⌋)+16·2^max(0,⌊(n-3)/2⌋)+10(n-max(0,⌊(n-3)/2⌋))+10 characters | proved | sqrt T: worst max(4T/2^max(0,⌊(n-3)/2⌋)+79n+3max(0,⌊(n-3)/2⌋)+26,E) commands past n=7: 12- or 14-cell loops, E a shared run | linear: worst max(25,W) (n=1), max(31,W) (n=2), max(37,W) (n=3), max(48,W) (n=4), max(53,W) (n=5), max(71,W) (n=6), max(82,W) (n=7), max(2^(n-floor((n-3)/2))+n-floor((n-3)/2)+8+(floor((n-3)/2)+2)n+2(n%2)+2bl(n),W) (n≥8) bits; W shared |
 | Very logical esolang | tree | a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy | linear: worst 4T-1 characters: the plain tree, which every binding races | proved | linear: worst 3 (n=1), E (n≥2) rewrites | linear: worst 34 (n=1), V (n≥2) bits |
 | Whitespace | linear lookup | inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x. | linear: worst 58 (n=1), T+4n+70 (n≥2) characters, one literal and shared step | proved | linear: at most 14 (n=1), 12n+7 (n=2..6), 12n+6+floor((T+3)/3) (n≥7) commands, calls never nest | linear: worst 14 (n=1), 5T-3+bl(n+17)+bl(n+2)+bl(2n) (n=2..6), 5T-2+2*bl(L)+bl(2n) (n≥7) bits, stack, heap and cursors |
-| Yayimhere-like esolang II | tree | a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead | linear: worst 691 (n=1), 1125 (n=2), 6T+26bl(n)+50bit_count(n)+1003 (n≥3) characters | proved | poly n: worst 15382 (n=1), 16209 (n=2), 15149+553n+24bl(n)+80bit_count(n) (n≥3) steps | poly n: at most 240169 (n=1), 259568 (n=2), 270927 (n=3), P (n≥4) bits. Selected tree, list or pair tree |
+| Yayimhere-like esolang II | tree | a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead | linear: worst 691 (n=1), 1125 (n=2), 6T+26bl(n)+50bit_count(n)+1003 (n≥3) characters | proved | poly n: worst 15382 (n=1), 16209 (n=2), 15149+553n+24bl(n)+80bit_count(n) (n≥3) steps | poly n: worst 240169 (n=1), 259568 (n=2), 270927 (n=3), P (n≥4) bits. Selected tree, list or pair tree |
 
 Symbols the formula cells use:
 
@@ -514,6 +518,7 @@ Symbols the formula cells use:
 - **REFRACTRAN:** S = [exact decision-path character count](refractran-size.md).
 - **ROTfuck:** E = selected rotation and layout command bound, including raw digit walks and comment or constant loop allowances.
 - **S*bleq:** A = full-support lookup size.
+- **Shakespeare:** C = executed play commands; W = 2 + bl(cast - 1) + sum of signed cast-constant widths.
 - **Smallfuck:** F = the [worst word lookup or small tree](smallfuck-size.md).
 - **Subleq:** B = program image bits; P = cursor ceiling; G = memory growth outside the packed decoder; K = packed flag; M = essential inputs; I = ignored last read flag; D = chunk-pointer growth; A = offset-copy width in workspace, full-support lookup size in scaling.
 - **Trml:** D = the first even number of omitted nodes past the crossing of the tree and shared source sizes.
