@@ -8,6 +8,19 @@ from esolangs.languages.bifunge.interpreter import _parse
 _State = tuple[int, int, int, int]
 
 
+def scaling_cells(n: int, _program: str = "") -> int:
+    """Exact worst-case text cell count for Bifunge at arity ``n``."""
+    if n <= 4:
+        return 8 * (1 << (n // 2)) * (15 * n + 19 * (1 << ((n - 1) // 2)))
+    small = (1564, 1632, 2788, 5016, 9372, 17680, 34580)
+    if n <= 11:
+        return small[n - 5]
+    width = 2 * (1 << (n // 2)) + 1
+    height = 4 * (1 << ((n - 1) // 2))
+    top = 2 if n <= 15 else 1 + (n % 2)
+    return 4 * width * (height + top + 1)
+
+
 def execution_terms(_n: int, program: str) -> dict[str, int]:
     """Return longest path ``E`` on the loop-less playfield DAG from ``(0, 0)``."""
     grid = _parse(program.splitlines())

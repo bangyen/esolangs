@@ -177,19 +177,19 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
 # and width 2^(floor(m/2)+1) commands. The area grows with m and bounds
 # the other candidates by selection. Each command occupies four cells.
-# From n=5, _bifunge_shared_tree lays the reader in a horizontal snake and
-# routes every 4-row leaf band east into one shared bottom output tail:
-# width 2*2^floor(n/2)+1, height <= 4*2^floor((n-1)/2)+3 + 18n/(width),
-# giving at most 4*(2*2^floor(n/2)+1)*(4*2^floor((n-1)/2)+3)+72n text cells.
-cases = [
-    { through = 4, expression = "8*2^⌊n/2⌋*(15n+19*2^⌊(n-1)/2⌋)" },
-    { expression = "4*(2*2^⌊n/2⌋+1)*(4*2^⌊(n-1)/2⌋+3)+72n" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+# From n=5, _bifunge_shared_tree lays the 15n-op reader in a horizontal snake
+# of width W = max(2*2^floor(n/2)+1, 17) and routes every 4-row leaf band east
+# into one shared bottom tail (H = 4*2^floor((n-1)/2) + top + 1 command rows):
+# top = 6,7,8,5,6,3,4 at n=5..11, top = 2 at n=12..15, and top = 1 + (n%2)
+# from n=16 (15n <= 2^(n/2) exits row 0 for even n; odd n exits row 1 at x=0).
+# Dropping inputs halves W*H while adding O(n) snake rows, so m=n is the max
+# and any random table attains it.
+provider = "esolangs.languages.bifunge.proof_formulas:scaling_cells"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} text cells; shared-tail tree from n=5" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} text {unit}", formula = "4(2·2^⌊n/2⌋+1)(4·2^⌊(n−1)/2⌋+2+(n%2)) (n≥16; exact table n≤15)" }
 
 [semantic_evidence]
 version = 1

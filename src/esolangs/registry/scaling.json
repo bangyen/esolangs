@@ -7,7 +7,7 @@
   "back": "linear: worst ((25+15(n-2\u230an/2\u230b))\u00b72^\u230a(n-6)/2\u230b-4)((40+10(n-2\u230an/2\u230b))\u00b72^\u230a(n-6)/2\u230b-8) (n\u22658) cells: pair comb through n=7",
   "befunge": "linear: worst 80(\u2308(5n+64)/78\u2309+\u2308T/480\u2309) (n\u22659) cells; six-bit packed",
   "bfstack": "linear: worst 7T + 54n + 46 (n=3..8), 2333T/256 - 62 (n\u22659) characters",
-  "bifunge": "linear: at most 8*2^\u230an/2\u230b*(15n+19*2^\u230a(n-1)/2\u230b) (n=1..4), 4*(2*2^\u230an/2\u230b+1)*(4*2^\u230a(n-1)/2\u230b+3)+72n (n\u22655) cells text cells; shared-tail tree from n=5",
+  "bifunge": "linear: worst 4(2\u00b72^\u230an/2\u230b+1)(4\u00b72^\u230a(n\u22121)/2\u230b+2+(n%2)) (n\u226516; exact table n\u226415) text cells",
   "bit_tilde": "linear: worst 3T+19n+115 characters past n = 3: minority planting",
   "bitdeque": "linear: worst 98 (n=1), 155 (n=2), 266 (n=3), 372 (n=4), 564 (n=5), F (n\u22656) characters",
   "bitwise_cyclic_tag": "linear: worst 13T/2+2n+3 characters: seven per two-row cell, reads six a unit",

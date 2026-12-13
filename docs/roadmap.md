@@ -5,10 +5,10 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Eleven ledger cells claim an upper bound, not the attained worst case:
-scaling for Bifunge (from n=5), Caballo, Dragon eater 67 loves eating children,
-Hot, kxgxyo, Line (from n=6), Markont (from n=7), Monotonic Boolfuck (from n=6),
-Pilas, Retrograde and Unlambda (from n=6).
+Ten ledger cells claim an upper bound, not the attained worst case:
+scaling for Caballo, Dragon eater 67 loves eating children, Hot, kxgxyo,
+Line (from n=6), Markont (from n=7), Monotonic Boolfuck (from n=6), Pilas,
+Retrograde and Unlambda (from n=6).
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Wiki intake
