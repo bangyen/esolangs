@@ -19,7 +19,7 @@ on grid area:
 
 Size:
     O(T) characters, n=4 parity: 2,171 chars (diagram),
-    n=10 random 1847: 117,131 chars, n=12 random 1847: 405,031 chars.
+    n=10 random 1847: 17,815 chars, n=12 random 1847: 67,857 chars.
 """
 
 from itertools import pairwise
@@ -57,6 +57,7 @@ _PAIR_RESULT = {
     "11": Command.ONE,
 }
 _PAIR_BAND = _LEAF_LENGTH + 2
+_SHARED_BAND = 4
 _TOP = tuple(f"{opcode >> 2:02b}" for opcode in range(16))
 _BOTTOM = tuple(f"{opcode & 3:02b}" for opcode in range(16))
 
@@ -100,6 +101,8 @@ def bifunge(truth_table: str) -> str:
     """Emit a loop-less playfield; race the tree, diagram and counted lattice."""
     best = _bifunge_tree(truth_table)
     n = len(truth_table).bit_length() - 1
+    if n >= 5:
+        best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
     if (outputs := counted_outputs(truth_table, n)) is not None:
         best = min(best, _bifunge_counted(outputs, n), key=grid_rank)
     reader, table = _reader(truth_table)
@@ -195,6 +198,45 @@ def _bifunge_diagram(
     return _render(grid)
 
 
+def _snake_reader(reader: bytearray, width: int, target_x: int) -> list[bytearray]:
+    """Snake ``reader`` across ``width``-wide rows, exiting down at ``target_x``."""
+    rows: list[bytearray] = []
+    idx = 0
+    total = len(reader)
+    row_index = 0
+    while True:
+        row = bytearray(width)
+        rem = total - idx
+        if row_index % 2 == 0:
+            start = 0 if row_index == 0 else 1
+            if row_index:
+                row[0] = Command.RIGHT
+            if rem <= target_x - start:
+                row[start : start + rem] = reader[idx:]
+                row[target_x] = Command.DOWN
+                rows.append(row)
+                return rows
+            take = min(rem, width - 1 - start)
+            row[start : start + take] = reader[idx : idx + take]
+            idx += take
+            row[width - 1] = Command.DOWN
+        else:
+            row[width - 1] = Command.LEFT
+            if rem <= width - 2 - target_x:
+                for offset in range(rem):
+                    row[width - 2 - offset] = reader[idx + offset]
+                row[target_x] = Command.DOWN
+                rows.append(row)
+                return rows
+            take = min(rem, width - 2)
+            for offset in range(take):
+                row[width - 2 - offset] = reader[idx + offset]
+            idx += take
+            row[0] = Command.DOWN
+        rows.append(row)
+        row_index += 1
+
+
 def _bifunge_tree(truth_table: str) -> str:
     """Emit a loop-less playfield with one output path per final pair."""
     reader, table = _reader(truth_table)
@@ -227,6 +269,60 @@ def _bifunge_tree(truth_table: str) -> str:
             pair = table[index] + table[index | (1 << depth)]
             for offset, opcode in enumerate((Command.DOWN, _PAIR_RESULT[pair], *_TAIL)):
                 grid[y + offset][x] = opcode
+            return
+        if (n - depth) % 2:
+            grid[y][x] = Command.VERTICAL
+            half = height // 2
+            place(x, top + half, rx, half, depth + 1, index)
+            place(x, top, rx, half, depth + 1, index | (1 << depth))
+        else:
+            grid[y][x] = Command.HORIZONTAL
+            half = rx // 2
+            place(x + half, top, half, height, depth + 1, index)
+            place(x - half, top, half, height, depth + 1, index | (1 << depth))
+
+    place(x_radius, top, x_radius, height, 0, 0)
+    return _render(grid)
+
+
+def _bifunge_shared_tree(truth_table: str) -> str:
+    """Emit a loop-less playfield sharing one bottom output tail across all leaves."""
+    reader, table = _reader(truth_table)
+    n = len(table).bit_length() - 1
+    if not n:
+        reader.extend((_DIGITS[int(table[0])], *_TAIL))
+        return _render([reader])
+
+    x_radius = 1 << (n // 2)
+    height = _SHARED_BAND << ((n - 1) // 2)
+    width = max(2 * x_radius + 1, len(_TAIL) + 1)
+    reader_x = 0 if n % 2 else x_radius
+    reader_rows = _snake_reader(reader, width, reader_x)
+    top = len(reader_rows)
+    grid = reader_rows + [bytearray(width) for _ in range(height + 1)]
+
+    def entry(top: int, height: int) -> int:
+        # Put each vertical split in the gap just before its lower half.
+        return top + (height // 2 - 1 if height > _SHARED_BAND else 0)
+
+    if n % 2:
+        grid[entry(top, height)][0] = Command.RIGHT
+
+    tail_col = width - 1
+    bottom = top + height
+    grid[bottom][tail_col] = Command.LEFT
+    for offset, opcode in enumerate(_TAIL, 1):
+        grid[bottom][tail_col - offset] = opcode
+
+    def place(x: int, top: int, rx: int, height: int, depth: int, index: int) -> None:
+        y = entry(top, height)
+        if depth == n - 1:
+            # The stack pops inputs in reverse: the first input survives.
+            pair = table[index] + table[index | (1 << depth)]
+            grid[y][x] = Command.DOWN
+            grid[y + 1][x] = _PAIR_RESULT[pair]
+            grid[y + 2][x] = Command.RIGHT
+            grid[y + 2][tail_col] = Command.DOWN
             return
         if (n - depth) % 2:
             grid[y][x] = Command.VERTICAL

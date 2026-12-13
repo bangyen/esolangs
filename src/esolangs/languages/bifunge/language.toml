@@ -26,7 +26,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 117131
+size = 17815
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -35,7 +35,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 405031
+size = 67857
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -72,7 +72,7 @@ notes = "Canonical repeated-subtree rule: a reduced decision diagram (one node p
 kind = "replay"
 baseline_revision = "3f901dde9b1dec1153c515a3f41907aaf82e763f"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 681984, after = 403456, unit = "cells" }
+source = { before = 681984, after = 67596, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -125,11 +125,11 @@ cases = [
     { through = 11, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
     { expression = "18n+19+7isqrt(floor(n*2^(n+6)/3))" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "steps"
-description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=11)" }
+description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=4)" }
 
 [resource_evidence.workspace]
 # Through n=3 the maxima cover every table. At n=4 the tree
@@ -157,12 +157,19 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
 # and width 2^(floor(m/2)+1) commands. The area grows with m and bounds
 # the other candidates by selection. Each command occupies four cells.
-expression = "8*2^⌊n/2⌋*(15n+19*2^⌊(n-1)/2⌋)"
-exact = true
+# From n=5, _bifunge_shared_tree lays the reader in a horizontal snake and
+# routes every 4-row leaf band east into one shared bottom output tail:
+# width 2*2^floor(n/2)+1, height <= 4*2^floor((n-1)/2)+3 + 18n/(width),
+# giving at most 4*(2*2^floor(n/2)+1)*(4*2^floor((n-1)/2)+3)+72n text cells.
+cases = [
+    { through = 4, expression = "8*2^⌊n/2⌋*(15n+19*2^⌊(n-1)/2⌋)" },
+    { expression = "4*(2*2^⌊n/2⌋+1)*(4*2^⌊(n-1)/2⌋+3)+72n" },
+]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} text cells; paired tree leaves and input strip" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} text cells; shared-tail tree from n=5" }
 
 [semantic_evidence]
 version = 1

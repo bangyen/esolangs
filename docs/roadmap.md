@@ -16,9 +16,9 @@ show the bound is attained; a proof never gates a generator.
 
 Worst random-table size over the counting floor
 ([size lower bounds](limitations.md#size-lower-bounds)), outside Line and
-Circuit Diagram's H-layout wall: Bifunge 132, Markont 83, Shakespeare 56
-(n=16, falling: fixed overhead).  Clockwise, Monotonic Boolfuck, Unlambda and
-SLOW ACV MAMMALIAN shipped their first-round cuts.
+Circuit Diagram's H-layout wall: Markont 83, Shakespeare 56
+(n=16, falling: fixed overhead).  Clockwise, Monotonic Boolfuck, Unlambda,
+SLOW ACV MAMMALIAN and Bifunge shipped their first-round cuts.
 
 ## Wiki intake
 
