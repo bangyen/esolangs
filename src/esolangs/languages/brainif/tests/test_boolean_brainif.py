@@ -391,8 +391,8 @@ def test_exhaustive_four_input_size() -> None:
 @pytest.mark.parametrize(
     "n",
     [
-        *range(5, 14),
-        *(pytest.param(n, marks=pytest.mark.medium) for n in (14, 15)),
+        *range(5, 12),
+        *(pytest.param(n, marks=pytest.mark.medium) for n in (12, 13, 14, 15)),
         *(pytest.param(n, marks=pytest.mark.slow) for n in (16, 17)),
     ],
 )

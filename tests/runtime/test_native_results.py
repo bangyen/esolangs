@@ -21,6 +21,7 @@ def _check_completion_worker(language, source, options, expected) -> None:
         )
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_native_driver_reports_completion(language):
     lang = LANGUAGES[language]

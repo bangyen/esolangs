@@ -81,6 +81,7 @@ def _table(profile: str) -> str:
     return "".join(profile[row.bit_count()] for row in range(1 << (len(profile) - 1)))
 
 
+@pytest.mark.medium
 def test_finite_competitors() -> None:
     bounds = resource_bounds("Kiss")
     for n in range(1, 17):

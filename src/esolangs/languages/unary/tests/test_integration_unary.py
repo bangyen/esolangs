@@ -149,6 +149,7 @@ def _check_expired_gzip_acquisition(path, monkeypatch) -> None:
     assert (retry.output, retry.steps, stdin.tell()) == ("", 2, 1)
 
 
+@pytest.mark.medium
 def test_cli_exports_gzip_by_default_and_plain_on_request(tmp_path) -> None:
     import subprocess
     import sys

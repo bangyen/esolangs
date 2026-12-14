@@ -638,7 +638,7 @@ def test_seven_input_complement_walk() -> None:
         assert run_six_five(program, list(f"{row:07b}")) == bit
 
 
-@pytest.mark.parametrize("n", [7, 8, 9])
+@pytest.mark.parametrize("n", [7, 8, pytest.param(9, marks=pytest.mark.medium)])
 def test_walk_size(n: int) -> None:
     (table,) = resource_tables(n)
     program = esolangs.generate("6-5", table)
