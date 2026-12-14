@@ -22,10 +22,11 @@ StackFlow 39.8, B-tapemark 32.7, Collatz Multiverse 29.2, Quassaunt 25.0
 
 Clockwise, Tubes and Back ship `linear`-step generators against proved
 `sqrt T` locality floors ([execution locality](proofs/index.md#execution-locality));
-Cyclic tag sits at `T**(2/3)` against `sqrt T`. Separately, audit
-`linear`-step languages with jumps or random access where `poly n` steps
-are not barred by locality (1 + i, 3x, 6-5, Shakespeare, kxgxyo,
-Pilas, Markont, Monotonic Boolfuck).
+Cyclic tag sits at `T**(2/3)` against `sqrt T`. The jump/random-access
+audit is closed: Subleq, S*bleq, Whitespace and FALSE moved to `poly n`
+steps, while the remaining eight (1 + i, 3x, 6-5, Shakespeare, kxgxyo,
+Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
+their sharing or compression.
 
 ## Super-linear interpreter runtime
 
