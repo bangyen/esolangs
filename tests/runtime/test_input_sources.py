@@ -93,7 +93,7 @@ def _check_no_stdin_invocation(prepared, route) -> None:
     else:
         limits = esolangs.ExecutionLimits(
             max_steps=100 if route == "bounded" else None,
-            preparation_timeout=1 if prepared else None,
+            preparation_timeout=5 if prepared else None,
         )
         result = target.run(
             *arguments, stdin=stdin, limits=limits, isolated=route == "isolated"

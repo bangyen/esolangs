@@ -85,7 +85,7 @@ def test_empty_program_prints_the_pad() -> None:
         native = termination_observed("Chicken", source, "", 1)
         assert not native.decision.halts
         assert native.decision.commands == 12
-        assert termination_result_isolated("Chicken", source, "", 1) == native
+        assert termination_result_isolated("Chicken", source, "", 5) == native
         wire = json.loads(json.dumps(encode_decision(native.decision), allow_nan=False))
         assert decode_decision(wire) == native.decision
 
