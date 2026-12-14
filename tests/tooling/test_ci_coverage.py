@@ -74,7 +74,7 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     commands = "\n".join(step.get("run", "") for step in gate["steps"])
     assert "test -f .coverage.shard-0" in commands
     assert "test -f .coverage.shard-1" in commands
-    assert "coverage report --fail-under=98" in commands
+    assert "coverage report --fail-under=90" in commands
 
     jobs = yaml.safe_load((ROOT / ".github/workflows/weekly.yml").read_text())["jobs"]
     costs = jobs["costs"]

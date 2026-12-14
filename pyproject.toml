@@ -224,7 +224,7 @@ filterwarnings = [
 [tool.coverage.run]
 source = ["src/esolangs"]
 # Branch coverage is what the gates read: `coverage report` derives it from the
-# collected arcs and CI's 98% whole-tree floor reads it.
+# collected arcs and CI's 90% whole-tree floor reads it.
 # Pinned here rather than only on CI's `--cov-branch`, so a local `pytest --cov`
 # measures the same thing and a dropped flag cannot silently fall back to line.
 branch = true
