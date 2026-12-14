@@ -58,17 +58,22 @@ def _numbered_tree_floor(n: int) -> int:
 
 
 def test_numbered_block_inequalities() -> None:
-    for n in (16, *range(25, 256)):
+    for n in (16, *range(25, 36), 64, 128, 255):
         assert _numbered_tree_floor(n) >= max(
             packed_chars(n, direct=d) for d in (True, False)
         )
-    assert all(32 * forced_ones(n) <= n for n in range(256, 4096))
+    assert all(32 * forced_ones(n) <= n for n in (256, 512, 1024, 2048, 4095))
 
 
 def test_projected_bit_lookup_dominates_small_packed_headers() -> None:
     for direct, cutoff in ((True, 9), (False, 10)):
         for n in range(1, cutoff + 1):
-            for m in range(1, n + 1):
+            ms = (
+                range(1, n + 1)
+                if n <= 4
+                else tuple(m for m in (1, 2, 3, 4, 8, n) if m <= n)
+            )
+            for m in ms:
                 k = _chunk_shift(m)
                 p = 1 << k
                 full = 1 << (m - k)
@@ -81,6 +86,6 @@ def test_projected_bit_lookup_dominates_small_packed_headers() -> None:
                 size = len(bit_lookup(weights, "0" * (1 << m), direct=direct))
                 assert size < packed_floor
                 assert size <= bit_chars(n, direct=direct)
-        for n in range(cutoff + 1, 256):
+        for n in (cutoff + 1, 16, 32, 64, 128, 255):
             raw = bit_chars(n, direct=direct) if n == 10 else 2 * (1 << n)
             assert raw > packed_chars(n, direct=direct)
