@@ -7,7 +7,7 @@ import pytest
 from esolangs import Language
 from esolangs.languages.stackflow import generator
 from esolangs.languages.stackflow.interpreter import run
-from esolangs.languages.stackflow.proof_formulas import size_terms
+from esolangs.languages.stackflow.proof_formulas import _bdd_size, size_terms
 from esolangs.languages.stackflow.tests.resource_witnesses import resource_tables
 from esolangs.runtime.io import ScriptedIO
 
@@ -17,7 +17,8 @@ def test_emitted_cyclic_witness(n: int) -> None:
     (table,) = resource_tables(n)
     language = Language("StackFlow")
     template = language.generate(table)
-    assert len(template.source) == size_terms(n, "")["S"]
+    bound = size_terms(n, "")["S"]
+    assert len(template.source) == bound if n <= 8 else len(template.source) <= bound
     for row in {table.index("0"), table.index("1"), len(table) // 2, len(table) - 1}:
         bits = [int(bit) for bit in f"{row:0{n}b}"]
         io = ScriptedIO()
@@ -27,15 +28,19 @@ def test_emitted_cyclic_witness(n: int) -> None:
 
 def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
     # A unary alphabet brings the old width limit within an executable diagram.
+    from esolangs._bindings import TEMPLATE_CHAR
+
     monkeypatch.setattr(generator, "_POOL", ["!"])
     (table,) = resource_tables(10)
-    language = Language("StackFlow")
-    template = language.generate(table)
-    assert "`" + "!" * 64 + "`" in template.source
+    layout = generator._layout(table)
+    assert "`" + "!" * 64 + "`" in layout.source
     for bit in "01":
         row = table.index(bit)
+        src = layout.source
+        for b in f"{row:010b}":
+            src = src.replace(TEMPLATE_CHAR, b, 1)
         io = ScriptedIO()
-        run(language.instantiate(template, [int(b) for b in f"{row:010b}"]).source, io)
+        run(src, io)
         assert io.getvalue() == bit + "\n"
 
 
@@ -82,4 +87,4 @@ def test_cyclic_histogram(n: int) -> None:
     leaves = 4 * (26 + len(str(n + 3)) + len(str(n + 4)))
     second = _extra(counts)
     counts[2] += 1
-    assert size_terms(n, "")["S"] == fixed + rules + leaves + second + _extra(counts)
+    assert _bdd_size(n) == fixed + rules + leaves + second + _extra(counts)

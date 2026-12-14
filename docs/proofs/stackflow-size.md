@@ -1,9 +1,16 @@
 # StackFlow worst-case source size
 
-For every input count $n\ge1$, `size_terms(n, "")["S"]` is the maximum
-emitted character count.
+For every input count $n\ge1$, `size_terms(n, "")["S"]` is an upper bound on
+emitted character count (exact through $n=8$ via the reduced BDD).
 A name is local to its continuation stack. Both stacks can use all
 88 one-character names, then all $88^2$ two-character names, and so on.
+
+From $n=9$, `stackflow_request` races the reduced BDD against packed-column
+layouts (`m` in `{2, 3}`, `c` in `2..5`): each leaf at height $m+c$ pushes
+$2^c$ chunks (each an $m$-input subtable) onto $2^c$ column stacks, and a
+column-select tree pops one column into a shared $m$-input decoder on stacks 1
+and 2. `_packed_size(n, m, c)` bounds each layout using the same level-cap and
+balanced-spelling sums.
 
 ## Upper bound
 

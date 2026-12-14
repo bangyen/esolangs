@@ -198,9 +198,10 @@ def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
     small, large = ("".join(rng.choice("01") for _ in range(1 << n)) for n in (10, 12))
     plain = language.generate(small).source
     assert language.generate(small, balance=True).source == plain
-    assert balance_score(language.generate(large).source)[0] > 2000
+    default_large = language.generate(large).source
     balanced = language.generate(large, balance=True)
     assert balance_score(balanced.source)[0] < 1700
+    assert balance_score(balanced.source) <= balance_score(default_large)
     for row in (0, 1, 1365, 2730, 4095):
         bits = [int(b) for b in f"{row:012b}"]
         source = language.instantiate(balanced, bits).source
