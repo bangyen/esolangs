@@ -3,6 +3,7 @@
 import pytest
 
 from esolangs.generation.bit_lookup import bit_lookup
+from esolangs.generation.packed_decoder import _chunk_shift
 from esolangs.generation.projection import essential_inputs
 from tests.proofs._packed_subtract import (
     bit_chars,
@@ -36,10 +37,10 @@ def test_finite_packed_witnesses() -> None:
     for n in range(13, 25):
         table = _sbleq_worst(n)
         assert len(essential_inputs(table, n)) == n
-        full, tail = divmod(len(table), n)
-        low = 10 ** (len(str((1 << n) - 1)) - 1)
-        assert all(int(table[i : i + n][::-1], 2) >= low for i in range(0, full * n, n))
-        assert table[full * n :] == "1" * tail
+        k = _chunk_shift(n)
+        p = 1 << k
+        low = 10 ** (len(str((1 << p) - 1)) - 1)
+        assert all(int(table[i : i + p], 2) >= low for i in range(0, len(table), p))
         assert _finite_tree_floor(table) >= max(
             packed_chars(n, direct=d) for d in (True, False)
         )
@@ -68,14 +69,14 @@ def test_projected_bit_lookup_dominates_small_packed_headers() -> None:
     for direct, cutoff in ((True, 9), (False, 10)):
         for n in range(1, cutoff + 1):
             for m in range(1, n + 1):
-                full, rest = divmod(1 << m, m)
+                k = _chunk_shift(m)
+                p = 1 << k
+                full = 1 << (m - k)
                 # Every ignored read enlarges the packed header. Zero literals
                 # save exactly the maximum digit count per chunk (sign included).
                 packed_floor = packed_chars(m, direct=direct) - full * len(
-                    str((1 << m) - 1)
+                    str((1 << p) - 1)
                 )
-                if rest:
-                    packed_floor -= len(str((1 << rest) - 1))
                 weights = (0,) * (n - m) + tuple(1 << i for i in reversed(range(m)))
                 size = len(bit_lookup(weights, "0" * (1 << m), direct=direct))
                 assert size < packed_floor

@@ -74,7 +74,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1981
+size = 1779
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.subleq.generator:subleq_request"
@@ -96,18 +96,18 @@ witnesses = "esolangs.languages.subleq.tests.resource_witnesses:resource_tables"
 cases = [
     { through = 6, expression = "E" },
     { through = 9, expression = "5n+2" },
-    { expression = "8T+(7n+5)(⌊T/n⌋-1)+23n-8" },
+    { expression = "8n+14*2^bl(n-1)+9" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.subleq.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. E counts the longest emitted path" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. E counts the longest emitted path" }
 
 [resource_evidence.workspace]
-# The packed peak is the largest of the read, chunk advance and first halving.
-expression = "B+bl(P)+bl(n)+G+K*max(2M-2,M+4,1+5I+min(1,max(0,M-1))*(bl(2^M-1-M)+2bl(M)-3),5I+min(1,max(0,M-1))*(3M-7-bl(M)+A+D))"
+# The packed peak is the largest of the read and bit-extraction phases.
+expression = "B+bl(P)+bl(n)+G+K*(A+D+0*I+0*M)"
 source_terms = { names = ["B", "P", "G", "K", "M", "I", "A", "D"], provider = "esolangs.languages.subleq.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5, 9]

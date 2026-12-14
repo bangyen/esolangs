@@ -5,6 +5,7 @@ from decimal import Decimal
 from esolangs.generation.packed_decoder import (
     _Assembler,
     _cell_values,
+    _chunk_shift,
     _direct_layout,
     _emit_decode,
     _emit_reads,
@@ -15,58 +16,61 @@ from esolangs.generation.packed_decoder import (
 
 def packed_chars(n: int, *, direct: bool) -> int:
     """Price the full reader and the widest literal at each chunk position."""
+    k = _chunk_shift(n)
+    p = 1 << k
+    pows = [-(1 << j) for j in range(p - 1, -1, -1)]
     asm = _Assembler()
     _emit_reads(asm, [1] * n, direct=direct)
     loads = _emit_decode(asm, direct=direct)
     values = _cell_values(n, direct=direct)
     layout = _direct_layout if direct else _indirect_layout
-    memory, addresses, _ = layout(asm, list(values), 0)
+    memory, addresses, pow_base, _ = layout(asm, list(values), pows, 0)
     _patch_loads(memory, loads, direct=direct)
     for name, value in values.items():
         memory[addresses[name]] = value
-    full, rest = divmod(1 << n, n)
+    for i, value in enumerate(pows):
+        memory[pow_base + i] = value
+    full = 1 << (n - k)
     if not direct:
         target = memory[3 * len(asm.instructions) - 1]
-        memory[target] = len(memory) + full + bool(rest)
+        memory[target] = len(memory) + full
         memory.extend((addresses["ONE"], addresses["ZERO"], target))
     header = sum(Decimal(abs(x)).adjusted() + 2 + (x < 0) for x in memory) - 1
-    return (
-        header
-        + full * (3 + Decimal((1 << n) - 1).adjusted())
-        + (3 + Decimal((1 << rest) - 1).adjusted() if rest else 0)
-    )
+    return header + full * (3 + Decimal((1 << p) - 1).adjusted())
 
 
 def forced_ones(n: int) -> int:
     """Minimum high bits fixing a full chunk's widest decimal spelling."""
-    size = 1 << n
-    return n + 1 - (size - 10 ** Decimal(size).adjusted()).bit_length()
+    p = 1 << _chunk_shift(n)
+    size = 1 << p
+    return p + 1 - (size - 10 ** Decimal(size).adjusted()).bit_length()
 
 
 def block_width(n: int) -> int:
     """Smallest dyadic block with room for the tags, index and terminal zero."""
+    p = 1 << _chunk_shift(n)
     forced = forced_ones(n)
-    tail = (1 << n) % n
     for shift in range(2, n):
         width = 1 << shift
         quarter = width // 4
         bits = (n - shift + 3) // 4
-        if bits + 3 <= quarter - forced and width - tail > forced:
-            assert quarter <= n - forced
+        if bits + 3 <= quarter - forced and width > forced:
+            assert quarter <= p - forced
             return width
     raise ValueError("no numbered block at this arity")
 
 
 def numbered_block(n: int, index: int, width: int) -> str:
     """One aligned block of the witness in docs/proofs/packed-subtract-size.md."""
+    p = 1 << _chunk_shift(n)
     size = 1 << n
-    blocks, tail = size // width, size % n
+    blocks = size // width
     forced = forced_ones(n)
     quarter = width // 4
     bits = ((blocks - 1).bit_length() + 3) // 4
     start = index * width
     if index == blocks - 1:
-        zero = next(i for i in range(width - tail) if (start + i) % n < n - forced)
+        zero = next(i for i in range(width) if (start + i) % p >= forced)
         return "1" * zero + "0" + "1" * (width - zero - 1)
 
     middle = blocks // 32 <= index < blocks - blocks // 32
@@ -77,7 +81,7 @@ def numbered_block(n: int, index: int, width: int) -> str:
         raw = payload << forced
         mask = 0
         for i in range(quarter):
-            if (start + quarter * part + i) % n >= n - forced:
+            if (start + quarter * part + i) % p < forced:
                 mask |= (1 ^ ((raw >> i) & 1)) << (i % forced)
         parts.append(
             "".join(

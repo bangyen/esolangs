@@ -1,64 +1,43 @@
 """Executed command and workspace bounds."""
 
 from esolangs.generation.branch_decoder import tree_steps
-from esolangs.generation.packed_decoder import _Assembler, _emit_decode
+from esolangs.generation.packed_decoder import _Assembler, _chunk_shift, _emit_decode
 from esolangs.languages.s_bleq.interpreter import _advance
-
-
-def _divide_steps(value: int, bit: int) -> int:
-    """Steps the packed divide block spends extracting ``bit`` of a chunk.
-
-    Pass j costs an initialisation, a body of 4w + 1 + (w mod 2) at w = value >> j
-    (eight a pair of decrements, six an odd tail unit, one a last test on an even
-    finish) and a closing tail, eight a pass and two on the last; the pass values
-    telescope by sum_j (x >> j) = 2x - popcount(x).
-    """
-    span = (2 * value - value.bit_count()) - (
-        2 * (value >> (bit + 1)) - (value >> (bit + 1)).bit_count()
-    )
-    return 4 * span + (value & ((1 << (bit + 1)) - 1)).bit_count() + 11 * bit + 5
 
 
 def _packed_base(n: int, cells: list[int]) -> int | None:
     """Locate the packed decoder's named cells."""
-    for at in range(len(cells) - 15):
+    asm = _Assembler()
+    _emit_decode(asm, direct=False)
+    decode_len = len(asm.instructions)
+    for at in range(len(cells) - 12):
         if cells[at : at + 4] != [0, 1, -1, -48]:
             continue
         m = cells[at + 4]
         if (
-            m >= 1
-            and cells[at + 5 : at + 9] == [0, 0, 0, 0]
-            and cells[at + 9] == m
-            and cells[at + 10 : at + 15] == [0, 0, 0, 0, 0]
-            and cells[at + 15] == 48
-            and at == 3 * (2 * n + 9 * m + 45)
-            and len(cells) - (at + 16 + at // 3 + 3) == -(-(1 << m) // m)
+            m < 1
+            or cells[at + 5 : at + 11] != [0, 0, 0, 0, 0, 0]
+            or cells[at + 11] != 48
+        ):
+            continue
+        k = _chunk_shift(m)
+        p = 1 << k
+        expected_at = 3 * (2 * n + 9 * m + decode_len)
+        if at == expected_at and len(cells) - (at + 12 + at // 3 + p + 3) == (
+            1 << (m - k)
         ):
             return at
     return None
 
 
 def _packed_steps(n: int, cells: list[int]) -> int | None:
-    """A packed program's exact worst-row steps, or None off that route.
-
-    The sixteen named cells sit at 3 * (2n + 9m + 45) for m essential inputs,
-    then a target cell an instruction and the negated chunks.  A row costs its
-    reads (eleven an essential input, two an ignored one), the chunk walk
-    7 * idx + 5 * (idx // m) + 1, the select's seven, the divide and the
-    print-and-halt six; a chunk's worst row is its last, so the program's
-    worst is the best chunk-end total.
-    """
+    """A packed program's exact worst-row steps, or None off that route."""
     at = _packed_base(n, cells)
     if at is None:
         return None
     m = cells[at + 4]
-    chunks = cells[at + 16 + at // 3 : -3]
-    worst = 0
-    for q, cell in enumerate(chunks):
-        size = m if q < len(chunks) - 1 else (1 << m) - q * m
-        idx = q * m + size - 1
-        worst = max(worst, 7 * idx + 5 * q + _divide_steps(-cell, size - 1))
-    return 2 * n + 9 * m + 14 + worst
+    p = 1 << _chunk_shift(m)
+    return 2 * n + 9 * m + 14 * p + 10
 
 
 def execution_terms(n: int, program: str) -> dict[str, int]:
@@ -85,17 +64,15 @@ def _width(value: int) -> int:
 
 
 def _packed_peak(n: int, original: list[int], base: int) -> int:
-    """Count peak memory bits without replaying the selection or divide loops."""
+    """Count peak memory bits across the read and O(n) bit-extraction phases."""
     m = original[base + 4]
-    projected = 1 << m
+    k = _chunk_shift(m)
+    p = 1 << k
+    chunks_count = 1 << (m - k)
     asm = _Assembler()
     _emit_decode(asm, direct=False)
     prefix = 3 * (2 * n + 9 * m)
-    selected = prefix + 3 * asm.labels["selected"]
-    div_test = prefix + 3 * asm.labels["div_test"]
-    done = prefix + 3 * asm.labels["division_complete"]
-    load = prefix + 3 * asm.labels["chunk_load"] + 1
-    src = original[load]
+    decode_ip = prefix
     assert base == prefix + 3 * len(asm.instructions)
     mem = original[:]
     initial = sum(map(_width, mem))
@@ -116,17 +93,6 @@ def _packed_peak(n: int, original: list[int], base: int) -> int:
             write(addr, val)
         return target[0]
 
-    # All ones maximizes the running index. For any number of completed
-    # selection iterations, all other varying widths are fixed or largest
-    # on that row, so it attains the combined read and selection peak.
-    ip = 0
-    while ip != selected:
-        a, b = mem[ip : ip + 2]
-        ip = tick(ip, 49 if -2 in (a, b) else None)
-        peak = max(peak, size)
-    # The read tail's TMP is either -1 or an unused raw byte.
-    ignored_last = mem[base + 6] == -49
-
     def restore() -> None:
         nonlocal size
         for at, old in reversed(undo):
@@ -134,36 +100,26 @@ def _packed_peak(n: int, original: list[int], base: int) -> int:
         undo.clear()
         size = initial
 
+    # All ones maximizes both CHUNK_IDX and BIT_IDX during reads.
+    ip = 0
+    while ip != decode_ip:
+        a, b = mem[ip : ip + 2]
+        ip = tick(ip, 49 if -2 in (a, b) else None)
+        peak = max(peak, size)
+    ignored_last = mem[base + 5] == -49
     restore()
 
-    # Each projected index has a feasible input row. Selection leaves
-    # INDEX zero, COUNT=m-offset and the load operand at chunk_base+chunk.
-    for index in range(projected):
-        chunk, offset = divmod(index, m)
-        last = index % 2
-        write(base + 6, -49 if ignored_last else -last)
-        write(base + 7, last)
-        write(base + 8, -m if chunk else -last)
-        write(base + 9, m - offset)
-        write(base + 10, offset)
-        write(load, src + chunk)
-        ip = selected
+    # Each (chunk, bit_offset) pair has a feasible input row; bit_offset = p - 1
+    # visits every POW[0..p-1] and captures the peak across all chunks.
+    for chunk in range(chunks_count):
+        write(base + 5, -49 if ignored_last else -1)
+        write(base + 6, 1)
+        write(base + 7, -(p - 1) if p > 1 else (-chunk if chunk else -1))
+        write(base + 8, chunk)
+        write(base + 9, p - 1)
+        ip = decode_ip
         while ip < len(mem):
-            if ip == div_test:
-                dividend = mem[base + 11]
-                quotient, remainder = divmod(dividend, 2)
-                other = size - _width(dividend) - 1
-                # TABLE falls as Q rises. The maximum for each Q width
-                # occurs at its first value, immediately after a full pair.
-                for power in range(quotient.bit_length()):
-                    q = 1 << power
-                    peak = max(peak, other + _width(q) + _width(dividend - 2 * q))
-                write(base + 11, 0)
-                write(base + 13, quotient)
-                write(base + 14, remainder)
-                ip = done
-            else:
-                ip = tick(ip)
+            ip = tick(ip)
             peak = max(peak, size)
         restore()
     return peak
