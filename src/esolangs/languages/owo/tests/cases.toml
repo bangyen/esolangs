@@ -1,0 +1,29 @@
+language = "OwO"
+oldid = 206917
+
+[[examples]]
+id = "xkcd-random-number"
+note = "the page's XKCD random number prints 4 and halts"
+source = ">->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->>->->->->->->.!"
+stdin = ""
+expected = "4"
+
+[[spec_triggers]]
+program = ",.!"
+stdin = "A"
+expect = "output"
+output = "A"
+claim = ", reads an ASCII character into the current cell and . prints it"
+
+[[spec_triggers]]
+program = "/,!/!"
+stdin = ""
+expect = "output"
+output = ""
+claim = "/ skips to after the next / when the current cell is 0"
+
+[[spec_triggers]]
+program = ",!"
+stdin = ""
+expect = "InputExhaustedError"
+claim = "InputExhaustedError: , at EOF"

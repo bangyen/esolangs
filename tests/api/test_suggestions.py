@@ -41,7 +41,7 @@ class TestASuggestionIsWorthLessThanSilence:
             if typo and canonical_id(typo) not in _BY_ID
         ]
 
-    _JUNK = ("snorey", "zzzz", "xyz", "qqqqqq", "hello", "python", "asdf", "foo")
+    _JUNK = ("snorey", "zzzz", "xyz", "qqqqqq", "hello", "python", "asdf", "quux")
 
     def _score(self, cutoff: float) -> tuple[int, int, int]:
         """Return (typos rescued, typos tried, junk words given a guess)."""

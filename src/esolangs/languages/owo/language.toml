@@ -1,0 +1,102 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-13T19:15:00-05:00
+
+[proof_status]
+labels = ["linear lookup"]
+qualification = "reads each essential ASCII bit into c4, subtracts 48, and skips 2^(m-1-i) copies of >>>>>>-> via unnested / when 0, building (s, 48+s, 49+s) with c3=0; linear dispatch decrements (c0, c1, c2) per row and jumps over print+halt via c3=0 until c0=0"
+
+[catalogue]
+folding_constant = "linear index lookup builds s from all essential inputs before a flat 2^m dispatch rather than branching on partial prefixes"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 1093
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.owo.generator:owo_request"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.initial_lookup]
+kind = "measurement"
+witness = { arity = 4, rule = "parity" }
+source = { value = 1093, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.owo.generator:owo_request"
+notes = "Baseline unnested-/ index builder (>>>>>>-> keeps c3=0) and 21/22-char per-row linear dispatch: 1,093 chars on n=4 parity, 30T+51n+416 worst case."
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/owo/tests/test_owo.py::test_xkcd_random_number_example_prints_4",
+    "src/esolangs/languages/owo/tests/test_owo.py::test_commands_skip_wrap_and_eof",
+    "src/esolangs/languages/owo/tests/test_owo.py::test_all_truth_tables_through_n3_and_open_edge_independence",
+]
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.owo.generator:owo_request"
+
+[resource_evidence.scaling]
+# Setup 438 + 51n + 8(T-1) reads/weights + 4 move + 22(T-1) + 5 dispatch - 1
+# (non-constant tables have <= T-1 ones) = 30T + 51n + 416, attained by
+# 0 + 1*(T-1) and 1*(T-1) + 0. Constants take n+340; m<n shrinks 30*2^m.
+expression = "30T+51n+416"
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.execution]
+# Setup 438 + 51n + 8(T-1) + 4 + 16(T-1) + 5 = 24T + 51n + 423 on row 1...1
+# of any full-support table with table[-1] = 1 (e.g. 0*(T-1) + 1).
+expression = "24T+51n+423"
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.workspace]
+# pc (bl(30T+51n+415)) + ptr (3) + stopped (1) + input_cursor (bl(n)) + cells.
+# At n=1..5 cells peak at 42 bits during setup (seven 48s); at n=6..8 cells peak
+# at 43, 46, 51 bits; from n=9 at dispatch step j=T/2-2 cells simultaneously
+# hold (T/2+1, T/2+49, T/2+50, 0, T/2, 3T/2+45, 3T/2+45) = 6n+3 bits.
+cases = [
+    { through = 5, expression = "46+bl(30T+51n+415)+bl(n)" },
+    { through = 6, expression = "62" },
+    { through = 7, expression = "66" },
+    { through = 8, expression = "73" },
+    { expression = "6n+7+bl(30T+51n+415)+bl(n)" },
+]
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 597, "1" = 622, "2" = 646, "3" = 671, "4" = 694, "5" = 719, "6" = 743, "7" = 768 }, source_units = 803 }
+"00001100" = { commands_by_row = { "0" = 548, "1" = 548, "2" = 573, "3" = 573, "4" = 598, "5" = 598, "6" = 621, "7" = 621 }, source_units = 637 }
+"00110110" = { commands_by_row = { "0" = 597, "1" = 622, "2" = 647, "3" = 672, "4" = 694, "5" = 720, "6" = 744, "7" = 767 }, source_units = 806 }
+"0110" = { commands_by_row = { "0" = 547, "1" = 573, "2" = 597, "3" = 620 }, source_units = 637 }
+"01101001" = { commands_by_row = { "0" = 597, "1" = 623, "2" = 647, "3" = 671, "4" = 695, "5" = 719, "6" = 743, "7" = 768 }, source_units = 806 }
+"0110100110010110" = { commands_by_row = { "0" = 647, "1" = 673, "2" = 697, "3" = 721, "4" = 745, "5" = 769, "6" = 793, "7" = 819, "8" = 841, "9" = 865, "10" = 889, "11" = 915, "12" = 937, "13" = 963, "14" = 987, "15" = 1010 }, source_units = 1093 }
+"1101001101101101" = { commands_by_row = { "0" = 648, "1" = 673, "2" = 696, "3" = 722, "4" = 744, "5" = 769, "6" = 794, "7" = 819, "8" = 840, "9" = 866, "10" = 890, "11" = 914, "12" = 938, "13" = 963, "14" = 986, "15" = 1011 }, source_units = 1095 }
+"11111110" = { commands_by_row = { "0" = 598, "1" = 623, "2" = 647, "3" = 672, "4" = 695, "5" = 720, "6" = 744, "7" = 767 }, source_units = 809 }
