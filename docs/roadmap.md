@@ -52,14 +52,6 @@ Hot, Very logical esolang, Smu, Shakespeare, Whitespace, Trml, Monotonic
 Boolfuck). Separate model-forced `O(T)` workspace from avoidable table or
 literal materialization.
 
-## Interpreter runtime-invariant sweep
-
-Check runtime properties uniformly across all 101 interpreters on random
-programs, each with a faulted copy as control: `ip` / `ip_shape`
-coordinates staying within parsed source bounds and matching the executed
-command, determinism across `PreparedProgram` reuse, and `run_bounded`
-step and memory-budget enforcement.
-
 ## Remaining fame-route outside interpreters
 
 The prior pass stopped after 10 of 24 fame-route languages found no bug
