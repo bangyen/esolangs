@@ -29,15 +29,6 @@ steps, while the remaining eight (1 + i, 3x, 6-5, Shakespeare, kxgxyo,
 Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
 their sharing or compression.
 
-## Super-linear interpreter runtime
-
-Fixed `CreativeScript v2` (0.62x), `Q-BAL` (0.26x), `Super SNUSP` (1.69x)
-and `Shakespeare` (3.08x) from n=14 to n=16 via divide-and-conquer
-`parse_integer`, lazy digit buffering and lazy line/token parsing;
-`Blindfolded Arithmetic` dropped 2.65x (0.256s to 0.097s, 6.04x) via
-statement caching.
-([scaling](limitations.md#scaling))
-
 ## Scaling-removed languages
 
 Eight removed languages can return with an uncapped `O(T)` construction

@@ -274,9 +274,9 @@ random tables these grow faster:
 - Sonata, 6.5x (0.03 s then 0.19 s): a rewrite builds the whole string anew.
 - B-tapemark, 5.4x (0.40 s then 2.2 s): a write copies the index of its tiles,
   15% of the time at 16 inputs. The rest is undiagnosed.
-- Shakespeare, Super SNUSP, Blindfolded Arithmetic, CreativeScript v2 and
-  Q-BAL, 5x to 10x, each under 0.3 s: they build or parse a number of `O(T)`
-  digits.
+- Blindfolded Arithmetic, 6.04x (0.097 s at 16 inputs): big-int arithmetic on
+  `O(T)`-bit numbers. (`CreativeScript v2`, `Q-BAL`, `Super SNUSP`, and
+  `Shakespeare` dropped below 4x in `2bee5c318`.)
 - Line's time is loading, 4.4x from 12 to 14 inputs. A 14-input drawing is
   26,840 by 35,800 pixels, takes 31 s and 4 GB, and quadruples in area every
   two inputs, so 16 inputs was not run.
