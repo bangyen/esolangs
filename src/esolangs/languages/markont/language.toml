@@ -147,13 +147,21 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # sweep maximum needs every child on both sides, i.e. twice; the joint
 # ceiling is 24159, attained by the cycle-plus-chord table (see
 # docs/proofs/markont-size.md).
+# From n=7, _interval_parts races k in {2, 3} against the DAG:
+# - n=7..11: k=2 peaks at (n+35)*2^(n-2)+1482 (2826, 4234, 7114, 13002, 25034),
+#   attained by the K_14 off-diagonal 4-bit pair walk.
+# - n=12: k=2 (max 49610) and k=3 (max 50228) trade off over z in 0..30
+#   zero-half chunks (-13 in k=2) and d in 0..14 diagonal chunks (-47 in k=2),
+#   peaking at 49092 (z=29, d=3: l2=49092, l3=49136), attained by _interval_size_table(12).
+# - n>=13: k=3 peaks at (n+35)*2^(n-3)+26164 (75316, 126516, 230964, 443956, ...),
+#   attained through n=37; from n=38 the DAG ceiling _size_bound(n) is smaller.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices distinct nodes and swept children (exact through n=6)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices DAG (n≤6, n≥38) and split price intervals (n=7..37)" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 33, "5" = 34, "6" = 44, "7" = 51 }, source_units = 707 }

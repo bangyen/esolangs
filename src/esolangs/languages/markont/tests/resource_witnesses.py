@@ -111,6 +111,81 @@ def _joint_max_n12() -> str:
     return "".join(verts[a] + verts[b] for a, b in order)
 
 
+def _interval_size_table(n: int) -> str:
+    """Attain the exact interval-parts worst case from n=7.
+
+    n=7..11: K_14 off-diagonal 4-bit pair walk attains (n+35)*2^(n-2)+1482
+    with enough distinct 8-bit chunks to keep k=3 and DAG above k=2.
+    n=12: 210 off-diagonal non-zero-half + 29 heaviest 0000-half + 3 heaviest
+    diagonal 8-bit chunks ordered without adjacent equal 4-bit halves attains
+    49092 (l2=49092, l3=49136).
+    n>=13: all 254 nonconstant 8-bit chunks (first 14 once, rest via LCG with
+    no adjacent repeats) attains (n+35)*2^(n-3)+26164.
+    """
+    if n <= 11:
+        chunks4 = [f"{i:04b}" for i in range(1, 15)]
+        ordered = [
+            (a, (a + d) % 14)
+            for d in range(1, 14)
+            for a in range(14)[:: -1 if d == 1 else 1]
+        ]
+        seq: list[str] = []
+        for idx in range(1 << (n - 3)):
+            a, b = ordered[idx % len(ordered)]
+            if seq and seq[-1] == chunks4[a]:
+                a, b = ordered[(idx + 1) % len(ordered)]
+            seq.extend((chunks4[a], chunks4[b]))
+        return "".join(seq)
+    if n == 12:
+        non0_4 = [f"{i:04b}" for i in range(1, 16)]
+        base210 = [a + b for a in non0_4 for b in non0_4 if a != b]
+        with0 = sorted(
+            ["0000" + x for x in non0_4] + [x + "0000" for x in non0_4],
+            key=lambda c: c.count("1"),
+            reverse=True,
+        )[:29]
+        diag = sorted(
+            [x + x for x in non0_4[:-1]],
+            key=lambda c: c.count("1"),
+            reverse=True,
+        )[:3]
+        rem = base210 + with0 + diag
+        seq = [rem.pop(0)]
+        while rem:
+            last4 = seq[-1][4:]
+            for i, chunk in enumerate(rem):
+                if chunk[:4] != last4:
+                    seq.append(rem.pop(i))
+                    break
+            else:
+                seq.append(rem.pop(0))
+        fillers = [c for c in base210[20:] if c[:4] != c[4:]]
+        fi = 0
+        while len(seq) < 512:
+            last4 = seq[-1][4:]
+            while (
+                fillers[fi % len(fillers)][:4] == last4
+                or fillers[fi % len(fillers)] == seq[-1]
+            ):
+                fi += 1
+            seq.append(fillers[fi % len(fillers)])
+            fi += 1
+        return "".join(seq)
+    all8 = [f"{i:08b}" for i in range(1, 255)]
+    rest = all8[14:]
+    nruns = 1 << (n - 3)
+    seq = list(all8)
+    state = 1847
+    while len(seq) < nruns:
+        state = (state * 1103515245 + 12345) & 0x7FFFFFFF
+        slot = (state >> 16) % 240
+        chunk = rest[slot]
+        if chunk == seq[-1]:
+            chunk = rest[(slot + 1) % 240]
+        seq.append(chunk)
+    return "".join(seq)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return a table attaining the worst command count."""
     finite = (
@@ -138,5 +213,5 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 6:
         return execution, _size_table(n), _SIZE_MAX_N6
     if n == 12:
-        return execution, _size_table(n), _joint_max_n12()
-    return execution, _size_table(n)
+        return execution, _size_table(n), _joint_max_n12(), _interval_size_table(n)
+    return execution, _size_table(n), _interval_size_table(n)
