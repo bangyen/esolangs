@@ -58,8 +58,10 @@ def test_small_projected_layouts(n: int) -> None:
 
 
 def test_projected_ceiling_before_asymptotic_cutoff() -> None:
-    for n in range(9, 128):
-        t = 1 << (n - 1)
+    from esolangs.languages.b_tapemark.tests.formulas import _workspace_2d
+
+    for n in range(9, 13):
+        t = 128  # m <= 7 wide ceiling; m >= 8 takes the smaller 2D grid.
         program_xy = ((3 * t + n + 14) * (9 * n + 3)).bit_length() + 1
         data_xy = (3 * t + 3 * n + 12).bit_length() + (2 * n + 5).bit_length() + 2
         ceiling = (
@@ -70,7 +72,9 @@ def test_projected_ceiling_before_asymptotic_cutoff() -> None:
             + 4
             + n.bit_length()
         )
-        assert ceiling < _workspace(n, ""), n
+        full = _workspace(n, "")
+        assert ceiling < full, n
+        assert _workspace_2d(n - 1) < full, n
 
 
 @pytest.mark.parametrize(
