@@ -42,15 +42,6 @@ Four removed languages can return with an uncapped `O(T)` construction
 (last `O(T log n)`), Vandevelo (`O(T log n)`), Interprogck8 (40-input cap)
 and What!? (271-input cap), plus deferred BitPush.
 
-## Workspace lower-bound audit
-
-B-tapemark (`T log T`) and Kiss (`T**2`) have documented walls, while ~30
-generators sit at `linear` workspace in the
-[generator ledger](proofs/index.md#generator-ledger) (e.g. 1-866-025-4037,
-Hot, Very logical esolang, Smu, Shakespeare, Whitespace, Trml, Monotonic
-Boolfuck). Separate model-forced `O(T)` workspace from avoidable table or
-literal materialization.
-
 ## Remaining fame-route outside interpreters
 
 The prior pass stopped after 10 of 24 fame-route languages found no bug
