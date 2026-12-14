@@ -18,7 +18,8 @@ on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
 Size:
     11T + 19n - 18 chars at most for n>=2, 25 at n=1;
     n=4 parity: 218 chars, worst at n=8: 2,929, n=9: 5,746 chars.
-    n=10 random 1847: 8,965 chars.
+    n=10 random 1847: 8,965 chars; n=12 random 1847: 15,795 chars (12.8x
+    over log2(10), cut from 35,394 via 128-bit chunked tree from n=11).
     Where shorter, a shared route (:mod:`.shared`) replaces both:
     mod3_narrow n=16 2,041 chars against 655,650.
 
@@ -71,9 +72,11 @@ def _chain(n: int) -> list[str | InputSlot]:
 
 
 def _layout(truth_table: str) -> TemplateLayout:
-    """The shortest of the tree, the counted template and the shared route."""
+    """The shortest of the tree, chunked tree, counted template and shared route."""
     layouts = [_tree(truth_table)]
     n = len(truth_table).bit_length() - 1
+    if n >= 11:
+        layouts.append(_chunked(truth_table))
     if (outputs := counted_outputs(truth_table, n)) is not None:
         layouts.append(_counted(outputs))
     beat = min(len(layout.source) for layout in layouts)
@@ -81,6 +84,71 @@ def _layout(truth_table: str) -> TemplateLayout:
         layouts.append(shared)
     # min keeps the first of equals: ties keep the tree.
     return min(layouts, key=lambda layout: len(layout.source))
+
+
+def _encode_chunk(bits_slice: str) -> str:
+    """Build a ``bits_slice``-length queue of ``E`` (0) and ``[E]`` (1) in one pass."""
+    size = len(bits_slice)
+    if "1" not in bits_slice:
+        return "!" * size
+    out = ["!" * size]
+    pos = 0
+    for j, ch in enumerate(bits_slice):
+        if ch == "1":
+            out.append("." * (j - pos) + "v!^")
+            pos = j
+    if pos:
+        out.append("." * (size - pos))
+    return "".join(out)
+
+
+def _chunked(truth_table: str, b: int = 7) -> TemplateLayout:
+    """Upper decision tree of depth ``n - b`` storing ``2^b``-bit chunk queues."""
+    n = len(truth_table).bit_length() - 1
+    h = n - b
+    block = 1 << b
+    prefix = _chain(n)
+    chunks: list[str] = []
+    stack: list[str | tuple[int, int]] = [(0, 0)]
+    while stack:
+        task = stack.pop()
+        if isinstance(task, str):
+            chunks.append(task)
+            continue
+        depth, k = task
+        if depth == h:
+            base = k * block
+            chunks.append(
+                "!..." + "v" + _encode_chunk(truth_table[base : base + block]) + "^"
+            )
+            continue
+        z, o = 2 * k, 2 * k + 1
+        parts: list[str | tuple[int, int]] = [
+            "[,,v",
+            (depth + 1, o),
+            "^!!.],[,v",
+            (depth + 1, z),
+            "^!.],",
+        ]
+        stack.extend(reversed(parts))
+    body = _cancel("".join(chunks))
+    trimmed = body.rstrip("^")
+    up = len(body) - len(trimmed)
+    walk = "^" * max(0, up - h) + "v" * max(0, h - up)
+    dec = [walk, "."]
+    for step in range(b):
+        half = block >> (step + 1)
+        climb, desc = "^" * step, "v" * step
+        one_op = climb + ".v" + ("," * half) + "^." + desc
+        zero_op = climb + ".v" + ("." * half) + ("," * half) + "^." + desc
+        # W_{h+1} holds [W_{h+2}, C] (two items) at step 0, so rotate twice.
+        rot = ".." if step == 0 else "."
+        dec.append("[,," + one_op + "!!" + rot + "],")
+        dec.append("[," + zero_op + "!" + rot + "],")
+        if step < b - 1:
+            dec.append("v")
+    dec.append("^" * (b - 1) + ".v[" + "^" * (h + 2) + "!,]")
+    return layout_fragments((*prefix, trimmed + "".join(dec)))
 
 
 def _counted(outputs: str) -> TemplateLayout:

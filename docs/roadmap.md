@@ -19,7 +19,7 @@ renamed constants), StackFlow 28.5 (cut from 39.8 via packed-column chunks)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
 LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
 from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 10.8 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
-!dragon!eater!67!loves!eating!children! 26.0 (n=12).
+!dragon!eater!67!loves!eating!children! 12.8 (cut from 26.0 via 128-bit chunked tree) (n=12).
 
 ## Execution-locality gap
 
