@@ -17,8 +17,8 @@ Next tier of worst random-table size over `T / log2(A)`
 Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
 renamed constants), StackFlow 28.5 (cut from 39.8 via packed-column chunks)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
-LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 29.0,
-Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 26.6,
+LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
+from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 26.6,
 !dragon!eater!67!loves!eating!children! 26.0 (n=12).
 
 ## Execution-locality gap

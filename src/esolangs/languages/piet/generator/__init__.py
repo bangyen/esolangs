@@ -17,6 +17,7 @@ Size:
 """
 
 from functools import cached_property
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import packed_cells
@@ -44,6 +45,7 @@ from esolangs.languages.piet.generator.operations import (
     _push,
     _row_number,
     _select,
+    compact_strip,
     strip,
 )
 from esolangs.languages.piet.generator.packing import _raster_score, smallest
@@ -104,11 +106,32 @@ def _smallest(truth_table: str, *, plan: _ProgramPlan | None = None) -> Raster:
     return packed if _area(packed) < _area(flat) else flat
 
 
+def _push_factored(value: int) -> list[_Operation]:
+    """Push ``value`` using ``a * b + r`` when smaller than a literal block."""
+    if value <= 16:
+        return [_push(value)]
+    a = isqrt(value)
+    b, r = divmod(value, a)
+    ops = [*_push_factored(a), *_push_factored(b), _Operation(_MULTIPLY)]
+    if r:
+        ops.extend([*_push_factored(r), _Operation(_ADD)])
+    return ops
+
+
 def _chunks(
-    table: str, essential: list[int], inputs: int, *, flip: bool
+    table: str,
+    essential: list[int],
+    inputs: int,
+    *,
+    flip: bool,
+    factored: bool = False,
 ) -> list[_Operation]:
     """Store three bits per entry; retain the row to decode the selected bit."""
     op, push = _Operation, _push
+
+    def push_count(value: int) -> list[_Operation]:
+        return _push_factored(value) if factored else [push(value)]
+
     values = list(map(ord, packed_cells(table, 3)))
     count = len(values)
     operations = []
@@ -117,7 +140,7 @@ def _chunks(
     operations += _row_number(essential, inputs, 0)
     operations += [
         op(_DUPLICATE),
-        push(count + 2),
+        *push_count(count + 2),
         push(1),
         op(_ROLL),
         push(3),
@@ -125,7 +148,7 @@ def _chunks(
     ]
     operations += _select(count)
     operations += [
-        push(count + 1),
+        *push_count(count + 1),
         push(1),
         push(2),
         op(_SUBTRACT),
@@ -173,16 +196,19 @@ def _render_default(plan: _ProgramPlan) -> Raster:
     if len(essential) < 4 or plan.linear:
         return _smallest(plan.table, plan=plan)
     complement = reduced.translate(str.maketrans("01", "10"))
+    factored = inputs >= 11
     operations = min(
         (
-            _chunks(reduced, essential, inputs, flip=False),
-            _chunks(complement, essential, inputs, flip=True),
+            _chunks(reduced, essential, inputs, flip=False, factored=factored),
+            _chunks(complement, essential, inputs, flip=True, factored=factored),
         ),
         key=lambda operations: (
             sum(operation.size for operation in operations),
             len(operations),
         ),
     )
+    if factored:
+        return compact_strip(operations, _INITIAL, _next_colour)
     return strip(operations, _INITIAL, _next_colour)
 
 

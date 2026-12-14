@@ -286,3 +286,30 @@ def strip(
         x += size
     rows[0][x] = rows[1][x] = rows[2][x] = colour
     return Raster(tuple(tuple(row) for row in rows))
+
+
+def compact_strip(
+    operations: list[_Operation],
+    initial: Pixel,
+    next_colour: Callable[[Pixel, Change], Pixel],
+) -> Raster:
+    """Lay ``operations`` out in 2-codel-tall columns along rows 1 and 2."""
+    blocks: list[tuple[Pixel, int]] = []
+    first_read = operations[0].change == _IN_NUMBER
+    colour = next_colour(initial, _IN_NUMBER if first_read else _POP)
+    if first_read:
+        operations = operations[1:]
+    for operation in operations:
+        blocks.append((colour, operation.size))
+        colour = next_colour(colour, operation.change)
+
+    width = 2 + sum((size + 1) // 2 for _, size in blocks) + 1
+    rows = [[BLACK for _ in range(width)] for _ in range(3)]
+    rows[0][0] = rows[1][0] = rows[1][1] = initial
+    x = 2
+    for block_colour, size in blocks:
+        for k in range(size):
+            rows[1 + (k & 1)][x + (k >> 1)] = block_colour
+        x += (size + 1) // 2
+    rows[0][x] = rows[1][x] = rows[2][x] = colour
+    return Raster(tuple(tuple(row) for row in rows))
