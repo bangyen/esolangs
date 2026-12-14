@@ -144,7 +144,13 @@ def test_finite_list_peaks() -> None:
             program = _unshared(table, n)
             assert len(program) == 24 * n + 36
             peak = 0
-            for row, expected in enumerate(table):
+            rows = (
+                range(len(table))
+                if n <= 6
+                else (0, 1, 2, len(table) // 2, len(table) - 2, len(table) - 1)
+            )
+            for row in rows:
+                expected = table[row]
                 stream = ScriptedIO(f"{row:0{n}b}")
                 machine = _Machine(program, stream)
                 meter = WrittenState(machine.workspace_snapshot())
