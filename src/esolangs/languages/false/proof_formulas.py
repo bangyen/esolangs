@@ -31,6 +31,20 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
                 zero_load, zero, index = operand(index + 3)
                 total += 8 + one_load + zero_load + max(zero, one)
                 index += 1
+            elif (
+                tokens[index + 1 : index + 5] == [";", "0", "=", "["]
+                and (zero_stop := closers[index + 4]) + 4 < end
+                and tokens[zero_stop : zero_stop + 5]
+                == ["]", "?", tokens[index], ";", "["]
+            ):
+                # Mutually exclusive x;0=[zero]?x;[one]? runs at most one arm.
+                one_open = zero_stop + 4
+                one_stop = closers[one_open]
+                zero = count(index + 5, zero_stop)
+                one = count(one_open + 1, one_stop)
+                total += 10 + max(zero, one)
+                assert tokens[one_stop + 1] == "?"
+                index = one_stop + 2
             elif tokens[index] == "[":
                 stop = closers[index]
                 body = count(index + 1, stop)
