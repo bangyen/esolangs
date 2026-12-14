@@ -8,9 +8,9 @@ A helper stores the queued name/body/key triples, then an empty dummy key
 selects the root. Constants read and print directly.
 
 Size:
-    O(T) size and construction: O(T/log T) residuals with logarithmic names.
-    n=10 random 1847: 7,774 chars, n=10 parity: 1,612 chars.
-    n=12 random 1847: 22,461 chars.
+    O(T) size and construction: base-16 packed chunks from n=8 (b=6 for n<=12,
+    b=8 from n=13). n=10 random 1847: 2,768 chars, n=10 parity: 1,612 chars.
+    n=12 random 1847: 4,752 chars.
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
@@ -166,6 +166,101 @@ def _record_program(nodes: dict[str, _Node], n: int) -> str:
     )
 
 
+def _hex_chunk(bits: str) -> str:
+    """Encode a 4k-bit string as k lowercase hex characters."""
+    return "".join(
+        "0123456789abcdef"[int(bits[i : i + 4], 2)] for i in range(0, len(bits), 4)
+    )
+
+
+def _packed_hex(truth_table: str, n: int) -> str:
+    """Pack 2^b-bit chunks as hex strings and index with doubling %%Tail steps."""
+    b = 6 if n <= 12 else 8
+    chunk_size = 1 << b
+    high = n - b
+    # Build the reduced top-level tree over the 2^high hex chunks.
+    chunks = [
+        _hex_chunk(truth_table[i : i + chunk_size])
+        for i in range(0, len(truth_table), chunk_size)
+    ]
+    ids = subtree_ids(truth_table)[: high + 1]
+    dag_nodes: dict[tuple[int, int], tuple[tuple[int, int], tuple[int, int]]] = {}
+    dag_frontier: set[tuple[int, int]] = {(0, ids[0][0])}
+    slot_for: dict[tuple[int, int], int] = {(0, ids[0][0]): 0}
+    for depth in range(high):
+        nxt: set[tuple[int, int]] = set()
+        for key in sorted(dag_frontier):
+            slot = slot_for[key]
+            z_key = (depth + 1, ids[depth + 1][2 * slot])
+            o_key = (depth + 1, ids[depth + 1][2 * slot + 1])
+            dag_nodes[key] = (z_key, o_key)
+            if depth + 1 < high:
+                slot_for.setdefault(z_key, 2 * slot)
+                slot_for.setdefault(o_key, 2 * slot + 1)
+                nxt.update((z_key, o_key))
+            else:
+                slot_for.setdefault(z_key, 2 * slot)
+                slot_for.setdefault(o_key, 2 * slot + 1)
+        dag_frontier = nxt
+
+    counts: Counter[tuple[int, int]] = Counter(dict.fromkeys(dag_nodes, 1))
+    counts[(0, ids[0][0])] += 1
+    for z_key, o_key in dag_nodes.values():
+        if z_key in counts:
+            counts[z_key] += 1
+        if o_key in counts:
+            counts[o_key] += 1
+    names = {
+        key: short_name(rank, _ALPHABET)
+        for rank, key in enumerate(sorted(counts, key=lambda k: -counts[k]))
+    }
+    root = names[(0, ids[0][0])]
+    definitions: list[tuple[str, str]] = []
+    for key, (z_key, o_key) in dag_nodes.items():
+        depth = key[0]
+        if depth == high - 1:
+            z_hex = chunks[slot_for[z_key]]
+            o_hex = chunks[slot_for[o_key]]
+            body = f"@@{z_hex}?@@{o_hex}"
+        else:
+            body = f"@@[{names[z_key]}]?@@[{names[o_key]}]"
+        definitions.append((f"[{names[key]}]", body))
+
+    # Hex nibble lookup: [_0]..[_f] -> 4-bit string ('_' is outside _ALPHABET).
+    definitions.extend((f"[_{val:x}]", f"{val:04b}") for val in range(16))
+    # Doubling tail helpers: _t0 = 1 tail, _t{k} = 2^k tails (up to k = b - 3).
+    max_k = b - 3
+    for k in range(max_k + 1):
+        if k <= 2:
+            t_body = "?".join(["%%Tail"] * (1 << k))
+        else:
+            prev = _code(f"_t{k - 1}", fillers=True) + "?%%Evaluate"
+            t_body = f"{prev}?{prev}"
+        definitions.append((f"[_t{k}]", t_body))
+    definitions.extend(
+        (("[]", "1"), ("[_root]", f"@@[{root}]"), ("[_step]", _RECORD_STEP))
+    )
+
+    def cond_tail(k: int) -> str:
+        run_t = _code(f"_t{k}", fillers=True) + "?%%Evaluate"
+        return (
+            f"@@ %%Inputchar %%Empty %%Makecontain @@{run_t} @@[] %%Obtain %%Ifdisjoint"
+        )
+
+    tail_ops = " ".join(cond_tail(k) for k in range(max_k, -1, -1))
+    decode_hex = (
+        "%%Head @@[_ %%Swap %%Concatenate @@] %%Concatenate "
+        "%%Obtain @@? %%Concatenateall"
+    )
+    low_ops = f"{cond_tail(1)} {cond_tail(0)}"
+    return (
+        "@@ @@? "
+        + _stored("_root", definitions)
+        + (" " + _call_words("_step")) * high
+        + f" {tail_ops} {decode_hex} {low_ops} %%Head %%Printtoconsole"
+    )
+
+
 def quassaunt(truth_table: str) -> str:
     """Build a Quassaunt program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -179,7 +274,12 @@ def quassaunt(truth_table: str) -> str:
     ]
     definitions.append(("[]", "1"))
     inline = _stored(root, definitions, fillers=2 * n)
-    return min(inline, _record_program(nodes, n), key=len)
+    best = min(inline, _record_program(nodes, n), key=len)
+    if n >= 8:
+        packed = _packed_hex(truth_table, n)
+        if len(packed) < len(best):
+            return packed
+    return best
 
 
 def _cut(word: str, limit: int) -> list[str]:

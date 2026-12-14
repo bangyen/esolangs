@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-compact_balance_word_cut = { tables = [{ arity = 4, rule = "parity" }, { arity = 12, rule = "random", seed = 8 }], benchmark = false, test = "test_boolean_quassaunt.py::test_balance_cuts_only_compact_programs" }
+compact_balance_word_cut = { tables = [{ arity = 4, rule = "parity" }, { arity = 16, rule = "random", seed = 8 }], benchmark = false, test = "test_boolean_quassaunt.py::test_balance_cuts_only_compact_programs" }
 
 [curation]
 backlinks = 3
@@ -43,7 +43,7 @@ archive_context = { audited = "2026-11-02" }
 kind = "replay"
 baseline_revision = "ad2817221c98955f88a2a34e98a116980e855da3"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 33170, after = 7774, unit = "chars" }
+source = { before = 33170, after = 2768, unit = "chars" }
 rows = [0, 1, 341, 1023]
 budget = 25
 band = "fast"
@@ -72,7 +72,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 7774
+size = 2768
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
@@ -97,7 +97,7 @@ construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 22461
+size = 4752
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
