@@ -1,3 +1,6 @@
+[construction_boundaries]
+shared_tail_cutoff = { tables = [{ arity = 4, rule = "random", seed = 1847 }, { arity = 5, rule = "random", seed = 1847 }], benchmark = false, test = "test_bifunge.py::test_bifunge_execution" }
+
 [curation]
 backlinks = 5
 admitted = 2026-11-15T13:34:00-05:00
@@ -9,6 +12,7 @@ blind_reimplementation = 2026-11-16
 
 [proof_status]
 labels = ["tree"]
+definitions = ["E = longest path on the loop-less playfield DAG"]
 qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; the first bit feeds one unary leaf and byte output"
 
 [evidence]
@@ -26,7 +30,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 117131
+size = 17815
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -35,7 +39,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 405031
+size = 67857
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -72,7 +76,7 @@ notes = "Canonical repeated-subtree rule: a reduced decision diagram (one node p
 kind = "replay"
 baseline_revision = "3f901dde9b1dec1153c515a3f41907aaf82e763f"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 681984, after = 403456, unit = "cells" }
+source = { before = 681984, after = 67596, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -80,6 +84,19 @@ scale = 1
 audited = 2026-12-06
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "Replace the last split's two tails with one unary leaf. The split row before each lower half keeps vertical output lanes clear. No extra candidate or state. On 33 random tables per arity, area fell 37.5%, 41.3%, and 40.8% at n=10..12. Across all n=3 tables area fell from 444,568 to 324,392 cells and execution from 216,600 to 185,384 commands."
+
+[ablations.shared_bottom_tail]
+kind = "replay"
+baseline_revision = "d07297755bacf42a76c41d16330ce228c0c470a8"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 403456, after = 67596, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "Added path: _bifunge_shared_tree + _snake_reader (raced from n=5 by grid_rank) lays the input reader in a horizontal snake and routes every 4-row leaf band east into one shared horizontal bottom output tail. Existing alternating tree, reduced diagram, and counted lattice stay for n<=4 and structured tables. Added state: none. Reduces n=10 random 1847 from 117,131 to 17,815 chars (6.57x), n=12 from 403,456 to 67,596 cells (405,031 -> 67,857 chars, 5.97x), and n=16 from 5,472,256 to 1,055,755 chars (5.18x)."
 
 [resource_evidence]
 version = 2
@@ -117,19 +134,22 @@ witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables
 # gives a table measured at 617, above the tree's 534. At n=11 the same
 # DP caps diagrams at 237..802 for m=4..11 (notes/bif_dp_m.py, 15 min),
 # below the tree's 853, which random tables ship.
+# Every emitted Bifunge playfield (tree, shared-tail tree, counted lattice,
+# diagram) is a loop-less DAG whose _ / | branches pop independent input bits,
+# so every root-to-halt path is feasible and E is exact. Asymptotically E is
+# bounded by 18n+19+7*isqrt(floor(n*2^(n+6)/3)) = O(sqrt(nT)).
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "52" },
-    { through = 9, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
-    { through = 10, expression = "617" },
-    { through = 11, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
-    { expression = "18n+19+7isqrt(floor(n*2^(n+6)/3))" },
+    { through = 4, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
+    { expression = "E" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+source_terms = { names = ["E"], provider = "esolangs.languages.bifunge.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "steps"
-description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} (exact through n=11)" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Through n=3 the maxima cover every table. At n=4 the tree
@@ -157,12 +177,19 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
 # and width 2^(floor(m/2)+1) commands. The area grows with m and bounds
 # the other candidates by selection. Each command occupies four cells.
-expression = "8*2^⌊n/2⌋*(15n+19*2^⌊(n-1)/2⌋)"
+# From n=5, _bifunge_shared_tree lays the 15n-op reader in a horizontal snake
+# of width W = max(2*2^floor(n/2)+1, 17) and routes every 4-row leaf band east
+# into one shared bottom tail (H = 4*2^floor((n-1)/2) + top + 1 command rows):
+# top = 6,7,8,5,6,3,4 at n=5..11, top = 2 at n=12..15, and top = 1 + (n%2)
+# from n=16 (15n <= 2^(n/2) exits row 0 for even n; odd n exits row 1 at x=0).
+# Dropping inputs halves W*H while adding O(n) snake rows, so m=n is the max
+# and any random table attains it.
+provider = "esolangs.languages.bifunge.proof_formulas:scaling_cells"
 exact = true
-arities = [1, 2, 3, 4, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} text cells; paired tree leaves and input strip" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} text {unit}", formula = "4(2·2^⌊n/2⌋+1)(4·2^⌊(n−1)/2⌋+2+(n%2)) (n≥16; exact table n≤15)" }
 
 [semantic_evidence]
 version = 1

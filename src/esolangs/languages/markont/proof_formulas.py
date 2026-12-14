@@ -357,5 +357,20 @@ def _size_bound(n: int) -> int:
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Bound source by pricing both sweeps over the union of their targets."""
-    return {"S": _size_bound(n)}
+    """Return the exact worst-case Markont source size at arity ``n``.
+
+    Through n=6 only the DAG ships (S = _size_bound). From n=7, _interval_parts
+    races k in {2, 3}: k=2 peaks at (n+35)*2^(n-2)+1482 (all 14 nonconstant
+    4-bit chunks, 2^(n-2) runs, all 1-char names), k=3 peaks at
+    (n+35)*2^(n-3)+26164 (all 254 nonconstant 8-bit chunks, 14 1-char names
+    used once, 2^(n-3)-14 2-char runs). At n=12 the two trade off over
+    z in 0..30 zero-half chunks (-13 in k=2) and d in 0..14 diagonal chunks
+    (-47 in k=2), peaking at 49092 (z=29, d=3: l2=49092, l3=49136).
+    """
+    if n <= 6:
+        return {"S": _size_bound(n)}
+    if n <= 11:
+        return {"S": (n + 35) * (1 << (n - 2)) + 1482}
+    if n == 12:
+        return {"S": 49092}
+    return {"S": min(_size_bound(n), (n + 35) * (1 << (n - 3)) + 26164)}

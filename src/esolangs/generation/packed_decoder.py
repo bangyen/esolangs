@@ -26,11 +26,17 @@ def _sbleq_constant(inputs: int, bit: str, *, direct: bool = False) -> str:
     return " ".join(map(str, cells))
 
 
+def _chunk_shift(m: int) -> int:
+    """Return ``k`` such that ``P = 2^k`` is the smallest power of two >= ``m``."""
+    return (m - 1).bit_length() if m > 1 else 0
+
+
 class _Loads(NamedTuple):
     """Instruction indices whose operands are patched once addresses are known."""
 
-    increment: int
     chunk: int
+    pow_load: int
+    pow_inc: int
 
 
 class _Assembler:
@@ -102,18 +108,23 @@ def _packed_nonconstant(
 def _packed_image(
     truth_table: str, weights: Sequence[int], n: int, *, direct: bool
 ) -> str:
+    k = _chunk_shift(n)
+    p = 1 << k
     chunks = [
-        -int(truth_table[start : start + n][::-1], 2)
-        for start in range(0, len(truth_table), n)
+        -int(truth_table[start : start + p], 2)
+        for start in range(0, len(truth_table), p)
     ]
+    pows = [-(1 << j) for j in range(p - 1, -1, -1)]
     asm = _Assembler()
     _emit_reads(asm, weights, direct=direct)
     loads = _emit_decode(asm, direct=direct)
     values = _cell_values(n, direct=direct)
     layout = _direct_layout if direct else _indirect_layout
-    memory, address, chunk_base = layout(asm, [*values], len(chunks))
+    memory, address, pow_base, chunk_base = layout(asm, [*values], pows, len(chunks))
     for name, value in values.items():
         memory[address[name]] = value
+    for index, value in enumerate(pows):
+        memory[pow_base + index] = value
     for index, value in enumerate(chunks):
         memory[chunk_base + index] = value
     del chunks
@@ -153,16 +164,12 @@ def _cell_values(n: int, *, direct: bool) -> dict[str, int]:
         "NEG48": -_ASCII_ZERO,
         "POS48": _ASCII_ZERO,
         "N": n,
-        "INDEX": 0,
         "TMP": 0,
         "BIT": 0,
         "NEG": 0,
-        "COUNT": n,
-        "OFFSET": 0,
+        "CHUNK_IDX": 0,
+        "BIT_IDX": 0,
         "TABLE": 0,
-        "SHIFT": 0,
-        "Q": 0,
-        "R": 0,
         "OUT": _ASCII_ZERO,
     }
     if not direct:
@@ -171,7 +178,10 @@ def _cell_values(n: int, *, direct: bool) -> dict[str, int]:
 
 
 def _emit_reads(asm: _Assembler, weights: Sequence[int], *, direct: bool) -> None:
-    """Read every input, folding the essential ones into the binary row ``INDEX``."""
+    """Read every input, splitting essential bits into ``CHUNK_IDX`` and ``BIT_IDX``."""
+    m = sum(map(bool, weights))
+    split = m - _chunk_shift(m)
+    seen = 0
     if direct:
         for weight in weights:
             asm.mark("last_read")
@@ -179,10 +189,12 @@ def _emit_reads(asm: _Assembler, weights: Sequence[int], *, direct: bool) -> Non
             if not weight:
                 continue
             asm.emit("TMP", "POS48")
-            asm.add("INDEX", "INDEX")
-            asm.add("INDEX", "TMP")
+            target = "CHUNK_IDX" if seen < split else "BIT_IDX"
+            asm.add(target, target)
+            asm.add(target, "TMP")
+            seen += 1
         return
-    # Read ASCII bits once and form their binary row index.
+    # Read ASCII bits once and form their chunk and bit indices.
     for weight in weights:
         asm.clear("TMP")
         asm.emit("TMP", -2)
@@ -191,106 +203,105 @@ def _emit_reads(asm: _Assembler, weights: Sequence[int], *, direct: bool) -> Non
         asm.emit("TMP", "NEG48")
         asm.clear("BIT")
         asm.emit("BIT", "TMP")
-        asm.add("INDEX", "INDEX")
-        asm.add("INDEX", "BIT")
+        target = "CHUNK_IDX" if seen < split else "BIT_IDX"
+        asm.add(target, target)
+        asm.add(target, "BIT")
+        seen += 1
 
 
 def _emit_decode(asm: _Assembler, *, direct: bool) -> _Loads:
-    """Select ``INDEX``'s chunk, shift out its bit, print it; return the patch sites."""
-    asm.mark("select_test")
-    asm.branch_positive("INDEX", "select_step", "selected")
-    asm.mark("select_step")
-    asm.emit("INDEX", "ONE")
-    asm.emit("COUNT", "ONE")
-    asm.increment("OFFSET")
-    asm.branch_positive("COUNT", "select_test", "advance_chunk")
-    asm.mark("advance_chunk")
-    asm.mark("load_increment")
-    increment = asm.emit(0, "NEGONE")
-    asm.add("COUNT", "N")
-    asm.clear("OFFSET")
-    asm.jump("select_test")
-
-    asm.mark("selected")
+    """Index ``CHUNK_IDX`` directly and extract bit ``BIT_IDX`` in O(n) steps."""
+    asm.mark("decode")
+    asm.add("LOAD_OP", "CHUNK_IDX")
     asm.clear("TABLE")
     asm.mark("chunk_load")
     chunk = asm.emit("TABLE", "CHUNK0")
-    asm.copy("SHIFT", "OFFSET")
-    asm.increment("SHIFT")
+    asm.increment("BIT_IDX")
 
-    # Divide by two OFFSET+1 times; the last remainder is the selected bit.
-    asm.mark("div_init")
-    asm.clear("Q")
-    asm.clear("R")
-    asm.mark("div_test")
-    asm.branch_positive("TABLE", "div_first", "division_complete")
-    asm.mark("div_first")
-    asm.emit("TABLE", "ONE")
-    asm.branch_positive("TABLE", "div_pair", "div_odd")
-    asm.mark("div_pair")
-    asm.emit("TABLE", "ONE")
-    asm.increment("Q")
-    asm.jump("div_test")
-    asm.mark("div_odd")
-    asm.increment("R")
-    asm.jump("division_complete")
+    asm.mark("bit_loop")
+    asm.clear("BIT")
+    asm.clear("TMP")
+    pow_load = asm.emit("TMP", "POW0")
+    asm.emit("TABLE", "TMP", "le_zero")
+    asm.increment("BIT")
+    asm.jump("after_bit")
 
-    asm.mark("division_complete")
-    asm.emit("SHIFT", "ONE")
-    asm.branch_positive("SHIFT", "divide_again", "output")
-    asm.mark("divide_again")
-    asm.copy("TABLE", "Q")
-    asm.jump("div_init")
+    asm.mark("le_zero")
+    asm.clear("NEG")
+    asm.emit("NEG", "TABLE")
+    asm.emit("NEG", "ZERO", "is_zero")
+    asm.add("TABLE", "TMP")
+    asm.jump("after_bit")
+
+    asm.mark("is_zero")
+    asm.increment("BIT")
+
+    asm.mark("after_bit")
+    asm.emit("BIT_IDX", "ONE", "output")
+    pow_inc = asm.emit(0, "NEGONE")
+    asm.jump("bit_loop")
+
     asm.mark("output")
-    asm.add("OUT", "R")
+    asm.add("OUT", "BIT")
     asm.emit("OUTPUT" if direct else -3, "OUT")
     asm.jump("halt")
-    return _Loads(increment, chunk)
+    return _Loads(chunk, pow_load, pow_inc)
 
 
 class DirectLayout(NamedTuple):
     """Absolute locations used by the direct packed decoder and its space proof."""
 
     cells: dict[str, int]
+    pows: int
     chunks: int
     reader: int
     decoder: int
     chunk_load: int
-    load_increment: int
+    pow_load: int
+    pow_inc: int
     last_instruction: int
 
     @classmethod
-    def at(cls, asm: _Assembler, names: list[str], base: int) -> DirectLayout:
+    def at(
+        cls, asm: _Assembler, names: list[str], base: int, pow_count: int
+    ) -> DirectLayout:
         """Resolve assembler labels and named cells into absolute addresses."""
         addresses = {name: base + i for i, name in enumerate(names)}
+        pows = base + len(names)
         return cls(
             addresses,
-            base + len(names),
+            pows,
+            pows + pow_count,
             3 * asm.labels["last_read"],
-            3 * asm.labels["select_test"],
+            3 * asm.labels["decode"],
             3 * asm.labels["chunk_load"],
-            3 * asm.labels["load_increment"],
+            3 * asm.labels["pow_load"] if "pow_load" in asm.labels else 0,
+            0,
             3 * (len(asm.instructions) - 1),
         )
 
 
 def _direct_layout(
-    asm: _Assembler, cells: list[str], data_count: int
-) -> tuple[list[int], dict[str, int], int]:
-    """Lay out the direct variant: literal branch targets, cells after the code.
-
-    Chunk cells follow the named cells consecutively, so only their
-    count and base are returned -- naming and addressing 2**n/n chunks
-    cost ~0.3 GB at n = 26 for a purely arithmetic layout.
-    """
-    regions = DirectLayout.at(asm, cells, 3 * len(asm.instructions))
+    asm: _Assembler, cells: list[str], pows: list[int], data_count: int
+) -> tuple[list[int], dict[str, int], int, int]:
+    """Lay out the direct variant: literal branch targets, cells after the code."""
+    base = 3 * len(asm.instructions)
+    regions = DirectLayout.at(asm, cells, base, len(pows))
     address = regions.cells
+    pow_base = regions.pows
     chunk_base = regions.chunks
+    chunk_op = 3 * asm.labels["chunk_load"]
     memory = [0] * (chunk_base + data_count)
 
     def operand(value: int | str) -> int:
+        if value == "CHUNK0":
+            return chunk_base
+        if value == "POW0":
+            return pow_base
+        if value == "LOAD_OP":
+            return chunk_op
         if isinstance(value, str):
-            return chunk_base if value == "CHUNK0" else address[value]
+            return address[value]
         return value
 
     for i, (a, b, target) in enumerate(asm.instructions):
@@ -307,26 +318,30 @@ def _direct_layout(
         else:
             triple = [operand(b), operand(a), c]
         memory[3 * i : 3 * i + 3] = triple
-    return memory, address, chunk_base
+    return memory, address, pow_base, chunk_base
 
 
 def _indirect_layout(
-    asm: _Assembler, cells: list[str], data_count: int
-) -> tuple[list[int], dict[str, int], int]:
-    """Lay out the indirect variant: each branch goes through a target cell.
-
-    Chunk cells follow the target cells consecutively; as in the
-    direct layout only their count and base are returned.
-    """
+    asm: _Assembler, cells: list[str], pows: list[int], data_count: int
+) -> tuple[list[int], dict[str, int], int, int]:
+    """Lay out the indirect variant: each branch goes through a target cell."""
     target_names = [f"TARGET{i}" for i in range(len(asm.instructions))]
     base = 3 * len(asm.instructions)
     address = {name: base + i for i, name in enumerate([*cells, *target_names])}
-    chunk_base = base + len(cells) + len(target_names)
+    pow_base = base + len(cells) + len(target_names)
+    chunk_base = pow_base + len(pows)
+    chunk_op = 3 * asm.labels["chunk_load"] + 1
     memory = [0] * (chunk_base + data_count)
 
     def operand(value: int | str) -> int:
+        if value == "CHUNK0":
+            return chunk_base
+        if value == "POW0":
+            return pow_base
+        if value == "LOAD_OP":
+            return chunk_op
         if isinstance(value, str):
-            return chunk_base if value == "CHUNK0" else address[value]
+            return address[value]
         return int(value)
 
     for i, (a, b, target) in enumerate(asm.instructions):
@@ -337,14 +352,14 @@ def _indirect_layout(
             else (-1 if target == "halt" else 3 * asm.labels[target])
         )
         memory[3 * i : 3 * i + 3] = [operand(a), operand(b), c]
-    return memory, address, chunk_base
+    return memory, address, pow_base, chunk_base
 
 
 def _patch_loads(memory: list[int], loads: _Loads, *, direct: bool) -> None:
-    """Point the self-modifying load at the first chunk."""
+    """Point the self-modifying increment at the ``POW`` load operand."""
     source = 0 if direct else 1
     destination = 1 - source
-    memory[3 * loads.increment + destination] = 3 * loads.chunk + source
+    memory[3 * loads.pow_inc + destination] = 3 * loads.pow_load + source
 
 
 def read_direct_layout(cells: list[int], inputs: int) -> DirectLayout:
@@ -361,18 +376,26 @@ def read_direct_layout(cells: list[int], inputs: int) -> DirectLayout:
     m = sum(weights)
     if not m:
         raise ValueError("packed decoder reads no index bits")
+    k = _chunk_shift(m)
+    p = 1 << k
+    pows = [-(1 << j) for j in range(p - 1, -1, -1)]
     asm = _Assembler()
     _emit_reads(asm, weights, direct=True)
     loads = _emit_decode(asm, direct=True)
-    regions = DirectLayout.at(asm, names, base)
+    regions = DirectLayout.at(asm, names, base, p)
     if base != regions.last_instruction + 3:
         raise ValueError("packed instructions do not end at the data region")
-    expected, addresses, chunks = _direct_layout(asm, names, 0)
+    expected, addresses, pow_base, chunks = _direct_layout(asm, names, pows, 0)
     _patch_loads(expected, loads, direct=True)
     for name, value in _cell_values(m, direct=True).items():
         expected[addresses[name]] = value
-    if cells[:chunks] != expected or len(cells) - chunks != ((1 << m) + m - 1) // m:
+    for i, value in enumerate(pows):
+        expected[pow_base + i] = value
+    if cells[:chunks] != expected or len(cells) - chunks != (1 << (m - k)):
         raise ValueError(
             "packed image disagrees with its labelled instructions or data addresses"
         )
-    return regions
+    return regions._replace(
+        pow_load=3 * loads.pow_load,
+        pow_inc=3 * loads.pow_inc,
+    )

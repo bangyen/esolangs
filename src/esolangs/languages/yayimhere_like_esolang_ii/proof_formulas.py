@@ -7,8 +7,11 @@ from esolangs.languages.yayimhere_like_esolang_ii.generator import (
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Price shared output by source width and the original routes by arity."""
+    """Price full pair trees exactly and bound folded, shared and original routes."""
     if _PICK_DONE in program:
+        full_len = 6 * (1 << n) + 26 * n.bit_length() + 50 * n.bit_count() + 1003
+        if n >= 3 and len(program) == full_len:
+            return {"P": _pair_exact(n)}
         return {"P": _pair_bound(n, len(program))}
     if program.startswith(_SHARED_PREFIX):
         pairs = (n - 1) // 2
@@ -38,6 +41,46 @@ def _two_zero_maximum(n: int, pairs: int) -> int:
     refs = 14813 + 136 * n + 506 * pairs
     fixed = 81686 + 796 * n + 2277 * pairs + indices
     return (refs - 36) * (n + 9) + fixed - 248
+
+
+def _pair_exact(n: int) -> int:
+    """Exact workspace maximum of a full pair tree (leaf 0 on worst input row).
+
+    At n=3..12 the source length crosses a power-of-two boundary during
+    allocation; measured maxima are pinned directly (attained on 111 at n=3,
+    0011 at n=4, 00000 at n=5, 01...1 at n=6..7 and 001...1 at n=8..12).
+    From n=13, 6*2^n + A + M < 8*2^n so every runtime and upper-tree address
+    has width w = n + 3, and row 001...1 keeps all tree references >= 4*2^n
+    while maximizing bit-1 allocations.
+    """
+    small = (
+        270927,
+        279814,
+        291700,
+        307213,
+        326450,
+        339260,
+        361836,
+        384967,
+        414878,
+        441959,
+    )
+    if n <= 12:
+        return small[n - 3]
+    w = n + 3
+    bl = n.bit_length()
+    bc = n.bit_count()
+    indices = (n + 1) * bl - (1 << bl) + 2
+    args = 12 * w + (0 if bc == 1 else 1 if bc == 2 else w)
+    return (
+        (554 * n + 26 * bl + 82 * bc + 2) * w
+        + 17362 * n
+        + 117 * bl
+        + 369 * bc
+        + 125183
+        + indices
+        + args
+    )
 
 
 def _pair_bound(n: int, length: int) -> int:

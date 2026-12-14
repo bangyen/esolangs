@@ -93,6 +93,7 @@ Languages that operate on a tape (similar to Turing machines).
 - [Lorry](https://esolangs.org/wiki/Lorry) ([code](../src/esolangs/languages/lorry/interpreter.py))
 - [Monotonic Boolfuck](https://esolangs.org/wiki/Monotonic_Boolfuck) ([code](../src/esolangs/languages/monotonic_boolfuck/interpreter.py))
 - [Nandypants](https://esolangs.org/wiki/Nandypants) ([code](../src/esolangs/languages/nandypants/interpreter.py))
+- [OwO](https://esolangs.org/wiki/OwO) ([code](../src/esolangs/languages/owo/interpreter.py))
 - [Painfuck](https://esolangs.org/wiki/Painfuck) ([code](../src/esolangs/languages/painfuck/interpreter.py))
 - [ROTfuck](https://esolangs.org/wiki/ROTfuck) ([code](../src/esolangs/languages/rotfuck/interpreter.py))
 - [Retrograde](https://esolangs.org/wiki/Retrograde) ([code](../src/esolangs/languages/retrograde/interpreter.py))

@@ -53,6 +53,7 @@ def test_bifunge_execution() -> None:
             stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
             got = program.run(stdin=stdin).unwrap()
             assert (got.output, got.input_reads) == (answer, n), (table, row)
+    _check_shared_tail_cutoff()
 
 
 def test_bifunge_reference_model() -> None:
@@ -101,3 +102,17 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: one cell a command from the corner, sixteen commands."""
     t = 1 << n
     assert worst_commands("Bifunge", n) >= sqrt(t / 2) - 2
+
+
+def _check_shared_tail_cutoff() -> None:
+    """Exercise both sides of the n=5 shared-bottom-tail switch."""
+    from scripts.docs import evidence
+
+    for witness in evidence.construction_boundaries("Bifunge")["shared_tail_cutoff"]:
+        n = witness.arity
+        table = witness.table()
+        source = esolangs.generate("Bifunge", table).source
+        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
+            stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
+            out = esolangs.run("Bifunge", source, stdin=stdin).unwrap()
+            assert esolangs.read_answer("Bifunge", out.output) == table[row]

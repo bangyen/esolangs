@@ -58,44 +58,71 @@ type _Point = tuple[int, int]
 
 
 class _Pages(Mapping[_Point, str]):
-    """Sparse 16-by-16 tiles. A write shares every other tile."""
+    """Two-level sparse 16-by-16 tiles grouped by 256-by-256 blocks."""
 
-    def __init__(self, pages: dict[_Point, dict[_Point, str]], size: int) -> None:
-        self.pages = pages
+    __slots__ = ("_blocks", "size")
+
+    def __init__(
+        self, blocks: dict[_Point, dict[_Point, dict[_Point, str]]], size: int
+    ) -> None:
+        self._blocks = blocks
         self.size = size
 
     @classmethod
     def from_cells(cls, cells: dict[_Point, str]) -> _Pages:
-        pages: dict[_Point, dict[_Point, str]] = {}
+        blocks: dict[_Point, dict[_Point, dict[_Point, str]]] = {}
         for point, char in cells.items():
-            tile = point[0] >> 4, point[1] >> 4
-            pages.setdefault(tile, {})[point] = char
-        return cls(pages, len(cells))
+            x, y = point
+            block = blocks.setdefault((x >> 8, y >> 8), {})
+            page = block.setdefault((x >> 4, y >> 4), {})
+            page[point] = char
+        return cls(blocks, len(cells))
 
     def __len__(self) -> int:
         return self.size
 
     def __iter__(self) -> Iterator[_Point]:
-        for page in self.pages.values():
-            yield from page
+        for block in self._blocks.values():
+            for page in block.values():
+                yield from page
 
     def __getitem__(self, point: _Point) -> str:
-        return self.pages[point[0] >> 4, point[1] >> 4][point]
+        x, y = point
+        return self._blocks[x >> 8, y >> 8][x >> 4, y >> 4][point]
+
+    def get(self, point: _Point, default: Any = None) -> Any:
+        x, y = point
+        block = self._blocks.get((x >> 8, y >> 8))
+        if block is None:
+            return default
+        page = block.get((x >> 4, y >> 4))
+        if page is None:
+            return default
+        return page.get(point, default)
 
     def marked(self, point: _Point, char: str) -> _Pages:
-        tile = point[0] >> 4, point[1] >> 4
-        pages = self.pages.copy()
-        page = pages.get(tile, {}).copy()
+        x, y = point
+        bkey = (x >> 8, y >> 8)
+        tkey = (x >> 4, y >> 4)
+        blocks = self._blocks.copy()
+        old_block = blocks.get(bkey)
+        block = {} if old_block is None else old_block.copy()
+        old_page = block.get(tkey)
+        page = {} if old_page is None else old_page.copy()
         previous = len(page)
         if char == " ":
             del page[point]
         else:
             page[point] = char
         if page:
-            pages[tile] = page
+            block[tkey] = page
         else:
-            del pages[tile]
-        return _Pages(pages, self.size + len(page) - previous)
+            block.pop(tkey, None)
+        if block:
+            blocks[bkey] = block
+        else:
+            blocks.pop(bkey, None)
+        return _Pages(blocks, self.size + len(page) - previous)
 
 
 class _Grid:

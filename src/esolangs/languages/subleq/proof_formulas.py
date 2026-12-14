@@ -53,14 +53,28 @@ def _packed_workspace(n: int, cells: list[int], image: int) -> dict[str, int]:
     regions = read_direct_layout(cells, n)
     if (
         cells[regions.chunk_load] != regions.chunks
-        or cells[regions.load_increment + 1] != regions.chunk_load
+        or cells[regions.pow_load] != regions.pows
+        or cells[regions.pow_inc + 1] != regions.pow_load
         or cells[regions.reader : regions.reader + 3] != [-1, regions.cells["TMP"], 0]
     ):
         raise ValueError(
             "packed reader or self-modifying load points outside its region"
         )
     m = cells[regions.cells["N"]]
-    first = regions.chunks + 1
+    k = (m - 1).bit_length() if m > 1 else 0
+    p = 1 << k
+    chunks_count = 1 << (m - k)
+    first_chunk = regions.chunks
+    last_chunk = first_chunk + chunks_count - 1
+    first_pow = regions.pows
+    last_pow = first_pow + p - 1
+    d_load = (bl(last_chunk) - bl(first_chunk)) + (bl(last_pow) - bl(first_pow))
+    # Peak during reads: TMP (-49 -> +6), CHUNK_IDX (+m-k-1), BIT_IDX (+max(0,k-1)),
+    # NEG (-(2^(m-k)-1) -> +m-k).
+    read_growth = 6 + (m - k - 1) + max(0, k - 1) + (m - k)
+    # Peak during bit_loop: TABLE (-2^(P-1) -> +P), TMP (+P-1), NEG (+P-1),
+    # CHUNK_IDX (+m-k-1), BIT_IDX (+k).
+    loop_growth = 3 * p + m - 3
     return {
         "B": image,
         "P": regions.last_instruction,
@@ -68,6 +82,6 @@ def _packed_workspace(n: int, cells: list[int], image: int) -> dict[str, int]:
         "K": 1,
         "M": m,
         "I": int(regions.reader + 3 == regions.decoder),
-        "A": max((2 * bl(o) + bl(m - o) for o in range(1, m)), default=0),
-        "D": bl(first + 2**m // m - 1) - bl(first),
+        "A": max(read_growth, loop_growth),
+        "D": d_load,
     }

@@ -28,14 +28,15 @@ from esolangs.runtime.source_hints import syntax_error
 class Mask:
     """A 2-D boolean image, one row bitmask per scanline."""
 
-    __slots__ = ("_bytes", "height", "rows", "width")
+    __slots__ = ("_bytes", "_row_bytes", "height", "rows", "width")
 
     def __init__(self, height: int, width: int, rows: list[int] | None = None) -> None:
         """Create a ``height`` x ``width`` mask, blank unless ``rows`` is given."""
         self.height = height
         self.width = width
         self.rows = [0] * height if rows is None else rows
-        self._bytes: dict[int, bytes] = {}
+        self._row_bytes = (width + 7) >> 3
+        self._bytes: list[bytes | None] | None = None
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -51,16 +52,19 @@ class Mask:
         """Whether ``(y, x)`` is on the canvas and set."""
         if not (0 <= y < self.height and 0 <= x < self.width):
             return False
-        row = self._bytes.get(y)
+        cache = self._bytes
+        if cache is None:
+            cache = self._bytes = [None] * self.height
+        row = cache[y]
         if row is None:
-            row = self.rows[y].to_bytes(self.width + 7 >> 3, "little")
-            self._bytes[y] = row
+            row = cache[y] = self.rows[y].to_bytes(self._row_bytes, "little")
         return bool(row[x >> 3] >> (x & 7) & 1)
 
     def __setitem__(self, index: tuple[int, int], value: bool) -> None:
         """Set pixel ``(y, x)``."""
         y, x = index
-        self._bytes.pop(y, None)
+        if self._bytes is not None:
+            self._bytes[y] = None
         if value:
             self.rows[y] |= 1 << x
         else:

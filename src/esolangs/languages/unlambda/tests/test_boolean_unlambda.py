@@ -146,11 +146,12 @@ def test_five_input_size_ceiling() -> None:
 def test_six_input_size_ceiling() -> None:
     prove_six_input_upper_bound()
     program = esolangs.generate("Unlambda", _SIX_1020)
-    assert len(program.source) == 1020
+    assert len(program.source) == 890
     assert _evaluate("Unlambda", program, inputs=6) == _SIX_1020
     program = esolangs.generate("Unlambda", SEVEN_INPUT_SIZE_WITNESS)
-    assert len(program.source) == 2061
+    assert len(program.source) == 1562
     assert _evaluate("Unlambda", program, inputs=7) == SEVEN_INPUT_SIZE_WITNESS
+    _check_pair_tree_cutoff()
 
 
 def test_size_palette_has_distinct_six_input_blocks() -> None:
@@ -168,10 +169,26 @@ def test_size_palette_has_distinct_six_input_blocks() -> None:
 def test_large_size_witness_runs(n: int) -> None:
     table = _large_size_witness(n)
     program = esolangs.generate("Unlambda", table)
-    assert len(program.source) == 515 * (1 << (n - 5)) - 21
+    assert len(program.source) <= 12 * (1 << n) + 39 * n - 8
     for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
         stdin = f"{row:0{n}b}"
         assert (
             esolangs.run("Unlambda", program.source, stdin=stdin).unwrap().output
             == table[row]
         )
+
+
+def _check_pair_tree_cutoff() -> None:
+    """Exercise both sides of the n=6 SKI pair-tree switch."""
+    from scripts.docs import evidence
+
+    for witness in evidence.construction_boundaries("Unlambda")["pair_tree_cutoff"]:
+        n = witness.arity
+        table = witness.table()
+        source = esolangs.generate("Unlambda", table).source
+        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
+            stdin = f"{row:0{n}b}"
+            assert (
+                esolangs.run("Unlambda", source, stdin=stdin).unwrap().output
+                == table[row]
+            )

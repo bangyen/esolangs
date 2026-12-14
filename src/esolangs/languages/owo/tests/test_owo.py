@@ -1,0 +1,75 @@
+"""Interpreter and Boolean generator tests for OwO."""
+
+from __future__ import annotations
+
+from random import Random
+
+import pytest
+
+import esolangs
+from esolangs.exceptions import InputExhaustedError
+from esolangs.languages.owo.generator import owo
+from esolangs.languages.owo.interpreter import _advance, _compile, _State
+
+_XKCD = ">->->->->->->" * 52 + ".!"
+
+
+def test_xkcd_random_number_example_prints_4() -> None:
+    """The wiki's XKCD Random Number program cycles 7 cells 52 times and prints 4."""
+    result = esolangs.run("OwO", _XKCD, stdin="")
+    assert result.observation.output == "4"
+
+
+def test_commands_skip_wrap_and_eof() -> None:
+    """Check >, -, /, ., , and EOF handling."""
+    # , reads ASCII, - decrements, . prints mod 256, ! halts; comments ignored.
+    assert esolangs.run("OwO", "echo:,-.! ", stdin="B").observation.output == "A"
+    # / skips to after the next / when cell is 0; does not skip when nonzero.
+    assert esolangs.run("OwO", "/,!/,.!", stdin="A").observation.output == "A"
+    # - clamps at 0 on nonnegative integer cells.
+    assert esolangs.run("OwO", "---/!.!").observation.output == ""
+    # Unpaired / wraps around the implicit infinite loop cleanly.
+    assert esolangs.run("OwO", "/!").observation.output == ""
+    # , at EOF raises InputExhaustedError.
+    with pytest.raises(InputExhaustedError):
+        esolangs.run("OwO", ",!", stdin="").unwrap()
+
+
+def test_all_truth_tables_through_n3_and_open_edge_independence() -> None:
+    """Every table through n=3 runs without decrementing 0 or wrapping /."""
+    for n in (1, 2, 3):
+        rows = 1 << n
+        for mask in range(1 << rows):
+            table = format(mask, f"0{rows}b")
+            program = owo(table)
+            compiled = _compile(program)
+            for row in range(rows):
+                bits = format(row, f"0{n}b")
+                state = _State(0, 0, (0,) * 7, done=False)
+                cursor = 0
+                out: list[str] = []
+                while not state.done:
+                    op = compiled.ops[state.pc]
+                    if op == "-":
+                        assert state.cells[state.pointer] > 0
+                    if op == "/" and state.cells[state.pointer] == 0:
+                        assert compiled.next_slash[state.pc] > state.pc
+                    byte = ord(bits[cursor]) if op == "," else None
+                    if op == ",":
+                        cursor += 1
+                    state, ch = _advance(state, compiled, byte)
+                    if ch is not None:
+                        out.append(ch)
+                assert "".join(out) == table[row]
+                assert cursor == n
+
+
+def test_parity_random_and_constant_tables_at_n4() -> None:
+    """n=4 parity, random, constant and ignored-input tables compute every row."""
+    parity = "".join(str(r.bit_count() & 1) for r in range(16))
+    rand = format(Random(1847).getrandbits(16), "016b")
+    for table in (parity, rand, "0" * 16, "1" * 16, "01" * 8):
+        program = owo(table)
+        for row in range(16):
+            result = esolangs.run("OwO", program, stdin=format(row, "04b"))
+            assert result.observation.output == table[row]

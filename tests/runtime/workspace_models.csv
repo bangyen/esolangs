@@ -66,6 +66,7 @@ Nandypants,yes,owned-adapter,nandypants-v1
 Nope.,no,owned-adapter,nope-v1
 Nybbleist,yes,owned-adapter,nybbleist-v1
 oBrainfuck,yes,inherited-adapter,brainfuck-v1
+OwO,yes,owned-adapter,owo-v1
 Painfuck,yes,owned-adapter,painfuck-v1
 Piet,yes,owned-adapter,piet-v1
 Pilas,yes,owned-adapter,pilas-v1

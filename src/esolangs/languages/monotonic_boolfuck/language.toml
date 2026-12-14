@@ -1,6 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
+[construction_boundaries]
+flat_tape_cutoff = { tables = [{ arity = 5, rule = "random", seed = 1847 }, { arity = 6, rule = "random", seed = 1847 }], benchmark = false, test = "test_boolean_monotonic_boolfuck.py::test_every_row_prints_its_answer" }
+
 [curation]
 backlinks = 4
 admitted = 2026-10-29T21:49:41-04:00
@@ -10,7 +13,11 @@ bf_derivative = true
 labels = ["tree"]
 qualification = "shared subtables occupy tape blocks selected by the pointer"
 
-definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)", "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)"]
+definitions = [
+    "V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)",
+    "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)",
+    "Z = smallest zero count where the max tree reaches the flat-tape length",
+]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 57, "5" = 57, "6" = 63, "7" = 63 }, source_units = 111 }
@@ -34,6 +41,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
+
+[ablations.flat_tape]
+kind = "replay"
+baseline_revision = "fa46f0d74d26d74d2066a48a7911f6903e6604be"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 78062, after = 18576, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-13
+construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
+notes = "Added path: _flat_tape lays out the projected table in stride-2 (0, bit) tape blocks and indexes via power-of-two forward jumps from six essential inputs, racing the tree, counted, and shared routes (which stay for structured tables and below n=6). Added state: none. Reduces n=12 random 1847 from 78,062 to 18,576 chars (4.20x) and lowers the scaling ceiling from 49T/2 - 19 to 5T + 13n + 9 from n=6."
 
 [audits]
 trick_prototype = 2026-11-01
@@ -64,6 +84,15 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 arity = 16
 rule = "parity"
 size = 1488
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 18576
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -126,19 +155,26 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # reach 5710 and 11939. At n=11 only D=11 can beat the 50097 witness and
 # its trees stay <= 50102; the DP argmax, built with distinct pairs, ships
 # 50102 (notes/mbf/dbuild2.py).
+# From n=6, _flat_tape lays out stride-2 blocks (0, bit) and indexes by
+# power-of-two forward jumps. For m=n with Z zeros and t[T-1]=1, it uses
+# (2T-1) + (T-Z) + (2T+13n-2) + 13 = 5T + 13n + 10 - Z chars (m<n uses <= 5T/2 + 13n + 9).
+# A height-h tree with Z zeros has exact max body M(h, Z) (balanced splits over
+# 1-zero subtrees of body 4h^2 + 27h + 2). Let Z*(n) be the smallest Z with
+# 2 + M(n, Z) >= 5T + 13n + 10 - Z: fewer zeros keep tree <= 5T + 13n + 10 - Z*(n),
+# more zeros shrink flat_tape, and _flat_size_witness attains 5T + 13n + 10 - Z*(n)
+# at every n>=6 (406, 738, 1389, 2678, 5244, 10361, 20583 at n=6..12).
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "79" },
     { through = 5, expression = "49T/2-24" },
-    { through = 6, expression = "1539" },
-    { through = 11, expression = "49T/2-10n+36" },
-    { expression = "49T/2-19" },
+    { expression = "5T+13n+10-Z" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+source_terms = { names = ["Z"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:scaling_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

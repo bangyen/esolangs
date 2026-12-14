@@ -323,30 +323,62 @@ def extract_tree(
     Delegates to :func:`lattice.walk_tree`.
     """
     stripped = mask & ~cursor.blob
-    pixels = set(stripped.nonzero())
+    fcy, fcx = cursor.y, cursor.x
+    cy, cx = round(fcy), round(fcx)
+    height, width = stripped.shape
+    rows = stripped.rows
+    max_r = max(cy, height - 1 - cy, cx, width - 1 - cx)
+    skipped: set[tuple[int, int]] = set()
+    best_d2: float | None = None
+    nearest: tuple[int, int] | None = None
 
-    def distance(point: tuple[int, int]) -> float:
-        return (point[0] - cursor.y) ** 2 + (point[1] - cursor.x) ** 2
-
-    remaining = set(pixels)
-    while remaining:
-        candidate = min(remaining, key=distance)
-        component = {candidate}
-        frontier = [candidate]
+    def _check(y: int, x: int) -> None:
+        nonlocal best_d2, nearest
+        if (y, x) in skipped:
+            return
+        d2 = (y - fcy) ** 2 + (x - fcx) ** 2
+        if best_d2 is not None and d2 >= best_d2:
+            return
+        component = {(y, x)}
+        frontier = [(y, x)]
         while frontier and len(component) <= _ARROWHEAD_TIP_GAP:
-            y, x = frontier.pop()
+            py, px = frontier.pop()
             for dy, dx in _DIRS:
-                point = y + dy, x + dx
-                if point in pixels and point not in component:
+                point = py + dy, px + dx
+                if point not in component and stripped.ink(*point):
                     component.add(point)
                     frontier.append(point)
         if len(component) > _ARROWHEAD_TIP_GAP:
-            nearest = candidate
+            best_d2 = d2
+            nearest = (y, x)
+        else:
+            skipped.update(component)
+
+    for r in range(max_r + 1):
+        if best_d2 is not None and max(0, r - 1) ** 2 > best_d2:
             break
-        # The grown blob leaves two detached tip corners. On diagonal
-        # arrows those can be nearer than the actual outgoing path.
-        remaining.difference_update(component)
-    else:
+        y_lo = max(0, cy - r)
+        y_hi = min(height - 1, cy + r)
+        x_lo = max(0, cx - r)
+        x_hi = min(width - 1, cx + r)
+        x_mask = (1 << (x_hi - x_lo + 1)) - 1
+        for y in range(y_lo, y_hi + 1):
+            row = rows[y]
+            if not row:
+                continue
+            if y == cy - r or y == cy + r:
+                slice_bits = (row >> x_lo) & x_mask
+                while slice_bits:
+                    lsb = slice_bits & -slice_bits
+                    _check(y, x_lo + lsb.bit_length() - 1)
+                    slice_bits ^= lsb
+            else:
+                if cx - r >= 0 and stripped.ink(y, cx - r):
+                    _check(y, cx - r)
+                if cx + r < width and r > 0 and stripped.ink(y, cx + r):
+                    _check(y, cx + r)
+
+    if nearest is None:
         raise syntax_error(
             "no path pixels found outside the cursor blob",
             "connect a path extending beyond the cursor",
@@ -593,9 +625,45 @@ def coverage_gap(mask: Mask, cursor: Cursor, stroke: lattice.Stroke) -> int:
     means ink was never walked: a severed 1px stroke stops the walker with
     no other symptom.
     """
-    redrawn = Mask.from_pixels(*mask.shape, _walked(flatten(stroke), mask))
-    reference = mask & ~cursor.blob
-    return (redrawn ^ reference).sum()
+    height, width = mask.shape
+    row_len = (width + 7) >> 3
+    drawn: list[bytearray | None] = [None] * height
+    ink = mask.ink
+    for vertices in flatten(stroke):
+        for v0, v1 in pairwise(vertices):
+            if v0.heading is None:
+                raise AssertionError("walker produced a vertex without a heading")
+            dy, dx = _DIRS[v0.heading]
+            py, px = v0.y, v0.x
+            if 0 <= py < height and 0 <= px < width:
+                buf = drawn[py]
+                if buf is None:
+                    buf = drawn[py] = bytearray(row_len)
+                buf[px >> 3] |= 1 << (px & 7)
+            while ink(py + dy, px + dx):
+                py, px = py + dy, px + dx
+                buf = drawn[py]
+                if buf is None:
+                    buf = drawn[py] = bytearray(row_len)
+                buf[px >> 3] |= 1 << (px & 7)
+            vy, vx = v1.y, v1.x
+            if 0 <= vy < height and 0 <= vx < width:
+                buf = drawn[vy]
+                if buf is None:
+                    buf = drawn[vy] = bytearray(row_len)
+                buf[vx >> 3] |= 1 << (vx & 7)
+    full = (1 << width) - 1
+    m_rows = mask.rows
+    c_rows = cursor.blob.rows
+    total = 0
+    for y in range(height):
+        ref = m_rows[y] & (~c_rows[y] & full)
+        buf = drawn[y]
+        if buf is None:
+            total += ref.bit_count()
+        else:
+            total += (int.from_bytes(buf, "little") ^ ref).bit_count()
+    return total
 
 
 def extract_mask(

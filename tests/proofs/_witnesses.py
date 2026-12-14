@@ -22,22 +22,18 @@ def _seeded(n: int, seed: int) -> str:
 
 # language-owners: ["Subleq"]
 def _subleq_packed_worst(n: int) -> str:
-    """Top k bits of every chunk set (k >= 3), the rest Knuth-hashed by row.
-
-    k is the least that keeps every chunk's value at the digit count of 2^n - 1:
-    at n = 10 three bits leave 896..1022, one digit short of 1023 (k = 6).
-    """
-    digits = len(str((1 << n) - 1))
+    """Top k bits of every P-bit chunk set (k >= 3), the rest Knuth-hashed by row."""
+    p = 1 << ((n - 1).bit_length() if n > 1 else 0)
+    digits = len(str((1 << p) - 1))
     k = next(
-        (k for k in range(3, n + 1) if ((1 << k) - 1) << (n - k) >= 10 ** (digits - 1)),
-        n,
+        (k for k in range(3, p + 1) if ((1 << k) - 1) << (p - k) >= 10 ** (digits - 1)),
+        p,
     )
     width = 1 << n
     rows = []
     for row in range(width):
-        chunk, bit = divmod(row, n)
-        span = min(n, width - chunk * n)
-        rows.append("1" if bit >= span - k else str((row * 2654435761 >> 10) & 1))
+        offset = row % p
+        rows.append("1" if offset < k else str((row * 2654435761 >> 10) & 1))
     return "".join(rows)
 
 
@@ -234,12 +230,10 @@ def _sendstuff_worst(n: int) -> str:
 
 # language-owners: ["Subleq"]
 def _subleq_worst(n: int) -> str:
-    """Mixed rows, so the packed decoder ships, the last full chunk all ones."""
-    chunk = (1 << n) // n - 1
+    """Mixed rows, so the packed decoder ships, with chunk 1 all zeros."""
+    p = 1 << ((n - 1).bit_length() if n > 1 else 0)
     return "".join(
-        "1"
-        if r == 0 or chunk * n <= r < chunk * n + n
-        else str((r * r).bit_count() & 1)
+        "1" if r == 0 else ("0" if p <= r < 2 * p else str((r * r).bit_count() & 1))
         for r in range(1 << n)
     )
 

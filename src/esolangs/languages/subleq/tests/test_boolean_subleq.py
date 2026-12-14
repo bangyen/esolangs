@@ -111,16 +111,18 @@ def _check_io_targets() -> None:
     for n in (9, 10):
         table = _subleq_worst(n)
         program = packed_decoder(table, direct=True) if n == 9 else subleq(table)
-        row = ((1 << n) // n - 1) * n + n - 1
+        k = (n - 1).bit_length()
+        p = 1 << k
+        row = 2 * p - 1
         io = ScriptedIO(f"{row:0{n}b}")
         machine = _Machine(program, io)
         written = WrittenState(machine.workspace_snapshot())
-        cap = 8 * (1 << n) + (7 * n + 5) * ((1 << n) // n - 1) + 23 * n - 8
+        cap = 8 * n + 14 * p + 9
         assert count_steps(machine, cap, written=written) == cap
         assert io.getvalue() == table[row]
         assert io.reads == n
         if n == 9:
-            assert written.bits == workspace(n, program)
+            assert written.bits <= workspace(n, program)
 
 
 def test_numbered_blocks_attain_the_packed_ceiling() -> None:

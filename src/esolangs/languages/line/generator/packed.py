@@ -50,23 +50,26 @@ def _bbox(points: list[Point]) -> Box:
     return (min(ys), max(ys), min(xs), max(xs))
 
 
-def _place(box: Box, heading: Point, at: Point) -> Box:
-    return _bbox([_add(at, _rot((y, x), heading)) for y in box[:2] for x in box[2:]])
+def _rot_box(box: Box, heading: Point) -> Box:
+    """Rotate axis-aligned ``box`` from the down-heading frame onto ``heading``."""
+    top, bot, left, right = box
+    hy, hx = heading
+    if hy == 1:
+        return box
+    if hy == -1:
+        return (-bot, -top, -right, -left)
+    if hx == 1:
+        return (-right, -left, top, bot)
+    return (left, right, -bot, -top)
 
 
-def _union(*boxes: Box) -> Box:
+def _union2(a: Box, b: Box) -> Box:
     return (
-        min(b[0] for b in boxes),
-        max(b[1] for b in boxes),
-        min(b[2] for b in boxes),
-        max(b[3] for b in boxes),
+        min(a[0], b[0]),
+        max(a[1], b[1]),
+        min(a[2], b[2]),
+        max(a[3], b[3]),
     )
-
-
-def _apart(a: Box, b: Box) -> bool:
-    """Boxes separated by at least ``_GAP`` blank pixels."""
-    g = _GAP
-    return a[1] + g < b[0] or b[1] + g < a[0] or a[3] + g < b[2] or b[3] + g < a[2]
 
 
 def _inside(a: Box, b: Box) -> bool:
@@ -140,33 +143,101 @@ def _options(
     """Clear placements on the ``side`` arm, with their placed boxes."""
     fy, fx = fork_at
     s = side[1]
-    found = []
+    st, sb, sl, sr = sbox
+    found: list[_Placed] = []
     for child in children:
         for heading in (side, _DOWN, _UP):
-            core = _place(child.core, heading, (0, 0))
-            lead = _place(child.lead, heading, (0, 0))
+            ct, cb, cl, cr = _rot_box(child.core, heading)
+            lt, lb, ll, lr = _rot_box(child.lead, heading)
             arm = unit
             if heading == _DOWN:
                 # Both children may hang below the arms: each clears the axis.
-                arm = max(arm, (-core[2] if s > 0 else core[3]) + _GAP // 2 + 1)
+                arm = max(arm, (-cl if s > 0 else cr) + _GAP // 2 + 1)
             # Shortest arm clearing the stem sideways; the loop below confirms.
-            for box in (core, lead) if heading != side else (core,):
-                if box[1] + _GAP >= sbox[0] - fy and sbox[1] + _GAP >= box[0] + fy:
-                    reach = sbox[3] - fx - box[2] if s > 0 else fx + box[3] - sbox[2]
-                    arm = max(arm, reach + _GAP + 1)
+            if cb + _GAP >= st - fy and sb + _GAP >= ct + fy:
+                reach = sr - fx - cl if s > 0 else fx + cr - sl
+                if reach + _GAP + 1 > arm:
+                    arm = reach + _GAP + 1
+            if heading != side and lb + _GAP >= st - fy and sb + _GAP >= lt + fy:
+                reach = sr - fx - ll if s > 0 else fx + lr - sl
+                if reach + _GAP + 1 > arm:
+                    arm = reach + _GAP + 1
+            fct, fcb = ct + fy, cb + fy
+            flt, flb = lt + fy, lb + fy
+            check_lead = heading != side
             while True:
-                entry = (fy, fx + s * arm)
-                core = _place(child.core, heading, entry)
-                lead = _place(child.lead, heading, entry)
-                arm_box = _bbox([fork_at, entry])
-                clear = _apart(core, sbox) and _apart(core, arm_box)
-                if heading != side:
-                    clear = clear and _apart(lead, sbox)
-                if clear:
+                ex = fx + s * arm
+                fcl, fcr = cl + ex, cr + ex
+                al, ar = (fx, ex) if s > 0 else (ex, fx)
+                if (
+                    (fcb + 2 < st or sb + 2 < fct or fcr + 2 < sl or sr + 2 < fcl)
+                    and (fcb + 2 < fy or fy + 2 < fct or fcr + 2 < al or ar + 2 < fcl)
+                    and (
+                        not check_lead
+                        or flb + 2 < st
+                        or sb + 2 < flt
+                        or lr + ex + 2 < sl
+                        or sr + 2 < ll + ex
+                    )
+                ):
                     break
                 arm += 1
-            box = _place(child.box, heading, entry)
-            found.append(((child, heading, entry), box, core, lead, arm_box))
+            bt, bb, bl, br = _rot_box(child.box, heading)
+            found.append(
+                (
+                    (child, heading, (fy, ex)),
+                    (bt + fy, bb + fy, bl + ex, br + ex),
+                    (fct, fcb, fcl, fcr),
+                    (flt, flb, ll + ex, lr + ex),
+                    (fy, fy, al, ar),
+                )
+            )
+    return found
+
+
+def _pair_candidates(
+    zero: list[_Placed], nonzero: list[_Placed], sbox: Box, stem_core: Box
+) -> list[_Pair]:
+    found: list[_Pair] = []
+    for a, a_box, a_core, a_lead, a_arm in zero:
+        act, acb, acl, acr = a_core
+        alt, alb, all_, alr = a_lead
+        aat, aab, aal, aar = a_arm
+        abt, abb, abl, abr = a_box
+        for b, b_box, b_core, b_lead, b_arm in nonzero:
+            bct, bcb, bcl, bcr = b_core
+            if not (acb + 2 < bct or bcb + 2 < act or acr + 2 < bcl or bcr + 2 < acl):
+                continue
+            bat, bab, bal, bar = b_arm
+            if not (acb + 2 < bat or bab + 2 < act or acr + 2 < bal or bar + 2 < acl):
+                continue
+            if not (bcb + 2 < aat or aab + 2 < bct or bcr + 2 < aal or aar + 2 < bcl):
+                continue
+            if not (alb + 2 < bct or bcb + 2 < alt or alr + 2 < bcl or bcr + 2 < all_):
+                continue
+            blt, blb, bll, blr = b_lead
+            if not (blb + 2 < act or acb + 2 < blt or blr + 2 < acl or acr + 2 < bll):
+                continue
+            if not (alb + 2 < blt or blb + 2 < alt or alr + 2 < bll or blr + 2 < all_):
+                continue
+            if not (alb + 2 < bat or bab + 2 < alt or alr + 2 < bal or bar + 2 < all_):
+                continue
+            if not (blb + 2 < aat or aab + 2 < blt or blr + 2 < aal or aar + 2 < bll):
+                continue
+            # All but the entry lead stays _GAP + 1 below the entry row, so a
+            # parent's arm may run along that row; lengthen the stem to keep it.
+            bbt, bbb, bbl, bbr = b_box
+            top_ab = min(abt, bbt)
+            drop = 3 - top_ab if top_ab < 3 else 0
+            low = (
+                min(top_ab, aat, bat) + drop,
+                max(abb, bbb, aab, bab) + drop,
+                min(abl, bbl, aal, bal),
+                max(abr, bbr, aar, bar),
+            )
+            box = _union2(sbox, low)
+            flat = box[1] - box[0] + box[3] - box[2]
+            found.append((flat, box, _union2(stem_core, low), drop, a, b))
     return found
 
 
@@ -188,28 +259,7 @@ def _fork(
     nonzero = _options(
         _layout(fork.nonzero, unit, memo), _turn_left(_DOWN), fork_at, sbox, unit
     )
-    found: list[_Pair] = []
-    for a, a_box, a_core, a_lead, a_arm in zero:
-        for b, b_box, b_core, b_lead, b_arm in nonzero:
-            if not (
-                _apart(a_core, b_core)
-                and _apart(a_core, b_arm)
-                and _apart(b_core, a_arm)
-                and _apart(a_lead, b_core)
-                and _apart(b_lead, a_core)
-                and _apart(a_lead, b_lead)
-                and _apart(a_lead, b_arm)
-                and _apart(b_lead, a_arm)
-            ):
-                continue
-            # All but the entry lead stays _GAP + 1 below the entry row, so a
-            # parent's arm may run along that row; lengthen the stem to keep it.
-            drop = max(0, _GAP + 1 - min(a_box[0], b_box[0]))
-            low = _union(a_box, b_box, a_arm, b_arm)
-            low = (low[0] + drop, low[1] + drop, low[2], low[3])
-            box = _union(sbox, low)
-            flat = box[1] - box[0] + box[3] - box[2]
-            found.append((flat, box, _union(stem_core, low), drop, a, b))
+    found = _pair_candidates(zero, nonzero, sbox, stem_core)
     if not found:
         raise ValueError("no clear packed placement")
     found.sort(key=lambda pair: pair[0])

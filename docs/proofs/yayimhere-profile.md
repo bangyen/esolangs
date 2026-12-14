@@ -101,10 +101,20 @@ three inputs.
 The run allocates at most $A=7348+275n+13\operatorname{bl}(n)+41\operatorname{bit\_count}(n)$
 applications and $M=310+4n$ other nodes. With
 $w=\operatorname{bl}(L+A+M)$ for source length $L$, and at most 13
-stack references, 257 force references, the head and the tail live, the
-workspace is at most $A(9+2w)+M(57+2w)+272w+n$, which the provider
-returns for pair programs. Measured peaks fall 64,000 to 75,000 bits
-below it at one through seven inputs; at three it is 270,927 bits.
+stack references, 257 force references, the head and the tail live, any
+folded pair tree stays within $A(9+2w)+M(57+2w)+272w+n$ bits. For a full
+pair tree ($L=6T+26\operatorname{bl}(n)+50\operatorname{bit\_count}(n)+1003$),
+every address is fixed by $n$ and the input row. At $n=3..12$ the exact peak
+is attained on leaf 0 at row `111` ($n=3$: 270,927), `0011` ($n=4$: 279,814),
+`00000` ($n=5$: 291,700), `01...1` ($n=6..7$: 307,213 and 326,450) and
+`001...1` ($n=8..12$: 339,260, 361,836, 384,967, 414,878, 441,959). From
+$n=13$, $6T+A+M<8T$ fixes $w=n+3$ for all runtime and upper-tree addresses.
+Since the `00` subtree spans $[4.5T, 6T]\subset[4T, 8T)$, row `001...1` keeps
+every tree reference at width $w$ while maximizing bit-1 allocations, attaining
+$(554n+26\operatorname{bl}(n)+82\operatorname{bit\_count}(n)+2)w+17362n+117\operatorname{bl}(n)+369\operatorname{bit\_count}(n)+125183+I+\mathrm{args}$,
+where $I=(n+1)\operatorname{bl}(n)-2^{\operatorname{bl}(n)}+2$ and
+$\mathrm{args}=12w, 12w+1, 13w$ for $\operatorname{bit\_count}(n)=1, 2, \ge 3$
+(verified exactly through $n=21$).
 
 ## Workspace
 

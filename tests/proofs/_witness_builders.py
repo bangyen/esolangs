@@ -53,12 +53,13 @@ def _brainif_worst(n: int) -> str:
 
 # language-owners: ["S*bleq"]
 def _sbleq_worst(n: int) -> str:
-    """Chunks of n bits, each a d-digit decimal, in a fixed pseudo-random order."""
-    chunks, rest = divmod(1 << n, n)
-    low = 10 ** (len(str((1 << n) - 1)) - 1)
-    span = (1 << n) - low
-    bits = [f"{low + (j * 0x9E3779B1) % span:0{n}b}"[::-1] for j in range(chunks)]
-    return "".join(bits) + "1" * rest
+    """Chunks of P = 2^ceil(log2(n)) bits, each a d-digit decimal, pseudo-random."""
+    k = (n - 1).bit_length() if n > 1 else 0
+    p = 1 << k
+    chunks = 1 << (n - k)
+    low = 10 ** (len(str((1 << p) - 1)) - 1)
+    span = (1 << p) - low
+    return "".join(f"{low + (j * 0x9E3779B1) % span:0{p}b}" for j in range(chunks))
 
 
 # language-owners: ["Forbin"]

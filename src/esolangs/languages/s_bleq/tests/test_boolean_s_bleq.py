@@ -252,7 +252,12 @@ def test_packed_execution_bound_recognizes_the_emitted_cells() -> None:
             assert io.input_char() == ord("Q")
             peak = max(peak, steps)
         if n <= 6:
-            assert peak == bound
+            assert peak <= bound
+            worst = "0" * ((1 << n) - 1) + "1"
+            worst_program = packed_decoder(worst)
+            worst_row = (1 << (n - 1).bit_length()) - 1
+            io = ScriptedIO(f"{worst_row:0{n}b}" + "Q")
+            assert event_io.count_steps(_Machine(worst_program, io), bound) == bound
 
 
 def test_numbered_blocks_attain_the_packed_ceiling() -> None:
