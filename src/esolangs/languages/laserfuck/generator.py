@@ -12,9 +12,9 @@ O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    About 8T chars from n=7 (weighted lookup); the tree under it:
+    About 8T chars from n=7 (weighted lookup), snaked from n=10; the tree under it:
     n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
-    n=6 random 1847: 4,241 chars, n=10 random 1847: 9,267 chars,
+    n=6 random 1847: 4,241 chars, n=10 random 1847: 7,211 chars,
     n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
@@ -37,6 +37,7 @@ Decisions:
 from dataclasses import dataclass
 from functools import cached_property
 from itertools import zip_longest
+from math import isqrt
 
 from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -99,6 +100,102 @@ def _laserfuck_weighted(truth_table: str) -> str:
         bottom.extend(" " * len(upper))
     straight("<" * size + "++x")
     return "\n".join("".join(row).rstrip() for row in (top, middle, bottom))
+
+
+def _laserfuck_weighted_snaked(truth_table: str) -> str:
+    """Snake ``_laserfuck_weighted`` into an ``O(sqrt T)``-wide rectangle."""
+    weights, truth_table = input_weights(
+        truth_table, _validate_truth_table(truth_table)
+    )
+    size = len(truth_table)
+    table_ops = "".join(
+        ("-" if bit == "1" else "--") + ">" for bit in reversed(truth_table)
+    )
+    width = max(80, isqrt(len(table_ops) + 2 * size + 52 * len(weights)) + 4)
+
+    grid: dict[tuple[int, int], str] = {}
+    for r, line in enumerate((" }}}v", "|o^ ", " _  ")):
+        for c, ch in enumerate(line):
+            if ch != " ":
+                grid[r, c] = ch
+    row, col, direction = 3, 5, 1
+    grid[3, 4] = "}"
+
+    def emit_snake(ops: str) -> None:
+        nonlocal row, col, direction
+        i = 0
+        while i < len(ops):
+            if direction == 1:
+                take = min(len(ops) - i, (width - 3) - col)
+                for k in range(take):
+                    grid[row, col + k] = ops[i + k]
+                i += take
+                col += take
+                if i < len(ops):
+                    grid[row, width - 3] = "v"
+                    row += 1
+                    grid[row, width - 3] = "{"
+                    col, direction = width - 4, -1
+            else:
+                take = min(len(ops) - i, col)
+                for k in range(take):
+                    grid[row, col - k] = ops[i + k]
+                i += take
+                col -= take
+                if i < len(ops):
+                    grid[row, 0] = "v"
+                    row += 1
+                    grid[row, 0] = "}"
+                    col, direction = 1, 1
+
+    emit_snake(table_ops)
+    for arm in weights:
+        emit_snake("," + "-" * (_LASER_BIAS + 1))
+        if not arm:
+            emit_snake("-")
+            continue
+        if direction == -1:
+            grid[row, 0] = "v"
+            row += 1
+            grid[row, 0] = "}"
+            col, direction = 1, 1
+        elif col > width - 8:
+            grid[row, width - 3] = "v"
+            row += 1
+            grid[row, width - 3] = "{"
+            row += 1
+            grid[row - 1, 0] = "v"
+            grid[row, 0] = "}"
+            col = 1
+        for k, ch in enumerate("#v)-"):
+            grid[row, col + k] = ch
+        grid[row, width - 2] = "}"
+        grid[row, width - 1] = "v"
+        row += 1
+        grid[row, col + 1] = "}"
+        col, direction = col + 2, 1
+        emit_snake(">" * arm)
+        if direction == -1:
+            grid[row, 0] = "v"
+            row += 1
+            grid[row, 0] = "}"
+        grid[row, width - 2] = "^"
+        row += 1
+        grid[row, width - 1] = "{"
+        col, direction = width - 2, -1
+
+    emit_snake("<" * size + "++x")
+    height = max(r for r, _ in grid) + 1
+    by_row: list[dict[int, str]] = [{} for _ in range(height)]
+    for (r, c), ch in grid.items():
+        by_row[r][c] = ch
+    lines = [
+        "".join(row_map.get(c, " ") for c in range(max(row_map) + 1)).rstrip()
+        if row_map
+        else ""
+        for row_map in by_row
+    ]
+    return "\n".join(lines)
 
 
 @dataclass
@@ -427,6 +524,10 @@ def _laserfuck_default(
         return top + "\n" + middle + "\n _"
     if len(truth_table) > 64:
         weighted = _laserfuck_weighted(truth_table)
+        if n >= 10:
+            weighted = min(
+                weighted, _laserfuck_weighted_snaked(truth_table), key=grid_rank
+            )
         # Every tree path ends in a full-depth leaf run of at least 2n+1
         # cells, so the tree's area is at least rows*(2n+1).  Building it
         # only below the lookup's area keeps generation O(T).

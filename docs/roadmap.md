@@ -5,9 +5,9 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Ten ledger cells claim an upper bound, not the attained worst case:
+Eleven ledger cells claim an upper bound, not the attained worst case:
 scaling for Back (from n=11), Caballo, Dragon eater 67 loves eating children, Hot, kxgxyo,
-Line (from n=6), Pilas, Retrograde, StackFlow (from n=9) and Unlambda (from n=6).
+LaserFuck (from n=10), Line (from n=6), Pilas, Retrograde, StackFlow (from n=9) and Unlambda (from n=6).
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work (wave 2)
@@ -16,8 +16,8 @@ Next tier of worst random-table size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), after the first seven:
 B-tapemark 32.7, Collatz Multiverse 29.2, StackFlow 28.5 (cut from 39.8 via
 packed-column chunks) (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed
-chunks); LaserFuck 33.3, Piet 29.0, Back 29.5 (cut from 39.3 via in-place 8-bit
-chunk packing), Lorry 26.6,
+chunks); LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 29.0,
+Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 26.6,
 !dragon!eater!67!loves!eating!children! 26.0 (n=12).
 
 ## Execution-locality gap
