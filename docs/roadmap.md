@@ -30,13 +30,11 @@ Whitespace, Shakespeare, kxgxyo, Pilas, Markont, Monotonic Boolfuck).
 
 ## Super-linear interpreter runtime
 
-Eight interpreters grow faster than their 4x step growth from n=14 to n=16
-(or n=12 to n=14; [scaling](limitations.md#scaling)): B-tapemark (5.4x,
-85% undiagnosed past tile-index copy), Sonata (6.5x, full-string rebuild),
-Shakespeare, Super SNUSP, Blindfolded Arithmetic, CreativeScript v2 and
-Q-BAL (5-10x on `O(T)`-digit integers), and Line (31 s / 4 GB loading at
-n=14). Profile and fix interpreter data structures under
-`just tracediff --speed`.
+Six interpreters grow faster than their 4x step growth from n=14 to n=16
+(or n=12 to n=14; [scaling](limitations.md#scaling)): Shakespeare, Super SNUSP,
+Blindfolded Arithmetic, CreativeScript v2 and Q-BAL (5-10x on `O(T)`-digit
+integers), and Line (31 s / 4 GB loading at n=14). Profile and fix interpreter
+data structures under `just tracediff --speed`.
 
 ## Scaling-removed languages
 
