@@ -62,13 +62,17 @@ def star(mask: Mask, y: int, x: int, length: int = _PROBE_LENGTH) -> set[int]:
     ``length`` need only be shorter than the shortest real segment; the
     default is three quarters of :data:`UNIT`.
     """
-    return {
-        idx
-        for idx, (dy, dx) in enumerate(_DIRS)
-        if all(
-            _band_lit(mask, y + dy * i, x + dx * i, idx) for i in range(1, length + 1)
-        )
-    }
+    ink = mask.ink
+    lit: set[int] = set()
+    for idx, (dy, dx) in enumerate(_DIRS):
+        pdy, pdx = _DIRS[(idx + 2) % 8]
+        for i in range(1, length + 1):
+            cy, cx = y + dy * i, x + dx * i
+            if not (ink(cy - pdy, cx - pdx) or ink(cy, cx) or ink(cy + pdy, cx + pdx)):
+                break
+        else:
+            lit.add(idx)
+    return lit
 
 
 # Ink depth _snap requires before trusting an offset: a single pixel of ink
