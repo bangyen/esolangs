@@ -101,7 +101,7 @@ witnesses = "esolangs.languages.whitespace.tests.resource_witnesses:resource_tab
 # From n=7 a folded literal replaces one push with straight-line code run once.
 # K = len(ops) counts the subroutine body once; m <= n calls execute the 11-op
 # lookup subroutine (or 9-op parity subroutine) m-1 extra times, so steps <=
-# K + 11n - 11, attained whenever all n inputs are essential (K <= (T+3)/3 + n + 17).
+# K + 11n - 11, attained whenever all n inputs are essential (K = O(n^2)).
 cases = [
     { through = 1, expression = "14" },
     { through = 6, expression = "12n+7" },
@@ -112,7 +112,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, calls never nest" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, calls never nest" }
 
 [resource_evidence.workspace]
 # The full-essential, top-bit-one table and all-one row attain the bound.

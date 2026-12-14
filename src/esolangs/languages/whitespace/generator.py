@@ -10,7 +10,7 @@ Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
 Size:
-    O(T) characters; O(n) commands, plus O(log T) for each folded run;
+    O(T) characters; O(n) commands, plus O(log T) for at most n folded runs;
     n=4 parity: 83 chars,
     n=8 random 1847: 357 chars; n=16 zero half: 33,017 chars against
     65,670 random. Constants: 7n+11+b chars, 2n+3 commands,
@@ -89,7 +89,8 @@ def _folded_push(bits: str) -> str | None:
     when no run is 64 rows long.
     """
     runs = constant_spans(bits, _LEAST_RUN)
-    if not runs:
+    # Cap folded runs at n so K stays O(n^2) instead of O(T/64).
+    if not runs or len(runs) > len(bits).bit_length() - 1:
         return None
     parts: list[str] = []
     done = len(bits)

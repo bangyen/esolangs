@@ -24,8 +24,8 @@ Clockwise, Tubes and Back ship `linear`-step generators against proved
 `sqrt T` locality floors ([execution locality](proofs/index.md#execution-locality));
 Cyclic tag sits at `T**(2/3)` against `sqrt T`. Separately, audit
 `linear`-step languages with jumps or random access where `poly n` steps
-are not barred by locality (1 + i, 3x, 6-5, FALSE, Subleq, S*bleq,
-Whitespace, Shakespeare, kxgxyo, Pilas, Markont, Monotonic Boolfuck).
+are not barred by locality (1 + i, 3x, 6-5, FALSE, Shakespeare, kxgxyo,
+Pilas, Markont, Monotonic Boolfuck).
 
 ## Super-linear interpreter runtime
 

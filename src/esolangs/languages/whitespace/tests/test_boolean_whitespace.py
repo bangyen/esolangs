@@ -128,6 +128,18 @@ def test_cli_exports_exact_command_bytes(
 def test_interior_prefix_lookup() -> None:
     assert_interior_prefix_lookup("Whitespace", 303)
     _check_one_run_under_a_zero_top()
+    _check_many_runs_stay_poly_n()
+
+
+def _check_many_runs_stay_poly_n() -> None:
+    from esolangs.languages.whitespace.generator import _folded_push
+    from esolangs.languages.whitespace.proof_formulas import execution_terms
+
+    # 16 runs at n=10 exceeds the n-run cap, keeping K and steps O(n^2).
+    table = ("0" * 64 + "1" * 64) * 8
+    assert _folded_push(table) is None
+    program = esolangs.generate("Whitespace", table).source
+    assert execution_terms(10, program)["K"] == 34
 
 
 def _check_one_run_under_a_zero_top() -> None:
