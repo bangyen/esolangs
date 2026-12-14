@@ -5,6 +5,25 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.8.0
+
+- Add `_@/"` and `OwO`, each with a Boolean generator.
+- **Interpreter fixes.** `kxgxyo` stops at its first repeat and ends tokens
+  at `#`; `Flipscript` truncates remainders; `Fish` jumps to negative columns
+  and counts its stack in O(1); `Painfuck` retests `v` on enclosing repeats
+  and keeps the leftmost `q`; `Artppeice` halts renames onto a taken name;
+  `Fargo` evaluates conditional bodies as expressions; `dragon eater` skips
+  unknown commands; `FALSE` uses a linked frame stack; `Underload` snapshots
+  unrun text; `Container` prints nothing on `PRINT` with `OUT` undeclared.
+- Shrink generated programs on random tables: `Yayimhere-like esolang II`
+  11x (`n=12`), `Bifunge` 5.97x (`n=12`), `///` 4.5x (`n=14`), `Monotonic
+  Boolfuck` 4.2x (`n=12`), `Line` 2.62x + 1.36x (`n=8`), `Markont` 2.26x
+  (`n=16`), `SLOW ACV MAMMALIAN` 1.84x (`n=12`), `Shakespeare` 1.68x (`n=16`),
+  `Unlambda` 1.59x (`n=12`), and `Clockwise` 1.55x (`n=12`).
+- Linear-time generation in eleven languages, faster 16-input runs, and
+  closed execution, workspace, and `Bifunge`/`Markont`/`Monotonic Boolfuck`
+  scaling `at-most` cells (fixing `Unlambda`'s bound to `13T + 35n - 9`).
+
 ## 2.7.1
 
 - **Correctness fix.** Five generators in 2.7.0 could emit programs with
