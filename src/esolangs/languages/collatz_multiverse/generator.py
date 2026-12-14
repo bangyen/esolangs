@@ -17,7 +17,7 @@ Size:
     n=16: 10,543 chars against the lookup's 455,708).
     n=10 parity: 1,531 chars, n=10 and: 3,689 chars,
     n=10 random 1847: 11,408 chars. Constants use 23n+228+20bit chars;
-    n=8 zero: 412 chars. n=16 random 1847: 348,195 chars.
+    n=8 zero: 412 chars. n=16 random 1847: 283,093 chars.
 
 Decisions:
     Below sixteen essential inputs, eight-row cells serve endpoint
@@ -451,6 +451,118 @@ class _CandidatePlan:
         return program
 
 
+def _cm_rename_consts(program: str) -> str:
+    """Rename ``k<digits>`` constants by frequency to shortest valid names."""
+    counts = Counter(re.findall(r"\bk\d+\b", program))
+    reserved = {
+        "A",
+        "H",
+        "P",
+        "z",
+        "s",
+        "tp",
+        "r",
+        "o",
+        "x",
+        "h0",
+        "p0",
+        *(f"v{i}" for i in range(8)),
+        *(f"t{i}" for i in range(8)),
+    }
+    first = [
+        c
+        for c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+        if c not in reserved
+    ]
+    rest = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+    pool = [*first, *(a + b for a in first for b in rest)]
+    mapping = {name: pool[i] for i, (name, _) in enumerate(counts.most_common())}
+    return re.sub(r"\bk\d+\b", lambda m: mapping[m.group()], program)
+
+
+def _cm_packed_hp(
+    truth_table: str, n: int, order: list[int], *, invert: bool = False
+) -> str:
+    """Emit an 8-bit chunk table decoded by shared halving/parity arrays."""
+    table = read_at(truth_table, order, n)
+    if invert:
+        table = table.translate(_CM_FLIP)
+    chunks = list(map(ord, packed_cells(table, 8)))
+    high = max(len(order) - 3, 0)
+    weights = {2 ** (high - 1 - k) for k in range(high)}
+    needed = {
+        1,
+        2,
+        3,
+        6,
+        12,
+        _ASCII_ZERO + invert,
+        *weights,
+        *(c for c in chunks if c),
+        *(v // 2 for v in range(2, 256)),
+    }
+    pending = set(_cm_chain(needed))
+    lines = _cm_constants(())
+    start = len(lines)
+    if len(lines) % 2:
+        lines.append(_CM_PAD)
+    lines.append("p0=z x+lineNumber,NOT PRINT.")
+    lines.extend(
+        "P[lineNumber]=z x+k1,NOT PRINT." if v & 1 else _CM_PAD for v in range(1, 256)
+    )
+    _cm_host_constants(lines, start, pending)
+    lines += _cm_constants({v // 2 for v in range(2, 256)}, pending=pending)
+    start = len(lines)
+    if len(lines) % 2:
+        lines.append(_CM_PAD)
+    lines.append("h0=z x+lineNumber,NOT PRINT.")
+    lines.extend(
+        f"H[lineNumber]=z x+k{v // 2},NOT PRINT." if v >= 2 else _CM_PAD
+        for v in range(1, 256)
+    )
+    _cm_host_constants(lines, start, pending)
+    lines += _cm_constants({c for c in chunks if c}, pending=pending)
+    start = len(lines)
+    _cm_cells(lines, "A", [f"k{c}" if c else None for c in chunks], "s")
+    _cm_host_constants(lines, start, pending)
+    lines += _cm_constants(needed, pending=pending)
+
+    lines.extend(f"w{i}=z x+input,NOT PRINT." for i in range(n))
+    cells, select = order[:high], order[high:]
+    for k, i in enumerate(cells[:-1]):
+        lines.append(f"w{i}=k{2 ** (high - 1 - k)} x+z,NOT PRINT.")
+        lines.append(_CM_FOLD.format(dst="s", src=f"w{i}"))
+    if cells:
+        lines.append(f"w{cells[-1]}=k1 x+k1,NOT PRINT.")
+        lines.append(_CM_FOLD.format(dst="s", src=f"w{cells[-1]}"))
+    else:
+        lines.append("s=k1 x+k1,NOT PRINT.")
+    lines.append("v0=z x+A[s],NOT PRINT.")
+    cur_v = 0
+    for w_idx, shifts in zip(select, (4, 2, 1), strict=True):
+        lines.append(f"w{w_idx}=k2 x+z,NOT PRINT.")
+        if len(lines) % 2:
+            lines.append(_CM_PAD)
+        lines.append(f"lineNumber=k1 x+w{w_idx},NOT PRINT.")
+        lines.append(f"v{cur_v + shifts}=z x+v{cur_v},NOT PRINT.")
+        lines.append(f"lineNumber=k1 x+k{3 * shifts},NOT PRINT.")
+        for s_step in range(shifts):
+            ti = f"t{cur_v + s_step}"
+            lines.append(f"{ti}=z x+h0,NOT PRINT.")
+            lines.append(f"{ti}=k1 x+v{cur_v + s_step},NOT PRINT.")
+            lines.append(f"v{cur_v + s_step + 1}=z x+H[{ti}],NOT PRINT.")
+        cur_v += shifts
+    lines.append("tp=z x+p0,NOT PRINT.")
+    lines.append(f"tp=k1 x+v{cur_v},NOT PRINT.")
+    lines.append("o=z x+P[tp],NOT PRINT.")
+    if invert:
+        lines.append(f"o=negativeOne x+k{_ASCII_ZERO + 1},DO PRINT.")
+    else:
+        lines.append(f"o=k1 x+k{_ASCII_ZERO},DO PRINT.")
+    _cm_prune_captures(lines)
+    return _cm_rename_consts("\n".join(lines))
+
+
 def _cm_candidates(
     truth_table: str,
     n: int,
@@ -491,6 +603,15 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         key=len,
     )
     if width is None:
+        if len(plan.essential) >= 16 and plan.constant is None and plan.affine is None:
+            program = min(
+                program,
+                *(
+                    _cm_packed_hp(table, n, plan.essential, invert=inv)
+                    for inv in (False, True)
+                ),
+                key=len,
+            )
         # The shared route races only the default build; ties keep the lookup.
         from esolangs.languages.collatz_multiverse.shared import (
             shared_collatz_multiverse,
