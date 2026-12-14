@@ -37,10 +37,11 @@ integers). Profile and fix interpreter data structures under
 
 ## Scaling-removed languages
 
-Four removed languages can return with an uncapped `O(T)` construction
+Eight removed languages can return with an uncapped `O(T)` construction
 ([removed languages](limitations.md#removed-languages)): Backstroke
-(last `O(T log n)`), Vandevelo (`O(T log n)`), Interprogck8 (40-input cap)
-and What!? (271-input cap), plus deferred BitPush.
+(`O(T log n)`), Vandevelo (`O(T log n)`), COD (`Theta(T log T)` area),
+%^2^-1, WII2D, ZTOALC L, Interprogck8 (40-input cap) and What!?
+(271-input cap), plus deferred BitPush.
 
 ## Remaining fame-route outside interpreters
 
