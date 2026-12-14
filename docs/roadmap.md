@@ -14,7 +14,7 @@ Prove each exact or show the bound is attained; a proof never gates a generator.
 
 Next tier of worst random-table size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), after the first seven:
-B-tapemark 32.7, Collatz Multiverse 29.2, StackFlow 28.5 (cut from 39.8 via
+Collatz Multiverse 29.2, StackFlow 28.5 (cut from 39.8 via
 packed-column chunks) (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed
 chunks); LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 29.0,
 Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 26.6,

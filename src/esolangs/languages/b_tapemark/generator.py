@@ -21,12 +21,12 @@ Size:
     O(T) source and construction in every layout; the narrow XOR2 needs
     nine columns. n=8 and: 604 chars. Constants: 2n + 2 cells in one row.
     For general tables the default is the least
-    by area of the wide strip and the
-    closed-form strips (no width sweep): n=10 random 1847: 13,741 chars,
-    a 54 x 307 grid against the strip's 93 x 3,086 (6,809 chars of ragged
-    rows). The counted layout wins every symmetric table: n=10 parity: 748 chars.
-    A constant quarter at n=14: 162,511 cells (125,849 chars) against
-    170,348 for random.
+    by area of the wide strip, the closed-form strips and the 2D data-grid
+    layout (:func:`_b_tapemark_2d`, from 4 essential inputs): n=10 random 1847:
+    4,686 chars, a 104 x 131 grid (vs strip's 54 x 307 = 13,741 chars). The
+    counted layout wins every symmetric table: n=10 parity: 748 chars.
+    n=14 random 1847: 53,826 chars (136,024 cells) against 170,348 previously;
+    n=16 random 1847: 205,152 chars (477,240 cells).
     ``balance`` snakes the copy and the weight runs into strips
     (:func:`_b_tapemark_folded`): n=6 random 202 -> 118 on a side, n=10
     3086 -> 243; the stages' seven rows apiece floor the height.
@@ -361,6 +361,8 @@ def _program(
         return wide
     candidates = [wide, *_closed_forms(truth_table, swap_marker, projected=projected)]
     if swap_marker == "new":
+        if (two_d := _b_tapemark_2d(projected)) is not None:
+            candidates.append(two_d)
         for rest, lead in _constant_halves(projected):
             candidates.append(
                 _b_tapemark_program(truth_table, projected=rest, lead=lead)
@@ -691,6 +693,151 @@ def _quarter_forms(projected: WeightedLookup) -> list[str]:
                 )
             )
     return forms
+
+
+def _copy_2d_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None:
+    """Place the 2D copy snake and its ``cols``-step bottom fold."""
+    half_r = rows // 2
+    half_t = len(painted) // 2
+    put = builder.put
+
+    def put_row(y: int, row_bits: str, *, east: bool) -> None:
+        for c, bit in enumerate(row_bits):
+            base = 3 * c if east else 3 * (cols - 1 - c)
+            put(base if east else base + 2, y, "*")
+            put(base + 1, y, bit)
+            if c + 1 < cols:
+                put(base + 2 if east else base, y, "|")
+
+    put(3 * cols, 0, "<")
+    for r in range(half_r):
+        y = 2 * r
+        src_r = half_r - 1 - r
+        bits = painted[half_t + src_r * cols : half_t + (src_r + 1) * cols]
+        if r % 2 == 0:
+            put_row(y, bits, east=False)
+            if r + 1 < half_r:
+                put(-1, y, "/")
+                put(-1, y + 1, "|")
+                put(-1, y + 2, "\\")
+        else:
+            put_row(y, bits[::-1], east=True)
+            if r + 1 < half_r:
+                put(3 * cols - 1, y, "|")
+                put(3 * cols + 1, y, "\\")
+                put(3 * cols + 1, y + 1, "|")
+                put(3 * cols + 1, y + 2, "/")
+
+    # Fold the cols-step eastward shift inside 2*cols .. 3*cols below the grid.
+    put(3 * cols + 2, rows - 2, "\\")
+    put(3 * cols + 2, rows, "/")
+    put(2 * cols - 1, rows, "/")
+    put(2 * cols - 1, rows + 1, "\\")
+    for off in range(cols):
+        put(2 * cols + off, rows + 1, "|")
+    put(3 * cols, rows + 1, "/")
+    put(3 * cols, rows - 1, "\\")
+
+    for idx in range(half_r):
+        u = half_r - 1 - idx
+        y = 2 * u + 1
+        src_u = half_r - 1 - u
+        bits = painted[src_u * cols : (src_u + 1) * cols]
+        if idx % 2 == 0:
+            put_row(y, bits, east=False)
+            if idx + 1 < half_r:
+                put(0, y, "|")
+                put(-3, y, "\\")
+                put(-3, y - 1, "|")
+                put(-3, y - 2, "/")
+        else:
+            put_row(y, bits[::-1], east=True)
+            if idx + 1 < half_r:
+                put(3 * cols, y, "/")
+                put(3 * cols, y - 1, "|")
+                put(3 * cols, y - 2, "\\")
+
+
+def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
+    """Copy the table onto a 2D data grid so both snake directions write bits.
+
+    Downward even rows (``y = 2r``) store the ``1``-half at ``x_data <= 0``;
+    upward odd rows (``y = 2u + 1``) store the ``0``-half at ``x_data >= 1``.
+    Row-selection stages walk ``data`` south, keeping stage runs ``O(sqrt T)``.
+    """
+    weights, painted = projected
+    depth = len(weights)
+    kept = [i for i, w in enumerate(weights) if w]
+    m = len(kept)
+    if m < 4:
+        return None
+    a = m // 2
+    rows, cols = 1 << a, 1 << (m - a)
+    half_r = rows // 2
+    builder = _Builder()
+    put = builder.put
+    _copy_2d_grid(builder, painted, rows, cols)
+
+    put(3 * cols, 1, "/")
+    put(3 * cols, -1, "\\")
+    shift_west = 2 * cols - 1 + depth
+    sx = min(-4, 3 * cols - 1 - shift_west)
+    for off in range(shift_west):
+        put(3 * cols - 1 - off, -1, "|")
+    put(sx, -1, "/")
+
+    climb = 2 * depth + half_r
+    sy_turn = rows + 2 + climb
+    put(sx, sy_turn, "/")
+    cx = sx - 1
+    put(cx, sy_turn, "\\")
+    for off in range(1, climb + 1):
+        put(cx, sy_turn - off, "|")
+    put(cx, sy_turn - climb - 1, "/")
+    put(sx + 1, sy_turn - climb - 1, "\\")
+    sx += 1
+    sy = sy_turn - climb
+
+    def add_stage(y: int, weight_east: int = 0, weight_south: int = 0) -> int:
+        for off, line in enumerate(_STAGE):
+            builder.row(sx, y + off, line)
+        run_x = sx + 9
+        for off in range(weight_east):
+            put(run_x + off, y + 1, "|")
+        turn_x = run_x + weight_east
+        put(turn_x, y + 1, "\\")
+        for off in range(weight_south):
+            put(turn_x, y + 2 + off, "|")
+        extra = max(0, weight_south - 2)
+        if extra:
+            for ry in (4, 5, 6):
+                for rx in range(sx, sx + 9):
+                    builder.cells.pop((rx, y + ry), None)
+            builder.row(sx, y + 4 + extra, _STAGE[4])
+            builder.row(sx, y + 5 + extra, _STAGE[5])
+            builder.row(sx, y + 6 + extra, _STAGE[6])
+        put(turn_x, y + 4 + extra, "/")
+        return y + 7 + extra
+
+    rank_of = {slot: k for k, slot in enumerate(kept)}
+    cy = sy
+    for level in range(depth):
+        k = rank_of.get(level)
+        if k is None:
+            cy = add_stage(cy)
+        elif k == 0:
+            cy = add_stage(cy, weight_east=cols)
+        elif k < a:
+            cy = add_stage(cy, weight_south=1 << (a - 1 - k))
+        else:
+            cy = add_stage(cy, weight_east=1 << (m - 1 - k))
+
+    for off in range(half_r):
+        put(sx, cy + off, "|")
+    cy += half_r
+    put(sx, cy, "+")
+    put(sx, cy + 1, "!")
+    return builder.render()
 
 
 def b_tapemark_request(request: GenerationRequest) -> Program:

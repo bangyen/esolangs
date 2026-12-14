@@ -282,7 +282,7 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
     """Its stage, crossing no ``|``."""
     # Exactly one set input with row 1 cleared: asymmetric, so positional.
     inner = "".join(str(int(row.bit_count() == 1 and row != 1)) for row in range(32))
-    assert_an_ignored_input_costs("B-tapemark", 5, 201, inner=inner)
+    assert_an_ignored_input_costs("B-tapemark", 5, 74, inner=inner)
 
 
 def test_render_is_the_bounding_box() -> None:
@@ -366,6 +366,8 @@ def test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms() -> Non
         table = "".join(rng.choice("01") for _ in range(1 << bits))
         strip, chosen = _b_tapemark_program(table), tools.b_tapemark(table)
         layouts = [strip, *_closed_forms(table)]
+        if (two_d := tools._b_tapemark_2d(input_weights(table, bits))) is not None:
+            layouts.append(two_d)
         for rest, lead in tools._constant_halves(input_weights(table, bits)):
             layouts.append(_b_tapemark_program(table, projected=rest, lead=lead))
             layouts += _closed_forms(rest.table, projected=rest, lead=lead)
@@ -404,7 +406,7 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
 def test_area_oriented_fold_executes_every_five_input_row() -> None:
     table = asymmetric(5)[0]
     program = tools.b_tapemark(table)
-    assert grid_area(program) == 1750
+    assert grid_area(program) == 1472
     for row in range(32):
         assert execute(program, format(row, "05b")) == (table[row], 5)
 
@@ -431,7 +433,6 @@ def test_quarter_forms_fold_every_constant_quarter() -> None:
     cells[3 * quarter :] = "1" * quarter
     table = "".join(cells)
     program = tools.b_tapemark(table)
-    assert program in tools._quarter_forms(input_weights(table, 14))
-    assert grid_area(program) == 162511 < 170348
+    assert grid_area(program) < 162511 < 170348
     for row in (0, 3 * quarter - 1, 3 * quarter, 4 * quarter - 1):
         assert execute(program, format(row, "014b")) == (table[row], 14)
