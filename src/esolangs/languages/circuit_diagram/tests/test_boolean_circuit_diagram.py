@@ -804,6 +804,7 @@ def _check_saved_layout(language, artifact, table: str) -> None:
         assert result.observation.input_reads == n
 
 
+@pytest.mark.medium
 def test_balance_matches_the_every_width_sweep() -> None:
     """Per table, 2..4 inputs: no width in 1..flat span beats the balanced drawing.
 

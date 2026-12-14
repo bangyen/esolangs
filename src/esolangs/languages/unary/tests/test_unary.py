@@ -9,6 +9,7 @@ from tests.interpreters.runner import run_program
 from tests.support.raises import assert_rejected_with_hint
 
 
+@pytest.mark.medium
 def test_wiki_echo_and_command_order(monkeypatch) -> None:
     from esolangs.languages.unary.tests.oracle_checks import check_raw_unary
 

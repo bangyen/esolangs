@@ -79,6 +79,7 @@ def test_malformed_prefix_term(source: str) -> None:
         _Machine(source, ScriptedIO(""))
 
 
+@pytest.mark.medium
 def test_all_two_input_truth_tables() -> None:
     for digits in product("01", repeat=4):
         table = "".join(digits)
@@ -303,6 +304,7 @@ def test_even_workspace_witness_with_opaque_siblings() -> None:
     assert graph + head + arguments + tail + len(machine._bytes) == _even_maximum(n)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("prefix", "expected"), [("00", 359438), ("001", 379291)])
 def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
@@ -335,6 +337,7 @@ def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
     assert meter.bits == _two_zero_maximum(len(bits), 2) == expected
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("n", "bits"), [(4, "0111"), (5, "00111"), (6, "011111")])
 def test_small_workspace_maxima(n: int, bits: str) -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
@@ -358,6 +361,7 @@ def test_small_workspace_maxima(n: int, bits: str) -> None:
     assert meter.bits == workspace_terms(n, source)["P"]
 
 
+@pytest.mark.medium
 def test_eight_input_list_replaces_the_oversized_shared_levels() -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import (
         yayimhere_like_esolang_ii,

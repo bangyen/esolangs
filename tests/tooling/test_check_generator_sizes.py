@@ -100,6 +100,7 @@ class TestDifferences:
 class TestCommittedBaseline:
     """The fragments in the tree are the corpus this gate claims to cover."""
 
+    @pytest.mark.medium
     def test_it_covers_every_language_and_table(self) -> None:
         recorded = recorded_baseline()
         assert recorded["schema"] == SCHEMA
@@ -142,6 +143,7 @@ def test_update_does_not_rewrite_an_unchanged_baseline(
     assert (fragment.read_bytes(), fragment.stat().st_mtime_ns) == before
 
 
+@pytest.mark.medium
 def test_sweep_refuses_incorrect_or_undecided_rows(monkeypatch) -> None:
     import pytest
 
@@ -188,6 +190,7 @@ def test_boundary_rows_are_pinned_and_corpus_drift_fails() -> None:
     ]
 
 
+@pytest.mark.medium
 def test_sweep_checks_and_pins_every_small_table_row(monkeypatch) -> None:
     from checks import check_generator_sizes as sizes
 
@@ -204,6 +207,7 @@ def test_sweep_checks_and_pins_every_small_table_row(monkeypatch) -> None:
         assert len(pinned[table]["commands_by_row"]) == len(table)
 
 
+@pytest.mark.medium
 def test_executed_artifact_and_provenance() -> None:
     r = b.measure("Brainfuck", "01", repeat=1, row=1, step_cap=10000, all_rows=True)
     p = esolangs.generate("Brainfuck", "01").source
@@ -224,6 +228,7 @@ def test_executed_artifact_and_provenance() -> None:
 
 # One language per artifact route: the measurement path branches on these
 # facts, not the language, and CI's size baseline measures every generator.
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "language",
     spread(
@@ -254,6 +259,7 @@ def test_benchmark_uses_artifacts_without_source_facades(language):
     )
 
 
+@pytest.mark.medium
 def test_checkout_change_invalidates_benchmark(monkeypatch) -> None:
     identities = iter([{"commit": "before"}, {"commit": "after"}])
     monkeypatch.setattr(b, "source_identity", lambda: next(identities))
@@ -261,6 +267,7 @@ def test_checkout_change_invalidates_benchmark(monkeypatch) -> None:
         b.measure("Brainfuck", "01", repeat=1, row=1, step_cap=100)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "phase",
     ["generation", pytest.param("execution", marks=pytest.mark.medium), "startup"],

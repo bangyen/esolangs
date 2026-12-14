@@ -21,6 +21,7 @@ run_and_capture = run_lines(sixfive.run)
 
 
 class TestSixFive:
+    @pytest.mark.medium
     def test_input_echo(self, monkeypatch) -> None:
         from esolangs.languages.six_five.tests.oracle_checks import check_raw_six_five
 
@@ -148,6 +149,7 @@ class TestComments:
         """A ``C`` following ``7``/``8`` is the value 12, not a comment."""
         assert run_and_capture("667C66666666A0") == "6"
 
+    @pytest.mark.medium
     def test_the_tokenizer_pairs_an_operand_with_its_skip(self) -> None:
         """Directly, because the pairing is invisible in the output."""
         from esolangs.languages.six_five.interpreter import _tokens

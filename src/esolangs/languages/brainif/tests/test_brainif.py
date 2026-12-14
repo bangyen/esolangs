@@ -176,6 +176,7 @@ class TestStepMachine:
         assert machine.cells == (0,)
 
 
+@pytest.mark.medium
 def test_a_blank_line_is_skipped() -> None:
     from .oracle_checks import check_raw_brainif
 

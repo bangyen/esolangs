@@ -6,6 +6,8 @@ from collections.abc import Iterator
 from math import factorial
 from unittest.mock import patch
 
+import pytest
+
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import permute_truth_table
@@ -94,6 +96,7 @@ class TestEvalBoolean:
             staged = len(_eval_ordered(permute_truth_table(table, free), ""))
             assert dispatched == staged - (3 if len(set(table)) == 1 else 0), table
 
+    @pytest.mark.medium
     def test_reorder_cost_selects_the_emitted_template(self) -> None:
         """The pricing model matches every candidate and picks the shortest."""
         for n in (1, 2, 3):
@@ -119,6 +122,7 @@ class TestEvalBoolean:
         }
         assert len(widths) == 1  # every fill the same length
 
+    @pytest.mark.medium
     def test_stack_ops_reach_every_arrangement(self) -> None:
         """Two stacks with a reverse and a cross-move permute the bits."""
         for n in (2, 3, 4):
@@ -126,6 +130,7 @@ class TestEvalBoolean:
         # The free arrangement is the one staging produces, and costs nothing.
         assert _eval_stack_programs(3)[(0, 1, 2)] == ""
 
+    @pytest.mark.medium
     def test_reorder_words_are_the_capped_reachable_set(self) -> None:
         """Every built word replays, and the built set is exactly the cap's."""
         assert len(_eval_stack_programs(12)) == 735

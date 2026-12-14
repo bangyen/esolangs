@@ -257,6 +257,7 @@ class TestSlowAcvMammalian:
         assert sum(array) - array[0] == 255 + amount
         assert (st.nw, st.hw) == (255 + amount, array[0])
 
+    @pytest.mark.medium
     def test_the_dispatch_lands_every_row_on_its_own_leaf(self) -> None:
         """Each run visits its selected leaf and falls off the shared print tail."""
         from esolangs.languages.slow_acv_mammalian.generator import _LEAF_UNIT, _weights
@@ -292,6 +293,7 @@ class TestSlowAcvMammalian:
         ]
         assert sizes == [17_790, 25_080, 31_236]
 
+    @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [255, 256])
     @pytest.mark.parametrize("io_modulus", [255, 256])
     @pytest.mark.parametrize("resume", ["at", "after"])
@@ -330,6 +332,7 @@ class TestSlowAcvMammalian:
             assert io.getvalue() == answer
             assert io.reads == n
 
+    @pytest.mark.medium
     @pytest.mark.parametrize("io_modulus", [255, 256])
     @pytest.mark.parametrize("table", ["01101001", "0110100110010110" * 4])
     def test_the_programs_run_whether_leapfrog_resumes_at_or_after_its_target(
@@ -552,6 +555,7 @@ def test_moduli_generate_asymmetric_tables(
 
 # The public-generator sweep already executes compact chains above its switch
 # arity. Keep direct coverage only for chains the public route does not choose.
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("table", "modulus", "io_modulus"),
     [
@@ -607,6 +611,7 @@ def test_coprime_chain_rejects_backward_targets() -> None:
         chain.jump(_State(), 0)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("modulus", [255, 256])
 @pytest.mark.parametrize("io_modulus", [255, 256])
 def test_chain_greedy_chunks_keep_their_short_continuation(
@@ -626,6 +631,7 @@ def test_chain_greedy_chunks_keep_their_short_continuation(
             assert chain.greedy_seeds(state) <= 2
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("ptr", [0, 1])
 @pytest.mark.parametrize("head", [0, 254])
 @pytest.mark.parametrize("extra", [0, 512])
@@ -792,6 +798,7 @@ def test_compact_pool_retrieves_weight_and_routes(
     assert sum(machine.lst[pool][1:]) == (chain.weight - pool) % 23
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("modulus", "budget"), [(255, 165_220), (256, 165_653)])
 def test_pool_compaction_preserves_three_input_size(modulus: int, budget: int) -> None:
 
@@ -837,6 +844,7 @@ def test_cell_255_appends_every_value_with_a_missing_head(
         assert machine.acc == state.acc == 0
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("io_modulus", [255, 256])
 def test_cell_255_tree_runs_in_stepped_interpreter(io_modulus: int) -> None:
     from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
@@ -977,6 +985,7 @@ def test_read_calibration_reaches_earliest_safe_head(modulus: int) -> None:
                     )
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("row", [0, 1024, 2047])
 def test_equal_modulus_eleven_input_read_calibration(row: int) -> None:
     from esolangs.languages.slow_acv_mammalian.generator import slow_acv_mammalian
@@ -1095,6 +1104,7 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [1, 2, 3])
 def test_exhaustive_small_source_size(n: int) -> None:
     check_exhaustive_size("SLOW ACV MAMMALIAN", n)

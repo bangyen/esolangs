@@ -107,6 +107,7 @@ def test_repeated_passes_overwrite_every_shared_value() -> None:
     assert machine.io.getvalue() == table[0] + table[31] + table[9]
 
 
+@pytest.mark.medium
 def test_dag_at_the_pointer_bit_boundary_stays_shared() -> None:
     """10 essential inputs and 17 muxes sit exactly on the tape cap."""
     table = "".join(

@@ -388,6 +388,7 @@ def test_exhaustive_four_input_size() -> None:
 # Local seconds: n=13 0.78, 14 1.67, 15 3.23, 16 7.1, 17 14.7; n=17 in the
 # fast band crossed its 30 s hard stop on CI and killed the worker (run
 # 46682569059).
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "n",
     [

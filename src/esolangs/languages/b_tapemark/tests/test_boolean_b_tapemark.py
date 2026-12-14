@@ -59,6 +59,7 @@ def test_each_dialect_answers_its_own_programs() -> None:
                 )
 
 
+@pytest.mark.medium
 def test_symmetric_tables_count_set_inputs() -> None:
     """Unit weights reach the n + 1 answer marks under both swap readings."""
 
@@ -118,6 +119,7 @@ def test_dense_scaling_is_linear() -> None:
     assert sizes[1] < 2.1 * sizes[0]
 
 
+@pytest.mark.medium
 def test_size_does_not_depend_on_the_table() -> None:
     """Every entry costs the same three cells, whichever digit it holds.
 
@@ -316,6 +318,7 @@ def test_balance_of_a_three_ones_n8_table_is_exact() -> None:
     assert balance_score(program) == (170, 3303, 142)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("copy", "run"), [(1, 1), (5, 3), (16, 40)])
 def test_folded_copy_and_runs_keep_the_walk(copy: int, run: int) -> None:
     if (copy, run) == (1, 1):
@@ -345,6 +348,7 @@ def _check_old_folded_segments() -> None:
             )
 
 
+@pytest.mark.medium
 def test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms() -> None:
     """The strip wins a tie; each layout the default takes runs and is no larger."""
     rng = random.Random(11)

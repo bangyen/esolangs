@@ -162,6 +162,7 @@ def test_the_separator_may_carry_whitespace() -> None:
     assert run_program(run, "  ::=~y\n::=\na  b") == "y"
 
 
+@pytest.mark.medium
 def test_an_empty_output_string_prints_a_newline(tmp_path, capsys) -> None:
     """Vogel's convention, which the wiki carries: ``~`` alone is a newline."""
     assert run_program(run, "a::=~\n::=\na") == "\n"

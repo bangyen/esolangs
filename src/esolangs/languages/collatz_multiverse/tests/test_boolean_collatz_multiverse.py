@@ -300,6 +300,7 @@ def _swept_balance(table: str, default: str) -> str:
     return min(candidates, key=balance_score)
 
 
+@pytest.mark.medium
 def test_balance_scores_the_spellings_without_a_threshold_sweep() -> None:
     """Per table, 1..5 inputs: never worse than the retired threshold sweep."""
     from esolangs.languages.collatz_multiverse.generator import (

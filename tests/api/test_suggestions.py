@@ -54,6 +54,7 @@ class TestASuggestionIsWorthLessThanSilence:
         junk = sum(bool(CATALOG._close_ids(word, cutoff)) for word in self._JUNK)
         return rescued, tried, junk
 
+    @pytest.mark.medium
     def test_the_cutoff_is_the_best_available_number(self) -> None:
         """The trade, recomputed: 0.6 costs junk and 0.7 costs rescues."""
         shipped = self._score(SUGGESTION_CUTOFF)

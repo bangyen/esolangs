@@ -214,6 +214,7 @@ def test_get_put_and_negative_storage() -> None:
     assert (machine.width, machine.height) == (10, 10)
 
 
+@pytest.mark.medium
 def test_branching_protocol_covers_random_input_plain_and_halted_states(
     monkeypatch,
 ) -> None:

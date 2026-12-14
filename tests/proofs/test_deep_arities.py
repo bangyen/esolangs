@@ -46,6 +46,7 @@ def test_a_file_without_the_section_is_skipped(tmp_path: Path) -> None:
     assert all(not entries for entries in sections.values())
 
 
+@pytest.mark.medium
 def test_every_fragment_belongs_to_a_registered_language() -> None:
     registered = {lang.id for lang in LANGUAGES.values()}
     on_disk = {
@@ -64,6 +65,7 @@ def test_a_duplicate_language_id_fails(tmp_path: Path) -> None:
         aggregate_fragments(packages, ["line", "line"])
 
 
+@pytest.mark.medium
 def test_an_unregistered_packages_fragment_fails(tmp_path: Path) -> None:
     packages = _fragment_packages(tmp_path)
     orphan = packages / "not_a_language"
@@ -95,6 +97,7 @@ def test_a_wrongly_typed_value_fails(tmp_path: Path) -> None:
         aggregate_fragments(packages, ["line"])
 
 
+@pytest.mark.medium
 def test_a_removed_package_takes_its_entries_with_it(tmp_path: Path) -> None:
     """Simulated removal: deleting one package drops only its entries."""
     packages = _fragment_packages(tmp_path)

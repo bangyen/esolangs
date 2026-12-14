@@ -37,6 +37,7 @@ class TestMinskySwapBasicCommands:
         assert _capture(code) == expected
         assert _capture(code2) == expected2
 
+    @pytest.mark.medium
     def test_jump_targets_and_padding(self, monkeypatch) -> None:
         from esolangs.languages.minsky_swap.tests.oracle_checks import check_raw_minsky
 

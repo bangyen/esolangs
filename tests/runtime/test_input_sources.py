@@ -17,6 +17,7 @@ from esolangs.vm import complete_vm
 from tests.support.reference import REFERENCE
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("prepared", [False, True])
 @pytest.mark.parametrize("route", ["native", "bounded", "isolated", "vm", "debugger"])
 def test_invocation_uses_the_first_managed_input_reader(prepared, route) -> None:
@@ -242,6 +243,7 @@ def nonblocking_pipe():
         yield raw, writer
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
 @pytest.mark.parametrize("buffered", [False, True])
 def test_nonblocking_binary_stdin_waits_for_complete_utf8(
@@ -318,6 +320,7 @@ def test_buffered_read_write_pair_reads_through_eof(nonblocking_pipe, blocking):
         assert os.get_blocking(raw.fileno()) is blocking
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("budget", [{}, {"total_timeout": 5}])
 def test_buffered_read_write_pair_refuses_partial_input(nonblocking_pipe, budget):
     raw, writer = nonblocking_pipe
@@ -464,6 +467,7 @@ def test_acquisition_failure_keeps_partial_evidence_on_the_nested_error(
     assert caught.value.partial_output == "A"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("budget", [{}, {"max_steps": 2}, {"total_timeout": 5}])
 def test_source_and_stdin_providers_see_caller_context(budget):
     source_text = ContextVar("source_text", default="+.")
@@ -568,6 +572,7 @@ def test_expired_acquisition_does_not_start_another_read(monkeypatch, block):
     assert program.tell() == (2 if block == "program" else 0)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("route", ["native", "bounded", "isolated", "vm", "debugger"])
 def test_invalid_stdin_leaves_program_stream_at_its_original_offset(route, tmp_path):
     api = esolangs.Language(REFERENCE)

@@ -26,6 +26,7 @@ def test_provenance_reports_invalid_layout_as_template_error() -> None:
 class TestEveryDumpSaysWhereTheAnswerIs:
     """A dump prints the whole final state, so "where" is the question."""
 
+    @pytest.mark.medium
     def test_bitdeques_note_is_true(self) -> None:
         """It claims the whole dump is the answer bit.  Check that, do not trust it."""
         note = str(esolangs.describe("Bitdeque").answer_convention)

@@ -290,6 +290,7 @@ class TestParseErrors:
             run(["-.a.-:"], ScriptedIO("1\n"))
         assert str(caught.value) == "'a' at (2, 0) takes 2 input(s), found 1"
 
+    @pytest.mark.medium
     def test_an_output_is_exempt_from_the_out_port_count(self, tmp_path) -> None:
         """An output sinks its wire and drives nothing, so arity skips its ports."""
         parser = _Parser(_Grid(["-.~.-:"]))

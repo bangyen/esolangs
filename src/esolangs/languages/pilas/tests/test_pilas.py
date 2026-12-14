@@ -15,6 +15,7 @@ from tests.support.vm_support import assert_rejected_output_retry
 _out = native_runner(run)
 
 
+@pytest.mark.medium
 def test_arithmetic_pops_a_then_b() -> None:
     from esolangs.languages.pilas.tests.oracle_checks import check_raw_pilas
 

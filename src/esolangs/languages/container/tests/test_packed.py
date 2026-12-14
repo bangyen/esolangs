@@ -72,6 +72,7 @@ def test_competing_prices_at_the_finite_cutoffs() -> None:
         assert min(tree, threshold) >= cap
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [5, 6, 7, 8, 10, 14])
 def test_selected_witness_executes(n: int) -> None:
     (table,) = resource_tables(n)
@@ -86,6 +87,7 @@ def test_selected_witness_executes(n: int) -> None:
         assert io.input_char() == ord("!")
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [9, 11, 12, 13, 15, 16, 17, 18])
 def test_finite_witness_reaches_the_price(n: int) -> None:
     (table,) = resource_tables(n)

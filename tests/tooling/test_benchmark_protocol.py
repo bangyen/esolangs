@@ -48,6 +48,7 @@ def test_oversized_record_is_bounded() -> None:
     assert worker.process is None
 
 
+@pytest.mark.medium
 def test_valid_multiline_protocol_runs_all_rows(monkeypatch, capsys) -> None:
     from scripts import benchmark
 

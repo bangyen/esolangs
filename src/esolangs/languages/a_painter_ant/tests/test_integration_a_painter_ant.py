@@ -51,6 +51,7 @@ class TestPrintedCommandsCanBePasted:
         assert out.startswith("Interpreter for A Painter Ant")
 
 
+@pytest.mark.medium
 def test_a_painter_ant_is_the_one_that_cannot_be_stepped() -> None:
     """Stated as data: three million steps leave it with no output.
 
@@ -138,6 +139,7 @@ def test_periodic_completion_renders_at_the_repeated_pass_boundary(source, expec
     assert io.getvalue() == expected
 
 
+@pytest.mark.medium
 def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
     from esolangs.languages.a_painter_ant.interpreter import _execute, run
 
@@ -249,6 +251,7 @@ def test_native_completion_preserves_the_periodic_evidence(monkeypatch):
         esolangs.run("A Painter Ant", "P").unwrap()
 
 
+@pytest.mark.medium
 def test_a_step_bound_requires_a_periodic_witness():
     with pytest.raises(esolangs.ExecutionCapError) as caught:
         esolangs.run(

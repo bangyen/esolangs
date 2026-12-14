@@ -55,6 +55,7 @@ def _category(name: str) -> str:
     return "tests"
 
 
+@pytest.mark.medium
 def test_source_stays_within_file_and_suite_budgets() -> None:
     """Cap each file and keep test code below the code it tests."""
     sizes = _sizes()

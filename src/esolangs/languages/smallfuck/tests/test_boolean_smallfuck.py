@@ -79,6 +79,7 @@ def test_source_growth_is_linear() -> None:
     assert all(right <= 2 * left + 64 for left, right in pairwise(sizes))
 
 
+@pytest.mark.medium
 def test_constant_arms_and_banded_results_shrink_the_tree() -> None:
     """Pin the Davio source premium at small arities and execute its mixed term."""
     language = esolangs.Language("Smallfuck")

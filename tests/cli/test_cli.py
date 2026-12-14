@@ -822,6 +822,7 @@ def test_settings_operand_error_precedes_arity(
     assert error.startswith(message)
 
 
+@pytest.mark.medium
 def test_deep_settings_document_is_a_usage_error() -> None:
     document = '{"setting":' + "[" * 10_000 + "0" + "]" * 10_000 + "}"
     result = run_cli("generate", "--settings", document, REFERENCE, "01")

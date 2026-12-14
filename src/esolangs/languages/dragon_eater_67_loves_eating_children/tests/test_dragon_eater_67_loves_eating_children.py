@@ -92,6 +92,7 @@ def test_too_few_queues_halt(code: str) -> None:
         run(code, ScriptedIO())
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [1, 2, 3])
 def test_generated_programs_answer_every_table(n: int) -> None:
     language = esolangs.Language(NAME)

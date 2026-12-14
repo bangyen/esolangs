@@ -541,6 +541,7 @@ class TestProgramObjectsRefuseMisuse:
         debugger = debugger_api.make_debugger(REFERENCE, "+")
         assert debugger.eof_is_a_value is debugger.vm.eof_is_a_value
 
+    @pytest.mark.medium
     def test_a_stepped_timeout_reads_as_an_unstepped_one(self) -> None:
         with pytest.raises(esolangs.ExecutionTimeoutError, match=r"0\.2-second"):
             esolangs.run(

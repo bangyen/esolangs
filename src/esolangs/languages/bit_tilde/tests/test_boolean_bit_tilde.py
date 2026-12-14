@@ -139,6 +139,7 @@ def _check_split_inputs() -> None:
         assert written.bits == expected_bits
 
 
+@pytest.mark.medium
 def test_quarter_folds_branch_on_every_constant_quarter() -> None:
     from random import Random
 

@@ -46,6 +46,7 @@ class TestForbinBoolean:
                     bits = list(format(row, f"0{n}b"))
                     assert run_forbin_boolean(program, bits) == table[row]
 
+    @pytest.mark.medium
     @pytest.mark.parametrize("width", [1, 4, 13, 80])
     def test_narrow_block_guards(self, width: int) -> None:
         """Both block guards and constant spans emit exactly one answer."""
@@ -137,6 +138,7 @@ class TestForbinBoolean:
             sizes.append(len(boolean.forbin(parity)))
         assert all(later < 2 * earlier for earlier, later in itertools.pairwise(sizes))
 
+    @pytest.mark.medium
     def test_a_repeated_block_is_painted_once(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -227,6 +229,7 @@ def _frames_needed(attempt: Callable[[], object], answer: object) -> int:
     return low
 
 
+@pytest.mark.medium
 def test_host_recursion_fits_the_claimed_scaling_range() -> None:
     """Frames for the all-ones row grow per input; n = 134 stays under the limit.
 
@@ -255,6 +258,7 @@ def test_host_recursion_fits_the_claimed_scaling_range() -> None:
         assert projected < limit, (kind, frames, projected, limit)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("n", "side"), [(7, 39), (8, 48)])
 def test_balanced_spaces_only_separate_word_tokens(n: int, side: int) -> None:
     """A space survives only between two word characters (seed n)."""

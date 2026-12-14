@@ -101,6 +101,7 @@ def test_the_input_is_a_row_index() -> None:
     assert esolangs.encode_inputs("Fargo", [1, 1, 1, 1]) == "15\n"
 
 
+@pytest.mark.medium
 def test_a_bit_per_line_input_is_the_wrong_row() -> None:
     """Only n>=4 shows it."""
     table = "0000000000000001"  # AND of four inputs
@@ -129,6 +130,7 @@ def test_a_bit_per_line_input_is_the_wrong_row() -> None:
     assert esolangs.read_answer("Fargo", wrong) == "0"
 
 
+@pytest.mark.medium
 def test_missing_stdin_selects_row_zero() -> None:
     """Fargo answered row 0 -- the starkest case, since nothing was fed."""
     assert (

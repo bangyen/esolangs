@@ -91,6 +91,7 @@ def test_malformed_programs(code: str, match: str) -> None:
         run(code, ScriptedIO())
 
 
+@pytest.mark.medium
 def test_wide_operands_preserve_jump_and_register_ranges() -> None:
     from esolangs import Language, ProgramError
     from tests.support.execution import assert_digit_cap_independent

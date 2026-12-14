@@ -17,6 +17,7 @@ def _step(code: str, text: str) -> str:
     return machine.text
 
 
+@pytest.mark.medium
 def test_the_page_duplicates_the_first_character() -> None:
     from esolangs.languages.sonata.tests.oracle_checks import check_raw_sonata
 
@@ -105,6 +106,7 @@ def test_one_trailing_newline_leaves_the_input(monkeypatch) -> None:
         assert attempts == [answer, answer]
 
 
+@pytest.mark.medium
 def test_a_later_arrow_is_literal(tmp_path, capsys) -> None:
     io = ScriptedIO("a")
     run("a->b->c", io)

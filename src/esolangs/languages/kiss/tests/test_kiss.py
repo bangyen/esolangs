@@ -18,6 +18,7 @@ def test_rejected_input_stays_with_the_failed_step() -> None:
     )
 
 
+@pytest.mark.medium
 def test_k_exits_zero_and_s_exits_nonzero() -> None:
     assert run("K", ScriptedIO()) == 0
     assert run("S", ScriptedIO()) == 1

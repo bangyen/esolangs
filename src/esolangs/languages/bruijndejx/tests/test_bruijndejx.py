@@ -20,6 +20,7 @@ def _out(code: str, stdin: str = "") -> str:
     return io.getvalue()
 
 
+@pytest.mark.medium
 def test_the_pages_examples_and_binding_rules() -> None:
     # The page's two examples: ``*`` halts (a bare final item), the copier
     # copies, ending on EOF through ``?``'s third argument.

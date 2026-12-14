@@ -83,6 +83,7 @@ def _check_input_during_output_retry(monkeypatch: pytest.MonkeyPatch) -> None:
 class TestSpecialAddresses:
     """The -1 (IP), -2 (input) and -3 (output) addresses, and branch operands."""
 
+    @pytest.mark.medium
     def test_a_branch_address_is_never_negative(self, monkeypatch) -> None:
         """``c`` is an address, not an operand port."""
         with pytest.raises(ValueError, match=r"invalid S\*bleq branch address"):

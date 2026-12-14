@@ -37,6 +37,7 @@ def _nonconstant_cap(n: int) -> int:
     return 7 * size + tail + prefix + 16 * writes + 17 * stub + registers
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", range(1, 18))
 def test_workspace_maximum(n: int) -> None:
     """Constant one reaches the ceiling, above every nonconstant template."""

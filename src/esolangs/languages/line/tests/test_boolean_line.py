@@ -443,6 +443,7 @@ def test_balance_retains_a_more_balanced_shared_raster() -> None:
     assert _evaluate("Line", Raster(balanced.rows), inputs=8) == table
 
 
+@pytest.mark.medium
 def test_balance_keeps_the_shared_graph_when_it_is_squarer_and_smaller() -> None:
     """A shared-subtree default beats every drawn candidate on this n=9 table."""
     table = (

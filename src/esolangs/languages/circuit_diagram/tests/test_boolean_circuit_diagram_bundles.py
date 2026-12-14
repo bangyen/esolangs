@@ -102,6 +102,7 @@ def test_small_ceiling_rejects_before_copying_banks(monkeypatch) -> None:
     assert bundled_class_bank_candidate(dense(9), 1) is None
 
 
+@pytest.mark.medium
 def test_gate_budget_rejects_before_copying_banks(monkeypatch) -> None:
     with monkeypatch.context() as patch:
         _check_outer_gate_budget(patch)

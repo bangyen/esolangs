@@ -132,6 +132,7 @@ class TestParameterizedMinskySwap:
                             ),
                         )
 
+    @pytest.mark.medium
     def test_rmsn_growth_remains_linear(self) -> None:
         _check_pair_source_cap()
         from esolangs.languages.minsky_swap import generator as generators
@@ -153,6 +154,7 @@ class TestParameterizedMinskySwap:
         program = self.instantiate(minsky_swap(AND2), list(bits))
         assert self.run_minsky_swap(program) == AND2[(bits[0] << 1) | bits[1]]
 
+    @pytest.mark.medium
     def test_tables_with_ignored_inputs_execute(self) -> None:
         """An ignored input's stage is a run plus two ``~`` and adds nothing.
 

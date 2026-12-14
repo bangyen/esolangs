@@ -93,6 +93,7 @@ class TestBFStack:
         with raises_message(ValueError, "unmatched '['"):
             run_and_capture(">[")
 
+    @pytest.mark.medium
     def test_operations_on_empty_or_unbalanced_programs_raise(self) -> None:
         """`.` and `<` underflow; `]`, `+` and `-` need a value or a partner."""
         from esolangs.languages.bfstack.tests.oracle_checks import check_raw_bfstack

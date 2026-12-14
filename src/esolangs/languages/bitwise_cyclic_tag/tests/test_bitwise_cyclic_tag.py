@@ -74,6 +74,7 @@ class TestTheOtherWikiExamples:
 
 
 class TestBitwiseCyclicTag:
+    @pytest.mark.medium
     def test_the_answer_is_the_last_deletion(self, monkeypatch) -> None:
         from esolangs.languages.bitwise_cyclic_tag import interpreter
         from esolangs.languages.bitwise_cyclic_tag.tests.oracle_checks import (

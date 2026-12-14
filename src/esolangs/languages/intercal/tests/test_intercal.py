@@ -987,6 +987,7 @@ def test_a_failed_read_retries_only_the_missing_input() -> None:
     assert (io.reads, io.past_end, io.position()) == (2, 0, 8)
 
 
+@pytest.mark.medium
 def test_branch_search_keeps_clean_qualified_statement_outcomes() -> None:
     _check_wide_chance()
     api = Language("INTERCAL")

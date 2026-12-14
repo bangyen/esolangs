@@ -57,6 +57,7 @@ class TestBitdeque:
         with pytest.raises(ValueError, match="is not a Bitdeque command"):
             run_and_capture(code)
 
+    @pytest.mark.medium
     def test_inject_push_and_eject_take_the_right_ends(self) -> None:
         """PUSH appends the back, INJECT the front, EJECT pops the front."""
         from esolangs.languages.bitdeque.tests.oracle_checks import check_raw_bitdeque
@@ -109,6 +110,7 @@ class TestTheWikiExample:
             code += f" EJECT INVERT GOTO {after}{push(production)}"
         assert run_and_capture(code).replace(" ", "") == left
 
+    @pytest.mark.medium
     def test_a_goto_past_the_last_command_ends_the_run(self) -> None:
         assert run_and_capture("INVERT GOTO 9 PUSH") == ""
         api = esolangs.Language("Bitdeque")
@@ -215,6 +217,7 @@ def test_malformed_source_carries_a_repair_hint() -> None:
 class TestBitdequeRefusesNonsense:
     """A non-command is refused, not skipped."""
 
+    @pytest.mark.medium
     def test_refuses_nonsense_and_still_runs_a_real_program(self) -> None:
         """``findall`` kept what matched and dropped the rest in silence."""
         with pytest.raises(esolangs.ProgramError, match="not a Bitdeque command"):

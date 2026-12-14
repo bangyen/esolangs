@@ -41,6 +41,7 @@ def test_race_below_analytic_cutoff() -> None:
         assert _chain_lower(n) > bank_price(n)[0], n
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [5, 6, 7, 8, 10, 14, 16])
 def test_public_size_steps_and_workspace(n: int) -> None:
     selector, _, suffix = bank_shape(n)

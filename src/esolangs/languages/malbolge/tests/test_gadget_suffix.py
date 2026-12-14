@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from itertools import product
 
+import pytest
+
 from esolangs.languages.malbolge.generator.digits import _GADGET
 from esolangs.languages.malbolge.interpreter import _crazy
 
@@ -50,6 +52,7 @@ def _injective_suffixes(length: int) -> list[tuple[str, ...]]:
     return found
 
 
+@pytest.mark.medium
 def test_suffix_is_unique_shortest() -> None:
     """No suffix up to 5 ops is injective; at 6 only the shipped one is."""
     for length in range(6):

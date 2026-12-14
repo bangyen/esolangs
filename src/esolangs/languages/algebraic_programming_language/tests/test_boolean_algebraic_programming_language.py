@@ -112,6 +112,7 @@ class TestAlgebraicProgrammingLanguage:
                 for line in program.splitlines():
                     assert not re.match(r"[A-Z]+=", line), (table, width, line)
 
+    @pytest.mark.medium
     def test_a_width_spreads_the_sum_over_definitions(self) -> None:
         """A narrower program is the same sum, named a piece at a time."""
         for table in ("0110", "01101001", "0110100110010110"):
@@ -172,6 +173,7 @@ class TestAlgebraicProgrammingLanguage:
                 for row, output in enumerate(table):
                     assert self._run(program, n, row) == output + "\n"
 
+    @pytest.mark.medium
     def test_narrow_tree_keeps_asymmetric_large_input_bindings(self) -> None:
         """Hoisting a prefix would leave variables unbound inside definitions."""
 
@@ -239,6 +241,7 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
         assert total == 18201
 
+    @pytest.mark.medium
     def test_the_reduced_diagram_skips_idle_tests_and_complements(self) -> None:
         """The fixed-order reduced diagram stays within the retirement budget."""
         assert boolean.algebraic_programming_language("00011110").endswith(

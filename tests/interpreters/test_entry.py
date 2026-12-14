@@ -87,6 +87,7 @@ class TestArgumentHandling:
             script_main(run)
         assert caught.value.code == 3
 
+    @pytest.mark.medium
     def test_none_exits_normally(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

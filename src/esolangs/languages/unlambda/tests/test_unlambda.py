@@ -396,6 +396,7 @@ def test_malformed_source_carries_a_repair_hint() -> None:
     assert_rejected_with_hint("Unlambda", "`i", "exactly two expressions")
 
 
+@pytest.mark.medium
 def test_deep_snapshots_preserve_identity_execution_and_cycle_boundaries() -> None:
     """Deep identity terms stay finite, hashable and distinct from other values."""
     from copy import deepcopy

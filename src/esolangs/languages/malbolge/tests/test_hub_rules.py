@@ -11,6 +11,8 @@ from __future__ import annotations
 from functools import reduce
 from itertools import product
 
+import pytest
+
 from esolangs.languages.malbolge.generator import core, digits
 from esolangs.languages.malbolge.generator.isa import _g
 from esolangs.languages.malbolge.interpreter import _crazy
@@ -20,6 +22,7 @@ def _digit(value: int, k: int) -> tuple[int, int]:
     return value // 3 ** (2 * k) % 3, value // 3 ** (2 * k + 1) % 3
 
 
+@pytest.mark.medium
 def test_readouts_are_the_product_of_their_digits() -> None:
     readouts = set(digits._readouts(digits._DIGITS_N))
     seen = [{_digit(r, k) for r in readouts} for k in range(5)]

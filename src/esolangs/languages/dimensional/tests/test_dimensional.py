@@ -142,6 +142,7 @@ class TestDimensional:
         assert run_and_capture(">0>0?0.") == "\x02"
         assert run_and_capture(">0!0?0.") == "\x00"
 
+    @pytest.mark.medium
     def test_a_parameterless_command_takes_the_value_as_its_argument(self) -> None:
         """A bare ``>`` or ``$`` reads the current cell, not the next token."""
         assert run_and_capture(">$3?0.") == "\x00"

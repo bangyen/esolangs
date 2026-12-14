@@ -58,7 +58,7 @@ _SLOW_FROM = 17
             else [pytest.mark.slow]
             if n >= _SLOW_FROM
             else [pytest.mark.medium]
-            if n >= _MEDIUM_FROM
+            if n >= _MEDIUM_FROM or (name == "Unary" and n >= 3)
             else [],
         )
         for name in sorted(FORMULAS)

@@ -126,6 +126,7 @@ def _shared(table: str) -> str:
     return "".join(answers)
 
 
+@pytest.mark.medium
 def test_answers_do_not_depend_on_where_a_write_shows() -> None:
     rng = random.Random(1)
     tables = [f"{value:0{1 << n}b}" for n in (1, 2) for value in range(1 << (1 << n))]

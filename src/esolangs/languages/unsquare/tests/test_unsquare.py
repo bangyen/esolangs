@@ -28,6 +28,7 @@ run_program = partial(runner.run_program, run, suppress_eof=False)
 
 
 class TestUnsquare:
+    @pytest.mark.medium
     def test_push_and_print(self) -> None:
         check_raw_unsquare()
         assert run_program("Io") == "\x01"

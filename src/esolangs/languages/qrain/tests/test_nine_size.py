@@ -79,6 +79,7 @@ def test_ordered_pair_bound(n: int, maximum: int) -> None:
         _check_ordered_pair_bound(n, maximum, w)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("n", "maximum"),
     [(13, 107392), pytest.param(14, 214519, marks=pytest.mark.slow)],

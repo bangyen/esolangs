@@ -18,6 +18,7 @@ from tests.support.prepared_support import check_image_reuse
 from tests.support.vm_support import assert_rejected_output_retry
 
 
+@pytest.mark.medium
 def test_fraction_search(monkeypatch: pytest.MonkeyPatch) -> None:
     """Directions, malformed sources and serialized templates."""
     from esolangs.languages.refractran.tests.oracle_checks import check_raw_refractran

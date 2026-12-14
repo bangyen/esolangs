@@ -33,6 +33,7 @@ def test_kth_opener_pairs_with_kth_closer() -> None:
         _out(",")
 
 
+@pytest.mark.medium
 def test_a_zero_quarter_indexes_into_the_scratch() -> None:
     """Every zero quarter's fold runs every row, inside a zero half too."""
     import random

@@ -30,6 +30,7 @@ def test_unary_generator_declares_byte_inputs_and_termination_answers() -> None:
     assert len(esolangs.generate("Unary", "01").source) == 887
 
 
+@pytest.mark.medium
 def test_compressed_and_plain_sources_share_execution(tmp_path, monkeypatch) -> None:
     program = esolangs.generate("Unary", "0001")
     assert isinstance(program.source, esolangs.CompressedText)

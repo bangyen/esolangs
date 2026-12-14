@@ -12,6 +12,7 @@ from tests.support.evaluation import _evaluate
 from tests.support.vm_support import _BUDGET, _LINUX
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("source", "message", "hint"),
     [
@@ -27,6 +28,7 @@ def test_underload_errors_have_the_right_hint(source, message, hint) -> None:
     assert any(hint in note for note in caught.value.__notes__)
 
 
+@pytest.mark.medium
 def test_underload_literal_text_is_preserved() -> None:
     assert (
         run("Underload", "(X)S", limits=esolangs.ExecutionLimits(execution_timeout=1))

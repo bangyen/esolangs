@@ -22,6 +22,7 @@ def _native_peak(source: str, table: str, n: int, row: int) -> int:
     return written.bits
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [1, 2])
 def test_small_layouts(n: int) -> None:
     language = Language("B-tapemark")
@@ -45,6 +46,7 @@ def test_small_layouts(n: int) -> None:
         assert area < _cells(n, "")
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", range(3, 9))
 def test_small_projected_layouts(n: int) -> None:
     language = Language("B-tapemark")

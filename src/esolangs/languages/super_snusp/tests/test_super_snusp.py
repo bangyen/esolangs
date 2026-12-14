@@ -127,6 +127,7 @@ def test_decimal_io_and_output(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
 
+@pytest.mark.medium
 def test_rejected_numeric_input_stays_at_the_port() -> None:
     source = '"@#'
     assert_rejected_input_retry(
@@ -329,6 +330,7 @@ def _read_cell(state: object) -> int:
     return next((value for index, value in cells if index == pointer), 0)
 
 
+@pytest.mark.medium
 def test_super_snusp_mirror_ring_loops_under_every_draw() -> None:
     """A mirror ring circulates forever, and no draw escapes it."""
     code = ['/"\\', "\\ /"]

@@ -33,6 +33,7 @@ def _go(counts: tuple[int, ...], stdin: str = "") -> str:
     return io.getvalue()
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("name", "stdin", "output"),
     [
@@ -55,6 +56,7 @@ def test_wiki_programs_without_a_stated_output(name, stdin, output) -> None:
     )
 
 
+@pytest.mark.medium
 def test_99_chickens_counts_down_from_the_input() -> None:
     source = (FIXTURES / "99_chickens.chicken").read_text()
     out = (
@@ -75,6 +77,7 @@ def test_99_chickens_counts_down_from_the_input() -> None:
     )
 
 
+@pytest.mark.medium
 def test_empty_program_prints_the_pad() -> None:
     from .oracle_checks import check_raw_chicken
 
@@ -123,6 +126,7 @@ def test_a_string_is_truthy_even_when_it_reads_as_zero() -> None:
     assert _go((10, 6, 1, 11, 8, 15, 16), "0") == "6"
 
 
+@pytest.mark.medium
 def test_load_reads_the_input_and_the_stack() -> None:
     assert _go((11, 6, 1), "xy") == "y"
     assert _go((13, 6, 0)) == "6"  # cell 3 is the second line, 6 chickens
@@ -220,10 +224,12 @@ def test_input_is_the_whole_stdin(monkeypatch) -> None:
     )
 
 
+@pytest.mark.medium
 def test_bad_words_are_rejected_with_a_repair_hint() -> None:
     assert_rejected_with_hint("Chicken", "chicken hen\n", "separated by spaces")
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("counts", "message", "hint"),
     [

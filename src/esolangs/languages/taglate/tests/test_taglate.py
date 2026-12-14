@@ -204,6 +204,7 @@ class TestTaglate:
         """
         assert run_and_capture([chr(3), "gyjgzi"]) == "\x00"
 
+    @pytest.mark.medium
     def test_empty_queue_pop_halts(self, tmp_path: Path) -> None:
         """Popping an empty queue in arithmetic is an invalid operation."""
         import pytest
@@ -263,6 +264,7 @@ class TestContract(SnapshotContract, CycleContract):
 class TestTheTwoQueueLanguagesDifferOnPurpose:
     """Both silently accepted nonsense; only one of them meant to."""
 
+    @pytest.mark.medium
     def test_taglate_still_skips_a_non_command(self) -> None:
         """Deliberately unchanged, and the docstring now says why."""
         assert (
@@ -307,6 +309,7 @@ def test_the_seed_keeps_characters_above_the_queue_ceiling_modulo_65536() -> Non
     assert run_and_capture(["\U00010000\U00010001", "ii"]) == "\x00\x01"
 
 
+@pytest.mark.medium
 def test_a_halting_division_leaves_the_rest_of_the_queue() -> None:
     from esolangs.languages.taglate.interpreter import _Machine
 

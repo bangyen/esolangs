@@ -77,6 +77,7 @@ def _suffix(
     return max(v + repeated + (bonus >> k).bit_count() for k, v in scores.items())
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("width", [13, 14, 15, 16])
 def test_nine_input_joint_lane_bound(width: int) -> None:
     """Every arrival/join cut pair has at most 74-width simultaneous hits."""

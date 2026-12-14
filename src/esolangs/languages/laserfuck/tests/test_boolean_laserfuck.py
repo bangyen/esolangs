@@ -97,6 +97,7 @@ class TestLaserFuck:
                 assert stream.reads == n
                 assert stream.input_char() == ord("Q")
 
+    @pytest.mark.medium
     def test_an_ignored_input_crosses_no_arm(self) -> None:
         """The weighted lookup reads an ignored input but indexes the rest."""
         # Seven inputs, the middle one ignored: rows pair up across bit 3.
@@ -433,6 +434,7 @@ class TestLaserFuck:
         assert run_laserfuck(program, ["0", "0", "0"], 3) == "0"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("heading", range(4))
 def test_overhead_funnel_executes_the_witness_tables(heading: int) -> None:
     for n in range(1, 4):
@@ -481,6 +483,7 @@ def _check_shared_route() -> None:
     )
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [5, 7])
 def test_overhead_funnel_larger_tables(n: int) -> None:
     rng = random.Random(20260930 + n)

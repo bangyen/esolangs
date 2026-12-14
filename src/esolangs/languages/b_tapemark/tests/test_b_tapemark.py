@@ -45,6 +45,7 @@ def test_copy_and_character_input(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
 
+@pytest.mark.medium
 def test_the_swap_marker_dialect_names_the_marker_that_moves(monkeypatch) -> None:
     """A swap moves the marker named by the dialect on each execution route."""
     import esolangs

@@ -25,6 +25,7 @@ def _retained_path(n: int) -> str:
     return "".join(code)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [3, 5, 6, 10, 12, 16])
 def test_witness_reaches_every_largest_id(n: int) -> None:
     table = workspace_witness(n)

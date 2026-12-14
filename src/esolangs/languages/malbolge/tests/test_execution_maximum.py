@@ -23,6 +23,7 @@ def _commands(table: str, row: int, bound: int) -> int:
     pytest.fail(f"row {row} exceeded {bound} commands")
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "n", [*range(1, 17), pytest.param(17, marks=pytest.mark.medium)]
 )

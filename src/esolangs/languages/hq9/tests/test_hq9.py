@@ -21,6 +21,7 @@ def test_greeting(code: str) -> None:
     assert run_program(run, code) == "Hello, world!\n"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("code", ["Q", "q", " Q\n☃", "qQ"])
 def test_quine_preserves_source(code: str, tmp_path) -> None:
     assert run_program(run, code) == code * sum(char in "Qq" for char in code)

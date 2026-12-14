@@ -94,6 +94,7 @@ def test_narrow_packed_constants_consume_input() -> None:
         assert io.reads == 1
 
 
+@pytest.mark.medium
 def test_balance_unshared_packing_squares_random_n12() -> None:
     """Shared one-line definitions floor the line count at 2H > side; the
     unshared walk trades characters for squareness: (side, length, width)."""

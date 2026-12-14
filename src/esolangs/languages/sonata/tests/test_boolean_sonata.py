@@ -93,6 +93,7 @@ def _check_constants() -> None:
     assert (total_chars, total_steps) == (8384, 4096)
 
 
+@pytest.mark.medium
 def test_projection_mask_avoids_the_unicode_name_boundary() -> None:
     from esolangs.languages.sonata.generator import _MASK_FROM, _masked_program
     from esolangs.languages.sonata.interpreter import prepare_machine

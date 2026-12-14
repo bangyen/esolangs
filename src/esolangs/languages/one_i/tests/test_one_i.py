@@ -120,6 +120,7 @@ def test_rolls_swap_and_comparisons() -> None:
         _run("iic+i>")
 
 
+@pytest.mark.medium
 def test_printing(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _run("ii+p") == "2i"
     assert_rejected_output_retry(
@@ -210,6 +211,7 @@ def test_reciprocal_of_a_complex_number() -> None:
     assert _run("D/p", "3 - 4i\n") == "0.12 + 0.16i"
 
 
+@pytest.mark.medium
 def test_mixing_an_inexact_number_with_an_exact_one() -> None:
     # e leaves floating point; i + or i * then mixes it with an exact value.
     assert _run("iei+p") == "0.5403023058681398 + 1.8414709848078965i"

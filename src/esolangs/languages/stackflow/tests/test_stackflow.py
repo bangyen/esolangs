@@ -176,6 +176,7 @@ def _check_column_grid(table: str) -> None:
         assert _out(source) == f"{answer}\n"
 
 
+@pytest.mark.medium
 def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
     import random
 

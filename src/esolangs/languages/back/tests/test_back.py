@@ -146,6 +146,7 @@ class TestContract(SnapshotContract, CycleContract):
     looping_program: ClassVar[list[str]] = ["-"]
 
 
+@pytest.mark.medium
 def test_the_heading_is_part_of_the_code_position(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

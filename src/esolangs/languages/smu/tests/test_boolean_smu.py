@@ -23,6 +23,7 @@ def execute(program: str, row: int, n: int) -> tuple[str, int]:
     return io.getvalue(), io.position()
 
 
+@pytest.mark.medium
 def test_every_three_input_table_runs_every_row() -> None:
     """Folds, pads and macros all answer, and every table reads all its bytes."""
     for value in range(256):
@@ -68,6 +69,7 @@ def test_twice_used_subtree_earns_a_two_letter_macro() -> None:
     assert len(tools._shared_tree(table, 11)) == 2150
 
 
+@pytest.mark.medium
 def test_four_row_dictionary_executes_every_gap() -> None:
     """Cross each macro boundary, including the first digit-prefixed gap name."""
     for witness in construction_boundaries("Smu")["four_row_dictionary"]:

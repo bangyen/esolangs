@@ -148,6 +148,7 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
     assert_an_ignored_input_costs("BFStack", 6, 2)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [1, 2, 3, 8])
 @pytest.mark.parametrize("bit", "01")
 def test_constant_leaf_preserves_shape_and_input_consumption(n: int, bit: str) -> None:
@@ -163,6 +164,7 @@ def test_constant_leaf_preserves_shape_and_input_consumption(n: int, bit: str) -
     assert run("BFStack", program + ",.", stdin=stdin).unwrap().output == bit + "0"
 
 
+@pytest.mark.medium
 def test_small_tables_execute_with_the_specialized_route() -> None:
     """Exercise every small table and pin three-input source size."""
     total = 0

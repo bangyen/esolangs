@@ -284,6 +284,7 @@ def test_unsupported_leapfrog_resume_is_rejected_before_execution() -> None:
             entry("PRONOUNCE", ScriptedIO(), leapfrog_resume="during")
 
 
+@pytest.mark.medium
 def test_leapfrog_resume_readings_diverge_on_a_searched_witness() -> None:
     from .oracle_checks import check_raw_slow_acv_mammalian
 

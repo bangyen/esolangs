@@ -10,6 +10,7 @@ from esolangs import run
 class TestDecleqNegativeAddressing:
     """A write past the left end escaped as a bare ``IndexError``."""
 
+    @pytest.mark.medium
     def test_it_halts_instead_of_leaking(self) -> None:
         """Four characters, reduced from a 20,000-character random program."""
         with pytest.raises(esolangs.HaltError, match="past the left end"):

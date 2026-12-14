@@ -13,6 +13,7 @@ from esolangs.languages.unary import interpreter
 from esolangs.runtime.io import ScriptedIO
 
 
+@pytest.mark.medium
 def test_compressed_factory_keeps_source_and_owns_fresh_state(monkeypatch):
     source = CompressedText.from_chunks(("0" * 684,))  # +,.
 

@@ -55,6 +55,7 @@ def test_generated_sources_execute_every_row(table: str) -> None:
         assert len(source) == 27_452_351
 
 
+@pytest.mark.medium
 def test_decoded_construction_exhaustive_through_three_inputs() -> None:
     for n in range(1, 4):
         for entries in itertools.product("01", repeat=1 << n):
@@ -132,6 +133,7 @@ def test_constant_one_cycles_after_every_input(n: int) -> None:
         assert io.input_char() == ord("Q")
 
 
+@pytest.mark.medium
 def test_bound_generation_plan_reports_table_specific_support():
     from esolangs import Language, ProgramArtifact
     from esolangs.planning import Ready, Unsupported

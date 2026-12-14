@@ -55,6 +55,7 @@ class TestEveryAuditedCapIsCatchable:
 class TestErrorsSurviveAProcessBoundary:
     """The library's commonest error could not come home from a worker."""
 
+    @pytest.mark.medium
     def test_input_exhausted_round_trips(self) -> None:
         """It built its message in ``__init__``, so unpickling passed one arg."""
         import pickle
@@ -182,6 +183,7 @@ class TestBoolsAreRefusedForAStatedReason:
 
 
 class TestRawInputKeepsItsNativeMeaning:
+    @pytest.mark.medium
     def test_extra_input_does_not_change_the_row(self) -> None:
         program = esolangs.generate(REFERENCE, "00011011")
         assert (

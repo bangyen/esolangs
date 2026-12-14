@@ -191,6 +191,7 @@ def _assert_steps_match_replace(text: str) -> None:
         assert machine.state == (text, rule)
 
 
+@pytest.mark.medium
 def test_tracked_rewrites_match_searching_the_whole_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

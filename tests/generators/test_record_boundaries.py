@@ -42,6 +42,7 @@ def test_boolean_artifact_keeps_the_next_record(name):
         assert binary.read() == second.encode()
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", FRAMED)
 def test_isolated_boolean_artifact_keeps_the_next_record(name):
     lang = Language(name)

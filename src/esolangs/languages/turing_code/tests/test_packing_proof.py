@@ -2,6 +2,8 @@
 
 from collections import Counter
 
+import pytest
+
 from esolangs.languages.turing_code.generator import _bit_reversed, _Blocks, _program
 from esolangs.languages.turing_code.proof_formulas import (
     _body,
@@ -12,6 +14,7 @@ from esolangs.languages.turing_code.proof_formulas import (
 from esolangs.languages.turing_code.tests.resource_witnesses import _balanced
 
 
+@pytest.mark.medium
 def test_uniform_witness_prices_every_visited_depth() -> None:
     for m in range(1, 15):
         blocks = _Blocks()

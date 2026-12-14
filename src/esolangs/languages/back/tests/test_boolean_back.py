@@ -635,6 +635,7 @@ def _check_exact_preload_bounds() -> None:
             assert state.bits == workspace(n, template.source)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [10, 11, 12, 13, 14, 15])
 def test_wide_workspace_witness(n: int) -> None:
     """The pruned comb and each parity of the fold attain the workspace ceiling."""

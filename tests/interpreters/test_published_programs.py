@@ -79,6 +79,7 @@ def test_every_language_pins_its_wiki_revision() -> None:
     assert [i for i in ids if cases(i).get("oldid", 0) <= 0] == []
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("language", "page", "example", "citation"), tuple(_cases()))
 def test_wiki_examples(language, page, example, citation) -> None:
     source = _text(page, example, "source")

@@ -350,6 +350,7 @@ def test_refuses_an_invalid_deadline(timeout) -> None:
         ).unwrap()
 
 
+@pytest.mark.medium
 def test_decode_missing_result_and_notes() -> None:
     with pytest.raises(esolangs.InterpreterLimitError) as caught:
         _decode('{"output": "abc"}\n', expired=False)
@@ -1023,6 +1024,7 @@ def test_bulk_deadline_uses_the_transports_completion_time(
     )
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("preparation", "total", "startup", "bound"),
     [

@@ -215,6 +215,7 @@ def test_preparation_deadline_applies_to_decoding(
 class TestTimeoutValuesAreCheckedOnce:
     """The CLI had its own rules and did not know about the library's."""
 
+    @pytest.mark.medium
     def test_a_reasonable_bound_is_accepted(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -270,6 +271,7 @@ class TestEvaluationProvesRatherThanWaits:
         assert elapsed < 20, f"{language} waited {elapsed:.1f}s out of a 20s bound"
 
 
+@pytest.mark.medium
 def test_run_states_no_boolean_verdict(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
@@ -312,6 +314,7 @@ class TestAnInterruptIsNotATraceback:
 class TestTheDocumentedExitCodesAreTheRealOnes:
     """``run --help`` said a program error exits 1.  A malformed one exits 2."""
 
+    @pytest.mark.medium
     @pytest.mark.parametrize(
         ("label", "source", "stdin", "expected"),
         [

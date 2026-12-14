@@ -139,6 +139,7 @@ def test_trit_1_must_follow_s1(monkeypatch: pytest.MonkeyPatch) -> None:
         digits._d_outputs.__wrapped__()
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("cell", "value"), [((4, 2), 33), ((0, 0), 42)])
 def test_a_broken_output_fails_rule_and_build(
     monkeypatch: pytest.MonkeyPatch, cell: tuple[int, int], value: int
@@ -164,6 +165,7 @@ def test_a_broken_output_fails_rule_and_build(
         digits._readouts_cells.cache_clear()
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("group", range(5))
 def test_a_trit_0_of_2_merges_two_reads(
     monkeypatch: pytest.MonkeyPatch, group: int

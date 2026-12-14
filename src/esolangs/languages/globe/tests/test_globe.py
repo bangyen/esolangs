@@ -182,6 +182,7 @@ def _check_large_projected_layout() -> None:
             assert esolangs.read_answer("Globe", _output(native.source)) == table[row]
 
 
+@pytest.mark.medium
 def test_quarter_folds_steer_every_constant_quarter(monkeypatch) -> None:
     from random import Random
 

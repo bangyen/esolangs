@@ -27,6 +27,7 @@ def _slot_penalty(
     )
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("slots", "expected"),
     [
@@ -185,6 +186,7 @@ def test_frequent_long_names(slots: int, expected: int) -> None:
                             assert cost <= penalty + refund
 
 
+@pytest.mark.medium
 def test_three_character_names() -> None:
     """Thirteen inputs admit 532 shared keys, of which at most 92 need three chars."""
     expected = 7688
