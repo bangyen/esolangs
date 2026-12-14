@@ -193,6 +193,7 @@ Hello World!
 
 [[examples]]
 id = "brainfuck-rot13"
+band = "slow"
 source = '''
 v
 1
