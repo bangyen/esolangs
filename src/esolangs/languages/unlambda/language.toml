@@ -51,7 +51,7 @@ rows = [0, 1, 341, 1023]
 scale = 1
 audited = 2026-12-13
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (10 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (38 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 12T + 39n - 8 from n=6."
+notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 13T + 35n - 9 from n=6."
 
 [audits]
 plain_rewrite = 2026-10-29
@@ -120,13 +120,14 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
 
 [resource_evidence.scaling]
-# From n=6, _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO
-# (10 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (38 chars each):
-# at most 12T - 10 + 39n + 2 = 12T + 39n - 8 chars.
+# From n=6, _pair_tree encodes the diagram as pure SKI pairs ``s``si`kZ`kO
+# (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars
+# each) plus n+1 backticks and trailing v: 11(T-1) + 2T + (n+1) + 34n + 1 =
+# 13T + 35n - 9 chars.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },
-    { expression = "12T + 39n - 8" },
+    { expression = "13T + 35n - 9" },
 ]
 exact = [4, 5]
 arities = [4, 5, 6, 7, 8, 9, 10, 13]

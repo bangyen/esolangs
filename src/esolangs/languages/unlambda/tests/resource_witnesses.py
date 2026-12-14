@@ -72,6 +72,15 @@ def exact_size_witness(n: int, color: int = 0) -> str:
     return exact_size_witness(n - 1, color) + exact_size_witness(n - 1, color ^ bit)
 
 
+def _perturbed_parity_witness(n: int) -> str:
+    """Flip one bit per 16- or 32-bit parity block to exceed 12T + 39n - 8."""
+    step = 16 if n <= 9 else 32
+    bits = [i.bit_count() & 1 for i in range(1 << n)]
+    for start in range(0, len(bits), step):
+        bits[start + ((start // step) % step)] ^= 1
+    return "".join(map(str, bits))
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return execution and source witnesses."""
     if n == 4:
@@ -86,6 +95,12 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return (_large_size_witness(n), _SIX_1020)
     if n == 7:
         return (_large_size_witness(n), SEVEN_INPUT_SIZE_WITNESS)
-    if n >= 8:
+    if 8 <= n <= 10:
+        return (
+            _large_size_witness(n),
+            exact_size_witness(n),
+            _perturbed_parity_witness(n),
+        )
+    if n >= 11:
         return (_large_size_witness(n), exact_size_witness(n))
     return (("10", "1110", "11101011")[n - 1],) if n <= 3 else ()
