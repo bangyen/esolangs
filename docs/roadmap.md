@@ -16,8 +16,7 @@ Next tier of worst random-table size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), after the first seven:
 StackFlow 39.8, B-tapemark 32.7, Collatz Multiverse 29.2, Quassaunt 25.0
 (n=16); Back 39.3, LaserFuck 33.3, Piet 29.0, Lorry 26.6,
-!dragon!eater!67!loves!eating!children! 26.0 (n=12); plus OwO
-(`30T + 51n + 416`, unranked).
+!dragon!eater!67!loves!eating!children! 26.0 (n=12).
 
 ## Execution-locality gap
 
