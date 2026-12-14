@@ -46,7 +46,7 @@ from esolangs.runtime._state import (
     WorkspaceVariant,
 )
 from esolangs.runtime.io import IO, ScriptedIO, _BufferedOutput
-from esolangs.runtime.memory import format_integer
+from esolangs.runtime.memory import format_integer, parse_integer
 from esolangs.runtime.randomness import Randomness, draw
 from esolangs.runtime.source_hints import syntax_error, with_hint
 
@@ -479,18 +479,34 @@ class _Machine:
         self.io, self._rng = io, rng
         row, col, heading = (*image.start, 0)
         self._cells: dict[int, int] = {}
+        self._digit_pointer: int | None = None
+        self._digit_buf: list[str] = []
         self._core = _State((row, col, heading), (0, ()), (), digit=False, done=False)
         self._input_retry = RejectedInput()
         self._writer = _BufferedOutput()
 
+    def _flush_digits(self) -> None:
+        if self._digit_buf:
+            assert self._digit_pointer is not None
+            value = parse_integer("".join(self._digit_buf))
+            if value:
+                self._cells[self._digit_pointer] = value
+            else:
+                self._cells.pop(self._digit_pointer, None)
+            self._digit_buf.clear()
+            self._digit_pointer = None
+
     @property
     def state(self) -> _State:
+        self._flush_digits()
         return self._core._replace(
             tape=(self._core.tape[0], tuple(sorted(self._cells.items())))
         )
 
     @state.setter
     def state(self, state: _State) -> None:
+        self._digit_buf.clear()
+        self._digit_pointer = None
         pointer, cells = state.tape
         self._cells = dict(cells)
         self._core = state._replace(tape=(pointer, ()))
@@ -519,6 +535,7 @@ class _Machine:
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
         """Capture logical workspace independently of cycle keys and backing storage."""
+        self._flush_digits()
         cursor = self._input_retry.cursor(self.io.progress())
         accepted = self._writer.accepted
         return _WORKSPACE_MODEL.capture(
@@ -538,6 +555,7 @@ class _Machine:
         )
 
     def snapshot(self) -> tuple[object, ...]:
+        self._flush_digits()
         state = self.state
         pointer, cells = state.tape
         boundary = (
@@ -622,7 +640,29 @@ class _Machine:
     def step(self) -> None:
         if self.halted:
             return
-        (row, col, _), (pointer, _) = self._core.cursor, self._core.tape
+        (row, col, heading), (pointer, _) = self._core.cursor, self._core.tape
+        command = self.code[row][col]
+        if "0" <= command <= "9":
+            if self._core.digit:
+                if not self._digit_buf:
+                    self._digit_pointer = pointer
+                    prev = self._cells.get(pointer, 0)
+                    if prev:
+                        self._digit_buf.append(str(prev))
+            else:
+                self._flush_digits()
+                self._digit_pointer = pointer
+            self._digit_buf.append(command)
+            d_row, d_col = _DIRECTIONS[heading]
+            row += d_row
+            col += d_col
+            done = not (0 <= row < len(self.code) and 0 <= col < len(self.code[0]))
+            self._core = tuple.__new__(
+                _State,
+                ((row, col, heading), (pointer, ()), self._core.values, True, done),
+            )
+            return
+        self._flush_digits()
         cell = self._cells.get(pointer, 0)
         values = self._core.values
         command = self.code[row][col]

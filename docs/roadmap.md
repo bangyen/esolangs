@@ -30,11 +30,12 @@ their sharing or compression.
 
 ## Super-linear interpreter runtime
 
-Five interpreters grow faster than their 4x step growth from n=14 to n=16
-(or n=12 to n=14; [scaling](limitations.md#scaling)): Shakespeare, Super SNUSP,
-Blindfolded Arithmetic, CreativeScript v2 and Q-BAL (5-10x on `O(T)`-digit
-integers). Profile and fix interpreter data structures under
-`just tracediff --speed`.
+Fixed `CreativeScript v2` (0.62x), `Q-BAL` (0.26x), `Super SNUSP` (1.69x)
+and `Shakespeare` (3.08x) from n=14 to n=16 via divide-and-conquer
+`parse_integer`, lazy digit buffering and lazy line/token parsing;
+`Blindfolded Arithmetic` dropped 2.65x (0.256s to 0.097s, 6.04x) via
+statement caching.
+([scaling](limitations.md#scaling))
 
 ## Scaling-removed languages
 
