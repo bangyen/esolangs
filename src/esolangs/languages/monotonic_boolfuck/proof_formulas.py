@@ -66,3 +66,33 @@ def workspace_terms(n: int, source: str) -> dict[str, int]:
             _bits(pc + 2) + _bits(ptr + 1) + 10,
         )
     return {"V": tape + control + _bits(n), "W": shared}
+
+
+def _one_zero_body(height: int) -> int:
+    """Exact tree body length for a height-``height`` subtree with one zero."""
+    return 4 * height * height + 27 * height + 2
+
+
+def _tree_zero_max(height: int, zeros: int) -> int:
+    """Exact max tree body length for ``zeros`` zeros in height ``height``."""
+    level = zeros.bit_length() - 1
+    extra = zeros - (1 << level)
+    return (
+        21 * (zeros - 1)
+        + 2 * extra * _one_zero_body(height - level - 1)
+        + ((1 << level) - extra) * _one_zero_body(height - level)
+    )
+
+
+def min_flat_zeros(n: int) -> int:
+    """Smallest zero count Z where the max tree reaches the flat-tape length."""
+    target_base = (5 << n) + 13 * n + 10
+    zeros = 1
+    while 2 + _tree_zero_max(n, zeros) < target_base - zeros:
+        zeros += 1
+    return zeros
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Return the exact zero-count deficit Z at arity ``n`` (n >= 6)."""
+    return {"Z": min_flat_zeros(n) if n >= 6 else 0}

@@ -1,5 +1,6 @@
 """Named witnesses for Monotonic Boolfuck resources."""
 
+from esolangs.languages.monotonic_boolfuck.proof_formulas import min_flat_zeros
 from tests.support.witness_tables import mod3_narrow, parity
 
 # n=11: the argmax of the node-type DP (notes/mbf/dbuild2.py), built with
@@ -45,15 +46,38 @@ def resource_tables(n: int) -> tuple[str, ...]:
             (quarter // 2, "0010"),
         )
     elif n == 11:
-        return (*witnesses, f"{int(_N11_HEX, 16):0{1 << n}b}")
+        return (*witnesses, f"{int(_N11_HEX, 16):0{1 << n}b}", _flat_size_witness(n))
     elif 9 <= n <= 12:
-        return (*witnesses, _distinct_defects(plain, n))
+        return (*witnesses, _distinct_defects(plain, n), _flat_size_witness(n))
     else:
-        return witnesses
+        return (*witnesses, _flat_size_witness(n)) if n >= 6 else witnesses
     table = list(plain)
     for offset, tile in patches:
         table[offset : offset + len(tile)] = tile
-    return (*witnesses, "".join(table))
+    return (*witnesses, "".join(table), _flat_size_witness(n))
+
+
+def _flat_size_witness(n: int) -> str:
+    """Place Z*(n) zeros at distinct odd offsets to attain 5T + 13n + 10 - Z."""
+    total = 1 << n
+    bits = ["1"] * total
+    counter = 0
+
+    def place(start: int, size: int, zeros: int) -> None:
+        nonlocal counter
+        if zeros == 0:
+            return
+        if zeros == 1:
+            usable = max(1, size // 2 - 1)
+            bits[start + 2 * (counter % usable) + 1] = "0"
+            counter += 1
+            return
+        left = zeros // 2
+        place(start, size // 2, left)
+        place(start + size // 2, size // 2, zeros - left)
+
+    place(0, total, min_flat_zeros(n))
+    return "".join(bits)
 
 
 def _distinct_defects(table: str, n: int) -> str:

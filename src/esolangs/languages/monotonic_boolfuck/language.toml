@@ -13,7 +13,11 @@ bf_derivative = true
 labels = ["tree"]
 qualification = "shared subtables occupy tape blocks selected by the pointer"
 
-definitions = ["V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)", "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)"]
+definitions = [
+    "V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)",
+    "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)",
+    "Z = smallest zero count where the max tree reaches the flat-tape length",
+]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 46, "1" = 46, "2" = 46, "3" = 46, "4" = 57, "5" = 57, "6" = 63, "7" = 63 }, source_units = 111 }
@@ -152,19 +156,25 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # its trees stay <= 50102; the DP argmax, built with distinct pairs, ships
 # 50102 (notes/mbf/dbuild2.py).
 # From n=6, _flat_tape lays out stride-2 blocks (0, bit) and indexes by
-# power-of-two forward jumps: at most 3T - 2 setup + 2T + 13n - 2 indexing + 13
-# print tail = 5T + 13n + 9 chars.
+# power-of-two forward jumps. For m=n with Z zeros and t[T-1]=1, it uses
+# (2T-1) + (T-Z) + (2T+13n-2) + 13 = 5T + 13n + 10 - Z chars (m<n uses <= 5T/2 + 13n + 9).
+# A height-h tree with Z zeros has exact max body M(h, Z) (balanced splits over
+# 1-zero subtrees of body 4h^2 + 27h + 2). Let Z*(n) be the smallest Z with
+# 2 + M(n, Z) >= 5T + 13n + 10 - Z: fewer zeros keep tree <= 5T + 13n + 10 - Z*(n),
+# more zeros shrink flat_tape, and _flat_size_witness attains 5T + 13n + 10 - Z*(n)
+# at every n>=6 (406, 738, 1389, 2678, 5244, 10361, 20583 at n=6..12).
 cases = [
     { through = 1, expression = "35" },
     { through = 2, expression = "79" },
     { through = 5, expression = "49T/2-24" },
-    { expression = "5T+13n+9" },
+    { expression = "5T+13n+10-Z" },
 ]
-exact = [1, 2, 3, 4, 5]
+source_terms = { names = ["Z"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:scaling_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
