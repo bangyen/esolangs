@@ -35,6 +35,7 @@ TRUTH = """0:0 0 -3
 6:0 1 5"""
 
 
+@pytest.mark.medium
 def test_hello_world() -> None:
     from esolangs.languages.iebel.tests.oracle_checks import check_raw_iebel
 

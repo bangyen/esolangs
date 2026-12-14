@@ -42,8 +42,8 @@ _UNIT = {
 }
 
 
-#: From 14 inputs one build passes the fast band; 17+ runs in the slow CI job.
-_MEDIUM_FROM = 14
+#: From 10 inputs builds pass the fast band; 17+ runs in the slow CI job.
+_MEDIUM_FROM = 10
 _SLOW_FROM = 17
 
 

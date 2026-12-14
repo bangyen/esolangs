@@ -73,6 +73,7 @@ def _adjusted_pairs(
 @pytest.mark.parametrize(
     ("n", "maximum"), [(9, 6916), (10, 13627), (11, 27034), (12, 53825)]
 )
+@pytest.mark.medium
 def test_ordered_pair_bound(n: int, maximum: int) -> None:
     for w in range(1, 15):
         _check_ordered_pair_bound(n, maximum, w)

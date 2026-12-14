@@ -24,6 +24,7 @@ run_and_capture = partial(run_printing, run)
 
 
 class TestBack:
+    @pytest.mark.medium
     def test_grid_file_terminators_and_blank_rows(self, tmp_path: Path) -> None:
         message = "Back program cannot be empty"
         with raises_message(ValueError, message):

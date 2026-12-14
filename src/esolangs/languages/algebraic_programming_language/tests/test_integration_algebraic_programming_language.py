@@ -110,6 +110,7 @@ class TestTheVmPathRefusesLikeRunDoes:
                 run(REFERENCE, "]").unwrap()
             assert str(stepped.value) == str(ran.value)
 
+    @pytest.mark.medium
     def test_deep_source_parses_equally_across_routes(self) -> None:
         api = esolangs.Language("Algebraic Programming Language")
         limits = esolangs.ExecutionLimits(max_steps=5000)

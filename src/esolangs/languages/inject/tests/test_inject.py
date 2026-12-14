@@ -171,6 +171,7 @@ class TestCorrectedTruthMachine:
 
 
 class TestCommands:
+    @pytest.mark.medium
     def test_inject_substitutes_by_regex(self, tmp_path: Path) -> None:
         """``inject`` rewrites a block through a regular expression."""
         program = "\n".join(

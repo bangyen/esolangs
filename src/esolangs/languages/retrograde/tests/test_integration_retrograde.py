@@ -12,6 +12,7 @@ from esolangs.languages.retrograde.tests.test_retrograde import (
 )
 
 
+@pytest.mark.medium
 def test_language_contract(monkeypatch: pytest.MonkeyPatch) -> None:
     """Opcode directions, Boolean rows, serialization and step witnesses."""
     check_instruction_semantics(monkeypatch)

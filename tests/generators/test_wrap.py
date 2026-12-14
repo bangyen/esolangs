@@ -214,6 +214,7 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
     assert plain in {wrapped.replace("\n", " "), wrapped.replace("\n", "")}
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", WRAPPED)
 def test_every_wrapper_actually_fires(name: str) -> None:
     """Every language in the table really does wrap, given enough program."""
@@ -436,6 +437,7 @@ def test_wrap_tokens_refuses_a_pattern_that_does_not_tile() -> None:
     assert wrap_tokens("aXbXc", 2, "[abc]") == "aXbXc"
 
 
+@pytest.mark.medium
 def test_wrap_space_delimited_never_splits_a_token(tmp_path: Path) -> None:
     """A token longer than the width gets its own line, unbroken."""
     wrapped = wrap_space_delimited("1 22 333333 4", 3)

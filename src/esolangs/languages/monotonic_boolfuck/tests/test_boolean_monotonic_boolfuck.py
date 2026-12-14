@@ -13,6 +13,7 @@ from tests.support.generator_support import assert_native_rows, three_input_corp
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
+@pytest.mark.medium
 def test_every_row_prints_its_answer() -> None:
     """Each row's stdin is what the registry's BooleanContract encodes."""
     for table in (*TABLES, "00010111", "01101001", "11101000"):

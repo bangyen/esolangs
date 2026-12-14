@@ -3,6 +3,8 @@
 import io
 from contextlib import redirect_stdout
 
+import pytest
+
 from esolangs.languages.suffolk.interpreter import _Machine, run
 from esolangs.runtime.io import IO, ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
@@ -43,6 +45,7 @@ class TestSuffolk:
         machine.step()
         assert machine.acc == 10
 
+    @pytest.mark.medium
     def test_a_repeated_state_ends_the_run(self) -> None:
         """``run`` stops on a proof, not a count."""
         from esolangs.languages.suffolk.tests.oracle_checks import (

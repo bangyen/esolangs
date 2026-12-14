@@ -84,6 +84,7 @@ def test_wiki_while_zero_translation() -> None:
     assert _out(code) == "1"
 
 
+@pytest.mark.medium
 def test_reads_bytes(tmp_path, monkeypatch) -> None:
     import esolangs
 

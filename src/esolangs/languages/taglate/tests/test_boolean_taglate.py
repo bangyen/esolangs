@@ -27,6 +27,7 @@ def run_taglate(program: str, inputs: list[str]) -> str:
     return execute("Taglate", program, stdin="".join(inputs)).unwrap().output
 
 
+@pytest.mark.medium
 def test_execution_bound_is_one_form() -> None:
     from checks.certification.resource_evidence import resource_bounds
 

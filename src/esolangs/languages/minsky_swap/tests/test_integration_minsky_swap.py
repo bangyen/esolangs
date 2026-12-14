@@ -1,5 +1,7 @@
 """Minsky Swap through the shared API, CLI and machinery."""
 
+import pytest
+
 import esolangs
 import esolangs.debugger as debugger_api
 from esolangs import run
@@ -47,6 +49,7 @@ class TestARunFinishesTheDump:
         assert "Minsky Swap" in mode
         assert mode != set(self._dumping())
 
+    @pytest.mark.medium
     def test_run_leaves_the_output_and_agrees_with_run(self) -> None:
         """The bug was invisible on the non-dumping languages; compare."""
         empty = []

@@ -209,6 +209,7 @@ def test_source_length_limits_path_crossings() -> None:
         )
 
 
+@pytest.mark.medium
 def test_twelve_input_workspace_witness() -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
     from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (

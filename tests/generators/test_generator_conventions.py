@@ -55,6 +55,7 @@ def test_declared_arity_cap_is_enforced(name, cap) -> None:
 @pytest.mark.parametrize(
     "name", sorted(name for name, lang in LANGUAGES.items() if lang.backend)
 )
+@pytest.mark.medium
 def test_structured_witnesses_build_at_the_arity_cap(name) -> None:
     """Up to the cap (or 11), structured tables build or refuse by contract."""
     inputs = min(LANGUAGES[name].backend.max_inputs or 11, 11)
