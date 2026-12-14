@@ -10,7 +10,7 @@ Width requests retain the descending layout or one-column full parity reader.
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 2,000 chars,
-    n=10 random 1847: 11,210 chars; n=12 random 1847: 48,812 chars.
+    n=10 random 1847: 11,210 chars; n=12 random 1847: 39,982 chars.
     Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
     The fold's limit is 15.625T. Rudin-Shapiro variants attain the area caps.
 
@@ -71,6 +71,8 @@ _BACK_INPUT = InputSlot(1, PAIR)
 #: Subtrees this short stay combs; taller ones fold (25-28 cells per leaf).
 _FOLD_BASE = 5
 _SHARED_FOLD_BASE = 6
+#: Chunk bit-widths raced by ``_packed_back`` in dead input cells ``1..2^m``.
+_PACKED_WIDTHS = (3, 4)
 #: Comb bases the balance race folds at (inclusive); the default fold uses 5.
 _BALANCE_BASES = (2, 6)
 _MIRROR: dict[TemplateToken, TemplateToken] = {"/": "\\", "\\": "/"}
@@ -296,6 +298,138 @@ def _back_htree(
     return _render(rows)
 
 
+def _packed_back(
+    table: str,
+    weights: Sequence[int],
+    m: int,
+    *,
+    ids: _SubtreeIds | None = None,
+) -> TemplateLayout | None:
+    """Pack ``2^m``-bit chunks into dead input cells ``0..2^m - 1``."""
+    n = len(weights)
+    essential = [i for i, weight in enumerate(weights) if weight]
+    u = len(essential)
+    chunk_size = 1 << m
+    if u < chunk_size + m:
+        return None
+    cells = [n] * n
+    for idx, i in enumerate(essential):
+        cells[i] = idx
+    spare = min(n, u)
+    units = _back_load(list(range(n)), cells, weights, spare, n)
+
+    top_levels = u - m
+    tree = subtree_ids(table) if ids is None else ids
+    grid: _Grid = {}
+    loader_len = len(units)
+    for k, ch in enumerate(units):
+        grid[0, k] = ch
+    grid[0, loader_len] = "\\"
+    grid[1, loader_len] = "/"
+    grid[1, 0] = "/"
+    grid[2, 0] = "\\"
+    next_row = 3
+    leaf_rows: list[tuple[int, int]] = []
+
+    def emit_top(level: int, lo: int, row: int, col: int) -> None:
+        nonlocal next_row
+        if level == top_levels or tree[level][lo >> (u - level)] < 2:
+            chunk = table[lo : lo + chunk_size]
+            if len(chunk) < chunk_size:
+                chunk *= chunk_size // len(chunk)
+            c = col
+            for _ in range(level):
+                grid[row, c] = "<"
+                c += 1
+            for bit in chunk:
+                grid[row, c] = "+"
+                grid[row, c + 1] = "-"
+                c += 2
+                if bit == "1":
+                    grid[row, c] = "-"
+                    c += 1
+                grid[row, c] = ">"
+                c += 1
+            for _ in range(n - chunk_size):
+                grid[row, c] = ">"
+                c += 1
+            leaf_rows.append((row, c))
+            return
+        half = 1 << (u - level - 1)
+        block = lo >> (u - level)
+        if tree[level + 1][2 * block] == tree[level + 1][2 * block + 1]:
+            grid[row, col] = ">"
+            emit_top(level + 1, lo, row, col + 3)
+            return
+        grid[row, col] = "+"
+        grid[row, col + 1] = "\\"
+        grid[row, col + 2] = ">"
+        emit_top(level + 1, lo, row, col + 3)
+        nrow = next_row
+        next_row += 1
+        grid[nrow, col + 1] = "\\"
+        grid[nrow, col + 2] = ">"
+        emit_top(level + 1, lo + half, nrow, col + 3)
+
+    emit_top(0, 0, 2, 1)
+
+    walk = n - (u - m)
+    bus_col = max(loader_len + 1, walk + 4, *(c for _, c in leaf_rows))
+    for r, _ in leaf_rows:
+        col = bus_col + 2 * (r & 1)
+        grid[r - 1, col] = "+"
+        grid[r, col] = "\\"
+
+    bus_row = next_row
+    next_row += 2
+    grid[bus_row, bus_col + 2] = "/"
+    grid[bus_row, bus_col - 2] = "/"
+    grid[bus_row + 1, bus_col] = "/"
+    grid[bus_row + 1, bus_col - 1] = "+"
+    grid[bus_row + 1, bus_col - 2] = "/"
+
+    for k in range(1, walk + 1):
+        grid[bus_row + 1, bus_col - 2 - k] = "<"
+    grid[bus_row + 1, 0] = "/"
+    mux_row = next_row
+    next_row += 1
+    grid[mux_row, 0] = "\\"
+
+    def emit_mux(level: int, idx: int, row: int, col: int) -> None:
+        nonlocal next_row
+        if level == m:
+            c = col
+            for _ in range(u - idx):
+                grid[row, c] = "<"
+                c += 1
+            grid[row, c] = "+"
+            grid[row, c + 1] = "\\"
+            grid[row, c + 2] = "*"
+            r1 = next_row
+            next_row += 1
+            grid[r1, c + 1] = "\\"
+            for k in range(1, (n - idx) + 1):
+                grid[r1, c + 1 + k] = ">"
+            grid[r1, c + 1 + (n - idx) + 1] = "-"
+            grid[r1, c + 1 + (n - idx) + 2] = "*"
+            return
+        grid[row, col] = "+"
+        grid[row, col + 1] = "\\"
+        grid[row, col + 2] = ">"
+        emit_mux(level + 1, idx, row, col + 3)
+        nrow = next_row
+        next_row += 1
+        grid[nrow, col + 1] = "\\"
+        grid[nrow, col + 2] = ">"
+        emit_mux(level + 1, idx + (1 << (m - 1 - level)), nrow, col + 3)
+
+    emit_mux(0, 0, mux_row, 1)
+    rows: list[dict[int, TemplateToken]] = [{} for _ in range(next_row)]
+    for (r, c), ch in grid.items():
+        rows[r][c] = ch
+    return _render(rows)
+
+
 def back(truth_table: str, width: int | None = None) -> str:
     """Build a Back template; ``truth_table`` has length ``2**n``, MSB first."""
     return _layout(truth_table, width).source
@@ -353,9 +487,19 @@ def _layout(
             table, weights, _SHARED_FOLD_BASE, ids=ids, shared_combs=True
         )
     if not balance:
-        if shared is None:
-            return default
-        return min(default, shared, key=lambda layout: grid_rank(layout.source))
+        if shared is not None:
+            default = min(default, shared, key=lambda layout: grid_rank(layout.source))
+        if width is None and levels >= 11:
+            packed = [
+                p
+                for m in _PACKED_WIDTHS
+                if (p := _packed_back(table, weights, m, ids=ids)) is not None
+            ]
+            if packed:
+                default = min(
+                    default, *packed, key=lambda layout: grid_rank(layout.source)
+                )
+        return default
 
     # The base changes the fold aspect ratio by a factor of two per level
     # of parity (n=8: 63 x 80 at base 5, 46 x 102 at base 6).
