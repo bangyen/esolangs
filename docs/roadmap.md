@@ -46,15 +46,6 @@ Eight removed languages can return with an uncapped `O(T)` construction
 %^2^-1, WII2D, ZTOALC L, Interprogck8 (40-input cap) and What!?
 (271-input cap), plus deferred BitPush.
 
-## Remaining fame-route outside interpreters
-
-The prior pass stopped after 10 of 24 fame-route languages found no bug
-(`18e174e18`). Diff the remaining 14 (Bitwise Cyclic Tag, Boolfuck,
-Cyclic tag, Deadfish, FALSE, FRACTRAN, HQ9+, INTERCAL, Nope., Shakespeare,
-Smallfuck, Unary, Whitespace, brainfuck) against public interpreters,
-including error and edge inputs (EOF, overflow, empty or malformed source),
-with a faulted copy as control.
-
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
