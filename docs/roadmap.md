@@ -52,10 +52,10 @@ cut Back and Lorry.
 Clockwise, Tubes and Back ship `linear`-step generators against proved
 `sqrt T` locality floors ([execution locality](proofs/index.md#execution-locality));
 Cyclic tag sits at `T**(2/3)` against `sqrt T`. The jump/random-access
-audit is closed: Subleq, S*bleq, Whitespace and FALSE moved to `poly n`
-steps, while the remaining eight (1 + i, 3x, 6-5, Shakespeare, kxgxyo,
+audit is closed: Subleq, S*bleq and Whitespace moved to `poly n` steps,
+while the remaining nine (1 + i, 3x, 6-5, FALSE, Shakespeare, kxgxyo,
 Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
-their sharing or compression.
+their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
 
 ## Scaling-removed languages
 
