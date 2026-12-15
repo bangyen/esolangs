@@ -21,6 +21,22 @@ LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
 from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 10.8 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
 !dragon!eater!67!loves!eating!children! 12.8 (cut from 26.0 via 128-bit chunked tree) (n=12).
 
+## Large-n route evidence
+
+Routes that first fire above n=11 (Collatz Multiverse's halving decoder
+from n=16; `!dragon!eater!…` and Piet chunks from n=11; B-tapemark's grid
+to n=16) lost their size-formula check when `test_size_formulas_hold` was
+capped at n<=11 (5558dfcd6). Collatz's n=16 route shipped on 5 hand-run
+rows without a full `just test`. For each such route, check seeded random
+rows and the size formula at its first n, weekly.
+
+## SLOW ACV MAMMALIAN size
+
+322x the counting floor at n=12 random (2026-12-15), the largest gap
+outside Line and Circuit Diagram's H-layout wall; the wave-1 print-bank
+cut was 1.84x. Try a chunked data table indexed by the inputs, which cut
+B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
+
 ## Execution-locality gap
 
 Clockwise, Tubes and Back ship `linear`-step generators against proved
