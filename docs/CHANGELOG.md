@@ -5,6 +5,30 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.8.1
+
+- **Fixes.** `B-tapemark`'s workspace bound understated its worst row
+  (85,990 bits at `n=10` against 85,974), and its step bound missed the
+  constant-half layout (912 commands at `n=7` against 762); both now
+  equal the measured worst case.
+- **Ledger corrections.** `Markont`'s workspace bound has been false from
+  `n=7` since 2.8.0 (184 bits against 103); its workspace and execution
+  claims now hold through `n=6` only. Ten `worst` claims no table attains
+  one arity past their ledgers now read `at most`: `///`, `1 + i`,
+  `Shakespeare`, `Minsky Swap`, `Chicken`, `Dimensional` (two), `Nybbleist`,
+  `Piet`, and `Super SNUSP`.
+- Shrink generated programs on random tables: `Quassaunt` 4.73x (`n=12`),
+  `B-tapemark` 2.91x (`n=14`), `Piet` 2.40x in codels (`n=12`), `Lorry`
+  2.39x (`n=12`), `!dragon!eater!67!loves!eating!children!` 2.23x (`n=12`),
+  `OwO` 1.66x (`n=14`), `SLOW ACV MAMMALIAN` 1.66x (`n=12`), `LaserFuck`
+  1.43x (`n=12`), `StackFlow` 1.28x (`n=12`), `Collatz Multiverse` 1.23x
+  (`n=16`), and `Back` 1.22x (`n=12`).
+- `Subleq`, `S*bleq`, and `Whitespace` programs run in `poly n` steps;
+  `Subleq` and `S*bleq` also shrink 1.11x and 1.09x (`n=12`).
+- Faster interpreters on large programs: `Sonata`, `B-tapemark`, `Super
+  SNUSP`, `Shakespeare`, `CreativeScript v2`, `Q-BAL`, `Blindfolded
+  Arithmetic`, and `Line`.
+
 ## 2.8.0
 
 - Add `_@/"` and `OwO`, each with a Boolean generator.
