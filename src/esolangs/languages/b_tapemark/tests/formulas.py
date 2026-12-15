@@ -304,7 +304,15 @@ def _tail(
 
 
 def _workspace_2d(n: int) -> int:
-    """Upper bound on peak workspace bits for the 2D data-grid layout."""
+    """Peak workspace bits of the 2D data-grid layout over every row.
+
+    Stage k's marks sit at x = x0 + k + (weights of zero bits 0 and a..k-1),
+    y = y0 + 2k + (south weights of zero bits 1..min(k, a)-1): x stays
+    positive and y negative, so zero x-bits widen every later mark and
+    pointer.  The y-bits are not monotone once the exit walks south past
+    y = 0, so all 2^(a-1) of them are walked.  At n=9 and n=10 the
+    all-ones row was 12 and 15 bits short of row 0b0111...0.
+    """
     a = n // 2
     b = n - a
     rows, cols = 1 << a, 1 << b
@@ -314,37 +322,35 @@ def _workspace_2d(n: int) -> int:
     )
     assert prog is not None
     lines = prog.splitlines()
-    grid_bits = sum(
-        _mark(x, y)
+    # The start arrow occupies no program cell.
+    cells = {
+        (x, y): ch
         for y, line in enumerate(lines)
         for x, ch in enumerate(line)
-        if ch != " "
-    )
+        if ch not in " ><^v"
+    }
+    grid_bits = sum(_mark(*p) for p in cells)
     cx = min(-5, cols - n - 1)
     start_x = 3 * cols - cx
     data_bits = sum(
         _strips(start_x - cols + 1, y, 2 * cols) for y in range(1, half_r + 1)
     )
-    xd = start_x - (cols - 1) - n
-    yd = 1 - (2 * n + half_r)
-    stage_bits = 0
-    for k in range(n):
-        stage_bits += _mark(xd, yd) + _mark(xd, yd + 1) + _mark(xd + 1, yd + 1)
-        we = cols if k == 0 else (1 << (n - 1 - k) if k >= a else 0)
-        ws = 1 << (a - 1 - k) if 1 <= k < a else 0
-        xd += 1 + we
-        yd += 2 + ws
-    sx = cx + 1
-    pos_bits = (
-        _bits(sx - cx)
-        + _bits(len(lines) - 1)
-        + _bits(xd)
-        + _bits(half_r)
-        + 3
-        + n.bit_length()
-        + 8
-    )
-    return grid_bits + data_bits + stage_bits + pos_bits
+    # The last stage's stencil starts two columns in, above the exit column.
+    at = (2, len(lines) - 9 - half_r)
+    worst = 0
+    for south in range(1 << max(0, a - 1)):
+        xd = start_x - (cols - 1) - n
+        yd = 1 - (2 * n + half_r)
+        marks = 0
+        for k in range(n - 1):
+            marks += _mark(xd, yd) + _mark(xd, yd + 1) + _mark(xd + 1, yd + 1)
+            we = cols if k == 0 else (1 << (n - 1 - k) if k >= a else 0)
+            ws = 1 << (a - 1 - k) if 1 <= k < a and south >> (k - 1) & 1 else 0
+            xd += 1 + we
+            yd += 2 + ws
+        for digit in "01":
+            worst = max(worst, marks + _tail(cells, at, (xd, yd), digit))
+    return grid_bits + data_bits + worst + n.bit_length()
 
 
 def _workspace(n: int, _: str) -> int:

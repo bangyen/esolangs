@@ -59,6 +59,20 @@ The formula walks the final stage for both last bits on the extreme
 prefix. Through eight inputs it checks all prefixes; running every row
 of the full positional layout verifies the peak against the native machine.
 
+## The 2D data grid
+
+From four inputs the full lookup takes the 2D data grid instead. Put
+`a=⌊n/2⌋`. Stage `k` writes at `x = x0+k+E`, `y = y0+2k+S`, where `E`
+sums the east weights of earlier zero bits (bit 0 and bits `a` onward)
+and `S` the south weights of earlier zero bits `1..a-1`. The two sums
+use disjoint bits. Every stage x is positive, so an all-zero east prefix
+widens every mark and pointer. Every stage y is negative, but the exit
+column walks `2^(a-1)` cells south and may cross zero, so the formula
+walks all `2^(a-1)` south prefixes and both last bits through the last
+stage. The all-one row is not the worst: at nine and ten inputs it falls
+12 and 15 bits short of row `0 1^(a-1) 0^(n-a)`. All 512 rows at nine
+inputs peak at most at the formula's 44,933 bits, attained by rows 224–227.
+
 ## Excluding projections
 
 Put `t=T/2`. Every proper projection copies at most `t` entries and its
