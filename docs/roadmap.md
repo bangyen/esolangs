@@ -5,19 +5,12 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Seventeen ledger cells claim an upper bound, not the attained worst case:
+Eighteen ledger cells claim an upper bound, not the attained worst case:
 scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
-LaserFuck (from n=10), Line (from n=6), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Retrograde, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
+LaserFuck (from n=10), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Retrograde, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
 Execution for Chicken (from n=7), Dimensional (from n=7) and Piet (from n=9), and
 workspace for Dimensional (from n=5), Nybbleist (from n=9) and Super SNUSP (from n=9), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
-
-## Markont from seven inputs
-
-The split price intervals (cd7ecf81b) left both resource formulas behind:
-workspace measures 184 bits against W = 103 at n=7 (243 vs 110 at n=8), and
-execution reaches 39 of 163 steps. Both claims now stop at n=6. Derive W and C
-for the interval route and extend the ledgers past six.
 
 ## Counting-gap size work (wave 2)
 
@@ -42,12 +35,12 @@ B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
 
 Largest gaps over `T / log2(A)` at n=12 random (2026-12-15) outside the rows
 above, Circuit Diagram's H-layout floor and Shakespeare's word cost:
-Markont 59.1 (one block per node, ~11 chars/row, after cd7ecf81b's price
-intervals), Clockwise 43.1 (flat ring lookup; keep its execution-locality
-row).  Try the chunked tables that cut Back and Lorry.  OwO is 40.7 (cut from
-46.5 via three answer cells): no loops or multi-bit cells, and a test among
-a group's leaves catches the miss path's flag hop, so each pair keeps two
-7-cell laps (~15.5 chars/row).
+Markont 43.6 (a one-order run block per 4-row chunk, ~8 chars/row),
+Clockwise 43.1 (flat ring lookup; keep its execution-locality row).  Try
+the chunked tables that cut Back and Lorry.  OwO is 40.7 (cut from 46.5 via
+three answer cells): no loops or multi-bit cells, and a test among a group's
+leaves catches the miss path's flag hop, so each pair keeps two 7-cell laps
+(~15.5 chars/row).
 
 ## Execution-locality gap
 

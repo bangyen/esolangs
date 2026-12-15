@@ -1,5 +1,9 @@
 # Markont source size bound
 
+This prices the decision diagram, `_size_bound`.  From $n=7$ the generator
+also races five split-interval routes, and the ledger states the minimum of
+this ceiling and `route_bound(n, k)` as an upper bound.
+
 The generator limits each sweep to the symbols reserved by its branch.
 A child swept on the hi side costs $11+w$ (`BUY1<name> LIMIT9`), on the
 lo side $23+2w$ (`SELL1<name> LIMIT1` plus `BUY1<name> LIMIT1`). Each
@@ -36,7 +40,7 @@ ceiling below closes it: $S(12)=94,529$, exact at $n\le12$.
 
 At depth $d$ the cap on nonconstant nodes is
 $P_d=\min(2^d,2^{2^{n-d}}-2)$. The maximum emitted length is
-`size_terms` evaluated with every level full. Internal names start at rank
+`_size_bound` evaluated with every level full. Internal names start at rank
 $n+2$, in level and first-occurrence order. Positive leaves follow all
 internals, one per depth that uses one. Zero has no name.
 

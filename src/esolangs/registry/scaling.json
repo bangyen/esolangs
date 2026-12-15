@@ -50,7 +50,7 @@
   "line": "linear: at most pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352\u00b72^\u230a(n\u221210)/2\u230b\u22122)(320\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
-  "markont": "linear: worst S characters. S prices DAG (n\u22646, n\u226538) and split price intervals (n=7..37)",
+  "markont": "linear: at most S characters. S prices the DAG (n\u22646) and the smallest split-interval route (exact\u22646)",
   "minsky_swap": "linear: at most 25 (n=1), 38 (n=2), 57 (n=3), 92 (n=4), 40n+11 (n=5), 263 (n=6), 436 (n=7), 5T/2+8n+23+7digits(T+6n+13)+2D (n\u22658) characters (exact=1..4,6,7)",
   "moar_cheese_3": "linear: worst 61 (n=1), 150 (n=2), 2T+20n+104 (n\u22653) characters, n=1..10",
   "monotonic_boolfuck": "linear: worst 35 (n=1), 79 (n=2), 49T/2-24 (n=3..5), 5T+13n+10-Z (n\u22656) characters",

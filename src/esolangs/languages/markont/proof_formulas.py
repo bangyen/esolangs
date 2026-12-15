@@ -1,18 +1,88 @@
-"""Worst-case order sweeps along a full Markont decision path."""
+"""Worst-case resources of both Markont routes: decision diagram and intervals."""
 
 from collections import Counter
+from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
+from math import comb
 
-from esolangs.languages.markont.interpreter import _Image
+from esolangs.languages.markont.interpreter import _Block, _Image
 
 
-def execution_terms(n: int, _: str) -> dict[str, int]:
+def sweep_cap(n: int) -> int:
     """Cap each sweep by the available targets and one reservation per node."""
     caps = level_caps(n)
-    return {
-        "C": sum(min(parents, children + 1) for parents, children in pairwise(caps))
+    return sum(min(parents, children + 1) for parents, children in pairwise(caps))
+
+
+@dataclass(frozen=True)
+class _Intervals:
+    """An interval program's blocks, by role, as program indices."""
+
+    init: _Block
+    pa: int  # index of the init order bidding the top-span price
+    pc: int  # index of the init order bidding the tail-span price
+    chunks: dict[int, int]  # chunk symbol -> block
+    runs: list[int]  # dispatch blocks on the top span, ascending threshold
+    columns: list[int]  # dispatch blocks on the tail span, ascending threshold
+    columns_of: dict[int, int]  # column symbol -> block
+
+
+def _intervals(image: _Image) -> _Intervals | None:
+    """Split an interval program into roles; None for a decision diagram."""
+    blocks, init = image.blocks, image.blocks[0][3]
+    if len(init) < 3 or image.symbols[init[2][0][1]] != "O":
+        return None
+    pa, pc = (i for i, ((_, _, p), _) in enumerate(init) if p is not None and p > 9)
+    a, b = init[pa][0][1], init[pc][0][1]
+    chunks = {
+        blk[0]: i
+        for i, blk in enumerate(blocks)
+        if i
+        and len(blk[3]) >= 3
+        and blk[3][-1][0][1] == a
+        and blk[3][-2][0][1] == blk[0]
     }
+
+    def ascending(symbol: int) -> list[int]:
+        found = [i for i, blk in enumerate(blocks) if i and blk[0] == symbol]
+        return sorted(found, key=lambda i: blocks[i][2])
+
+    columns_of = {
+        blk[0]: i
+        for i, blk in enumerate(blocks)
+        if len(blk[3]) == 2 and image.symbols[blk[3][0][0][1]] == "O"
+    }
+    return _Intervals(blocks[0], pa, pc, chunks, ascending(a), ascending(b), columns_of)
+
+
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """Steps of the decision diagram's sweeps, or of the interval dispatch.
+
+    An interval program spends one choice and nine fixed init orders, two
+    resting orders per chunk symbol, one per column and one per ignored
+    input (count 1), then one path and two halting steps.  A run block is a
+    choice and one order; a chunk block a choice, p bids and two resets; the
+    column dispatch and the column block a choice and two orders each.  So a
+    path costs 11+p through a chunk with p bids and a set bit, 9 through the
+    all-ones chunk, 5 through a zero run, 3 below the first run.
+    """
+    image = _Image(program.replace("$", "1"))
+    shape = _intervals(image)
+    if shape is None:
+        return {"E": 12 * n + 11 + 2 * sweep_cap(n)}
+    # Init's orders: nine fixed, two per chunk, one per column, one per
+    # ignored input.
+    blocks, symbols = image.blocks, image.symbols
+    paths = [3]
+    for run in shape.runs:
+        (buy, target, _), _ = blocks[run][3][0]
+        if not buy:
+            paths.append(5)
+            continue
+        body = blocks[shape.chunks[target]][3][:-2]
+        paths.append(9 if symbols[body[0][0][1]] == "O" else 11 + len(body))
+    return {"E": 3 + len(shape.init[3]) + max(paths)}
 
 
 def _width(value: int) -> int:
@@ -20,8 +90,92 @@ def _width(value: int) -> int:
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Price books, last trades and active blocks along each feasible path."""
+    """Peak order-book, price and control bits over every input row."""
     image = _Image(program.replace("$", "1"))
+    shape = _intervals(image)
+    if shape is None:
+        return {"W": _diagram_workspace(n, image)}
+    return {"W": _interval_workspace(image, shape)}
+
+
+def _interval_workspace(image: _Image, shape: _Intervals) -> int:
+    """Sum each written component's peak on the worst (run, column) pair.
+
+    Every price is one bit except the two span prices, int("1"+bits) of the
+    row's span inputs, held together from init until the chosen chunk
+    resets the top one.  A resting entry costs its price's and count's
+    widths; each book also holds two one-bit market counts.  The book peaks
+    at the end of init (or as a span bid rests during init), or in the
+    chunk block after its p bids and before its two resets.  The active set
+    peaks with every run and column at or below the row's prices plus the
+    chunk block, or with the columns plus the column block.  The pc peaks
+    at init's last order, a chunk block's last order, or a column block.
+    Halted and printed are one bit each.
+    """
+    blocks, symbols = image.blocks, image.symbols
+    init = shape.init[3]
+    ignored = [i for i, ((_, s, p), _) in enumerate(init) if s == 0 and p == 0]
+
+    def bid(count: int) -> int:
+        return 1 + _width(count) if count else 0
+
+    def before(at: int) -> int:
+        return bid(sum(i < at for i in ignored))
+
+    books = 2 * len(symbols)
+    end_init = (
+        books + 6 + 4 * len(shape.chunks) + 2 * len(shape.columns) + bid(len(ignored))
+    )
+    top = len(str(init[shape.pa][0][2])) - 1
+    tail = len(str(init[shape.pc][0][2])) - 1
+
+    def largest(threshold: int | None, width: int) -> int:
+        """The largest span price below the next threshold."""
+        if threshold is None:
+            return int("1" * (width + 1))
+        return int("1" + f"{int(str(threshold + 1)[1:], 2) - 1:0{width}b}")
+
+    worst = 0
+    run_bits = 0
+    for j, run in enumerate(shape.runs):
+        run_bits += _width(run)
+        nxt = shape.runs[j + 1] if j + 1 < len(shape.runs) else None
+        pa = largest(None if nxt is None else blocks[nxt][2], top)
+        (buy, target, _), _ = blocks[run][3][0]
+        chunk = shape.chunks[target] if buy else None
+        body = blocks[chunk][3][:-2] if chunk is not None else ()
+        sets = {o[1] for o, _ in body if symbols[o[1]] != "O"}
+        column_bits = 0
+        for r, column in enumerate(shape.columns):
+            column_bits += _width(column)
+            nxtc = shape.columns[r + 1] if r + 1 < len(shape.columns) else None
+            pc = largest(None if nxtc is None else blocks[nxtc][2], tail)
+            prices = len(symbols) - 2 + _width(pa) + _width(pc)
+            book = max(
+                end_init,
+                books + 4 + before(shape.pa) + _width(pa) + 1,
+                books + 6 + before(shape.pc) + _width(pc) + 1,
+            )
+            active = run_bits + column_bits
+            cursor = [2 + _width(len(init) - 1), _width(run) + 2, _width(column) + 2]
+            selected = blocks[column][3][0][0][1]
+            if chunk is not None:
+                hit = selected in sets
+                active = max(
+                    active + _width(chunk),
+                    column_bits + (_width(shape.columns_of[selected]) if hit else 0),
+                )
+                cursor.append(_width(chunk) + _width(len(blocks[chunk][3]) - 1) + 1)
+                if sets:
+                    book = max(book, end_init - 2 + 2 * len(sets))
+                if hit:
+                    cursor.append(_width(shape.columns_of[selected]) + 2)
+            worst = max(worst, prices + book + active + max(cursor) + 2)
+    return worst
+
+
+def _diagram_workspace(n: int, image: _Image) -> int:
+    """Price books, last trades and active blocks along each feasible path."""
     blocks = image.blocks
     nodes = {symbol: i for i, (symbol, _, price, _) in enumerate(blocks) if price == 6}
     sweeps = {
@@ -47,7 +201,7 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     fixed = 3 * symbols + 7 * n + 2
     if root not in nodes:
         one = bool(blocks[0][3][-1][1])
-        return {"W": fixed + 2 * one + active + cursors[0]}
+        return fixed + 2 * one + active + cursors[0]
 
     # Root trades at 9 (+3 price bits). Each depth deactivates the parent
     # before raising its child; the input resets before the sweep trades.
@@ -109,7 +263,7 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
                         max(cursor, cursors[sweep]),
                     )
                 )
-    return {"W": fixed + 3 + worst}
+    return fixed + 3 + worst
 
 
 def level_caps(n: int) -> list[int]:
@@ -356,21 +510,71 @@ def _size_bound(n: int) -> int:
     return size
 
 
-def size_terms(n: int, _: str) -> dict[str, int]:
-    """Return the exact worst-case Markont source size at arity ``n``.
+def _heaviest_bodies(columns: int, count: int) -> int:
+    """Largest total body over ``count`` distinct nonzero chunks.
 
-    Through n=6 only the DAG ships (S = _size_bound). From n=7, _interval_parts
-    races k in {2, 3}: k=2 peaks at (n+35)*2^(n-2)+1482 (all 14 nonconstant
-    4-bit chunks, 2^(n-2) runs, all 1-char names), k=3 peaks at
-    (n+35)*2^(n-3)+26164 (all 254 nonconstant 8-bit chunks, 14 1-char names
-    used once, 2^(n-3)-14 2-char runs). At n=12 the two trade off over
-    z in 0..30 zero-half chunks (-13 in k=2) and d in 0..14 diagonal chunks
-    (-47 in k=2), peaking at 49092 (z=29, d=3: l2=49092, l3=49136).
+    A chunk bids once per set bit, 11 plus its column's name width (column
+    names take ranks 4 on); the all-ones chunk is one 13-char order.  A
+    chunk with z clear bits, i of them on two-letter columns, weighs
+    full - 12z - i, so take z ascending, then i ascending.
+    """
+    wide = sum(name_width(4 + r) == 2 for r in range(columns))
+    narrow = columns - wide
+    full = 12 * narrow + 13 * wide
+    total = 0
+    for zeros in range(1, columns):
+        for on_wide in range(min(zeros, wide) + 1):
+            take = min(count, comb(wide, on_wide) * comb(narrow, zeros - on_wide))
+            total += take * (full - 12 * zeros - on_wide)
+            count -= take
+            if not count:
+                return total
+    return total + 13 * min(count, 1)
+
+
+def route_bound(n: int, k: int) -> int:
+    """Largest interval program with a k-input tail span at arity n.
+
+    With every input essential there are P = 2^(n-k) top-span values and D
+    = min(P, 2^(2^k) - 1) chunk symbols, named by first appearance after
+    the init, span and 2^k column names.  Init is 122 + n chars plus each
+    chunk's two orders (23 + 2w) and each column's bid (11 + w).  A column
+    dispatch block is 35 + w + its threshold's digits; a column block 35 +
+    2w.  A chunk block is 58 + 4w with its two resets and its body.  A run
+    block is 11 + (n-k) + its one order (13 for a zero run, 11 + w), the
+    first run 22 + w.  Runs alternate, so with only
+    one-letter chunk names at most every other run is a zero run; else
+    every run costs the widest order, less one per chunk named narrower,
+    each of which runs at least once.  An ignored input shortens the top
+    span: one more 12-char init order against half the runs.
+    """
+    top, columns = n - k, 1 << k
+    runs = 1 << top
+    count = min(runs, (1 << columns) - 1)
+    names = [name_width(4 + columns + i) for i in range(count)]
+    column_names = [name_width(4 + r) for r in range(columns)]
+    size = 122 + n
+    for r, w in enumerate(column_names):
+        size += (11 + w) + (35 + w + (1 if r == 0 else k + 1)) + (35 + 2 * w)
+    size += sum(58 + 4 * w for w in names) + _heaviest_bodies(columns, count)
+    size += 22 + names[0] + (runs - 1) * (11 + top)
+    widest = max(13, 11 + names[-1])
+    if widest == 13 and names[-1] == 1:
+        return size + 13 * (runs // 2) + 12 * (runs // 2 - 1)
+    return size + (runs - 1) * widest - sum(widest - 11 - w for w in names[1:])
+
+
+def size_terms(n: int, _: str) -> dict[str, int]:
+    """Return a Markont source-size bound at arity ``n``: exact through n=6.
+
+    Through n=6 only the DAG ships (S = _size_bound, attained).  From n=7
+    the generator ships the smallest of the DAG and the interval routes
+    k = 1..5, so S = min(_size_bound(n), route_bound(n, k)).  Each route's
+    bound is attained on its own worst table, but there another route is
+    smaller, so the minimum is an upper bound only.  Route k races only
+    when more than k inputs are essential; a table reading at most five
+    ships at most _size_bound(5) + 12n chars, below S from n=7.
     """
     if n <= 6:
         return {"S": _size_bound(n)}
-    if n <= 11:
-        return {"S": (n + 35) * (1 << (n - 2)) + 1482}
-    if n == 12:
-        return {"S": 49092}
-    return {"S": min(_size_bound(n), (n + 35) * (1 << (n - 3)) + 26164)}
+    return {"S": min(_size_bound(n), *(route_bound(n, k) for k in range(1, min(6, n))))}

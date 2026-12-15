@@ -17,8 +17,8 @@ equal children activates the child without reading its input.  Each node
 is one block, so equal subtables share by name.
 
 Size:
-    n=4 parity: 1,357 chars; n=10 random 1847: 12,370 chars,
-    n=12 random 1847: 45,387 chars.
+    n=4 parity: 1,357 chars; n=10 random 1847: 9,393 chars,
+    n=12 random 1847: 33,468 chars.
 """
 
 import re
@@ -175,7 +175,7 @@ def _best_parts(truth_table: str) -> list[str | InputSlot]:
     # Race split price-interval dispatch against the DAG from n=7
     # ([ablations.interval_parts]).
     best_len = _length(best)
-    ks = [2, 3]
+    ks = [1, 2, 3, 4, 5]
     first_u, last_u = used[0], used[-1]
     if last_u - first_u + 1 != len(used):
         used_set = set(used)
@@ -220,9 +220,7 @@ def _interval_parts(
     names = _names()
     init, sym_a, sym_b = next(names), next(names), next(names)
     r_syms = [next(names) for _ in range(chunk_len)]
-    nonconst = list(
-        dict.fromkeys(ch for _, ch in runs if ch not in (zero_chunk, one_chunk))
-    )
+    nonconst = list(dict.fromkeys(ch for _, ch in runs if ch != zero_chunk))
     s_syms = {ch: next(names) for ch in nonconst}
 
     parts: list[str | InputSlot] = [
@@ -242,10 +240,23 @@ def _interval_parts(
     for _ in range(total - 1 - last_u):
         parts += ["BUY", _INPUT, f"{init} LIMIT0"]
     parts += [
-        *(_order("BUY", s, 0) + _order("BUY", s, 1) for s in s_syms.values()),
+        *(_order("BUY", s, 0) + _order("SELL", s, 1) for s in s_syms.values()),
         *(_order("BUY", r_sym, 0) for r_sym in r_syms),
         "}",
     ]
+    # Chunk blocks precede the run blocks: the first active block runs, so the
+    # chunk block resets the top-span price before another run block fires,
+    # and a run block is one order ([ablations.one_order_runs]).
+    for ch, s in s_syms.items():
+        if ch == one_chunk:
+            body = _order("SELL", "O", 1)
+        else:
+            body = "".join(
+                _order("BUY", r_syms[r], 1) for r, bit in enumerate(ch) if bit == "1"
+            )
+        parts.append(
+            f"when({s}>0){{{body}{_order('SELL', s, 0)}{_order('SELL', sym_a, 0)}}}"
+        )
     for j in range(len(runs) - 1, -1, -1):
         start_idx, ch = runs[j]
         if j == 0 and ch == zero_chunk:
@@ -253,16 +264,9 @@ def _interval_parts(
         thresh = 0 if j == 0 else int("1" + f"{start_idx:0{top}b}") - 1
         if ch == zero_chunk:
             body = _order("SELL", sym_a, 0)
-        elif ch == one_chunk:
-            body = _order("SELL", "O", 1) + _order("SELL", sym_a, 0)
         else:
-            body = _order("SELL", s_syms[ch], 1) + _order("SELL", sym_a, 0)
+            body = _order("BUY", s_syms[ch], 1)
         parts.append(f"when({sym_a}>{thresh}){{{body}}}")
-    for ch, s in s_syms.items():
-        buys = "".join(
-            _order("BUY", r_syms[r], 1) for r, bit in enumerate(ch) if bit == "1"
-        )
-        parts.append(f"when({s}>0){{{buys}{_order('SELL', s, 0)}}}")
     for r in range(chunk_len - 1, -1, -1):
         thresh = 0 if r == 0 else int("1" + f"{r:0{k}b}") - 1
         parts.append(

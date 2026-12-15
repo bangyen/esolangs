@@ -111,78 +111,46 @@ def _joint_max_n12() -> str:
     return "".join(verts[a] + verts[b] for a, b in order)
 
 
-def _interval_size_table(n: int) -> str:
-    """Attain the exact interval-parts worst case from n=7.
+def route_table(n: int, k: int) -> str:
+    """Attain route_bound(n, k) on interval route k (another route may ship).
 
-    n=7..11: K_14 off-diagonal 4-bit pair walk attains (n+35)*2^(n-2)+1482
-    with enough distinct 8-bit chunks to keep k=3 and DAG above k=2.
-    n=12: 210 off-diagonal non-zero-half + 29 heaviest 0000-half + 3 heaviest
-    diagonal 8-bit chunks ordered without adjacent equal 4-bit halves attains
-    49092 (l2=49092, l3=49136).
-    n>=13: all 254 nonconstant 8-bit chunks (first 14 once, rest via LCG with
-    no adjacent repeats) attains (n+35)*2^(n-3)+26164.
+    The heaviest distinct chunks run once each in first-appearance order;
+    with one-letter names only, zero chunks fill every other run, else the
+    two widest-named chunks alternate.
     """
-    if n <= 11:
-        chunks4 = [f"{i:04b}" for i in range(1, 15)]
-        ordered = [
-            (a, (a + d) % 14)
-            for d in range(1, 14)
-            for a in range(14)[:: -1 if d == 1 else 1]
-        ]
-        seq: list[str] = []
-        for idx in range(1 << (n - 3)):
-            a, b = ordered[idx % len(ordered)]
-            if seq and seq[-1] == chunks4[a]:
-                a, b = ordered[(idx + 1) % len(ordered)]
-            seq.extend((chunks4[a], chunks4[b]))
-        return "".join(seq)
-    if n == 12:
-        non0_4 = [f"{i:04b}" for i in range(1, 16)]
-        base210 = [a + b for a in non0_4 for b in non0_4 if a != b]
-        with0 = sorted(
-            ["0000" + x for x in non0_4] + [x + "0000" for x in non0_4],
-            key=lambda c: c.count("1"),
-            reverse=True,
-        )[:29]
-        diag = sorted(
-            [x + x for x in non0_4[:-1]],
-            key=lambda c: c.count("1"),
-            reverse=True,
-        )[:3]
-        rem = base210 + with0 + diag
-        seq = [rem.pop(0)]
-        while rem:
-            last4 = seq[-1][4:]
-            for i, chunk in enumerate(rem):
-                if chunk[:4] != last4:
-                    seq.append(rem.pop(i))
-                    break
-            else:
-                seq.append(rem.pop(0))
-        fillers = [c for c in base210[20:] if c[:4] != c[4:]]
-        fi = 0
-        while len(seq) < 512:
-            last4 = seq[-1][4:]
-            while (
-                fillers[fi % len(fillers)][:4] == last4
-                or fillers[fi % len(fillers)] == seq[-1]
-            ):
-                fi += 1
-            seq.append(fillers[fi % len(fillers)])
-            fi += 1
-        return "".join(seq)
-    all8 = [f"{i:08b}" for i in range(1, 255)]
-    rest = all8[14:]
-    nruns = 1 << (n - 3)
-    seq = list(all8)
-    state = 1847
-    while len(seq) < nruns:
-        state = (state * 1103515245 + 12345) & 0x7FFFFFFF
-        slot = (state >> 16) % 240
-        chunk = rest[slot]
-        if chunk == seq[-1]:
-            chunk = rest[(slot + 1) % 240]
-        seq.append(chunk)
+    from itertools import combinations
+
+    from esolangs.languages.markont.proof_formulas import name_width
+
+    columns, runs = 1 << k, 1 << (n - k)
+    count = min(runs, (1 << columns) - 1)
+    # Clear the cheapest (one-letter) columns first, fewest clear bits first.
+    order = sorted(range(columns), key=lambda r: name_width(4 + r))
+    chosen: list[str] = []
+    for zeros in range(1, columns):
+        for clear in combinations(order, zeros):
+            chosen.append("".join("0" if r in clear else "1" for r in range(columns)))
+            if len(chosen) == count:
+                break
+        if len(chosen) == count:
+            break
+    else:
+        chosen.append("1" * columns)
+    widths = [name_width(4 + columns + i) for i in range(count)]
+    if widths[-1] == 1:
+        zero = "0" * columns
+        seq = [part for chunk in chosen for part in (chunk, zero)]
+        while len(seq) < runs:
+            seq += seq
+        return "".join(seq[:runs])
+    seq = list(chosen)
+    wide = [c for c, w in zip(chosen, widths, strict=True) if w == widths[-1]]
+    a, b = wide[-1], wide[-2] if len(wide) > 1 else "0" * columns
+    if seq[-1] == a:
+        a, b = b, a
+    while len(seq) < runs:
+        seq.append(a)
+        a, b = b, a
     return "".join(seq)
 
 
@@ -212,6 +180,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     execution = "".join(mask(i) + mask(i + shift + i // count) for i in range(pairs))
     if n == 6:
         return execution, _size_table(n), _SIZE_MAX_N6
+    from esolangs.languages.markont.proof_formulas import route_bound
+
+    routes = range(1, min(6, n))
+    route = route_table(n, min(routes, key=lambda k: route_bound(n, k)))
     if n == 12:
-        return execution, _size_table(n), _joint_max_n12(), _interval_size_table(n)
-    return execution, _size_table(n), _interval_size_table(n)
+        return execution, _size_table(n), _joint_max_n12(), route
+    return execution, _size_table(n), route

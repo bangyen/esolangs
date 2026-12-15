@@ -107,7 +107,21 @@ def test_ordered_pairs_respect_the_sweep_bound(n: int) -> None:
         machine.step()
         steps += 1
     assert "O 1" in machine.io.getvalue().splitlines()
-    assert steps <= 12 * n + 11 + 2 * execution_terms(n, template.source)["C"]
+    assert steps <= execution_terms(n, template.source)["E"]
+
+
+@pytest.mark.parametrize("n", range(7, 11))
+def test_each_interval_route_attains_its_bound(n: int) -> None:
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.markont.generator import _interval_parts
+    from esolangs.languages.markont.proof_formulas import route_bound
+    from esolangs.languages.markont.tests.resource_witnesses import route_table
+
+    for k in range(1, 6):
+        table = route_table(n, k)
+        parts = _interval_parts(table, n, essential_inputs(table, n), k)
+        size = sum(len(p) if isinstance(p, str) else 1 for p in parts)
+        assert size == route_bound(n, k), k
 
 
 @pytest.mark.parametrize("n", range(1, 6))
