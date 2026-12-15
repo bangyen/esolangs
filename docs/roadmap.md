@@ -38,6 +38,15 @@ still costs a two-token slot, about 14 chars against the floor's 0.24.
 Try packing several rows per token, as the chunked tables that cut
 B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
 
+## Counting-gap size work (wave 3)
+
+Largest gaps over `T / log2(A)` at n=12 random (2026-12-15) outside the rows
+above, Circuit Diagram's H-layout floor and Shakespeare's word cost:
+Markont 59.1 (one block per node, ~11 chars/row, after cd7ecf81b's price
+intervals), OwO 46.5 (linear dispatch, ~18 chars/row), Clockwise 43.1 (flat
+ring lookup; keep its execution-locality row).  Try the chunked tables that
+cut Back and Lorry.
+
 ## Execution-locality gap
 
 Clockwise, Tubes and Back ship `linear`-step generators against proved
