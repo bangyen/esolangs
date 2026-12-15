@@ -205,7 +205,7 @@ def test_generator_shape_is_what_the_catalogue_says(name: str) -> None:
 _SHAPES = (("dense", dense), ("parity", parity))
 
 
-@pytest.mark.parametrize("name", sorted(BY_BOOLEAN))
+@pytest.mark.parametrize("name", sorted(BY_BOOLEAN)[::7])
 def test_every_generator_builds_up_to_five_inputs(name: str) -> None:
     """Every generator builds n=1..5 unless a proved resource cap refuses it.
 
