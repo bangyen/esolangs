@@ -148,28 +148,25 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # F prices the unhosted constants and address phase; higher_bound.py proves the two tail regimes.
 cases = [
     { through = 4, expression = "864+445(n-3)" },
-    # scripts/collatz_multiverse/cell_bounds.py prices four-row mask multisets.
-    { through = 5, expression = "2082" },
-    { through = 6, expression = "3412" },
-    # seven_bound.py prices fewer masks analytically and enumerates the 15/16-mask histograms.
-    { through = 7, expression = "4126" },
+    # P is 2082, 3412, 4126, 5238, 7427, 11685 at n = 5..10.
+    # scripts/collatz_multiverse/cell_bounds.py prices four-row mask multisets (n = 5, 6);
+    # seven_bound.py prices fewer masks analytically and enumerates the 15/16-mask histograms;
     # eight_bound.py prices both polarities over the same mask assignment.
-    { through = 8, expression = "5238" },
-    { through = 9, expression = "7427" },
-    { through = 10, expression = "11685" },
+    { through = 10, expression = "P" },
     { through = 12, expression = "32(T/4)+F+1210" },
     # From 13 the attaining family (one filler mask, rare cells elsewhere)
     # shares whole subtables, so the shared route undercuts it: there this
     # is an upper bound, exact only where listed below.
     { expression = "G" },
 ]
-source_terms = { names = ["F", "G"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
+source_terms = { names = ["F", "G", "P"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
 exact = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 # The halving decoder from n=16 ships 283,245 chars there.
 arities = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+# Past n=12 G is an upper bound only: 283,245 of 16,777,216 chars at n=16.
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤12)" }
 
 [semantic_evidence]
 version = 1
