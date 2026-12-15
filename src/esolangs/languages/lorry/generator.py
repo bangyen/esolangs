@@ -15,7 +15,7 @@ drained (unless the chain reached the last index) and the answer moved there.
 Size:
     O(n^2) prefix plus at most 17 chars per row (below e = 11), or 16-bit
     chunked lookup in six 3-bit depots from e = 11; n=4 parity: 300 chars;
-    n=10 random 1847: 11,201 chars; n=12 random 1847: 17,151 chars (10.8x,
+    n=10 random 1847: 11,201 chars; n=12 random 1847: 17,362 chars (11.0x,
     cut from 41,968); n=16 zero first half: 132k chars against 260k random.
     Steps: O(T), about 16 a row for the index trips once the scratch is
     depot 2.
