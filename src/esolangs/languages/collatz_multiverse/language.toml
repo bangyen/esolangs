@@ -166,7 +166,7 @@ arities = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 3
 unit = "characters"
 # Past n=12 G is an upper bound only: 283,245 of 16,777,216 chars at n=16.
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤12)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

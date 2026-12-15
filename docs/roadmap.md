@@ -5,9 +5,9 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Thirteen ledger cells claim an upper bound, not the attained worst case:
-scaling for Back (from n=11), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
-LaserFuck (from n=10), Line (from n=6), Piet (from n=11), Pilas, Retrograde, StackFlow (from n=9) and Unlambda (from n=6).
+Seventeen ledger cells claim an upper bound, not the attained worst case:
+scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
+LaserFuck (from n=10), Line (from n=6), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Retrograde, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work (wave 2)

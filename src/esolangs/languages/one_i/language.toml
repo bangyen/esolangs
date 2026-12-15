@@ -128,11 +128,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # distinct, so the shared route does not undercut it); the old "shared
 # undercuts at n=6" note was wrong for the maximal tree.
 expression = "9T/2 - 6"
+# From n=10 corpora reach 72.5% of the formula: an upper bound there.
 exact = [2, 3, 4, 5, 6, 7, 8, 9]
-arities = [2, 3, 4, 5, 6, 7, 8, 9]
+arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
 
 [semantic_evidence]
 version = 1
