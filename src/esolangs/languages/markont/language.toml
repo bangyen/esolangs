@@ -98,11 +98,12 @@ construction = "esolangs.languages.markont.generator:markont_request"
 # reset, where c>=1 caps the symbols on either side.
 expression = "12n+11+2C"
 source_terms = { names = ["C"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
+# From n=7 the split price intervals (cd7ecf81b) leave C unattained: 39 of 163 steps at n=7.
 exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C sums the per-side child caps" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} through n=6. C sums the per-side child caps" }
 
 [resource_evidence.workspace]
 # The book starts with each input's bid at 9. Charge every branch's reserved
@@ -113,11 +114,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # feasible path. The root trade attains the maximum price widths.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.markont.proof_formulas:workspace_terms" }
+# From n=7 W no longer bounds the split price intervals (cd7ecf81b): 184 > 103 bits at n=7.
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices peak order-book, price and control storage over input rows" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} through n=6. W prices peak order-book, price and control storage over input rows" }
 
 [resource_evidence.scaling]
 # Fill every reachable level. At the first level with shared children,

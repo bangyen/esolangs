@@ -96,11 +96,12 @@ cases = [
     { expression = "max(2ceil(T/3)+4n+40,E)" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+# n=9 corpus reaches 79% of the formula: an upper bound past eight.
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; E shared" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; E shared" }
 
 [resource_evidence.workspace]
 # W: a shared program's exact peak written bits (shared.py:shared_bounds).

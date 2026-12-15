@@ -108,11 +108,12 @@ witnesses = "esolangs.languages.dimensional.tests.resource_witnesses:resource_ta
 
 [resource_evidence.execution]
 expression = "11T + ⌊(2T+1)/5⌋ - 4n + 43"
+# n=7 corpus reaches 92.5% of the formula: an upper bound there.
 exact = [4, 6]
-arities = [4, 6]
+arities = [4, 6, 7]
 first = 4
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}" }
 
 [resource_evidence.workspace]
 # Summing bl(k) through T gives (n-1)T+n+2.
@@ -120,11 +121,12 @@ cases = [
     { through = 10, expression = "(n+4)T+n(n-1)/2+5n+13+bl(2T+20n+40)+bl(2n-1)" },
     { expression = "8T" },
 ]
+# n=5 corpus reaches 62% of the formula: an upper bound past four.
 exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The 2T+20n+42 branch is attained at n=7..10 by hunt tables (the corpus
