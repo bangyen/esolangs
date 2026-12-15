@@ -1,30 +1,27 @@
-"""OwO Boolean program generator: unnested ``/`` index builder and linear dispatch.
+"""OwO Boolean program generator: an unnested ``/`` index builder and pair dispatch.
 
 A constant table reads and discards all ``n`` inputs into cell 0, increments all
 7 cells 48 times plus one extra step to cell 1 (holding 49 = ``'1'``), optionally
 decrements for ``'0'``, prints, and halts.
 
-For ``1 <= m <= 3`` essential inputs, setup initializes ``(c0, c1, c2, c3) =
-(0, 48, 49, 0)`` and leaves pointer at ``c4``. Each essential input reads an
-ASCII bit into ``c4``, subtracts 48, and uses one unnested ``/`` to skip
-``2^(m-1-i)`` copies of ``>>>>>>->`` when 0; when 1, each copy increments all
-cells except ``c3`` (kept at 0), leaving ``(c0, c1, c2) = (s, 48+s, 49+s)`` for
-row index ``s`` and ``c4 >= 2`` so the closing ``/`` never fires. Ignored reads
-overwrite ``c4``. Linear dispatch checks ``c0 == 0`` at each row: nonzero falls
-through to decrement ``(c0, c1, c2)`` and jump over the print+halt block via
-``c3 == 0``; zero jumps straight into ``>-.!`` (``'0'``) or ``>>-.!`` (``'1'``).
-
-From ``m >= 4`` essential inputs (:func:`_packed`, ``[ablations.packed_tail]``),
-``s_hi`` indexes ``T/2`` pairs while the last essential input ``b`` adjusts two
-of four answer cells ``(47, 48, 47, 48) + s_hi`` to ``(47+b, 48-b, 47, 48)``,
-swapping the ``01/10`` and ``00/11`` cell pairs whenever ``00/11`` pairs
-outnumber ``01/10`` pairs. Generated programs never decrement 0 and pair every
-``/`` strictly forward.
+Otherwise the last essential input ``b`` picks a row within a pair and the
+others index the ``T/2`` pairs.  Cells: ``c0`` the index, ``c1`` K (prints
+``'1'``, or ``'0'`` after one ``-``), ``c2``/``c3`` print ``b`` and ``1-b``
+(swapped when ``10`` pairs outnumber ``01``), ``c4`` a zero flag, ``c5`` the
+read cell, ``c6`` spare.  Each index input reads into ``c5``, subtracts 48,
+and skips ``2^(m-2-i)`` laps that add one to ``c0`` and undo the arrival on
+c1-c4; ``b`` skips one lap that moves the answer cells.  Dispatch tests
+``c0`` per pair: nonzero decrements it, walks to the flag and jumps over the
+pair's print+halt leaf; zero jumps into the leaf.  Each lap passes all seven
+cells, so a pair costs two laps.  A wider group needs a ``/`` test among
+its leaves, and the miss path's flag hop lands just past that ``/``.
+Generated programs never decrement 0 and pair every ``/`` strictly forward.
 
 Size:
-    Linear in ``T = 2^n``: worst ``30T + 51n + 416`` (``n=1..3``),
-    ``18T + 51n + 431`` (``n>=4``) characters; n=4 parity: 903 chars
-    (down from 1,093); n=14 random 1847: 291,783 chars (down from 484,488).
+    Linear in ``T = 2^n``: worst ``63T/4 + 51n + 430`` characters, attained
+    with every input essential and tied ``01``/``10`` pairs.
+    n=4 parity: 886 chars (down from 903); n=14 random 1847: 255,014 chars
+    (down from 291,783).
 """
 
 from __future__ import annotations
@@ -34,68 +31,20 @@ from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
-# Set all 7 cells to 48, zero c0, leave c1=48, c2=49, zero c3, move to c4.
-_SETUP = ">" * 336 + "-" * 48 + ">->>" + "-" * 49 + ">"
-# Set (c0..c6) = (0, 47, 48, 0, 49, 47, 48), pointer at c4.
-_PACKED_SETUP = ">" * 334 + "->>" + "-" * 48 + ">-->->" + "-" * 49 + ">"
-# From c4, increment all cells except c3 (kept at 0) and return to c4.
-_ADD_ONE = ">>>>>>->"
-# From c0, decrement c0, c1, c2 and move to c3 (0).
-_DEC_AND_SKIP = "->-->-->-"
-# Return from c3 to c0 while decrementing c5, c6 and undoing moves.
-_PACKED_TAIL = ">->-->-->-"
-# From c4, bump c1 (+1) and c2 (-1) or c5 (+1) and c6 (-1) when b == 1.
-_BUMP_VAR = ">->->->>-->->-/"
-_BUMP_CONST = ">>-->->->->->-/"
-
-
-def _flat(n: int, m: int, used: list[int], reduced: str) -> str:
-    used_rank = {pos: i for i, pos in enumerate(used)}
-    parts: list[str] = [_SETUP]
-    for pos in range(n):
-        rank = used_rank.get(pos)
-        if rank is None:
-            parts.append(",")
-            continue
-        weight = 1 << (m - 1 - rank)
-        parts.append("," + "-" * 48 + "/" + _ADD_ONE * weight + "/")
-    parts.append(">>>-")
-    for bit in reduced[:-1]:
-        out = ">-.!" if bit == "0" else ">>-.!"
-        parts.append(f"/{_DEC_AND_SKIP}/{out}/>>>>-")
-    parts.append(">-.!" if reduced[-1] == "0" else ">>-.!")
-    return "".join(parts)
-
-
-def _packed(n: int, m: int, used: list[int], reduced: str) -> str:
-    # ([ablations.packed_tail])
-    pairs = [reduced[i : i + 2] for i in range(0, len(reduced), 2)]
-    const_pairs = sum(p in ("00", "11") for p in pairs[:-1])
-    swap = const_pairs > len(pairs[:-1]) // 2
-    bump = _BUMP_CONST if swap else _BUMP_VAR
-    out_map = (
-        {"00": ">.!", "11": ">>.!", "01": ">>>>>.!", "10": ">>>>>>.!"}
-        if swap
-        else {"01": ">.!", "10": ">>.!", "00": ">>>>>.!", "11": ">>>>>>.!"}
-    )
-
-    used_rank = {pos: i for i, pos in enumerate(used)}
-    parts: list[str] = [_PACKED_SETUP]
-    for pos in range(n):
-        rank = used_rank.get(pos)
-        if rank is None:
-            parts.append(",")
-        elif rank < m - 1:
-            weight = 1 << (m - 2 - rank)
-            parts.append("," + "-" * 48 + "/" + _ADD_ONE * weight + "/")
-        else:
-            parts.append("," + "-" * 48 + "/" + bump)
-    parts.append(">->->-")
-    parts.extend(
-        f"/{_DEC_AND_SKIP}/{out_map[pair]}/{_PACKED_TAIL}" for pair in pairs[:-1]
-    )
-    parts.append(out_map[pairs[-1]])
-    return "".join(parts)
+# Seven cells to 48, then c0 to 0 and the pointer to K.
+_SETUP = ">" * 336 + "-" * 48 + ">-"
+# After the answer cells: the flag to 0, the pointer on the read cell c5.
+_SETUP_END = ">" + "-" * 49 + ">"
+# Answer cells (b, 1-b): stored 47 and 48 by setup; the lap from c5 passes
+# c6, c0 and K first, then adds 1 to the b-cell and takes 1 from the other.
+_B_CELL = (">--", ">")
+_NOT_B_CELL = (">-", ">--")
+# From c5: c0 +1, K, both answer cells and the flag kept.
+_LAP = ">>>->->->->"
+# From c0: c0 -1, K and answer cells kept, stop on the flag.
+_DEC = "->->->->-"
+# From the flag back to c0, undoing its arrival.
+_TAIL = ">>>-"
 
 
 def owo(truth_table: str) -> str:
@@ -108,9 +57,28 @@ def owo(truth_table: str) -> str:
 
     m = len(used)
     reduced = read_at(truth_table, used, n)
-    if m < 4:
-        return _flat(n, m, used, reduced)
-    return _packed(n, m, used, reduced)
+    pairs = [reduced[i : i + 2] for i in range(0, len(reduced), 2)]
+    # The nearer answer cell serves the more frequent of 01 and 10.
+    swap = pairs.count("10") > pairs.count("01")
+    near, far = ("10", "01") if swap else ("01", "10")
+    leaf = {"00": ">-.!", "11": ">.!", near: ">>.!", far: ">>>.!"}
+    cells = (_NOT_B_CELL, _B_CELL) if swap else (_B_CELL, _NOT_B_CELL)
+    setup = _SETUP + "".join(c[0] for c in cells) + _SETUP_END
+    bump = ">>->-" + "".join(c[1] for c in cells) + ">->"
+    rank = {pos: i for i, pos in enumerate(used)}
+    parts = [setup]
+    for pos in range(n):
+        r = rank.get(pos)
+        if r is None:
+            parts.append(",")
+        elif r < m - 1:
+            parts.append("," + "-" * 48 + "/" + _LAP * (1 << (m - 2 - r)) + "/")
+        else:
+            parts.append("," + "-" * 48 + "/" + bump + "/")
+    parts.append(">>-")
+    parts.extend(f"/{_DEC}/{leaf[p]}/{_TAIL}" for p in pairs[:-1])
+    parts.append(leaf[pairs[-1]])
+    return "".join(parts)
 
 
 def owo_request(request: GenerationRequest) -> Program:
