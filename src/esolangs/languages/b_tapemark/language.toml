@@ -104,6 +104,24 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 
+[[evidence.anchors]]
+arity = 14
+rule = "random"
+seed = 1847
+size = 53826
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+
+[[evidence.anchors]]
+arity = 16
+rule = "random"
+seed = 1847
+size = 205152
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"

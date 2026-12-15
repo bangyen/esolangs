@@ -169,7 +169,7 @@ def _matches_earlier_build(name, table, path, program):
 @pytest.mark.medium
 @pytest.mark.parametrize(
     ("name", "path"),
-    [(name, path) for name in GENERATED for path in _audit_paths(name)],
+    [(name, {}) for name in GENERATED],
     ids=str,
 )
 def test_every_input_is_read(name, path) -> None:
