@@ -236,3 +236,35 @@ def test_an_ignored_input_before_the_tail_splits_at_the_gap(
         inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
         out = esolangs.run("Markont", inst.source).unwrap()
         assert esolangs.read_answer("Markont", out.output) == table[row]
+
+
+def test_four_read_inputs_race_only_splits_with_an_a_span() -> None:
+    """With four of seven inputs read, ``k = 4`` and ``5`` leave no A-span."""
+    import random
+    from unittest.mock import patch
+
+    import esolangs
+    from esolangs.languages.markont import generator
+
+    base = format(random.Random(1847).getrandbits(16), "016b")
+    kept = [0, 2, 4, 6]
+    table = "".join(
+        base[sum(((r >> (6 - i)) & 1) << (3 - j) for j, i in enumerate(kept))]
+        for r in range(128)
+    )
+    built: list[int] = []
+    split = generator._interval_parts
+
+    def record(table: str, total: int, used: list[int], k: int) -> object:
+        built.append(k)
+        return split(table, total, used, k)
+
+    with patch.object(generator, "_interval_parts", record):
+        generator._best_parts(table)
+    assert built == [1, 2, 3]
+    language = esolangs.Language("Markont")
+    template = esolangs.generate("Markont", table)
+    for row in range(128):
+        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
+        out = esolangs.run("Markont", inst.source).unwrap()
+        assert esolangs.read_answer("Markont", out.output) == table[row]
