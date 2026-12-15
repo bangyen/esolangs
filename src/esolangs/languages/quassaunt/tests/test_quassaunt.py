@@ -90,6 +90,7 @@ def test_the_wikis_emulated_conditions() -> None:
         assert _run(stack + neither) == ("F" if related else "T")
 
 
+@pytest.mark.medium
 def test_set_operations_and_their_error_messages() -> None:
     from .oracle_checks import _check, check_raw_quassaunt
 

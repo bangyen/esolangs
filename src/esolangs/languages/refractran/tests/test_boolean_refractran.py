@@ -5,6 +5,8 @@ from itertools import product
 from random import Random
 from unittest.mock import patch
 
+import pytest
+
 import esolangs
 from esolangs import run
 from esolangs.generation.decision import reduced_diagram
@@ -30,6 +32,7 @@ def _rational_run(value: int, program: list[str]) -> int:
     raise AssertionError("reference step cap")
 
 
+@pytest.mark.medium
 def test_tables_and_reference() -> None:
     """Execute all small tables and every row of seeded larger tables."""
     _check_constants()

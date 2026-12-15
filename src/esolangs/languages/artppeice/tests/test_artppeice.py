@@ -193,6 +193,7 @@ def test_errors(code: str, error: type[Exception], message: str | None) -> None:
         _out(code)
 
 
+@pytest.mark.medium
 def test_a_constant_quarter_prints_and_halts_on_a_double_match() -> None:
     """Every quarter's fold runs every row in both table shapes."""
     import random

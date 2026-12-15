@@ -209,16 +209,19 @@ def test_glyph_domains_exhausts_its_walk_without_reaching_a_guard() -> None:
         _glyph_domains(decoder, _SOURCE_OPS)
 
 
+@pytest.mark.medium
 def test_alphabet_returns_none_without_a_legal_glyph() -> None:
     assert _alphabet(0, 33, defaultdict(dict), (0,) * 128) is None
 
 
+@pytest.mark.medium
 def test_geometry_returns_the_nine_role_alphabets() -> None:
     geo = geometry()
     assert len(geo.alphabets) == 9
     assert all(geo.navigation[word] for word in _SOURCE_OPS)
 
 
+@pytest.mark.medium
 def test_geometry_skips_a_marker_whose_alphabet_is_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -265,6 +268,7 @@ def test_geometry_skips_a_marker_whose_alphabet_is_none(
     assert role in geo.alphabets
 
 
+@pytest.mark.medium
 def test_geometry_skips_an_op_whose_tap_has_no_legal_glyph(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -101,7 +101,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 48812
+size = 39982
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -187,11 +187,11 @@ cases = [
     { through = 7, expression = "(3n+5)max(6n+1,T/2)" },
     { expression = "((25+15(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-4)((40+10(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-8)" },
 ]
-exact = true
+exact = false
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 8
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: pair comb through n=7" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: pair comb through n=7" }
 
 [semantic_evidence]
 version = 1

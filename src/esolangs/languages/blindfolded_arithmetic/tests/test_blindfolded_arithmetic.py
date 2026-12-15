@@ -115,6 +115,7 @@ def test_large_integer_output_matches_across_execution_routes() -> None:
         api.run(source, stdin="-" + text).unwrap()
 
 
+@pytest.mark.medium
 def test_ip_is_the_next_instructions_source_offset(tmp_path: Path) -> None:
     from esolangs.languages.blindfolded_arithmetic.tests.oracle_checks import (
         _agrees,

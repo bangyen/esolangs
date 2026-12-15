@@ -116,6 +116,7 @@ def test_befunge_grid_refusal_is_catchable() -> None:
         esolangs.generate("Befunge", "0010" * (1 << 12))
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("wrapped", ["vm", "machine", "debugger"])
 def test_random_snapshot_cannot_prove_a_cycle(wrapped) -> None:
     from esolangs.vm import make_vm, run_until_halt, run_until_halt_or_cycle

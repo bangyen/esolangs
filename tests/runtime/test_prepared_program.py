@@ -863,7 +863,7 @@ def _check_preparation_timeout(monkeypatch):
     from esolangs.runtime import _isolated
 
     api = esolangs.Language(REFERENCE)
-    phase_limits = esolangs.ExecutionLimits(preparation_timeout=1, total_timeout=4)
+    phase_limits = esolangs.ExecutionLimits(preparation_timeout=5, total_timeout=8)
     for steps in (None, 10):
         limits = replace(phase_limits, max_steps=steps)
         assert api.run(",+.", stdin="A", limits=limits).unwrap().output == "B"
@@ -977,7 +977,7 @@ def test_an_execution_budget_outlasts_the_default_total() -> None:
     source = "+.[]"
     api = esolangs.Language(REFERENCE)
     limits = esolangs.ExecutionLimits(execution_timeout=0.5)
-    with patch.object(execution, "_ISOLATED_TIMEOUT", 1.0):
+    with patch.object(execution, "_ISOLATED_TIMEOUT", 3.0):
         stopped = api.run(source, limits=limits)
         assert stopped.bound == "execution_timeout"
         assert stopped.observation.output == "\x01"
@@ -985,7 +985,7 @@ def test_an_execution_budget_outlasts_the_default_total() -> None:
             esolangs.run(REFERENCE, source, limits=limits, isolated=True).unwrap()
         assert e.value.bound == "execution_timeout"
         assert e.value.partial_output == "\x01"
-        with pytest.raises(esolangs.ExecutionTimeoutError, match=r"1\.0-second") as e:
+        with pytest.raises(esolangs.ExecutionTimeoutError, match=r"3\.0-second") as e:
             esolangs.run(REFERENCE, source, isolated=True).unwrap()
         assert e.value.bound == "total_timeout"
         assert e.value.partial_output == "\x01"

@@ -76,8 +76,8 @@ def _spelling(frequencies: Counter[int]) -> int:
     return extra
 
 
-def size_terms(n: int, _: str) -> dict[str, int]:
-    """Price each continuation stack at its maximum balanced name frequencies."""
+def _bdd_size(n: int) -> int:
+    """Exact worst-case size of the reduced BDD layout at n inputs."""
     fixed = 252 + 89 * n + 2 * (n + 3)
     fixed += 2 * sum(len(str(i)) - 1 for i in range(1, n + 5))
     leaves = (2 if n == 1 else 4) * (26 + len(str(n + 4)) + len(str(n + 3)))
@@ -93,4 +93,111 @@ def size_terms(n: int, _: str) -> dict[str, int]:
         frequencies[2 + uses] += rem
     extra = _spelling(frequencies)
     frequencies[2] += 1  # Root definition and initial stack entry.
-    return {"S": fixed + leaves + rules + extra + _spelling(frequencies)}
+    return fixed + leaves + rules + extra + _spelling(frequencies)
+
+
+def _packed_size(n: int, m: int, c: int) -> int | None:
+    """Upper bound on _packed_columns(table, m, c) at n inputs."""
+    if n <= m + c:
+        return None
+    col_count = 1 << c
+    in_first = 3 + col_count
+    tree_start = in_first + n
+    halt = tree_start + 1
+    out = halt + 1
+
+    # Stack headers, initial contents, halt/output/input/tree_start stacks.
+    fixed = (
+        65
+        + 63  # stack 1, stack 2 headers + halt
+        + 4 * (26 + len(str(out)) + len(str(halt)))  # 0/1 bit rules on stacks 1, 2
+        + sum(
+            62
+            + 36
+            + len(str(3 + j))
+            + len(str(out))
+            + len(str(halt))
+            + 26
+            + len(str(out))
+            + len(str(halt))
+            for j in range(col_count)
+        )
+        + sum(91 + 2 * len(str(in_first + k)) for k in range(n))
+        + 89
+        + 3 * len(str(tree_start))
+        + len(str(in_first + n - 1))
+        + 46
+        + 2 * len(str(halt))
+        + 64
+        + 2 * len(str(out))
+        + 2 * (out - 1)  # "\n\n" separators between `out` stacks
+    )
+
+    # Top BDD (heights m + c + 1 .. n - 1) and root (height n).
+    caps = level_caps(n - 1)
+    rules = 42 + len(str(in_first + n - 1))  # root rule on stack 1
+    s12_freqs: list[Counter[int]] = [Counter(), Counter()]
+    s12_freqs[0][2] += 1  # root definition + initial entry
+
+    for h in range(m + c + 1, n):
+        names = caps[h - 1]
+        copies = min(2 * names, 1 << (n - h))
+        rules += copies * (42 + len(str(in_first + h)))
+        incoming = min(1 << (n - h - 1), 2 * names * (names + 2))
+        for st in (0, 1):
+            uses, rem = divmod(incoming, names)
+            s12_freqs[st][1 + uses] += names - rem
+            s12_freqs[st][2 + uses] += rem
+
+    # Leaves at height m + c.
+    leaf_names = caps[m + c - 1]
+    leaf_copies = min(2 * leaf_names, 1 << (n - m - c))
+    push_base = sum(14 + len(str(3 + j)) for j in range(col_count))
+    rules += leaf_copies * (8 + push_base + 4 + len(str(tree_start)))
+    incoming = min(1 << (n - m - c - 1), 2 * leaf_names * (leaf_names + 2))
+    for st in (0, 1):
+        uses, rem = divmod(incoming, leaf_names)
+        s12_freqs[st][1 + uses] += leaf_names - rem
+        s12_freqs[st][2 + uses] += rem
+
+    # Column rules and column name spelling cost.
+    chunk_cap = min(leaf_copies, (1 << (1 << m)) - 2)
+    col_rule_cost = 42 + len(str(in_first + m - 1))
+    col_extra = 0
+    for _ in range(col_count):
+        rules += chunk_cap * col_rule_cost
+        col_freq: Counter[int] = Counter()
+        uses, rem = divmod(leaf_copies, chunk_cap)
+        col_freq[1 + uses] += chunk_cap - rem
+        col_freq[2 + uses] += rem
+        col_extra += _spelling(col_freq)
+
+    # Decoder rules (heights 1 .. m - 1) and column-select tree.
+    for h in range(1, m):
+        d_names = (1 << (1 << h)) - 2
+        rules += 2 * d_names * (42 + len(str(in_first + h)))
+        for st in (0, 1):
+            s12_freqs[st][1 + col_count * chunk_cap] += d_names
+    for k in range(1, c + 1):
+        stride = 1 << k
+        for at in range(stride):
+            st = int(at >= stride // 2)
+            s12_freqs[st][2] += 1
+            if stride == col_count:
+                rules += 11 + len(str(3 + at))
+            else:
+                rules += 42 + len(str(in_first + m + c - stride.bit_length()))
+
+    return fixed + rules + col_extra + _spelling(s12_freqs[0]) + _spelling(s12_freqs[1])
+
+
+def size_terms(n: int, _: str) -> dict[str, int]:
+    """Upper bound on emitted StackFlow source length at n inputs."""
+    best = _bdd_size(n)
+    if n >= 9:
+        for m in (2, 3):
+            for c in range(2, min(6, n - m)):
+                packed = _packed_size(n, m, c)
+                if packed is not None and packed < best:
+                    best = packed
+    return {"S": best}

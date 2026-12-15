@@ -94,6 +94,7 @@ class TestBitTilde:
             machine.step()
         assert len(machine.tape) == 10  # two moves right, eight bits of window
 
+    @pytest.mark.medium
     def test_input_flips_rather_than_overwrites(self) -> None:
         from esolangs.languages.bit_tilde.tests.oracle_checks import check_raw_bit_tilde
 

@@ -118,6 +118,7 @@ def test_deliberate_error_keeps_partial_output(monkeypatch: pytest.MonkeyPatch) 
     assert caught.value.__notes__ == ["the program printed 'before' before this"]
 
 
+@pytest.mark.medium
 def test_run_timeout_halts_runaway_program() -> None:
     """A program that never halts raises HaltError once the timeout elapses."""
     from esolangs.exceptions import HaltError
@@ -128,6 +129,7 @@ def test_run_timeout_halts_runaway_program() -> None:
         ).unwrap()
 
 
+@pytest.mark.medium
 def test_run_timeout_halts_a_growing_program() -> None:
     """The deadline interrupts a loop whose state never repeats.
 
@@ -139,6 +141,7 @@ def test_run_timeout_halts_a_growing_program() -> None:
         ).unwrap()
 
 
+@pytest.mark.medium
 def test_run_timeout_works_off_main_thread(monkeypatch) -> None:
     """Timed runs use a worker without changing the parent's signals."""
     import concurrent.futures
@@ -162,6 +165,7 @@ def test_run_timeout_works_off_main_thread(monkeypatch) -> None:
     assert result.output == "\x01"
 
 
+@pytest.mark.medium
 def test_a_timeout_names_the_bound_that_fired() -> None:
     """Both bounds raise one class; ``bound`` separates them, pickled too."""
     import pickle
@@ -362,6 +366,7 @@ def test_bound_language_preserves_subprocess_defaults_on_a_worker(tmp_path) -> N
     )
 
 
+@pytest.mark.medium
 def test_bound_execution_keeps_partial_output_on_step_exhaustion() -> None:
     language = esolangs.Language(REFERENCE)
     with pytest.raises(esolangs.ExecutionCapError) as caught:

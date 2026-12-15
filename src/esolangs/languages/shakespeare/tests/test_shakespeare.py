@@ -167,6 +167,7 @@ def test_stacks_remember_onto_the_listener_and_recall_into_it() -> None:
     check_workspace_shakespeare()
 
 
+@pytest.mark.medium
 def test_character_input_stores_the_code_and_number_input_a_token(monkeypatch) -> None:
     assert _run("Open your mind. Open your heart. Speak your mind.", "A") == "65A"
     assert _run("Listen to your heart. Open your heart.", "  -7 8") == "-7"
@@ -272,6 +273,7 @@ def test_a_character_off_stage_is_still_named_in_a_value() -> None:
     assert _run("You are the sum of Hamlet and a rose. Open your heart.") == "1"
 
 
+@pytest.mark.medium
 def test_parse_counts_the_cast_and_the_operations() -> None:
     size, ops = parse(_play("You are a rose."))
     assert (size, len(ops)) == (3, 2)

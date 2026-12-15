@@ -67,10 +67,6 @@ def _formula_cases() -> list[object]:
             if (name, n) in _SLOW_AT_MIN
             else pytest.mark.medium
             if n <= 2
-            or any(
-                name in ledger and n == _first_above_two(ledger[name][2])
-                for ledger in ledgers
-            )
             else band_marks("weekly", f"{name} formulas exact at n = {n}"),
         )
         for name, n in cases

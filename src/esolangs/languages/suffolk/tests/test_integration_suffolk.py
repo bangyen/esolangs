@@ -141,6 +141,7 @@ def test_the_value_growth_detector_proves_a_climb_and_declines_a_repeat() -> Non
         run_until_halt_or_value_growth(make_vm("Suffolk", "<"), 5_000)
 
 
+@pytest.mark.medium
 def test_documented_eof_halts_with_the_answer(monkeypatch) -> None:
     """Suffolk's programs end *by* running out of input."""
     assert_rejected_output_retry(
@@ -170,6 +171,7 @@ def test_documented_eof_halts_with_the_answer(monkeypatch) -> None:
     )
 
 
+@pytest.mark.medium
 def test_suffolk_no_longer_disagrees_with_itself() -> None:
     """``run`` answered and the debugger raised, for the same call."""
     table = "0110"
@@ -213,6 +215,7 @@ def test_the_readme_suffolk_flow_completes(tmp_path: Path) -> None:
     assert got == "0110"
 
 
+@pytest.mark.medium
 def test_native_completion_distinguishes_eof_from_an_actual_repeat(monkeypatch):
     from esolangs.languages.suffolk.interpreter import _Machine
 

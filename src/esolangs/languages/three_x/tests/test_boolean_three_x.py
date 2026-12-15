@@ -257,6 +257,7 @@ def _check_constants() -> None:
                     assert io.input_num() == 7
 
 
+@pytest.mark.medium
 def test_initial_shared_block_and_ignored_inputs_execute(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

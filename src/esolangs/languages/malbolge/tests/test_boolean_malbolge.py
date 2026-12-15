@@ -83,6 +83,7 @@ def test_ten_inputs_execute_every_row() -> None:
     assert _rows(table) == list(table)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("n", "size"), [(12, 15260), (13, 15260), (14, 21831), (15, 52480), (16, 3**10)]
 )
@@ -91,6 +92,7 @@ def test_program_size_from_twelve_inputs(n: int, size: int) -> None:
     assert len(boolean.malbolge("01" * 2 ** (n - 1))) == size
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [1, 4, 13, 14, 15])
 def test_short_builds_execute(n: int) -> None:
     """The short layout answers the first, last and middle rows of a random table."""
@@ -129,6 +131,7 @@ def test_tables_differ_in_one_cell_per_row_pair(n: int) -> None:
     assert sum(a != b for a, b in zip(direct, flipped, strict=True)) == 2 ** (n - 1)
 
 
+@pytest.mark.medium
 def test_digit_readouts_are_distinct_and_clear_of_the_code() -> None:
     """Every row pair owns a cell clear of main, stubs, and pointers."""
     cells = _digits._readouts_cells()

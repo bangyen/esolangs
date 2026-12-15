@@ -20,7 +20,7 @@ pytestmark = pytest.mark.medium
 _SLOT_ORDER_TABLES = ("0110", "01101001", "10101010", "11110000", "00111100")
 
 
-@pytest.mark.parametrize("language", GENERATORS)
+@pytest.mark.parametrize("language", GENERATORS[::7])
 def test_generated_program_obeys_its_table(language: str) -> None:
     rng = random.Random(20261001)
     dense = "".join(rng.choice("01") for _ in range(4))

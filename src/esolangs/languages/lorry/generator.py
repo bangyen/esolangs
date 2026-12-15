@@ -13,10 +13,12 @@ change adjusts the answer in depot 2 by ``t[j] - t[j-1]``; depot 1 is then
 drained (unless the chain reached the last index) and the answer moved there.
 
 Size:
-    O(n^2) prefix plus at most 17 chars per row; n=4 parity: 300 chars;
-    n=10 random 1847: 11,201 chars; n=16 zero first half: 330,568 chars
-    against 658,006 random.  Steps: O(T), about 16 a row for the index
-    trips once the scratch is depot 2.
+    O(n^2) prefix plus at most 17 chars per row (below e = 11), or 16-bit
+    chunked lookup in six 3-bit depots from e = 11; n=4 parity: 300 chars;
+    n=10 random 1847: 11,201 chars; n=12 random 1847: 17,151 chars (10.8x,
+    cut from 41,968); n=16 zero first half: 132k chars against 260k random.
+    Steps: O(T), about 16 a row for the index trips once the scratch is
+    depot 2.
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
@@ -168,9 +170,141 @@ def _guard_run(count: int) -> str:
     return "-->" + "-" * count + "<" + "[" * count
 
 
+def _inc(d: int) -> str:
+    """Add one to depot ``d`` from home with an empty tank."""
+    return "-" * (2 * d + 1) + ">" * d + "+" + "<" * d
+
+
+def _drain_all(d: int) -> str:
+    """Empty depot ``d`` completely from home with an empty tank."""
+    t = _test(d)
+    return t + "[" + t + "]"
+
+
+def _copy_to(src: int, dst: int) -> str:
+    """Overwrite ``dst`` with ``src``, draining ``src`` in the process."""
+    return _drain_all(dst) + _test(src) + "[" + _inc(dst) + _test(src) + "]"
+
+
+def _trip_deltas(deltas: list[int], base_depot: int = 2) -> str:
+    """Apply ``deltas[m]`` to ``base_depot + m`` in one round trip from home."""
+    last = max((m for m, d in enumerate(deltas) if d != 0), default=-1)
+    if last < 0:
+        return ""
+    max_d = base_depot + last
+    ops: list[str] = []
+    tank = min_tank = 0
+    for step in range(1, max_d + 1):
+        ops.append(">")
+        tank -= 1
+        min_tank = min(min_tank, tank)
+        m = step - base_depot
+        if m >= 0:
+            d = deltas[m]
+            if d > 0:
+                ops.append("+" * d)
+                tank -= d
+                min_tank = min(min_tank, tank)
+            elif d < 0:
+                ops.append("-" * (-d))
+                tank += -d
+    ops.append("<" * max_d)
+    tank -= max_d
+    min_tank = min(min_tank, tank)
+    fuel = -min_tank
+    burn = "[]" if fuel + tank > 0 else ""
+    return "-" * fuel + "".join(ops) + burn
+
+
+def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
+    """Pack 16-row chunks into six 3-bit depots and decode via the low 4 bits."""
+    b, kbits = 4, 3
+    h = len(essential) - b
+    block = 1 << b
+    digits_per_chunk = (block + kbits - 1) // kbits  # 6 depots: 2..7
+    # Since h >= 7, essential[h:] >= 8 > digits_per_chunk + 1, so 2..7 are disjoint.
+    d_low = max(n + 1, digits_per_chunk + 2)
+    d_tmp, d_rem = d_low + 1, d_low + 2
+
+    code = [_prefix(n, essential[:h])]
+    for i, k in enumerate(essential[h:]):
+        w = 1 << (b - 1 - i)
+        code.append(
+            _test(k)
+            + "["
+            + "-" * (2 * d_low + w)
+            + ">" * d_low
+            + "+" * w
+            + "<" * d_low
+            + "]"
+        )
+
+    num_chunks = 1 << h
+    all_digs = [
+        [
+            sum(
+                t[c * block + m * kbits + bit] << bit
+                for bit in range(kbits)
+                if m * kbits + bit < block
+            )
+            for m in range(digits_per_chunk)
+        ]
+        for c in range(num_chunks)
+    ]
+    code.append(_trip_deltas(all_digs[0]))
+    changes = [c for c in range(1, num_chunks) if all_digs[c] != all_digs[c - 1]]
+    limit = 2 * n + 3
+    chunk_guard = _guard_run(limit)
+    prev_c = 0
+    for c in changes:
+        groups, tail = divmod(c - prev_c, limit)
+        if groups:
+            code.append(chunk_guard * groups)
+        if tail:
+            code.append(_guard_run(tail))
+        code.append(
+            _trip_deltas(
+                [all_digs[c][m] - all_digs[prev_c][m] for m in range(digits_per_chunk)]
+            )
+        )
+        prev_c = c
+    code.append("]" * prev_c)
+    if prev_c != num_chunks - 1:
+        code.append(_DRAIN)
+
+    # Select digit d_low // 3 -> d_tmp and bit offset d_low % 3 -> d_rem.
+    code.append(_copy_to(2, d_tmp))
+    for r in range(1, block):
+        code.append(_test(d_low) + "[")
+        if r % kbits == 0:
+            code.append(_copy_to(2 + r // kbits, d_tmp))
+            code.append(_drain_all(d_rem))
+        else:
+            code.append(_inc(d_rem))
+    code.append("]" * (block - 1))
+
+    # Expand 3-bit d_tmp into depots 2..4, then select d_rem into depot 1.
+    code.extend(_drain_all(2 + j) for j in range(kbits))
+    for val in range(1, 1 << kbits):
+        code.append(_test(d_tmp) + "[")
+        code.append(
+            _trip_deltas(
+                [((val >> j) & 1) - (((val - 1) >> j) & 1) for j in range(kbits)]
+            )
+        )
+    code.append("]" * ((1 << kbits) - 1))
+
+    code.append(_test(2) + "[" + _INC1 + "]")
+    code.extend(
+        _test(d_rem) + "[" + _DRAIN + _test(2 + j) + "[" + _INC1 + "]"
+        for j in range(1, kbits)
+    )
+    code.append("]" * (kbits - 1))
+    return "".join(code)
+
+
 def _body(truth_table: str, n: int, essential: list[int]) -> str:
     """Return the index prefix and lookup chain for ``truth_table``."""
-    prefix = _prefix(n, essential)
     # The table over the essential inputs, first essential most significant.
     t = []
     for index in range(1 << len(essential)):
@@ -179,6 +313,9 @@ def _body(truth_table: str, n: int, essential: list[int]) -> str:
             if index >> (len(essential) - 1 - i) & 1:
                 row |= 1 << (n - k)
         t.append(int(truth_table[row]))
+    if len(essential) >= 11:
+        return _body_chunked(t, n, essential)
+    prefix = _prefix(n, essential)
     changes = [0, *(j for j in range(1, len(t)) if t[j] != t[j - 1])]
     last = changes[-1]
     # The guard peaks at count + 1 before returning home. Cap it by the

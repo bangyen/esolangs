@@ -1,5 +1,7 @@
 """Attainment across decimal address widths and projected input reads."""
 
+import pytest
+
 from esolangs.languages.decleq.generator import decleq
 from esolangs.languages.decleq.interpreter import _Machine
 from esolangs.languages.decleq.lookup import Lookup, word_bits
@@ -29,6 +31,7 @@ def test_tagged_tree_exceeds_packed_price() -> None:
         assert tree > price, n
 
 
+@pytest.mark.medium
 def test_ignored_input_in_packed_lookup() -> None:
     witness = _size_witness(8)
     table = "".join(witness[((i >> 4) << 3) + (i % 8)] for i in range(512))

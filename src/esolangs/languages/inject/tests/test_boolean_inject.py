@@ -100,6 +100,7 @@ class TestInject:
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
             assert run_inject(program, bits) == table[row] + "\n"
 
+    @pytest.mark.medium
     def test_shared_tree_wins_structured_tables(self) -> None:
         """The shared tree wins parity and AND by size from five inputs."""
 

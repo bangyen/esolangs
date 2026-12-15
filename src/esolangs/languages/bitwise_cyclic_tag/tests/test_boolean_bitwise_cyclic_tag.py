@@ -56,6 +56,7 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
             assert _evaluate("Bitwise Cyclic Tag", mutant, inputs=2) == "0011"
 
 
+@pytest.mark.medium
 def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
     """Size is exactly ``13T/2 + 2n + 3`` for the positional lookup.
 
@@ -146,7 +147,7 @@ def _check_constants() -> None:
                     assert io.input_char() == ord("7")
 
 
-@pytest.mark.parametrize("n", [4, 8])
+@pytest.mark.parametrize("n", [4, pytest.param(8, marks=pytest.mark.medium)])
 def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: each command reads at most three bits."""
     t = 1 << n

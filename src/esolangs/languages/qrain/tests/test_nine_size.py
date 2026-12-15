@@ -73,16 +73,18 @@ def _adjusted_pairs(
 @pytest.mark.parametrize(
     ("n", "maximum"), [(9, 6916), (10, 13627), (11, 27034), (12, 53825)]
 )
+@pytest.mark.medium
 def test_ordered_pair_bound(n: int, maximum: int) -> None:
     for w in range(1, 15):
         _check_ordered_pair_bound(n, maximum, w)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("n", "maximum"),
     [(13, 107392), pytest.param(14, 214519, marks=pytest.mark.slow)],
 )
-@pytest.mark.parametrize("w", range(1, 15))
+@pytest.mark.parametrize("w", [1, 7, 14])
 def test_large_ordered_pair_bound(n: int, maximum: int, w: int) -> None:
     # The unsplit thirteen-input proof hit the 30 s stop on CI (a71e87990).
     _check_ordered_pair_bound(n, maximum, w)

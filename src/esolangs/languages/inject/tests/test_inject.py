@@ -171,6 +171,7 @@ class TestCorrectedTruthMachine:
 
 
 class TestCommands:
+    @pytest.mark.medium
     def test_inject_substitutes_by_regex(self, tmp_path: Path) -> None:
         """``inject`` rewrites a block through a regular expression."""
         program = "\n".join(
@@ -230,6 +231,7 @@ class TestCommands:
         )
         assert _run(program) == "ba\n"
 
+    @pytest.mark.medium
     def test_invalid_regex_is_a_halt_error(self) -> None:
         program = "\n".join(
             ["inject data=(/x", "send data", "skip", "data;", "a", "data;"]
@@ -400,6 +402,7 @@ class TestCycle(CycleContract):
     )
 
 
+@pytest.mark.medium
 def test_a_malformed_replacement_is_a_halt(tmp_path: Path) -> None:
     """``\\2`` names a missing group; re's error becomes HaltError."""
     program = "inject data=a/\\2\nsend data\nskip\ndata;\na\ndata;"
@@ -426,6 +429,7 @@ def test_a_malformed_replacement_is_a_halt(tmp_path: Path) -> None:
     assert output == "\x1b[2Jy\n"
 
 
+@pytest.mark.medium
 def test_a_rewrite_cannot_erase_a_nested_block_s_delimiters() -> None:
     """Anchors are fixed at parse; ``send in`` once printed ``data;``."""
     program = "readto data\nsend in\nskip\ndata;\nin;\nx\nin;\ndata;"

@@ -34,6 +34,7 @@ class TestCountdown:
         code = memory([[10, 10, 3], [-2, 10, 0], [0, 0, 999]], {10: 1})
         assert _run(code) == "\x00"
 
+    @pytest.mark.medium
     def test_copy_decremented_value_to_another_cell(self) -> None:
         from esolangs.languages.decleq.tests.oracle_checks import check_raw_decleq
 
@@ -199,6 +200,7 @@ class TestNegativeWriteIndex:
         assert _written((1, 2, 3), -1, 9) == (1, 2, 9)
         assert _written((1, 2, 3), -3, 9) == (9, 2, 3)
 
+    @pytest.mark.medium
     def test_negative_addr_past_the_left_end_raises(self) -> None:
         with pytest.raises(HaltError, match="past the left end"):
             _written((1, 2, 3), -4, 9)
@@ -239,6 +241,7 @@ class TestNegativeWriteIndex:
         assert valid.input_reads == 1
 
 
+@pytest.mark.medium
 def test_a_huge_address_is_refused_before_allocating() -> None:
     """A store grown to whatever the program named thrashed the machine."""
     with pytest.raises(esolangs.InterpreterLimitError, match="grow its store"):

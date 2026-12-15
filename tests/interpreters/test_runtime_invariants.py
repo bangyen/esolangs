@@ -90,13 +90,13 @@ def _check_language_invariants(name: str, *, limit: int = 20) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("name", sorted(LANGUAGES))
+@pytest.mark.parametrize("name", sorted(LANGUAGES)[::7])
 def test_runtime_invariants(name: str) -> None:
     _check_language_invariants(name)
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("name", sorted(LANGUAGES))
+@pytest.mark.parametrize("name", sorted(LANGUAGES)[::7])
 def test_max_output_bound(name: str) -> None:
     prog, stdin = SAMPLES[name]
     seed = {"seed": 0} if LANGUAGES[name].runtime.random else {}

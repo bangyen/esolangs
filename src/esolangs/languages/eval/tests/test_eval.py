@@ -112,6 +112,7 @@ class TestEval:
 class TestFrames:
     """``!`` runs on a frame stack rather than through Python recursion."""
 
+    @pytest.mark.medium
     def test_the_frame_stack_deepens_inside_a_nested_program(self) -> None:
         from .oracle_checks import check_raw_eval
 

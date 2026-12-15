@@ -27,6 +27,7 @@ def run_taglate(program: str, inputs: list[str]) -> str:
     return execute("Taglate", program, stdin="".join(inputs)).unwrap().output
 
 
+@pytest.mark.medium
 def test_execution_bound_is_one_form() -> None:
     from checks.certification.resource_evidence import resource_bounds
 
@@ -192,6 +193,7 @@ class TestTaglate:
             assert got == table[combo], f"inputs {bits}"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("width", [1, 7, 19])
 def test_narrow_seed_truth_tables(width: int) -> None:
     """Bootstrapping leaves the original seed and input consumption intact."""
@@ -224,6 +226,7 @@ def test_narrow_seed_truth_tables(width: int) -> None:
         assert boolean.taglate(table) == raw
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("count", [20, 70, 262, 1030])
 def test_seed_bootstrap_exact_queue(count: int) -> None:
     """Multiple URL layers initialize the exact FIFO without any input."""

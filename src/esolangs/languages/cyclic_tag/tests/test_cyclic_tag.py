@@ -48,6 +48,7 @@ def test_empty_rule_and_queue() -> None:
     assert empty.getvalue() == ""
 
 
+@pytest.mark.medium
 def test_queue_transition_and_cyclic_schedule() -> None:
     from esolangs.languages.cyclic_tag.tests.oracle_checks import check_raw_cyclic_tag
 

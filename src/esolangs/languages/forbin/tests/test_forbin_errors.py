@@ -132,6 +132,7 @@ class TestParserErrors:
         ):
             run_program("\n".join(lines))
 
+    @pytest.mark.medium
     def test_shallow_expression_recursion_still_completes(self) -> None:
         """The conversion does not swallow a recursion that fits."""
         depth = 100

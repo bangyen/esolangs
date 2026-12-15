@@ -89,6 +89,7 @@ def test_five_input_tour_prices() -> None:
         )
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("shared", [None, *range(1, 15)])
 def test_five_input_half_pairs(shared: int | None) -> None:
     halves: tuple[defaultdict[tuple[int, int], set[Live]], ...] = (

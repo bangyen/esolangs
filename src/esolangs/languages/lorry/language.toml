@@ -48,6 +48,15 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
 
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 17151
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.lorry.generator:lorry_request"
+
 [semantic_evidence]
 version = 1
 kind = "examples"

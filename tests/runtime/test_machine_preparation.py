@@ -566,6 +566,7 @@ def test_runtime_hooks_keep_nested_errors_and_record_their_own_output(
         check_original(caught.value)
 
 
+@pytest.mark.medium
 def test_worker_runtime_guard_uses_the_shipped_catalog(monkeypatch) -> None:
     from esolangs.registry import _table
     from esolangs.runtime import _isolated

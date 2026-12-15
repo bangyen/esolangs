@@ -55,6 +55,7 @@ def test_generators_live_in_their_language_packages() -> None:
         ), language.name
 
 
+@pytest.mark.medium
 def test_main_updates_all_registry_derived_docs(
     capsys: pytest.CaptureFixture[str],
     tmp_path: Path,

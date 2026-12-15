@@ -237,6 +237,7 @@ def test_nine_input_size_certificate() -> None:
                 assert fixed + upper + h3 + tail <= 4559, (defects, width, targets)
 
 
+@pytest.mark.medium
 def test_nine_input_size_witness() -> None:
     import esolangs
 

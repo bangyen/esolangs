@@ -26,6 +26,7 @@ class TestSuffolk:
         assert sizes == [1829, 2837, 3570]
         assert sizes[2] < 2 * sizes[1]
 
+    @pytest.mark.medium
     def test_constant_tables_collapse_but_still_read(self) -> None:
         """Constants print after n reads, then stop at the first EOF probe."""
         _check_stored_input_records()
@@ -177,6 +178,7 @@ def test_untagged_source_runs_every_record() -> None:
     assert lang.run(source, stdin="0011").unwrap().output == "01"
 
 
+@pytest.mark.medium
 def test_workspace_of_projected_countdown_reader() -> None:
     from itertools import product
 

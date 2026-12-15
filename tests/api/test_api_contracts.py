@@ -34,6 +34,7 @@ from tests.support.witness_tables import XOR
 class TestNameResolution:
     """A language name is matched however the caller spells it."""
 
+    @pytest.mark.medium
     def test_case_is_ignored(self) -> None:
         """The registry mixes conventions, so a caller cannot guess one."""
         assert (
@@ -208,6 +209,7 @@ class TestConventionsAreDiscoverable:
 class TestEveryDeliberateErrorIsCatchable:
     """The package docstring's promise, checked against the interpreters."""
 
+    @pytest.mark.medium
     def test_a_malformed_program_is_a_programerror(self) -> None:
         """They were bare ValueErrors, so the documented base class missed.
 
@@ -373,6 +375,7 @@ class TestSourceAndPathsAreExplicit:
         assert debugger.run(limits=esolangs.ExecutionLimits(max_steps=100)) == "halted"
         assert debugger.output == "\x00"
 
+    @pytest.mark.medium
     def test_a_real_program_is_untouched(self) -> None:
         """A guard that refuses real programs is worse than the bug."""
         assert (
@@ -392,6 +395,7 @@ class TestSourceAndPathsAreExplicit:
         path.write_bytes(b"nope.txt\r\n")
         assert check_program(REFERENCE, path).source == "nope.txt\r\n"
 
+    @pytest.mark.medium
     def test_a_pathlib_path_is_read_in_both_directions(
         self, tmp_path: pathlib.Path
     ) -> None:
@@ -534,6 +538,7 @@ class TestSourceSpellingDoesNotSelectAContainer:
         api = esolangs.Language(REFERENCE)
         assert api.run(argument).unwrap() == api.run(api.from_source(argument)).unwrap()
 
+    @pytest.mark.medium
     @pytest.mark.parametrize("program", [".", ".."])
     def test_a_real_program_still_runs(self, program: str) -> None:
         """``.`` and ``..`` are legal brainfuck and must not be mistaken."""

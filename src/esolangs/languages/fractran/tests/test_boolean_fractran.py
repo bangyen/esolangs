@@ -240,6 +240,7 @@ def test_tagged_table_attains_the_packed_size(n: int) -> None:
     assert_saved_rows(language, program, table, (0, table.index("1"), len(table) - 1))
 
 
+@pytest.mark.medium
 def test_projected_zero_unit_and_short_banks() -> None:
     from scripts.docs.evidence import TableWitness
 

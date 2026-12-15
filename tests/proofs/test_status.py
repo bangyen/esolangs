@@ -27,6 +27,7 @@ def test_rendering_preserves_committed_tables(
     assert {path: path.read_bytes() for path in before} == before, stale
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "case",
     [
@@ -119,12 +120,14 @@ def test_heading_targets_ignore_code_and_number_duplicates(
             status.validate(data)
 
 
+@pytest.mark.medium
 def test_ledger_evidence_can_name_a_whole_file() -> None:
     data = status.load_data()
     data["ledger"][0]["evidence"] = "docs/proofs/index.md"
     status.validate(data)
 
 
+@pytest.mark.medium
 def test_ledger_evidence_defaults_and_is_not_restated() -> None:
     data = status.load_data()
     assert "evidence" not in data["ledger"][0]

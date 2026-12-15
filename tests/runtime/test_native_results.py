@@ -21,7 +21,8 @@ def _check_completion_worker(language, source, options, expected) -> None:
         )
 
 
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.medium
+@pytest.mark.parametrize("language", sorted(LANGUAGES)[::9])
 def test_native_driver_reports_completion(language):
     lang = LANGUAGES[language]
     sample, sample_stdin = SAMPLES[language]

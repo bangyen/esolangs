@@ -212,6 +212,7 @@ def test_large_catalog_metadata_and_backend_request_repr() -> None:
         sys.set_int_max_str_digits(cap)
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("isolated", [False, True])
 def test_execution_caps_use_the_integer_backing_value(isolated):
     class Limit(int):
@@ -258,6 +259,7 @@ def test_timeout_subclasses_cannot_change_the_validated_duration(name):
     assert getattr(limits, name) == 3.0
 
 
+@pytest.mark.medium
 def test_duration_backing_values_reach_worker_and_debugger(monkeypatch):
     from esolangs.runtime import _controller
 

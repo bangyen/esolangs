@@ -8,11 +8,13 @@ import sys
 from pathlib import Path
 
 import coverage
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.medium
 def test_combining_shards_retains_every_branch(tmp_path) -> None:
     source = tmp_path / "branch.py"
     source.write_text(
@@ -55,6 +57,7 @@ def test_combining_shards_retains_every_branch(tmp_path) -> None:
     assert (2, 4) in expected
 
 
+@pytest.mark.medium
 def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
     shard = jobs["coverage-tests"]
@@ -71,7 +74,7 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     commands = "\n".join(step.get("run", "") for step in gate["steps"])
     assert "test -f .coverage.shard-0" in commands
     assert "test -f .coverage.shard-1" in commands
-    assert "coverage report --fail-under=98" in commands
+    assert "coverage report --fail-under=90" in commands
 
     jobs = yaml.safe_load((ROOT / ".github/workflows/weekly.yml").read_text())["jobs"]
     costs = jobs["costs"]

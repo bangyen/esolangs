@@ -25,6 +25,7 @@ def _measure(source: str, n: int, row: int, bit: str) -> tuple[int, int]:
     return steps, written.bits
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [1, 2, 3, 4])
 def test_small_profiles(n: int) -> None:
     rows = 1 << n

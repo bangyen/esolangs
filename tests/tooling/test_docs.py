@@ -167,6 +167,7 @@ _DEFINITION = re.compile(r"^\s*def (test_[a-z_0-9]+)", re.MULTILINE)
 _ROOT = pathlib.Path(__file__).parents[2]
 
 
+@pytest.mark.medium
 def test_every_test_a_docstring_names_still_exists() -> None:
     """A citation to a renamed or deleted test is worse than none."""
     cited: dict[str, list[str]] = {}

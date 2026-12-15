@@ -207,6 +207,7 @@ class TestRotfuck:
             bits = row_bits(combo, n)
             assert run_rotfuck_forward(program, [str(b) for b in bits]) == table[combo]
 
+    @pytest.mark.medium
     def test_raw_digits_shed_the_bias_once_per_digit_from_n_7(self) -> None:
         """Raw parity and zero-carrier multipliers keep native input/output."""
         language = esolangs.Language("ROTfuck")
@@ -279,6 +280,7 @@ class TestRotfuck:
         _check_zero_quarters()
 
 
+@pytest.mark.medium
 def test_rotation_is_checked() -> None:
     from unittest.mock import patch
 

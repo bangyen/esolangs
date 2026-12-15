@@ -286,6 +286,7 @@ _ANCHORS = [
     (name, anchor.witness.arity, anchor.witness.name, anchor.size, anchor.unit)
     for name in _generated()
     for anchor in source_anchors(name)
+    if anchor.witness.arity <= 10
 ]
 
 

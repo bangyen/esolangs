@@ -46,6 +46,7 @@ def test_each_machine_receives_fresh_memory() -> None:
     assert native._Machine("Q", ScriptedIO("")).memory[0] == ord("Q")
 
 
+@pytest.mark.medium
 def test_a_known_program_prints_its_greeting(monkeypatch: pytest.MonkeyPatch) -> None:
     """The reference Hello World is the end-to-end check."""
     assert run_program(native.run, HELLO) == "Hello, world."
@@ -111,6 +112,7 @@ def _check_output_retry(monkeypatch: pytest.MonkeyPatch) -> None:
             check(index, accepted)
 
 
+@pytest.mark.medium
 def test_the_snapshot_memory_follows_every_write() -> None:
     """The chunked snapshot rebuilds written chunks and shares the rest."""
     machine = native._Machine(HELLO, ScriptedIO(""))

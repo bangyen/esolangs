@@ -4,6 +4,8 @@ import ast
 import pathlib
 import re
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TREES = ("src", "scripts", "tests", "checks")
 
@@ -23,6 +25,7 @@ def _sources() -> dict[str, str]:
     }
 
 
+@pytest.mark.medium
 def test_the_complexity_excuses_only_go_down() -> None:
     """Count every ``noqa: C901``, combined forms included."""
     found = {
@@ -109,6 +112,7 @@ def _unguarded(text: str) -> list[str]:
     ]
 
 
+@pytest.mark.medium
 def test_checking_only_names_stay_out_of_eager_annotations() -> None:
     """Python 3.14 defers annotations, so a local run hides what 3.12 raises."""
     # Parse only the candidates: all ~1,000 files took 1.45s, past the fast band.
@@ -147,6 +151,7 @@ def _control_replacements(text: str) -> list[int]:
     ]
 
 
+@pytest.mark.medium
 def test_regex_replacements_spell_backreferences_raw() -> None:
     """``"\\1"`` without the ``r`` prefix is chr(1), which ruff accepts."""
     bad = {

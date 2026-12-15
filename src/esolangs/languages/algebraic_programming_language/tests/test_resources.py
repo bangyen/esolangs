@@ -107,6 +107,7 @@ def test_named_groups_keep_large_input_bindings(n) -> None:
         assert read_answer(NAME, actual) == table[row]
 
 
+@pytest.mark.medium
 def test_lookup_transitions() -> None:
     from esolangs.languages.algebraic_programming_language._lookup import (
         lookup_commands,

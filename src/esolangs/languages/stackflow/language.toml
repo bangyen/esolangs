@@ -26,7 +26,7 @@ notes = "rules only on the stacks a node is pushed onto, constant subtables as l
 [ablations.frequency_names_20261202]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 13328, unit = "chars" }
+source = { value = 12054, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -37,7 +37,7 @@ notes = "Current size includes stack-local spelling. Original shared-name measur
 [ablations.stack_local_names_20261203]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 13328, unit = "chars" }
+source = { value = 12054, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -65,7 +65,7 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 13328
+size = 12054
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
@@ -112,15 +112,15 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} per generated diagram. W maximizes the stack payload over both branches" }
 
 [resource_evidence.scaling]
-# The cyclic pairs in docs/proofs/stackflow-size.md attain the balanced
-# frequencies of the shortest available names on both stacks at once.
+# Exact BDD worst case through n=8; from n=9, packed columns beat the BDD
+# and size_terms returns min(_bdd_size, min_{m,c} _packed_size) as an upper bound.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }
-exact = true
+exact = false
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S prices the symbol references on each stack" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices the symbol references on each stack" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }

@@ -54,6 +54,7 @@ class Test3x:
     def test_output(self, code: str, expected: str) -> None:
         assert run_program(code) == expected
 
+    @pytest.mark.medium
     def test_x_operation(self, monkeypatch) -> None:
         from esolangs.languages.three_x.tests.oracle_checks import check_raw_three_x
 
@@ -299,6 +300,7 @@ def test_cli_transports_exact_large_rationals(
         )
 
 
+@pytest.mark.medium
 def test_hints_for_bad_programs_and_input() -> None:
     assert_rejected_with_hint(
         "3x", "?", "fraction with nonzero denominator", stdin="oops"

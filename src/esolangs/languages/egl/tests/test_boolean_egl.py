@@ -25,6 +25,7 @@ def execute(program: str, bits: tuple[int, ...]) -> tuple[str, int]:
     return io.getvalue(), io.position()
 
 
+@pytest.mark.medium
 def test_the_walk_is_branch_free() -> None:
     """One guard and one counter loop an input, no other: the table is not a tree."""
     _check_folded()

@@ -47,6 +47,7 @@ class TestDecleq:
                 decs = sum(1 for ins in instrs if ins[0] == ins[1] == rc)
                 assert decs == (1 + tests[i] if tests[i] else 0), (table, i)
 
+    @pytest.mark.medium
     def test_constant_subtrees_fold(self) -> None:
         halves = "1" * 16 + "0" * 16
         parity = "".join(str((row).bit_count() & 1) for row in range(32))
@@ -254,6 +255,7 @@ def test_exhaustive_short_program_sizes() -> None:
     check_exhaustive_four_input_size("Decleq")
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", range(5, 11))
 def test_larger_size_witness_runs(n: int) -> None:
     table = _size_witness(n)

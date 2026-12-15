@@ -22,12 +22,14 @@ def _run(code: str, stdin: str = "") -> tuple[str, bool]:
     return io.getvalue(), False
 
 
+@pytest.mark.medium
 def test_the_pages_cat_copies_input_until_eof() -> None:
     assert _run(CAT, "Hi!") == ("Hi!", True)
     prefix = "^" + "\\" * 8 + "v 0"
     assert_cycle_proof_replays("Nandypants", prefix, prefix + " 0", "ÿ")
 
 
+@pytest.mark.medium
 def test_input_is_reduced_modulo_256(monkeypatch) -> None:
     from .oracle_checks import check_raw_nandypants
 
@@ -122,6 +124,7 @@ def test_commands(code: str, stdin: str, expected: str) -> None:
     assert _run(code, stdin) == (expected, False)
 
 
+@pytest.mark.medium
 def test_wide_decimal_labels_ignore_the_host_digit_cap():
     from tests.support.execution import assert_digit_cap_independent
 

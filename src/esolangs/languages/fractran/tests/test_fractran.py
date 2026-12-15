@@ -38,6 +38,7 @@ def test_decimal_exponents_parse_exactly() -> None:
         assert index.literal[0][1] == expected
 
 
+@pytest.mark.medium
 def test_decimal_exponent_preserves_int_conversion_limit() -> None:
     limit = sys.get_int_max_str_digits()
     if limit:
@@ -227,6 +228,7 @@ def test_the_first_matching_fraction_wins() -> None:
         assert io.position() == 0
 
 
+@pytest.mark.medium
 def test_primegame_passes_through_the_primes() -> None:
     machine = _Machine("2 " + PRIMEGAME, ScriptedIO(""))
     seen = []

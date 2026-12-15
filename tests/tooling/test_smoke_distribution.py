@@ -13,6 +13,7 @@ import esolangs
 from scripts.ci import release as smoke
 
 
+@pytest.mark.medium
 def test_generator_batch_executes_all_rows() -> None:
     smoke._generator_process("Brainfuck", image_extra=True)
 

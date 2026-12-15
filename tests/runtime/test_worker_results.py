@@ -397,6 +397,7 @@ def test_worker_refuses_corrupt_counters_and_retains_output(counter, failure):
     assert caught.value.partial_output == "prefix"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("isolated", [False, True])
 def test_step_bound_retains_an_unfinished_observation(isolated):
     with pytest.raises(esolangs.ExecutionCapError) as caught:
@@ -558,6 +559,7 @@ def test_normal_worker_cannot_omit_result_metadata(monkeypatch):
     assert caught.value.partial_output == "prefix"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "language", [name for name, lang in LANGUAGES.items() if lang.runtime.random]
 )

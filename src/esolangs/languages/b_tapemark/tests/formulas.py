@@ -2,6 +2,9 @@
 
 from math import isqrt
 
+from esolangs.generation.projection import WeightedLookup
+from esolangs.languages.b_tapemark.generator import _b_tapemark_2d
+
 _STAGE = (
     "|/    \\",
     "*\\-|\\ 0",
@@ -59,8 +62,22 @@ def _fold(n: int, c: int, r: int, m: int | None = None) -> tuple[int, int, int]:
     return chars + rows - 1, width, rows
 
 
+def _two_d(n: int, m: int) -> tuple[int, int, int]:
+    """(characters, widest row, rows) of the 2D data-grid layout."""
+    a = m // 2
+    b = m - a
+    rows, cols = 1 << a, 1 << b
+    half_r = rows // 2
+    cx = min(-5, cols - n - 1)
+    width = 3 * cols + 3 - cx
+    sum_extra = sum(max(0, (1 << (a - 1 - k)) - 2) for k in range(1, a))
+    height = rows + half_r + 7 * n + sum_extra + 5
+    chars = 3 * (1 << m) + 4 * rows + 2 * cols + 10 * n + half_r
+    return chars, width, height
+
+
 def _candidates(n: int, m: int) -> list[tuple[str, int, int, tuple[int, int, int]]]:
-    """Shipped candidates in order: wide, then the closed-form folds."""
+    """Shipped candidates in order: wide, closed-form folds, then 2D."""
     t = 1 << n
     out = [("wide", 0, 0, _wide(n, m))]
     half = 18 * n - 9
@@ -70,14 +87,18 @@ def _candidates(n: int, m: int) -> list[tuple[str, int, int, tuple[int, int, int
         r = max(1, 3 * c - 12)
         if c < 1 << m:
             out.append(("fold", c, r, _fold(n, c, r, m)))
+    if m >= 4:
+        out.append(("two_d", 0, 0, _two_d(n, m)))
     return out
 
 
 def _cells(n: int, _: str) -> int:
-    """Unary counted area, then the least area of the full positional layouts."""
+    """Unary counted area, then the least area over essential counts m."""
     if n == 1:
         return 9 * 14
-    return min(w * h for *_, (_, w, h) in _candidates(n, n))
+    return max(
+        min(w * h for *_, (_, w, h) in _candidates(n, m)) for m in range(1, n + 1)
+    )
 
 
 def _steps_for(n: int, m: int) -> int:
@@ -94,6 +115,15 @@ def _steps_for(n: int, m: int) -> int:
     name, c, r, _ = min(_candidates(n, m), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
     if name == "wide":
         return 4 * t + 42 * n + 5
+    if name == "two_d":
+        a = m // 2
+        b = m - a
+        rows, cols = 1 << a, 1 << b
+        half_r = rows // 2
+        sx = min(-4, 3 * cols - 1 - (2 * cols - 1 + n))
+        climb = 2 * n + half_r
+        sum_extra = sum(max(0, (1 << (a - 1 - k)) - 2) for k in range(1, a))
+        return 2 * t + 12 * half_r + 9 * cols - sx + 2 * climb + 37 * n + sum_extra + 15
     strips = -(-t // c)
     runs = (-(-w // r) for w in _weights(n, m))
     return (
@@ -273,12 +303,58 @@ def _tail(
     return peak
 
 
+def _workspace_2d(n: int) -> int:
+    """Upper bound on peak workspace bits for the 2D data-grid layout."""
+    a = n // 2
+    b = n - a
+    rows, cols = 1 << a, 1 << b
+    half_r = rows // 2
+    prog = _b_tapemark_2d(
+        WeightedLookup(tuple(1 << (n - 1 - i) for i in range(n)), "0" * (1 << n))
+    )
+    assert prog is not None
+    lines = prog.splitlines()
+    grid_bits = sum(
+        _mark(x, y)
+        for y, line in enumerate(lines)
+        for x, ch in enumerate(line)
+        if ch != " "
+    )
+    cx = min(-5, cols - n - 1)
+    start_x = 3 * cols - cx
+    data_bits = sum(
+        _strips(start_x - cols + 1, y, 2 * cols) for y in range(1, half_r + 1)
+    )
+    xd = start_x - (cols - 1) - n
+    yd = 1 - (2 * n + half_r)
+    stage_bits = 0
+    for k in range(n):
+        stage_bits += _mark(xd, yd) + _mark(xd, yd + 1) + _mark(xd + 1, yd + 1)
+        we = cols if k == 0 else (1 << (n - 1 - k) if k >= a else 0)
+        ws = 1 << (a - 1 - k) if 1 <= k < a else 0
+        xd += 1 + we
+        yd += 2 + ws
+    sx = cx + 1
+    pos_bits = (
+        _bits(sx - cx)
+        + _bits(len(lines) - 1)
+        + _bits(xd)
+        + _bits(half_r)
+        + 3
+        + n.bit_length()
+        + 8
+    )
+    return grid_bits + data_bits + stage_bits + pos_bits
+
+
 def _workspace(n: int, _: str) -> int:
     """Peak configuration plus input cursor; see b-tapemark-workspace.md."""
     if n == 1:
         return 746  # Both counted unary tables attain it on either row.
     t = 1 << n
-    _, c, r, _ = min(_candidates(n, n), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
+    name, c, r, _ = min(_candidates(n, n), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
+    if name == "two_d":
+        return _workspace_2d(n)
     grid, x0, top = _grid_charge(n, c, r)
     y0 = 2 * n + 1
     table = _strips(x0 - t + 1, y0, t)

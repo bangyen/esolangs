@@ -30,6 +30,7 @@ def run_fargo(program: str, inputs: list[str]) -> str:
 class TestFargo:
     """The Fargo boolean generator: a recursively factored ANF, arms chosen."""
 
+    @pytest.mark.medium
     @pytest.mark.parametrize("n", [4, 5, 8])
     def test_higher_arity_tables(self, n: int) -> None:
         """The construction is uncapped: no arity limit, no search."""
@@ -145,6 +146,7 @@ def test_default_names_only_the_nodes_sharing_shortens() -> None:
         assert run_fargo(program, list(format(row, "08b"))) == answer
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("width", [1, 12, 40, 10**6])
 def test_packed_lines_name_shared_or_overlong_nodes(width: int) -> None:
     table = format(random.Random(1847).getrandbits(64), "064b")
@@ -263,6 +265,7 @@ def test_finite_resource_maxima(n: int) -> None:
     check_exact_size(name, n, reached=size_reached)
 
 
+@pytest.mark.medium
 def test_mask_calls_attain_the_eager_resource_prices() -> None:
     from esolangs.languages.fargo.interpreter import _Machine
     from esolangs.languages.fargo.proof_formulas import execution_terms, workspace_terms
@@ -299,6 +302,7 @@ def test_paired_mask_lower_bound_covers_the_finite_bridge() -> None:
         assert best_lookup(n)[0] <= (8 * 2048 - 1368) * blocks // 2048 - 7
 
 
+@pytest.mark.medium
 def test_latin1_dictionary_selects_relative_complements() -> None:
     from esolangs.languages.fargo._lookup import lookup, lookup_size
     from esolangs.languages.fargo.interpreter import _Machine, _prepare_source

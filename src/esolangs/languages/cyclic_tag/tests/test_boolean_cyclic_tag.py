@@ -118,6 +118,7 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
             assert _evaluate("Cyclic tag", mutant, inputs=2) == "0011"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [4, 8])
 def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: its run appends only short early productions."""

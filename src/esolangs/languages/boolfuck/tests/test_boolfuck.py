@@ -80,6 +80,7 @@ def test_oracle_controls(code, output) -> None:
     assert not agrees(_Machine, oracle, "+[]", "").halted  # a cap is not a halt
 
 
+@pytest.mark.medium
 def test_declared_byte_lifecycle(monkeypatch) -> None:
     _check_exact_cycle_preserves_bit_tape_state()
     check_byte_lifecycle("Boolfuck", "+")

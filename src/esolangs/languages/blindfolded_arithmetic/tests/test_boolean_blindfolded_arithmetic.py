@@ -88,6 +88,7 @@ def _check_alternating_rounds() -> None:
             assert io.input_num() == 99
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [4, 8])
 def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     """Some table needs it: one of 864 instruction forms a command."""

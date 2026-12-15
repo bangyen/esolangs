@@ -50,37 +50,52 @@ from esolangs.runtime.source_hints import syntax_error
 
 #: The register names, in the order of :attr:`_Machine.memory`.
 REGISTERS = "abcdei"
-_STATEMENT = re.compile(
-    r"[ \t]*([a-ei])[ \t]*=[ \t]*([a-ei])[ \t]*([-+*/])[ \t]*([a-ei])[ \t]*"
-)
+_REGISTER_INDEX = {name: i for i, name in enumerate(REGISTERS)}
+_LINES = re.compile(r"[^;\n]+")
+_STATEMENT = re.compile(r"([a-ei])[ \t]*=[ \t]*([a-ei])[ \t]*([-+*/])[ \t]*([a-ei])")
 _EMPTY = "a Blindfolded Arithmetic program needs at least one instruction"
 #: Destination, operator, and the two source registers, as indices.
 type _Instruction = tuple[int, str, int, int]
+_STATEMENT_CACHE: dict[str, _Instruction] = {}
 #: The register values, and the next instruction's index.
 type _State = tuple[tuple[int, ...], int]
+
+
+def _parse_statement(stripped: str) -> _Instruction:
+    cached = _STATEMENT_CACHE.get(stripped)
+    if cached is not None:
+        return cached
+    parsed = _STATEMENT.fullmatch(stripped)
+    if parsed is None:
+        raise syntax_error(
+            f"{stripped!r} is not a Blindfolded Arithmetic instruction",
+            "write v0 = v1 op v2 with registers a-e or i and op one of + - * /",
+        )
+    v0, v1, op, v2 = parsed.groups()
+    inst = (
+        _REGISTER_INDEX[v0],
+        op,
+        _REGISTER_INDEX[v1],
+        _REGISTER_INDEX[v2],
+    )
+    if len(_STATEMENT_CACHE) < 1024:
+        _STATEMENT_CACHE[stripped] = inst
+    return inst
 
 
 def _parse(code: str) -> tuple[tuple[_Instruction, ...], tuple[int, ...]]:
     """Return the instructions and each one's source offset."""
     program = []
     offsets = []
-    for found in re.finditer(r"[^;\n]+", code):
+    for found in _LINES.finditer(code):
         text = found.group()
         # Keep the match's raw source offsets when removing a CRLF terminator.
         if text.endswith("\r") and code.startswith("\n", found.end()):
             text = text.removesuffix("\r")
-        if not text.strip(" \t"):
+        stripped = text.strip(" \t")
+        if not stripped:
             continue
-        parsed = _STATEMENT.fullmatch(text)
-        if parsed is None:
-            raise syntax_error(
-                f"{text.strip()!r} is not a Blindfolded Arithmetic instruction",
-                "write v0 = v1 op v2 with registers a-e or i and op one of + - * /",
-            )
-        v0, v1, op, v2 = parsed.groups()
-        program.append(
-            (REGISTERS.index(v0), op, REGISTERS.index(v1), REGISTERS.index(v2))
-        )
+        program.append(_parse_statement(stripped))
         offsets.append(found.start() + len(text) - len(text.lstrip(" \t")))
     if not program:
         raise syntax_error(

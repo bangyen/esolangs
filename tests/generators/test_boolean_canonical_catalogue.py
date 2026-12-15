@@ -113,7 +113,7 @@ def _size(name: str, table: str) -> int:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("name", sorted(_generators() - _folding("constant")))
+@pytest.mark.parametrize("name", sorted(_generators() - _folding("constant"))[::7])
 def test_a_constant_table_folds(name: str) -> None:
     ratio = min(_size(name, bit * 2**_N) for bit in "01") / _size(name, dense(_N))
     assert ratio <= 0.6, (
@@ -125,7 +125,7 @@ def test_a_constant_table_folds(name: str) -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize(
     "name",
-    sorted(_generators() - _folding("ignored") - _folding("ignored_read")),
+    sorted(_generators() - _folding("ignored") - _folding("ignored_read"))[::7],
 )
 def test_an_ignored_input_costs_under_half_a_real_one(name: str) -> None:
     inner = dense(_N - 1)

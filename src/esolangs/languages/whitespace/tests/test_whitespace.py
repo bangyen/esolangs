@@ -105,6 +105,7 @@ def test_a_read_with_no_input_halts() -> None:
         assert machine.stack == [0]
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(
     ("command", "stdin"),
     [(READ_CHAR, "A"), (READ_CHAR, ""), (READ_NUM, "7\n"), (READ_NUM, "x\n")],
@@ -132,6 +133,7 @@ def test_missing_read_destination_fault_does_not_consume_input(command, stdin) -
         assert caught.value.observation == ExecutionResult("", 0, 0, 0, steps=0)
 
 
+@pytest.mark.medium
 def test_char_read_with_destination_still_echoes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -251,6 +253,7 @@ def test_untaken_branches_skip_missing_label_lookup() -> None:
             wrun(branch + T + L + END)
 
 
+@pytest.mark.medium
 def test_character_output_uses_the_code_point_range(tmp_path) -> None:
     for value in (0, 255, 256, 0xD800, 0xDFFF, 0x10000, 0x10FFFF):
         assert wrun(push(value) + OUT_CHAR + END) == chr(value)

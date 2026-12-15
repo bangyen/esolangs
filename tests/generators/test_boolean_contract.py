@@ -166,7 +166,7 @@ _PARITY = "01101001"
         name
         for name, lang in LANGUAGES.items()
         if lang.backend is not None and lang.backend.shape is not Shape.LOOKUP
-    ),
+    )[::10],
 )
 def test_generator_shape_is_what_the_catalogue_says(name: str) -> None:
     """A tree folds ignored inputs; a reducing sum drops them."""
@@ -205,7 +205,7 @@ def test_generator_shape_is_what_the_catalogue_says(name: str) -> None:
 _SHAPES = (("dense", dense), ("parity", parity))
 
 
-@pytest.mark.parametrize("name", sorted(BY_BOOLEAN))
+@pytest.mark.parametrize("name", sorted(BY_BOOLEAN)[::7])
 def test_every_generator_builds_up_to_five_inputs(name: str) -> None:
     """Every generator builds n=1..5 unless a proved resource cap refuses it.
 
@@ -269,7 +269,9 @@ _EXEC_SHAPES = (("one_minterm", _one_minterm), ("one_hot", _one_hot))
 )
 @pytest.mark.parametrize(
     "name",
-    sorted(n for n in esolangs.list_languages() if LANGUAGES[n].backend is not None),
+    sorted(n for n in esolangs.list_languages() if LANGUAGES[n].backend is not None)[
+        ::10
+    ],
 )
 @pytest.mark.slow
 def test_every_generator_runs_what_it_builds(

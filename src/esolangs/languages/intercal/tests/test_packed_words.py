@@ -20,6 +20,7 @@ from scripts.benchmark import WrittenState
 from tests.support.generator_support import run_filled
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("n", "limit"), [(4, 8), (6, 2), (6, 1), (7, 1), (8, 1)])
 def test_packed_words_and_stashes(n, limit):
     table = packed_witness(n)
@@ -51,6 +52,7 @@ def test_packed_words_and_stashes(n, limit):
     assert peak == bound
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("limit", [1, 65535])
 def test_projected_slots_preserve_order_and_workspace(limit):
     kept = (1, 2, 3, 5, 6, 7)

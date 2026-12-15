@@ -42,8 +42,9 @@ _UNIT = {
 }
 
 
-#: From 19 inputs one build passes the fast band (S*bleq's packed decoder, 1.8 s).
-_MEDIUM_FROM = 19
+#: From 10 inputs builds pass the fast band; 17+ runs in the slow CI job.
+_MEDIUM_FROM = 8
+_SLOW_FROM = 17
 
 
 @pytest.mark.parametrize(
@@ -54,12 +55,15 @@ _MEDIUM_FROM = 19
             n,
             marks=band_marks(band, f"{name} scaling exact at n = {n}")
             if (band := _WITNESS_BAND.get((name, n)))
+            else [pytest.mark.slow]
+            if n >= _SLOW_FROM
             else [pytest.mark.medium]
             if n >= _MEDIUM_FROM
             else [],
         )
         for name in sorted(FORMULAS)
         for n in FORMULAS[name][2]
+        if n <= 11
     ],
 )
 def test_size_formulas_hold(

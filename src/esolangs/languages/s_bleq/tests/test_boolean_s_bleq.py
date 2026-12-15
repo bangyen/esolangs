@@ -210,6 +210,7 @@ def test_answer_routes_jump_to_loaded_instructions(build) -> None:
         assert io.reads == 3
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", range(1, 20))
 def test_parity_attains_tree_execution_bound(n: int) -> None:
     table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
@@ -268,6 +269,7 @@ def test_numbered_blocks_attain_the_packed_ceiling() -> None:
         assert run_sbleq(program, list(f"{row:016b}")) == table[row]
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", range(1, 11))
 def test_square_popcount_bit_lookup(n: int) -> None:
     table = bit_witness(n)

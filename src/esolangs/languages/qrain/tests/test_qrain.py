@@ -47,6 +47,7 @@ def test_semantics(code: str, stdin: str, expected: str) -> None:
     assert _run(code, stdin) == expected
 
 
+@pytest.mark.medium
 def test_dequeue_of_empty_queue_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs.languages.qrain.tests.oracle_checks import check_raw_qrain
 

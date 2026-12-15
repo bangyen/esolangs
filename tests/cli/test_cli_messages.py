@@ -534,6 +534,7 @@ def test_run_checks_saved_metadata_before_stdin(
     assert "scale is only supported" in error
 
 
+@pytest.mark.medium
 def test_run_reads_and_executes_in_the_same_catalog(tmp_path, monkeypatch, capsys):
     original = LANGUAGES[REFERENCE]
     name = "Scoped runtime"
@@ -738,6 +739,7 @@ def _check_described_input_samples(monkeypatch, capsys, tmp_path) -> None:
         assert call_both(["run", name, path], capsys, stdin=shown) == (answer, "")
 
 
+@pytest.mark.medium
 def test_timeout_hint_names_cli_flag_and_correction_runs(tmp_path, capsys) -> None:
     path = tmp_path / "program.bf"
     path.write_text("+.")

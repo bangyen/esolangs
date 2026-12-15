@@ -160,6 +160,7 @@ def test_a_repeated_v_conditioning_a_repeat_halts() -> None:
         run_program("cvcpe")
 
 
+@pytest.mark.medium
 def test_read_number_rejects_garbage() -> None:
     with pytest.raises(HaltError):
         run_program("ip", "12x\n")
@@ -792,6 +793,7 @@ def test_loop_end_tests_the_cell_before_jumping(value: int) -> None:
     assert tape == (value,)
 
 
+@pytest.mark.medium
 def test_wide_decimal_reads_and_repeated_prints_ignore_the_host_digit_cap():
     from tests.support.execution import assert_digit_cap_independent
 

@@ -27,6 +27,7 @@ def _run(image, n, row):
     return stream.getvalue(), steps, state.bits
 
 
+@pytest.mark.medium
 def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
     n = 11
     monkeypatch.setattr(generator, "_MAX_HIGH_BITS", 1)
@@ -111,6 +112,7 @@ class _BankImage:
         return line
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("prefix", [10, 60])
 def test_indexed_native_sweep(monkeypatch, prefix):
     height = 3

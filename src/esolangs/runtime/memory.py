@@ -3,26 +3,52 @@
 from __future__ import annotations
 
 import re
+import sys
 from collections.abc import Callable, Iterable
 from dataclasses import Field
 from decimal import Decimal
 from fractions import Fraction
+from functools import lru_cache
 from typing import cast
 
 from esolangs.runtime.source_hints import syntax_error
 
+_DECIMAL_RE = re.compile(r"[+-]?\d(?:_?\d)*")
+
+
+@lru_cache(maxsize=64)
+def _pow10(exponent: int) -> int:
+    return cast(int, 10**exponent)
+
+
+def _parse_digits(digits: str, cap: int) -> int:
+    """Parse an unsigned decimal digit string via divide-and-conquer."""
+    if len(digits) <= cap:
+        return int(digits)
+    mid = len(digits) >> 1
+    return _parse_digits(digits[:mid], cap) * _pow10(len(digits) - mid) + _parse_digits(
+        digits[mid:], cap
+    )
+
 
 def parse_integer(source: str) -> int:
     """Parse integer operands without CPython's decimal conversion cap."""
-    try:
+    limit = sys.get_int_max_str_digits()
+    cap = min(1000, limit) if limit else 1000
+    if len(source) <= cap:
         return int(source)
-    except ValueError as error:
-        if not _hit_digit_cap(error):
-            raise
-        digits = source.strip()
-        if not re.fullmatch(r"[+-]?\d(?:_?\d)*", digits):
-            raise
-        return int(Decimal(digits.replace("_", "")))
+    digits = source.strip()
+    if len(digits) <= cap:
+        return int(digits)
+    if not _DECIMAL_RE.fullmatch(digits):
+        return int(source)
+    negative = digits.startswith("-")
+    if digits[0] in "+-":
+        digits = digits[1:]
+    if "_" in digits:
+        digits = digits.replace("_", "")
+    value = _parse_digits(digits, cap)
+    return -value if negative else value
 
 
 def format_integer(value: int) -> str:

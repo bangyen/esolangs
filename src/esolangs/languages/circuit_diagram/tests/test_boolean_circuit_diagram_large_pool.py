@@ -110,6 +110,7 @@ def test_large_atom_preserves_gapped_original_ports() -> None:
     _execute(table, model.render())
 
 
+@pytest.mark.medium
 def test_large_pool_floor_rejects_before_atom_routing(monkeypatch) -> None:
     module = importlib.import_module(
         "esolangs.languages.circuit_diagram.generator.hpool"
@@ -209,6 +210,7 @@ def test_public_growth_executes_positive_controls(family, arities, caps) -> None
         assert len(code) <= cap, n
 
 
+@pytest.mark.medium
 def test_large_pool_parks_an_ignored_input_port() -> None:
     table = dense(9)
     model = _large_pool_layout(table, input_order=list(range(9)), port_inputs=10)

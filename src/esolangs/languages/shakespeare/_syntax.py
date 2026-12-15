@@ -11,7 +11,6 @@ from __future__ import annotations
 import re
 import sys
 import tomllib
-from bisect import bisect_right
 from dataclasses import dataclass, replace
 from functools import cache
 from importlib.resources import files
@@ -85,35 +84,95 @@ def _roman(word: str) -> int | None:
     return total or None
 
 
+@dataclass(frozen=True)
+class _WordTables:
+    be: frozenset[str]
+    articles: frozenset[str]
+    possessives: frozenset[str]
+    first: frozenset[str]
+    second: frozenset[str]
+    your: frozenset[str]
+    positive: frozenset[str]
+    negative: frozenset[str]
+    neutral: frozenset[str]
+    nouns: dict[int, dict[str, list[tuple[str, ...]]]]
+    cast_words: dict[str, list[tuple[str, ...]]]
+    nothing: frozenset[str]
+    better: frozenset[str]
+    worse: frozenset[str]
+    det: frozenset[str]
+    adj: frozenset[str]
+
+
+@cache
+def _word_tables() -> _WordTables:
+    w = _words()
+    be = frozenset(w["be"])
+    articles = frozenset(w["article"])
+    possessives = frozenset(w["possessive"])
+    first = frozenset(w["first_person"]) | frozenset(w["first_person_reflexive"])
+    second = frozenset(w["second_person"]) | frozenset(w["second_person_reflexive"])
+    your = frozenset(w["second_person_possessive"])
+    positive = frozenset(w["positive_adjective"])
+    negative = frozenset(w["negative_adjective"])
+    neutral = frozenset(w["neutral_adjective"])
+    nouns = {
+        sign: _phrases(w[name])
+        for sign, name in (
+            (1, "positive_noun"),
+            (0, "neutral_noun"),
+            (-1, "negative_noun"),
+        )
+    }
+    cast_words = _phrases(w["character"])
+    nothing = frozenset(w["nothing"])
+    better = frozenset(w["positive_comparative"])
+    worse = frozenset(w["negative_comparative"])
+    return _WordTables(
+        be=be,
+        articles=articles,
+        possessives=possessives,
+        first=first,
+        second=second,
+        your=your,
+        positive=positive,
+        negative=negative,
+        neutral=neutral,
+        nouns=nouns,
+        cast_words=cast_words,
+        nothing=nothing,
+        better=better,
+        worse=worse,
+        det=articles | possessives,
+        adj=positive | negative | neutral,
+    )
+
+
 class _Parser:
     def __init__(self, text: str) -> None:
-        breaks = [m.start() for m in re.finditer("\n", text)]
         found = list(_TOKEN.finditer(text))
+        self._text = text
+        self._starts = [m.start() for m in found]
         self.words = [m.group().lower() for m in found]
-        self.lines = [bisect_right(breaks, m.start()) + 1 for m in found]
         self.pos = 0
         self.value_depth = sys.getrecursionlimit()
-        w = _words()
-        self.be, self.articles = set(w["be"]), set(w["article"])
-        self.possessives = set(w["possessive"])
-        self.first = set(w["first_person"]) | set(w["first_person_reflexive"])
-        self.second = set(w["second_person"]) | set(w["second_person_reflexive"])
-        self.your = set(w["second_person_possessive"])
-        self.positive = set(w["positive_adjective"])
-        self.negative = set(w["negative_adjective"])
-        self.neutral = set(w["neutral_adjective"])
-        self.nouns = {
-            sign: _phrases(w[name])
-            for sign, name in (
-                (1, "positive_noun"),
-                (0, "neutral_noun"),
-                (-1, "negative_noun"),
-            )
-        }
-        self.cast_words = _phrases(w["character"])
-        self.nothing = set(w["nothing"])
-        self.better = set(w["positive_comparative"])
-        self.worse = set(w["negative_comparative"])
+        tables = _word_tables()
+        self.be = tables.be
+        self.articles = tables.articles
+        self.possessives = tables.possessives
+        self.first = tables.first
+        self.second = tables.second
+        self.your = tables.your
+        self.positive = tables.positive
+        self.negative = tables.negative
+        self.neutral = tables.neutral
+        self.nouns = tables.nouns
+        self.cast_words = tables.cast_words
+        self.nothing = tables.nothing
+        self.better = tables.better
+        self.worse = tables.worse
+        self._det = tables.det
+        self._adj = tables.adj
         self.cast: dict[tuple[str, ...], int] = {}
         self.ops: list[Op] = []
         self.gotos: list[tuple[int, int, int, int]] = []
@@ -128,7 +187,7 @@ class _Parser:
 
     def fail(self, message: str, hint: str) -> Exception:
         i = min(self.pos, len(self.words) - 1)
-        line = self.lines[i] if self.words else 1
+        line = self._text.count("\n", 0, self._starts[i]) + 1 if self.words else 1
         return syntax_error(f"Shakespeare line {line}: {message}", hint)
 
     def expect(self, *words: str) -> None:
@@ -142,8 +201,18 @@ class _Parser:
             self.pos += 1
 
     def take(self, words: tuple[str, ...]) -> bool:
-        if tuple(self.words[self.pos : self.pos + len(words)]) == words:
-            self.pos += len(words)
+        n = len(words)
+        pos = self.pos
+        if n == 1:
+            if pos < len(self.words) and self.words[pos] == words[0]:
+                self.pos = pos + 1
+                return True
+            return False
+        end = pos + n
+        if end <= len(self.words) and all(
+            self.words[pos + i] == words[i] for i in range(n)
+        ):
+            self.pos = end
             return True
         return False
 
@@ -176,8 +245,11 @@ class _Parser:
     def play(self) -> None:
         if self.pos >= len(self.words):
             raise self.fail("empty play", "begin with a title ending in '.'")
-        first = self.lines[self.pos]
-        if not self.skip_to(".") or self.lines[self.pos - 1] != first:
+        start = self.pos
+        if (
+            not self.skip_to(".")
+            or "\n" in self._text[self._starts[start] : self._starts[self.pos - 1]]
+        ):
             raise self.fail(
                 "the title must be non-empty and end on its line",
                 "write the title on one line, ending in '.'",
@@ -390,7 +462,8 @@ class _Parser:
             raise self.fail("expected 'proceed' or 'return'", "write 'proceed to'")
         self.pos += 1
         self.expect("to", "scene")
-        line = self.lines[min(self.pos, len(self.lines) - 1)]
+        idx = min(self.pos, len(self._starts) - 1)
+        line = self._text.count("\n", 0, self._starts[idx]) + 1
         number = self.numeral("a scene")
         self.end_of_sentence()
         self.gotos.append((len(self.ops), self.act, number, line))
@@ -460,10 +533,10 @@ class _Parser:
         return self.noun_phrase()
 
     def noun_phrase(self) -> Expr:
-        if self.peek() in self.articles | self.possessives:
+        if self.peek() in self._det:
             self.pos += 1
         adjectives = []
-        while self.peek() in self.positive | self.negative | self.neutral:
+        while self.peek() in self._adj:
             adjectives.append(self.peek())
             self.pos += 1
         sign = next((s for s, t in self.nouns.items() if self.phrase(t)), None)

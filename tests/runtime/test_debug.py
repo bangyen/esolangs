@@ -592,6 +592,7 @@ class TestABreakpointAtTheHaltIsReported:
         assert dbg.run(limits=esolangs.ExecutionLimits(max_steps=100_000)) == "halted"
         assert dbg.halted
 
+    @pytest.mark.medium
     @pytest.mark.parametrize("name", _DUMPERS)
     def test_the_answer_is_never_stranded_by_that_stop(self, name: str) -> None:
         """A stop before the dump must not cost the caller the answer."""

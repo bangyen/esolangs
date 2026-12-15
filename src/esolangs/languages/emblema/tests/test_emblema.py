@@ -78,6 +78,7 @@ def _final(code: str, *, swap_values: bool) -> tuple[int, int]:
     raise AssertionError("no halt")
 
 
+@pytest.mark.medium
 def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
     api = Language("Emblema")
     for n in (1, 2, 3):

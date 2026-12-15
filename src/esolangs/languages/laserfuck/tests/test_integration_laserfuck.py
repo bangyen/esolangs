@@ -264,6 +264,7 @@ class TestASeedMakesARunRepeat:
         assert len(set(by_seed.values())) == 2
         assert by_seed[0] == "3"
 
+    @pytest.mark.medium
     def test_no_seed_is_the_language_as_specified(self) -> None:
         """The default has to stay the system's randomness, not a fixed draw."""
         assert run(
@@ -342,6 +343,7 @@ class TestASeedMakesARunRepeat:
             assert name in text, f"read-answer --help omits {name}"
         assert not any(name in help_text("run") for name in halting)
 
+    @pytest.mark.medium
     def test_the_cli_takes_one(
         self, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
@@ -401,6 +403,7 @@ def test_the_branching_detector_takes_a_vm() -> None:
     assert run_until_halt_or_all_branches_cycle(make_vm("LaserFuck", "}o{")) is True
 
 
+@pytest.mark.medium
 def test_run_still_takes_one_because_it_takes_any_program() -> None:
     """The distinction: ``run`` executes what a caller wrote."""
     assert {

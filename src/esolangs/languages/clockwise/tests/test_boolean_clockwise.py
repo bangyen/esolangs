@@ -196,6 +196,7 @@ def test_four_lane_cutoff() -> None:
         assert run_clockwise(program, row_bits(row, 7)) == expected
 
 
+@pytest.mark.medium
 def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     """n=8 counting takes 1,370 cells; two subtables a level 805, 1,200 in 60 wide."""
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):

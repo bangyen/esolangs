@@ -57,6 +57,7 @@ def test_source_growth_is_linear_in_the_table() -> None:
     assert all(right <= 2 * left for left, right in pairwise(sizes))
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("width", [None, 1, 3, 40])
 def test_parity_uses_the_column_at_every_width(width: int | None) -> None:
     for n in (1, 4, 10):

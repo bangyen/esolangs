@@ -36,6 +36,7 @@ def test_small_projection_ceiling(n: int) -> None:
     assert area == _pixels(n, "")
 
 
+@pytest.mark.medium
 def test_ten_input_projection_envelopes() -> None:
     for count in range(11):
         for kept in combinations(range(10), count):

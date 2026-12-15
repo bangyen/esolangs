@@ -380,6 +380,7 @@ def _check_one_row_nibbles() -> None:
     assert io.getvalue().strip() != "1"
 
 
+@pytest.mark.medium
 def test_packed_header_reserves_a_two_digit_offset() -> None:
     for width in (10, 11, 12, 13):
         table = "".join(str(row.bit_count() % 2) for row in range(256))

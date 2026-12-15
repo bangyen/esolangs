@@ -69,6 +69,7 @@ def test_bottom_zeros_vanish_and_swaps_reach_them() -> None:
     assert _run("3", "7") == "[0,0,7]"
 
 
+@pytest.mark.medium
 def test_equal_results_add_their_weights() -> None:
     from .oracle_checks import check_raw_caballo
 
@@ -217,6 +218,7 @@ def test_the_branching_halt_flag_is_the_done_flag(
     assert machine.branching_successors(final, 1) == (final,)
 
 
+@pytest.mark.medium
 def test_input_must_be_naturals_of_any_width() -> None:
     from tests.support.execution import assert_digit_cap_independent
 

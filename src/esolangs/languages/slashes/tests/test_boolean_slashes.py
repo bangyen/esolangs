@@ -196,6 +196,7 @@ def _check_standalone_native_source(path) -> None:
         assert (result.returncode, result.stdout, result.stderr) == (0, expected, b"")
 
 
+@pytest.mark.medium
 def test_cli_preserves_literal_source(tmp_path, capsysbinary, monkeypatch) -> None:
     with monkeypatch.context() as patch:
         _check_cli_fill_dialect(capsysbinary, patch)

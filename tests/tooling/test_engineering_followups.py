@@ -10,6 +10,7 @@ import pytest
 from scripts.verify import process as _verify_process
 
 
+@pytest.mark.medium
 def test_preflight_reaps_descendants(tmp_path) -> None:
     marker = tmp_path / "marker"
     worker = (

@@ -30,6 +30,7 @@ def test_literal_competitors_at_finite_tag_cuts() -> None:
             assert 2 * (1 << height) * kept >= target
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("n", [6, 8, 10, 16])
 def test_mask_maximum_runs(n: int) -> None:
     table, _ = resource_tables(n)

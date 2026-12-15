@@ -192,6 +192,7 @@ def _codels(program: Raster) -> int:
     return len(program.rows) * len(program.rows[0])
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("n", "maximum"), [(1, 18), (2, 114), (3, 159)])
 def test_small_area_maxima(n: int, maximum: int) -> None:
     rows = 1 << n

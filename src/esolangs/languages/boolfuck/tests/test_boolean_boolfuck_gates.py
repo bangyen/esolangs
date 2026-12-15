@@ -258,6 +258,7 @@ def test_boolfuck_scaling_windows_follow_normalized_gate_route() -> None:
 
 # Gate programs whose true cost is a few commands past 2n^2 + 27n + 8, the
 # tree's bound: admitted under the ledger's clause, they stay within it.
+@pytest.mark.medium
 @pytest.mark.parametrize(
     "table",
     [

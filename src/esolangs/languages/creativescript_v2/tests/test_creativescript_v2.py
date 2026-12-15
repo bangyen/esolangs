@@ -41,6 +41,7 @@ def test_the_pages_equality_program_needs_floor_division(
     assert output(EQUALS, f"{a}\n{b}\n") == expected
 
 
+@pytest.mark.medium
 def test_say_prints_the_rest_of_the_line_and_a_plus_b_adds(
     monkeypatch, tmp_path: Path
 ) -> None:
@@ -99,6 +100,7 @@ def test_division_and_modulo_floor() -> None:
     assert output(code) == "-4,1"
 
 
+@pytest.mark.medium
 def test_rejected_number_stays_with_the_input_instruction() -> None:
     assert_rejected_input_retry(
         "CreativeScript v2", "in! a\nout! a", "oops 7", "7", "7", position=4, reads=1

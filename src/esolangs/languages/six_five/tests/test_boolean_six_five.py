@@ -272,6 +272,7 @@ class TestSixFive:
             got = run_six_five(program, list(format(combo, "08b")))
             assert got == table[combo], f"row {combo}"
 
+    @pytest.mark.medium
     def test_an_ignored_input_on_the_walk_is_one_read(self) -> None:
         """``B1`` and its stride: three characters, never another table.
 
@@ -317,6 +318,7 @@ class TestSixFive:
                     bits = [str((combo >> (2 - i)) & 1) for i in range(3)]
                     assert run_six_five(program, bits) == table[combo], (table, perm)
 
+    @pytest.mark.medium
     def test_a_read_one_node_uses_is_normalized_there(self) -> None:
         """A read tested at one node alone costs its -17 on that node's paths."""
         # AND of x1 and x2, x2 tested first.  Each is tested at one node
@@ -638,7 +640,7 @@ def test_seven_input_complement_walk() -> None:
         assert run_six_five(program, list(f"{row:07b}")) == bit
 
 
-@pytest.mark.parametrize("n", [7, 8, 9])
+@pytest.mark.parametrize("n", [7, 8, pytest.param(9, marks=pytest.mark.medium)])
 def test_walk_size(n: int) -> None:
     (table,) = resource_tables(n)
     program = esolangs.generate("6-5", table)

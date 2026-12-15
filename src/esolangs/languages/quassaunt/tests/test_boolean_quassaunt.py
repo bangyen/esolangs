@@ -54,6 +54,7 @@ def test_equal_subtables_share_one_node() -> None:
     _check_store_loop()
 
 
+@pytest.mark.medium
 def test_balance_cuts_only_compact_programs() -> None:
     """A compact table's balanced form is narrower than its longest word."""
     language = esolangs.Language("Quassaunt")

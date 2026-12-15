@@ -25,6 +25,7 @@ REPAIRED = PRINTED.replace("(+=)(+|)", "(+=)=(+|)")
 _run = native_runner(run)
 
 
+@pytest.mark.medium
 def test_wiki_cat_copies_every_byte() -> None:
     from .oracle_checks import check_raw_smu
 

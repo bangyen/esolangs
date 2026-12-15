@@ -25,6 +25,7 @@ from tests.support.screen_support import corpus
 
 
 class TestPainfuck:
+    @pytest.mark.medium
     def test_commands_are_preshifted_for_the_trans_table(self, monkeypatch) -> None:
         """The interpreter shifts commands through its cycles, so the source
         must be the inverse shift; the translated commands are the BF moves."""

@@ -33,6 +33,7 @@ def test_output(code: str, expected: str) -> None:
     assert execute(code) == expected
 
 
+@pytest.mark.medium
 def test_character_input(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs.languages.egl.tests.oracle_checks import (
         check_raw_egl,

@@ -48,9 +48,21 @@ def _record_chars(n: int) -> int:
     return chars + _name_extra(weights)
 
 
+def _packed_hex_chars(n: int) -> int:
+    """Price the base-16 chunked tree for n >= 8 with distinct 2^b-bit chunks."""
+    b = 6 if n <= 12 else 8
+    high = n - b
+    nodes = (1 << high) - 1
+    leaves = 1 << (high - 1)
+    fixed = (1946 if b == 6 else 2438) + 56 * high
+    body = leaves * (5 + (1 << (b - 1))) + (nodes - leaves) * 11 + nodes * 15
+    return fixed + body + _name_extra({3: nodes})
+
+
 def _chars(n: int, _: str) -> int:
-    """Both layouts reach their ceiling on the balanced maximal layers."""
-    return min(_inline_chars(n), _record_chars(n))
+    """All layouts reach their ceiling on balanced/distinct-chunk tables."""
+    best = min(_inline_chars(n), _record_chars(n))
+    return min(best, _packed_hex_chars(n)) if n >= 8 else best
 
 
 def _name_extra(weights: dict[int, int]) -> int:

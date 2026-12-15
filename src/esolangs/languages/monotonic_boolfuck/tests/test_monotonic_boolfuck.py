@@ -34,6 +34,7 @@ def test_conventions(code: str, stdin: str, expected: str) -> None:
     assert out(code, stdin) == expected
 
 
+@pytest.mark.medium
 def test_closing_bracket_retests_its_opener() -> None:
     """``]`` is unconditional: the cell it leaves on, not the loop's, decides."""
     from esolangs.languages.monotonic_boolfuck.tests.oracle_checks import (

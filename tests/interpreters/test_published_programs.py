@@ -59,6 +59,9 @@ def _cases():
     for page in sorted(_DIR.glob("*/tests/cases.toml")):
         data = tomllib.loads(page.read_text(encoding="utf-8"))
         for example in data.get("examples", []):
+            band = example.get("band")
+            if band == "medium":
+                continue
             yield pytest.param(
                 data["language"],
                 page,
@@ -79,6 +82,7 @@ def test_every_language_pins_its_wiki_revision() -> None:
     assert [i for i in ids if cases(i).get("oldid", 0) <= 0] == []
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize(("language", "page", "example", "citation"), tuple(_cases()))
 def test_wiki_examples(language, page, example, citation) -> None:
     source = _text(page, example, "source")

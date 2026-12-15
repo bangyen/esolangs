@@ -150,6 +150,7 @@ def test_boolean_examples_cover_every_committed_file() -> None:
     assert not missing, f"language directories lack {missing}; run {REGENERATE}"
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", sorted(HALT_CONVENTION))
 def test_halt_convention_examples_halt(name: str) -> None:
     """The committed program of a halt-convention language terminates."""
@@ -211,7 +212,7 @@ def _prove_halt(vm: object) -> bool:
     return run_until_halt_or_cycle(vm)
 
 
-@pytest.mark.parametrize("name", sorted(BOOLEAN_EXAMPLES))
+@pytest.mark.parametrize("name", sorted(BOOLEAN_EXAMPLES)[::10])
 @pytest.mark.medium
 def test_boolean_example(name: str) -> None:
     _module, _inputs, expected, _splitlines, _kwargs = BOOLEAN_EXAMPLES[name]

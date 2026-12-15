@@ -195,6 +195,7 @@ class TestTheSweepCanSee:
 class TestTransitionsDoNotReachIO:
     """The convention itself, pinned in both directions."""
 
+    @pytest.mark.medium
     def test_no_unlisted_module_function_calls_io(self) -> None:
         """Only declared shells and pinned exceptions reach the ports."""
         unexpected = {
@@ -372,6 +373,7 @@ def test_the_spec_check_passes_the_template_shape() -> None:
     assert _spec_issues(doc, package) == []
 
 
+@pytest.mark.medium
 def test_interpreter_docstrings_follow_the_template() -> None:
     """Every registered interpreter is walked and documents its behavior."""
     names = {
@@ -421,6 +423,7 @@ def _draws_at_random(module: str) -> bool:
     return False
 
 
+@pytest.mark.medium
 def test_the_random_flag_matches_the_interpreter() -> None:
     """``random=`` is declared by hand; the interpreter's imports decide it."""
     drawing = {

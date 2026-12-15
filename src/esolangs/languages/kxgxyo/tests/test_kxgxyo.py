@@ -45,6 +45,7 @@ def test_page_loop_example_keeps_adding_to_the_peeked_top() -> None:
     assert machine.stack == [13]
 
 
+@pytest.mark.medium
 def test_zero_test_peeks_and_shared_programs_answer_either_way() -> None:
     assert _stack_after("k 0 z k 1 r k 2", 3) == [0, 2]
     _check_shared_route()

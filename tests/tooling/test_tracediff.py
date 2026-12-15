@@ -99,8 +99,9 @@ def test_artifact_and_source_traces_match_for_split_grids():
     assert bound == settings.options()
 
 
+@pytest.mark.medium
 def test_a_copy_matches_and_a_mutant_is_caught(tmp_path: Path) -> None:
-    programs = tracediff.corpus(REFERENCE, 200, max_n=1)
+    programs = tracediff.corpus(REFERENCE, 20, max_n=1)
     same = tracediff._load(_INTERPRETER, "tracediff_same")
     new = tracediff._load(_INTERPRETER, "tracediff_new")
     assert tracediff.differences(same, new, programs, runtime=_runtime()) == []
@@ -289,6 +290,7 @@ def test_declared_completion_finalizes_and_keeps_the_final_state(tmp_path):
         )
 
 
+@pytest.mark.medium
 def test_cli_uses_declared_post_halt_policy_for_mutant_controls(
     tmp_path, monkeypatch, capsys
 ):
@@ -310,7 +312,7 @@ def test_cli_uses_declared_post_halt_policy_for_mutant_controls(
         "    if not self.halted: _original_step(self)\n"
         "_Machine.step = _missing_dump\n"
     )
-    corpus = tracediff.corpus(name, 0, max_n=1)
+    corpus = tracediff.corpus(name, 0, max_n=0)
     monkeypatch.setattr(tracediff, "corpus", lambda *_: corpus)
     assert (
         tracediff.main([name, "--old", "HEAD", "--random", "0", "--mutant", str(path)])

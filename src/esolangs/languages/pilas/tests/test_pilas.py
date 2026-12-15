@@ -15,6 +15,7 @@ from tests.support.vm_support import assert_rejected_output_retry
 _out = native_runner(run)
 
 
+@pytest.mark.medium
 def test_arithmetic_pops_a_then_b() -> None:
     from esolangs.languages.pilas.tests.oracle_checks import check_raw_pilas
 
@@ -84,6 +85,7 @@ def test_wiki_while_zero_translation() -> None:
     assert _out(code) == "1"
 
 
+@pytest.mark.medium
 def test_reads_bytes(tmp_path, monkeypatch) -> None:
     import esolangs
 

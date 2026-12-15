@@ -24,6 +24,7 @@ from tests.support.generator_support import assert_saved_rows
 from tests.support.witness_tables import parity as _parity
 
 
+@pytest.mark.medium
 def test_short_corridor_rebinds_a_prefix_block() -> None:
     rng = Random(1847)
     middle = "".join(rng.choice("01") for _ in range(256))[96:128]

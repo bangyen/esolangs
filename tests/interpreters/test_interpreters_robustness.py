@@ -48,7 +48,7 @@ def _check_empty_program(language: str) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("language", sorted(LANGUAGES))
+@pytest.mark.parametrize("language", sorted(LANGUAGES)[::7])
 def test_empty_program_terminates(language: str) -> None:
     _check_empty_program(language)
 

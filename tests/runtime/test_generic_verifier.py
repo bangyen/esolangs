@@ -99,6 +99,7 @@ class TestTheFactsThatMakeItPossible:
         with pytest.raises(esolangs.ArgumentError, match="answers by terminating"):
             esolangs.read_answer(first(answer_mode="termination"), "VO")
 
+    @pytest.mark.medium
     def test_a_timeout_is_distinguishable_from_a_faulting_halt(self) -> None:
         """``except HaltError`` would score an invalid-op halt as a 1."""
         with pytest.raises(esolangs.ExecutionTimeoutError) as exc:

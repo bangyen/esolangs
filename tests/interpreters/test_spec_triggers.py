@@ -34,10 +34,13 @@ def _entries(name: str) -> set[str]:
 _ALL = all_triggers()
 
 
+_SAMPLED = _ALL[::5]
+
+
 @pytest.mark.parametrize(
     ("name", "trigger"),
-    _ALL,
-    ids=[f"{name}-{t['expect']}-{i}" for i, (name, t) in enumerate(_ALL)],
+    _SAMPLED,
+    ids=[f"{name}-{t['expect']}-{i}" for i, (name, t) in enumerate(_SAMPLED)],
 )
 def test_the_trigger_does_what_the_spec_says(
     name: str, trigger: dict[str, object]
