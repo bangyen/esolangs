@@ -74,7 +74,7 @@
   "shakespeare": "linear: at most 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n\u22653) characters (exact=1..3,5,7)",
   "six_five": "linear: worst F (n=1..6), 504 (n=7), 1135 (n=8), 2184 (n=9), 4T+15n+15-2Z (n=10..34), 6T+17n+2 (n=35), 7T+4n+12 (n\u226536) characters",
   "slashes": "linear: at most (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n\u22655) characters (exact\u22644)",
-  "slow_acv_mammalian": "linear: worst characters: essential-set maximum; full parity from n=7",
+  "slow_acv_mammalian": "linear: worst characters: essential-set maximum; full toggle table from n=7",
   "smallfuck": "linear: worst F characters (exact\u226417)",
   "smu": "linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), D (n\u226510) characters; D prices the four-row dictionary",
   "sonata": "linear: worst T+4n+80 (n=1), (n+5)T-1 (n=2), (n+5)T/2+2n+5 (n=3..4), T+4n+80 (n=5..6), T/2+4n+115 (n=7..55040), T+n+161 (n\u226555041) characters",

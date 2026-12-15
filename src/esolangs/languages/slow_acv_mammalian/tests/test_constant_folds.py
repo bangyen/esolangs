@@ -15,17 +15,17 @@ from .test_boolean_slow_acv_mammalian import _check_table
 
 
 @pytest.mark.medium
-def test_constant_halves_race_the_positional_bank() -> None:
+def test_constant_halves_race_the_toggle_table() -> None:
     suffix = dense(3)
     for io in (255, 256):
         for digit, bit in enumerate("01", start=48):
             for side, table in enumerate((bit * 8 + suffix, suffix + bit * 8)):
-                positional = boolean._positional_256(table, 4, io, list(range(4)))
-                folded = boolean._positional_256(
+                whole = boolean._toggle_256(table, 4, io, list(range(4)))
+                folded = boolean._toggle_256(
                     suffix, 3, io, list(range(3)), constant_half=(side, digit)
                 )
                 assert boolean.slow_acv_mammalian(table, io_modulus=io) == min(
-                    positional, folded, key=len
+                    whole, folded, key=len
                 )
                 compact = boolean.slow_acv_mammalian(
                     table, cell_modulus=255, io_modulus=io
@@ -43,7 +43,7 @@ def test_constant_halves_race_the_positional_bank() -> None:
                         leapfrog_resume=resume,
                     )
     table = "0" * 128 + dense(7)
-    assert len(boolean.slow_acv_mammalian(table)) == 65547
+    assert len(boolean.slow_acv_mammalian(table)) == 52505
     assert len(boolean.slow_acv_mammalian(table, cell_modulus=255)) == 171587
 
 
@@ -76,7 +76,7 @@ def test_constant_half_folds_read_an_ignored_input() -> None:
         remaining, half = fold
         assert half == (side, digit)
         sources = {
-            256: boolean._positional_256(
+            256: boolean._toggle_256(
                 remaining, 4, io, list(range(4)), constant_half=half
             ),
             255: compact_chain(
@@ -96,9 +96,6 @@ def test_constant_half_folds_read_an_ignored_input() -> None:
 
 @pytest.mark.slow
 def test_constant_quarter_banks_the_live_offsets() -> None:
-    # A sum already on its landing needs no append.
-    sums = boolean._Sums(io_modulus=255)
-    assert boolean._raise_zero(sums, sums.n0) == []
     n = 4
     rng = random.Random(1847)
     for quarter, digit in itertools.product(range(4), (0, 1)):
@@ -107,13 +104,9 @@ def test_constant_quarter_banks_the_live_offsets() -> None:
         table = "".join(parts)
         live = "".join(part for i, part in enumerate(parts) if i != quarter)
         fold = (quarter, 48 + digit)
-        for cell, io in ((256, 255), (255, 255), (255, 256), (256, 256)):
-            source = (
-                boolean._quarter_256(live, n - 2, fold)
-                if (cell, io) == (256, 255)
-                else compact_chain(
-                    live, n - 2, modulus=cell, io_modulus=io, constant_quarter=fold
-                )
+        for cell, io in ((255, 255), (255, 256), (256, 256)):
+            source = compact_chain(
+                live, n - 2, modulus=cell, io_modulus=io, constant_quarter=fold
             )
             # Both digits per quarter; one resume each keeps the band's cost.
             _check_table(
@@ -130,8 +123,9 @@ def public_quarter() -> tuple[str, str]:
     span = 1 << 14
     rng = random.Random(1847)
     table = "0" * span + "".join(rng.choices("01", k=4 * span))[span:]
-    source = boolean.slow_acv_mammalian(table)
-    assert len(source) == 3554641
+    # At cell modulus 256 the toggle table beats the quarter fold.
+    source = boolean.slow_acv_mammalian(table, cell_modulus=255)
+    assert len(source) == 3471653
     return source, table
 
 
@@ -148,6 +142,6 @@ def test_public_constant_quarter(
     span = 1 << 14
     row = quarter * span + offset % span
     io = ScriptedIO(f"{row:016b}")
-    run(source, io, cell_modulus=256, io_modulus=255)
+    run(source, io, cell_modulus=255, io_modulus=255)
     assert io.getvalue() == table[row]
     assert io.reads == 16

@@ -2,56 +2,22 @@
 
 from functools import cache, lru_cache
 
-from esolangs.languages.slow_acv_mammalian._sums import _leaf
-from esolangs.languages.slow_acv_mammalian.generator import _emit, _weights
+from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
 from esolangs.languages.slow_acv_mammalian.interpreter import _OPCODE, _advance, _State
 
-
-def _layout(n: int) -> tuple[list[int], list[int | None], int]:
-    """Weights, pools and leaf unit of the all-essential build."""
-    free = min(n, 5)
-    unit, stride = (7, 255) if n > 5 else (8, 256)
-    weights = _weights(n, stride=stride, unit=unit)
-    pools: list[int | None] = [None] * (n - free + 1) + [2, 4, 6, 8][: free - 1]
-    return weights, pools, unit
-
-
-def _leaf_growth(m: int, unit: int) -> int:
-    """Add the leaf bodies and one guard per contiguous run of slots."""
-    premium = sum(len(token) - 4 for token in _leaf(0, unit=unit))
-    return (premium << m) + (2 << max(0, m - 5))
-
-
-_SIZE_MAXIMA = (
-    17405,
-    22418,
-    31161,
-    37631,
-    47374,
-    51893,
-    58987,
-    75186,
-    94253,
-    130644,
-    194030,
-    316678,
-    551288,
-    1020578,
-    1949971,
-    3807940,
-)
+#: Exhaustive through n=3; the essential-set maxima at n=4..6.
+_SMALL_MAXIMA = (14223, 19823, 25563, 31163, 36763, 42368)
 
 
 @cache
-def _full_size(n: int) -> int:
-    weights, pools, unit = _layout(n)
-    tokens, _ = _emit(weights, pools, io_modulus=255, unit=unit)
-    return len(" ".join(tokens)) + _leaf_growth(n, unit)
+def _toggle_full(n: int) -> int:
+    # DIGEST and SPRINT are both six letters, so the slot bits change nothing.
+    return len(_toggle_256("0" * (1 << n), n, 255, list(range(n))))
 
 
 def source_size(n: int, _program: str) -> int:
-    """Measure the proven maximizing layout without filling any leaf slots."""
-    return _SIZE_MAXIMA[n - 1] if n <= 16 else _full_size(n)
+    """The all-essential toggle table from n=7; the measured maxima below."""
+    return _SMALL_MAXIMA[n - 1] if n <= 6 else _toggle_full(n)
 
 
 def _width(value: int) -> int:

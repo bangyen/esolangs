@@ -23,9 +23,10 @@ from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3
 
 ## SLOW ACV MAMMALIAN size
 
-322x the counting floor at n=12 random (2026-12-15), the largest gap
-outside Line and Circuit Diagram's H-layout wall; the wave-1 print-bank
-cut was 1.84x. Try a chunked data table indexed by the inputs, which cut
+194x the counting floor at n=12 random, 125x at n=16 (2026-12-15), after
+the toggle table cut 1.66x (316,678 to 190,695 chars at n=12).  A row
+still costs a two-token slot, about 14 chars against the floor's 0.24.
+Try packing several rows per token, as the chunked tables that cut
 B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
 
 ## Execution-locality gap

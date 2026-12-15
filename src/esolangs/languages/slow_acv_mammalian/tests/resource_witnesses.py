@@ -13,9 +13,9 @@ def positional_witness(n: int) -> str:
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """At six inputs the compact slot boundary rewards ignoring the first input."""
-    if n == 6:
-        return (projected_parity(n, 31), positional_witness(n))
+    """At n=4..6 three essential inputs and ignored leaders build the largest."""
+    if 4 <= n <= 6:
+        return (projected_parity(n, 7), positional_witness(n))
     return (positional_witness(n),) if n >= 2 else ()
 
 

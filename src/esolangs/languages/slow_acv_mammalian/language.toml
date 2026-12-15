@@ -10,17 +10,17 @@ admitted = 2026-08-14T22:09:07-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the leaf address; up to four pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of 256, which puts the stride at an eight-token leaf"
+qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the slot address; up to six pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of the stride; from its slot every later two-token slot runs, and the DIGESTs toggle the printed sum"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 2579, "1" = 2584, "2" = 2584, "3" = 2589, "4" = 2584, "5" = 2589, "6" = 2589, "7" = 2595 }, source_units = 30823 }
-"00001100" = { commands_by_row = { "0" = 2862, "1" = 2864, "2" = 2867, "3" = 2869, "4" = 2867, "5" = 2869, "6" = 2871, "7" = 2873 }, source_units = 30895 }
-"00110110" = { commands_by_row = { "0" = 3188, "1" = 3193, "2" = 3194, "3" = 3199, "4" = 3192, "5" = 3198, "6" = 3198, "7" = 3202 }, source_units = 31161 }
-"0110" = { commands_by_row = { "0" = 2343, "1" = 2349, "2" = 2349, "3" = 2353 }, source_units = 22326 }
-"01101001" = { commands_by_row = { "0" = 2579, "1" = 2585, "2" = 2585, "3" = 2589, "4" = 2585, "5" = 2589, "6" = 2589, "7" = 2595 }, source_units = 30823 }
-"0110100110010110" = { commands_by_row = { "0" = 3075, "1" = 3337, "2" = 3081, "3" = 3341, "4" = 3081, "5" = 3341, "6" = 3085, "7" = 3347, "8" = 3081, "9" = 3341, "10" = 3085, "11" = 3347, "12" = 3085, "13" = 3347, "14" = 3091, "15" = 3351 }, source_units = 35487 }
-"1101001101101101" = { commands_by_row = { "0" = 4061, "1" = 4066, "2" = 4065, "3" = 4071, "4" = 4065, "5" = 4070, "6" = 4071, "7" = 4076, "8" = 4320, "9" = 4326, "10" = 4326, "11" = 4330, "12" = 4326, "13" = 4331, "14" = 4330, "15" = 4336 }, source_units = 37631 }
-"11111110" = { commands_by_row = { "0" = 2580, "1" = 2585, "2" = 2585, "3" = 2590, "4" = 2585, "5" = 2590, "6" = 2590, "7" = 2594 }, source_units = 30823 }
+"00000001" = { commands_by_row = { "0" = 2896, "1" = 2893, "2" = 2897, "3" = 2894, "4" = 3154, "5" = 3151, "6" = 3155, "7" = 3152 }, source_units = 25563 }
+"00001100" = { commands_by_row = { "0" = 2352, "1" = 2354, "2" = 2353, "3" = 2355, "4" = 2354, "5" = 2356, "6" = 2355, "7" = 2357 }, source_units = 24207 }
+"00110110" = { commands_by_row = { "0" = 2896, "1" = 2893, "2" = 2897, "3" = 2894, "4" = 3154, "5" = 3151, "6" = 3155, "7" = 3152 }, source_units = 25563 }
+"0110" = { commands_by_row = { "0" = 2080, "1" = 2081, "2" = 2082, "3" = 2083 }, source_units = 18607 }
+"01101001" = { commands_by_row = { "0" = 2896, "1" = 2893, "2" = 2897, "3" = 2894, "4" = 3154, "5" = 3151, "6" = 3155, "7" = 3152 }, source_units = 25563 }
+"0110100110010110" = { commands_by_row = { "0" = 3220, "1" = 3209, "2" = 3217, "3" = 3206, "4" = 3221, "5" = 3210, "6" = 3218, "7" = 3207, "8" = 3478, "9" = 3467, "10" = 3475, "11" = 3464, "12" = 3479, "13" = 3468, "14" = 3476, "15" = 3465 }, source_units = 30043 }
+"1101001101101101" = { commands_by_row = { "0" = 3220, "1" = 3209, "2" = 3217, "3" = 3206, "4" = 3221, "5" = 3210, "6" = 3218, "7" = 3207, "8" = 3478, "9" = 3467, "10" = 3475, "11" = 3464, "12" = 3479, "13" = 3468, "14" = 3476, "15" = 3465 }, source_units = 30043 }
+"11111110" = { commands_by_row = { "0" = 2896, "1" = 2893, "2" = 2897, "3" = 2894, "4" = 3154, "5" = 3151, "6" = 3155, "7" = 3152 }, source_units = 25563 }
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
@@ -66,7 +66,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 130644
+size = 89975
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -75,7 +75,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 316678
+size = 190695
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -91,7 +91,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 57868
+size = 57345
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -99,7 +99,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 57868
+size = 57345
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -129,73 +129,37 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. M counts written machine peaks" }
 
 [resource_evidence.scaling]
-# Let m be the essential inputs among n, L the reserved leaf length in tokens
-# and U=2^m. The default compact layout has L=255*2^(m-5)-31 for m>=6, and
-# L=8U otherwise. Any projected set with m<n and n>=17 has L<=255*2^(n-6).
-# Write W, P and Q for the first window, prologue and read-chain lengths
-# in tokens. Ignored levels have weight zero and no pool.
-# The only order-dependent special allowance is for the first level.
+# At cell modulus 256 a nonconstant table ships its toggle table, raced
+# against the toggle table over the other half when one half is constant
+# and against counted leaves when it is symmetric.  Slot tokens are SPRINT
+# or DIGEST, both six letters, so the toggle length depends only on the
+# essential set, and every race only shortens it.
 #
-# The first window formula gives W<=1.012L+775. The prologue has at most its
-# four pooled terms, so P<=3467+86+538+((3L+1270)/251+764)/95
-# <=4100+L/7900. A raise costs at most 514 tokens through w=508;
-# above that its 623(w-254)/60945+538 ceiling is below w/95+538.
-# The generator's _chain_bound gives chain<=w/1000+20: round the initial
-# raise's (w-508)/238 quotient up by one and then its chunk count by one.
-# For a nonfirst level kb<=w/251000+4. For any level its closing windows
-# m_win<=w/23845+6 by the same raise bound. Thus a nonfirst level costs
-# <=3554+0.012w. The level with the initial spill costs at most
-# 1269+254(7+w/23845)+(3P+254(260+w/1000))/251
-# <=3554+0.013w+3P/251. Sum w<=L, so P+Q<=4150+0.014L+3554n.
+# n=1..3 are exhaustive.  For n=4..14 every essential set's projected
+# parity (the positional witness, parity with row one flipped, for the full
+# set) reaches the maximum; n=15 and 16 enumerate all 2^n sets the same way
+# (notes/mammalian-toggle/masks.py, 2026-12-15).  From n=7 the full set is
+# largest, and the witness ships it: its halves are not constant and it is
+# not symmetric.
 #
-# Each emitted token including its separator costs <=9 characters, except
-# the final PRONOUNCE, whose one extra is canceled by the absent separator.
-# The W window consists of five-character SEEDs plus the jump and leaves.
-# Every recurring stash chunk adds just a DIGEST and an EXCRETE beyond its
-# seeds, hence 5 extra chars per 254 window tokens; the closing jump adds
-# 11. Each leaf adds 13 chars over a same-size SEED slot, and its guard
-# adds at most two. Thus the total is at most
-#   14.02W+18(P+Q)+73757+15U
-#   <=14.45L+63972n+159400+15U
-#   <=65.1*2^n+63972n+159400 for every projected set with n>=17.
+# n>=17: let L be the full table's tokens.  Dropping an essential input
+# removes at least half of them, seven characters each: >=3.4L chars.  The
+# rest of any build is the chain and the pre-table jump.  A nonfirst level
+# costs <=3554+0.012w tokens and the first <=3554+0.013w+3P/251; the
+# prologue P has five pools, <=4900+L/7900; the jump window adds
+# <=0.012L+775.  So the rest is <=9(5725+3554n)+0.24L chars: 717,000 at
+# n=17 against a removal of 1,827,840, and the removal doubles per input
+# while the rest grows linearly.  The full set stays largest.
 #
-# The count layout has L=8(n+1) and one pool. Its aligned DIGEST costs
-# at most 258 tokens, within the 514-token raise allowance above. For
-# n>=17 it obeys the projected bounds on L and U (it places n+1 leaves).
-# At n=2..16 counted tables stay below the finite maxima.
-#
-# The fully essential positional witness has at least 2L+8194 tokens, since its W
-# window contains at least L tokens and the program has twice the prefix
-# plus 8194 tokens. Every token costs at least five including separator.
-# So parity with row one flipped has at least 79.6875*2^n+40659 chars, strictly greater
-# at n=17, and the advantage increases (14.5875*2^n>63972) thereafter.
-# The constant construction is linear and shorter. The constant-half route
-# races the old source by length. It cannot increase its bound, and the
-# attaining positional witnesses at n>=4 have two nonconstant halves.
-# The same race applies at cell modulus 255. Its reserved guard adds O(n)
-# source, executed drainage and workspace, as does the default guard.
-# A quarter guard lays out five windows, each O(n + stride) tokens, where
-# stride is one aligned quarter. A live exit adds its rank times the stride
-# to the weight sum. The stride is an I/O multiple, so the lower n-2 reads
-# bank the same residues on each exit. Equal join heads and array-zero sums
-# leave only this offset live. The three emitted quarters and guard thus
-# keep O(T) source, executed commands and workspace. The length race
-# preserves the exact default source bound and its witnesses.
-#
-# For n=13..16, use tests/projection_census.py. Fixing m sets the jumping prefix,
-# prologue and all leaves. Prefixes with the same number of essential
-# reads used, instruction position and complete emitted machine state have
-# identical continuations. The maximum prefix length in each class suffices;
-# keep its projection mask as a witness. The final sizes 983858, 1781661,
-# 3361259 and 6522496 match the emitted positional witness. For 4..12 the
-# direct exhaustive masks independently give the same maxima where the
-# methods overlap. For 1..3 the ledger already has an exhaustive census.
+# Execution and workspace are measured over every feasible route: the
+# dispatch lands on a row's slot, which runs every later slot, so steps
+# and cells stay O(T).
 provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:source_size"
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "essential-set maximum; full parity from n=7" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "essential-set maximum; full toggle table from n=7" }
 
 [semantic_evidence]
 version = 1

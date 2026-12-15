@@ -258,28 +258,33 @@ class TestSlowAcvMammalian:
         assert (st.nw, st.hw) == (255 + amount, array[0])
 
     @pytest.mark.medium
-    def test_the_dispatch_lands_every_row_on_its_own_leaf(self) -> None:
-        """Each run visits its selected leaf and falls off the shared print tail."""
-        from esolangs.languages.slow_acv_mammalian.generator import _LEAF_UNIT, _weights
+    def test_the_dispatch_lands_every_row_on_its_own_slot(self) -> None:
+        """Each run starts the toggle table at its own row's slot."""
+        from esolangs.languages.slow_acv_mammalian.generator import (
+            _TOGGLE_ROOM,
+            _TOGGLE_UNIT,
+            _weights,
+        )
 
-        table = "00101001"  # parity with row 1 flipped keeps the positional leaves
+        table = "00101001"
         program = boolean.slow_acv_mammalian(table)
+        weights = _weights(3, stride=255, unit=_TOGGLE_UNIT, free=3)
         # The table leads, behind the jump from the empty machine.
-        span = _LEAF_UNIT * len(table)
-        leaf_base = _merge_address(0, 0, span, 255) - span
-        weights = _weights(3)
+        span = sum(weights) + 1 + _TOGGLE_ROOM
+        base = _merge_address(0, 0, span, 255) - span
         for row in range(8):
             bits = [(row >> (2 - i)) & 1 for i in range(3)]
             io = ScriptedIO("".join(f"{b}" for b in bits))
             machine = _Machine(program, io)
-            banked = sum(w for w, b in zip(weights, bits, strict=True) if b)
-            selected = leaf_base + banked
-            visited = False
+            selected = base + sum(w for w, b in zip(weights, bits, strict=True) if b)
+            entered = []
             while not machine.halted:
-                visited |= machine.ind == selected
+                before = machine.ind
                 machine.step()
-            assert visited
-            assert machine.ind == len(machine.tokens)
+                jumped = machine.ind != before + 1 and not machine.halted
+                if jumped and base <= machine.ind < base + span:
+                    entered.append(machine.ind)
+            assert entered == [selected]
             assert io.getvalue() == table[row]
 
     def test_the_emitted_size_is_pinned_and_linear(self) -> None:
@@ -287,11 +292,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [17_405, 22_418, 31_161]
+        assert sizes == [14_223, 18_607, 25_563]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [17_790, 25_080, 31_236]
+        assert sizes == [15_088, 19_487, 25_193]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -324,11 +329,12 @@ class TestSlowAcvMammalian:
                 visited.add(cursor)
                 cells = machine.lst[machine.ptr]
                 if machine.tokens[cursor] == "LEAPFROG" and cells and cells[-1]:
-                    assert 1 <= machine.acc - cells[0] <= len(machine.tokens)
+                    # A target at or below 0 is the toggle tail's halt.
+                    assert machine.acc - cells[0] <= len(machine.tokens)
                     jumps += 1
                 machine.step()
             assert jumps
-            assert machine.ind == len(machine.tokens)
+            assert machine.ind == len(machine.tokens) or machine._halted_by_command
             assert io.getvalue() == answer
             assert io.reads == n
 
@@ -1099,7 +1105,7 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
         program = language.generate(table, settings=settings)
-        assert len(program.source) == (57868 if io_modulus == 255 else 49596)
+        assert len(program.source) == (57345 if io_modulus == 255 else 49596)
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
 
@@ -1134,10 +1140,13 @@ def test_size_over_essential_input_sets(n: int) -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("n", range(13, 17))
-def test_size_over_merged_projection_prefixes(n: int) -> None:
-    from esolangs.languages.slow_acv_mammalian.tests.projection_census import (
-        projection_maximum,
-    )
+@pytest.mark.parametrize("n", [13, 14])
+def test_size_over_toggle_projections(n: int) -> None:
+    """No essential set's toggle table outgrows the all-essential one."""
+    from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
 
-    assert projection_maximum(n) == source_size(n, "")
+    table = "0" * (1 << n)
+    assert max(
+        len(_toggle_256(table, n, 255, [i for i in range(n) if mask >> i & 1]))
+        for mask in range(1, 1 << n)
+    ) == source_size(n, "")

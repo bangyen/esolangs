@@ -1,33 +1,41 @@
-"""SLOW ACV MAMMALIAN Boolean program generator: a weighted chain to a flat leaf table.
+"""SLOW ACV MAMMALIAN Boolean program generator: a weighted chain to a toggle table.
 
 The default modulo-256 construction chains one read node per input.  Each
 bit's whole effect is banked on array 16's non-head sum as a weight -- the
 pooled weights are banked blind, without ever reading the sum -- and the
 dispatch jump lands on the non-head sum, so the banked total names the
-leaf slot directly.  A leaf clears the accumulator, SPRINTs to a print
-array, and jumps to a shared tail that prints its middle cell.  All inputs are read
-unconditionally, and the merge equalities are asserted on every build.
+row's slot directly.  All inputs are read unconditionally, and the merge
+equalities are asserted on every build.
+
+The landing holds ``acc = A`` on array 16, whose head is 0 mod 23, and runs
+every later slot in sequence.  A slot is a guard SPRINT and then DIGEST or
+SPRINT: DIGEST toggles the accumulator between ``A`` and 0, SPRINT is a
+no-op in both states, so the tail sees 0 or ``A`` by the parity of the
+DIGESTs from the row on (:func:`_toggle_256`).  The tail excretes that
+value, SEEDs array 16 onto a print array, and prints its middle digit; a
+print head above 48 makes its final LEAPFROG halt (:class:`_ToggleTail`).
+DIGEST and SPRINT are both six letters, so the size depends on the
+essential set alone.  Symmetric tables race counted leaves: a leaf SPRINTs
+to a print array and jumps to a shared tail that prints its middle cell.
 
 Three identities carry the control flow, each proved where it is used:
 ``landing = rest - 15`` (:func:`_node`), ``target = nonhead + b``
-(:func:`_trampoline`), ``leaf = nonhead of array 16`` (:func:`_weights`).
+(:func:`_trampoline`), ``slot = nonhead of array 16`` (:func:`_weights`).
 A SPRINT guards each jump target (the token before it, never executed in
 sequence), so a LEAPFROG that resumes at its target runs the same; it is a
 no-op because the accumulator, a token address, exceeds every array here.
-Every address is solved, none searched: the leaf table sits first, behind
-a jump sized against its own end (:func:`_emit`); an arm merges at its
-chunk window's end (:func:`_merge_address`); ballast is a division
+Every address is solved, none searched: the table sits first, behind a jump
+sized against its own end (:func:`_emit`); an arm merges at its chunk
+window's end (:func:`_merge_address`); ballast is a division
 (:func:`_ballast`). A constant leading or trailing half races a one-bit guard:
 its constant arm drains and prints, and the other arm enters a half-size
-leaf bank. A two-bit guard similarly banks offsets into the live quarters.
+table.  At cell modulus 255 a two-bit guard banks offsets into the live
+quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 130,644 chars, n=12 random 1847: 316,678 chars.
-    n=16 leading zero half: 1,957,946 chars, or 2,205,340 with the coprime-array chain.
-    n=16 leading zero quarter: 3,554,641 chars.
-    From two inputs symmetric tables reuse one eight-token weight:
-    n=8 parity: 57,868 chars, n=8 and: 57,868 chars.
+    n=10 random 1847: 89,975 chars, n=12 random 1847: 190,695 chars.
+    n=8 parity: 57,345 chars, n=8 and: 57,345 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -59,7 +67,6 @@ from esolangs.languages.slow_acv_mammalian._banking import (
 )
 from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
-from esolangs.languages.slow_acv_mammalian._quarter import QuarterFold, quarter_routes
 from esolangs.languages.slow_acv_mammalian._sums import (
     _IO_MODULUS,
     _J2,
@@ -84,24 +91,13 @@ __all__ = ["slow_acv_mammalian"]
 # the most reach per token by appending the largest byte there is.
 _STASH_BYTE = _IO_MODULUS - 1
 
-#: One leaf slot, in tokens.  The longest leaf is seven (the ``'1'`` arm
-#: spends one SEED reaching the second print array), and the weights below
-#: 256 have to be ``_LEAF_UNIT * 2**k``, so a power of two it is.
+#: One counted leaf slot, in tokens.  The longest leaf is seven (the ``'1'``
+#: arm spends one SEED reaching the second print array).
 _LEAF_UNIT = 8
-
-#: How many weights can sit under 256 at that unit: 8, 16, 32, 64 and 128.
-#: One of them is banked by :func:`_w_raise` and the rest from pools, which
-#: is why there is exactly one more of them than there are pools.
-_FREE = len(_POOLS) + 1
 
 #: The tree is smaller for both one-bit tables. The chain is smaller
 #: for all 14 nonconstant two-bit tables, at either I/O modulus.
 _CHAIN_MIN_INPUTS = 2
-
-#: Leaf slot of the I/O-255 chain above :data:`_FREE` inputs: the longest
-#: leaf is seven tokens, and its weights step by 255 instead of 256, so 32
-#: seven-token leaves pack into each 255-token block.
-_COMPACT_UNIT = 7
 
 #: A machine state as the generator tracks it: array 0 and the accumulator.
 type _State = tuple[list[int], int]
@@ -225,17 +221,17 @@ def _jump(st: _Sums, target: int) -> list[str]:
     return tokens
 
 
-def _weights(n: int, *, stride: int = _MODULUS, unit: int = _LEAF_UNIT) -> list[int]:
+def _weights(n: int, *, stride: int, unit: int, free: int) -> list[int]:
     """Return the weight each read node banks, in read order.
 
-    The last ``_FREE`` bits carry the weights under 256 (the one a
+    The last ``free`` bits carry the weights under the stride (the one a
     :func:`_w_raise` arm banks first, then one per pool); earlier bits
-    carry ``256 * 2**k``.  Any weight a later arm's solve sees must be a
-    multiple of 256, which forces the order: a ``_w_raise`` arm reads array
-    16's sum, pool arms never do.  The set is ``_LEAF_UNIT`` times the
-    powers of two, so the banked total is a leaf slot times the row.
+    carry ``stride * 2**k``.  Any weight a later arm's solve sees must be a
+    multiple of the stride, which forces the order: a ``_w_raise`` arm reads
+    array 16's sum, pool arms never do.  The set is ``unit`` times the
+    powers of two, so the banked total is a slot times the row.
     """
-    free = min(n, _FREE)
+    free = min(n, free)
     fixed = n - free
     weights = [stride * (1 << (fixed - 1 - i)) for i in range(fixed)]
     return weights + [unit * (1 << k) for k in range(free)]
@@ -496,8 +492,9 @@ def _program(
     else:
         best = _program_256(truth_table, n, moduli.io_modulus)
     # Five guard windows and the doubled tail alone cost over 200,000
-    # characters. Tiny positional banks cannot amortize them.
-    if n >= 8:
+    # characters. Tiny positional banks cannot amortize them.  At cell
+    # modulus 256 the toggle table beats every quarter fold measured.
+    if n >= 8 and moduli.cell_modulus == 255:
         span = len(truth_table) // 4
         for index in range(4):
             start = index * span
@@ -505,17 +502,13 @@ def _program(
             if (digit := constant_output(truth_table[start:stop])) is None:
                 continue
             live = truth_table[:start] + truth_table[stop:]
-            constant_quarter = (index, _ASCII_ZERO + int(digit))
-            if moduli.cell_modulus == 256 and moduli.io_modulus == 255:
-                candidate = _quarter_256(live, n - 2, constant_quarter)
-            else:
-                candidate = compact_chain(
-                    live,
-                    n - 2,
-                    modulus=moduli.cell_modulus,
-                    io_modulus=moduli.io_modulus,
-                    constant_quarter=constant_quarter,
-                )
+            candidate = compact_chain(
+                live,
+                n - 2,
+                modulus=255,
+                io_modulus=moduli.io_modulus,
+                constant_quarter=(index, _ASCII_ZERO + int(digit)),
+            )
             best = min(best, candidate, key=len)
     return best
 
@@ -562,28 +555,101 @@ def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | No
 
 
 def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
-    """Cell modulus 256: the weighted chain into a flat leaf table."""
-    # Every one-input table is symmetric; there the positional leaf is 32 shorter.
+    """Cell modulus 256: a toggle table, or counted leaves for symmetric tables."""
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         tokens, base = _emit([_LEAF_UNIT] * n, [_COUNT_POOL] * n, io_modulus=io_modulus)
         for count, entry in enumerate(outputs):
             _place_leaf(tokens, base + count * _LEAF_UNIT, entry, _LEAF_UNIT)
-        return " ".join(tokens)
-    # The weights and pools are laid out over the essential inputs; an
-    # ignored one's node banks 0 with no pool, so it reads and the leaf rows
-    # it would split coincide, holding equal entries.
+        counted = " ".join(tokens)
+        toggled = _toggle_256(truth_table, n, io_modulus, list(range(n)))
+        return min(counted, toggled, key=len)
+    # An ignored input's node banks 0 with no pool, so it reads and the
+    # slots it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
-    positional = _positional_256(truth_table, n, io_modulus, essential)
+    best = _toggle_256(truth_table, n, io_modulus, essential)
     if (fold := _constant_half(truth_table, n)) is not None:
         table, half = fold
-        folded = _positional_256(
-            table, n - 1, io_modulus, list(range(n - 1)), constant_half=half
-        )
-        return min(positional, folded, key=len)
-    return positional
+        rest = list(range(n - 1))
+        folded = _toggle_256(table, n - 1, io_modulus, rest, constant_half=half)
+        best = min(best, folded, key=len)
+    return best
 
 
-def _positional_256(
+#: Toggle slots: a guard SPRINT, then DIGEST or SPRINT.  Two more even pools
+#: than the leaf chain carry the sub-stride weights 2, 4, ..., so 64 slots
+#: fill a 255-token block (I/O 255) and 128 a 256-token one.
+_TOGGLE_UNIT = 2
+_TOGGLE_POOLS = (*_POOLS, 14, 20)
+#: Tail tokens reserved after the last slot; SPRINT pads the unused front.
+_TOGGLE_ROOM = 48
+
+
+class _ToggleTail:
+    """Plant the print arrays, solve the dispatch head and the parity tail.
+
+    The dispatch lands with ``acc`` = array 16's sum ``A`` on array 16,
+    whose head ``h`` is a multiple of 23 there.  Every token after the
+    landing runs: DIGEST flips ``acc`` between ``A`` and 0, and SPRINT is
+    a no-op in both (``A`` exceeds array 16's length; ``h`` moves 23).
+    The tail then splits on ``acc``: ``s1`` SEEDs and a SPRINT send the
+    0 run to array ``Z`` and leave the ``A`` run on 16; EXCRETE clears
+    both; ``s2`` SEEDs and a SPRINT send them to print arrays 18 and 12,
+    each ``[head, digit, 1]``.  CONSUME takes the digit and PRONOUNCE
+    prints it; a head of at least 49 makes the LEAPFROG after it halt.
+    """
+
+    def __init__(self) -> None:
+        self.room = _TOGGLE_ROOM
+        self.split: tuple[int, int] = (0, 0)
+
+    def close(self, st: _Sums) -> list[str]:
+        """Return the print plants and the dispatch, replayed onto ``st``."""
+        tokens: list[str] = []
+        for digit, array in enumerate(_PRINT):
+            tokens += _route(st, array)
+            tokens += _exact_append(st, _ASCII_ZERO + digit)
+            tokens += _exact_append(st, 1)
+        tokens += _route(st, _W)
+        dispatch = [*["SEED"] * self._solve(st), "DIGEST", "LEAPFROG"]
+        _replay(st, dispatch)
+        return tokens + dispatch
+
+    def _solve(self, st: _Sums) -> int:
+        best: tuple[int, int, int, int] | None = None
+        p0, p1 = _PRINT
+        for d in range(_MODULUS):
+            h = (st.hw + _W_STEP * d) % _MODULUS
+            if h % _ARRAYS:
+                continue
+            for s in range(self.room - 7):
+                if (_W + (h + _W_STEP * s) % _MODULUS) % _ARRAYS != p1:
+                    continue
+                if any(
+                    (st.heads[p] + (p + 1) * (d + s)) % _MODULUS <= _ASCII_ZERO
+                    for p in _PRINT
+                ):
+                    continue
+                for s1 in range(s + 1):
+                    z = (_W + (h + _W_STEP * s1) % _MODULUS) % _ARRAYS
+                    if z in (_W, p0):
+                        continue
+                    head = (st.heads[z] + (z + 1) * (d + s)) % _MODULUS
+                    if (z + head) % _ARRAYS == p0 and (best is None or d + s < best[0]):
+                        best = (d + s, d, s1, s - s1)
+        if best is None:  # pragma: no cover - every head class is reachable
+            raise AssertionError("no toggle tail fits the reserved room")
+        self.split = best[2:]
+        return best[1]
+
+    def tokens(self) -> list[str]:
+        s1, s2 = self.split
+        tail = ["SEED"] * s1 + ["SPRINT", "EXCRETE"] + ["SEED"] * s2
+        # The closing SPRINT guards ``cont``, which the opening jump targets.
+        tail += ["SPRINT", "CONSUME", "PRONOUNCE", "LEAPFROG", "SPRINT"]
+        return ["SPRINT"] * (self.room - len(tail)) + tail
+
+
+def _toggle_256(
     truth_table: str,
     n: int,
     io_modulus: int,
@@ -591,22 +657,51 @@ def _positional_256(
     *,
     constant_half: tuple[int, int] | None = None,
 ) -> str:
-    """Emit one leaf bank, optionally reached from a constant-half guard."""
+    """Emit one toggle table: the parity of DIGESTs after a row's slot is its bit."""
     m = len(essential)
-    unit, stride = _LEAF_UNIT, _MODULUS
-    if io_modulus == 255 and m > _FREE:
-        unit, stride = _COMPACT_UNIT, 255
-    kept = _weights(m, stride=stride, unit=unit)
-    free = min(m, _FREE)
-    kept_pools: list[int | None] = [None] * (m - free + 1) + list(_POOLS[: free - 1])
+    stride = 255 if io_modulus == 255 else _MODULUS
+    free = len(_TOGGLE_POOLS) + (0 if stride == 255 else 1)
+    kept = _weights(m, stride=stride, unit=_TOGGLE_UNIT, free=free)
+    free = min(m, free)
+    kept_pools: list[int | None] = [None] * (m - free + 1) + list(
+        _TOGGLE_POOLS[: free - 1]
+    )
     weights = [0] * n
     pools: list[int | None] = [None] * n
     for i, weight, pool in zip(essential, kept, kept_pools, strict=True):
         weights[i], pools[i] = weight, pool
+    toggle = _ToggleTail()
     tokens, base = _emit(
-        weights, pools, io_modulus=io_modulus, unit=unit, constant_half=constant_half
+        weights,
+        pools,
+        io_modulus=io_modulus,
+        unit=_TOGGLE_UNIT,
+        constant_half=constant_half,
+        toggle=toggle,
     )
-    return " ".join(_with_leaves(tokens, base, truth_table, weights, unit=unit))
+    end = base + sum(weights) + 1
+    slots = dict.fromkeys(range(base, end))
+    banked = 0
+    deltas = [0] * n
+    suffix = 0
+    for i in range(n - 1, -1, -1):
+        deltas[i] = weights[i] - suffix
+        suffix += weights[i]
+    for row, entry in enumerate(truth_table):
+        if row:
+            banked += deltas[n - (row & -row).bit_length()]
+        slots[base + banked] = entry
+    # Walk back from the tail: a slot runs DIGEST when the parity after it
+    # disagrees with its row; the ``A`` (even) run prints 1.
+    odd = False
+    for pos in range(end - 1, base - 1, -1):
+        held = slots[pos]
+        flip = held is not None and odd != (held == "0")
+        tokens[pos] = "DIGEST" if flip else "SPRINT"
+        odd ^= flip
+    tokens[base - 1] = "SPRINT"
+    tokens[end : end + toggle.room] = toggle.tokens()
+    return " ".join(tokens)
 
 
 def _drain_and_print(
@@ -671,88 +766,6 @@ def _half_guard(
     ], continuation
 
 
-def _raise_zero(st: _Sums, target: int) -> list[str]:
-    """Put the array-zero sum at an exact read landing or join pre-sum."""
-    out = _plant(st) if st.acc else []
-    maximum = st.io_modulus - 1
-    while target - st.n0 > maximum:
-        chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
-        _replay(st, chunk)
-        out += chunk
-    assert target >= st.n0
-    if target > st.n0:
-        out += _exact_append(st, target - st.n0)
-    return out
-
-
-def _quarter_guard(
-    st: _Sums, pos: int, inputs: int, fold: QuarterFold
-) -> tuple[list[str], _Sums]:
-    """Bank each live quarter's offset before entering the lower chain."""
-    # Weight raises cost at most 17 tokens per 238, plus two exact
-    # tail writes. Reserve the other room for reads and cross-window jumps.
-    width = 4096 + inputs + 20 * -(-(2 * fold.stride) // 238)
-    joined: list[_Sums] = []
-
-    def read(branch: _Sums, landing: int) -> tuple[list[str], _Sums, _Sums]:
-        out = _raise_zero(branch, landing + 15)
-        node, _, _, actual = _node(branch.arr0(), 0, io_modulus=branch.io_modulus)
-        assert actual == landing
-        zero, one = branch.clone(), branch.clone()
-        _replay(zero, node, bit=0)
-        _replay(one, node, bit=1)
-        return out + node, zero, one
-
-    def finish(branch: _Sums, index: int, target: int) -> list[str]:
-        if index == fold.index:
-            # The prologue may have planted array 6 as a weight pool.
-            return _drain_and_print(branch, inputs, fold.digit, array=22)
-        offset = fold.offset(index)
-        out = _route(branch, _W)
-        out += _w_raise(branch, offset)
-        out += _route(branch, 0)
-        # Equal pre-sums force the same closing hop and final heads.
-        out += _raise_zero(branch, target - branch.io_modulus + 1)
-        out += _jump(branch, target)
-        branch.nw -= offset
-        joined.append(branch)
-        return out
-
-    tokens = quarter_routes(st, pos, width, read, _jump, finish)
-    shared = joined[0]
-    assert all(
-        (branch.heads, branch.cells, branch.n0, branch.nw, branch.ptr, branch.acc)
-        == (shared.heads, shared.cells, shared.n0, shared.nw, shared.ptr, shared.acc)
-        for branch in joined
-    )
-    return tokens, shared
-
-
-def _quarter_256(table: str, inputs: int, constant_quarter: tuple[int, int]) -> str:
-    """Use seven-token slots once the live quarters span multiple groups."""
-    io_modulus = 255
-    free = min(inputs, _FREE)
-    unit = _COMPACT_UNIT if inputs > free else _LEAF_UNIT
-    stride = io_modulus if inputs > free else _MODULUS
-    weights = _weights(inputs, stride=stride, unit=unit)
-    pools: list[int | None] = [None] * (inputs - free + 1) + list(_POOLS[: free - 1])
-    extent = sum(weights) + unit
-    quarter = QuarterFold(*constant_quarter, -(-extent // io_modulus) * io_modulus)
-    tokens, base = _emit(
-        weights, pools, io_modulus=io_modulus, unit=unit, quarter=quarter
-    )
-    rows = 1 << inputs
-    for bank in range(3):
-        tokens = _with_leaves(
-            tokens,
-            base + bank * quarter.stride,
-            table[bank * rows : (bank + 1) * rows],
-            weights,
-            unit=unit,
-        )
-    return " ".join(tokens)
-
-
 def _close_print_tail(st: _Sums, base_len: int) -> tuple[list[str], int, _Sums]:
     """Emit both print banks and the dispatch jump against a tight target.
 
@@ -790,7 +803,7 @@ def _emit(
     io_modulus: int = _IO_MODULUS,
     unit: int = _LEAF_UNIT,
     constant_half: tuple[int, int] | None = None,
-    quarter: QuarterFold | None = None,
+    toggle: "_ToggleTail | None" = None,
 ) -> tuple[list[str], int]:
     """Return everything but the leaf bodies, and where the leaf table starts.
 
@@ -801,8 +814,9 @@ def _emit(
     """
     st = _Sums(io_modulus=io_modulus)
     table = sum(weights) + unit
-    if quarter is not None:
-        table += 2 * quarter.stride
+    if toggle is not None:
+        # The last slot's token sits at ``sum(weights)``; the tail follows it.
+        table = sum(weights) + 1 + toggle.room
     cont = _merge_address(st.h0, st.n0, table, io_modulus)
     base = cont - table
     tokens = _jump(st, cont)
@@ -814,54 +828,30 @@ def _emit(
         guard, st = _half_guard(st, len(tokens), len(weights), *constant_half)
         tokens += guard
     tokens += _prologue(st, pairs, base)
-    if quarter is not None:
-        guard, st = _quarter_guard(st, len(tokens), len(weights), quarter)
-        tokens += guard
     pos = len(tokens)
     for weight, pool in zip(weights, pools, strict=True):
         level, st, pos = _level(st, weight, pool, pos)
         tokens += level
         if len(tokens) != pos:  # pragma: no cover - the merge address is the length
             raise AssertionError(f"level ended at {len(tokens)}, merged at {pos}")
+    if toggle is not None:
+        tokens += toggle.close(st)
+        if st.nw != base:  # pragma: no cover - the prologue raise is exact
+            raise AssertionError(f"the dispatch sum is {st.nw}, not {base}")
+        return tokens, base
     tail_tokens, target, st = _close_print_tail(st, len(tokens))
     tokens += tail_tokens
     if st.nw != base:  # pragma: no cover - the prologue raise is exact
         raise AssertionError(f"the dispatch sum is {st.nw}, not {base}")
-    if (_W + st.hw) % _ARRAYS != _PRINT[0] or (
-        _W + (st.hw + _W_STEP) % _MODULUS
-    ) % _ARRAYS != _PRINT[1]:  # pragma: no cover - _dispatch_head solves both
+    if toggle is None and (
+        (_W + st.hw) % _ARRAYS != _PRINT[0]
+        or (_W + (st.hw + _W_STEP) % _MODULUS) % _ARRAYS != _PRINT[1]
+    ):  # pragma: no cover - _dispatch_head solves both
         raise AssertionError(f"head {st.hw} misses the print pair")
     assert len(tokens) < target
     tokens += ["SEED"] * (target - 1 - len(tokens))
     tokens += ["SPRINT", "CONSUME", "PRONOUNCE"]
     return tokens, base
-
-
-def _with_leaves(
-    tokens: list[str],
-    base: int,
-    truth_table: str,
-    weights: Sequence[int],
-    *,
-    unit: int = _LEAF_UNIT,
-) -> list[str]:
-    """Overwrite the padded table at ``base`` with one leaf per row, at its own slot."""
-    out = tokens.copy()
-    n = len(weights)
-    # Incrementing a binary row adds one weight and clears its suffix.
-    # Precompute those carry deltas instead of scanning n weights per leaf.
-    deltas = [0] * n
-    suffix = 0
-    for i in range(n - 1, -1, -1):
-        weight = weights[i]
-        deltas[i] = weight - suffix
-        suffix += weight
-    banked = 0
-    for row, entry in enumerate(truth_table):
-        if row:
-            banked += deltas[n - (row & -row).bit_length()]
-        _place_leaf(out, base + banked, entry, unit)
-    return out
 
 
 def _place_leaf(tokens: list[str], start: int, entry: str, unit: int) -> None:
