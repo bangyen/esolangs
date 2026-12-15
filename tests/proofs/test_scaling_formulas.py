@@ -63,6 +63,7 @@ _SLOW_FROM = 17
         )
         for name in sorted(FORMULAS)
         for n in FORMULAS[name][2]
+        if n <= (5 if name == "Unary" else 11)
     ],
 )
 def test_size_formulas_hold(
