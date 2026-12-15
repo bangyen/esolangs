@@ -18,17 +18,17 @@ Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
 renamed constants), StackFlow 28.5 (cut from 39.8 via packed-column chunks)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
 LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
-from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 10.8 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
-!dragon!eater!67!loves!eating!children! 12.8 (cut from 26.0 via 128-bit chunked tree) (n=12).
+from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
+!dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
 
 ## Large-n route evidence
 
-Routes that first fire above n=11 (Collatz Multiverse's halving decoder
-from n=16; `!dragon!eater!…` and Piet chunks from n=11; B-tapemark's grid
-to n=16) lost their size-formula check when `test_size_formulas_hold` was
-capped at n<=11 (5558dfcd6). Collatz's n=16 route shipped on 5 hand-run
-rows without a full `just test`. For each such route, check seeded random
-rows and the size formula at its first n, weekly.
+Routes past their ledger's last arity have no size-formula check:
+Collatz Multiverse's halving decoder from n=16 (ledger to 13),
+`!dragon!eater!…` chunks from n=11 (to 9), Piet chunks from n=11 (to 10),
+B-tapemark's grid at n=9-16 (to 8). Two n=12 anchors were wrong when
+written (45e8deed9), and Collatz's n=16 route shipped on 5 hand-run rows.
+Extend each ledger to the route's first n, weekly, with seeded random rows.
 
 ## SLOW ACV MAMMALIAN size
 
