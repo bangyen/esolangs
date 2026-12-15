@@ -458,7 +458,9 @@ def test_band_probe_preserves_edges_and_all_three_rays(
     y, x, direction, expected
 ) -> None:
     mask = Mask(3, 3, [0, 2, 0])
-    assert lattice._band_lit(mask, y, x, direction) is expected
+    dy, dx = lattice._DIRS[direction]
+    lit = lattice.star(mask, y - dy, x - dx, length=1)
+    assert (direction in lit) is expected
 
 
 def test_lattice_preserves_an_unsnappable_start_and_stops_a_zero_length_stroke() -> (

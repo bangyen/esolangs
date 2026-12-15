@@ -206,3 +206,33 @@ def _check_interval_parts_cutoff() -> None:
             inst = language.instantiate(template, [int(b) for b in f"{row:0{n}b}"])
             out = esolangs.run("Markont", inst.source).unwrap()
             assert esolangs.read_answer("Markont", out.output) == table[row]
+
+
+@pytest.mark.parametrize(("ignored", "k"), [(5, 1), (4, 2)])
+def test_an_ignored_input_before_the_tail_splits_at_the_gap(
+    ignored: int, k: int
+) -> None:
+    """A gap just before the last ``k`` inputs ships that ``k``-bit split.
+
+    Its A-span skips the ignored input, which reads and drops a slot.
+    Random 1847 over the other six inputs.
+    """
+    import random
+
+    import esolangs
+    from esolangs.languages.markont import generator
+
+    base = format(random.Random(1847).getrandbits(64), "064b")
+    low = 6 - ignored
+    table = "".join(
+        base[(r >> (low + 1)) << low | r & ((1 << low) - 1)] for r in range(128)
+    )
+    used = [i for i in range(7) if i != ignored]
+    split = generator._interval_parts(table, 7, used, k)
+    assert generator._best_parts(table) == split
+    language = esolangs.Language("Markont")
+    template = esolangs.generate("Markont", table)
+    for row in range(128):
+        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
+        out = esolangs.run("Markont", inst.source).unwrap()
+        assert esolangs.read_answer("Markont", out.output) == table[row]

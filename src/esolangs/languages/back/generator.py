@@ -334,9 +334,8 @@ def _packed_back(
     def emit_top(level: int, lo: int, row: int, col: int) -> None:
         nonlocal next_row
         if level == top_levels or tree[level][lo >> (u - level)] < 2:
+            # A leaf or a constant subtree spans at least 2^m entries.
             chunk = table[lo : lo + chunk_size]
-            if len(chunk) < chunk_size:
-                chunk *= chunk_size // len(chunk)
             c = col
             for _ in range(level):
                 grid[row, c] = "<"
@@ -495,10 +494,9 @@ def _layout(
                 for m in _PACKED_WIDTHS
                 if (p := _packed_back(table, weights, m, ids=ids)) is not None
             ]
-            if packed:
-                default = min(
-                    default, *packed, key=lambda layout: grid_rank(layout.source)
-                )
+            # The table is projected, so eleven levels are eleven essential
+            # inputs: m=3 always builds (2^3 + 3 <= 11).
+            default = min(default, *packed, key=lambda layout: grid_rank(layout.source))
         return default
 
     # The base changes the fold aspect ratio by a factor of two per level

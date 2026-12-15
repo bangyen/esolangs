@@ -293,12 +293,14 @@ def compact_strip(
     initial: Pixel,
     next_colour: Callable[[Pixel, Change], Pixel],
 ) -> Raster:
-    """Lay ``operations`` out in 2-codel-tall columns along rows 1 and 2."""
+    """Lay ``operations`` out in 2-codel-tall columns along rows 1 and 2.
+
+    Only the chunk route uses it, which pushes its entries before any read,
+    so the initial block is always an ignored pop.
+    """
+    assert operations[0].change != _IN_NUMBER
     blocks: list[tuple[Pixel, int]] = []
-    first_read = operations[0].change == _IN_NUMBER
-    colour = next_colour(initial, _IN_NUMBER if first_read else _POP)
-    if first_read:
-        operations = operations[1:]
+    colour = next_colour(initial, _POP)
     for operation in operations:
         blocks.append((colour, operation.size))
         colour = next_colour(colour, operation.change)

@@ -309,12 +309,10 @@ def _packed_top_leaves(
     return top, kids, leaves, on_top
 
 
-def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout | None:
-    """Pack m-input subtables onto 2^c column stacks, or None if too small."""
+def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
+    """Pack m-input subtables onto 2^c column stacks; needs m + c < reads."""
     n = len(truth_table).bit_length() - 1
     used = essential_inputs(truth_table, n)
-    if len(used) <= m + c:
-        return None
     table = read_at(truth_table, used, n)
     runs = _runs(used)
     col_count = 1 << c
@@ -430,11 +428,11 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     if len(used) < 9:
         return default
     candidates = [default]
-    for m in (2, 3):
-        for c in range(2, min(6, len(used) - m)):
-            packed = _packed_columns(request.table, m, c)
-            if packed is not None:
-                candidates.append(packed)
+    candidates += (
+        _packed_columns(request.table, m, c)
+        for m in (2, 3)
+        for c in range(2, min(6, len(used) - m))
+    )
     return min(candidates, key=lambda layout: len(layout.source))
 
 

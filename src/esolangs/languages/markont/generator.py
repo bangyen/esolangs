@@ -176,14 +176,6 @@ def _best_parts(truth_table: str) -> list[str | InputSlot]:
     # ([ablations.interval_parts]).
     best_len = _length(best)
     ks = [1, 2, 3, 4, 5]
-    first_u, last_u = used[0], used[-1]
-    if last_u - first_u + 1 != len(used):
-        used_set = set(used)
-        gaps = [i for i in range(first_u, last_u) if i not in used_set]
-        if gaps:
-            gap_k = last_u - gaps[-1]
-            if 1 <= gap_k <= 4 and gap_k not in ks:
-                ks.append(gap_k)
     for k in ks:
         if k < len(used):
             candidate = _interval_parts(truth_table, n, used, k)
