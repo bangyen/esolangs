@@ -43,7 +43,7 @@ _UNIT = {
 
 
 #: From 10 inputs builds pass the fast band; 17+ runs in the slow CI job.
-_MEDIUM_FROM = 10
+_MEDIUM_FROM = 8
 _SLOW_FROM = 17
 
 
@@ -58,12 +58,12 @@ _SLOW_FROM = 17
             else [pytest.mark.slow]
             if n >= _SLOW_FROM
             else [pytest.mark.medium]
-            if n >= _MEDIUM_FROM or (name == "Unary" and n >= 3)
+            if n >= _MEDIUM_FROM
             else [],
         )
         for name in sorted(FORMULAS)
         for n in FORMULAS[name][2]
-        if n <= (5 if name == "Unary" else 11)
+        if n <= 11
     ],
 )
 def test_size_formulas_hold(

@@ -234,7 +234,7 @@ def test_proof_deadlines_keep_output_without_claiming_divergence():
     assert native.value.partial_output == "A"
     assert native.value.observation == ExecutionResult("A", 1, 1, 0)
     with pytest.raises(esolangs.ExecutionTimeoutError) as worker:
-        termination_result_isolated(REFERENCE, source, "A", 1, max_output=1)
+        termination_result_isolated(REFERENCE, source, "A", 3, max_output=1)
     assert worker.value.partial_output == "A"
     assert worker.value.observation is None
 

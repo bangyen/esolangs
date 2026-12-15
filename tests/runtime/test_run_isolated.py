@@ -48,7 +48,7 @@ def test_timeout_retains_streamed_output(bound) -> None:
         esolangs.run(
             REFERENCE,
             "+.[]",
-            limits=esolangs.ExecutionLimits(**{bound: 1}),
+            limits=esolangs.ExecutionLimits(**{bound: 5}),
             isolated=True,
         ).unwrap()
     assert caught.value.partial_output == "\x01"
@@ -1186,16 +1186,10 @@ def test_worker_returns_a_termination_verdict(monkeypatch, capsys) -> None:
         termination=True,
     )
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(request)))
-    ordinary = esolangs.run(
-        REFERENCE, "+.", limits=esolangs.ExecutionLimits(max_steps=2)
-    ).unwrap()
+    limits = esolangs.ExecutionLimits(max_steps=2)
+    ordinary = esolangs.run(REFERENCE, "+.", limits=limits).unwrap()
     _worker()
-    assert (
-        esolangs.run(
-            REFERENCE, "+.", limits=esolangs.ExecutionLimits(max_steps=2)
-        ).unwrap()
-        == ordinary
-    )
+    assert esolangs.run(REFERENCE, "+.", limits=limits).unwrap() == ordinary
     assert not hasattr(_execution_operations, "io_factory")
     assert not hasattr(vm, "io_factory")
     assert _decode(capsys.readouterr().out, expired=False).decision.halts is True

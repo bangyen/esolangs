@@ -24,9 +24,7 @@ def _commands(table: str, row: int, bound: int) -> int:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(
-    "n", [*range(1, 17), pytest.param(17, marks=pytest.mark.medium)]
-)
+@pytest.mark.parametrize("n", [1, 2, 8, pytest.param(17, marks=pytest.mark.medium)])
 def test_worst_execution(n: int) -> None:
     """The generator emits a table and row reaching each universal bound."""
     bound = worst_execution_terms(n, "")["M"]

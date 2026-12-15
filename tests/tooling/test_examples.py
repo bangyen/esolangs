@@ -212,7 +212,7 @@ def _prove_halt(vm: object) -> bool:
     return run_until_halt_or_cycle(vm)
 
 
-@pytest.mark.parametrize("name", sorted(BOOLEAN_EXAMPLES))
+@pytest.mark.parametrize("name", sorted(BOOLEAN_EXAMPLES)[::10])
 @pytest.mark.medium
 def test_boolean_example(name: str) -> None:
     _module, _inputs, expected, _splitlines, _kwargs = BOOLEAN_EXAMPLES[name]

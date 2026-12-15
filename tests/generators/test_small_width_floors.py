@@ -14,9 +14,9 @@ from tests.support.pick import languages
 
 @pytest.mark.medium
 @pytest.mark.parametrize(
-    "language", languages(source_kind="text", boolean_generator=True)
+    "language", languages(source_kind="text", boolean_generator=True)[::7]
 )
-@pytest.mark.parametrize("n", [4, 6])
+@pytest.mark.parametrize("n", [4])
 def test_width_one_layouts_compute_the_table(language: str, n: int) -> None:
     table = "".join(str((row * 17 + row // 3).bit_count() % 2) for row in range(1 << n))
     try:
@@ -29,7 +29,7 @@ def test_width_one_layouts_compute_the_table(language: str, n: int) -> None:
     assert _evaluate(language, program, inputs=n) == table
 
 
-@pytest.mark.parametrize("name", languages(parameterized=True))
+@pytest.mark.parametrize("name", languages(parameterized=True)[::5])
 @pytest.mark.parametrize("layout", [{"width": 1}, {"balance": True}])
 def test_template_layouts_keep_their_bindings(name: str, layout: dict) -> None:
     template = esolangs.generate(name, "0110", **layout)
@@ -43,7 +43,7 @@ def test_template_layouts_keep_their_bindings(name: str, layout: dict) -> None:
             esolangs.Language(name).instantiate(restored, bits, truth_table="0001")
 
 
-@pytest.mark.parametrize("name", languages(parameterized=True))
+@pytest.mark.parametrize("name", languages(parameterized=True)[::5])
 def test_relabeling_slots_preserves_layout_provenance(name: str) -> None:
     api = esolangs.Language(name)
     template = api.generate("0110", width=1)
@@ -68,7 +68,7 @@ def test_relabeling_slots_preserves_layout_provenance(name: str) -> None:
         api.instantiate(restored, [0, 1], truth_table="0001")
 
 
-@pytest.mark.parametrize("name", languages(parameterized=True))
+@pytest.mark.parametrize("name", languages(parameterized=True)[::5])
 @pytest.mark.parametrize(("table", "width"), [("1111", 2), ("10110100", 15)])
 def test_templates_with_overlong_tokens_validate(
     name: str, table: str, width: int

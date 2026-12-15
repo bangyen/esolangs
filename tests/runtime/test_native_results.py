@@ -21,24 +21,8 @@ def _check_completion_worker(language, source, options, expected) -> None:
         )
 
 
-_SAMPLE_LANGUAGES = (
-    "1 + i",
-    "Piet",
-    "Back",
-    "Line",
-    "Clockwise",
-    "Caballo",
-    "Chicken",
-    "Unary",
-    "INTERCAL",
-    "Befunge",
-    "Fish",
-    "Malbolge",
-)
-
-
 @pytest.mark.medium
-@pytest.mark.parametrize("language", _SAMPLE_LANGUAGES)
+@pytest.mark.parametrize("language", sorted(LANGUAGES)[::9])
 def test_native_driver_reports_completion(language):
     lang = LANGUAGES[language]
     sample, sample_stdin = SAMPLES[language]

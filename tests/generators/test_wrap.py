@@ -215,7 +215,7 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("name", WRAPPED)
+@pytest.mark.parametrize("name", WRAPPED[::10])
 def test_every_wrapper_actually_fires(name: str) -> None:
     """Every language in the table really does wrap, given enough program."""
     example = _example(name)

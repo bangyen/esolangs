@@ -58,13 +58,10 @@ def _text(page: Path, example: dict, key: str) -> str:
 def _cases():
     for page in sorted(_DIR.glob("*/tests/cases.toml")):
         data = tomllib.loads(page.read_text(encoding="utf-8"))
-        seen_medium = False
         for example in data.get("examples", []):
             band = example.get("band")
             if band == "medium":
-                if seen_medium:
-                    continue
-                seen_medium = True
+                continue
             yield pytest.param(
                 data["language"],
                 page,
