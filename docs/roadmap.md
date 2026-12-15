@@ -5,9 +5,9 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Eleven ledger cells claim an upper bound, not the attained worst case:
+Twelve ledger cells claim an upper bound, not the attained worst case:
 scaling for Back (from n=11), Caballo, Dragon eater 67 loves eating children, Hot, kxgxyo,
-LaserFuck (from n=10), Line (from n=6), Pilas, Retrograde, StackFlow (from n=9) and Unlambda (from n=6).
+LaserFuck (from n=10), Line (from n=6), Piet (from n=11), Pilas, Retrograde, StackFlow (from n=9) and Unlambda (from n=6).
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work (wave 2)
@@ -20,15 +20,6 @@ renamed constants), StackFlow 28.5 (cut from 39.8 via packed-column chunks)
 LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
 from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
 !dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
-
-## Large-n route evidence
-
-Routes past their ledger's last arity have no size-formula check:
-Collatz Multiverse's halving decoder from n=16 (ledger to 13),
-`!dragon!eater!…` chunks from n=11 (to 9), Piet chunks from n=11 (to 10),
-B-tapemark's grid at n=9-16 (to 8). Two n=12 anchors were wrong when
-written (45e8deed9), and Collatz's n=16 route shipped on 5 hand-run rows.
-Extend each ledger to the route's first n, weekly, with seeded random rows.
 
 ## SLOW ACV MAMMALIAN size
 
