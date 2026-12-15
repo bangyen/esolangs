@@ -1139,8 +1139,21 @@ def test_size_over_essential_input_sets(n: int) -> None:
     ) == source_size(n, "")
 
 
-@pytest.mark.slow
-@pytest.mark.parametrize("n", [13, 14])
+# n=14 is 73 s of the 900 s release run's overrun; n=13 (27 s) keeps the
+# claim per push.
+@pytest.mark.parametrize(
+    "n",
+    [
+        pytest.param(13, marks=pytest.mark.slow),
+        pytest.param(
+            14,
+            marks=[
+                pytest.mark.weekly,
+                pytest.mark.cost_evidence("toggle projections exact at n=14"),
+            ],
+        ),
+    ],
+)
 def test_size_over_toggle_projections(n: int) -> None:
     """No essential set's toggle table outgrows the all-essential one."""
     from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
