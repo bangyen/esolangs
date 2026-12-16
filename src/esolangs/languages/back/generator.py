@@ -7,10 +7,13 @@ preserve, complement, clear or set the held bit. The halt dumps cell ``n`` as
 the answer; earlier cells are input storage or scratch, not a preserved input
 copy. Fall-through sharing and the H-tree fold operate on this shorter tree.
 Width requests retain the descending layout or one-column full parity reader.
+From ten inputs a chunk route races them: a top tree writes each leaf's
+``2^m`` table bits into fresh cells left of the tape, and a mux over the
+last ``m`` inputs reads one back into cell ``n``.
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 2,000 chars,
-    n=10 random 1847: 11,210 chars; n=12 random 1847: 31,261 chars.
+    n=10 random 1847: 5,505 chars; n=12 random 1847: 15,621 chars.
     Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
     The fold's limit is 15.625T. Rudin-Shapiro variants attain the area caps.
 
@@ -71,8 +74,6 @@ _BACK_INPUT = InputSlot(1, PAIR)
 #: Subtrees this short stay combs; taller ones fold (25-28 cells per leaf).
 _FOLD_BASE = 5
 _SHARED_FOLD_BASE = 6
-#: Chunk bit-widths raced by ``_packed_back`` in dead input cells ``1..2^m``.
-_PACKED_WIDTHS = (3, 4)
 #: Comb bases the balance race folds at (inclusive); the default fold uses 5.
 _BALANCE_BASES = (2, 6)
 _MIRROR: dict[TemplateToken, TemplateToken] = {"/": "\\", "\\": "/"}
@@ -305,13 +306,19 @@ def _packed_back(
     *,
     ids: _SubtreeIds | None = None,
 ) -> TemplateLayout | None:
-    """Pack ``2^m``-bit chunks into dead input cells ``0..2^m - 1``."""
+    """Write a ``2^m``-bit chunk per top leaf, then read it through a mux.
+
+    The chunk goes into fresh zero cells left of the tape (the dump's last
+    cell stays the answer), so any ``m`` below ``u`` fits.
+    """
     n = len(weights)
     essential = [i for i, weight in enumerate(weights) if weight]
     u = len(essential)
     chunk_size = 1 << m
-    if u < chunk_size + m:
+    if u < m + 1:
         return None
+    # Chunk bit k sits in fresh zero cell -1-k, left of the loaded inputs:
+    # the dump's last cell stays the answer.
     cells = [n] * n
     for idx, i in enumerate(essential):
         cells[i] = idx
@@ -331,32 +338,22 @@ def _packed_back(
     next_row = 3
     leaf_rows: list[tuple[int, int]] = []
 
-    def emit_top(
-        level: int, lo: int, row: int, col: int, known: tuple[int | None, ...]
-    ) -> None:
+    def emit_top(level: int, lo: int, row: int, col: int) -> None:
         nonlocal next_row
         if level == top_levels or tree[level][lo >> (u - level)] < 2:
             # A leaf or a constant subtree spans at least 2^m entries.
             chunk = table[lo : lo + chunk_size]
             c = col
-            for _ in range(level):
+            for _ in range(level + 1):
                 grid[row, c] = "<"
                 c += 1
-            for k, bit in enumerate(chunk):
-                held = known[k] if k < len(known) else None
-                if held is None:
-                    # An untested cell is cleared first: ``+-`` zeroes it.
-                    grid[row, c] = "+"
-                    grid[row, c + 1] = "-"
-                    c += 2
-                    held = 0
-                if int(bit) != held:
+            for bit in chunk:
+                if bit == "1":
                     grid[row, c] = "-"
                     c += 1
-                grid[row, c] = ">"
-                c += 1
-            for _ in range(n - chunk_size):
-                grid[row, c] = ">"
+                # The last step lands on fresh zero cell -1-2^m: the bus's
+                # ``+`` merge needs a zero under the pointer.
+                grid[row, c] = "<"
                 c += 1
             leaf_rows.append((row, c))
             return
@@ -364,23 +361,21 @@ def _packed_back(
         block = lo >> (u - level)
         if tree[level + 1][2 * block] == tree[level + 1][2 * block + 1]:
             grid[row, col] = ">"
-            emit_top(level + 1, lo, row, col + 3, (*known, None))
+            emit_top(level + 1, lo, row, col + 3)
             return
         grid[row, col] = "+"
         grid[row, col + 1] = "\\"
         grid[row, col + 2] = ">"
-        # A tested cell keeps the bit its branch read: chunk writes into it
-        # flip only where they differ ([ablations.known_chunk_cells]).
-        emit_top(level + 1, lo, row, col + 3, (*known, 0))
+        emit_top(level + 1, lo, row, col + 3)
         nrow = next_row
         next_row += 1
         grid[nrow, col + 1] = "\\"
         grid[nrow, col + 2] = ">"
-        emit_top(level + 1, lo + half, nrow, col + 3, (*known, 1))
+        emit_top(level + 1, lo + half, nrow, col + 3)
 
-    emit_top(0, 0, 2, 1, ())
+    emit_top(0, 0, 2, 1)
 
-    walk = n - (u - m)
+    walk = chunk_size + 1 + (u - m)
     bus_col = max(loader_len + 1, walk + 4, *(c for _, c in leaf_rows))
     for r, _ in leaf_rows:
         col = bus_col + 2 * (r & 1)
@@ -396,7 +391,7 @@ def _packed_back(
     grid[bus_row + 1, bus_col - 2] = "/"
 
     for k in range(1, walk + 1):
-        grid[bus_row + 1, bus_col - 2 - k] = "<"
+        grid[bus_row + 1, bus_col - 2 - k] = ">"
     grid[bus_row + 1, 0] = "/"
     mux_row = next_row
     next_row += 1
@@ -406,7 +401,7 @@ def _packed_back(
         nonlocal next_row
         if level == m:
             c = col
-            for _ in range(u - idx):
+            for _ in range(u + 1 + idx):
                 grid[row, c] = "<"
                 c += 1
             grid[row, c] = "+"
@@ -415,10 +410,10 @@ def _packed_back(
             r1 = next_row
             next_row += 1
             grid[r1, c + 1] = "\\"
-            for k in range(1, (n - idx) + 1):
+            for k in range(1, (n + 1 + idx) + 1):
                 grid[r1, c + 1 + k] = ">"
-            grid[r1, c + 1 + (n - idx) + 1] = "-"
-            grid[r1, c + 1 + (n - idx) + 2] = "*"
+            grid[r1, c + 1 + (n + 1 + idx) + 1] = "-"
+            grid[r1, c + 1 + (n + 1 + idx) + 2] = "*"
             return
         grid[row, col] = "+"
         grid[row, col + 1] = "\\"
@@ -496,14 +491,15 @@ def _layout(
     if not balance:
         if shared is not None:
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
-        if width is None and levels >= 11:
+        if width is None and levels >= 10:
+            # The best chunk width sits at (levels-1)//2 +- 1 on random tables
+            # at n=3..17 ([ablations.fresh_chunks]).
+            mid = (levels - 1) // 2
             packed = [
                 p
-                for m in _PACKED_WIDTHS
+                for m in range(max(1, mid - 1), mid + 2)
                 if (p := _packed_back(table, weights, m, ids=ids)) is not None
             ]
-            # The table is projected, so eleven levels are eleven essential
-            # inputs: m=3 always builds (2^3 + 3 <= 11).
             default = min(default, *packed, key=lambda layout: grid_rank(layout.source))
         return default
 

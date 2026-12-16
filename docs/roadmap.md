@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Eighteen ledger cells claim an upper bound, not the attained worst case:
+Nineteen ledger cells claim an upper bound, not the attained worst case:
 scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
 LaserFuck (from n=10), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Retrograde, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
 Execution for Chicken (from n=7), Dimensional (from n=7), Piet (from n=9) and StackFlow (from n=9), and
-workspace for Dimensional (from n=5), Nybbleist (from n=9), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
+workspace for Back (from n=10), Dimensional (from n=5), Nybbleist (from n=9), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work (wave 2)
@@ -20,7 +20,7 @@ Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
 renamed constants), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
 LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
-from 29.0 via 2-row block packing and factored pushes), Back 23.1 (cut from 39.3 via in-place 8-bit chunk packing, then 1.28x at n=12 by writing chunks into cells the tree already tested), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
+from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 via chunk packing, then 3.9x at n=16 by writing 2^m-bit chunks into fresh cells left of the tape), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
 !dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
 
 ## SLOW ACV MAMMALIAN size

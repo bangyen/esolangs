@@ -364,9 +364,9 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 60 non-`poly n` workspace rows in the
+Of the 61 non-`poly n` workspace rows in the
 [generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
-`B-tapemark` and `Tubes` `T log T`, `Kiss` `T**2`, 56 `linear`), 38 are forced by mutable program/tape/grid state
+`B-tapemark` and `Tubes` `T log T`, `Kiss` `T**2`, 57 `linear`), 38 are forced by mutable program/tape/grid state
 or string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 `A Painter Ant`, `artppeice`, `B-tapemark`, `bit~`, `Bitwise Cyclic Tag`,
 `Chicken`, `Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,
@@ -374,7 +374,7 @@ or string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `REFRACTRAN`, `ROTfuck`, `S*bleq`,
 `Smallfuck`, `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`,
 `Turing Code`, `Underload`, `Unlambda`, `Very logical esolang`), and the
-remaining 22 (`1 + i`, `3x`, `6-5`, `Blindfolded Arithmetic`,
+remaining 23 (`1 + i`, `3x`, `6-5`, `Back`, `Blindfolded Arithmetic`,
 `Collatz Multiverse`, `Container`, `CreativeScript v2`, `Decleq`, `Eval`,
 `Fargo`, `Forbin`, `INTERCAL`, `kxgxyo`, `Markont`, `Monotonic Boolfuck`,
 `Nybbleist`, `Quassaunt`, `Shakespeare`, `SLOW ACV MAMMALIAN`, `Super SNUSP`,
