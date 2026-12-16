@@ -2,7 +2,7 @@
 
 from tests.support.witness_tables import asymmetric
 
-# The n=10 maximum, a diagram: widths 1,2,4,8,16,30,30,30,16,4,2 and a walk
+# The pre-chunk n=10 maximum, a diagram: widths 1,2,4,8,16,30,30,30,16,4,2 and a walk
 # through slots 0,1,3,7,15,29,14,29,1,3,0 built level by level in
 # first-appearance order (617 steps).
 _TEN = (
@@ -20,8 +20,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 10:
         return (*asymmetric(n), format(int(_TEN, 16), "01024b"))
     if n == 11:
-        # A dense table's wide diagram loses the area race, so it ships
-        # the tree's worst path (853 steps).
+        # A dense table's wide diagram loses the area race; it ships the
+        # chunk route (932 steps).
         return (*asymmetric(n), _dense(n))
     return asymmetric(n)
 

@@ -30,7 +30,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 17815
+size = 9159
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -39,7 +39,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 67857
+size = 26381
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -98,6 +98,19 @@ audited = 2026-12-13
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "Added path: _bifunge_shared_tree + _snake_reader (raced from n=5 by grid_rank) lays the input reader in a horizontal snake and routes every 4-row leaf band east into one shared horizontal bottom output tail. Existing alternating tree, reduced diagram, and counted lattice stay for n<=4 and structured tables. Added state: none. Reduces n=10 random 1847 from 117,131 to 17,815 chars (6.57x), n=12 from 403,456 to 67,596 cells (405,031 -> 67,857 chars, 5.97x), and n=16 from 5,472,256 to 1,055,755 chars (5.18x)."
 
+[ablations.chunk_mux]
+kind = "replay"
+baseline_revision = "843cd730f7f57f6c371027a22945095d0a1992e9"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 67596, after = 45216, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "Added path: _bifunge_chunks (raced from n=9, m = u//2-1..u//2+1) pushes each comb leaf's 2^m table bits in one run and selects with one shared mux: per later input a VERTICAL whose 0-arm drops the top half (ZERO AND OR per bit). Added state: up to 2^m+9 stack bits. Area on random 1847 at n=9..16: 1.13x, 1.26x, 1.39x, 1.49x, 1.61x, 1.68x, -, 1.81x smaller; chars 9,513 to 5,931 at n=9, 17,815 to 9,159 at n=10, 67,857 to 26,381 at n=12, 1,055,755 to 306,653 at n=16. Worst path rises 617 to 710 at n=10 and 853 to 932 at n=11. 16,112 rows at n=3..14 (every m, ignored first/last inputs), 0 wrong."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -133,7 +146,9 @@ witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables
 # (none win at m<=3), and building the m=10 optimum level by level
 # gives a table measured at 617, above the tree's 534. At n=11 the same
 # DP caps diagrams at 237..802 for m=4..11 (notes/bif_dp_m.py, 15 min),
-# below the tree's 853, which random tables ship.
+# below the tree's 853.  From n=9 the chunk route ships random tables;
+# its path crosses the reader, 2 rows per comb level, one leaf row and
+# each mux stage, 484/710/932 steps at n=9..11 and 6,391 at n=16.
 # Every emitted Bifunge playfield (tree, shared-tail tree, counted lattice,
 # diagram) is a loop-less DAG whose _ / | branches pop independent input bits,
 # so every root-to-halt path is feasible and E is exact. Asymptotically E is
@@ -154,7 +169,9 @@ description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula
 [resource_evidence.workspace]
 # Through n=3 the maxima cover every table. At n=4 the tree
 # and eligible diagram use at most 13 coordinate/heading bits.
-# From n=5, the stack uses <=n+7 bits, the buffers and halt
+# From n=5, the stack uses <=n+7 bits (from n=9 at most
+# 2^(floor(n/2)+1)+9 under the chunk route: a 2^m-bit chunk, m <= u//2+1,
+# a leading ignored input's zero and an 8-bit read), the buffers and halt
 # flag use 18, and the input cursor uses bl(n). Directions
 # use <=3. Coordinate widths sum to at most bl(area-1)+1,
 # counting area in commands. This area is below 2^(n+6)
@@ -165,13 +182,13 @@ cases = [
     { through = 3, expression = "41" },
     { through = 4, expression = "45" },
     { through = 8, expression = "2n+35+bl(n)" },
-    { expression = "2n+34+bl(n)" },
+    { expression = "n+27+bl(n)+max(n+7,2^(⌊n/2⌋+1)+9)" },
 ]
 exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; IP and buffers" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; IP, stack and buffers" }
 
 [resource_evidence.scaling]
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
@@ -183,13 +200,14 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # top = 6,7,8,5,6,3,4 at n=5..11, top = 2 at n=12..15, and top = 1 + (n%2)
 # from n=16 (15n <= 2^(n/2) exits row 0 for even n; odd n exits row 1 at x=0).
 # Dropping inputs halves W*H while adding O(n) snake rows, so m=n is the max
-# and any random table attains it.
+# and any random table attains it through n=8.  From n=9 the chunk route
+# ([ablations.chunk_mux]) races in and only lowers this bound.
 provider = "esolangs.languages.bifunge.proof_formulas:scaling_cells"
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} text {unit}", formula = "4(2·2^⌊n/2⌋+1)(4·2^⌊(n−1)/2⌋+2+(n%2)) (n≥16; exact table n≤15)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} text {unit}", formula = "4(2·2^⌊n/2⌋+1)(4·2^⌊(n−1)/2⌋+2+(n%2)) (n≥16; table n≤15)" }
 
 [semantic_evidence]
 version = 1

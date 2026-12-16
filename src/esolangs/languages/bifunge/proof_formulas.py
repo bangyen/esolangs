@@ -24,7 +24,7 @@ def scaling_cells(n: int, _program: str = "") -> int:
 def execution_terms(_n: int, program: str) -> dict[str, int]:
     """Return longest path ``E`` on the loop-less playfield DAG from ``(0, 0)``."""
     grid = _parse(program.splitlines())
-    rows, cols = len(grid), len(grid[0])
+    rows, cols = len(grid), max(map(len, grid))
     memo: dict[_State, int] = {}
     start: _State = (0, 0, 0, 1)
     stack: list[tuple[_State, bool]] = [(start, False)]
@@ -33,7 +33,8 @@ def execution_terms(_n: int, program: str) -> dict[str, int]:
         if state in memo:
             continue
         y, x, dy, dx = state
-        op = grid[y][x]
+        # Rows are trimmed to their own width; past the end is a NOP.
+        op = grid[y][x] if x < len(grid[y]) else Command.NOP
         if op == Command.HALT:
             memo[state] = 1
             continue
