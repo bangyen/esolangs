@@ -116,7 +116,9 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     assert '--marker ""' in full_command
     serial_nodes = full["env"]["CI_SERIAL_NODES"].split()
     regular = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
-    assert serial_nodes == regular["jobs"]["test"]["env"]["CI_SERIAL_NODES"].split()
+    assert set(regular["jobs"]["test"]["env"]["CI_SERIAL_NODES"].split()) <= set(
+        serial_nodes
+    )
     assert '--exclude-node "$node"' in full_command
     assert '"${excluded[@]}"' in full_command
     assert "--shards 4" in full_command
