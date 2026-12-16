@@ -45,6 +45,19 @@ audited = 2026-12-03
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "Stack-local counts include definitions, pushes and the initial root. Assigning shortest names first on each stack saves 116 chars against the shared frequency order. Diagrams fitting the one-letter alphabet keep their existing spelling. All three-input tables total 202526 chars and 13440 row commands before and after."
 
+[ablations.shared_chunk_stacks]
+kind = "replay"
+baseline_revision = "641941986807fb92844a131edfd47cab250c153f"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 31139, after = 28851, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-15
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+notes = "Packed columns repeat one ~45-char decode rule per chunk value on every column stack. A chunk value now gets its own stack (one self-pushing symbol whose rule decodes it), each column popping it in ~15 chars, where that is shorter than the inline copies. Added state: one stack per shared chunk; one more pop per answer (2n+5 steps from n=10). Random 1847 chars: n=10 12,054 -> 11,508, n=12 31,139 -> 28,851, n=14 93,957 -> 87,911, n=16 284,789 -> 251,080 (1.13x); n<=9 unchanged. Scripts: notes/stackflow-shared/verify.py."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -65,7 +78,7 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 12054
+size = 11508
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
@@ -92,13 +105,19 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
 [resource_evidence.execution]
 # The root's pop, then two pops per read input (the input, the child), then
-# the leaf's halting pop: a table reading every input is worst.
-expression = "2n + 2"
-exact = true
-arities = [1, 2, 3, 5, 6]
+# the leaf's halting pop: a table reading every input is worst.  From n=9
+# packed columns add the select stack's and the column's pops, and a chunk
+# decoded on a shared stack one more: 2n+5, reached at n=10 and 11 (n=9
+# random tables keep their chunks inline: 2n+4).
+cases = [
+    { through = 8, expression = "2n + 2" },
+    { expression = "2n + 5" },
+]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 5, 6, 10]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Each decision pops its own symbol, pushes both children, then pops one

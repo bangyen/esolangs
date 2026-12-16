@@ -22,7 +22,7 @@ Size:
     One rule per node per continuation stack it is pushed onto, about 45
     chars each, and one stack definition per read input; from n=9, raced
     against m-input chunk packing onto 2^c column stacks.
-    n=4 parity: 1,207 chars; n=10 random 1847: 12,054 chars.
+    n=4 parity: 1,207 chars; n=10 random 1847: 11,508 chars.
 """
 
 from collections import Counter
@@ -269,8 +269,33 @@ def _packed_column_stacks(
     col_first: int,
     read: int,
     answer: str,
-) -> list[str | InputSlot]:
-    """Emit the 2^c column stacks and their m-input chunk dispatch rules."""
+    shared_first: int,
+) -> tuple[list[str | InputSlot], list[str | InputSlot]]:
+    """Emit the 2^c column stacks and their m-input chunk dispatch rules.
+
+    A chunk decoded on several columns may instead get one shared stack that
+    re-pushes itself and decodes it, each column popping it: kept where that
+    is shorter ([ablations.shared_chunk_stacks]).  Returns the column stacks
+    and the shared ones, numbered from ``shared_first``.
+    """
+    holders: Counter[str] = Counter(
+        ck for mapping in col_names for ck in mapping if ck not in ("0", "1")
+    )
+    shared: dict[str, int] = {}
+    shared_parts: list[str | InputSlot] = []
+    for ck, _ in holders.most_common():
+        lo, hi = dec_kids[ck]
+        body = (
+            f"push `{s12_name[1][lo]}` on 1; push `{s12_name[2][hi]}` on 2; pop {read}"
+        )
+        stack = shared_first + len(shared)
+        names = [mapping[ck] for mapping in col_names if ck in mapping]
+        inline = sum(len(f"* `{nm}`: {body}\n") for nm in names)
+        own = ["\n\n", *_stack(stack, ["r"], [f"`r`: push `r` on {stack}; {body}"])]
+        redirect = sum(len(f"* `{nm}`: pop {stack}\n") for nm in names)
+        if redirect + sum(map(len, own)) < inline:
+            shared[ck] = stack
+            shared_parts += own
     parts: list[str | InputSlot] = []
     for j, mapping in enumerate(col_names):
         col_rules: list[str] = []
@@ -279,6 +304,8 @@ def _packed_column_stacks(
                 col_rules.append(f"`0`: push `0` on {col_first + j}; push `0` {answer}")
             elif ck == "1" and ck in col_chunks[j]:
                 col_rules.append(f"`1`: push `1` {answer}")
+            elif ck in shared:
+                col_rules.append(f"`{nm}`: pop {shared[ck]}")
             elif ck not in ("0", "1"):
                 lo, hi = dec_kids[ck]
                 col_rules.append(
@@ -288,7 +315,7 @@ def _packed_column_stacks(
         if "0" not in col_chunks[j]:
             col_rules.insert(0, "`0`: halt")
         parts += ["\n\n", *_stack(col_first + j, ["0"], col_rules)]
-    return parts
+    return parts, shared_parts
 
 
 def _packed_top_leaves(
@@ -396,7 +423,7 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
 
     parts = _stack(1, ["h", s12_name[1][table]], rules[1])
     parts += ["\n\n", *_stack(2, ["h", *[_INPUT] * used[0]], rules[2])]
-    parts += _packed_column_stacks(
+    columns, shared = _packed_column_stacks(
         col_names,
         col_chunks,
         dec_kids,
@@ -404,7 +431,9 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
         col_first,
         stack_of[used[m - 1]],
         answer,
+        out + 1,
     )
+    parts += columns
     for k, run in enumerate(runs):
         reads = ["`h`: halt", "`0`: pop 1", "`1`: pop 2"]
         parts += ["\n\n", *_stack(in_first + k, ["h", *[_INPUT] * len(run)], reads)]
@@ -416,7 +445,7 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
     parts += ["\n\n", *_stack(tree_start, ["r"], [tree_rule])]
     parts += ["\n\n", *_stack(halt, ["h"], ["`h`: halt"])]
     tail: list[str | InputSlot] = [_INPUT] * (n - used[-1] - 1) or ["0"]
-    parts += ["\n\n", *_stack(out, tail, ["`0`: halt", "`1`: halt"])]
+    parts += ["\n\n", *_stack(out, tail, ["`0`: halt", "`1`: halt"]), *shared]
     return layout_fragments(tuple(parts))
 
 
