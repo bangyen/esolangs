@@ -22,11 +22,11 @@ costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 
 From five essential inputs, :func:`_four_lane` splits the doubling gadgets
 across two bands and shares four westbound tail lanes (``00``, ``01``, ``10``,
-``11``) for the last essential input, reducing area to ``18T + 270`` cells
-from ``n = 6`` (``918`` cells at ``n = 5``).
+``11``) for the last essential input: 14 rows, ``14T + 196`` cells from
+``n = 6`` (``756`` cells at ``n = 5``).
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 3,765 chars,
-    n=10 random 1847: 14,181 chars, n=12 random 1847: 55,701 chars.
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,874 chars,
+    n=10 random 1847: 10,970 chars, n=12 random 1847: 43,258 chars.
     Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells.
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
@@ -209,7 +209,7 @@ class _Lookup:
         if width is None:
             best = self.flat
             if len(self.reads) >= 5:
-                # Two-band four-lane lookup beats flat from n=5 ([ablations.four_lane]).
+                # The four-lane lookup beats flat from n=5 ([ablations.compact_bands]).
                 four = _four_lane(self.indexed, self.reads, self.trailing)
                 best = min(best, four, key=lambda p: (grid_area(p), len(p)))
             return best
@@ -233,8 +233,13 @@ def _place_gadget(
     groups: int,
     *,
     count_ones: bool = False,
+    compact: bool = False,
 ) -> int:
-    """Lay one head and its doubling (or counting) gadget; return the next corner."""
+    """Lay one head and its doubling (or counting) gadget; return the next corner.
+
+    ``compact`` turns the climb into the next head on the return row, east of
+    the last group, instead of on a row of its own below the gadget.
+    """
     grid.lay_head(corner, top, count)
     base = corner + count + 3
     grid.place(base - 1, top + 1, "R")
@@ -253,8 +258,9 @@ def _place_gadget(
     east = base + 3 * (groups - 1)
     for x, y in ((base - 1, top - 1), (east + 2, top - 1)):
         grid.place(x, y, "R")
-    grid.place(east + 2, top + 2, "R")
-    grid.place(east + 1, top + 2, "R")
+    u_row = top + 1 if compact else top + 2
+    grid.place(east + 2, u_row, "R")
+    grid.place(east + 1, u_row, "R")
     return east + 1
 
 
@@ -329,7 +335,9 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
 
     Each pair of entries shares one of four westbound lanes (``00``, ``01``,
     ``10``, ``11``) that read the last essential input once, print the
-    selected bit, and merge onto column 0.
+    selected bit, and merge onto column 0.  The first band runs east on rows
+    0-2; the last gadget runs west under the lanes, turned half a turn, so
+    its rail reads the next input and climbs straight into the countdown.
     """
     m = len(reads)
     grid = _Grid()
@@ -338,37 +346,42 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
         grid.place(i, 0, char)
     top = 1
     grid.place(corner + 1, 0, "R")
-    grid.place(corner + 1, top + 2, "R")
-    grid.place(corner, top + 2, "R")
-
+    grid.place(corner + 1, top + 1, "R")
+    grid.place(corner, top + 1, "R")
     for level in range(m - 3):
-        corner = _place_gadget(grid, corner, top, reads[level], 1 << (level + 1))
+        corner = _place_gadget(
+            grid, corner, top, reads[level], 1 << (level + 1), compact=True
+        )
+    # The last gadget's rail runs on east to the descent instead of
+    # turning into a head: the next head is the bottom band's.
+    for cell in ((corner + 1, top - 1), (corner + 1, top + 1), (corner, top + 1)):
+        del grid.cells[cell]
     band1_end = corner
 
-    top2 = 5
-    corner2 = _place_gadget(grid, 8, top2, reads[m - 3], 1 << (m - 2))
-    grid.lay_head(corner2, top2, reads[m - 2])
-
-    west_row = top2 + 3
-    cd_row = max(west_row + 1, _READS * trailing + 1)
-    climb_col = 5 + reads[-1]
+    cd_row = top + 2
+    # Each lane reads the trailing inputs after printing, west of its ``;``.
+    tail = _READS * trailing
+    climb_col = 5 + tail + reads[-1]
     cd_start = climb_col + 1
-    ret_row = cd_row + 8
     half = 1 << (m - 1)
 
-    descent = max(corner2 + reads[m - 2] + 2, cd_start + 2 * half)
-    drop_x = max(band1_end + 2, descent + 1)
-
-    for x, y in (
-        (band1_end, top),
-        (drop_x, top),
-        (drop_x, west_row),
-        (8, west_row),
-        (descent, top2),
-        (descent, ret_row),
-        (climb_col, ret_row),
-        (climb_col, cd_row),
-    ):
+    # The last gadget, laid east from corner 0 on rows rail 0, head 1,
+    # return 2, then turned half a turn into the rows under the lanes.
+    band = _Grid()
+    east = _place_gadget(band, 0, 1, reads[m - 3], 1 << (m - 2))
+    for cell in ((east + 1, 0), (east + 1, 3), (east, 3)):
+        del band.cells[cell]
+    descent = max(
+        band1_end + 1, cd_start + 2 * half, east + 2 + reads[m - 2] + climb_col
+    )
+    rail_end = descent - climb_col
+    band.place(rail_end, 0, "R")
+    for k in range(reads[m - 2]):
+        band.place(rail_end - 1 - k, 0, ".")
+    rail_row = cd_row + 10
+    for (x, y), char in band.cells.items():
+        grid.place(descent - x, rail_row - y, char)
+    for x, y in ((descent, top - 1), (climb_col, cd_row)):
         grid.place(x, y, "R")
 
     seen = [False] * 4
@@ -390,15 +403,15 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
         if c:
             grid.place(0, ly - 1, "+")
         grid.place(1, ly, "S")
-        grid.place(2, ly, ";")
+        for k in range(tail):
+            grid.place(2 + k, ly, ".")
+        grid.place(2 + tail, ly, ";")
         if c in (2, 3):
-            grid.place(3, ly, "+")
+            grid.place(3 + tail, ly, "+")
         if c in (0, 3):
-            grid.place(4, ly, "S")
+            grid.place(4 + tail, ly, "S")
         for k in range(reads[-1]):
-            grid.place(5 + k, ly, ".")
-    for y in range(1, _READS * trailing + 1):
-        grid.place(0, y, ".")
+            grid.place(5 + tail + k, ly, ".")
     return grid.render()
 
 

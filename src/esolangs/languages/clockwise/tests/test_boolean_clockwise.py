@@ -175,8 +175,8 @@ def test_four_lane_cutoff() -> None:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
         assert isinstance(artifact.source, str)
-        assert len(artifact.source.splitlines()) == (6 if n == 4 else 18)
-        assert _area(artifact.source) == (570 if n == 4 else 918)
+        assert len(artifact.source.splitlines()) == (6 if n == 4 else 14)
+        assert _area(artifact.source) == (570 if n == 4 else 756)
         assert_saved_rows(language, artifact, table, range(len(table)))
     # Four-lane layout skips ignored middle (input 3) and trailing (input 6) inputs.
     base = format(random.Random(1847).getrandbits(32), "032b")
@@ -191,7 +191,7 @@ def test_four_lane_cutoff() -> None:
         for r in range(128)
     )
     program = boolean.clockwise(projected)
-    assert len(program.splitlines()) == 18
+    assert len(program.splitlines()) == 14
     for row, expected in enumerate(projected):
         assert run_clockwise(program, row_bits(row, 7)) == expected
 
@@ -202,7 +202,7 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with patch.object(boolean, "_diagram", return_value=None):
             assert _area(boolean.clockwise(table)) == (
-                1370 if table != _narrow(8) else 4878
+                1370 if table != _narrow(8) else 3780
             )
         program = boolean.clockwise(table)
         assert _area(program) == 805
