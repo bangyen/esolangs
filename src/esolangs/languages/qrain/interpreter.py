@@ -1,4 +1,4 @@
-"""Interpreter for Qrain (esolangs.org oldid 198382).
+"""Interpreter for Qrain (esolangs.org oldid 207315).
 
 A two-sided tape of unbounded bit queues and one output bit queue.  Any
 character that is not a command is ignored.
@@ -11,13 +11,14 @@ Syntax:
     ``.``        move up to eight bits from the front of the current queue to
                  the back of the output queue; if that holds eight or more
                  bits, dequeue eight and print them as a byte.
-    ``,``        enqueue a byte's eight bits, low bit first.
+    ``,``        enqueue a byte's eight bits, low bit first; nothing at EOF.
     ``[`` ``]``  skip past the matching ``]`` when the front bit is 0; jump
                  back after the matching ``[`` when it is 1.
 
 Input/output:
-    Bits move least-significant first.  A read at EOF supplies byte 0.  Bits
-    in the output queue short of a byte are never printed.
+    Bits move least-significant first.  A read at EOF does nothing (the page
+    since revision 207315; before, this read 0).  Bits in the output queue
+    short of a byte are never printed.
 
 Errors:
     ProgramError: unmatched brackets.
@@ -94,7 +95,7 @@ def _prepare_source(code: str) -> _SourceImage:
 class _Machine:
     """The bit-queue tape and the output bit queue."""
 
-    eof_is_a_value = True
+    eof_is_a_value = False
 
     def __init__(self, code: str | _SourceImage, io: IO) -> None:
         self.code, self.brackets = (
@@ -188,8 +189,9 @@ class _Machine:
             try:
                 byte = self.io.input_char() % 256
             except EOFError:
-                byte = 0
-            queue.extend((byte >> i) & 1 for i in range(8))
+                pass
+            else:
+                queue.extend((byte >> i) & 1 for i in range(8))
         self.state = _advance(self.state, command, front, self.brackets)
 
 

@@ -70,7 +70,7 @@ Eight removed languages can return with an uncapped `O(T)` construction
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-14 15:44 UTC (revision 207150),
+check across every revision. Screened through 2026-12-16 14:43 UTC (revision 207397),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.
