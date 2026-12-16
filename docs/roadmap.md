@@ -8,8 +8,8 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 Eighteen ledger cells claim an upper bound, not the attained worst case:
 scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
 LaserFuck (from n=10), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Retrograde, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
-Execution for Chicken (from n=7), Dimensional (from n=7) and Piet (from n=9), and
-workspace for Dimensional (from n=5), Nybbleist (from n=9) and Super SNUSP (from n=9), likewise.
+Execution for Chicken (from n=7), Dimensional (from n=7), Piet (from n=9) and StackFlow (from n=9), and
+workspace for Dimensional (from n=5), Nybbleist (from n=9), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work (wave 2)

@@ -21,18 +21,45 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
         for a, b in zip(_flat(left), _flat(right), strict=True)
     )
 
+    def is_input(stack: int) -> bool:
+        # An input stack's bits push nothing and pop stack 1 or 2.
+        names, rules = zero.names[stack], zero.rules[stack]
+        return all(
+            bit in names and rules[names.index(bit)] == ((), target)
+            for bit, target in (("0", 0), ("1", 1))
+        )
+
+    running: set[tuple[int, int]] = set()
+
     @cache
     def peak(stack: int, symbol: int) -> int:
         pushes, read = zero.rules[stack][symbol]
-        if len(pushes) != 2 or read is None:
-            return 0  # The leaf pops its symbol and writes directly to output.
-        # Neither child is a floor: its rule continues, and a proper
-        # subtable cannot push its own name back. Both children survive
-        # through the input pop; the unused sibling stays on its stack.
-        gain = sum(_width(child) for _, child in pushes) - _width(symbol)
-        input_width = max(_width(zero.names[read].index(bit)) for bit in "01")
-        future = max(peak(s, child) for s, child in pushes)
-        return max(0, gain + max(0, future - input_width))
+        stored = [(s, child) for s, child in pushes if not zero.output[s]]
+        if (
+            read is None
+            or (not stored and is_input(read))
+            or (stack, symbol) in running
+        ):
+            # A halt, a leaf writing straight to output, or a constant root
+            # popping the stack it sits on: nothing more is stored.
+            return 0
+        gain = sum(_width(child) for _, child in stored) - _width(symbol)
+        if is_input(read):
+            # Neither child is a floor: its rule continues, and a proper
+            # subtable cannot push its own name back. Both children survive
+            # through the input pop; the unused sibling stays on its stack.
+            input_width = max(_width(zero.names[read].index(bit)) for bit in "01")
+            future = max(peak(s, child) for s, child in stored if s in (0, 1))
+            return max(0, gain + max(0, future - input_width))
+        # Packed columns: the popped stack's top is the symbol this rule just
+        # pushed there, else any symbol it holds (a column's chunk, a
+        # self-pushing selector or shared decoder).
+        own = [child for s, child in stored if s == read]
+        tops = own[-1:] or range(len(zero.rules[read]))
+        running.add((stack, symbol))
+        later = max(peak(read, top) for top in tops)
+        running.discard((stack, symbol))
+        return max(0, gain + later)
 
     root = _flat(zero.initial[0])[0]
     # The highest input stack is read first. A separate halt stack, when
