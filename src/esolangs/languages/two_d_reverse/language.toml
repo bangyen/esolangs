@@ -69,7 +69,6 @@ tests = [
 ]
 
 [deep_arities]
-# The default route changes at n=14.
 generation_work = 13
 
 [proof_status]
@@ -80,7 +79,7 @@ qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memo
 arity = 14
 rule = "random"
 seed = 1847
-size = 1826569
+size = 71821
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
@@ -121,7 +120,8 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}. B rows turn at column R; D is a diagram's area" }
 
 [resource_evidence.workspace]
-# W prices the source's stored cells. Memory 2 peaks when the last stored
+# W prices the source's stored cells, each charged its coordinate widths,
+# so the lookup's T log T is the model's floor (as B-tapemark). Memory 2 peaks when the last stored
 # cell is written. Memory 1 retains all set input marks, plus the larger
 # of its writing scratch cell and its final swapped cell and output mark.
 # Both memory pointers reach their widest writing coordinates together
@@ -130,16 +130,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # to one. The program pointer reaches both width maxima on its return.
 # A diagram's W sums component bounds instead; below n=5 every program
 # measured is a diagram.
-cases = [
-    { through = 13, expression = "W" },
-    { expression = "8T" },
-]
+expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.two_d_reverse.proof_formulas:workspace_terms" }
 exact = [1, 2, 3, 5, 6]
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Through the index line, 2B+2 source rows reach the return column R+1.
@@ -152,40 +149,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Thus m=n attains the maximum. Constants use at most 2n+3 chars. A
 # diagram ships only when shorter than the table's lookup; below n=5 it
 # is shorter on every full-row table, so the maximum is a bound there.
-# n>=14: the spatial tree is the binding route, and its maximum is A(n),
-# _chars(spatial(all-ones)), with closed form (verified at n=2..20):
-#   even: 112T-(3n/2+43)*2^(n/2)-6n-31
-#   odd:  84T+(13(n+1)/2)*2^((n-1)/2)-6n-33
-# The shipped program is min(start, diagram), so it suffices to bound the
-# start route.  When marks > T/n the start is spatial; when marks <= T/n
-# it is the lookup.  Spatial is monotone in the table: the skeleton, the
-# branch "X"s and the advance "1"s are table-independent, and each leaf
-# writes only in rows cy and cy+1 at x in [cx, cx+2] (a 0-leaf puts "@"
-# at (cx, cy); a 1-leaf routes east, or south then east when heading
-# west, and puts "+@" at (cx+1, cy) or (cx+1, cy+1)).  Leaf centers sit
-# >=14 apart, so no leaf's cells overwrite another's; flipping a leaf
-# 0->1 never lowers any row's last_x (row cy reaches >= cx+2 unless
-# heading west, where it keeps the turn cell at (cx, cy) and row cy+1
-# reaches >= cx+2).  Hence spatial(table) <= spatial(all-ones) = A(n)
-# for every table (checked: 480 single-bit flips at n=8..14 never shrink
-# it).  The lookup has <= 3*count+O(n) rows, each ending at <= right+1
-# <= 3*2^h+1, with count = 2^b rows, h horizontal inputs, and
-# count*2^h = 2^u <= T, so _chars(lookup) <= 9T+O(n*2^(n/2)) — at n=14
-# the code constants give rows <= 163 and last_x <= 769, i.e. <= ~126k
-# against A(14) = 1,826,701, and the ratio only improves, since A(n) is
-# 84T..112T.  The diagram is taken only when smaller, so shipped <= A(n)
-# at every n>=14.  Attainment: the critical-leaf family (the rightmost
-# leaf extending each row is 1, the rest seeded random) ships exactly
-# A(n) at n=14, 15, 16 — verified on 9 tables, gap 0 — and the family is
-# defined at every n by the same leaf map; its diagram stays far above
-# A(n) (12M/44M/167M chars at n=14/15/16, growing ~3.7x per arity
-# against A(n)'s ~2x), so it attains A(n) at every n>=14.  Direct
-# generation attains A(n) at n=17 and 18 too (gap 0), but the exact list
-# stops at 16: the n=17/18 test items crash the xdist worker on this VM.
-cases = [
-    { through = 13, expression = "(2B+2)*(R+3)+1+3n+A+B*(3+3V)/2" },
-    { expression = "(112-28*(n%2))*T+((16*(n%2)-3)*floor(n/2)+56*(n%2)-43)*2^floor(n/2)-6*n-31-2*(n%2)" },
-]
+expression = "(2B+2)*(R+3)+1+3n+A+B*(3+3V)/2"
 source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
 exact = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]

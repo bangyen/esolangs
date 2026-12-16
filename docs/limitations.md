@@ -240,8 +240,8 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-16,500 (area over 2 colours), 2D-Reverse 425, Tubes 145, Circuit Diagram
-99, SLOW ACV MAMMALIAN 65; Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
+16,500 (area over 2 colours), Circuit Diagram 99, SLOW ACV MAMMALIAN 65;
+Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
 1.35, Q-BAL 1.39.
 
 From above, an exhaustive search below the shipped length (89 tables at
@@ -365,8 +365,8 @@ and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
 Of the 60 non-`poly n` workspace rows in the
-[generator ledger](proofs/index.md#generator-ledger) (`B-tapemark` `T log T`,
-`Kiss` `T**2`, 58 `linear`), 38 are forced by mutable program/tape/grid state
+[generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
+`B-tapemark` and `Tubes` `T log T`, `Kiss` `T**2`, 56 `linear`), 38 are forced by mutable program/tape/grid state
 or string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 `A Painter Ant`, `artppeice`, `B-tapemark`, `bit~`, `Bitwise Cyclic Tag`,
 `Chicken`, `Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,

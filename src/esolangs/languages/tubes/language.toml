@@ -21,7 +21,6 @@ tests = [
 ]
 
 [deep_arities]
-# The default route changes at n=13.
 generation_work = 15
 
 [proof_status]
@@ -79,7 +78,7 @@ notes = "The splitter's double exit saves one column and one command per essenti
 arity = 13
 rule = "random"
 seed = 1847
-size = 289478
+size = 36801
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -105,6 +104,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Row zero writes one cell per 1 entry; a cell at x costs bl(x)+2 bits,
+# so the lookup's T log T is the model's coordinate charge (as B-tapemark);
 # so the all-ones row is (n+1)T+1. A shipped lookup at n>=6 has at
 # least three zeros (at most two ship the diagram), and three zeros in
 # three distinct 4-blocks with pairwise distinct offsets at level n-2
@@ -124,25 +124,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # 00 and 10), not the loose 19 the case used to state. Input 01...1
 # walks n row-one cells at bit length n and attains the formula at n=11
 # and 12 too (test_workspace_formula_attained_beyond_the_corpus).
-# From n=13 a lookup ships only with at most floor(T/n) ones, each a cell
-# of at most n+2 bits; row one and pointers stay within n²+4n+6+bl(2n-1).
-# The spatial tree keeps one memory cell (a bit plus up to three ◉) and a
-# diagram two cells a level, both far below. floor(T/n) ones at 3j, all
-# at bit length n, attain it on input 01...1 (9682 bits at n=13).
 cases = [
     { through = 1, expression = "13" },
     { through = 2, expression = "33" },
     { through = 3, expression = "62" },
     { through = 4, expression = "120" },
     { through = 5, expression = "242" },
-    { through = 12, expression = "(n+1)T+n²+4n-6+bl(2n-1)" },
-    { expression = "floor(T/n)*(n+2)+n²+4n+6+bl(2n-1)" },
+    { expression = "(n+1)T+n²+4n-6+bl(2n-1)" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; table/index cells" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}; table/index cells" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
@@ -164,33 +158,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # with at most two zeros ships at most 64n+56 < 6T-6; with three zeros
 # the lookup reaches 3(2T-2) = 6T-6 and the pattern (zeros at 0,5,10)
 # attains it; with at least four zeros the lookup is at most 6T-9.
-# So the exact maxima are 6T-6 at n=9,10,11,12 (3066, 6138, 12282,
-# 24570). The exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
+# So the exact maximum is 6T-6 from n=9 (attained to n=16). The exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
 # (n=1 exhaustive; n=5,6,7,8 exhaustive over all tables with at most
 # three zeros, the rest shipping at most 6T-9 by the lookup bound).
-# At n>=13 the lookup is filtered to tables with at most T/n ones
-# (tubes() drops every other lookup candidate), so a table ships one
-# of: a lookup of area at most 3max(T+T/n+1, T+3n+4), a diagram of
-# area at most 64n+56, or the spatial tree. The tree canvas is
-# W=6*2^(n//2) wide by H=6*2^((n+1)//2) tall, and its bounding box
-# is W-2 by H-3 (n odd) or H-5 (n even): leaf centres sit at
-# 3+6i, 3+6j; the rightmost leaves head east with last bit 0, so
-# their tails (k in {0,1}) never pass their centre W-3, and no line
-# or fork reaches further; for n odd the top leaves head north with
-# k in {0,3}, so the topmost cell is at y=1 and the bottom leaves
-# head south with k in {0,1}, so the bottommost is at H-3; for n
-# even the leaves head east/west, so the topmost and bottommost
-# cells are the leaf centres at y=3 and H-3. Hence the exact
-# maximum is (W-2)(H-3) = 36T-42*2^((n-1)/2)+6 at odd n and
-# (W-2)(H-5) = 36T-42*2^(n/2)+10 at even n, i.e.
-# 36T-42*2^floor(n/2)+10-4*(n%2) for every n>=13. It is attained
-# by any table with more than T/n ones, more than three subtables
-# at some level, and (n odd) a 0 in a top-row leaf position; the
-# seeded corpus table attains it at n=13,14,15,16 (292230, 584458,
-# 1174278, 2348554). Verified: every corpus table and 300+ tables
-# across densities, zero counts 0..8 and near-threshold one-counts
-# at n=13,14 stay within it (notes/tubes_sc13.py, tubes_sc13b.py,
-# tubes_sc13c.py, tubes_sc13d.py).
 cases = [
     { through = 1, expression = "18" },
     { through = 4, expression = "3max(2T,T+3n+4)" },
@@ -198,8 +168,7 @@ cases = [
     { through = 6, expression = "378" },
     { through = 7, expression = "762" },
     { through = 8, expression = "1530" },
-    { through = 12, expression = "6T-6" },
-    { expression = "36T-42*2^floor(n/2)+10-4*(n%2)" },
+    { expression = "6T-6" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
