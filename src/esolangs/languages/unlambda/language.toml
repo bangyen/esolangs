@@ -66,6 +66,19 @@ audited = 2026-12-15
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 notes = "A pair-tree node over the last input with halves .0 and .1 becomes `k`d`|i (7 chars, was 15): every read is done, so the current character is that bit, and the promise defers | until the final v. Added state: none. n=10 random 1847 9,001 to 7,993 chars (1.13x), n=12 34,266 to 30,770 (1.11x), n=8 2,315 to 2,099. The complement node has no form under 15 chars: v absorbs the failing ?-branch, so it cannot print."
 
+[ablations.pair_list]
+kind = "replay"
+baseline_revision = "9c21d35afc961b1dafdf1015f69679bd369e5848"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 30770, after = 6265, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+notes = "Added path: _pair_list (raced from n=7) applies K^j of a pair selector to one element per row pair: k, i, ?1 or ?0 (0, 1, last input, its complement); K x y = x peels one K per element. j comes from n-1 reads applying K^(2^w) (twice^w k) or i. Added state: the K chain, 144T-192n+bl(n)+3729 workspace bits; steps go from poly n to ~20T. 1.25 chars/row on random tables: n=10 random 1847 7,993 to 2,141 chars (3.73x), n=12 30,770 to 6,265 (4.91x), n=16 491,292 to 83,725 (5.87x). A one-char complement element does not exist up to 5 tokens under this selector (notes/unl/notsearch.py); 2-3 argument selectors without the default-0 wrapper give no four-way split (notes/unl/search.py)."
+
 [audits]
 plain_rewrite = 2026-10-29
 trick_prototype = 2026-11-02
@@ -86,7 +99,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 7993
+size = 2141
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -95,7 +108,7 @@ construction = "esolangs.languages.unlambda.generator:unlambda_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 30770
+size = 6265
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -103,7 +116,7 @@ construction = "esolangs.languages.unlambda.generator:unlambda_request"
 [[evidence.anchors]]
 arity = 11
 rule = "majority"
-size = 8619
+size = 3304
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -120,29 +133,34 @@ exact = true
 arities = [1, 2, 3, 7]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible continuation" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible continuation" }
 
 [resource_evidence.workspace]
 # The constant continuation peaks at depth two. Cached depths do not count as workspace.
 # The pair tree (R, from n=6) holds its term three times at the peak.
-expression = "C*(32n+17)+(1-C-R)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48(P-H)-480n-495)+bl(n)"
-source_terms = { names = ["C", "R", "H", "P", "S"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
+# The pair list (F, from n=7) peaks at 144T-192n+bl(n)+3729 on every table
+# and row measured (n=5..11, notes/unl/ws2.py; n=4 differs, never shipped).
+expression = "C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48(P-H)-480n-495)+F*(144T-192n+3729)+bl(n)"
+source_terms = { names = ["C", "R", "H", "P", "S", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
 exact = [1, 2, 3, 4, 6]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; C constant, R pair tree, H echoes, P term weight, S bound share" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; C constant, R pair tree, F pair list, H echoes, P term weight, S bound share" }
 
 [resource_evidence.scaling]
 # From n=6, _pair_tree encodes the diagram as pure SKI pairs ``s``si`kZ`kO
 # (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars
 # each) plus n+1 backticks and trailing v: 11(T-1) + 2T + (n+1) + 34n + 1 =
 # 13T + 35n - 9 chars.  A last-input echo node (7 chars for a pair and two
-# leaves, 15) only lowers it.
+# leaves, 15) only lowers it.  From n=7 _pair_list races in: T/2 backticks,
+# at most T element chars (k, i, ?1, ?0), n-1 reads of 38+12w chars for
+# weights w=0..n-2, and 129 more: 3T/2 + 6n² + 21n + 47.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },
-    { expression = "13T + 35n - 9" },
+    { through = 6, expression = "13T+35n-9" },
+    { expression = "3T/2+6n²+21n+47" },
 ]
 exact = [4, 5]
 arities = [4, 5, 6, 7, 8, 9, 10, 13]

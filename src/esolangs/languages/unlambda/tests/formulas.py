@@ -1,6 +1,6 @@
 """Unlambda's logical workspace: weighted terms and bound-share copies."""
 
-from esolangs.languages.unlambda.generator import _READ_SEL
+from esolangs.languages.unlambda.generator import _PAIR_SELECT, _READ_SEL
 from esolangs.languages.unlambda.interpreter import _App, _Cmd, _parse, _Term
 
 _ARITIES = (2, 3, 4)
@@ -37,7 +37,7 @@ def _bound_weight(term: _Term) -> int:
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Distinguish the constant chain and the pair tree; measure the terms.
+    """Distinguish the constant chain, pair tree and pair list; measure terms.
 
     R marks the pair tree (n>=6), whose n selectors end the program, and
     H counts its last-input echo nodes.  Its peak is the task plus two
@@ -47,7 +47,9 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     """
     flat = program.replace("\n", "")
     if flat in ("`@`d" * n + ".0", "`@`d" * n + ".1"):
-        return {"C": 1, "R": 0, "H": 0, "P": 0, "S": 0}
+        return {"C": 1, "R": 0, "H": 0, "P": 0, "S": 0, "F": 0}
+    if _PAIR_SELECT in flat:
+        return {"C": 0, "R": 0, "H": 0, "P": 0, "S": 0, "F": 1}
     term = _parse(program)
     pair = int(flat.endswith(_READ_SEL * n + "v"))
     return {
@@ -56,4 +58,5 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         "H": pair * flat.count("`|"),
         "P": _weight(term),
         "S": _bound_weight(term),
+        "F": 0,
     }

@@ -65,12 +65,17 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves() -> None:
 
 
 def _check_bounded_share() -> None:
+    from unittest import mock
+
+    from esolangs.languages.unlambda import generator
     from esolangs.languages.unlambda.interpreter import _Machine
     from esolangs.languages.unlambda.tests.formulas import workspace_terms
 
     n = 11
     table = "".join(str(int(row.bit_count() >= 6)) for row in range(1 << n))
-    program = unlambda(table)
+    # The pair list (3,304 chars) ships here; the bound share is its rival's.
+    with mock.patch.object(generator, "_LIST_MIN", n + 1):
+        program = unlambda(table)
     assert len(program) == 8619
     assert workspace_terms(n, program)["S"] == 512
     for row in (0, 341, 1023, 1024, 2047):
@@ -149,7 +154,7 @@ def test_six_input_size_ceiling() -> None:
     assert len(program.source) == 794
     assert _evaluate("Unlambda", program, inputs=6) == _SIX_1020
     program = esolangs.generate("Unlambda", SEVEN_INPUT_SIZE_WITNESS)
-    assert len(program.source) == 1386
+    assert len(program.source) == 654
     assert _evaluate("Unlambda", program, inputs=7) == SEVEN_INPUT_SIZE_WITNESS
     _check_pair_tree_cutoff()
 
