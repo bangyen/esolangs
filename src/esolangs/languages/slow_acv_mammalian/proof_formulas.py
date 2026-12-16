@@ -5,8 +5,8 @@ from functools import cache, lru_cache
 from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
 from esolangs.languages.slow_acv_mammalian.interpreter import _OPCODE, _advance, _State
 
-#: Exhaustive through n=3; the essential-set maxima at n=4..6.
-_SMALL_MAXIMA = (14223, 19823, 25563, 31163, 36763, 42368)
+#: Exhaustive through n=3; the essential-set maxima at n=4..7.
+_SMALL_MAXIMA = (14223, 19823, 25563, 31163, 36763, 42368, 46688)
 
 
 @cache
@@ -16,8 +16,8 @@ def _toggle_full(n: int) -> int:
 
 
 def source_size(n: int, _program: str) -> int:
-    """The all-essential toggle table from n=7; the measured maxima below."""
-    return _SMALL_MAXIMA[n - 1] if n <= 6 else _toggle_full(n)
+    """The all-essential toggle table from n=8; the measured maxima below."""
+    return _SMALL_MAXIMA[n - 1] if n <= 7 else _toggle_full(n)
 
 
 def _width(value: int) -> int:

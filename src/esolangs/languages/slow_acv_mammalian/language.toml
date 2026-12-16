@@ -66,7 +66,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 89975
+size = 77250
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -75,7 +75,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 190695
+size = 132570
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -91,7 +91,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 57345
+size = 55703
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -99,7 +99,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 57345
+size = 55703
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -138,7 +138,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # n=1..3 are exhaustive.  For n=4..14 every essential set's projected
 # parity (the positional witness, parity with row one flipped, for the full
 # set) reaches the maximum; n=15 and 16 enumerate all 2^n sets the same way
-# (notes/mammalian-toggle/masks.py, 2026-12-15).  From n=7 the full set is
+# (notes/mammalian-toggle/masks.py, 2026-12-15).  From n=8 the full set is
 # largest, and the witness ships it: its halves are not constant and it is
 # not symmetric.
 #
@@ -146,7 +146,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # removes at least half of them, seven characters each: >=3.4L chars.  The
 # rest of any build is the chain and the pre-table jump.  A nonfirst level
 # costs <=3554+0.012w tokens and the first <=3554+0.013w+3P/251; the
-# prologue P has five pools, <=4900+L/7900; the jump window adds
+# prologue P has six pools, <=4900+L/7900; the jump window adds
 # <=0.012L+775.  So the rest is <=9(5725+3554n)+0.24L chars: 717,000 at
 # n=17 against a removal of 1,827,840, and the removal doubles per input
 # while the rest grows linearly.  The full set stays largest.
@@ -159,7 +159,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "essential-set maximum; full toggle table from n=7" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "essential-set maximum; full toggle table from n=8" }
 
 [semantic_evidence]
 version = 1

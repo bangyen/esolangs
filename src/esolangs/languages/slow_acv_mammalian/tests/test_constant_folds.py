@@ -43,7 +43,7 @@ def test_constant_halves_race_the_toggle_table() -> None:
                         leapfrog_resume=resume,
                     )
     table = "0" * 128 + dense(7)
-    assert len(boolean.slow_acv_mammalian(table)) == 52505
+    assert len(boolean.slow_acv_mammalian(table)) == 52133
     assert len(boolean.slow_acv_mammalian(table, cell_modulus=255)) == 171587
 
 

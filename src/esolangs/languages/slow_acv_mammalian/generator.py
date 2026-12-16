@@ -34,8 +34,8 @@ quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 89,975 chars, n=12 random 1847: 190,695 chars.
-    n=8 parity: 57,345 chars, n=8 and: 57,345 chars.
+    n=10 random 1847: 77,250 chars, n=12 random 1847: 132,570 chars.
+    n=8 parity: 55,703 chars, n=8 and: 55,703 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -576,12 +576,18 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
 
 
 #: Toggle slots: a guard SPRINT, then DIGEST or SPRINT.  Two more even pools
-#: than the leaf chain carry the sub-stride weights 2, 4, ..., so 64 slots
-#: fill a 255-token block (I/O 255) and 128 a 256-token one.
+#: than the leaf chain carry the sub-stride weights 2, 4, ..., 64.
 _TOGGLE_UNIT = 2
 _TOGGLE_POOLS = (*_POOLS, 14, 20)
 #: Tail tokens reserved after the last slot; SPRINT pads the unused front.
 _TOGGLE_ROOM = 48
+#: From six essential inputs the raise arm banks the largest free weight:
+#: a pool plants ``2 * delta + 2`` cells, the raise arm's solve costs the
+#: same at any weight.  1.04x at n=6 random 1847, a loss below (1.05x at n=3).
+_TOGGLE_RAISE_MIN = 6
+#: From nine, a seventh free weight fills each stride block (2 * 127 = 254
+#: slots of 255): 1.08x at n=9, 1.44x at n=12; 1.02x worse at n=8.
+_TOGGLE_FULL_MIN = 9
 
 
 class _ToggleTail:
@@ -660,9 +666,10 @@ def _toggle_256(
     """Emit one toggle table: the parity of DIGESTs after a row's slot is its bit."""
     m = len(essential)
     stride = 255 if io_modulus == 255 else _MODULUS
-    free = len(_TOGGLE_POOLS) + (0 if stride == 255 else 1)
+    free = min(m, len(_TOGGLE_POOLS) + (m >= _TOGGLE_FULL_MIN))
     kept = _weights(m, stride=stride, unit=_TOGGLE_UNIT, free=free)
-    free = min(m, free)
+    if m >= _TOGGLE_RAISE_MIN:
+        kept[m - free :] = [kept[-1], *kept[m - free : -1]]
     kept_pools: list[int | None] = [None] * (m - free + 1) + list(
         _TOGGLE_POOLS[: free - 1]
     )
