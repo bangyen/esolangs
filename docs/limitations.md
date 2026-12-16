@@ -521,9 +521,13 @@ admission. The archive gives those implementations and dates.
 Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
 rungs made the construction linear within its 40-input cap. It left
-again because that cap remained. What!? left because its nonconstant
-generator needs a string of length n-15, exceeding the runtime limit
-above 271 inputs. Both can return with an uncapped linear construction.
+again because that cap remained. Interprogck8 can return with an uncapped
+linear construction. What!? left because its nonconstant generator needs a
+string of length n-15, exceeding the runtime limit above 271 inputs. It
+cannot return: the page caps both tapes at 256 slots, integers at 16 bits
+and strings at 256 characters, and every false `[` skips to the next `]` and
+loops match statically, so control rejoins and only the bounded tape carries
+state between reads. No construction is uncapped.
 
 ### Notes on individual languages
 
