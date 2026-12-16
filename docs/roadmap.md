@@ -27,10 +27,13 @@ from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 
 
 135x the counting floor at n=12 random, 66x at n=16 (2026-12-15), after
 the toggle table (316,678 to 190,695 chars at n=12) and seven free weights
-per stride block (to 132,570; n=16 1,962,555 to 1,028,435).  A row still
-costs a two-token slot, about 14 chars against the floor's 0.24.
-Try packing several rows per token, as the chunked tables that cut
-B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
+per stride block (to 132,570; n=16 1,962,555 to 1,028,435).  A row costs a
+two-token slot, a guard SPRINT then DIGEST or SPRINT.  Adjacent one-token
+rows are blocked: the two LEAPFROG readings differ by running the token
+before a row's slot, so it must be a no-op in the landing state, and a
+table of such tokens never leaves that state.  Packing needs a per-row
+landing state (FISSION or CONSUME on array 16).  At n=12 the read chain is
+the larger part: ~57,800 chars, 92% SEED.
 
 ## Counting-gap size work (wave 3)
 
