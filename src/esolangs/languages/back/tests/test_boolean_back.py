@@ -676,3 +676,10 @@ def test_packed_back_with_ignored_trailing_input() -> None:
         assert run_to_answer(machine) is not None
         machine.step()
         assert esolangs.read_answer("Back", machine.output) == table[row]
+
+
+def test_packed_back_rejects_chunk_wider_than_essential_inputs() -> None:
+    """Chunk packing requires at least one top level above the chunk bits."""
+    from esolangs.languages.back.generator import _packed_back
+
+    assert _packed_back("0110", [1, 1], 2) is None

@@ -472,16 +472,20 @@ def _snake(cells: _Cells, seq: bytes, y: int, x: int, lane: int) -> tuple[int, i
     It fills columns 1..lane-1, turning down a row at either edge.
     """
     dx = 1
-    for command in (*seq, None):
+
+    def step() -> None:
+        nonlocal y, x, dx
         if x == (lane - 1 if dx > 0 else 1):
             cells[y, x] = Command.DOWN
             y, dx = y + 1, -dx
             cells[y, x] = Command.RIGHT if dx > 0 else Command.LEFT
             x += dx
-        if command is None:
-            break
+
+    for command in seq:
+        step()
         cells[y, x] = command
         x += dx
+    step()
     return y, x
 
 
