@@ -60,7 +60,7 @@ rows = [0, 1, 2047, 4095]
 scale = 1
 audited = 2026-12-15
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A run block activates one symbol per nonzero 2^q-row slot of its 2^k-row chunk (q in {1, 2}, k = q+1..q+5, raced with the one-symbol splits), so a run's threshold and braces are paid once per 2^k rows while each slot keeps 2^(2^q)-1 patterns; slot symbols are named most-used first, after the top span. Added state: none. n=12 random 1847 33,468 to 23,954 chars (1.40x, k=4 q=2); n=8 3,483 to 3,087, n=10 9,393 to 8,610, n=14 101,126 to 73,525, n=16 331,200 to 247,359."
+notes = "A run block activates one symbol per nonzero 2^q-row slot of its 2^k-row chunk (q in {1, 2, 3}, k = q+1..q+5, raced with the one-symbol splits; q=3 wins from n=17, q=4 is ~5x larger at n=19..22), so a run's threshold and braces are paid once per 2^k rows while each slot keeps 2^(2^q)-1 patterns; slot symbols are named most-used first, after the top span. Added state: none. n=12 random 1847 33,468 to 23,954 chars (1.40x, k=4 q=2); n=8 3,483 to 3,087, n=10 9,393 to 8,610, n=14 101,126 to 73,525, n=16 331,200 to 247,359; q=3 over q<=2: n=17 468,886 to 439,475, n=18 895,834 to 758,657, n=20 3,431,905 to 2,448,778."
 
 [audits]
 blind_reimplementation = 2026-12-02

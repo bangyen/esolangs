@@ -268,3 +268,27 @@ def test_four_read_inputs_race_only_splits_with_an_a_span() -> None:
         inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
         out = esolangs.run("Markont", inst.source).unwrap()
         assert esolangs.read_answer("Markont", out.output) == table[row]
+
+
+@pytest.mark.parametrize(("k", "q"), [(3, 1), (4, 2), (5, 3)])
+def test_slot_splits_answer_every_row(k: int, q: int) -> None:
+    """A run activating ``2^q``-row slots answers every row, forced at n=7.
+
+    q=3 ships only from n=17 (1.07x there, 1.40x at n=20), so it is forced.
+    """
+    import random
+    from unittest.mock import patch
+
+    import esolangs
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.markont import generator
+
+    table = format(random.Random(1847).getrandbits(128), "0128b")
+    split = generator._interval_parts(table, 7, essential_inputs(table, 7), k, q)
+    language = esolangs.Language("Markont")
+    with patch.object(generator, "_best_parts", lambda _: split):
+        template = esolangs.generate("Markont", table)
+    for row in range(128):
+        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
+        out = esolangs.run("Markont", inst.source).unwrap()
+        assert esolangs.read_answer("Markont", out.output) == table[row]

@@ -179,7 +179,7 @@ def _best_parts(truth_table: str) -> list[str | InputSlot]:
     # (k, k) is one chunk symbol per run; (k, q < k) splits the chunk into
     # 2^q-row slots ([ablations.slot_runs]).
     splits = [(k, k) for k in range(1, 6)]
-    splits += [(k, q) for q in (1, 2) for k in range(q + 1, q + 6)]
+    splits += [(k, q) for q in (1, 2, 3) for k in range(q + 1, q + 6)]
     for k, q in splits:
         if k < len(used):
             candidate = _interval_parts(truth_table, n, used, k, q)
