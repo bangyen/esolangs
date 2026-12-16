@@ -27,7 +27,7 @@ construction = "esolangs.languages.owo.generator:owo_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 255014
+size = 231206
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.owo.generator:owo_request"
@@ -36,17 +36,17 @@ construction = "esolangs.languages.owo.generator:owo_request"
 version = 1
 archive_context = {}
 
-[ablations.three_answer_cells]
+[ablations.mod256_laps]
 kind = "measurement"
 witness = { arity = 14, rule = "random", seed = 1847 }
-source = { value = 255014, unit = "chars" }
+source = { value = 231206, unit = "chars" }
 rows = [0, 1, 2, 16383]
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-15
+audited = 2026-12-16
 construction = "esolangs.languages.owo.generator:owo_request"
-notes = "One pair route for every nonconstant table: K prints both constants (one - for 0), two answer cells carry b and 1-b, the read and spare cells go uncompensated. Two laps per pair (index build plus dispatch) stay; a wider group needs a / test among its leaves, where the miss path's flag hop lands. n=14 random 1847 drops from 291,783 (46.03x floor) to 255,014 chars, n=4 parity from 903 to 886; every nonconstant table through n=4 is smaller."
+notes = "K and the answer cells are only printed, mod 256, never tested, so an index block of a multiple of 256 laps leaves their arrivals: 8-char laps, not 11. Smaller blocks keep the per-lap undo, so n<=9 programs are byte-identical. n=14 random 1847 drops from 255,014 to 231,206 chars (1.10x; n=12 64,504 to 59,128). Earlier, one pair route with three answer cells took it from 291,783. The read cell as flag would save one more per lap, but zeroing it after the last block needs a conditional decrement of 0."
 
 [semantic_evidence]
 version = 1
@@ -67,10 +67,12 @@ witnesses = "esolangs.languages.owo.tests.resource_witnesses:resource_tables"
 # Setup 442, n reads 51n - 1 + 11(G - 1) + 13 with G = T/2 pairs, ">>-" 3,
 # G - 1 dispatch frames of 16, leaves of 3-5: 63T/4 + 51n + 430 with 01 and
 # 10 pairs tied (each 4.5 on average), every input essential.  n=1 has one
-# pair, never tied: 512.
+# pair, never tied: 512.  From n=10 the blocks of 256 or more laps (T/2 - 256
+# in all) drop 3 chars a lap: 57T/4 + 51n + 1198 (n=10 corpus max 16,300).
 cases = [
     { through = 1, expression = "512" },
-    { expression = "63T/4+51n+430" },
+    { through = 9, expression = "63T/4+51n+430" },
+    { expression = "57T/4+51n+1198" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
@@ -81,10 +83,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.execution]
 # Row 1...1 runs every lap and skips G - 1 pairs at 15 steps into the last
 # leaf: 431 + n + 50m + 26G + 5 = 13T + 51n + 436 when the last pair takes
-# the far answer cell.  n=1: 512.
+# the far answer cell.  n=1: 512.  From n=10, 3 fewer steps a lap in blocks of
+# 256 or more: 23T/2 + 51n + 1204 (n=10 corpus measured 13,490).
 cases = [
     { through = 1, expression = "512" },
-    { expression = "13T+51n+436" },
+    { through = 9, expression = "13T+51n+436" },
+    { expression = "23T/2+51n+1204" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
@@ -99,10 +103,14 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # read cell and the spare cell each carry about n bits: 3n + 17
 # (notes/owo-size/cells.py, n=9..16; a trailing ignored input stays below).
 # n=1: a constant table's read leaves 97 in c0 (43 bits) against pc bl(339).
+# From n=10 K and the answer cells carry the T/2 - 256 arrivals of the large
+# blocks too: cells 6n - 4 (notes/owo-laps/cells.py, n=10..18; n=10 corpus
+# measured 78 bits).
 cases = [
     { through = 1, expression = "57" },
     { through = 8, expression = "46+bl(63T/4+51n+429)+bl(n)" },
-    { expression = "3n+21+bl(63T/4+51n+429)+bl(n)" },
+    { through = 9, expression = "3n+21+bl(63T/4+51n+429)+bl(n)" },
+    { expression = "6n+bl(57T/4+51n+1197)+bl(n)" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]

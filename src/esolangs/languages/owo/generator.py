@@ -5,23 +5,25 @@ A constant table reads and discards all ``n`` inputs into cell 0, increments all
 decrements for ``'0'``, prints, and halts.
 
 Otherwise the last essential input ``b`` picks a row within a pair and the
-others index the ``T/2`` pairs.  Cells: ``c0`` the index, ``c1`` K (prints
+others index the ``T/2`` pairs. Cells: ``c0`` the index, ``c1`` K (prints
 ``'1'``, or ``'0'`` after one ``-``), ``c2``/``c3`` print ``b`` and ``1-b``
 (swapped when ``10`` pairs outnumber ``01``), ``c4`` a zero flag, ``c5`` the
-read cell, ``c6`` spare.  Each index input reads into ``c5``, subtracts 48,
-and skips ``2^(m-2-i)`` laps that add one to ``c0`` and undo the arrival on
-c1-c4; ``b`` skips one lap that moves the answer cells.  Dispatch tests
-``c0`` per pair: nonzero decrements it, walks to the flag and jumps over the
-pair's print+halt leaf; zero jumps into the leaf.  Each lap passes all seven
-cells, so a pair costs two laps.  A wider group needs a ``/`` test among
-its leaves, and the miss path's flag hop lands just past that ``/``.
+read cell, ``c6`` spare. Each index input reads into ``c5``, subtracts 48, and
+skips ``2^(m-2-i)`` laps that add one to ``c0`` and undo the arrival on c1-c4
+(only on c4 in a block of 256 or more: c1-c3 are printed mod 256); ``b`` skips
+one lap that moves the answer cells. Dispatch tests ``c0`` per pair: nonzero
+decrements it, walks to the flag and jumps over the pair's print+halt leaf;
+zero jumps into the leaf. Each lap passes all seven cells, so a pair costs two
+laps. A wider group needs a ``/`` test among its leaves, and the miss path's
+flag hop lands just past that ``/``.
 Generated programs never decrement 0 and pair every ``/`` strictly forward.
 
 Size:
-    Linear in ``T = 2^n``: worst ``63T/4 + 51n + 430`` characters, attained
-    with every input essential and tied ``01``/``10`` pairs.
-    n=4 parity: 886 chars (down from 903); n=14 random 1847: 255,014 chars
-    (down from 291,783).
+    Linear in ``T = 2^n``: worst ``63T/4 + 51n + 430`` characters through
+    n=9 and ``57T/4 + 51n + 1198`` from n=10 (8-char laps in blocks of 256
+    or more), attained with every input essential and tied ``01``/``10``
+    pairs.  n=4 parity: 886 chars; n=14 random 1847: 231,206 chars (down
+    from 255,014).
 """
 
 from __future__ import annotations
@@ -41,10 +43,22 @@ _B_CELL = (">--", ">")
 _NOT_B_CELL = (">-", ">--")
 # From c5: c0 +1, K, both answer cells and the flag kept.
 _LAP = ">>>->->->->"
+# The same, K and answer cells left +1.
+_BIG_LAP = ">>>>>>->"
 # From c0: c0 -1, K and answer cells kept, stop on the flag.
 _DEC = "->->->->-"
 # From the flag back to c0, undoing its arrival.
 _TAIL = ">>>-"
+
+
+def _laps(k: int) -> str:
+    """``k`` laps from c5 adding ``k`` to c0, the flag kept at 0.
+
+    K and the answer cells are only printed (``.`` prints the low byte),
+    never tested, so a block whose arrivals wrap to 0 leaves them: 8 chars
+    a lap, not 11.  Smaller blocks undo each lap, keeping n<=9 unchanged.
+    """
+    return (_LAP if k % 256 else _BIG_LAP) * k
 
 
 def owo(truth_table: str) -> str:
@@ -72,7 +86,7 @@ def owo(truth_table: str) -> str:
         if r is None:
             parts.append(",")
         elif r < m - 1:
-            parts.append("," + "-" * 48 + "/" + _LAP * (1 << (m - 2 - r)) + "/")
+            parts.append("," + "-" * 48 + "/" + _laps(1 << (m - 2 - r)) + "/")
         else:
             parts.append("," + "-" * 48 + "/" + bump + "/")
     parts.append(">>-")
