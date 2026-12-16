@@ -172,3 +172,29 @@ def test_nine_input_size_ceiling() -> None:
     program = language.generate(table)
     assert len(program.source) == 5_746
     assert_saved_rows(language, program, table, range(len(table)))
+
+
+@pytest.mark.medium
+def test_chunked_tree_bounds_are_its_exact_worst() -> None:
+    """From n=11 the chunked tree ships; X and W follow it, not the tree.
+
+    The tree formulas give 343 steps and 1,776 bits here; every row run
+    (2026-12-15) peaks at 1,127 steps (row 643) and 7,695 bits.
+    """
+    import random
+
+    from esolangs.languages.dragon_eater_67_loves_eating_children import (
+        proof_formulas,
+    )
+    from esolangs.vm import make_vm
+    from tests.proofs.deep.execution import run_to_answer
+    from tests.support.witness_tables import row_bits
+
+    n, name = 11, "!dragon!eater!67!loves!eating!children!"
+    table = format(random.Random(1847).getrandbits(1 << n), f"0{1 << n}b")
+    program = esolangs.generate(name, table)
+    source = str(program.source)
+    assert proof_formulas.execution_terms(n, source)["X"] == 1127
+    assert proof_formulas.workspace_terms(n, source)["W"] == 7695
+    instance = esolangs.Language(name).instantiate(program, row_bits(643, n))
+    assert run_to_answer(make_vm(name, instance, stdin="")) == 1127

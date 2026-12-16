@@ -85,7 +85,7 @@ exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared or chunked" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
@@ -103,7 +103,7 @@ exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared or chunked" }
 
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree. A full branch adds 18.

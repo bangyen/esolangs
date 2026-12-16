@@ -124,13 +124,14 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # The constant continuation peaks at depth two. Cached depths do not count as workspace.
-expression = "C*(32n+17)+(1-C)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+bl(n)"
-source_terms = { names = ["C", "P", "S"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4]
+# The pair tree (R, from n=6) holds its term three times at the peak.
+expression = "C*(32n+17)+(1-C-R)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48(P-H)-480n-495)+bl(n)"
+source_terms = { names = ["C", "R", "H", "P", "S"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
+exact = [1, 2, 3, 4, 6]
+arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks direct constants, P is the weighted term size and S the largest bound share" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; C constant, R pair tree, H echoes, P term weight, S bound share" }
 
 [resource_evidence.scaling]
 # From n=6, _pair_tree encodes the diagram as pure SKI pairs ``s``si`kZ`kO
