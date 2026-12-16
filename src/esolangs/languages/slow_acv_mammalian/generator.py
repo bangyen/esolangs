@@ -258,39 +258,67 @@ def _level(
     """Emit one read node with both of its branches, merged at ``cont``.
 
     The node is preceded by the minimum ballast chunks its landing needs
-    to clear the 0-branch's trampoline: the landing is array 0's own sum,
-    so a stash chunk buys ``s`` of it (255, or 254 under I/O 255) for three
-    tokens once the residue settles.
+    to clear the 0-branch's trampoline.  Only a chain's first level lands
+    short: a merge leaves the sum a window past its address.  The first
+    chunk solves its residue; each later one buys ``s`` of landing (255,
+    or 254 under I/O 255) for three tokens, so measured after one chunk
+    the rest is a division.
     """
     plant = _plant(st) if st.acc else []
     pos += len(plant)
-    byte = st.io_modulus - 1
-    chunks = max(0, (pos + 35 - st.n0) // byte)
     ballast: list[str] = []
+    fit = _fit(st, weight, pool, pos)
+    if fit[-1] <= 0:
+        ballast = _ballast(st, 1)
+        fit = _fit(st, weight, pool, pos + len(ballast))
+    if fit[-1] <= 0:
+        ballast += _ballast(st, -(-(1 - fit[-1]) // (st.io_modulus - 4)))
+        fit = _fit(st, weight, pool, pos + len(ballast))
+    node_toks, t0, arm_toks, z, cont, slack = fit
+    if slack <= 0:  # pragma: no cover - the division is exact
+        raise AssertionError(f"the landing falls {1 - slack} short of the 0-branch")
+    return (
+        [
+            *plant,
+            *ballast,
+            *node_toks,
+            *t0,
+            *["SEED"] * (slack - 1),
+            "SPRINT",
+            *arm_toks,
+        ],
+        z,
+        cont,
+    )
+
+
+type _Fit = tuple[list[str], list[str], list[str], _Sums, int, int]
+
+
+def _fit(st: _Sums, weight: int, pool: int | None, pos: int) -> _Fit:
+    """Node, 0-branch trampoline, arm, merged state, ``cont``, and the slack.
+
+    The slack is the landing less the 0-branch's end; it must be positive.
+    """
+    node_toks, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
+    zero, one = st.clone(), st.clone()
+    _replay(zero, node_toks, bit=0)
+    _replay(one, node_toks, bit=1)
+    arm_toks, merged, cont = _settle(one, zero, weight, pool, landing)
+    z = _laundered(zero)
+    t0 = _lead(zero) + _jump(z, cont)
+    _check_merge(merged, z, weight)
+    return node_toks, t0, arm_toks, z, cont, landing - pos - len(node_toks) - len(t0)
+
+
+def _ballast(st: _Sums, chunks: int) -> list[str]:
+    """Replay ``chunks`` stash chunks onto ``st`` and return their tokens."""
+    tokens: list[str] = []
     for _ in range(chunks):
         chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
         _replay(st, chunk)
-        ballast += chunk
-    pos += len(ballast)
-    while True:
-        node_toks, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
-        node_end = pos + len(node_toks)
-        zero, one = st.clone(), st.clone()
-        _replay(zero, node_toks, bit=0)
-        _replay(one, node_toks, bit=1)
-        arm_toks, merged, cont = _settle(one, zero, weight, pool, landing)
-        z = _laundered(zero)
-        t0 = _lead(zero) + _jump(z, cont)
-        if landing > node_end + len(t0):
-            break
-        chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
-        _replay(st, chunk)
-        ballast += chunk
-        pos += len(chunk)
-    _check_merge(merged, z, weight)
-    tokens = plant + ballast + node_toks + t0
-    tokens += ["SEED"] * (landing - node_end - len(t0) - 1)
-    return [*tokens, "SPRINT", *arm_toks], z, cont
+        tokens += chunk
+    return tokens
 
 
 def _lead(st: _Sums) -> list[str]:

@@ -138,9 +138,10 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # n=1..3 are exhaustive.  For n=4..14 every essential set's projected
 # parity (the positional witness, parity with row one flipped, for the full
 # set) reaches the maximum; n=15 and 16 enumerate all 2^n sets the same way
-# (notes/mammalian-toggle/masks.py, 2026-12-15).  From n=8 the full set is
-# largest, and the witness ships it: its halves are not constant and it is
-# not symmetric.
+# (notes/mammalian-toggle/masks.py, 2026-12-15).  The full set is largest
+# from n=2 (n=2..9 at both I/O moduli, notes/sacv-audit/setmax.py,
+# 2026-12-16), and the witness ships it: its halves are not constant and it
+# is not symmetric.
 #
 # n>=17: let L be the full table's tokens.  Dropping an essential input
 # removes at least half of them, seven characters each: >=3.4L chars.  The
