@@ -109,6 +109,20 @@ class TestLaserFuck:
             bits = [str((combo >> (6 - i)) & 1) for i in range(7)]
             assert run_laserfuck(program, bits, 0) == table[combo]
 
+    @pytest.mark.medium
+    def test_a_snaked_arm_near_the_east_edge_starts_a_fresh_row(self) -> None:
+        """A snake arm starting past width - 8 drops to a fresh row first."""
+        # The weekly deadcode scan found this arm unreached (run
+        # 49643099800).  Random 1847 over eight of ten inputs, 3 and 4
+        # ignored, reaches it and ships the snake.
+        base = format(random.Random(1847).getrandbits(256), "0256b")
+        table = "".join(base[(r >> 7) << 5 | r & 31] for r in range(1 << 10))
+        program = boolean.laserfuck(table)
+        assert program == boolean._laserfuck_weighted_snaked(table)
+        for row in range(0, 1 << 10, 7):
+            bits = [str((row >> (9 - i)) & 1) for i in range(10)]
+            assert run_laserfuck(program, bits, 0) == table[row]
+
     def test_input_reordering_folds_a_scattered_table(self) -> None:
         """The tree splits in whichever order folds most, not input order."""
         scattered = len(boolean.laserfuck("10101010"))

@@ -198,7 +198,11 @@ def test_balance_ships_the_column_grid_where_it_is_squarer() -> None:
     rng = random.Random(1847)
     small, large = ("".join(rng.choice("01") for _ in range(1 << n)) for n in (10, 12))
     plain = language.generate(small).source
-    assert language.generate(small, balance=True).source == plain
+    # Shared chunk stacks lengthen n=10's diagram: score 1082 against the
+    # grid's 926, so balance ships the grid.
+    balanced_small = language.generate(small, balance=True).source
+    assert balanced_small != plain
+    assert balance_score(balanced_small) < balance_score(plain)
     default_large = language.generate(large).source
     balanced = language.generate(large, balance=True)
     assert balance_score(balanced.source)[0] < 1700

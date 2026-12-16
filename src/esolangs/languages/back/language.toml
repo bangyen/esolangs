@@ -61,6 +61,19 @@ audited = 2026-12-06
 construction = "esolangs.languages.back.generator:back_request"
 notes = "Reuse the existing fall-through planner at the six-level frontier. Cache each sparse comb between fold measurement and emission. The area race keeps the old layouts for tables that do not benefit. Over 201 random tables, mean area saved was 11.0%, 12.5%, and 11.9% at n=10, 11, and 12."
 
+[ablations.known_chunk_cells]
+kind = "replay"
+baseline_revision = "19709d1b11098bb8ec7df6c5e9474dce640c9585"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 40280, after = 31270, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-15
+construction = "esolangs.languages.back.generator:back_request"
+notes = "The packed route writes each leaf's chunk into cells the top tree just tested, so a cell's value is the bit its branch read: a chunk bit costs > or -> (was +-> or +-->, clearing first); cells an equal-halves skip left untested still clear. Added state: none. Random 1847 chars: n=11 18,957 -> 14,588, n=12 39,982 -> 31,261 (1.28x), n=13 84,559 -> 68,159, n=14 178,626 -> 145,874, n=16 794,051 -> 663,171. Scripts: notes/back-known/verify.py."
+
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
@@ -101,7 +114,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 39982
+size = 31261
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"

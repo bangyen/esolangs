@@ -111,9 +111,7 @@ def shared_bounds(template: str) -> tuple[int, int]:
     from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import (
         _EMPTY,
         _advance,
-        _frames,
         _parse,
-        _render,
         _State,
     )
 
@@ -121,10 +119,41 @@ def shared_bounds(template: str) -> tuple[int, int]:
     zero, pairs, _ = variants[0]
     one = variants[1][0]
 
+    # Rendered lengths, memoized on the persistent cells: re-rendering every
+    # state took 280 s on an n=11 chunked tree.
+    sizes: dict[int, tuple[object, int]] = {}
+
+    def cons(cell: object) -> int:
+        todo, total = [], 0
+        while cell is not None and id(cell) not in sizes:
+            todo.append(cell)
+            cell = cell[1]  # type: ignore[index]
+        total = 0 if cell is None else sizes[id(cell)][1]
+        for c in reversed(todo):
+            total += queue(c[0])  # type: ignore[index]
+            sizes[id(c)] = (c, total)
+        return total
+
+    def queue(q: object) -> int:
+        hit = sizes.get(id(q))
+        if hit is None or hit[0] is not q:
+            hit = sizes[id(q)] = (q, 2 + cons(q[0]) + cons(q[1]))  # type: ignore[index]
+        return hit[1]
+
+    def frames(context: object) -> int:
+        todo = []
+        while context is not None and id(context) not in sizes:
+            todo.append(context)
+            context = context[1]  # type: ignore[index]
+        total = 0 if context is None else sizes[id(context)][1]
+        for c in reversed(todo):
+            total += queue(c[0])  # type: ignore[index]
+            sizes[id(c)] = (c, total)
+        return total
+
     def parts(state: _State) -> _Peaks:
         ind, focus, context = state
-        parents = sum(map(len, _frames(context)))
-        return ind.bit_length() or 1, 8 * len(_render(focus)), 8 * parents
+        return ind.bit_length() or 1, 8 * queue(focus), 8 * frames(context)
 
     start: _State = (0, _EMPTY, None)
     front: dict[_State, set[_Peaks]] = {start: {parts(start)}}

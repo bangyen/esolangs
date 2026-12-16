@@ -287,7 +287,7 @@ def _draw_loop_back(
 
 
 # Grid cells (`_UNIT` pixels each) a loop-back keeps from unrelated ink.
-# Abutting strokes rasterize into one ribbon and `lattice._band_lit`'s
+# Abutting strokes rasterize into one ribbon and `lattice.star`'s
 # off-centre rays read the neighbour as a spurious 3-lit `"fork"`.  At 0,
 # every `TestStrokeSeparation` program develops adjacency (up to 76 cells);
 # at 1 none does, and the output-asserting suites do not catch it.

@@ -202,12 +202,31 @@ def _description(column: str, row: dict[str, Any]) -> ResourceDescription:
         first=first,
         previous=first - 1,
     )
+    exact = row.get("exact")
+    if isinstance(exact, list):
+        # A bound attained only at listed arities says which: Piet's and
+        # Collatz's unqualified "worst" were false past them.
+        prefix = sorted(exact) == list(range(first, max(exact) + 1))
+        clause += f" (exact≤{max(exact)})" if prefix else f" (exact={_ranges(exact)})"
     return ResourceDescription(
         _growth(column, raw["growth"]),
         clause,
         unit,
         raw["claim"],
         _evidence(column, raw),
+    )
+
+
+def _ranges(values: list[int]) -> str:
+    """Return sorted arities as runs: [1, 3, 4, 5] -> '1,3..5'."""
+    runs: list[list[int]] = []
+    for n in sorted(values):
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    return ",".join(
+        str(a) if a == b else f"{a},{b}" if b == a + 1 else f"{a}..{b}" for a, b in runs
     )
 
 

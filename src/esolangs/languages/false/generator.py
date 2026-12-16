@@ -13,7 +13,7 @@ the alphabet bounds both stored-input routes. See the 2026-11-02 ablations.
 
 Size:
     O(n) for parity, O(T) for random tables; n=10 parity: 98 chars,
-    n=10 random 1847: 790 chars.
+    n=10 random 1847: 604 chars.
 """
 
 from __future__ import annotations
@@ -279,21 +279,11 @@ def _formula_commands(
     """A path-independent execution upper bound, including definition setup."""
     costs: dict[_ExpressionKey, int] = {}
     for key in order:
-        parts = nodes[key]
-        if len(parts) == 5 and isinstance(parts[0], str) and parts[0].endswith("0=["):
-            ka = parts[1]
-            kb = parts[3]
-            assert not isinstance(ka, str)
-            assert not isinstance(kb, str)
-            zero_cost = costs[ka] + (3 if ka in names else 0)
-            one_cost = costs[kb] + (3 if kb in names else 0)
-            costs[key] = 10 + max(zero_cost, one_cost)
-            continue
         costs[key] = sum(
             len(part) - part.count("]")
             if isinstance(part, str)
             else costs[part] + (3 if part in names else 0)
-            for part in parts
+            for part in nodes[key]
         )
     return costs[root] + 3 * len(names)
 
@@ -328,7 +318,7 @@ class _OrderedExpression:
             return (ka, fetch + "|" if b[0] == "1" else invert + "&")
         if b == _complement(a):
             return (ka, fetch + "+1&")
-        return (fetch + "0=[", ka, "]?" + fetch + "[", kb, "]?")
+        return (ka, fetch + "[%", kb, "]?")
 
     def text(
         self, table: str, positions: tuple[int, ...], *, budget: int | None = None
@@ -440,13 +430,10 @@ def _lookup(sub: str, n: int, ess: list[int]) -> str:
             selected.append(literal(chunks[index]))
             return
         zero, one = ids[depth + 1][2 * index : 2 * index + 2]
-        if zero == one:
-            select(depth + 1, 2 * index)
-            return
-        var = letters[ess[depth]]
-        selected.append(var + ";0=[")
         select(depth + 1, 2 * index)
-        selected.append("]?" + var + ";[")
+        if zero == one:
+            return
+        selected.append(letters[ess[depth]] + ";[%")
         select(depth + 1, 2 * index + 1)
         selected.append("]?")
 

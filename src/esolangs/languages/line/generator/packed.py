@@ -108,12 +108,8 @@ def _stem(ops: list[str], unit: int) -> list[Point]:
     return points
 
 
-def _layout(
-    node: Node, unit: int, memo: dict[int, tuple[_Lay, ...]]
-) -> tuple[_Lay, ...]:
+def _layout(node: Node, unit: int) -> tuple[_Lay, ...]:
     """Candidate layouts of ``node``, flattest first."""
-    if id(node) in memo:
-        return memo[id(node)]
     ops: list[str] = []
     fork: Node | None = node
     while fork is not None and fork.op != "?":
@@ -132,8 +128,7 @@ def _layout(
     if fork is None:
         found = (_Lay((tuple(stem),), (), sbox, core, (0, lead, 0, 0)),)
     else:
-        found = _fork(stem, sbox, core, (0, lead, 0, 0), fork, unit, memo)
-    memo[id(node)] = found
+        found = _fork(stem, sbox, core, (0, lead, 0, 0), fork, unit)
     return found
 
 
@@ -153,7 +148,7 @@ def _options(
             if heading == _DOWN:
                 # Both children may hang below the arms: each clears the axis.
                 arm = max(arm, (-cl if s > 0 else cr) + _GAP // 2 + 1)
-            # Shortest arm clearing the stem sideways; the loop below confirms.
+            # Shortest arm clearing the stem sideways.
             if cb + _GAP >= st - fy and sb + _GAP >= ct + fy:
                 reach = sr - fx - cl if s > 0 else fx + cr - sl
                 if reach + _GAP + 1 > arm:
@@ -164,24 +159,21 @@ def _options(
                     arm = reach + _GAP + 1
             fct, fcb = ct + fy, cb + fy
             flt, flb = lt + fy, lb + fy
-            check_lead = heading != side
-            while True:
-                ex = fx + s * arm
-                fcl, fcr = cl + ex, cr + ex
-                al, ar = (fx, ex) if s > 0 else (ex, fx)
-                if (
-                    (fcb + 2 < st or sb + 2 < fct or fcr + 2 < sl or sr + 2 < fcl)
-                    and (fcb + 2 < fy or fy + 2 < fct or fcr + 2 < al or ar + 2 < fcl)
-                    and (
-                        not check_lead
-                        or flb + 2 < st
-                        or sb + 2 < flt
-                        or lr + ex + 2 < sl
-                        or sr + 2 < ll + ex
-                    )
-                ):
-                    break
-                arm += 1
+            ex = fx + s * arm
+            fcl, fcr = cl + ex, cr + ex
+            al, ar = (fx, ex) if s > 0 else (ex, fx)
+            # The reaches clear the stem and lead; every core sits at least
+            # _GAP + 1 past its entry row (a leaf's by a unit >= 8, a fork's by
+            # its drop), so it clears the arm in every heading.
+            assert fcb + 2 < st or sb + 2 < fct or fcr + 2 < sl or sr + 2 < fcl
+            assert fcb + 2 < fy or fy + 2 < fct or fcr + 2 < al or ar + 2 < fcl
+            assert (
+                heading == side
+                or flb + 2 < st
+                or sb + 2 < flt
+                or lr + ex + 2 < sl
+                or sr + 2 < ll + ex
+            )
             bt, bb, bl, br = _rot_box(child.box, heading)
             found.append(
                 (
@@ -205,25 +197,20 @@ def _pair_candidates(
         aat, aab, aal, aar = a_arm
         abt, abb, abl, abr = a_box
         for b, b_box, b_core, b_lead, b_arm in nonzero:
+            # _options keeps each side's core, lead and arm strictly on its
+            # own side of the fork column (a hanging core by its arm floor),
+            # and the two arms leave on opposite sides: every pair is clear.
             bct, bcb, bcl, bcr = b_core
-            if not (acb + 2 < bct or bcb + 2 < act or acr + 2 < bcl or bcr + 2 < acl):
-                continue
+            assert acb + 2 < bct or bcb + 2 < act or acr + 2 < bcl or bcr + 2 < acl
             bat, bab, bal, bar = b_arm
-            if not (acb + 2 < bat or bab + 2 < act or acr + 2 < bal or bar + 2 < acl):
-                continue
-            if not (bcb + 2 < aat or aab + 2 < bct or bcr + 2 < aal or aar + 2 < bcl):
-                continue
-            if not (alb + 2 < bct or bcb + 2 < alt or alr + 2 < bcl or bcr + 2 < all_):
-                continue
+            assert acb + 2 < bat or bab + 2 < act or acr + 2 < bal or bar + 2 < acl
+            assert bcb + 2 < aat or aab + 2 < bct or bcr + 2 < aal or aar + 2 < bcl
+            assert alb + 2 < bct or bcb + 2 < alt or alr + 2 < bcl or bcr + 2 < all_
             blt, blb, bll, blr = b_lead
-            if not (blb + 2 < act or acb + 2 < blt or blr + 2 < acl or acr + 2 < bll):
-                continue
-            if not (alb + 2 < blt or blb + 2 < alt or alr + 2 < bll or blr + 2 < all_):
-                continue
-            if not (alb + 2 < bat or bab + 2 < alt or alr + 2 < bal or bar + 2 < all_):
-                continue
-            if not (blb + 2 < aat or aab + 2 < blt or blr + 2 < aal or aar + 2 < bll):
-                continue
+            assert blb + 2 < act or acb + 2 < blt or blr + 2 < acl or acr + 2 < bll
+            assert alb + 2 < blt or blb + 2 < alt or alr + 2 < bll or blr + 2 < all_
+            assert alb + 2 < bat or bab + 2 < alt or alr + 2 < bal or bar + 2 < all_
+            assert blb + 2 < aat or aab + 2 < blt or blr + 2 < aal or aar + 2 < bll
             # All but the entry lead stays _GAP + 1 below the entry row, so a
             # parent's arm may run along that row; lengthen the stem to keep it.
             bbt, bbb, bbl, bbr = b_box
@@ -248,20 +235,15 @@ def _fork(
     stem_lead: Box,
     fork: Node,
     unit: int,
-    memo: dict[int, tuple[_Lay, ...]],
 ) -> tuple[_Lay, ...]:
     assert fork.zero is not None
     assert fork.nonzero is not None
     fork_at = stem[-1]
-    zero = _options(
-        _layout(fork.zero, unit, memo), _turn_right(_DOWN), fork_at, sbox, unit
-    )
+    zero = _options(_layout(fork.zero, unit), _turn_right(_DOWN), fork_at, sbox, unit)
     nonzero = _options(
-        _layout(fork.nonzero, unit, memo), _turn_left(_DOWN), fork_at, sbox, unit
+        _layout(fork.nonzero, unit), _turn_left(_DOWN), fork_at, sbox, unit
     )
     found = _pair_candidates(zero, nonzero, sbox, stem_core)
-    if not found:
-        raise ValueError("no clear packed placement")
     found.sort(key=lambda pair: pair[0])
     kept: list[_Pair] = []
     for pair in found:
@@ -289,7 +271,7 @@ def packed_plan(root: Node, unit: int) -> CanvasPlan:
         top, bottom, left, right = lay.box
         return (bottom - top + 2 * unit) * (right - left + 2 * unit)
 
-    lay = min(_layout(root, unit, {}), key=area)
+    lay = min(_layout(root, unit), key=area)
     top, bottom, left, right = lay.box
     width, height = right - left + 2 * unit, bottom - top + 2 * unit
 

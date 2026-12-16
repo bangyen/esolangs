@@ -34,7 +34,7 @@ def test_false_tests_the_low_bit_and_splits_every_node() -> None:
     assert _shared("0001", 2) == "^1&$[^1&$[1.]?0=[0.]?]?0=[^%0.]?"
     total = sum(len(false_plain(f"{value:08b}", 3)) for value in range(256))
     assert total == 18528
-    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 8694
+    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 7686
 
 
 def test_false_xor_uses_a_literal_mask() -> None:
@@ -239,7 +239,7 @@ def test_exhaustive_four_input_size() -> None:
 def test_packed_size_witness_runs(n: int) -> None:
     table = packed_size_witness(n)
     program = esolangs.generate("FALSE", table)
-    assert len(program.source) == 5 * n + 38 + 23 * (1 << (n - 5))
+    assert len(program.source) == 5 * n + 44 + 17 * (1 << (n - 5))
     for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
         assert (
             execute("FALSE", program.source, stdin=f"{row:0{n}b}").unwrap().output

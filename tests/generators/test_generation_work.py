@@ -4,6 +4,7 @@ Size checks cannot see this: ten generators drew a quadratic losing
 candidate, or shifted a T-bit integer T times, and emitted linear programs.
 """
 
+import gc
 import random
 import sys
 import tracemalloc
@@ -28,8 +29,11 @@ def generation_work(build: Callable[[str], object], table: str) -> int:
     """Return lines run plus bytes each line allocated, freed or not.
 
     Bytes count the work inside C calls (slices, joins, long integers), which
-    a line count alone scores as one.
+    a line count alone scores as one.  Earlier tests' garbage is collected
+    first: collecting it inside the count lifted Nybbleist from x3.9 to
+    x5.19 behind B-tapemark here, x5.25 on CI (weekly run 49666656664).
     """
+    gc.collect()
     work = before = 0
     tool, line = sys.monitoring.PROFILER_ID, sys.monitoring.events.LINE
 

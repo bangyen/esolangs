@@ -49,7 +49,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 12
 rule = "random"
 seed = 1847
-size = 15795
+size = 15879
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -85,7 +85,7 @@ exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared or chunked" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
@@ -103,7 +103,7 @@ exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared or chunked" }
 
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree. A full branch adds 18.
@@ -174,10 +174,11 @@ cases = [
     { expression = "11T+19n-18" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+# The 128-bit chunked tree from n=11 sits far under: 15,939 of 45,266 at n=12.
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} (exact≤9)" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }

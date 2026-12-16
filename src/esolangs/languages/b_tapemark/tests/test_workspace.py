@@ -87,9 +87,12 @@ def test_projected_ceiling_before_asymptotic_cutoff() -> None:
     ],
 )
 def test_folded_workspace_witness(n: int) -> None:
-    width = 1 << n
     # Parity with row 1 flipped: the full lookup, since it does not count.
     table = asymmetric(n)[0]
     source = Language("B-tapemark").generate(table).source
-    peaks = [_native_peak(source, table, n, row) for row in (0, width - 2, width - 1)]
+    # Zero east bits widen x; one south bits keep y far negative.  The
+    # all-ones row fell 12 bits short at n=9 and 15 at n=10.
+    a = n // 2
+    worst = int("0" + "1" * (a - 1) + "0" * (n - a), 2)
+    peaks = [_native_peak(source, table, n, row) for row in (0, worst, worst + 1)]
     assert peaks[0] < max(peaks[1:]) == _workspace(n, "")

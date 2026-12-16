@@ -123,11 +123,12 @@ cases = [
     { through = 4, expression = "(n+5)T/2+n+9" },
     { expression = "5T/2+n+83" },
 ]
+# n=5..7 corpora reach 88%, 68%, 53% of the formula: an upper bound there.
 exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

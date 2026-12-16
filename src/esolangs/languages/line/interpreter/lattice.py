@@ -48,14 +48,6 @@ def _probe_length(unit: int) -> int:
 _PROBE_LENGTH = _probe_length(UNIT)
 
 
-def _band_lit(mask: Mask, y: int, x: int, direction: int) -> bool:
-    """Whether any of the 3 parallel rays (center + 1px either side) is ink."""
-    pdy, pdx = _DIRS[(direction + 2) % 8]
-    return (
-        _ink(mask, y - pdy, x - pdx) or _ink(mask, y, x) or _ink(mask, y + pdy, x + pdx)
-    )
-
-
 def star(mask: Mask, y: int, x: int, length: int = _PROBE_LENGTH) -> set[int]:
     """Which of the 8 directions have a real band segment from this vertex.
 

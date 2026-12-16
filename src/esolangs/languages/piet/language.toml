@@ -96,11 +96,12 @@ cases = [
     { expression = "max(2ceil(T/3)+4n+40,E)" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+# n=9 corpus reaches 79% of the formula: an upper bound past eight.
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; E shared" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; E shared" }
 
 [resource_evidence.workspace]
 # W: a shared program's exact peak written bits (shared.py:shared_bounds).
@@ -125,11 +126,13 @@ cases = [
     { through = 3, expression = "159" },
     { expression = "3(3ceil(T/3)+5n+49+3T/2+n-2floor(n/2))" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+# Chunks from n=11 roughly halve it (7,569 of 15,678 codels at n=11), so
+# past ten inputs the formula is an upper bound only.
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "codels"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

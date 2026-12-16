@@ -282,19 +282,23 @@ def _size(program: esolangs.Program) -> tuple[int, str]:
     return sum(len(row) for row in program.rows), "codels"
 
 
+#: Anchors past ten inputs build for seconds each; the slow job regenerates them.
 _ANCHORS = [
-    (name, anchor.witness.arity, anchor.witness.name, anchor.size, anchor.unit)
+    pytest.param(
+        name,
+        anchor.witness.arity,
+        anchor.witness.name,
+        anchor.size,
+        anchor.unit,
+        id=f"{name}-n{anchor.witness.arity}-{anchor.witness.name}",
+        marks=[pytest.mark.slow] if anchor.witness.arity > 10 else [],
+    )
     for name in _generated()
     for anchor in source_anchors(name)
-    if anchor.witness.arity <= 10
 ]
 
 
-@pytest.mark.parametrize(
-    ("name", "n", "table", "size", "unit"),
-    _ANCHORS,
-    ids=[f"{a[0]}-n{a[1]}-{a[2]}" for a in _ANCHORS],
-)
+@pytest.mark.parametrize(("name", "n", "table", "size", "unit"), _ANCHORS)
 def test_the_size_anchor_is_what_generate_emits(
     name: str, n: int, table: str, size: int, unit: str
 ) -> None:

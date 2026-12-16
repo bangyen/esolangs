@@ -4,8 +4,9 @@ from __future__ import annotations
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return worst-case scaling, execution, and workspace witnesses."""
-    t = 1 << n
-    if n < 4:
-        return ("0" * (t - 1) + "1",)
-    return ("11" * (t // 4 - 1) + "10" * (t // 4) + "11",)
+    """Every input essential, 01 and 10 pairs tied, the last pair 10."""
+    if n == 1:
+        return ("01",)
+    pairs = 1 << (n - 1)
+    last = (pairs - 1).bit_count() & 1
+    return ("".join("10" if i.bit_count() & 1 == last else "01" for i in range(pairs)),)

@@ -164,11 +164,12 @@ cases = [
     { expression = "5T/2+8n+23+7digits(T+6n+13)+2D" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.minsky_swap.tests.formulas:scaling_terms" }
+# From n=8 corpora reach 85-88% of the formula: an upper bound there.
 exact = [1, 2, 3, 4, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

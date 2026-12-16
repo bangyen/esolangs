@@ -202,6 +202,40 @@ def test_six_inputs_keep_the_rendered_layout() -> None:
 
 
 @pytest.mark.medium
+def test_a_short_run_tree_turns_after_draining_a_trailing_ignore() -> None:
+    """Short runs turn the beam after a leaf drains its trailing ignored reads.
+
+    No shipped table reached this turn in the weekly deadcode scan (run
+    49643099800) or in 240 random n=6..9 tables with trailing ignores: the
+    packed stem-drained tree wins.  The plan is rendered directly.
+    """
+    import random
+
+    from esolangs.generation.requests import TruthTable, project_inputs
+    from esolangs.languages.line.generator import _inline_boolean, _raster, _tree_plan
+
+    base = format(random.Random(1847).getrandbits(32), "032b")
+    table = "".join(base[r >> 1] for r in range(64))  # input 5 ignored
+    tree = _inline_boolean(project_inputs(TruthTable(table)))
+    plan = _tree_plan(tree, small=False, unit=_UNIT, short_runs=True)
+    assert _evaluate("Line", _raster(tree, plan).to_png(), inputs=6) == table
+
+
+def test_packed_layout_refuses_a_loop_or_a_bare_fork() -> None:
+    """A ``goto``, or a fork with no opcode before it, raises."""
+    from esolangs.languages.line.generator.packed import packed_plan
+
+    fork = Node("?", zero=Node("o"))
+    fork.nonzero = Node("+", goto=fork)
+    with pytest.raises(ValueError, match="acyclic"):
+        packed_plan(Node("i", next=fork), _UNIT)
+    bare = Node(
+        "?", zero=Node("o"), nonzero=Node("?", zero=Node("o"), nonzero=Node("o"))
+    )
+    with pytest.raises(ValueError, match="opcode before every fork"):
+        packed_plan(Node("i", next=bare), _UNIT)
+
+
 def test_forward_entry_lanes_land_two_units_per_lane() -> None:
     """Forward entries sit at ``base + 4 + 2 * lane`` past the base column.
 

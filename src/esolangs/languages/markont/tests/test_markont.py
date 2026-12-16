@@ -107,7 +107,21 @@ def test_ordered_pairs_respect_the_sweep_bound(n: int) -> None:
         machine.step()
         steps += 1
     assert "O 1" in machine.io.getvalue().splitlines()
-    assert steps <= 12 * n + 11 + 2 * execution_terms(n, template.source)["C"]
+    assert steps <= execution_terms(n, template.source)["E"]
+
+
+@pytest.mark.parametrize("n", range(7, 11))
+def test_each_interval_route_attains_its_bound(n: int) -> None:
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.markont.generator import _interval_parts
+    from esolangs.languages.markont.proof_formulas import route_bound
+    from esolangs.languages.markont.tests.resource_witnesses import route_table
+
+    for k in range(1, 6):
+        table = route_table(n, k)
+        parts = _interval_parts(table, n, essential_inputs(table, n), k)
+        size = sum(len(p) if isinstance(p, str) else 1 for p in parts)
+        assert size == route_bound(n, k), k
 
 
 @pytest.mark.parametrize("n", range(1, 6))
@@ -192,3 +206,89 @@ def _check_interval_parts_cutoff() -> None:
             inst = language.instantiate(template, [int(b) for b in f"{row:0{n}b}"])
             out = esolangs.run("Markont", inst.source).unwrap()
             assert esolangs.read_answer("Markont", out.output) == table[row]
+
+
+@pytest.mark.parametrize(("ignored", "k", "q"), [(5, 1, 1), (4, 2, 1)])
+def test_an_ignored_input_before_the_tail_splits_at_the_gap(
+    ignored: int, k: int, q: int
+) -> None:
+    """A gap just before the last ``k`` inputs ships a ``k``-bit split.
+
+    Its A-span skips the ignored input, which reads and drops a slot.
+    Random 1847 over the other six inputs.
+    """
+    import random
+
+    import esolangs
+    from esolangs.languages.markont import generator
+
+    base = format(random.Random(1847).getrandbits(64), "064b")
+    low = 6 - ignored
+    table = "".join(
+        base[(r >> (low + 1)) << low | r & ((1 << low) - 1)] for r in range(128)
+    )
+    used = [i for i in range(7) if i != ignored]
+    split = generator._interval_parts(table, 7, used, k, q)
+    assert generator._best_parts(table) == split
+    language = esolangs.Language("Markont")
+    template = esolangs.generate("Markont", table)
+    for row in range(128):
+        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
+        out = esolangs.run("Markont", inst.source).unwrap()
+        assert esolangs.read_answer("Markont", out.output) == table[row]
+
+
+def test_four_read_inputs_race_only_splits_with_an_a_span() -> None:
+    """With four of seven inputs read, ``k = 4`` and ``5`` leave no A-span."""
+    import random
+    from unittest.mock import patch
+
+    import esolangs
+    from esolangs.languages.markont import generator
+
+    base = format(random.Random(1847).getrandbits(16), "016b")
+    kept = [0, 2, 4, 6]
+    table = "".join(
+        base[sum(((r >> (6 - i)) & 1) << (3 - j) for j, i in enumerate(kept))]
+        for r in range(128)
+    )
+    built: set[int] = set()
+    split = generator._interval_parts
+
+    def record(table: str, total: int, used: list[int], k: int, q: int) -> object:
+        built.add(k)
+        return split(table, total, used, k, q)
+
+    with patch.object(generator, "_interval_parts", record):
+        generator._best_parts(table)
+    assert built == {1, 2, 3}
+    language = esolangs.Language("Markont")
+    template = esolangs.generate("Markont", table)
+    for row in range(128):
+        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
+        out = esolangs.run("Markont", inst.source).unwrap()
+        assert esolangs.read_answer("Markont", out.output) == table[row]
+
+
+@pytest.mark.parametrize(("k", "q"), [(3, 1), (4, 2), (5, 3)])
+def test_slot_splits_answer_every_row(k: int, q: int) -> None:
+    """A run activating ``2^q``-row slots answers every row, forced at n=7.
+
+    q=3 ships only from n=17 (1.07x there, 1.40x at n=20), so it is forced.
+    """
+    import random
+    from unittest.mock import patch
+
+    import esolangs
+    from esolangs.generation.projection import essential_inputs
+    from esolangs.languages.markont import generator
+
+    table = format(random.Random(1847).getrandbits(128), "0128b")
+    split = generator._interval_parts(table, 7, essential_inputs(table, 7), k, q)
+    language = esolangs.Language("Markont")
+    with patch.object(generator, "_best_parts", lambda _: split):
+        template = esolangs.generate("Markont", table)
+    for row in range(128):
+        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
+        out = esolangs.run("Markont", inst.source).unwrap()
+        assert esolangs.read_answer("Markont", out.output) == table[row]

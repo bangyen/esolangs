@@ -504,8 +504,8 @@ def _cm_packed_hp(
     pending = set(_cm_chain(needed))
     lines = _cm_constants(())
     start = len(lines)
-    if len(lines) % 2:
-        lines.append(_CM_PAD)
+    # _cm_constants emits two lines a constant, so both arrays start even.
+    assert len(lines) % 2 == 0
     lines.append("p0=z x+lineNumber,NOT PRINT.")
     lines.extend(
         "P[lineNumber]=z x+k1,NOT PRINT." if v & 1 else _CM_PAD for v in range(1, 256)
@@ -513,8 +513,7 @@ def _cm_packed_hp(
     _cm_host_constants(lines, start, pending)
     lines += _cm_constants({v // 2 for v in range(2, 256)}, pending=pending)
     start = len(lines)
-    if len(lines) % 2:
-        lines.append(_CM_PAD)
+    assert len(lines) % 2 == 0
     lines.append("h0=z x+lineNumber,NOT PRINT.")
     lines.extend(
         f"H[lineNumber]=z x+k{v // 2},NOT PRINT." if v >= 2 else _CM_PAD
@@ -532,11 +531,9 @@ def _cm_packed_hp(
     for k, i in enumerate(cells[:-1]):
         lines.append(f"w{i}=k{2 ** (high - 1 - k)} x+z,NOT PRINT.")
         lines.append(_CM_FOLD.format(dst="s", src=f"w{i}"))
-    if cells:
-        lines.append(f"w{cells[-1]}=k1 x+k1,NOT PRINT.")
-        lines.append(_CM_FOLD.format(dst="s", src=f"w{cells[-1]}"))
-    else:
-        lines.append("s=k1 x+k1,NOT PRINT.")
+    # Sixteen essential inputs leave at least thirteen cell inputs.
+    lines.append(f"w{cells[-1]}=k1 x+k1,NOT PRINT.")
+    lines.append(_CM_FOLD.format(dst="s", src=f"w{cells[-1]}"))
     lines.append("v0=z x+A[s],NOT PRINT.")
     cur_v = 0
     for w_idx, shifts in zip(select, (4, 2, 1), strict=True):

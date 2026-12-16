@@ -318,14 +318,14 @@ def _windowed_pow_pack(value: int, width: int) -> tuple[str, str] | None:
             expr = _signed_expr(val)
         setup.append(f"[Enter {cname}] Romeo: You are {expr}. [Exit {cname}]")
 
-    head = _HEAD
-    if cast:
-        setup.insert(0, "[Exit Hamlet]")
-        setup.append("[Enter Hamlet] Romeo:")
-        head = _HEAD.replace(" Act", " " + " ".join(cast) + " Act")
+    # width >= 5 always names a power, so the cast is never empty.
+    setup.insert(0, "[Exit Hamlet]")
+    setup.append("[Enter Hamlet] Romeo:")
+    head = _HEAD.replace(" Act", " " + " ".join(cast) + " Act")
 
     def shift_expr(acc: str, s: int) -> str:
-        while s > 0:
+        # Shifts are >= 1, and a named power below s never reaches 0.
+        while True:
             if s in pow_name:
                 return f"the product of {acc} and {pow_name[s]}"
             if s < 5 or not pow_name:
@@ -336,7 +336,6 @@ def _windowed_pow_pack(value: int, width: int) -> tuple[str, str] | None:
                 s -= best_p
             else:
                 return "twice " * s + acc
-        return acc
 
     ops = [(shifts[i], terms[i + 1][1]) for i in range(len(shifts))]
     if tail_shift:

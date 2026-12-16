@@ -5,9 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Eleven ledger cells claim an upper bound, not the attained worst case:
-scaling for Back (from n=11), Caballo, Dragon eater 67 loves eating children, Hot, kxgxyo,
-LaserFuck (from n=10), Line (from n=6), Pilas, Retrograde, StackFlow (from n=9) and Unlambda (from n=6).
+Eighteen ledger cells claim an upper bound, not the attained worst case:
+scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
+LaserFuck (from n=10), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Retrograde, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
+Execution for Chicken (from n=7), Dimensional (from n=7), Piet (from n=9) and StackFlow (from n=9), and
+workspace for Dimensional (from n=5), Nybbleist (from n=9), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work (wave 2)
@@ -15,21 +17,43 @@ Prove each exact or show the bound is attained; a proof never gates a generator.
 Next tier of worst random-table size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), after the first seven:
 Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
-renamed constants), StackFlow 28.5 (cut from 39.8 via packed-column chunks)
+renamed constants), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
 LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
-from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 10.8 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
-!dragon!eater!67!loves!eating!children! 12.8 (cut from 26.0 via 128-bit chunked tree) (n=12).
+from 29.0 via 2-row block packing and factored pushes), Back 23.1 (cut from 39.3 via in-place 8-bit chunk packing, then 1.28x at n=12 by writing chunks into cells the tree already tested), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
+!dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
+
+## SLOW ACV MAMMALIAN size
+
+135x the counting floor at n=12 random, 66x at n=16 (2026-12-15), after
+the toggle table (316,678 to 190,695 chars at n=12) and seven free weights
+per stride block (to 132,570; n=16 1,962,555 to 1,028,435).  A row still
+costs a two-token slot, about 14 chars against the floor's 0.24.
+Try packing several rows per token, as the chunked tables that cut
+B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
+
+## Counting-gap size work (wave 3)
+
+Largest gaps over `T / log2(A)` at n=12 random (2026-12-15) outside the rows
+above, Circuit Diagram's H-layout floor and Shakespeare's word cost:
+Markont 31.5 (cut from 43.6 via run blocks activating several 4-row slot
+patterns, ~5.9 chars/row),
+Clockwise 33.5 (cut from 43.1 via a 14-row four-lane layout; ~10.6
+chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes; keep
+its execution-locality row).  OwO is 40.7 (cut from 46.5 via
+three answer cells): no loops or multi-bit cells, and a test among a group's
+leaves catches the miss path's flag hop, so each pair keeps two 7-cell laps
+(~15.5 chars/row).
 
 ## Execution-locality gap
 
 Clockwise, Tubes and Back ship `linear`-step generators against proved
 `sqrt T` locality floors ([execution locality](proofs/index.md#execution-locality));
 Cyclic tag sits at `T**(2/3)` against `sqrt T`. The jump/random-access
-audit is closed: Subleq, S*bleq, Whitespace and FALSE moved to `poly n`
-steps, while the remaining eight (1 + i, 3x, 6-5, Shakespeare, kxgxyo,
+audit is closed: Subleq, S*bleq and Whitespace moved to `poly n` steps,
+while the remaining nine (1 + i, 3x, 6-5, FALSE, Shakespeare, kxgxyo,
 Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
-their sharing or compression.
+their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
 
 ## Scaling-removed languages
 

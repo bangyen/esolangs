@@ -57,11 +57,11 @@ def at_slash_quote(truth_table: str) -> str:
     for side in range(2 if len(kept) > 4 else 0):
         if constant(side * half, (side + 1) * half):
             live = table[(1 - side) * half : (2 - side) * half]
+            # The other half is constant, so ``live`` keeps every later input.
             used = essential_inputs(live, len(kept) - 1)
-            if len(used) > 1:
-                live = read_at(live, used, len(kept) - 1)
-                inputs = [kept[0], *(kept[i + 1] for i in used)]
-                walks.append(_walk(live, inputs, n, (str(side), table[side * half])))
+            live = read_at(live, used, len(kept) - 1)
+            inputs = [kept[0], *(kept[i + 1] for i in used)]
+            walks.append(_walk(live, inputs, n, (str(side), table[side * half])))
     return min(walks, key=grid_rank)
 
 

@@ -42,9 +42,9 @@ _UNIT = {
 }
 
 
-#: From 10 inputs builds pass the fast band; 17+ runs in the slow CI job.
+#: From 8 inputs builds run in the medium band; 12+ in the slow CI job.
 _MEDIUM_FROM = 8
-_SLOW_FROM = 17
+_SLOW_FROM = 12
 
 
 @pytest.mark.parametrize(
@@ -63,7 +63,6 @@ _SLOW_FROM = 17
         )
         for name in sorted(FORMULAS)
         for n in FORMULAS[name][2]
-        if n <= 11
     ],
 )
 def test_size_formulas_hold(

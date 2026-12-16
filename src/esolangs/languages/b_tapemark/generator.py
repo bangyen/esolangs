@@ -696,7 +696,11 @@ def _quarter_forms(projected: WeightedLookup) -> list[str]:
 
 
 def _copy_2d_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None:
-    """Place the 2D copy snake and its ``cols``-step bottom fold."""
+    """Place the 2D copy snake and its ``cols``-step bottom fold.
+
+    ``rows`` is a power of two >= 4, so each half ends on an odd row: only
+    odd rows test for a last turn.
+    """
     half_r = rows // 2
     half_t = len(painted) // 2
     put = builder.put
@@ -716,10 +720,9 @@ def _copy_2d_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None
         bits = painted[half_t + src_r * cols : half_t + (src_r + 1) * cols]
         if r % 2 == 0:
             put_row(y, bits, east=False)
-            if r + 1 < half_r:
-                put(-1, y, "/")
-                put(-1, y + 1, "|")
-                put(-1, y + 2, "\\")
+            put(-1, y, "/")
+            put(-1, y + 1, "|")
+            put(-1, y + 2, "\\")
         else:
             put_row(y, bits[::-1], east=True)
             if r + 1 < half_r:
@@ -745,11 +748,10 @@ def _copy_2d_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None
         bits = painted[src_u * cols : (src_u + 1) * cols]
         if idx % 2 == 0:
             put_row(y, bits, east=False)
-            if idx + 1 < half_r:
-                put(0, y, "|")
-                put(-3, y, "\\")
-                put(-3, y - 1, "|")
-                put(-3, y - 2, "/")
+            put(0, y, "|")
+            put(-3, y, "\\")
+            put(-3, y - 1, "|")
+            put(-3, y - 2, "/")
         else:
             put_row(y, bits[::-1], east=True)
             if idx + 1 < half_r:

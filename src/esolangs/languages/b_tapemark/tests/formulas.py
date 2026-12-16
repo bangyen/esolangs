@@ -76,18 +76,29 @@ def _two_d(n: int, m: int) -> tuple[int, int, int]:
     return chars, width, height
 
 
-def _candidates(n: int, m: int) -> list[tuple[str, int, int, tuple[int, int, int]]]:
-    """Shipped candidates in order: wide, closed-form folds, then 2D."""
-    t = 1 << n
-    out = [("wide", 0, 0, _wide(n, m))]
-    half = 18 * n - 9
-    best = (half + isqrt(half * half + 48 * t)) // 6
+def _candidates(
+    n: int, m: int, *, half: bool = False
+) -> list[tuple[str, int, int, tuple[int, int, int]]]:
+    """Shipped candidates in order: wide, closed-form folds, then 2D.
+
+    ``half`` gives a constant half's instead: the lookup of the other T/2
+    entries, m - 1 essential inputs, folding at T/2's copy lengths, with
+    one row more for the lead stage's exit (measured 27x119 against
+    27x118 at n=7, m=6, c=5) and no 2D layout.
+    """
+    t = 1 << (n - half)
+    e = m - half
+    wide = _wide(n, e)
+    out = [("wide", 0, 0, (wide[0], wide[1], wide[2] + half))]
+    span = 18 * n - 9
+    best = (span + isqrt(span * span + 48 * t)) // 6
     area_copy = max(5, isqrt(104 * t // (63 * n)))
     for c in {best, best * 17 // 20, area_copy}:
         r = max(1, 3 * c - 12)
-        if c < 1 << m:
-            out.append(("fold", c, r, _fold(n, c, r, m)))
-    if m >= 4:
+        if c < 1 << e:
+            chars, width, rows = _fold(n, c, r, e)
+            out.append(("fold", c, r, (chars, width, rows + half)))
+    if m >= 4 and not half:
         out.append(("two_d", 0, 0, _two_d(n, m)))
     return out
 
@@ -101,20 +112,30 @@ def _cells(n: int, _: str) -> int:
     )
 
 
-def _steps_for(n: int, m: int) -> int:
+def _steps_for(n: int, m: int, *, half: bool = False) -> int:
     """Commands of the all-zero row when m of n inputs are essential.
 
     The shipped layout is the least (area, characters) candidate, a function
-    of n and m alone.  Its row 0 is longest: a stage's one-side is shorter
+    of n and m alone -- and, with ``half``, of a constant half on the
+    leading essential input, which also races :func:`_candidates`'s
+    ``half`` layouts.  Its row 0 is longest: a stage's one-side is shorter
     than the zero-side walk of its weight, two commands a cell.  Wide
     4T + 42n + 5 (T = 2^m); a fold of S strips
     of c entries with runs of r is T + 6Sc + 8S - 3c + 44n - 2, plus 4f - 6
-    for each stage whose weight breaks into f >= 2 runs.
+    for each stage whose weight breaks into f >= 2 runs.  A constant
+    half's layout walks m - 1 essential inputs one command shorter: its
+    lead stage exits rather than walking.
     """
-    t = 1 << m
-    name, c, r, _ = min(_candidates(n, m), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
+    rank = [(k, False) for k in _candidates(n, m)]
+    if half:
+        rank += [(k, True) for k in _candidates(n, m, half=True)]
+    (name, c, r, _), lead = min(
+        rank, key=lambda kv: (kv[0][3][1] * kv[0][3][2], kv[0][3][0])
+    )
+    e = m - lead
+    t = 1 << e
     if name == "wide":
-        return 4 * t + 42 * n + 5
+        return 4 * t + 42 * n + 5 - lead
     if name == "two_d":
         a = m // 2
         b = m - a
@@ -125,7 +146,7 @@ def _steps_for(n: int, m: int) -> int:
         sum_extra = sum(max(0, (1 << (a - 1 - k)) - 2) for k in range(1, a))
         return 2 * t + 12 * half_r + 9 * cols - sx + 2 * climb + 37 * n + sum_extra + 15
     strips = -(-t // c)
-    runs = (-(-w // r) for w in _weights(n, m))
+    runs = (-(-w // r) for w in _weights(n, e))
     return (
         t
         + 6 * strips * c
@@ -133,6 +154,7 @@ def _steps_for(n: int, m: int) -> int:
         - 3 * c
         + 44 * n
         - 2
+        - lead
         + sum(4 * f - 6 for f in runs if f >= 2)
     )
 
@@ -141,11 +163,18 @@ def _steps(n: int, _: str) -> int:
     """E: the longest all-zero row over the essential counts m (T > n entries).
 
     Fewer essential inputs mean fewer table entries but still a stage each
-    for the ignored ones, so maximize over the essential counts.  A
+    for the ignored ones, so maximize over the essential counts, with and
+    without a constant half (n=7's ``01`` then zeros ran 912 commands in a
+    constant half's fold, against 762 in the full 2D grid).  A
     symmetric table may take the counted narrow layout, whose longest row
     is 50n + 24 commands (n + 1 answers, unit stages); it wins at n <= 2.
     """
-    positional = max(_steps_for(n, m) for m in range(1, n + 1) if 1 << m > n)
+    positional = max(
+        _steps_for(n, m, half=half)
+        for m in range(1, n + 1)
+        if 1 << m > n
+        for half in (False, True)[: 1 + (m >= 2)]
+    )
     return max(positional, 50 * n + 24)
 
 
@@ -304,7 +333,15 @@ def _tail(
 
 
 def _workspace_2d(n: int) -> int:
-    """Upper bound on peak workspace bits for the 2D data-grid layout."""
+    """Peak workspace bits of the 2D data-grid layout over every row.
+
+    Stage k's marks sit at x = x0 + k + (weights of zero bits 0 and a..k-1),
+    y = y0 + 2k + (south weights of zero bits 1..min(k, a)-1): x stays
+    positive and y negative, so zero x-bits widen every later mark and
+    pointer.  The y-bits are not monotone once the exit walks south past
+    y = 0, so all 2^(a-1) of them are walked.  At n=9 and n=10 the
+    all-ones row was 12 and 15 bits short of row 0b0111...0.
+    """
     a = n // 2
     b = n - a
     rows, cols = 1 << a, 1 << b
@@ -314,37 +351,35 @@ def _workspace_2d(n: int) -> int:
     )
     assert prog is not None
     lines = prog.splitlines()
-    grid_bits = sum(
-        _mark(x, y)
+    # The start arrow occupies no program cell.
+    cells = {
+        (x, y): ch
         for y, line in enumerate(lines)
         for x, ch in enumerate(line)
-        if ch != " "
-    )
+        if ch not in " ><^v"
+    }
+    grid_bits = sum(_mark(*p) for p in cells)
     cx = min(-5, cols - n - 1)
     start_x = 3 * cols - cx
     data_bits = sum(
         _strips(start_x - cols + 1, y, 2 * cols) for y in range(1, half_r + 1)
     )
-    xd = start_x - (cols - 1) - n
-    yd = 1 - (2 * n + half_r)
-    stage_bits = 0
-    for k in range(n):
-        stage_bits += _mark(xd, yd) + _mark(xd, yd + 1) + _mark(xd + 1, yd + 1)
-        we = cols if k == 0 else (1 << (n - 1 - k) if k >= a else 0)
-        ws = 1 << (a - 1 - k) if 1 <= k < a else 0
-        xd += 1 + we
-        yd += 2 + ws
-    sx = cx + 1
-    pos_bits = (
-        _bits(sx - cx)
-        + _bits(len(lines) - 1)
-        + _bits(xd)
-        + _bits(half_r)
-        + 3
-        + n.bit_length()
-        + 8
-    )
-    return grid_bits + data_bits + stage_bits + pos_bits
+    # The last stage's stencil starts two columns in, above the exit column.
+    at = (2, len(lines) - 9 - half_r)
+    worst = 0
+    for south in range(1 << max(0, a - 1)):
+        xd = start_x - (cols - 1) - n
+        yd = 1 - (2 * n + half_r)
+        marks = 0
+        for k in range(n - 1):
+            marks += _mark(xd, yd) + _mark(xd, yd + 1) + _mark(xd + 1, yd + 1)
+            we = cols if k == 0 else (1 << (n - 1 - k) if k >= a else 0)
+            ws = 1 << (a - 1 - k) if 1 <= k < a and south >> (k - 1) & 1 else 0
+            xd += 1 + we
+            yd += 2 + ws
+        for digit in "01":
+            worst = max(worst, marks + _tail(cells, at, (xd, yd), digit))
+    return grid_bits + data_bits + worst + n.bit_length()
 
 
 def _workspace(n: int, _: str) -> int:
