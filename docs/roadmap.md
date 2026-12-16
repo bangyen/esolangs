@@ -42,9 +42,9 @@ Largest gaps over `T / log2(A)` at n=12 random (2026-12-15) outside the rows
 above, Circuit Diagram's H-layout floor and Shakespeare's word cost:
 Markont 31.5 (cut from 43.6 via run blocks activating several 4-row slot
 patterns, ~5.9 chars/row),
-Clockwise 30.5 (cut from 43.1 via a 14-row four-lane layout and a descent
-through the countdown; ~9.6 chars/row, 4 of them lanes, since b-input chunks
-need 2^(2^b) lanes; keep its execution-locality row).  OwO is 37.3 (cut from 46.5 via
+Clockwise 33.5 (cut from 43.1 via a 14-row four-lane layout; ~10.6
+chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes; keep
+its execution-locality row).  OwO is 37.3 (cut from 46.5 via
 three answer cells and mod-256 laps): no loops or multi-bit cells, and a test among a group's
 leaves catches the miss path's flag hop, so each pair keeps two 7-cell laps
 (~14.4 chars/row).

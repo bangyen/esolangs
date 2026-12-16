@@ -22,11 +22,11 @@ costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 
 From five essential inputs, :func:`_four_lane` splits the doubling gadgets
 across two bands and shares four westbound tail lanes (``00``, ``01``, ``10``,
-``11``) for the last essential input: 14 rows, ``14T + 168`` cells from
-``n = 7`` (``14T + 196`` at ``n = 6``, ``756`` at ``n = 5``).
+``11``) for the last essential input: 14 rows, ``14T + 196`` cells from
+``n = 6`` (``756`` cells at ``n = 5``).
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,742 chars,
-    n=10 random 1847: 10,134 chars, n=12 random 1847: 39,414 chars.
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,874 chars,
+    n=10 random 1847: 10,970 chars, n=12 random 1847: 43,258 chars.
     Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells.
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
@@ -338,8 +338,6 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
     selected bit, and merge onto column 0.  The first band runs east on rows
     0-2; the last gadget runs west under the lanes, turned half a turn, so
     its rail reads the next input and climbs straight into the countdown.
-    The descent to it runs down a countdown ``-`` column just east of both
-    bands, so rows 0 and 11-13 end there rather than at the lanes' east end.
     """
     m = len(reads)
     grid = _Grid()
@@ -373,15 +371,9 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
     east = _place_gadget(band, 0, 1, reads[m - 3], 1 << (m - 2))
     for cell in ((east + 1, 0), (east + 1, 3), (east, 3)):
         del band.cells[cell]
-    # The descent drops down the first countdown ``-`` column east of both
-    # bands rather than past the countdown's east end, so rows 0 and 11-13
-    # stop at the band instead of the lanes (n=12 random: 43,258 -> 39,414
-    # chars, same area).  It crosses that ``-`` and at most one lane ``+``.
-    descent = max(band1_end + 1, east + 2 + reads[m - 2] + climb_col)
-    if descent <= cd_start + 2 * half - 3:
-        descent += (descent - cd_start) % 2 == 0
-    else:
-        descent = max(descent, cd_start + 2 * half)
+    descent = max(
+        band1_end + 1, cd_start + 2 * half, east + 2 + reads[m - 2] + climb_col
+    )
     rail_end = descent - climb_col
     band.place(rail_end, 0, "R")
     for k in range(reads[m - 2]):
@@ -404,11 +396,6 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
         if seen[c]:
             grid.place(x - 1, ly, "+")
         seen[c] = True
-    if descent < cd_start + 2 * half and not any(
-        (descent, cd_row + 1 + 2 * c) in grid.cells for c in range(4)
-    ):
-        # Cancel the countdown ``-`` the descent crosses.
-        grid.place(descent, top, "+")
 
     for c in range(4):
         ly = cd_row + 1 + 2 * c
