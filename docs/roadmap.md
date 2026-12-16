@@ -20,7 +20,7 @@ Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
 renamed constants), StackFlow 28.5 (cut from 39.8 via packed-column chunks)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
 LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
-from 29.0 via 2-row block packing and factored pushes), Back 29.5 (cut from 39.3 via in-place 8-bit chunk packing), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
+from 29.0 via 2-row block packing and factored pushes), Back 23.1 (cut from 39.3 via in-place 8-bit chunk packing, then 1.28x at n=12 by writing chunks into cells the tree already tested), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
 !dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
 
 ## SLOW ACV MAMMALIAN size

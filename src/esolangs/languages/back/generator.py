@@ -10,7 +10,7 @@ Width requests retain the descending layout or one-column full parity reader.
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 2,000 chars,
-    n=10 random 1847: 11,210 chars; n=12 random 1847: 39,982 chars.
+    n=10 random 1847: 11,210 chars; n=12 random 1847: 31,261 chars.
     Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
     The fold's limit is 15.625T. Rudin-Shapiro variants attain the area caps.
 
@@ -331,7 +331,9 @@ def _packed_back(
     next_row = 3
     leaf_rows: list[tuple[int, int]] = []
 
-    def emit_top(level: int, lo: int, row: int, col: int) -> None:
+    def emit_top(
+        level: int, lo: int, row: int, col: int, known: tuple[int | None, ...]
+    ) -> None:
         nonlocal next_row
         if level == top_levels or tree[level][lo >> (u - level)] < 2:
             # A leaf or a constant subtree spans at least 2^m entries.
@@ -340,11 +342,15 @@ def _packed_back(
             for _ in range(level):
                 grid[row, c] = "<"
                 c += 1
-            for bit in chunk:
-                grid[row, c] = "+"
-                grid[row, c + 1] = "-"
-                c += 2
-                if bit == "1":
+            for k, bit in enumerate(chunk):
+                held = known[k] if k < len(known) else None
+                if held is None:
+                    # An untested cell is cleared first: ``+-`` zeroes it.
+                    grid[row, c] = "+"
+                    grid[row, c + 1] = "-"
+                    c += 2
+                    held = 0
+                if int(bit) != held:
                     grid[row, c] = "-"
                     c += 1
                 grid[row, c] = ">"
@@ -358,19 +364,21 @@ def _packed_back(
         block = lo >> (u - level)
         if tree[level + 1][2 * block] == tree[level + 1][2 * block + 1]:
             grid[row, col] = ">"
-            emit_top(level + 1, lo, row, col + 3)
+            emit_top(level + 1, lo, row, col + 3, (*known, None))
             return
         grid[row, col] = "+"
         grid[row, col + 1] = "\\"
         grid[row, col + 2] = ">"
-        emit_top(level + 1, lo, row, col + 3)
+        # A tested cell keeps the bit its branch read: chunk writes into it
+        # flip only where they differ ([ablations.known_chunk_cells]).
+        emit_top(level + 1, lo, row, col + 3, (*known, 0))
         nrow = next_row
         next_row += 1
         grid[nrow, col + 1] = "\\"
         grid[nrow, col + 2] = ">"
-        emit_top(level + 1, lo + half, nrow, col + 3)
+        emit_top(level + 1, lo + half, nrow, col + 3, (*known, 1))
 
-    emit_top(0, 0, 2, 1)
+    emit_top(0, 0, 2, 1, ())
 
     walk = n - (u - m)
     bus_col = max(loader_len + 1, walk + 4, *(c for _, c in leaf_rows))
