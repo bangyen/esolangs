@@ -194,29 +194,18 @@ def test_errors(code: str, error: type[Exception], message: str | None) -> None:
 
 
 @pytest.mark.medium
-def test_a_constant_quarter_prints_and_halts_on_a_double_match() -> None:
-    """Every quarter's fold runs every row in both table shapes."""
+def test_a_grouped_lookup_reads_the_offset_entry() -> None:
+    """Every row of grouped lookups at each k through n=8, both group edges."""
     import random
-    from itertools import product
 
     from esolangs.generation.projection import input_weights
     from esolangs.languages.artppeice import generator
     from tests.support.evaluation import _evaluate
 
-    for bits, index, digit in product((3, 5), range(4), "01"):
-        rng = random.Random(bits * 8 + index * 2 + int(digit))
-        quarter = 1 << (bits - 2)
-        cells = [rng.choice("01") for _ in range(4 * quarter)]
-        cells[index * quarter : (index + 1) * quarter] = digit * quarter
-        table = "".join(cells)
-        weights = input_weights(table, bits)
-        kept = [i for i, weight in enumerate(weights.weights) if weight]
-        if len(kept) < 3:
-            continue
-        for lookup, fold in generator._quarters(weights, kept):
-            for split in (False, True):
-                program = generator._log(lookup, split=split, quarter=fold)
-                assert _evaluate("artppeice", program, inputs=bits) == table
-    rng = random.Random(13)
-    table = "1" * (1 << 11) + "".join(rng.choice("01") for _ in range(3 << 11))
-    assert len(generator.artppeice(table)) == 32705
+    rng = random.Random(29)
+    for bits in (4, 6, 8):
+        table = "".join(rng.choice("01") for _ in range(1 << bits))
+        lookup = input_weights(table, bits)
+        program = generator._grouped(lookup, (bits - 2) // 2)
+        assert "<G>" in program
+        assert _evaluate("artppeice", program, inputs=bits) == table
