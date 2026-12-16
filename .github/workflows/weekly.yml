@@ -46,12 +46,14 @@ jobs:
         # Python 3.14 runs the full corpus in deadcode-scan below.
         python-version: ["3.12", "3.13", "3.15"]
         shard: [0, 1, 2, 3]
-    # Band overruns in run 42675320187 match per-push CI's serial cohort.
+    # Band overruns in run 42675320187 match per-push CI's serial cohort;
+    # Markont-23 crashed an xdist worker in run 49836803766.
     # Keep those bands and execute the same witnesses without workers.
     env:
       CI_SERIAL_NODES: >-
         src/esolangs/languages/blindfolded_arithmetic/tests/test_blindfolded_arithmetic.py::test_ip_is_the_next_instructions_source_offset
         tests/proofs/test_workspace_formulas.py::test_execution_and_workspace_formulas_hold[Malbolge-2]
+        tests/proofs/test_scaling_formulas.py::test_size_formulas_hold[Markont-23]
 
     steps:
     - uses: actions/checkout@v7
