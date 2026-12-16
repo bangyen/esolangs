@@ -166,23 +166,43 @@ class Catalog:
             # Suggest it without resolving it:
             # a head unique today turns ambiguous when a language is added.
             head = canonical_id(name).replace("_", "")
-            starts = [i for i in self._by_id if i.replace("_", "").startswith(head)]
+            starts = list(
+                dict.fromkeys(
+                    owner
+                    for slug, owner in self._spellings().items()
+                    if slug.replace("_", "").startswith(head)
+                )
+            )
             close = starts if len(head) >= 3 and len(starts) <= 2 else []
         raise UnknownLanguageError(
             name, suggestions=tuple(self._by_id[c] for c in close)
         )
 
+    def _spellings(self) -> dict[str, str]:
+        """Map each id and name slug to its language's id.
+
+        A short id (``irc_trench``) shares nothing with its display name, so
+        a misspelled name is matched against the name's slug as well.
+        """
+        spellings = {slug: slug for slug in self._by_id}
+        ids = {display: slug for slug, display in self._by_id.items()}
+        for slug, owners in self._by_origin_slug.items():
+            spellings.setdefault(slug, ids[owners[0]])
+        return spellings
+
     def _close_ids(self, name: str, cutoff: float) -> list[str]:
         """Match slugs, preserving a name's terminal period as fuzzy evidence."""
         key = canonical_id(name)
         punctuated = key + "." if name.rstrip().endswith(".") else key
+        spellings = self._spellings()
         candidates = (
             slug
-            for slug, display in self._by_id.items()
-            if not display.endswith(".")
+            for slug, owner in spellings.items()
+            if not self._by_id[owner].endswith(".")
             or difflib.SequenceMatcher(None, punctuated, slug + ".").ratio() >= cutoff
         )
-        return difflib.get_close_matches(key, candidates, n=2, cutoff=cutoff)
+        close = difflib.get_close_matches(key, candidates, n=2, cutoff=cutoff)
+        return list(dict.fromkeys(spellings[slug] for slug in close))
 
 
 def _folded_spelling(spelling: str) -> str:

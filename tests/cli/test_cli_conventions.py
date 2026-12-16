@@ -372,7 +372,8 @@ class TestWikiUrlsAreUsable:
         [
             name
             for name, lang in LANGUAGES.items()
-            if lang._wiki_title is None and set(name) & set("()*~ ")
+            # A raw ``?`` would start the query, so it is escaped: not readable.
+            if lang._wiki_title is None and set(name) & set("()*~ ") and "?" not in name
         ],
     )
     def test_the_readable_ones_stay_readable(self, name: str) -> None:

@@ -1,0 +1,92 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+# Wiki page rev. 207309; 1 backlink (User:Dragoneater67) on 2026-12-16.
+# Tagged Unimplemented in both revisions, which link no implementation.
+backlinks = 1
+admitted = 2026-12-16T16:00:00+00:00
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 53
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.one_row]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 553, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
+notes = "Layer 0 runs the table as junk pushes, so code and table share row 0: 553 cells at n=8 against 853 chars with a turn at (0, 0) and the code down column 0, one cell per line (93 vs 53 at n=4). Script: notes/irc-trench/column_variant.py."
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_commands",
+    "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_bang_runs_the_cell_as_the_upper_layer",
+    "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_bang_chains_one_layer_per_hop",
+]
+
+[proof_status]
+labels = ["linear lookup"]
+qualification = "layer 0 runs the table as junk pushes, then each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
+
+[resource_evidence.execution]
+# Every cell runs once, plus the `!` hop, less the skipped trailing `0`.
+cases = [{ through = 1, expression = "10" }, { expression = "2T+5n+1" }]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "commands"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.workspace]
+# T junk bits, n fillers and the answer on the stack; layer 0 at the last
+# cell, bl(2T+5n)+3; layer 1 on entry T-2, n+3; depth 1; the cursor bl(n).
+cases = [{ through = 1, expression = "17" }, { expression = "T+2n+8+bl(2T+5n)+bl(n)" }]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.scaling]
+cases = [{ through = 1, expression = "10" }, { expression = "2T+5n+1" }]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
+first = 1
+unit = "cells"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[catalogue]
+folding_constant_local = "irc_trench"  # reads and literal output
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 32, "7" = 32 }, source_units = 32 }
+"00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 20 }
+"00110110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 32, "7" = 32 }, source_units = 32 }
+"0110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 19, "3" = 19 }, source_units = 19 }
+"01101001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 32, "7" = 32 }, source_units = 32 }
+"0110100110010110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 49, "3" = 49, "4" = 49, "5" = 49, "6" = 51, "7" = 51, "8" = 49, "9" = 49, "10" = 51, "11" = 51, "12" = 51, "13" = 51, "14" = 53, "15" = 53 }, source_units = 53 }
+"1101001101101101" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 49, "3" = 49, "4" = 49, "5" = 49, "6" = 51, "7" = 51, "8" = 49, "9" = 49, "10" = 51, "11" = 51, "12" = 51, "13" = 51, "14" = 53, "15" = 53 }, source_units = 53 }
+"11111110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 32, "7" = 32 }, source_units = 32 }
