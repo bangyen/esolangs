@@ -133,9 +133,11 @@ def _check_marked_paths() -> None:
             assert _peaks(template.source) == (max_steps, max_bits)
 
     table = "00110110"
-    branch = generator._branch
+    marks = generator.edge_marks
     with patch.object(
-        generator, "_branch", side_effect=lambda a, z, o, x, _m: branch(a, z, o, x, 1)
+        generator,
+        "edge_marks",
+        side_effect=lambda d, v: [(False, False) for _ in marks(d, v)],
     ):
         template = language.generate(table)
     caught = False

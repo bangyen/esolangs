@@ -1,18 +1,18 @@
 """REFRACTRAN Boolean generator: three fractions per decision node.
 
-The integer carries one counter and one odd marker per visited node.
-Reverse search tests the selected input and releases the child counter.
+The integer carries one counter, and an odd marker per visited node whose
+child had an earlier parent.  Reverse search tests the selected input and
+releases the child counter.  Labels are the smallest primes past the
+inputs, in reading order.
 Constants omit fractions. Parity exchanges pairs of factors of two for
 threes, leaving the result in the low bit. Inputs are ordered exponents.
 
 Size:
-    O(T) characters; n=10 random 1847: 7,409 chars. Constants: 4n + 1 chars.
+    O(T) characters; n=10 random 1847: 5,286 chars. Constants: 4n + 1 chars.
 """
 
-from bisect import bisect_left
-
 from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.decision import reduced_diagram
+from esolangs.generation.decision import DecisionNode, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.requests import GenerationRequest
@@ -44,27 +44,28 @@ def input_primes(n: int) -> list[int]:
     return _primes_through(2 * rank * (rank.bit_length() + 1))[2:rank]
 
 
-def label_exponent(inputs: list[int], nodes: int) -> int:
-    """Return k such that [10**k, 3*10**k) has room for two primes per node."""
-    base, exponent = 10, 1
-    while True:
-        # Direct counts for the first two bands, then the prime-count bound
-        # proved in refractran-size.md. The price uses only n and node count.
-        capacity = base // (2 * exponent)
-        if exponent <= 2:
-            capacity = 6 if exponent == 1 else 37
-        reserved = bisect_left(inputs, 3 * base) - bisect_left(inputs, base)
-        if capacity - reserved >= 2 * nodes:
-            return exponent
-        base *= 10
-        exponent += 1
+def label_primes(inputs: list[int], count: int) -> list[int]:
+    """Return the ``count`` smallest primes past the input primes."""
+    rank = len(inputs) + 2 + count
+    return _primes_through(2 * rank * (rank.bit_length() + 1))[len(inputs) + 2 : rank]
 
 
-def _branch(
-    counter: int, zero: int, one: int, selector: int, marker: int
-) -> tuple[str, str, str]:
-    """Release the selected child on reflection and mark the visited node."""
-    return f"1/{zero * marker}", f"{selector}/{one * marker}", f"1/{counter}"
+def edge_marks(
+    diagram: tuple[DecisionNode, ...], nodes: range
+) -> list[tuple[bool, bool]]:
+    """Whether each node's zero and one edges carry the node's marker.
+
+    A released child passes the fractions of its later parents; their
+    markers keep those from firing.  The first parent has no earlier one
+    to guard against, so its edge goes bare.
+    """
+    referenced: set[int] = set()
+    marks = []
+    for node in nodes:
+        _, zero, one = diagram[node]
+        marks.append((zero in referenced, one in referenced))
+        referenced.update((zero, one))
+    return marks
 
 
 def _layout(table: str) -> TemplateLayout:
@@ -79,22 +80,32 @@ def _layout(table: str) -> TemplateLayout:
 
     # Every created node is reachable: folding equal children retains their
     # common reference. The indices already put children before parents.
-    count = len(diagram) - 2
+    nodes = range(len(diagram) - 1, 1, -1)
+    marks = edge_marks(diagram, nodes)
+    # Node ``v``'s marker is keyed ``-v``; terminals keep 2 and 3.
+    order = [root]
+    for node, (zero_marked, one_marked) in zip(nodes, marks, strict=True):
+        _, zero, one = diagram[node]
+        order += [zero, -node] if zero_marked else [zero]
+        order += [one, -node] if one_marked else [one]
+        order.append(node)
+    keys = [key for key in dict.fromkeys(order) if key not in (0, 1)]
     inputs = input_primes(n)
-    base = 10 ** label_exponent(inputs, count)
-    primes = _primes_through(3 * base - 1)
-    first = bisect_left(primes, max(base, inputs[-1] + 1))
-    labels = primes[first : first + 2 * count]
-    counters = [2, 3, *reversed(labels[::2])]
+    label = dict(zip(keys, label_primes(inputs, len(keys)), strict=True))
+    label |= {0: 2, 1: 3}
     fractions: list[str] = []
-    for node, marker in zip(range(count + 1, 1, -1), labels[1::2], strict=True):
+    for node, (zero_marked, one_marked) in zip(nodes, marks, strict=True):
         depth, zero, one = diagram[node]
-        fractions.extend(
-            _branch(
-                counters[node], counters[zero], counters[one], inputs[depth], marker
-            )
-        )
-    return fraction_template(inputs, fractions, root=str(counters[root]))
+        marker = label.get(-node, 1)
+        zero_label = label[zero] * marker if zero_marked else label[zero]
+        one_label = label[one] * marker if one_marked else label[one]
+        # Release the selected child on reflection; 1/counter reflects.
+        fractions += [
+            f"1/{zero_label}",
+            f"{inputs[depth]}/{one_label}",
+            f"1/{label[node]}",
+        ]
+    return fraction_template(inputs, fractions, root=str(label[root]))
 
 
 def refractran(truth_table: str, width: int | None = None) -> str:
