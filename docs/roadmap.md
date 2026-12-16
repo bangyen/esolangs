@@ -25,9 +25,10 @@ from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 
 
 ## SLOW ACV MAMMALIAN size
 
-135x the counting floor at n=12 random, 66x at n=16 (2026-12-15), after
-the toggle table (316,678 to 190,695 chars at n=12) and seven free weights
-per stride block (to 132,570; n=16 1,962,555 to 1,028,435).  A row costs a
+129x the counting floor at n=12 random, 65x at n=16 (2026-12-16), after
+the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+per stride block (to 132,570; n=16 1,962,555 to 1,028,435), and exact
+minimum ballast chunks (to 126,220; n=16 1,017,005).  A row costs a
 two-token slot, a guard SPRINT then DIGEST or SPRINT.  Adjacent one-token
 rows are blocked: the two LEAPFROG readings differ by running the token
 before a row's slot, so it must be a no-op in the landing state, and a

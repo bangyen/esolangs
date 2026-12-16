@@ -27,15 +27,15 @@ no-op because the accumulator, a token address, exceeds every array here.
 Every address is solved, none searched: the table sits first, behind a jump
 sized against its own end (:func:`_emit`); an arm merges at its chunk
 window's end (:func:`_merge_address`); ballast is a division
-(:func:`_ballast`). A constant leading or trailing half races a one-bit guard:
+(:func:`_level`). A constant leading or trailing half races a one-bit guard:
 its constant arm drains and prints, and the other arm enters a half-size
 table.  At cell modulus 255 a two-bit guard banks offsets into the live
 quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 77,250 chars, n=12 random 1847: 132,570 chars.
-    n=8 parity: 55,703 chars, n=8 and: 55,703 chars.
+    n=10 random 1847: 73,440 chars, n=12 random 1847: 126,220 chars.
+    n=8 parity: 49,516 chars, n=8 and: 49,516 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -257,97 +257,40 @@ def _level(
 ) -> tuple[list[str], _Sums, int]:
     """Emit one read node with both of its branches, merged at ``cont``.
 
-    The node is preceded by as much ballast as its landing needs to clear
-    the 0-branch's trampoline: the landing is array 0's own sum, so a
-    stash chunk buys ``s`` of it (255, or 254 under I/O 255) for three
-    tokens once the residue settles.  :func:`_ballast` counts the chunks.
+    The node is preceded by the minimum ballast chunks its landing needs
+    to clear the 0-branch's trampoline: the landing is array 0's own sum,
+    so a stash chunk buys ``s`` of it (255, or 254 under I/O 255) for three
+    tokens once the residue settles.
     """
-    tokens, pos = _node_prefix(st, weight, pool, pos)
-    node_toks, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
-    node_end = pos + len(node_toks)
-    zero, one = st.clone(), st.clone()
-    _replay(zero, node_toks, bit=0)
-    _replay(one, node_toks, bit=1)
-    arm_toks, merged, cont = _settle(one, zero, weight, pool, landing)
-    z = _laundered(zero)
-    t0 = _lead(zero) + _jump(z, cont)
-    if landing <= node_end + len(t0):  # pragma: no cover - _ballast reserves it
-        raise AssertionError(f"the 0-branch leaves no guard before landing {landing}")
-    _check_merge(merged, z, weight)
-    tokens += node_toks + t0
-    tokens += ["SEED"] * (landing - node_end - len(t0) - 1)
-    return [*tokens, "SPRINT", *arm_toks], z, cont
-
-
-def _node_prefix(
-    st: _Sums, weight: int, pool: int | None, pos: int
-) -> tuple[list[str], int]:
-    """Return a level's plant and ballast tokens, and the position after them."""
-    tokens = _plant(st) if st.acc else []
-    pos += len(tokens)
-    for _ in range(_ballast(st, pos, _chain_bound(weight, pool, st.io_modulus))):
+    plant = _plant(st) if st.acc else []
+    pos += len(plant)
+    byte = st.io_modulus - 1
+    chunks = max(0, (pos + 35 - st.n0) // byte)
+    ballast: list[str] = []
+    for _ in range(chunks):
         chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
         _replay(st, chunk)
-        tokens += chunk
+        ballast += chunk
+    pos += len(ballast)
+    while True:
+        node_toks, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
+        node_end = pos + len(node_toks)
+        zero, one = st.clone(), st.clone()
+        _replay(zero, node_toks, bit=0)
+        _replay(one, node_toks, bit=1)
+        arm_toks, merged, cont = _settle(one, zero, weight, pool, landing)
+        z = _laundered(zero)
+        t0 = _lead(zero) + _jump(z, cont)
+        if landing > node_end + len(t0):
+            break
+        chunk, _ = _stash_chunk(st.arr0(), 0, io_modulus=st.io_modulus)
+        _replay(st, chunk)
+        ballast += chunk
         pos += len(chunk)
-    return tokens, pos
-
-
-def _ballast(st: _Sums, pos: int, chain: int) -> int:
-    """Stash chunks putting the landing past the node and the 0-branch.
-
-    The 0-branch is its 2-token lead, its trampoline's first stash chunk,
-    ``chain`` (the rest of its chunks, :func:`_chain_bound`), a closing run
-    of at most 2 at a window end, and the 4-token close.  With no ballast
-    that is checked directly.  After any chunk ``head + n0`` is ``s - 1``
-    modulo ``s + 1``, so the 21-token node's aiming seeds (at most 115) and
-    that chunk's residue sum to 193 (192 or 193 under I/O 255): the
-    prefix is at most ``224 + chain``.  ``k`` chunks raise the landing ``n0
-    - 15`` by ``k*s`` for ``seeds + 3k - 1`` tokens, so the count is a
-    division, plus one when an I/O 255 head wrap adds a SEED.
-    """
-    io_modulus, rest = st.io_modulus, st.n0
-    node, _, _, landing = _node(st.arr0(), 0, io_modulus=io_modulus)
-    zero = st.clone()
-    _replay(zero, node, bit=0)
-    lead = _laundered(zero)
-    first = _stash_run(lead.h0, lead.n0, 1, io_modulus)[0]
-    if landing > pos + len(node) + 2 + first + chain + 6:
-        return 0
-    byte = io_modulus - 1
-    prefix = 225 + chain
-    seeds = _stash_run(st.h0, rest, 1, io_modulus)[0] - 2
-    chunks = max(1, -(-(pos - rest + 14 + seeds + prefix) // (byte - 3)))
-    spent = _stash_run(st.h0, rest, chunks, io_modulus)[0]
-    return chunks + (rest + byte * chunks - 15 < pos + spent + prefix)
-
-
-def _chain_bound(weight: int, pool: int | None, io_modulus: int) -> int:
-    """Bound the tokens the 0-branch trampoline spends past its first chunk.
-
-    The arm's sum sits ``s`` past the 0-branch's (its launder appends 48
-    after the 0-branch's, its tuning byte is ``s - 1``), so with ``m`` arm
-    chunks the 0-branch takes ``m + 1``: ``3m`` more tokens, and under I/O
-    255 a head wrap per 255.  :func:`_merge_address` takes the first window
-    holding the arm, which starts ``63 + s`` short of its sum: its route
-    out (at most 47), banking run, route back (256), tuning chunk (257),
-    and its trampoline, whose first residue the tuning byte leaves at 3
-    (or 4) and whose closing run at a window end is at most 2.
-    """
-    byte = io_modulus - 1
-    # Greedy chunks bank at least 238 for at most 17 tokens; two exact
-    # chunks of at most 257 close the raise.
-    raise_ = 17 * -(-max(0, weight - 2 * byte) // 238) + 514
-    # The reusable pool may align its head with up to 255 seeds.
-    body = 3 if pool is not None and pool != _COUNT_POOL else raise_
-    start = 47 + body + 256 + 257 - 63 - byte
-    if start + 4 + 4 <= byte:
-        return 0
-    chunks = -(-(start + 4 + 3 + 2 - byte) // (byte - 3))
-    if io_modulus == 255:
-        # A head wrap may move the arm a window on, and costs a SEED.
-        return 3 * (chunks + 1) + -(-(chunks + 2) // 255)
-    return 3 * chunks
+    _check_merge(merged, z, weight)
+    tokens = plant + ballast + node_toks + t0
+    tokens += ["SEED"] * (landing - node_end - len(t0) - 1)
+    return [*tokens, "SPRINT", *arm_toks], z, cont
 
 
 def _lead(st: _Sums) -> list[str]:
@@ -738,7 +681,8 @@ def _half_guard(
     st: _Sums, pos: int, inputs: int, side: int, digit: int
 ) -> tuple[list[str], _Sums]:
     """Read the first bit and return the state entering the reduced chain."""
-    tokens, pos = _node_prefix(st, 0, None, pos)
+    tokens = _plant(st) if st.acc else []
+    pos += len(tokens)
     # Reserve room for the read, drain, and either side's head solves.
     # Each chunk advances the landing by >=254 and costs <=4 after
     # the first residue settles, so the extra room costs O(inputs) tokens.
