@@ -49,6 +49,19 @@ audited = 2026-12-15
 construction = "esolangs.languages.markont.generator:markont_request"
 notes = "Chunk blocks now precede the run blocks and reset the top-span price themselves, so the first active run block is one BUY on its chunk symbol (was a SELL plus the reset), and the all-ones chunk gets a chunk block; the race widens to k=1..5. Added state: none. n=12 random 1847 45,387 to 33,468 chars (1.36x); n=7..16 random 1847 1.16-1.36x (n=10 12,370 to 9,393; n=16 441,192 to 331,200)."
 
+[ablations.slot_runs]
+kind = "replay"
+baseline_revision = "695e95c1bd3df5da031e54b306c2f1be39fe5564"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 33468, after = 23954, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 2047, 4095]
+scale = 1
+audited = 2026-12-15
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "A run block activates one symbol per nonzero 2^q-row slot of its 2^k-row chunk (q in {1, 2}, k = q+1..q+5, raced with the one-symbol splits), so a run's threshold and braces are paid once per 2^k rows while each slot keeps 2^(2^q)-1 patterns; slot symbols are named most-used first, after the top span. Added state: none. n=12 random 1847 33,468 to 23,954 chars (1.40x, k=4 q=2); n=8 3,483 to 3,087, n=10 9,393 to 8,610, n=14 101,126 to 73,525, n=16 331,200 to 247,359."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -69,7 +82,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 9393
+size = 8610
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -78,7 +91,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 33468
+size = 23954
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -111,8 +124,9 @@ construction = "esolangs.languages.markont.generator:markont_request"
 # including its reset, where c>=1 caps the symbols on either side: E =
 # 12n+11+2C. Split intervals: one choice, init's orders (nine, two per
 # chunk, one per column and ignored input), the longest path and two
-# halting steps; a path is 11+p through a chunk of p bids and a set bit,
-# 9 through the all-ones chunk, 5 through a zero run, 3 below the first.
+# halting steps; a path is 7+4a+P through a run activating a chunk or
+# slot blocks with P bids in all and a set bit, 9 through the all-ones
+# chunk, 5 through a zero run, 3 below the first.
 expression = "E"
 source_terms = { names = ["E"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
 exact = true
@@ -129,8 +143,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # maximize storage. The two block-cursor peaks and the initial active set
 # are priced on the same feasible path. The root trade attains the
 # maximum price widths. Split intervals: per (run, column), the two span
-# prices, the book at init's end or the chunk's bids, every active run
-# and column plus the chunk or column block, and the deepest pc.
+# prices, the book at init's end or after a chunk or slot block's bids,
+# every active run and column plus the run's chunk or slot blocks or the
+# column block, and the deepest pc. Slot blocks after the first rest A
+# resets as one SELL at 0 counting them; a column without a bid rests its
+# SELL.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.markont.proof_formulas:workspace_terms" }
 exact = true

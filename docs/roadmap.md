@@ -36,7 +36,8 @@ B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
 
 Largest gaps over `T / log2(A)` at n=12 random (2026-12-15) outside the rows
 above, Circuit Diagram's H-layout floor and Shakespeare's word cost:
-Markont 43.6 (a one-order run block per 4-row chunk, ~8 chars/row),
+Markont 31.5 (cut from 43.6 via run blocks activating several 4-row slot
+patterns, ~5.9 chars/row),
 Clockwise 33.5 (cut from 43.1 via a 14-row four-lane layout; ~10.6
 chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes; keep
 its execution-locality row).  OwO is 40.7 (cut from 46.5 via

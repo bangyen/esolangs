@@ -17,11 +17,12 @@ equal children activates the child without reading its input.  Each node
 is one block, so equal subtables share by name.
 
 Size:
-    n=4 parity: 1,357 chars; n=10 random 1847: 9,393 chars,
-    n=12 random 1847: 33,468 chars.
+    n=4 parity: 1,357 chars; n=10 random 1847: 8,610 chars,
+    n=12 random 1847: 23,954 chars.
 """
 
 import re
+from collections import Counter
 from collections.abc import Iterator
 from itertools import count, product
 from math import isqrt
@@ -175,19 +176,29 @@ def _best_parts(truth_table: str) -> list[str | InputSlot]:
     # Race split price-interval dispatch against the DAG from n=7
     # ([ablations.interval_parts]).
     best_len = _length(best)
-    ks = [1, 2, 3, 4, 5]
-    for k in ks:
+    # (k, k) is one chunk symbol per run; (k, q < k) splits the chunk into
+    # 2^q-row slots ([ablations.slot_runs]).
+    splits = [(k, k) for k in range(1, 6)]
+    splits += [(k, q) for q in (1, 2) for k in range(q + 1, q + 6)]
+    for k, q in splits:
         if k < len(used):
-            candidate = _interval_parts(truth_table, n, used, k)
+            candidate = _interval_parts(truth_table, n, used, k, q)
             if (cand_len := _length(candidate)) < best_len:
                 best, best_len = candidate, cand_len
     return best
 
 
 def _interval_parts(
-    truth_table: str, total: int, used: list[int], k: int
+    truth_table: str, total: int, used: list[int], k: int, q: int | None = None
 ) -> list[str | InputSlot]:
-    """Pack top essential inputs into one price, dispatching to ``k``-bit tails."""
+    """Pack top essential inputs into one price, dispatching to ``k``-bit tails.
+
+    With ``q < k`` a run block activates one symbol per nonzero ``2^q``-row
+    slot of its chunk, so the run's threshold is paid once per ``2^k`` rows
+    while the patterns stay ``2^(2^q) - 1`` per slot.  Slot symbols are named
+    most-used first, after the top span alone.
+    """
+    q = k if q is None else q
     first_u, last_u = used[0], used[-1]
     used_set = set(used)
     # Split into A-span [a_lo..a_hi] and B-span [b_lo..b_hi], skipping any
@@ -201,7 +212,7 @@ def _interval_parts(
     active_inputs = span_a + span_b
     indexed = read_at(truth_table, active_inputs, total)
     top = len(span_a)
-    chunk_len = 1 << len(span_b)
+    chunk_len, slot_len = 1 << len(span_b), 1 << q
     zero_chunk, one_chunk = "0" * chunk_len, "1" * chunk_len
     runs: list[tuple[int, str]] = []
     for idx in range(1 << top):
@@ -209,11 +220,26 @@ def _interval_parts(
         if not runs or runs[-1][1] != ch:
             runs.append((idx, ch))
 
+    def slots(chunk: str) -> list[str]:
+        """The chunk's nonzero slots, each keyed by its offset and pattern."""
+        return [
+            f"{i}:{chunk[i : i + slot_len]}"
+            for i in range(0, chunk_len, slot_len)
+            if "1" in chunk[i : i + slot_len]
+        ]
+
     names = _names()
-    init, sym_a, sym_b = next(names), next(names), next(names)
-    r_syms = [next(names) for _ in range(chunk_len)]
-    nonconst = list(dict.fromkeys(ch for _, ch in runs if ch != zero_chunk))
-    s_syms = {ch: next(names) for ch in nonconst}
+    if q == k:
+        init, sym_a, sym_b = next(names), next(names), next(names)
+        r_syms = [next(names) for _ in range(chunk_len)]
+        nonconst = list(dict.fromkeys(ch for _, ch in runs if ch != zero_chunk))
+        s_syms = {f"0:{ch}": next(names) for ch in nonconst}
+    else:
+        sym_a = next(names)
+        uses = Counter(slot for _, ch in runs for slot in slots(ch))
+        s_syms = {slot: next(names) for slot, _ in uses.most_common()}
+        init, sym_b = next(names), next(names)
+        r_syms = [next(names) for _ in range(chunk_len)]
 
     parts: list[str | InputSlot] = [
         f"when({init}<1){{{_trade(init, 1)}{_order('BUY', 'O', 1)}"
@@ -239,12 +265,15 @@ def _interval_parts(
     # Chunk blocks precede the run blocks: the first active block runs, so the
     # chunk block resets the top-span price before another run block fires,
     # and a run block is one order ([ablations.one_order_runs]).
-    for ch, s in s_syms.items():
-        if ch == one_chunk:
+    for slot, s in s_syms.items():
+        offset, pattern = slot.split(":")
+        if pattern == one_chunk:
             body = _order("SELL", "O", 1)
         else:
             body = "".join(
-                _order("BUY", r_syms[r], 1) for r, bit in enumerate(ch) if bit == "1"
+                _order("BUY", r_syms[int(offset) + r], 1)
+                for r, bit in enumerate(pattern)
+                if bit == "1"
             )
         parts.append(
             f"when({s}>0){{{body}{_order('SELL', s, 0)}{_order('SELL', sym_a, 0)}}}"
@@ -257,7 +286,7 @@ def _interval_parts(
         if ch == zero_chunk:
             body = _order("SELL", sym_a, 0)
         else:
-            body = _order("BUY", s_syms[ch], 1)
+            body = "".join(_order("BUY", s_syms[slot], 1) for slot in slots(ch))
         parts.append(f"when({sym_a}>{thresh}){{{body}}}")
     for r in range(chunk_len - 1, -1, -1):
         thresh = 0 if r == 0 else int("1" + f"{r:0{k}b}") - 1

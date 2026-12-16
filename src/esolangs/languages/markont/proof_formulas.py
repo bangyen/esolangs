@@ -62,9 +62,10 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
     An interval program spends one choice and nine fixed init orders, two
     resting orders per chunk symbol, one per column and one per ignored
     input (count 1), then one path and two halting steps.  A run block is a
-    choice and one order; a chunk block a choice, p bids and two resets; the
-    column dispatch and the column block a choice and two orders each.  So a
-    path costs 11+p through a chunk with p bids and a set bit, 9 through the
+    choice and one order per chunk (or slot) it activates; a chunk block a
+    choice, p bids and two resets; the column dispatch and the column block a
+    choice and two orders each.  So a path costs 7+4a+P through a run
+    activating a blocks with P bids in all and a set bit, 9 through the
     all-ones chunk, 5 through a zero run, 3 below the first run.
     """
     image = _Image(program.replace("$", "1"))
@@ -76,12 +77,15 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
     blocks, symbols = image.blocks, image.symbols
     paths = [3]
     for run in shape.runs:
-        (buy, target, _), _ = blocks[run][3][0]
-        if not buy:
+        orders = blocks[run][3]
+        if not orders[0][0][0]:
             paths.append(5)
             continue
-        body = blocks[shape.chunks[target]][3][:-2]
-        paths.append(9 if symbols[body[0][0][1]] == "O" else 11 + len(body))
+        bodies = [blocks[shape.chunks[o[1]]][3][:-2] for o, _ in orders]
+        if symbols[bodies[0][0][0][1]] == "O":
+            paths.append(9)
+            continue
+        paths.append(7 + 4 * len(bodies) + sum(map(len, bodies)))
     return {"E": 3 + len(shape.init[3]) + max(paths)}
 
 
@@ -141,10 +145,25 @@ def _interval_workspace(image: _Image, shape: _Intervals) -> int:
         run_bits += _width(run)
         nxt = shape.runs[j + 1] if j + 1 < len(shape.runs) else None
         pa = largest(None if nxt is None else blocks[nxt][2], top)
-        (buy, target, _), _ = blocks[run][3][0]
-        chunk = shape.chunks[target] if buy else None
-        body = blocks[chunk][3][:-2] if chunk is not None else ()
-        sets = {o[1] for o, _ in body if symbols[o[1]] != "O"}
+        orders = blocks[run][3]
+        # The run activates its chunk blocks at once; they run in program order.
+        chunks = (
+            sorted(shape.chunks[o[1]] for o, _ in orders) if orders[0][0][0] else []
+        )
+        bodies = [blocks[c][3][:-2] for c in chunks]
+        sets = {o[1] for body in bodies for o, _ in body if symbols[o[1]] != "O"}
+        # Book after each chunk block's bids: the run crossed one resting
+        # SELL per chunk; a block's resets drop its own BUY at 0 and A's, and
+        # once A's is gone the i-th later reset joins one resting SELL at 0
+        # on A, count i.  A column without a bid then rests its SELL too:
+        # past the peak only when a later block left an A reset resting.
+        held, peak = -2 * len(chunks), None
+        for i, body in enumerate(bodies):
+            bids = 2 * sum(symbols[o[1]] != "O" for o, _ in body)
+            peak = max(held + bids, peak if peak is not None else held + bids)
+            held += bids - 2 - (2 if i == 0 else 0)
+            if i:
+                held += 1 + _width(i) - (1 + _width(i - 1) if i > 1 else 0)
         column_bits = 0
         for r, column in enumerate(shape.columns):
             column_bits += _width(column)
@@ -159,15 +178,19 @@ def _interval_workspace(image: _Image, shape: _Intervals) -> int:
             active = run_bits + column_bits
             cursor = [2 + _width(len(init) - 1), _width(run) + 2, _width(column) + 2]
             selected = blocks[column][3][0][0][1]
-            if chunk is not None:
+            if chunks:
                 hit = selected in sets
                 active = max(
-                    active + _width(chunk),
+                    active + sum(map(_width, chunks)),
                     column_bits + (_width(shape.columns_of[selected]) if hit else 0),
                 )
-                cursor.append(_width(chunk) + _width(len(blocks[chunk][3]) - 1) + 1)
-                if sets:
-                    book = max(book, end_init - 2 + 2 * len(sets))
+                cursor += (
+                    _width(c) + _width(len(blocks[c][3]) - 1) + 1 for c in chunks
+                )
+                if sets and peak is not None:
+                    book = max(book, end_init + peak)
+                if not hit:
+                    book = max(book, end_init + held + 2)
                 if hit:
                     cursor.append(_width(shape.columns_of[selected]) + 2)
             worst = max(worst, prices + book + active + max(cursor) + 2)

@@ -208,11 +208,11 @@ def _check_interval_parts_cutoff() -> None:
             assert esolangs.read_answer("Markont", out.output) == table[row]
 
 
-@pytest.mark.parametrize(("ignored", "k"), [(5, 1), (4, 2)])
+@pytest.mark.parametrize(("ignored", "k", "q"), [(5, 1, 1), (4, 2, 1)])
 def test_an_ignored_input_before_the_tail_splits_at_the_gap(
-    ignored: int, k: int
+    ignored: int, k: int, q: int
 ) -> None:
-    """A gap just before the last ``k`` inputs ships that ``k``-bit split.
+    """A gap just before the last ``k`` inputs ships a ``k``-bit split.
 
     Its A-span skips the ignored input, which reads and drops a slot.
     Random 1847 over the other six inputs.
@@ -228,7 +228,7 @@ def test_an_ignored_input_before_the_tail_splits_at_the_gap(
         base[(r >> (low + 1)) << low | r & ((1 << low) - 1)] for r in range(128)
     )
     used = [i for i in range(7) if i != ignored]
-    split = generator._interval_parts(table, 7, used, k)
+    split = generator._interval_parts(table, 7, used, k, q)
     assert generator._best_parts(table) == split
     language = esolangs.Language("Markont")
     template = esolangs.generate("Markont", table)
@@ -252,16 +252,16 @@ def test_four_read_inputs_race_only_splits_with_an_a_span() -> None:
         base[sum(((r >> (6 - i)) & 1) << (3 - j) for j, i in enumerate(kept))]
         for r in range(128)
     )
-    built: list[int] = []
+    built: set[int] = set()
     split = generator._interval_parts
 
-    def record(table: str, total: int, used: list[int], k: int) -> object:
-        built.append(k)
-        return split(table, total, used, k)
+    def record(table: str, total: int, used: list[int], k: int, q: int) -> object:
+        built.add(k)
+        return split(table, total, used, k, q)
 
     with patch.object(generator, "_interval_parts", record):
         generator._best_parts(table)
-    assert built == [1, 2, 3]
+    assert built == {1, 2, 3}
     language = esolangs.Language("Markont")
     template = esolangs.generate("Markont", table)
     for row in range(128):
