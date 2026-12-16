@@ -89,7 +89,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 2874
+size = 2742
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -98,7 +98,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 10970
+size = 10134
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -107,7 +107,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 43258
+size = 39414
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -134,15 +134,22 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Past n=6, full-support tables ship the 14-row four-lane lookup (area 14T+196
-# vs 25T+40n+20 flat), taking 7T+4n+38 steps on row 1...1 when the last pair is
-# 11 (lane 3).  With m < n essential inputs a lookup spans at most T/2 entries.
-# A winning diagram of width W = 7S+6m+15+7(n-m), H rows and S subtables (level
-# d holds <= min(2^d, H-3), the last <= 4) satisfies WH <= 14T+196 and takes
-# <= 4W+2S+2H-40 <= 954 < 962 at n=7, 1434 < 1862 at n=8, and O(sqrt(nT)) <
-# 7T+4n+38 for all n>=7 (notes/clockwise-rows). Count routes are O(n^2).
-expression = "7T+4n+38"
-exact = true
+# Past n=6, full-support tables ship the 14-row four-lane lookup (area 14T+168
+# vs 25T+40n+20 flat), taking 13T/2+20n-28 steps on row 1...1 when the last
+# pair is 11 (lane 3): the descent drops through a countdown column east of
+# both bands, not past the countdown.  With m < n essential inputs a lookup
+# spans at most T/2 entries.  A winning diagram of width W = 7S+6m+15+7(n-m),
+# H rows and S subtables (level d holds <= min(2^d, H-3), the last <= 4)
+# satisfies WH <= 14T+168 and takes <= 4W+2S+2H-40: 954 at n=7, above the
+# lookup's 944, so n=7 claims 954 (diagrams at that shape measure <= 906,
+# notes/clockwise-descent); 1404 < 1796 at n=8, and O(sqrt(nT)) < 13T/2+20n-28
+# for all n>=8 (notes/clockwise-descent/diagram_bound.py).  Count routes are
+# O(n^2).
+cases = [
+    { through = 7, expression = "954" },
+    { expression = "13T/2+20n-28" },
+]
+exact = [8]
 arities = [7, 8]
 first = 7
 unit = "steps"
@@ -164,7 +171,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The fold stays within three row bits. Its return clears the accumulator
 # and crosses at most T-1 pluses, so it still fits the positional cap.
 # From n = 5 the four-lane lookup takes 56n + 50 fixed bits (queue, output,
-# heading), 4 row bits (14 rows), n + 1 column bits (width T + 14) and an
+# heading), 4 row bits (14 rows), n + 1 column bits (width T + 14, T + 12 from n = 7) and an
 # n - 1 bit index: 58n + 54.  Its lane-2 count reaches n bits only when every
 # pair but one is 10, a table the diagram always wins.  At n = 5 the count
 # route (5 rows of 130 columns, accumulator <= 2n) reaches 345 = 58n + 55.  A winning
@@ -191,12 +198,15 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # that depends on k and t alone.  Never above 5(5T + 8n + 4) for any k, t
 # (k <= n, t <= n - k), reached when every input is essential, where the
 # stacked box (2T + 9n + 2)(2n + 15) is always larger.
-# At n>=6 the four-lane lookup has 14 rows and width T+14 (area 14T+196);
-# at n=5 its bottom band's rail sets the width, 54 (area 756 = 14T+308).
+# At n=6 the four-lane lookup has 14 rows and width T+14 (area 14T+196); from
+# n=7 the descent crosses the countdown, so the countdown's T+12 is the width
+# (14T+168).  At n=5 its bottom band's rail sets the width, 54 (area 756 =
+# 14T+308).
 cases = [
     { through = 4, expression = "25T+40n+20" },
     { through = 5, expression = "14T+308" },
-    { expression = "14T+196" },
+    { through = 6, expression = "14T+196" },
+    { expression = "14T+168" },
 ]
 exact = true
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]

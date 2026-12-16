@@ -202,7 +202,7 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with patch.object(boolean, "_diagram", return_value=None):
             assert _area(boolean.clockwise(table)) == (
-                1370 if table != _narrow(8) else 3780
+                1370 if table != _narrow(8) else 3752
             )
         program = boolean.clockwise(table)
         assert _area(program) == 805
