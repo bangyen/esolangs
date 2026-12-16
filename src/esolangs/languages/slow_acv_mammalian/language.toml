@@ -193,3 +193,16 @@ scale = 1
 audited = 2026-12-13
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "Replaced the 2 * len(tokens) + 8192 print-bank target in _emit (via shared _close_print_tail) and _mammalian_compact._Chain.emit with a two-pass closed-form estimate and (L * 126) // 100 + 3300 fallback. No extra construction path or state. Reduces n=4 random 1847 from 98,851 to 37,631 chars (2.63x), n=8 parity/and from 138,910 to 57,868 chars (2.40x), n=10 random 1847 from 260,455 to 130,644 chars (1.99x), and n=12 from 583,406 to 316,678 chars (1.84x)."
+
+[ablations.exact_ballast]
+kind = "replay"
+baseline_revision = "c8c32d9fdae62e6fb1773127c321a1877f457adf"
+witness = { arity = 8, rule = "parity" }
+source = { before = 55703, after = 49516, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 255]
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "Minimal spelling, exempt from the 10% bar (CONTRIBUTING.md:181): _chain_bound reserved an 817-token arm where arms run 100-238, so most levels carried one surplus stash chunk and ~255 never-executed pad SEEDs (the 0-branch jumps past them, the 1-branch lands after). _level now measures the fit and divides; no construction path added, net -28 lines. Random 1847 x40: n=7 -2.7%, n=8 -4.6%, n=10 -4.9%."
