@@ -35,6 +35,19 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
+[ablations.chained_merges]
+kind = "replay"
+baseline_revision = "7db6eeccc14129756f46f1f1bc2b906b1f6273a4"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 22677, after = 10253, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.pilas.generator:pilas_request"
+notes = "The shared route's merge :c-{w+1} spent log m doublings on each absolute literal, T log T in all (5.5 chars/row at n=12 rising to 7.0 at n=18). A level may now instead visit its points in increasing order, subtract only the gap since the last, and forward each point to its child's next point (g-:{w+1}); earlier points ride along and one add restores s. The cheaper form wins per level. Added state: none. Random 1847 chars: n=8 1,213 -> 877, n=10 5,473 -> 2,757, n=12 22,677 -> 10,253 (2.2x), n=14 90,409 -> 39,475, n=16 411,841 -> 153,113 (2.7x). Scripts: notes/pilas/."
+
 [audits]
 trick_prototype = 2026-11-02
 docstring_reimplementation = 2026-10-30
@@ -57,6 +70,15 @@ version = 1
 arity = 4
 rule = "parity"
 size = 101
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.pilas.generator:pilas_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 10253
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"
@@ -106,7 +128,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # maximizers in both orders. The root trades its add for a five-char tail.
 # The race only shortens: from n=2 the shared route takes the maximizers
 # (exhaustive worst 53 at n=2, 97 at n=3 and 147 at n=4; at n=4 the
-# 110 maximizers all ship the shared route, tree 176 or more).
+# maximizers ship the shared route, tree 176 or more; rechecked
+# exhaustively with chained merges, 2026-12-16).
 cases = [
     { through = 1, expression = "20" },
     { through = 2, expression = "53" },

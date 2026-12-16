@@ -3,27 +3,32 @@
 Each level reads a byte into a point ``p = s + k*byte - o`` (or
 ``2s + byte - o``, when every ``k <= 8`` would let two points collide),
 the offset ``o`` folded into the read so the points stay near zero.
-Points whose children are equal then merge, one move a point:
+Points whose children are equal then merge, by the cheaper of two forms
+a level.  Absolute, ``:c-{w+1}``, moves each point onto its child's point
+nearest zero.  Chained, in increasing order, forwards each point but its
+child's last to that child's next point:
 
-    :c-{w+1}        (s += w when s == c)
+    g-:{w+1}        (s -= g, the gap from the last point; s += w on zero)
 
-The ``{`` pops ``s - c`` and enters only on zero; the body moves ``s``
-onto its survivor and pushes 1, which the ``{`` re-entered from ``}``
-pops to leave.  Either way line one's stack is ``s`` again.  Literals
+The ``{`` pops the copy and enters only on zero; the body moves ``s``
+onto the next point and pushes 1, which the ``{`` re-entered from ``}``
+pops to leave.  An earlier point moved there rides along, so every
+point ends on its child's last, and one add restores ``s``.  Literals
 come from digits, ``:+`` doublings and digit adds; a negative one is
 subtracted.  After the last level the two answers sit at ``z`` and
 ``z + 1`` (one more move if not), and ``48 - z`` added prints the digit.
 Line two idles in ``0{0}`` as in the tree.
 
 Size:
-    a merge is ``:c-{w+1}`` with its two literals, at least 6 chars; a
-    level of ``m`` subtables with ``m'`` children makes ``2m - m'``
-    merges.  mod3_narrow n=16: 557 chars; AND: 28n - 15 from n=9.
+    a merge is ``g-:{w+1}`` with its two gap literals, at least 6 chars;
+    a level of ``m`` subtables with ``m'`` children makes ``2m - m'``
+    merges.  mod3_narrow n=16: 547 chars; AND: 28n - 15 from n=9.
 """
 
 from __future__ import annotations
 
 from functools import cache
+from itertools import pairwise
 
 from esolangs.generation.helpers import subtree_ids
 
@@ -92,10 +97,39 @@ def _levels(truth_table: str) -> tuple[int, list[_Level]]:
     return ids[0][0], levels
 
 
+def _absolute(by_child: dict[int, list[int]]) -> tuple[list[str], dict[int, int]]:
+    """Move each point onto its child's point nearest zero."""
+    code: list[str] = []
+    kept: dict[int, int] = {}
+    for child, points in by_child.items():
+        survivor = min(points, key=lambda p: (abs(p), p))
+        code.extend(_move(p, survivor) for p in sorted(points) if p != survivor)
+        kept[child] = survivor
+    return code, kept
+
+
+def _chained(by_child: dict[int, list[int]]) -> tuple[list[str], dict[int, int]]:
+    """Forward each point to its child's next, shifting by gaps.
+
+    Positions cost log m doublings a merge, T log T in all; gaps between
+    sorted points stay small.  Random 1847: 2.2x at n=12, 2.7x at n=16.
+    """
+    forward = {
+        a: b for points in by_child.values() for a, b in pairwise(sorted(points))
+    }
+    code: list[str] = []
+    at = 0
+    for point in sorted(forward):
+        code.append(_add(at - point) + ":{" + _add(forward[point] - point) + "1}")
+        at = point
+    code.append(_add(at))
+    return code, {child: max(points) for child, points in by_child.items()}
+
+
 def _step(
     value: dict[int, int], level: _Level, *, first: bool, scale: int, k: int
 ) -> tuple[int, list[str], dict[int, int]]:
-    """The cheapest level over a few offsets; survivors nearest zero."""
+    """The cheapest level over a few offsets and both merge forms."""
     raw: dict[int, int] = {}
     for node, (zero, one) in level.items():
         raw[scale * value[node]] = zero
@@ -109,18 +143,13 @@ def _step(
             double = ":+" if scale == 2 else ""
             shift = -c
             head = double + "," + _times(k) + _add(-(48 * k + c)) + "+"
-        code = [head]
         by_child: dict[int, list[int]] = {}
         for point, child in raw.items():
             by_child.setdefault(child, []).append(point + shift)
-        kept: dict[int, int] = {}
-        for child, points in by_child.items():
-            survivor = min(points, key=lambda p: (abs(p), p))
-            code.extend(_move(p, survivor) for p in sorted(points) if p != survivor)
-            kept[child] = survivor
-        cost = sum(map(len, code))
-        if best is None or cost < best[0]:
-            best = (cost, code, kept)
+        for code, kept in (_absolute(by_child), _chained(by_child)):
+            cost = len(head) + sum(map(len, code))
+            if best is None or cost < best[0]:
+                best = (cost, [head, *code], kept)
     assert best is not None
     return best
 

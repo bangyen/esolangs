@@ -15,11 +15,12 @@ than the tree for every symmetric table from n=4.  The shared route
 with equal children; all three race, the first of equal lengths kept.
 
 Size:
-    At most 20 chars at n=1, 20T-22 otherwise; n=4 parity: 101 chars.
-    A shared merge is ``:c-{w+1}`` plus its two literals, ``2m - m'`` a
+    At most 20 chars at n=1, 20T-22 otherwise; n=4 parity: 101 chars,
+    n=12 random 1847: 10,253 chars.
+    A shared merge is ``:c-{w+1}`` or ``g-:{w+1}`` plus two literals, ``2m - m'`` a
     level of ``m`` subtables with ``m'`` children: poly n on narrow
-    tables (mod3_narrow n=16: 557 chars against the tree's 1,157,788)
-    and about 0.4 of the tree on random tables from n=6.
+    tables (mod3_narrow n=16: 547 chars against the tree's 1,157,788)
+    and 0.35 of the tree on random tables at n=6, 0.17 by n=14.
     Root constants retain k bytes: 3n+13-2k+2b chars, 4n-2k+15+4b steps;
     6k+14+bl(3n+10)+bl(n) written bits at most, within 3n+24.
 
