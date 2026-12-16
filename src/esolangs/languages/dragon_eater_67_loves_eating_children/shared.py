@@ -23,6 +23,8 @@ Size:
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.template import (
@@ -98,6 +100,7 @@ def shared_dragon(truth_table: str, beat: int | None = None) -> TemplateLayout |
     return layout_fragments(tuple(tokens))
 
 
+@lru_cache(maxsize=4)
 def shared_bounds(template: str) -> tuple[int, int]:
     """Exact worst steps and written bits of a shared template over all rows.
 

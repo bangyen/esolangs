@@ -174,7 +174,7 @@ def test_nine_input_size_ceiling() -> None:
     assert_saved_rows(language, program, table, range(len(table)))
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_chunked_tree_bounds_are_its_exact_worst() -> None:
     """From n=11 the chunked tree ships; X and W follow it, not the tree.
 
