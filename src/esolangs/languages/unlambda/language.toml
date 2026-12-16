@@ -53,6 +53,19 @@ audited = 2026-12-13
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 13T + 35n - 9 from n=6."
 
+[ablations.echo_last]
+kind = "replay"
+baseline_revision = "c17d0497533a6ddca455bce6ba035c9e16e82874"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 9001, after = 7993, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-15
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+notes = "A pair-tree node over the last input with halves .0 and .1 becomes `k`d`|i (7 chars, was 15): every read is done, so the current character is that bit, and the promise defers | until the final v. Added state: none. n=10 random 1847 9,001 to 7,993 chars (1.13x), n=12 34,266 to 30,770 (1.11x), n=8 2,315 to 2,099. The complement node has no form under 15 chars: v absorbs the failing ?-branch, so it cannot print."
+
 [audits]
 plain_rewrite = 2026-10-29
 trick_prototype = 2026-11-02
@@ -73,7 +86,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 9001
+size = 7993
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -82,7 +95,7 @@ construction = "esolangs.languages.unlambda.generator:unlambda_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 34266
+size = 30770
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
@@ -123,7 +136,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # From n=6, _pair_tree encodes the diagram as pure SKI pairs ``s``si`kZ`kO
 # (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars
 # each) plus n+1 backticks and trailing v: 11(T-1) + 2T + (n+1) + 34n + 1 =
-# 13T + 35n - 9 chars.
+# 13T + 35n - 9 chars.  A last-input echo node (7 chars for a pair and two
+# leaves, 15) only lowers it.
 cases = [
     { through = 4, expression = "248" },
     { through = 5, expression = "498" },

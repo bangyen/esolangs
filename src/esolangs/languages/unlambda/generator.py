@@ -12,8 +12,8 @@ eleven inputs, a bound promise covers at most T/n rows, keeping the
 workspace linear in T.
 
 Size:
-    ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 9,001 chars,
-    n=12 random 1847: 34,266 chars.
+    ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 7,993 chars,
+    n=12 random 1847: 30,770 chars.
     n=11 majority: 8,619 chars.
     Root constants use 4n+2 chars and 14n+2 machine steps; nested leaves
     retain their absorbing value.
@@ -61,11 +61,15 @@ _TEST = "``?{}i"
 _PROMISE = "`d"
 #: Read one bit character and return ``k`` on ``'0'`` or `` `ki `` on ``'1'``.
 _READ_SEL = "`@`d`k`c``s`k`k`ki``s``s`k`?0ii`kk"
+#: A pair-tree node over the last input that prints it: every read is done,
+#: so the current character is that bit; the promise defers ``|`` until the
+#: final ``v`` forces it.  7 chars against the pair's 15.
+_ECHO_LAST = "`k`d`|i"
 
 
 def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
     """Build a pure SKI pair tree of ``.0``/``.1`` leaves fed by ``n`` selectors."""
-    halves = diagram.halves
+    halves, level = diagram.halves, diagram.level
 
     @cache
     def build(key: int) -> str:
@@ -74,6 +78,8 @@ def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
         zero, one = halves[key]
         if zero == one:
             return "`k" + build(zero)
+        if (zero, one) == (0, 1) and level[key] == n - 1:
+            return _ECHO_LAST
         return "``s``si`k" + build(zero) + "`k" + build(one)
 
     return "`" * (n + 1) + build(diagram.root) + _READ_SEL * n + "v"
