@@ -21,8 +21,12 @@ def _move(start: int, end: int) -> str:
     return move_text(start, end, ">", "<")
 
 
-def _reader(n: int, kept: Sequence[int], high: int) -> str:
-    """Move retained bits left in input order so each destination is fresh."""
+def _reader(n: int, kept: Sequence[int], high: int, far: int | None) -> str:
+    """Move retained bits in input order so each destination is fresh.
+
+    Prefix bits go left to even cells; suffix bits left to every third cell,
+    or past the inputs and the word to ``far`` onward.
+    """
     pos = 3 * n
     rank = 0
     code: list[str] = []
@@ -31,7 +35,10 @@ def _reader(n: int, kept: Sequence[int], high: int) -> str:
         if rank == len(kept) or kept[rank] != i:
             code.extend((_move(pos, source), "[*]"))
         else:
-            dest = (2 if rank < high else 3) * rank
+            if rank < high:
+                dest = 2 * rank
+            else:
+                dest = 3 * rank if far is None else far + rank - high
             rank += 1
             if source == dest:
                 continue
@@ -50,13 +57,13 @@ def _reader(n: int, kept: Sequence[int], high: int) -> str:
     return "".join(code)
 
 
-def _suffix(r: int, k: int) -> str:
+def _suffix(r: int, k: int, far: int | None) -> str:
     """Fold pairs at doubling distances, retaining the selected bit at the base."""
     base = 2 * (r - k)
     pos = 0
     code: list[str] = []
     for j in range(k):
-        bit = 3 * (r - 1 - j)
+        bit = 3 * (r - 1 - j) if far is None else far + k - 1 - j
         stride = 1 << j
         code.extend((_move(pos, bit), "[*"))
         pos = bit
@@ -83,14 +90,22 @@ def _suffix(r: int, k: int) -> str:
     return "".join(code)
 
 
-def _word_body(table: str, n: int, kept: Sequence[int], limit: int) -> str | None:
+def _word_body(
+    table: str, n: int, kept: Sequence[int], limit: int, *, wide: bool = False
+) -> str | None:
+    """A word between the prefix and the suffix bits, or ``wide``: bl(r) bits.
+
+    A wide word outgrows the gap before the suffix inputs, so the suffix
+    bits move past both ([ablations.far_suffix_20261217]).
+    """
     r = len(kept)
-    k = suffix_bits(r)
+    k = max(1, min(r - 1, r.bit_length())) if wide else suffix_bits(r)
     h = r - k
     w = 1 << k
     base = 2 * h
-    reader = _reader(n, kept, h)
-    suffix = _suffix(r, k)
+    far = max(3 * n, base + w) if wide else None
+    reader = _reader(n, kept, h, far)
+    suffix = _suffix(r, k, far)
     transfer = _move(2, base) + "[*" + _move(base, 2) + "*" + _move(2, base) + "]"
     fixed = len(reader) + len(suffix) + len(transfer)
     if fixed >= limit:
@@ -145,13 +160,15 @@ def shorter_word(table: str, n: int, limit: int) -> str | None:
     """Return a body shorter than the incumbent after its four-character setters."""
     if limit <= 3 * n:  # Every word reader returns from the end of the input walk.
         return None
-    body = _word_body(table, n, range(n), limit)
+    best = None
     kept = essential_inputs(table, n)
-    if 6 <= len(kept) < n:
-        projected = read_at(table, kept, n)
-        shorter = _word_body(
-            projected, n, kept, len(body) if body is not None else limit
-        )
-        if shorter is not None:
-            return shorter
-    return body
+    projected = read_at(table, kept, n) if 6 <= len(kept) < n else None
+    for wide in (False, True):
+        body = _word_body(table, n, range(n), limit, wide=wide)
+        if body is not None:
+            best, limit = body, len(body)
+        if projected is not None:
+            shorter = _word_body(projected, n, kept, limit, wide=wide)
+            if shorter is not None:
+                best, limit = shorter, len(shorter)
+    return best
