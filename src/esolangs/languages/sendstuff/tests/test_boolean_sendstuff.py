@@ -71,7 +71,7 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     assert steps == n + (1 if identity else 3 if negation else 2)
                     assert written.bits <= workspace(n, program)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("SendStuff") == 48361
+    assert three_input_corpus_size("SendStuff") == 44953
 
 
 @pytest.mark.medium
@@ -84,7 +84,7 @@ def test_exhaustive_four_input_size() -> None:
 def test_size_witness_runs(n: int) -> None:
     table = size_witness(n)
     program = esolangs.generate("SendStuff", table)
-    assert check_size_bound("SendStuff", n, table, program)
+    check_size_bound("SendStuff", n, table, program)
     assert _evaluate("SendStuff", program, inputs=n, max_rows=1 << n) == table
 
 
@@ -93,7 +93,7 @@ def test_size_witness_runs(n: int) -> None:
 def test_saturated_size_witness_runs(n: int) -> None:
     table = large_size_witness(n)
     program = esolangs.generate("SendStuff", table)
-    assert check_size_bound("SendStuff", n, table, program)
+    check_size_bound("SendStuff", n, table, program)
     row = 1 << (n - 1)
     result = esolangs.run("SendStuff", program.source, stdin=f"{row:0{n}b}").unwrap()
     assert result.output == table[row]

@@ -1,9 +1,9 @@
 @o(>(Subtract 49>%)
 )@z(>(Divide 48>(
 Subtract 1>%)))@y(
-Input!o %)|z2(
+Input!o %)|0(
 Constant 48>(Output
-))|o2(Constant 49>(
-Output))|z1(Input
->z2)|2(!y o2 !z z2)
->(!y 2 !z z1)
+))|3(Constant 49>(
+Output))|1(Input>0)
+|2(!y 3!z 0)>(!y 2
+!z 1)

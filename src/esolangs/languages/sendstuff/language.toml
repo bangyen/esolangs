@@ -10,14 +10,14 @@ labels = ["tree"]
 qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 182 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 181 }
-"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 210 }
-"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 156 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 182 }
-"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 208 }
-"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 18, "3" = 18, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 15, "13" = 15, "14" = 18, "15" = 18 }, source_units = 250 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 182 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 169 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 168 }
+"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 193 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 147 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 171 }
+"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 195 }
+"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 18, "3" = 18, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 15, "13" = 15, "14" = 18, "15" = 18 }, source_units = 229 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 169 }
 
 [ablations]
 archive_refs = [
@@ -39,6 +39,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.ranked_wide_names_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 3319, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
+notes = "node names from all 64 name characters, the most-referenced first, and no space before !z (a macro argument ends at !): 4,091 -> 3,319 here.  Never larger on 200 random tables each: 11.7% n=5, 15.1% n=6, 17.6% n=7, 16.9% n=8, 18.8% n=10, 20.6% n=12; the names alone 12.6% n=7, 11.4% n=8 (notes/bar-audit/ss_size.py).  Decimal names ranked the same way saved only 1.1% (dense_ranked_decimal_names_prototype)."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -58,7 +69,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 398
+size = 339
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
@@ -67,7 +78,7 @@ construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4091
+size = 3319
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
@@ -97,33 +108,17 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. U marks unary readers, R counts their extra sends and W sums frame index widths" }
 
 [resource_evidence.scaling]
-# The fixed macros and leaves cost 113 plus two read-index widths.
-# Through n=9, the header and leaves cost 114, and the last input
-# layer at most 56. Depths 10 and 11 add one digit to constant names. A named branch costs 10 plus its name and references;
-# a chain costs 9 plus its name and one reference. The root has no name.
-# Four-row cofactors have two constant names and at most fourteen
-# numeric names starting at 4. At n=5, eight cofactors can all branch;
-# two pairs of constants and six mixed pairs give 26 reference chars.
-# At n>=6, the complete four-row layer costs 156 + 26 + 42 chars.
-# Every higher layer can fill all its slots with unequal pairs. Charge
-# each child name once, then price surplus edges to the four-row layer
-# at two chars. Outside that layer, surplus edges need missing nodes
-# and cost at most three per omission, below the lost definition.
-# Missing four-row nodes lose at least six base chars each and add at
-# most two reference chars. Other label widths only fall as IDs compress.
-# At n=10 the eight-row layer takes all 90 ordered pairs of wide
-# four-row names and 38 mixed pairs, capping its references at 474.
-# At n=11 it contains all 256 pairs, 16 of them chains. Every
-# four-row name occurs 31 times in that complete layer; any subset
-# costs less. Omitting an eight-row node loses at least nine base chars.
-# From n=12, price saturated layers and their widest feasible
-# boundary references. See tests/formulas.py for the deficit bound.
+# Ranked 64-character names: see tests/formulas.py.  Depth d holds at
+# most min(2^d, 2^(2^(n-d))) nodes, each 9 characters besides its
+# names; the names past the 64 most referenced carry at most their share
+# of the occurrences.  Within 7% of the measured maxima at n=3..12;
+# n=1, 2 are exact by exhaustion (38, 147).
 provider = "esolangs.languages.sendstuff.tests.formulas:_chars"
-exact = true
+exact = [1, 2]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "saturated layers and widest feasible references" }
+description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "widest layers at ranked name widths" }
 
 [semantic_evidence]
 version = 1
