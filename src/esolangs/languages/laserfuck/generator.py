@@ -12,9 +12,10 @@ O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    About 8T chars from n=7 (weighted lookup), snaked from n=10; the tree under it:
+    Weighted lookup from n=7, snaked from n=10: 4.2T chars at n=14 random
+    1847. The tree under it:
     n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
-    n=6 random 1847: 4,241 chars, n=10 random 1847: 7,211 chars,
+    n=6 random 1847: 4,241 chars, n=10 random 1847: 6,224 chars,
     n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
@@ -62,18 +63,19 @@ __all__ = ["laserfuck"]
 
 
 def _laserfuck_weighted(truth_table: str) -> str:
-    """Index a reversed table, retiring each input before the next read.
+    """Index a table preset leftward, retiring each input before the next read.
 
     Normalizing by 49 gives -1 for zero and 0 for one. Zero takes the
     weighted arm and leaves its cell negative. One skips the arm and the
     straight path decrements its cell. Ignored bits always decrement.
-    The arms sum to T-1-row; a T-cell rewind reaches that answer's
-    negative preset. Only the selected cell becomes nonnegative.
+    Reads start at the leftmost preset and the arms sum to T-1-row, so one
+    step right lands on that answer's negative preset, past every cell the
+    row read; a rewind instead costs T cells (16% of area at n=8).
+    Only the selected cell becomes nonnegative.
     """
     weights, truth_table = input_weights(
         truth_table, _validate_truth_table(truth_table)
     )
-    size = len(truth_table)
     top = list(" }}}")
     middle = list("|o^ ")
     bottom = list(" _  ")
@@ -83,9 +85,7 @@ def _laserfuck_weighted(truth_table: str) -> str:
         middle.extend(" " * len(text))
         bottom.extend(" " * len(text))
 
-    straight(
-        "".join(("-" if bit == "1" else "--") + ">" for bit in reversed(truth_table))
-    )
+    straight("".join(("-" if bit == "1" else "--") + "<" for bit in truth_table))
     for arm in weights:
         straight("," + "-" * (_LASER_BIAS + 1))
         if not arm:
@@ -98,7 +98,7 @@ def _laserfuck_weighted(truth_table: str) -> str:
         top.extend(upper)
         middle.extend(lower)
         bottom.extend(" " * len(upper))
-    straight("<" * size + "++x")
+    straight(">++x")
     return "\n".join("".join(row).rstrip() for row in (top, middle, bottom))
 
 
@@ -108,10 +108,8 @@ def _laserfuck_weighted_snaked(truth_table: str) -> str:
         truth_table, _validate_truth_table(truth_table)
     )
     size = len(truth_table)
-    table_ops = "".join(
-        ("-" if bit == "1" else "--") + ">" for bit in reversed(truth_table)
-    )
-    width = max(80, isqrt(len(table_ops) + 2 * size + 52 * len(weights)) + 4)
+    table_ops = "".join(("-" if bit == "1" else "--") + "<" for bit in truth_table)
+    width = max(80, isqrt(len(table_ops) + size + 52 * len(weights)) + 4)
 
     grid: dict[tuple[int, int], str] = {}
     for r, line in enumerate((" }}}v", "|o^ ", " _  ")):
@@ -184,7 +182,7 @@ def _laserfuck_weighted_snaked(truth_table: str) -> str:
         grid[row, width - 1] = "{"
         col, direction = width - 2, -1
 
-    emit_snake("<" * size + "++x")
+    emit_snake(">++x")
     height = max(r for r, _ in grid) + 1
     by_row: list[dict[int, str]] = [{} for _ in range(height)]
     for (r, c), ch in grid.items():

@@ -13,13 +13,13 @@ def race_areas(n: int, ones: int) -> tuple[int, int]:
     """Largest tree and full lookup areas for 1 ≤ ones ≤ half the rows."""
     depth = (ones - 1).bit_length()
     height = (1 << depth) + (n - depth) * ones
-    return (12 * n + 32) * height, 3 * (5 * (1 << n) + 53 * n + 7 - ones)
+    return (12 * n + 32) * height, 3 * (4 * (1 << n) + 53 * n + 8 - ones)
 
 
 def crossing(n: int) -> int:
     """First positive-row count at which the full lookup can win, n ≥ 7."""
     width = 12 * n + 32
-    intercept = 3 * (5 * (1 << n) + 53 * n + 7)
+    intercept = 3 * (4 * (1 << n) + 53 * n + 8)
     for depth in range(n):
         endpoint = 1 << depth
         slope = width * (n - depth) + 3
@@ -51,7 +51,7 @@ def execution(n: int, program: str) -> int:
         return tree
     # Width plus four steering steps per taken arm; projection can only
     # shrink the value of T and removes arms.
-    return max(tree, 5 * (1 << n) + 57 * n + 7)
+    return max(tree, 4 * (1 << n) + 57 * n + 8)
 
 
 def workspace(n: int, program: str) -> int:
@@ -61,13 +61,14 @@ def workspace(n: int, program: str) -> int:
     tree = 7 * (n + 1) + 3 * n.bit_length() + n + (12 * n + 31).bit_length() + 4
     if n <= 6:
         return tree
-    # The lookup tape holds S answer cells and S - 1 further cells. Each
-    # preset answer costs 3 bits for a one (-1, touched) and 4 for a zero
-    # (-2, touched): 4S - ones. Of the further cells only the n input
-    # reads are ever written: at the peak, while the last input is read,
-    # n - 1 of them hold -1 (3 bits) and one holds the raw ASCII value
-    # (7 bits); the rest stay untouched at 2 bits. The pointer reaches
-    # cell 2S - 2 (n + 1 bits); the single beam sits on row 0 or 1 (1
+    # The lookup tape holds S answer cells, written leftward, and one cell
+    # past them where the first input is read. Each preset answer costs 3
+    # bits for a one (-1, touched) and 4 for a zero (-2, touched): 4S -
+    # ones. Later reads land on presets: a finished read holds -1 (3 bits),
+    # never more than the preset it replaced, and at the peak, while the
+    # last input is read, one cell holds the raw ASCII value (7 bits, at
+    # most 4 over its preset); the extra cell adds 3. The pointer spans
+    # S + 1 cells (n + 1 bits); the single beam sits on row 0 or 1 (1
     # bit) below column 8S (n + 3 bits) with heading at most 3 (2 bits);
     # the `#` skip leaves jumps at most {0} (1 bit); input cursor and
     # reads each count to n (bl(n) bits); the dump latch adds 1. No `*`
@@ -76,5 +77,5 @@ def workspace(n: int, program: str) -> int:
     # attains the tree-area ceiling A(s), which stays below the lookup
     # area for fewer ones), and its tape falls with ones, so the maximum
     # is at ones = crossing(n).
-    lookup = 6 * (1 << n) - crossing(n) + 3 * n + 2 * n.bit_length() + 11
+    lookup = 4 * (1 << n) - crossing(n) + 2 * n + 2 * n.bit_length() + 16
     return max(tree, lookup)

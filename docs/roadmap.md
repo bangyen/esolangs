@@ -27,7 +27,7 @@ pushing one 8-row chunk name on each of 16 column stacks at 15.9 chars a
 push, ~14 of them fixed syntax; 22% is `pop N` column dispatch; 16-row
 chunks would be mostly distinct, each needing decoder rules)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
-LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
+LaserFuck 11.5 (cut from 33.3 via snaked weighted lookup and leftward presets), Piet 12.1 (cut
 from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 via chunk packing, then 3.9x at n=16 by writing 2^m-bit chunks into fresh cells left of the tape), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
 !dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
 

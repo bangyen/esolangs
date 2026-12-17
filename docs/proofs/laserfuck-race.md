@@ -94,13 +94,14 @@ test survives, the all-ones row follows a full positive path and every
 input is essential. This attains $A(s)$.
 
 With $m$ essential inputs, $S=2^m$ projected rows, and $p$ projected
-ones, the lookup has three rows of width at most $5S+53n+7-p$.
-The negative presets use $3S-p$ columns, the rewind uses $S$, and the
+ones, the lookup has three rows of width at most $4S+53n+8-p$.
+The negative presets, written leftward, use $3S-p$ columns, and the
 weighted arms sum to $S-1$. Each essential read adds 50 columns and each
 arm adds three steering columns, with one extra at weight one. Each
-ignored read costs 51. The funnel and final output add seven columns.
+ignored read costs 51. The funnel, the one-cell step onto the answer and
+the final output add eight columns.
 For full support the width bound is attained. Since $s-p\le T-S$, the
-lookup area is at most $B(s)=3(5T+53n+7-s)$.
+lookup area is at most $B(s)=3(4T+53n+8-s)$.
 
 The tree ceiling $A(s)$ increases and the lookup ceiling $B(s)$
 decreases. The largest of their minima occurs at one of the two integer
@@ -112,7 +113,7 @@ reduce the selected area.
 ## Steps
 
 At seed 2 each taken arm adds at most four steps beyond the lookup's
-width. Therefore the lookup costs at most $5T+57n+7$ steps. Initial
+width. Therefore the lookup costs at most $4T+57n+8$ steps. Initial
 down and left headings add two funnel steps.
 
 For a tree path let $h$ count skipped bits, $q$ count tested ones, $r$ be
@@ -142,27 +143,25 @@ each. Through six inputs parity ending on a one at the last row attains
 every component maximum. This linear-in-$n$ ceiling also bounds the
 constant reader and stays below the weighted maximum from seven inputs.
 
-A lookup allocates $S$ answer cells and $S-1$ further cells, the tape
-spanning cells $0$ through $2S-2$. Each preset answer costs three bits
-for a one ($-1$, touched) and four for a zero ($-2$, touched), so the
-answers cost $4S-s$ bits for $s$ positive rows. Of the further cells
-only the $n$ input reads are ever written: at the peak, while the last
-input is being read, $n-1$ of them hold $-1$ (three bits each) and one
-holds the raw ASCII value (seven bits); the rest stay untouched at two
-bits each, giving $2S+n+2$ bits. The pointer reaches cell $2S-2$
-($n+1$ bits). The single beam sits on row $0$ or $1$ (one bit; row $2$
-is only the funnel at column $1$) below column $8S$ ($n+3$ bits, since
-the width ceiling $5S+53n+7$ stays below $8S$ from seven inputs) with
-heading at most $3$ (two bits). The `#` skip leaves jumps at most
-$\{0\}$ (one bit); the input cursor and reads each count to $n$
-($\mathrm{bl}(n)$ bits each); the dump latch adds one. No `*` occurs,
-so there are no splits, draws, or second starts. The tape therefore
-peaks at $6S-s+n+2$ bits and the whole state at $6S-s+3n+2\mathrm{bl}(n)+11$.
+A lookup writes $S$ answer cells leftward from cell $0$ and reads its
+first input one cell further left, the tape spanning $S+1$ cells. Each
+preset answer costs three bits for a one ($-1$, touched) and four for a
+zero ($-2$, touched), so the answers cost $4S-s$ bits for $s$ positive
+rows. Later reads land on presets, and every read stays left of the
+answer its row lands on. A finished read holds $-1$ (three bits), never
+more than the preset it replaced; at the peak, while the last input is
+being read, one cell holds the raw ASCII value (seven bits, at most four
+over its preset), and the extra cell adds three. The tape therefore
+peaks at $4S-s+7$ bits. The pointer spans $S+1$ cells ($n+1$ bits). The
+single beam sits on row $0$ or $1$ (one bit; row $2$ is only the funnel
+at column $1$) below column $8S$ ($n+3$ bits, since the width ceiling
+$4S+53n+8$ stays below $8S$ from seven inputs) with heading at most $3$
+(two bits). The `#` skip leaves jumps at most $\{0\}$ (one bit); the
+input cursor and reads each count to $n$ ($\mathrm{bl}(n)$ bits each);
+the dump latch adds one. No `*` occurs, so there are no splits, draws,
+or second starts. The whole state peaks at $4S-s+2n+2\mathrm{bl}(n)+16$.
 The lookup is taken only at $s\ge\mathrm{crossing}(n)$: the spread table
 attains the tree-area ceiling $A(s)$, which stays below the lookup area
 for fewer ones, and the lookup's tape falls with $s$, so the maximum is
-at $s=\mathrm{crossing}(n)$: $801$ bits at $n=7$ ($s=5$) and $1{,}572$ at
-$n=8$ ($s=7$). The old $7S+2n+24+2\mathrm{bl}(n)$ counted four bits per
-answer and three per input cell, overcounting by one bit per row: the
-input cells are mostly never written, and the answers cost three bits
-per one, not four.
+at $s=\mathrm{crossing}(n)$: $544$ bits at $n=7$ ($s=4$) and $1{,}058$ at
+$n=8$ ($s=6$). Reads that land on one-presets attain it.

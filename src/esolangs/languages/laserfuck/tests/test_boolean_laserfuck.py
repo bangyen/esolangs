@@ -89,7 +89,7 @@ class TestLaserFuck:
                 stream = ScriptedIO("1" * n + "Q")
                 machine = _Machine(program.splitlines(), stream, FirstDraw(heading))
                 commands, written = measure_run(machine)
-                assert commands == 5 * (1 << n) + 53 * n + 5 + 2 * (heading in (1, 2))
+                assert commands == 4 * (1 << n) + 53 * n + 6 + 2 * (heading in (1, 2))
                 machine.step()
                 written.sample(machine.workspace_snapshot())
                 assert written.bits <= workspace(n, program)
