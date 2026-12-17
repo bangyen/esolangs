@@ -57,7 +57,14 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   fixed, one a line since a guard tests one value; 20% is the prefix
   tree.  The shipped selector/suffix split is the best of all at n=8..14;
   one-digit word targets save ~4% and chained tree nodes ~5-7%.
-- **kxgxyo 26.1, Malbolge 24.4, BFStack 22.8:** not yet broken down.
+- **kxgxyo 26.1:** no lever known: 93.5% of n=12 is 751 shared-route
+  merges at ~30.5 chars, 24 fixed (`g k -c x z o k w x k 0 r x`), 424 of
+  them collapsing level 9's 220 subtables to 16.  A merge collapses one
+  point, since a zero test cannot bound a multi-point loop on unbounded
+  integers; with no swap a stored lookup cannot discard under a counter,
+  and paired entries summing to -1 cost ~6.5 chars a row against 6.
+  Literal widths are ~5%.
+- **Malbolge 24.4, BFStack 22.8:** not yet broken down.
 
 ## Execution-locality gap
 
