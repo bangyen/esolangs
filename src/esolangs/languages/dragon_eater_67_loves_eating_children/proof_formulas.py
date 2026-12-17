@@ -35,9 +35,9 @@ def _shared(n: int, program: str) -> tuple[int, int]:
     """Exact bounds where the counted and tree formulas do not apply.
 
     Only a shared template starts by building ``X = [E, hot]``: ``!v!v``.
-    From n=11 the chunked tree may ship, whose chunk queue and decoder the
+    From n=6 the chunked tree may ship, whose chunk queue and decoder the
     tree formulas miss (n=11: 1,132 steps against their 343).
     """
     shared = program.startswith("!v!v!^!.^")
-    chunked = n >= 11 and not program.endswith(_COUNTED_TAIL)
+    chunked = n >= 6 and not program.endswith(_COUNTED_TAIL)
     return shared_bounds(program) if shared or chunked else (0, 0)
