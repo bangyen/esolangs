@@ -296,7 +296,7 @@ class TestSlowAcvMammalian:
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [15_088, 19_487, 25_193]
+        assert sizes == [13_811, 19_469, 25_143]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -310,7 +310,10 @@ class TestSlowAcvMammalian:
 
         n = len(table).bit_length() - 1
         source = boolean.slow_acv_mammalian(
-            table, cell_modulus=cell_modulus, io_modulus=io_modulus
+            table,
+            cell_modulus=cell_modulus,
+            io_modulus=io_modulus,
+            leapfrog_resume=resume,
         )
         image = _prepare_source(
             source,
@@ -339,36 +342,54 @@ class TestSlowAcvMammalian:
             assert io.reads == n
 
     @pytest.mark.medium
-    @pytest.mark.parametrize("io_modulus", [256])
-    @pytest.mark.parametrize("table", ["01101001", "0110100110010110" * 4])
-    def test_the_programs_run_whether_leapfrog_resumes_at_or_after_its_target(
-        self, table: str, io_modulus: int, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Every jump target is preceded by a no-op, so the reading is moot."""
-        from esolangs.languages.slow_acv_mammalian import interpreter
-        from esolangs.languages.slow_acv_mammalian.dialect import DEFAULT_MODULI
-        from esolangs.languages.slow_acv_mammalian.interpreter import (
-            _advance as advance,
+    @pytest.mark.parametrize("resume", ["at", "after"])
+    def test_packed_slots_answer_under_their_own_reading(self, resume: str) -> None:
+        """One-token slots ship at I/O 256 from n=9, built for one reading.
+
+        Rows 255 and 256 sit on either side of a 256-slot block, where a
+        block holding a row too many would make them share a slot.
+        """
+        from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
+
+        def answer(program: str, row: int, n: int) -> str:
+            io = ScriptedIO(f"{row:0{n}b}")
+            machine = _Machine(program, io, io_modulus=256, leapfrog_resume=resume)
+            while not machine.halted:
+                machine.step()
+            return io.getvalue()
+
+        small = "00101101"
+        forced = _toggle_256(small, 3, 256, [0, 1, 2], resume=resume, packed=True)
+        assert [answer(forced, row, 3) for row in range(8)] == list(small)
+        table = format(random.Random(9).getrandbits(512), "0512b")
+        table = table[:255] + "10" + table[257:]
+        program = boolean.slow_acv_mammalian(
+            table, io_modulus=256, leapfrog_resume=resume
         )
+        other = "after" if resume == "at" else "at"
+        assert program != boolean.slow_acv_mammalian(
+            table, io_modulus=256, leapfrog_resume=other
+        )
+        for row in (0, 1, 254, 255, 256, 257, 511):
+            assert answer(program, row, 9) == table[row]
 
-        def at_target(state, n, byte=None, *, moduli=DEFAULT_MODULI):
-            out = advance(state, n, byte, moduli=moduli)
-            fired = n == 7 and not out[4] and out[3] != state[3] + 1
-            return (*out[:3], out[3] - 1, out[4]) if fired else out
+    @pytest.mark.medium
+    @pytest.mark.parametrize("resume", ["at", "after"])
+    def test_abutting_blocks_answer_under_each_reading(self, resume: str) -> None:
+        """At I/O 255 a block's first row sits right after the last block's.
 
-        program = boolean.slow_acv_mammalian(table, io_modulus=io_modulus)
-        bits = len(table).bit_length() - 1
-        rng = random.Random(5)
-        for row in rng.sample(range(len(table)), 6):
-            answers = []
-            for step in (advance, at_target):
-                monkeypatch.setattr(interpreter, "_advance", step)
-                io = ScriptedIO(f"{row:0{bits}b}")
-                machine = _Machine(program, io, io_modulus=io_modulus)
-                while not machine.halted:
-                    machine.step()
-                answers.append(io.getvalue())
-            assert answers == [table[row]] * 2
+        Its guard was the previous slot, which ``at`` runs on landing: seed
+        1's n=9 table answered rows 128, 256 and 384 wrongly before slots
+        were placed for the reading.
+        """
+        table = format(random.Random(1).getrandbits(512), "0512b")
+        program = boolean.slow_acv_mammalian(table, leapfrog_resume=resume)
+        for row in (127, 128, 255, 256, 383, 384):
+            io = ScriptedIO(f"{row:09b}")
+            machine = _Machine(program, io, leapfrog_resume=resume)
+            while not machine.halted:
+                machine.step()
+            assert io.getvalue() == table[row]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("io_modulus", [256])
@@ -496,9 +517,7 @@ def test_explicit_default_moduli_preserve_generation() -> None:
     baseline = slow_acv_mammalian("01")
     slow_acv_mammalian("01", io_modulus=256)
     assert slow_acv_mammalian("01", cell_modulus=256, io_modulus=255) == baseline
-    # Generation is reading-agnostic: both resume readings build the same.
     assert slow_acv_mammalian("01", leapfrog_resume="after") == baseline
-    assert slow_acv_mammalian("01", leapfrog_resume="at") == baseline
 
 
 @pytest.mark.parametrize(

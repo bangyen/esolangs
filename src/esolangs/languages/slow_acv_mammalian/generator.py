@@ -15,8 +15,11 @@ DIGESTs from the row on (:func:`_toggle_256`).  The tail excretes that
 value, SEEDs array 16 onto a print array, and prints its middle digit; a
 print head above 48 makes its final LEAPFROG halt (:class:`_ToggleTail`).
 DIGEST and SPRINT are both six letters, so the size depends on the
-essential set alone.  Symmetric tables race counted leaves: a leaf SPRINTs
-to a print array and jumps to a shared tail that prints its middle cell.
+essential set alone.  Slots sit where a landing under the given
+``leapfrog_resume`` starts; at I/O 256 a packed table of one-token slots
+races the guarded one (:func:`_toggles`).  Symmetric tables race counted
+leaves: a leaf SPRINTs to a print array and jumps to a shared tail that
+prints its middle cell.
 
 Three identities carry the control flow, each proved where it is used:
 ``landing = rest - 15`` (:func:`_node`), ``target = nonhead + b``
@@ -434,9 +437,9 @@ def slow_acv_mammalian(
     """Build a SLOW ACV MAMMALIAN program evaluating ``truth_table``.
 
     Cell modulus 256 is the weighted chain; 255 dispatches in :func:`_program_255`.
-    ``leapfrog_resume`` is accepted and validated as a dialect setting but
-    changes nothing built: the SPRINT guards before every jump target make
-    the emitted programs read the same under both resume readings.
+    ``leapfrog_resume`` places the toggle table's slots where a landing
+    under that reading starts; every other jump target follows a SPRINT
+    guard, which runs the same under both readings.
     """
     return _program(
         truth_table,
@@ -461,7 +464,7 @@ def _program(
     if moduli.cell_modulus == 255:
         best = _program_255(truth_table, n, moduli.io_modulus)
     else:
-        best = _program_256(truth_table, n, moduli.io_modulus)
+        best = _program_256(truth_table, n, moduli.io_modulus, moduli.leapfrog_resume)
     # Five guard windows and the doubled tail alone cost over 200,000
     # characters. Tiny positional banks cannot amortize them.  At cell
     # modulus 256 the toggle table beats every quarter fold measured.
@@ -525,23 +528,23 @@ def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | No
     return None
 
 
-def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
+def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
     """Cell modulus 256: a toggle table, or counted leaves for symmetric tables."""
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         tokens, base = _emit([_LEAF_UNIT] * n, [_COUNT_POOL] * n, io_modulus=io_modulus)
         for count, entry in enumerate(outputs):
             _place_leaf(tokens, base + count * _LEAF_UNIT, entry, _LEAF_UNIT)
         counted = " ".join(tokens)
-        toggled = _toggle_256(truth_table, n, io_modulus, list(range(n)))
+        toggled = _toggles(truth_table, n, io_modulus, list(range(n)), resume)
         return min(counted, toggled, key=len)
     # An ignored input's node banks 0 with no pool, so it reads and the
     # slots it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
-    best = _toggle_256(truth_table, n, io_modulus, essential)
+    best = _toggles(truth_table, n, io_modulus, essential, resume)
     if (fold := _constant_half(truth_table, n)) is not None:
         table, half = fold
         rest = list(range(n - 1))
-        folded = _toggle_256(table, n - 1, io_modulus, rest, constant_half=half)
+        folded = _toggles(table, n - 1, io_modulus, rest, resume, constant_half=half)
         best = min(best, folded, key=len)
     return best
 
@@ -550,6 +553,11 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
 #: than the leaf chain carry the sub-stride weights 2, 4, ..., 64.
 _TOGGLE_UNIT = 2
 _TOGGLE_POOLS = (*_POOLS, 14, 20)
+#: Packed slots, one token a row, for a known LEAPFROG reading at I/O 256: a
+#: third extra even pool carries the eighth sub-stride weight, filling each
+#: 256-block.
+#: Array 10 is the counted leaves' pool, whose bank reads the sum instead.
+_PACKED_POOLS = (*_TOGGLE_POOLS, 22)
 #: Tail tokens reserved after the last slot; SPRINT pads the unused front.
 _TOGGLE_ROOM = 48
 #: From six essential inputs the raise arm banks the largest free weight:
@@ -626,6 +634,46 @@ class _ToggleTail:
         return ["SPRINT"] * (self.room - len(tail)) + tail
 
 
+def _toggles(
+    truth_table: str,
+    n: int,
+    io_modulus: int,
+    essential: list[int],
+    resume: str,
+    *,
+    constant_half: tuple[int, int] | None = None,
+) -> str:
+    """The shorter of the guarded toggle table and the packed one for ``resume``.
+
+    A LEAPFROG resumes after its target or at it (the ``leapfrog_resume``
+    dialect); knowing which, the first token a landing runs is the row's
+    own slot, so no guard is needed between rows.
+    """
+    guarded = _toggle_256(
+        truth_table,
+        n,
+        io_modulus,
+        essential,
+        constant_half=constant_half,
+        resume=resume,
+    )
+    if io_modulus == 255:
+        # Weights a raise arm sees are multiples of 255 there, so a block's
+        # low part must be distinct mod 255: at most 128 rows per 255
+        # slots, the guarded table's own density.
+        return guarded
+    packed = _toggle_256(
+        truth_table,
+        n,
+        io_modulus,
+        essential,
+        constant_half=constant_half,
+        resume=resume,
+        packed=True,
+    )
+    return min(guarded, packed, key=len)
+
+
 def _toggle_256(
     truth_table: str,
     n: int,
@@ -633,17 +681,30 @@ def _toggle_256(
     essential: list[int],
     *,
     constant_half: tuple[int, int] | None = None,
+    resume: str = "after",
+    packed: bool = False,
 ) -> str:
-    """Emit one toggle table: the parity of DIGESTs after a row's slot is its bit."""
+    """Emit one toggle table: the parity of DIGESTs after a row's slot is its bit.
+
+    Slots sit where a landing under ``resume`` starts: the target's
+    successor (``after``) or the target itself (``at``, one token
+    earlier).  Guarded slots take two tokens; ``packed`` ones take one.
+    At I/O 255 consecutive 255-slot blocks abut, so a block's first guard
+    is the previous block's last slot: the reading cannot be left open.
+    """
     m = len(essential)
     stride = 255 if io_modulus == 255 else _MODULUS
-    free = min(m, len(_TOGGLE_POOLS) + (m >= _TOGGLE_FULL_MIN))
-    kept = _weights(m, stride=stride, unit=_TOGGLE_UNIT, free=free)
+    pool_set: tuple[int, ...]
+    if not packed:
+        unit, pool_set = _TOGGLE_UNIT, _TOGGLE_POOLS
+        free = min(m, len(pool_set) + (m >= _TOGGLE_FULL_MIN))
+    else:
+        unit, pool_set = 1, _PACKED_POOLS
+        free = min(m, len(pool_set) + 1)
+    kept = _weights(m, stride=stride, unit=unit, free=free)
     if m >= _TOGGLE_RAISE_MIN:
         kept[m - free :] = [kept[-1], *kept[m - free : -1]]
-    kept_pools: list[int | None] = [None] * (m - free + 1) + list(
-        _TOGGLE_POOLS[: free - 1]
-    )
+    kept_pools: list[int | None] = [None] * (m - free + 1) + list(pool_set[: free - 1])
     weights = [0] * n
     pools: list[int | None] = [None] * n
     for i, weight, pool in zip(essential, kept, kept_pools, strict=True):
@@ -653,7 +714,7 @@ def _toggle_256(
         weights,
         pools,
         io_modulus=io_modulus,
-        unit=_TOGGLE_UNIT,
+        unit=unit,
         constant_half=constant_half,
         toggle=toggle,
     )
@@ -671,13 +732,14 @@ def _toggle_256(
         slots[base + banked] = entry
     # Walk back from the tail: a slot runs DIGEST when the parity after it
     # disagrees with its row; the ``A`` (even) run prints 1.
+    shift = resume == "at"
     odd = False
     for pos in range(end - 1, base - 1, -1):
         held = slots[pos]
         flip = held is not None and odd != (held == "0")
-        tokens[pos] = "DIGEST" if flip else "SPRINT"
+        tokens[pos - shift] = "DIGEST" if flip else "SPRINT"
         odd ^= flip
-    tokens[base - 1] = "SPRINT"
+    tokens[base - 1 if not shift else end - 1] = "SPRINT"
     tokens[end : end + toggle.room] = toggle.tokens()
     return " ".join(tokens)
 

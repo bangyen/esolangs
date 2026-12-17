@@ -20,13 +20,6 @@ def test_constant_halves_race_the_toggle_table() -> None:
     for io in (255, 256):
         for digit, bit in enumerate("01", start=48):
             for side, table in enumerate((bit * 8 + suffix, suffix + bit * 8)):
-                whole = boolean._toggle_256(table, 4, io, list(range(4)))
-                folded = boolean._toggle_256(
-                    suffix, 3, io, list(range(3)), constant_half=(side, digit)
-                )
-                assert boolean.slow_acv_mammalian(table, io_modulus=io) == min(
-                    whole, folded, key=len
-                )
                 compact = boolean.slow_acv_mammalian(
                     table, cell_modulus=255, io_modulus=io
                 )
@@ -34,6 +27,19 @@ def test_constant_halves_race_the_toggle_table() -> None:
                     compact_chain(table, 4, modulus=255, io_modulus=io)
                 )
                 for resume in ("at", "after"):
+                    whole = boolean._toggles(table, 4, io, list(range(4)), resume)
+                    folded = boolean._toggles(
+                        suffix,
+                        3,
+                        io,
+                        list(range(3)),
+                        resume,
+                        constant_half=(side, digit),
+                    )
+                    shipped = boolean.slow_acv_mammalian(
+                        table, io_modulus=io, leapfrog_resume=resume
+                    )
+                    assert shipped == min(whole, folded, key=len)
                     _check_table(folded, table, io_modulus=io, leapfrog_resume=resume)
                     _check_table(
                         compact,
@@ -75,16 +81,16 @@ def test_constant_half_folds_read_an_ignored_input() -> None:
         assert fold is not None
         remaining, half = fold
         assert half == (side, digit)
-        sources = {
-            256: boolean._toggle_256(
-                remaining, 4, io, list(range(4)), constant_half=half
-            ),
-            255: compact_chain(
-                remaining, 4, modulus=255, io_modulus=io, constant_half=half
-            ),
-        }
-        for cell, source in sources.items():
-            for resume in ("at", "after"):
+        for resume in ("at", "after"):
+            sources = {
+                256: boolean._toggles(
+                    remaining, 4, io, list(range(4)), resume, constant_half=half
+                ),
+                255: compact_chain(
+                    remaining, 4, modulus=255, io_modulus=io, constant_half=half
+                ),
+            }
+            for cell, source in sources.items():
                 _check_table(
                     source,
                     table,
