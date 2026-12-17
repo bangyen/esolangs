@@ -198,13 +198,14 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # half in the third quarter of the Rudin-Shapiro table. The skip
 # widens the shared candidate to 140x120, and the remaining comb
 # rows keep its 448x35 above the original fold's 96x152 ceiling.
+# The corpus reaches every case through n=9.
 cases = [
     { through = 1, expression = "30" },
     { through = 2, expression = "143" },
     { through = 7, expression = "(3n+5)max(6n+1,T/2)" },
     { expression = "((25+15(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-4)((40+10(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-8)" },
 ]
-exact = false
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 8
 unit = "cells"

@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Forty-two ledger cells claim an upper bound, not the attained worst case:
-scaling for /// (from n=5), 1 + i (from n=10), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=11), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, kxgxyo,
-LaserFuck (from n=7), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=3), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9), Tubes (from n=6), Underload (from n=5) and Unlambda (from n=6).
-Execution for Boolfuck (from n=2), Chicken (from n=7), Dimensional (from n=7), Piet (from n=8), Retrograde (from n=3) and StackFlow (from n=9), and
-workspace for 6-5 (from n=8), A Painter Ant (n=5), artppeice (from n=6), Back (from n=10), Dimensional (from n=5), LaserFuck (from n=7), Nybbleist (from n=9), Piet (from n=4), Retrograde (from n=3), StackFlow (from n=9), Super SNUSP (from n=9) and Tubes (from n=6), likewise.
+Forty ledger cells claim an upper bound, not the attained worst case:
+scaling for /// (from n=5), 1 + i (from n=10), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, kxgxyo,
+LaserFuck (from n=7), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=3), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9), Tubes (from n=6), Underload (from n=5) and Unlambda (n=6).
+Execution for Boolfuck (from n=2), Chicken (from n=7), Dimensional (from n=7), Piet (from n=8) and StackFlow (n=9, from n=11), and
+workspace for 6-5 (from n=8), A Painter Ant (n=5), artppeice (from n=6), Back (from n=10), Dimensional (from n=5), LaserFuck (from n=7), Nybbleist (from n=9), Piet (from n=4), StackFlow (from n=12), Super SNUSP (from n=9) and Tubes (from n=6), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work
