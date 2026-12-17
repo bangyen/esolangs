@@ -72,7 +72,12 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   bury the high index under the low one, and one shared decoder adds the
   same differences on every branch, fitting only tables that are a sum
   of a high part and a low part.
-- **Malbolge 24.4:** not yet broken down.
+- **Malbolge 24.4:** a fixed layout, not a per-row cost: one placement
+  of labels, hubs, stubs and readout cells serves every arity, so the
+  source is 13,340 chars for n<=11 and 15,260 at n=12-13; at n=16 it
+  fills the 59,049-cell memory at 5.9x the floor.  The lever is a compact
+  per-arity layout for small n, which re-plans navigation, where
+  loop-less replacements already lost (11,364-12,532 against 5,070).
 
 ## Execution-locality gap
 
