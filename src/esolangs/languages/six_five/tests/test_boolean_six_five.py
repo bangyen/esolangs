@@ -23,6 +23,7 @@ from esolangs.languages.six_five.generator import (
     _six_five_guarded,
     _six_five_hoisted,
     _six_five_markers,
+    _six_five_packed,
     _six_five_walk,
 )
 from esolangs.languages.six_five.tests.marker_census import (
@@ -263,11 +264,12 @@ class TestSixFive:
             assert not list(feed)
 
     def test_a_table_whose_distinct_subtrees_overflow_takes_the_walk(self) -> None:
-        """A table past the shared budget goes on the tape instead."""
+        """A table past the shared budget goes on the tape, two rows a cell."""
         table = _dense(8)
         program = boolean.six_five(table)
-        assert program == _six_five_walk(table)
-        assert _markers(program) == 9
+        assert program == _six_five_packed(table)
+        assert (len(program), len(_six_five_walk(table))) == (531, 913)
+        assert _markers(program) == 14
         for combo in range(0, 256, 3):
             got = run_six_five(program, list(format(combo, "08b")))
             assert got == table[combo], f"row {combo}"
@@ -298,8 +300,8 @@ class TestSixFive:
         """The generator clears n == 10 on a table with nothing to fold."""
         dense10 = _dense(10)
         program = boolean.six_five(dense10)
-        assert _markers(program) == 11
-        assert len(program) == 3253
+        assert _markers(program) == 16
+        assert len(program) == 1614
         for combo in (0, 1, 512, 1023, *range(7, 1024, 128)):
             bits = [(combo >> (9 - i)) & 1 for i in range(10)]
             feed = iter([str(b) for b in bits])
@@ -633,22 +635,24 @@ def test_eleven_zeros_fit_in_one_order() -> None:
 
 def test_seven_input_complement_walk() -> None:
     table = f"{0xF7F936FAFFDFE87CF7FBFD32FDEFF5F1:0128b}"
-    program = boolean.six_five(table)
-    assert program == _six_five_walk(table, complement=True)
+    program = _six_five_walk(table, complement=True)
     assert len(program) == 441
+    assert len(boolean.six_five(table)) == 323  # the packed walk
     for row, bit in enumerate(table):
         assert run_six_five(program, list(f"{row:07b}")) == bit
 
 
 @pytest.mark.parametrize("n", [7, 8, pytest.param(9, marks=pytest.mark.medium)])
 def test_walk_size(n: int) -> None:
+    """The plain walk reaches the ceiling; the packed walk races under it."""
     (table,) = resource_tables(n)
     program = esolangs.generate("6-5", table)
-    source = str(program.source)
-    assert source == _six_five_walk(table)
-    assert check_size_bound("6-5", n, table, program)
+    walk = _six_five_walk(table)
+    assert check_size_bound("6-5", n, table, replace(program, source=walk))
+    assert not check_size_bound("6-5", n, table, program)
     for row, bit in enumerate(table):
-        assert run_six_five(source, list(f"{row:0{n}b}")) == bit
+        for source in (walk, str(program.source)):
+            assert run_six_five(source, list(f"{row:0{n}b}")) == bit
 
 
 @pytest.mark.parametrize("n", [5, 6])

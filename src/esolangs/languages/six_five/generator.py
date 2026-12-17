@@ -6,13 +6,15 @@ jumps to its repeated subtrees where that is shorter, shares duplicates
 past the label budget (35), falls back to a positional walk
 (:func:`_six_five_walk`) when the distinct subtrees overflow, and past 35
 inputs uses conditional strides (:func:`_six_five_guarded`), so it is total.
-At seven inputs the shortest tree races the shorter of two walk encodings.
+At seven inputs the shortest tree races the shorter of two walk encodings;
+from seven, a walk storing two rows a cell races the winner
+([ablations.packed_pairs_20261217]).
 Every route ends at an explicit halt.
 
 Size:
     O(T) worst case, small for structured tables; n=10 parity: 207 chars,
-    n=10 and: 119 chars, n=10 random 1847: 3,237 chars.
-    Seven inputs: 504 chars worst case.
+    n=10 and: 119 chars, n=10 random 1847: 1,599 chars.
+    Seven inputs: at most 504 chars.
     Constants: n + 11/12 chars and commands.
 
 Decisions:
@@ -105,13 +107,18 @@ def six_five(truth_table: str) -> str:
     best = _six_five_chosen(truth_table, _six_five_orders(truth_table))
     if n == 7:
         walk = _six_five_walk(truth_table, complement=2 * ones > len(truth_table))
-        return best if best and len(best) <= len(walk) else walk
+        best = best if best and len(best) <= len(walk) else walk
     if not best:
         # Every order overflowed the budget even shared, so the table has
         # too many distinct subtrees for any tree-shaped emission.  The walk
         # spends labels per *input* rather than per subtree, so it always
         # fits at these widths.
         best = _six_five_walk(truth_table)
+    if 7 <= n <= _SIX_FIVE_MAX_LABEL:
+        # Below seven inputs the packed walk never won on 160 random tables.
+        packed = _six_five_packed(truth_table)
+        if packed and len(packed) < len(best):
+            return packed
     return best
 
 
@@ -193,6 +200,70 @@ def _six_five_walk(truth_table: str, *, complement: bool = False) -> str:
         out += "B" + _SIX_FIVE_NORMALIZE + "79" + "8" + _six_five_label(label)
         out += "1" * weight + "4" + "1"
     return out + _six_five_const(49 if complement else 48) + "A0"
+
+
+#: The packed walk's four stored values, most frequent pair first, and
+#: their one-token spellings.
+_PACKED_VALUES = (0, 6, -5, -6)
+_PACKED_TEXT = {0: "", 6: "6", -5: "2", -6: "9"}
+#: The decoder adds 6 (``6``: values 6, 12, 1, 0 under ``7n``'s 0..35),
+#: then 10 (``55``) when the select bit is 1: eight distinct keys.
+_PACKED_SHIFT, _PACKED_SELECT = 6, 10
+
+
+def _six_five_packed(truth_table: str) -> str:
+    """Emit a positional walk storing two rows a cell, or ``""`` past the labels.
+
+    The last essential input selects within the cell: cell ``j`` holds
+    rows ``2j`` and ``2j + 1`` as one of four one-token values, so the
+    stored part and the strides both halve
+    ([ablations.packed_pairs_20261217]).  The walk lands on the cell, the
+    select bit is read into the odd cell left of it, and the decoder jumps
+    to the answer by the cell value plus ten for a 1, testing whichever
+    of the two answers has fewer keys.  Values avoid the home loop's 5.
+    Only essential inputs before the select bit steer the walk.
+    """
+    n = _validate_truth_table(truth_table)
+    weights, projected = input_weights(truth_table, n)
+    select = max(i for i, weight in enumerate(weights) if weight)
+    pairs = [int(projected[j : j + 2], 2) for j in range(0, len(projected), 2)]
+    ranked = sorted(range(4), key=lambda pair: -pairs.count(pair))
+    value = {pair: _PACKED_VALUES[rank] for rank, pair in enumerate(ranked)}
+    out = "1" * select + "1".join(_PACKED_TEXT[value[pair]] for pair in pairs)
+    back, label = 2 * (select + len(pairs) - 1), 0
+    if back > len(_SIX_FIVE_RETURN) + 1:
+        out, label = "5" + out + _SIX_FIVE_RETURN, 1
+    else:
+        out += "3" * back
+    for weight in weights[:select]:
+        if not weight:
+            out += "B1"
+            continue
+        label += 1
+        out += "B" + _SIX_FIVE_NORMALIZE + "79" + "8" + _six_five_label(label)
+        out += "1" * (weight // 2) + "4" + "1"
+    keys: tuple[list[int], list[int]] = ([], [])
+    for pair in set(pairs):
+        for bit in (0, 1):
+            answer = pair >> (1 - bit) & 1
+            keys[answer].append(value[pair] + _PACKED_SHIFT + _PACKED_SELECT * bit)
+    hit = int(len(keys[1]) <= len(keys[0]))
+    tests = sorted(keys[hit])
+    label += 1
+    first, hit_label = label + 1, label + len(tests)
+    if hit_label + 1 > _SIX_FIVE_MAX_LABEL:
+        return ""
+    out += "6" + "3B" + _SIX_FIVE_NORMALIZE + "79" + "8"
+    # Inputs after the select bit are read into its spent cell.
+    out += _six_five_label(label) + "13" + "55" + "3" + "4" + "B" * (n - 1 - select)
+    out += "13"
+    for offset, key in enumerate(tests[:-1]):
+        out += "7" + _six_five_label(key) + "8" + _six_five_label(first + offset)
+        out += "8" + _six_five_label(hit_label) + "4"
+    out += "7" + _six_five_label(tests[-1]) + "8" + _six_five_label(hit_label + 1)
+    for answer in (hit, 1 - hit):
+        out += "4" + "13" + _six_five_const(48 + answer) + "A0"
+    return out
 
 
 def _six_five_preload(truth_table: str, n: int, *, complement: bool = False) -> str:
