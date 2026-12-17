@@ -529,6 +529,15 @@ and strings at 256 characters, and every false `[` skips to the next `]` and
 loops match statically, so control rejoins and only the bounded tape carries
 state between reads. No construction is uncapped.
 
+%^2^-1 cannot return either. It has no input, so a program is a template,
+and between placeholders its accumulator has at most 6,007 + 256 = 6,263
+distinguishable classes. The dense seventeen-input fixture has at least
+7,640 distinct four-input cofactors at every one of its 2,380
+thirteen-input cuts, so no template computes it at any program length;
+ignored inputs extend the witness to every wider arity
+(`30631e3bc^:docs/proofs.md`, executed by that tree's
+`tests/proofs/deep/pct_squared_minus_one.py`).
+
 ### Notes on individual languages
 
 - B-tapemark: the spec leaves the marker moved after a swap ambiguous.

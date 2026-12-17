@@ -69,11 +69,10 @@ their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
 
 ## Scaling-removed languages
 
-Seven removed languages can return with an uncapped `O(T)` construction
+Six removed languages can return with an uncapped `O(T)` construction
 ([removed languages](limitations.md#removed-languages)): Backstroke
 (`O(T log n)`), Vandevelo (`O(T log n)`), COD (`Theta(T log T)` area),
-%^2^-1, WII2D, ZTOALC L and Interprogck8 (40-input cap), plus deferred
-BitPush.
+WII2D, ZTOALC L and Interprogck8 (40-input cap), plus deferred BitPush.
 
 ## Wiki intake
 
