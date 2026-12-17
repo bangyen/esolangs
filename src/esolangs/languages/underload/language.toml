@@ -6,17 +6,17 @@ backlinks = 167
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "equal-width input programs leave one selector apiece; each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate"
+qualification = "equal-width input programs leave one selector apiece; dense tables take a drop list whose selectors double into r drops over the essential inputs; in the promise tree each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 15, "1" = 23, "2" = 15, "3" = 31, "4" = 15, "5" = 23, "6" = 15, "7" = 31 }, source_units = 52 }
-"00001100" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 17, "3" = 17, "4" = 24, "5" = 24, "6" = 17, "7" = 17 }, source_units = 44 }
-"00110110" = { commands_by_row = { "0" = 24, "1" = 31, "2" = 24, "3" = 31, "4" = 24, "5" = 31, "6" = 24, "7" = 31 }, source_units = 74 }
-"0110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22 }, source_units = 47 }
-"01101001" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35 }, source_units = 88 }
-"0110100110010110" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 153 }
-"1101001101101101" = { commands_by_row = { "0" = 45, "1" = 37, "2" = 45, "3" = 45, "4" = 45, "5" = 44, "6" = 45, "7" = 38, "8" = 45, "9" = 37, "10" = 45, "11" = 45, "12" = 45, "13" = 44, "14" = 45, "15" = 38 }, source_units = 148 }
-"11111110" = { commands_by_row = { "0" = 15, "1" = 23, "2" = 15, "3" = 31, "4" = 15, "5" = 23, "6" = 15, "7" = 31 }, source_units = 52 }
+"00000001" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 43 }
+"00001100" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25 }, source_units = 36 }
+"00110110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 49 }
+"0110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23 }, source_units = 31 }
+"01101001" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 51 }
+"0110100110010110" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 75, "5" = 75, "6" = 75, "7" = 75, "8" = 75, "9" = 75, "10" = 75, "11" = 75, "12" = 75, "13" = 75, "14" = 75, "15" = 75 }, source_units = 81 }
+"1101001101101101" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 75, "5" = 75, "6" = 75, "7" = 75, "8" = 75, "9" = 75, "10" = 75, "11" = 75, "12" = 75, "13" = 75, "14" = 75, "15" = 75 }, source_units = 81 }
+"11111110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 43 }
 
 [ablations]
 archive_refs = [
@@ -38,6 +38,19 @@ archive_context = { audited = "2026-10-19" }
 trick_prototype = 2026-11-02
 plain_rewrite = 2026-10-29
 
+[ablations.drop_list]
+kind = "replay"
+baseline_revision = "590a68dc999c5e6ee1c8ab64907793a3a081ef45"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 6118, after = 2233, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.underload.generator:underload_request"
+notes = "A drop list races the carried tree: selectors (~~)/(~!) are doubled per place into r copies of ~! and appended to the entries, pushed last-first with repeats as ':', so running them drops r entries under a dummy. 200 seeded random tables (notes/ul/bar.py): 157,504 -> 69,692 chars at n=7 (55.8%), 307,236 -> 125,068 at n=8 (59.3%). The tree still wins on structured tables (n=10 and stays 157). Executed through the public API: every table through n=3 on every row, sampled tables and rows to n=12 at default and width 7, 9,896 runs, 0 wrong; a mutant pushing entries unreversed failed 18/40 rows."
+
 [interpreter_ablations]
 archive_refs = [
     "speedup_prototype_20261103",
@@ -53,7 +66,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 3675
+size = 2547
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"
@@ -70,7 +83,7 @@ construction = "esolangs.languages.underload.generator:underload_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 6118
+size = 2233
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"
@@ -81,12 +94,15 @@ construction = "esolangs.languages.underload.generator:underload_request"
 witnesses = "esolangs.languages.underload.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "10n + 3 + 2⌊(n-1)/2⌋"
+# The drop list's last row runs every entry push, n - 1 doublings and
+# 2(T-1) drop commands; the tree's 10n+3+2⌊(n-1)/2⌋ is no larger from n=2,
+# and at n=1 the list ships every non-constant table.
+expression = "3T + n² + 2n + 3"
 exact = true
 arities = [3, 6]
 first = 3
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: n slots, 9 a level, carries" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: T entries, the last row's drops" }
 
 [resource_evidence.workspace]
 expression = "P"
@@ -98,30 +114,25 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts splice, stack and cursor peaks" }
 
 [resource_evidence.scaling]
-# The 241-character five-input subtree ceiling comes from
-# 6,204,452 ordered half pairs (6990fae17).
-# A six-input body costs at most 482: the carry-profile census
-# excludes every larger composition. Each subsequent fork costs at
-# most seven plus its two halves, giving 489T/64-7 for the body.
-# Seeds at n=7..10 attain it. From n=11, carries reach only subtrees
-# with at least seven inputs. Flipping input bits preserves the
-# carry costs: it permutes children and renames cofactors bijectively.
-# The sixteen ten-input palette entries have disjoint seven-input
-# blocks. Larger forks flip a different palette bit on each of four
-# successive levels, so no carry target repeats in its reach.
+# The drop list is always a candidate: 4n selector chars, (k-1)(k+2) for
+# the doublings over k essential inputs (at most two per ignored one), and
+# 10 around the entries.  The entries are one char per repeat and three per
+# value change; all n inputs essential rules out alternation, so at most
+# T-1 changes, 3T-2 chars.  Exhaustive maxima through n=4 (19/31/53/89,
+# notes/ul/exh.py) sit one below the bound: tables near it are nearly
+# alternating, where the tree is shorter.
 cases = [
-    { through = 1, expression = "22" },
-    { through = 2, expression = "47" },
-    { through = 3, expression = "88" },
-    { through = 4, expression = "153" },
-    { through = 5, expression = "270" },
-    { expression = "5n+489T/64-3" },
+    { through = 1, expression = "19" },
+    { through = 2, expression = "31" },
+    { through = 3, expression = "53" },
+    { through = 4, expression = "89" },
+    { expression = "3T+n²+5n+6" },
 ]
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

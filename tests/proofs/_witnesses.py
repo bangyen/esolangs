@@ -9,7 +9,6 @@ import pytest
 from checks.certification.fragments import section
 from checks.certification.resource_evidence import PACKAGES, _provider
 from esolangs.generation.helpers import permute_truth_table
-from esolangs.generation.projection import reflected_table
 from esolangs.registry import LANGUAGES
 from tests.support.witness_tables import parity as _parity
 
@@ -238,26 +237,7 @@ def _subleq_worst(n: int) -> str:
     )
 
 
-# language-owners: ["Underload"]
-def _underload_odd(h: int) -> str:
-    """Tree order: the inner table twice at depth 2, so its node carries."""
-    if h == 1:
-        return "01"
-    side = 2 ** (h - 2)
-    inner = _underload_odd(h - 2)
-    return "0" * side + inner + "1" * side + inner
-
-
-def _underload_worst(n: int) -> str:
-    """A chain of depth-2 carries, one depth-3 for even n, read tested-first."""
-    if n % 2:
-        tree = _underload_odd(n)
-    else:
-        zeros, inner = "0" * 2 ** (n - 3), _underload_odd(n - 3)
-        tree = 2 * zeros + 2 * inner + 3 * zeros + inner
-    return reflected_table(tree, n)
-
-
+# language-owners: ["Eval", "Fish", "Sonata"]
 def _low_one(n: int) -> str:
     """One-hot at row T - 2: every input essential, no symmetry."""
     return "0" * ((1 << n) - 2) + "10"
