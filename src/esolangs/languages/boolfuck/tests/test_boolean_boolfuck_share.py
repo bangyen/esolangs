@@ -6,7 +6,8 @@ figure; this pins it so the number stays reproducible rather than prose.
 
 from __future__ import annotations
 
-from esolangs.languages.boolfuck.generator import boolfuck
+# The race without the stored lookup: sharing is a tree property.
+from esolangs.languages.boolfuck.generator import _unstored as boolfuck
 from tests.generators.sample_tables import five_input_sample
 from tests.support.witness_tables import parity
 
