@@ -64,10 +64,6 @@ _TEST = "``?{}i"
 _PROMISE = "`d"
 #: Read one bit character and return ``k`` on ``'0'`` or `` `ki `` on ``'1'``.
 _READ_SEL = "`@`d`k`c``s`k`k`ki``s``s`k`?0ii`kk"
-#: A pair-tree node over the last input that prints it: every read is done,
-#: so the current character is that bit; the promise defers ``|`` until the
-#: final ``v`` forces it.  7 chars against the pair's 15.
-_ECHO_LAST = "`k`d`|i"
 
 
 #: ``f -> f . f``: K^(2^w) is ``twice`` applied w times to ``k``.
@@ -106,7 +102,7 @@ def _pair_list(truth_table: str, n: int) -> str:
 
 def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
     """Build a pure SKI pair tree of ``.0``/``.1`` leaves fed by ``n`` selectors."""
-    halves, level = diagram.halves, diagram.level
+    halves = diagram.halves
 
     @cache
     def build(key: int) -> str:
@@ -115,8 +111,6 @@ def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
         zero, one = halves[key]
         if zero == one:
             return "`k" + build(zero)
-        if (zero, one) == (0, 1) and level[key] == n - 1:
-            return _ECHO_LAST
         return "``s``si`k" + build(zero) + "`k" + build(one)
 
     return "`" * (n + 1) + build(diagram.root) + _READ_SEL * n + "v"

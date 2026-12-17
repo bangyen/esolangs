@@ -53,19 +53,6 @@ audited = 2026-12-13
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 13T + 35n - 9 from n=6."
 
-[ablations.echo_last]
-kind = "replay"
-baseline_revision = "c17d0497533a6ddca455bce6ba035c9e16e82874"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 9001, after = 7993, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 341, 1023]
-scale = 1
-audited = 2026-12-15
-construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "A pair-tree node over the last input with halves .0 and .1 becomes `k`d`|i (7 chars, was 15): every read is done, so the current character is that bit, and the promise defers | until the final v. Added state: none. n=10 random 1847 9,001 to 7,993 chars (1.13x), n=12 34,266 to 30,770 (1.11x), n=8 2,315 to 2,099. The complement node has no form under 15 chars: v absorbs the failing ?-branch, so it cannot print."
-
 [ablations.pair_list]
 kind = "replay"
 baseline_revision = "9c21d35afc961b1dafdf1015f69679bd369e5848"
@@ -140,20 +127,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The pair tree (R, from n=6) holds its term three times at the peak.
 # The pair list (F, from n=7) peaks at 144T-192n+bl(n)+3729 on every table
 # and row measured (n=5..11, notes/unl/ws2.py; n=4 differs, never shipped).
-expression = "C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48(P-H)-480n-495)+F*(144T-192n+3729)+bl(n)"
-source_terms = { names = ["C", "R", "H", "P", "S", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
+expression = "C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48P-480n-495)+F*(144T-192n+3729)+bl(n)"
+source_terms = { names = ["C", "R", "P", "S", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
 exact = [1, 2, 3, 4, 6]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; C constant, R pair tree, F pair list, H echoes, P term weight, S bound share" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; C constant, R pair tree, F pair list, P term weight, S bound share" }
 
 [resource_evidence.scaling]
 # From n=6, _pair_tree encodes the diagram as pure SKI pairs ``s``si`kZ`kO
 # (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars
 # each) plus n+1 backticks and trailing v: 11(T-1) + 2T + (n+1) + 34n + 1 =
-# 13T + 35n - 9 chars.  A last-input echo node (7 chars for a pair and two
-# leaves, 15) only lowers it.  From n=7 _pair_list races in: T/2 backticks,
+# 13T + 35n - 9 chars.  From n=7 _pair_list races in: T/2 backticks,
 # at most T element chars (k, i, ?1, ?0), n-1 reads of 38+12w chars for
 # weights w=0..n-2, and 129 more: 3T/2 + 6n² + 21n + 47.
 cases = [

@@ -151,7 +151,7 @@ def test_five_input_size_ceiling() -> None:
 def test_six_input_size_ceiling() -> None:
     prove_six_input_upper_bound()
     program = esolangs.generate("Unlambda", _SIX_1020)
-    assert len(program.source) == 794
+    assert len(program.source) == 890
     assert _evaluate("Unlambda", program, inputs=6) == _SIX_1020
     program = esolangs.generate("Unlambda", SEVEN_INPUT_SIZE_WITNESS)
     assert len(program.source) == 654
