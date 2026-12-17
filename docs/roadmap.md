@@ -5,10 +5,10 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Thirty-six ledger cells claim an upper bound, not the attained worst case:
+Thirty-seven ledger cells claim an upper bound, not the attained worst case:
 scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, kxgxyo,
 LaserFuck (from n=7), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9), Underload (from n=6) and Unlambda (n=6).
-Execution for Boolfuck (n=5, from n=8), Chicken (from n=7), Dimensional (from n=7), Piet (from n=8) and StackFlow (n=9, from n=11), and
+Execution for Boolfuck (n=5, from n=8), Chicken (from n=7), Combientièm (from n=5), Dimensional (from n=7), Piet (from n=8) and StackFlow (n=9, from n=11), and
 workspace for 6-5 (from n=8), A Painter Ant (n=5), artppeice (from n=6), Dimensional (from n=5), LaserFuck (from n=8), Piet (from n=4), Super SNUSP (from n=7) and Tubes (from n=6), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
