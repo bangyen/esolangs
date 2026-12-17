@@ -52,8 +52,12 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   keep its execution-locality row.
 - **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
   slot patterns, ~5.9 chars/row.
-- **BrainIf 30.0, kxgxyo 26.1, Malbolge 24.4, BFStack 22.8:** not yet
-  broken down.
+- **BrainIf 30.0:** no lever known: 55% of n=12 is the bank route's
+  dispatch, T/4 guarded `if r goto N` lines at ~13.8 chars, at least 12
+  fixed, one a line since a guard tests one value; 20% is the prefix
+  tree.  The shipped selector/suffix split is the best of all at n=8..14;
+  one-digit word targets save ~4% and chained tree nodes ~5-7%.
+- **kxgxyo 26.1, Malbolge 24.4, BFStack 22.8:** not yet broken down.
 
 ## Execution-locality gap
 
