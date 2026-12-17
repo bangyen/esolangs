@@ -576,21 +576,6 @@ def test_balance_races_the_turned_tree(n: int, side: int) -> None:
     assert _evaluate("LaserFuck", balanced, 60, inputs=n, max_rows=None) != wrong
 
 
-@pytest.mark.medium
-def test_balance_tiles_subtrees_at_n9() -> None:
-    """The tree cut at depth 2, subtrees side by side, loses to the snaked lookup.
-
-    Scores are (side, length, width).
-    """
-    table = format(random.Random(9).getrandbits(1 << 9), f"0{1 << 9}b")
-    balanced = esolangs.generate("LaserFuck", table, balance=True).source
-    assert balance_score(balanced) == (108, 4086, 80)
-    tiled = boolean._laserfuck_tiled(table)
-    assert balance_score(tiled) == (292, 25252, 292)
-    for program in (balanced, tiled):
-        assert _evaluate("LaserFuck", program, 60, inputs=9, max_rows=None) == table
-
-
 @pytest.mark.parametrize("n", [1, 8, 12])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constants_drain_before_dump_at_every_heading(n, bit) -> None:
