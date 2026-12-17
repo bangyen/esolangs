@@ -45,6 +45,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-11-02" }
 
+[ablations.unit_pitch_scan_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "parity" }
+source = { value = 3219, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
+notes = "the scan at one column per row instead of two: the input marks move off the lane (a one climbs onto its mark, a zero walks the lane), and the parking fixture loses (0,-1), so no letter before arrival moves the ant.  3T+11n+37 against 5T+10n+50 for every full-support table: 31.4% n=6, 34.5% n=7, 36.7% n=8, 38.9% n=10, 39.7% n=12 (200 random tables each, notes/bar-audit/pa_size.py); racing from n=5 wins 192 of 200 tables there.  5,270 -> 3,219 here."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -65,7 +76,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 5270
+size = 3219
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
@@ -116,18 +127,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # bit, as F-2 is never a power of two from n=6). Mirrors sit at x >= 0,
 # a bit cheaper a cell; a reindexed corridor has the east geometry.
 # corridor_workspace_attainer attains it (285, 538, 1029, 2017, 3983 at
-# n=7..11). The scan keeps 2n+11 cells, all farthest on row 0, and its
-# answer cell adds 4 for a 1: 191, 226, 265 at n=6..8, above the corridor
-# (159) only at n=6. Proof: docs/proofs/a-painter-ant-workspace.md.
+# n=7..11). The scan keeps 2n+7 cells whatever the row: 170, 202, 239
+# at n=6..8, above the corridor (159) only at n=6. At n=5 the scan (141)
+# replaces most corridors, so the corridor bound is no longer reached.
+# Proof: docs/proofs/a-painter-ant-workspace.md.
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "43" },
     { through = 3, expression = "83" },
     { through = 5, expression = "(3n+7)T/2+2n+13" },
-    { through = 6, expression = "191" },
+    { through = 6, expression = "170" },
     { expression = "(floor(2T/n)+1)*bl(floor(2T/n)-3)-2^bl(floor(2T/n)-3)+3*floor(2T/n)+10+bl(4*floor(2T/n)+3n+T-5)" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
@@ -135,22 +147,23 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.scaling]
 # The east corridor costs 13T/2+3n-2 at its largest (size T, half its
-# cells ones, after choosing the cheaper invert). From n = 6 the
-# corridors are filtered to at most 2T/n paint commands, and the
-# coordinate route is exactly 5T+10n+50 for every full-support table
-# (42 fixed + 10n+2(T-1) for the weights + 2 + 3T for the answers + 8),
-# so it is both the cap and the maximum from n = 6: a surviving
+# cells ones, after choosing the cheaper invert). From n = 5 the
+# coordinate route races, exactly 3T+11n+37 for every full-support table
+# (31 fixed + 11n+T-1 for the weights + 5 + 2T for the answers + 2),
+# and wins on most full-support tables at n = 5, so it is both the cap
+# and the maximum from n = 5. From n = 6 the corridors are filtered to
+# at most 2T/n paint commands: a surviving
 # corridor has size+k' <= 2T/n (east/westward; flipped len+k'+2 <= 2T/n,
 # prefix corridors are east corridors on shifted tables under the same
 # filter), and its length is 4*size+3k'+T+2n+O(1) (east/westward) or
 # 5*len+3k'+T+2n+O(1) (flipped), so at most T+10T/n+2n+16, far below
 # the coordinate for every n>=6 (at n=6 the measured adversarial max
-# is 119 against the 430 coordinate). Partial-support tables ship at
-# most 5*2^m+10m+50 by the same argument, and constant tables ~2n+2.
-# Attained by parity (and every full-support table) at n=6..12.
+# is 119 against the 295 coordinate). Partial-support tables ship at
+# most 3*2^m+11n+37, and at n=5 at most the corridor's 114, below the
+# cap; constant tables ~2n+2. Attained by parity at n=5..12.
 cases = [
-    { through = 5, expression = "13T/2 + 3n - 2" },
-    { expression = "5T + 10n + 50" },
+    { through = 4, expression = "13T/2 + 3n - 2" },
+    { expression = "3T + 11n + 37" },
 ]
 exact = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]
 arities = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]

@@ -253,7 +253,7 @@ def _check_coordinate_witness() -> None:
     n = 6
     table = resource_tables(n)[-1]
     template = a_painter_ant(table)
-    assert len(template) == 430
+    assert len(template) == 295
     for row in (0, 1, 31, 32, 62, 63):
         source = _instantiate_apa(template, list(map(int, f"{row:0{n}b}")))
         machine = _Machine(source)
@@ -266,8 +266,8 @@ def _check_coordinate_witness() -> None:
             machine.step()
             written.sample(machine.workspace_snapshot())
         assert machine.snapshot() == after
-        # The scan's six-input maximum, reached on rows 0 and 1 answering 1.
-        assert written.bits <= 191
+        # The scan's six-input workspace, the same on every row.
+        assert written.bits <= 170
         assert machine.grid.get((machine.x, machine.y), 0) == int(table[row])
 
 

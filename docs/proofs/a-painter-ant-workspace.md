@@ -1,41 +1,41 @@
 # A Painter Ant workspace
 
-The generator races the source scan against eligible painted corridors
-from six inputs. Write $T=2^n$ for the full table and $M$ for the
-table after dropping inessential inputs.
+The generator races the source scan against the corridors from five
+inputs, and against eligible painted corridors from six. Write $T=2^n$
+for the full table and $M$ for the table after dropping inessential
+inputs.
 
 ## Source scan
 
-Coordinates below are relative to the input lane at $y=0$. The
-initial position is $(-1,-2)$. The black answer rests at $(0,-2)$,
-and the white answer at $(-2,-3)$. At the start of the next pass,
-`SWEpw` brings either answer, or the initial ant, to $(-2,-2)$
-and clears the scan cells used by that answer. The remaining setup
-repaints the same fixture and enters $(0,0)$.
+The initial ant is at $(0,0)$. The black answer rests at $(-1,0)$ and
+the white answer at $(-1,1)$. At the start of each pass `wsn` brings
+any of the three to $(-1,0)$ without painting. Paired moves (`nN`,
+`wW`, ...) step once whatever the colour, so the setup paints the same
+seven parking cells every pass, $(-2,0)$, $(-1,-1)$, $(-2,-1)$,
+$(-2,1)$, $(-2,2)$, $(-1,2)$ and $(-1,1)$, and enters the lane at
+$(1,3)$.
 
-Each input starts at a black even column. The ant paints the east
-and south neighbors. The zero setter `n` enters the blank row above,
-walks twice the input's weight to the east, then returns south to
-an even black cell. The one setter `N` is refused, as are the east
-and south walks. Zero-weight inputs preserve the position in both
-cases. After the inputs, $x=2(M-1-r)$ for projected row $r$.
+Each input at column $x$ paints $(x,2)$ and $(x+1,2)$ above the lane.
+The zero setter `n` is refused, walks the lane east by the input's
+weight, and returns through row 4. The one setter `N` climbs onto the
+mark, where the east walk and the final `n` are refused. Zero-weight
+inputs repaint the same marks. After the inputs, $x=M-r$ for projected
+row $r$.
 
-Two north moves enter the scan row $y=-2$. The source lists answers
-in reverse order, each preceded by two west moves. At column $-2$,
-`N` captures zero in the upper track and `S` captures one in the lower
-track. The next answer commands cannot release a captured ant.
-West is blocked by the painted walls, while `N` and `S` only shuttle
-within the lower track or stay put. The final `N` returns any ant in
-the lower track to its upper cell. The remaining moves place the
-zero ant on black at $(0,-2)$ and the one ant on white at $(-2,-3)$.
-The reset restores the black scan row and reuses all paint addresses,
-so the first completed pass is already a fixed point.
+The ant climbs to row 0 and steps west once. The source lists answers
+in reverse order, each preceded by one west move. No cell beside row 0
+east of column $-1$ is white, so no answer letter moves the ant before
+it parks at $(-1,0)$ against the wall $(-2,0)$; the letter read on
+arrival is row $r$'s. `N` captures zero at $(-1,-1)$ and `S` captures
+one at $(-1,1)$. The walls hold both; the one ant only shuttles to
+$(-1,2)$ and back. The final `N` lifts it to $(-1,1)$, on white, and
+`s` drops the zero ant to $(-1,0)$, on black. Every pass repaints the
+same cells, so the first completed pass is already a fixed point.
 
 ## Bounds
 
-The scan emits $S=5M+10n+50$ commands and keeps its $2n+11$ paint cells
-whatever the row; row $0$ puts each input's marks farthest east, and a
-1 answer adds 4 bits. Its maximum is 191, 226, 265 bits at $n=6,7,8$.
+The scan emits $S=3M+11n+37$ commands and keeps its at most $2n+7$
+paint cells whatever the row: 170, 202, 239 bits at $n=6,7,8$.
 
 An eligible corridor has $F=\lfloor 2T/n\rfloor$ paints at most:
 $L$ lane cells and $a$ answers, $L+a\le F$. A cell at $x$ costs
@@ -54,4 +54,4 @@ $$(F+1)\operatorname{bl}(F-3)-2^{\operatorname{bl}(F-3)}+3F+10+\operatorname{bl}
 
 bits, attained by ones at $0$ (or $1$ when $F-4$ is a power of two) and
 $F-4$: 285, 538, 1029, 2017, 3983 at $n=7..11$. At $n=6$ the corridor
-reaches 159 and the scan's 191 is the maximum.
+reaches 159 and the scan's 170 is the maximum.
