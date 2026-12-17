@@ -161,10 +161,15 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # Constants use at most 2n+3 chars. A diagram ships when shorter: the
 # full-lower-rows witness ships its lookup at n=4..9 (n=3: exhaustive
 # maximum 99, table 11111001); from n=10 its diagram is shorter, so the
-# formula only bounds the shipped program there.
-expression = "2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2"
+# formula only bounds the shipped program there. Exhaustive maxima 25
+# and 69 at n=1, 2 (tables 10 and 1001).
+cases = [
+    { through = 1, expression = "25" },
+    { through = 2, expression = "69" },
+    { expression = "2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2" },
+]
 source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
-exact = [3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"

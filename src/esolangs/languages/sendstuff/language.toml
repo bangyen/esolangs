@@ -111,10 +111,11 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # Ranked 64-character names: see tests/formulas.py.  Depth d holds at
 # most min(2^d, 2^(2^(n-d))) nodes, each 9 characters besides its
 # names; the names past the 64 most referenced carry at most their share
-# of the occurrences.  Within 7% of the measured maxima at n=3..12;
-# n=1, 2 are exact by exhaustion (38, 147).
+# of the occurrences; a skip node (``Input>``) has one reference.
+# Exact through n=7 (exhaustive at n=1..4); from n=8, past 64 names,
+# within 6% of the corpus maxima through n=12.
 provider = "esolangs.languages.sendstuff.tests.formulas:_chars"
-exact = [1, 2]
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 19, 20, 21]
 first = 1
 unit = "characters"
