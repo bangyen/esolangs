@@ -268,15 +268,9 @@ regressions stay: `tests/proofs/deep/linearity.py` for emitted size and
 lines run plus bytes allocated on one random table. A candidate that can
 outgrow the table must stop at the size it has to beat.
 
-A row's time should grow as its steps do, about 4x from 14 to 16 inputs. On
-random tables these grow faster:
+A row's time should grow as its steps do, about 4x from 14 to 16 inputs;
+on random tables only Line grows faster:
 
-- Sonata, 6.5x (0.03 s then 0.19 s): a rewrite builds the whole string anew.
-- B-tapemark, 5.4x (0.40 s then 2.2 s): a write copies the index of its tiles,
-  15% of the time at 16 inputs. The rest is undiagnosed.
-- Blindfolded Arithmetic, 6.04x (0.097 s at 16 inputs): big-int arithmetic on
-  `O(T)`-bit numbers. (`CreativeScript v2`, `Q-BAL`, `Super SNUSP`, and
-  `Shakespeare` dropped below 4x in `2bee5c318`.)
 - Line's time is loading, 4.4x from 12 to 14 inputs. A 14-input drawing is
   26,840 by 35,800 pixels, takes 31 s and 4 GB, and quadruples in area every
   two inputs, so 16 inputs was not run.

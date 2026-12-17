@@ -104,13 +104,6 @@ while the remaining nine (1 + i, 3x, 6-5, FALSE, Shakespeare, kxgxyo,
 Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
 their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
 
-## Interpreter time growth
-
-Three interpreters' time grows faster than their steps from 14 to 16
-inputs ([scaling](limitations.md#scaling)): Sonata 6.5x, Blindfolded
-Arithmetic 6.04x and B-tapemark 5.4x. Diagnose B-tapemark first: only
-15% of its time is explained.
-
 ## Scaling-removed languages
 
 Six removed languages can return with an uncapped `O(T)` construction
