@@ -21,7 +21,7 @@ Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
 Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
-10.9, Quassaunt 7.5.
+10.9, Quassaunt 5.9.
 
 - **SLOW ACV MAMMALIAN 119.0:** 50x at n=16 (2026-12-17), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
@@ -88,7 +88,7 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
 The same ratio at n=8 (median 12.9 over 98 generators), measured
 2026-12-17 with `notes/counting/gap.py`. Rows at 30 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Chicken 52.2 / 18.6, Quassaunt 52.0 / 7.5, LaserFuck 48.1 / 19.3,
+Chicken 52.2 / 18.6, Quassaunt 49.7 / 5.9, LaserFuck 48.1 / 19.3,
 artppeice 35.2 / 12.9, B-tapemark 34.2 / 15.7, Bitdeque 32.9 / 17.7,
 Container 32.3 / 7.9, Bifunge 31.5 / 10.2, Lorry 31.5 / 10.9. A ratio that
 falls toward n=12 is either a large-n route racing too late or fixed

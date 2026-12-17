@@ -8,9 +8,9 @@ A helper stores the queued name/body/key triples, then an empty dummy key
 selects the root. Constants read and print directly.
 
 Size:
-    O(T) size and construction: base-16 packed chunks from n=8 (b=6 for n<=12,
-    b=8 from n=13). n=10 random 1847: 2,768 chars, n=10 parity: 1,612 chars.
-    n=12 random 1847: 4,752 chars.
+    O(T) size and construction: base-16 packed chunks from n=7, eight of
+    them through n=8 and sixteen after. n=10 random 1847: 2,768 chars, n=10
+    parity: 1,612 chars. n=12 random 1847: 4,028 chars.
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
@@ -175,7 +175,10 @@ def _hex_chunk(bits: str) -> str:
 
 def _packed_hex(truth_table: str, n: int) -> str:
     """Pack 2^b-bit chunks as hex strings and index with doubling %%Tail steps."""
-    b = 6 if n <= 12 else 8
+    # Eight chunks through n = 8, then sixteen: on random tables sixteen is
+    # 6 chars smaller from n = 9 and larger below; n = 12 is 4,028 chars
+    # against 4,752 at b = 6.  b = 3 prints wrong answers.
+    b = n - 3 - (n > 8)
     chunk_size = 1 << b
     high = n - b
     # Build the reduced top-level tree over the 2^high hex chunks.
@@ -275,7 +278,7 @@ def quassaunt(truth_table: str) -> str:
     definitions.append(("[]", "1"))
     inline = _stored(root, definitions, fillers=2 * n)
     best = min(inline, _record_program(nodes, n), key=len)
-    if n >= 8:
+    if n >= 7:
         packed = _packed_hex(truth_table, n)
         if len(packed) < len(best):
             return packed
@@ -290,12 +293,14 @@ def _cut(word: str, limit: int) -> list[str]:
     pieces: list[str] = []
     here = ""
     for i, part in enumerate(parts):
-        piece = part + "?" * (i < len(parts) - 1)
-        if here and len(here) + len(piece) > limit:
-            pieces.append(here)
-            here = piece
-        else:
-            here += piece
+        text = part + "?" * (i < len(parts) - 1)
+        # A packed chunk has no "?"; its pieces rejoin the same text.
+        for piece in (text[j : j + limit] for j in range(0, len(text), limit)):
+            if here and len(here) + len(piece) > limit:
+                pieces.append(here)
+                here = piece
+            else:
+                here += piece
     pieces.append(here)
     out = ["@@" + pieces[0]]
     for piece in pieces[1:]:

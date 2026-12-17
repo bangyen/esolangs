@@ -49,12 +49,17 @@ def _record_chars(n: int) -> int:
 
 
 def _packed_hex_chars(n: int) -> int:
-    """Price the base-16 chunked tree for n >= 8 with distinct 2^b-bit chunks."""
-    b = 6 if n <= 12 else 8
+    """Price the base-16 chunked tree for n >= 7 with distinct 2^b-bit chunks."""
+    b = n - 3 - (n > 8)
     high = n - b
     nodes = (1 << high) - 1
     leaves = 1 << (high - 1)
-    fixed = (1946 if b == 6 else 2438) + 56 * high
+    # Each tail helper from _t3 adds 246 chars; b = 4 needs no _t2 call.  A
+    # two-digit name (from _t10) adds one char per use: three of its own and
+    # two in the next helper's body.
+    wide = max(0, b - 12)
+    fixed = 1534 if b == 4 else 1946 + 246 * (b - 6) + max(0, 5 * wide - 2)
+    fixed += 56 * high
     body = leaves * (5 + (1 << (b - 1))) + (nodes - leaves) * 11 + nodes * 15
     return fixed + body + _name_extra({3: nodes})
 
@@ -62,7 +67,7 @@ def _packed_hex_chars(n: int) -> int:
 def _chars(n: int, _: str) -> int:
     """All layouts reach their ceiling on balanced/distinct-chunk tables."""
     best = min(_inline_chars(n), _record_chars(n))
-    return min(best, _packed_hex_chars(n)) if n >= 8 else best
+    return min(best, _packed_hex_chars(n)) if n >= 7 else best
 
 
 def _name_extra(weights: dict[int, int]) -> int:

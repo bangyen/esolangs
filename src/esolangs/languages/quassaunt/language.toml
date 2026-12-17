@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-compact_balance_word_cut = { tables = [{ arity = 4, rule = "parity" }, { arity = 16, rule = "random", seed = 8 }], benchmark = false, test = "test_boolean_quassaunt.py::test_balance_cuts_only_compact_programs" }
+compact_balance_word_cut = { tables = [{ arity = 4, rule = "parity" }, { arity = 16, rule = "random", seed = 8 }], benchmark = false, test = "test_boolean_quassaunt.py::test_balance_cuts_words_wider_than_the_square" }
 
 [curation]
 backlinks = 3
@@ -97,7 +97,7 @@ construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 4752
+size = 4028
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"

@@ -55,22 +55,19 @@ def test_equal_subtables_share_one_node() -> None:
 
 
 @pytest.mark.medium
-def test_balance_cuts_only_compact_programs() -> None:
-    """A compact table's balanced form is narrower than its longest word."""
+def test_balance_cuts_words_wider_than_the_square() -> None:
+    """A balanced form is narrower than the default's longest word."""
     language = esolangs.Language("Quassaunt")
     for witness in construction_boundaries(language.name)["compact_balance_word_cut"]:
         table = witness.table()
         default = language.generate(table).source
         with patch.object(generator, "_cut", wraps=generator._cut) as cut:
             balanced = language.generate(table, balance=True)
-        if witness.rule == "parity":
-            assert cut.called
-            assert max(map(len, balanced.source.splitlines())) < max(
-                map(len, default.split())
-            )
-        else:
-            assert not cut.called
-            assert balanced.source.split() == default.split()
+        # Parity's longest word is a node body; random n=16's is a packed chunk.
+        assert cut.called
+        assert max(map(len, balanced.source.splitlines())) < max(
+            map(len, default.split())
+        )
         assert_saved_rows(language, balanced, table, (0, 1, len(table) - 1))
 
 
