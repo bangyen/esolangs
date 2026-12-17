@@ -89,7 +89,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 5234
+size = 4367
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -144,10 +144,21 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 5234 }
+source = { unit = "chars", value = 4367 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 notes = "A prefix writes two answers per cell. Suffix bits address one cell and select its decoded bit. Both output polarities compete. The two-input lookup for 0011 costs 30 workspace bits against the proved 27. Four random seeds per arity save 57.9% at seventeen inputs and 57.1% at eighteen. Sixteen-input parity retains the affine stream at 1186 characters against 246702 packed. Three-input tables total 63525 characters and 455168 commands, down from 64098 and 462650. At ten inputs seed 1847 drops from 9648 to 5234 characters across all 1024 correct outputs. Peak commands rise from 724 to 744 and peak written bits from 49 to 57."
+
+[ablations.wider_suffix_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 4367, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
+notes = "suffix bits min(m-2, bl(m)) instead of bl(m)-1: a leaf holds twice the rows, halving the 18-char prefix nodes for 2 more moves a pair: 5,234 -> 4,367 here.  200 random tables save 14.1% n=6, 17.8% n=7, 13.7% n=8; 20 save 15.9% n=9, 17.4% n=10.  n<=4 keep k (two prefix bits), so the n=3/4 worst sizes stay.  bl(m)+1 saves 19.9% at n=8 but breaks the worst execution (666 > 75n+49 = 649) and workspace (80 > 74) at n=8; not built."

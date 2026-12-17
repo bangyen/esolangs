@@ -10,8 +10,12 @@ _JOIN = "<]<"
 
 
 def suffix_bits(inputs: int) -> int:
-    """Fit the word in the original linear command and tape budgets."""
-    return max(1, inputs.bit_length() - 1)
+    """Fit the word in the linear command and tape budgets.
+
+    Two prefix bits stay below five inputs, keeping the n=3/4 worst sizes
+    ([ablations.wider_suffix_20261217]).
+    """
+    return max(1, min(inputs - 2, inputs.bit_length()))
 
 
 def _reader(gaps: list[int], high: int) -> str:
