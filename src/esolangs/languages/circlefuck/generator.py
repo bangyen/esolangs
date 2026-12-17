@@ -77,6 +77,13 @@ def circlefuck(truth_table: str) -> str:
     essential = essential_inputs(truth_table, n)
     width = len(essential)
     table = read_at(truth_table, essential, n)
+    if (
+        2 <= width < 1 << _DIGIT_BITS
+        and (symmetric := symmetric_outputs(table, width)) is not None
+    ):
+        # Every symmetric table n=2..11 (8,184) counts shorter than the
+        # indexed lookup, by 4 chars at n=2 growing to 1,135 at n=11.
+        return _counted(n, set(essential), symmetric)
     plain = _indexed(n, essential, table)
     half = len(table) // 2
     constant = constant_span_test(table)
@@ -90,11 +97,6 @@ def circlefuck(truth_table: str) -> str:
     ):
         for rows, quarter in _quarters(essential, table):
             plain = min(plain, _indexed(n, essential[2:], rows, None, quarter), key=len)
-    if (
-        2 <= width < 1 << _DIGIT_BITS
-        and (symmetric := symmetric_outputs(table, width)) is not None
-    ):
-        return min(plain, _counted(n, set(essential), symmetric), key=len)
     return plain
 
 
