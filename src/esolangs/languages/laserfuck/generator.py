@@ -12,15 +12,15 @@ O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    Weighted lookup from n=7, snaked from n=10: 4.2T chars at n=14 random
+    Weighted lookup from n=7, plain or snaked: 4.2T chars at n=14 random
     1847. The tree under it:
     n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
     n=6 random 1847: 4,241 chars, n=10 random 1847: 6,224 chars,
     n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
-    Balanced (tiled subtrees from n=7): about 110 cells of area a row at
-    n=10..12 (random 4242).
+    Balanced: the snaked lookup from n=7 (side 80 at n=7 and 8; 4.8 cells
+    of area a row at n=12, random 4242), the turned tree at n=6.
     Where its area is smaller, the default build takes a shared route
     (:mod:`.shared`): mod3_narrow n=16 6,360 chars against 941,025.
 
@@ -521,11 +521,11 @@ def _laserfuck_default(
         middle = "|o^" + " " * n + "^  {"
         return top + "\n" + middle + "\n _"
     if len(truth_table) > 64:
-        weighted = _laserfuck_weighted(truth_table)
-        if n >= 10:
-            weighted = min(
-                weighted, _laserfuck_weighted_snaked(truth_table), key=grid_rank
-            )
+        weighted = min(
+            _laserfuck_weighted(truth_table),
+            _laserfuck_weighted_snaked(truth_table),
+            key=grid_rank,
+        )
         # Every tree path ends in a full-depth leaf run of at least 2n+1
         # cells, so the tree's area is at least rows*(2n+1).  Building it
         # only below the lookup's area keeps generation O(T).

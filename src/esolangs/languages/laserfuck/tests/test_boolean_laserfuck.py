@@ -55,8 +55,8 @@ class TestLaserFuck:
         for witness in construction_boundaries("LaserFuck")["tree_to_weighted_lookup"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            weighted = module._laserfuck_weighted(table)
-            assert (artifact.source == weighted) == (n == 7)
+            snaked = module._laserfuck_weighted_snaked(table)
+            assert (artifact.source == snaked) == (n == 7)
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
             for row in (0, 1, len(table) // 2, len(table) - 1):
@@ -565,9 +565,9 @@ def test_a_width_tree_tests_only_essential_inputs(width: int) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "side"), [(7, 92), (8, 162)])
+@pytest.mark.parametrize(("n", "side"), [(6, 82)])
 def test_balance_races_the_turned_tree(n: int, side: int) -> None:
-    """The tree stood on end is the balanced square (upright: 166-172 / 322+)."""
+    """The tree stood on end is the balanced square below the lookup."""
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("LaserFuck", table, balance=True).source
     assert balance_score(balanced)[0] == side
@@ -578,11 +578,17 @@ def test_balance_races_the_turned_tree(n: int, side: int) -> None:
 
 @pytest.mark.medium
 def test_balance_tiles_subtrees_at_n9() -> None:
-    """The tree cut at depth 2, subtrees side by side: (side, length, width)."""
+    """The tree cut at depth 2, subtrees side by side, loses to the snaked lookup.
+
+    Scores are (side, length, width).
+    """
     table = format(random.Random(9).getrandbits(1 << 9), f"0{1 << 9}b")
     balanced = esolangs.generate("LaserFuck", table, balance=True).source
-    assert balance_score(balanced) == (292, 25252, 292)
-    assert _evaluate("LaserFuck", balanced, 60, inputs=9, max_rows=None) == table
+    assert balance_score(balanced) == (108, 4086, 80)
+    tiled = boolean._laserfuck_tiled(table)
+    assert balance_score(tiled) == (292, 25252, 292)
+    for program in (balanced, tiled):
+        assert _evaluate("LaserFuck", program, 60, inputs=9, max_rows=None) == table
 
 
 @pytest.mark.parametrize("n", [1, 8, 12])

@@ -107,13 +107,20 @@ The tree ceiling $A(s)$ increases and the lookup ceiling $B(s)$
 decreases. The largest of their minima occurs at one of the two integer
 counts straddling their crossing. For denser tables, the lookup alone
 bounds the area. The row-count shortcut skips a tree only when its
-leaf runs alone already cost the lookup's area. Sharing can only
-reduce the selected area.
+leaf runs alone already cost the lookup's area. Sharing and the snaked
+lookup can only reduce the selected area. From seven inputs the snaked
+lookup (the same commands wrapped into rows at least 80 wide) undercuts
+the plain one, so $\max_s\min(A(s),B(s))$ bounds the area without being
+attained: at $n=7$ the largest witness is 2,400 cells against 2,661.
 
 ## Steps
 
 At seed 2 each taken arm adds at most four steps beyond the lookup's
-width. Therefore the lookup costs at most $4T+57n+8$ steps. Initial
+width. Therefore the plain lookup costs at most $4T+57n+8$ steps. The
+snaked lookup adds turn and return steps; through eight inputs the tree
+term $T+296n+682$ still bounds it (1,556 steps at $n=7$ against 2,882),
+but from ten inputs it exceeds $4T+57n+8$ (5,351 at $n=10$ against
+4,674), past the arities the ledger claims. Initial
 down and left headings add two funnel steps.
 
 For a tree path let $h$ count skipped bits, $q$ count tested ones, $r$ be
@@ -164,4 +171,10 @@ The lookup is taken only at $s\ge\mathrm{crossing}(n)$: the spread table
 attains the tree-area ceiling $A(s)$, which stays below the lookup area
 for fewer ones, and the lookup's tape falls with $s$, so the maximum is
 at $s=\mathrm{crossing}(n)$: $544$ bits at $n=7$ ($s=4$) and $1{,}058$ at
-$n=8$ ($s=6$). Reads that land on one-presets attain it.
+$n=8$ ($s=6$) for the plain lookup; reads that land on one-presets
+attain it. The snaked lookup keeps the tape but can beat the tree below
+the crossing, so only $s\ge1$ holds, and its beam spans the grid: with
+$R$ rows and width $W$ the beam costs $\mathrm{bl}(R-1)+\mathrm{bl}(W-1)+2$
+bits, giving $4S-1+n+2\mathrm{bl}(n)+12+\mathrm{bl}(R-1)+\mathrm{bl}(W-1)$.
+Neither bound is attained from seven inputs, where the snaked lookup
+wins.

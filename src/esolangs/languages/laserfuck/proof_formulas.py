@@ -78,4 +78,11 @@ def workspace(n: int, program: str) -> int:
     # area for fewer ones), and its tape falls with ones, so the maximum
     # is at ones = crossing(n).
     lookup = 4 * (1 << n) - crossing(n) + 2 * n + 2 * n.bit_length() + 16
+    lines = program.split("\n")
+    if lines[0].startswith(" }}}v"):
+        # Snaked: the same tape, but the beam spans the grid's rows and
+        # columns, and the lookup can beat the tree below crossing(n), so
+        # only s >= 1 holds.
+        beam = (len(lines) - 1).bit_length() + (max(map(len, lines)) - 1).bit_length()
+        lookup = 4 * (1 << n) - 1 + n + 2 * n.bit_length() + 12 + beam
     return max(tree, lookup)

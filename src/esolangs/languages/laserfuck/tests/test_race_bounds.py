@@ -1,4 +1,4 @@
-"""Native certificates on both sides of the default tree/lookup crossing."""
+"""Native certificates on both sides of the tree/plain-lookup crossing."""
 
 import pytest
 
@@ -7,6 +7,7 @@ from esolangs.languages.laserfuck.generator import (
     _laserfuck_default,
     _laserfuck_pool,
     _laserfuck_weighted,
+    _laserfuck_weighted_snaked,
 )
 from esolangs.languages.laserfuck.interpreter import _Machine
 from esolangs.languages.laserfuck.proof_formulas import (
@@ -31,8 +32,10 @@ def test_crossing_witnesses(n: int) -> None:
         table = spread_table(n, ones)
         tree, lookup = _laserfuck_pool(table, None), _laserfuck_weighted(table)
         assert (grid_area(tree), grid_area(lookup)) == race_areas(n, ones)
+        snaked = _laserfuck_weighted_snaked(table)
         source = _laserfuck_default(table, len(table).bit_length() - 1)
-        assert source == (lookup if ones == first else tree)
+        assert source in (tree, lookup, snaked)
+        assert grid_area(source) == min(map(grid_area, (tree, lookup, snaked)))
         sizes.append(grid_area(source))
         stream = ScriptedIO("1" * n + "Q")
         machine = _Machine(source.splitlines(), stream, FirstDraw(0))
@@ -46,7 +49,8 @@ def test_crossing_witnesses(n: int) -> None:
             assert written.bits <= workspace(n, source)
             if n >= 8:
                 assert steps <= execution(n, source)
-    assert max(sizes) == area(n, "")
+    # The snaked lookup undercuts the plain one, so the bound holds loosely.
+    assert max(sizes) <= area(n, "")
 
 
 @pytest.mark.parametrize("heading", range(4))

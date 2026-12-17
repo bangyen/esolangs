@@ -32,7 +32,7 @@ definitions = ["A = maximum grid area at the [tree/lookup crossing](laserfuck-ra
 "0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
 "01101001" = { commands_by_row = { "0" = 1564, "1" = 1568, "2" = 1569, "3" = 1571, "4" = 1571, "5" = 1573, "6" = 1574, "7" = 1578 }, source_units = 547 }
 "0110100110010110" = { commands_by_row = { "0" = 1858, "1" = 1862, "2" = 1863, "3" = 1865, "4" = 1865, "5" = 1867, "6" = 1868, "7" = 1872, "8" = 1869, "9" = 1871, "10" = 1872, "11" = 1876, "12" = 1874, "13" = 1878, "14" = 1879, "15" = 1881 }, source_units = 1287 }
-"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 856, "1" = 852, "64" = 852, "127" = 828 }, source_units = 1658 }
+"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 1550, "1" = 1546, "64" = 1546, "127" = 1522 }, source_units = 2180 }
 "1101001101101101" = { commands_by_row = { "0" = 1857, "1" = 1857, "2" = 1861, "3" = 1865, "4" = 1861, "5" = 1861, "6" = 1865, "7" = 1865, "8" = 1865, "9" = 1869, "10" = 1870, "11" = 1872, "12" = 1870, "13" = 1870, "14" = 1874, "15" = 1878 }, source_units = 958 }
 "11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
 
@@ -163,17 +163,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 provider = "esolangs.languages.laserfuck.proof_formulas:workspace"
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
 
 [resource_evidence.scaling]
-# Collapsed pairs attain the ceilings at n = 5 and 6. The crossing
-# from n = 7 bounds the race, including the shared and snaked candidates.
+# Collapsed pairs attain the ceilings at n = 5 and 6. From n = 7 the
+# tree/lookup crossing bounds the race; the snaked lookup, raced from
+# n = 7, wins there, so the bound is no longer attained.
 provider = "esolangs.languages.laserfuck.proof_formulas:area"
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "cells"
