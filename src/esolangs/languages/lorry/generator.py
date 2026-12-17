@@ -14,9 +14,10 @@ drained (unless the chain reached the last index) and the answer moved there.
 
 Size:
     O(n^2) prefix plus at most 17 chars per row (below e = 11), or 16-bit
-    chunked lookup in six 3-bit depots from e = 11; n=4 parity: 300 chars;
-    n=10 random 1847: 11,201 chars; n=12 random 1847: 17,362 chars (11.0x,
-    cut from 41,968); n=16 zero first half: 132k chars against 260k random.
+    chunked lookup in six 3-bit depots from e = 11, raced from e = 9;
+    n=4 parity: 300 chars; n=10 random 1847: 7,297 chars; n=12 random
+    1847: 17,362 chars (11.0x, cut from 41,968); n=16 zero first half:
+    132k chars against 260k random.
     Steps: O(T), about 16 a row for the index trips once the scratch is
     depot 2.
 
@@ -222,8 +223,7 @@ def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
     h = len(essential) - b
     block = 1 << b
     digits_per_chunk = (block + kbits - 1) // kbits  # 6 depots: 2..7
-    # Since h >= 7, essential[h:] >= 8 > digits_per_chunk + 1, so 2..7 hold
-    # only folded or ignored inputs.
+    # Depots 2..7 hold only inputs already tested (emptied) or ignored ones.
     d_low = max(n + 1, digits_per_chunk + 2)
     d_tmp, d_rem = d_low + 1, d_low + 2
 
@@ -321,6 +321,8 @@ def _body(truth_table: str, n: int, essential: list[int]) -> str:
         t.append(int(truth_table[row]))
     if len(essential) >= 11:
         return _body_chunked(t, n, essential)
+    # Below e = 9 the chunks never won ([ablations.chunks_from_nine_20261217]).
+    chunked = _body_chunked(t, n, essential) if len(essential) >= 9 else None
     prefix = _prefix(n, essential)
     changes = [0, *(j for j in range(1, len(t)) if t[j] != t[j - 1])]
     last = changes[-1]
@@ -339,7 +341,8 @@ def _body(truth_table: str, n: int, essential: list[int]) -> str:
     head = _INC2 if t[0] else ""
     # A chain reaching the last index leaves the index at 0 already.
     drain = "" if last == len(t) - 1 else _DRAIN
-    return prefix + head + "".join(chain) + drain + _test(2) + "[" + _INC1 + "]"
+    plain = prefix + head + "".join(chain) + drain + _test(2) + "[" + _INC1 + "]"
+    return plain if chunked is None or len(plain) <= len(chunked) else chunked
 
 
 def lorry_request(request: GenerationRequest) -> Program:

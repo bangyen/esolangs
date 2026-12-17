@@ -12,6 +12,17 @@ folding_constant_local = "_flip"  # complement leading inputs so a constant run 
 version = 1
 archive_context = {}
 
+[ablations.chunks_from_nine_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 7297, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.lorry.generator:lorry_request"
+notes = "the 16-row chunked lookup races the unary chain from e = 9 (it was alone from e = 11): low inputs are tested, emptying their depots, before digits are written, and ignored depots are drained. Seed 1847 at ten inputs fell from 11201 to 7297 chars. Random tables against main (200 at n=8, 40 at n=9/10): 0% n=8, 6.8% n=9, 33.9% n=10; forced at n=8 it never won on 40 tables. Every row correct on 10 tables at n=9..11 (ignored inputs at the front, middle and back); chunk digits laid for the reversed table get 534/1024 rows wrong."
+
 [ablations.split_prefix_20261208]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
@@ -43,7 +54,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 11201
+size = 7297
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
