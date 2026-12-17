@@ -21,7 +21,11 @@ renamed constants; no lever known: 90% of n=16 is 8-row cell lines
 `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed syntax, and a
 fresh cell keeps only V, so a line carries one name; width 10 costs
 ~1,022 distinct values' constant and decoder lines, ~9,600 lines against
-9,058), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks)
+9,058), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks;
+no lever known: 55% of n=16 is 512 distinct leaf rules, 256 a stack, each
+pushing one 8-row chunk name on each of 16 column stacks at 15.9 chars a
+push, ~14 of them fixed syntax; 22% is `pop N` column dispatch; 16-row
+chunks would be mostly distinct, each needing decoder rules)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
 LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
 from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 via chunk packing, then 3.9x at n=16 by writing 2^m-bit chunks into fresh cells left of the tape), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
