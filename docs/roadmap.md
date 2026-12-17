@@ -51,7 +51,12 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes;
   keep its execution-locality row.
 - **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
-  slot patterns, ~5.9 chars/row.
+  slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
+  trade sets the last price to the crossed order's literal price (BUYs at
+  3 and 5 crossed by one SELL leave 5, not 8), so a symbol only takes
+  values the source spells.  An index telling T rows apart then needs T
+  orders of at least 12 chars (`BUY1I LIMIT5`), over twice the shipped
+  23,954 chars at n=12.
 - **BrainIf 30.0:** no lever known: 55% of n=12 is the bank route's
   dispatch, T/4 guarded `if r goto N` lines at ~13.8 chars, at least 12
   fixed, one a line since a guard tests one value; 20% is the prefix
