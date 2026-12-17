@@ -25,13 +25,23 @@ trailing skip read sets input_ended (1 bit). Attained on every table: P is
 that program's own peak.
 """
 
-from esolangs.languages.very_logical_esolang.generator import _SKIP, _W, _unlambda
+from functools import cache
+
+from esolangs.languages.very_logical_esolang.generator import (
+    _SKIP,
+    _STEP,
+    _W,
+    _numeral,
+    _unlambda,
+)
 from esolangs.languages.very_logical_esolang.interpreter import (
     _advance,
+    _Machine,
     _prepare_source,
     _State,
 )
 from esolangs.runtime.combinators import count, stack
+from esolangs.runtime.io import ScriptedIO
 
 #: ``W`` as the generator spells it; a chance match only loosens the bound.
 _W_TEXT = _unlambda(_W)
@@ -94,6 +104,50 @@ def _prefix_peak(program: str) -> int:
     return peak_expr + peak_frames
 
 
+@cache
+def _lookup_walk(n: int, program: str) -> tuple[int, int]:
+    """Return a lookup program's most steps and live atoms over every row.
+
+    Its closures are copied by ``W`` and forced after the reads, so no
+    prefix peak bounds it: every row runs, expression and frames peaked
+    separately as for the prefix.  Shared subterms are counted once per
+    object, unfolded as :func:`_term_atoms` counts them.
+    """
+    sizes: dict[int, tuple[object, int]] = {}
+
+    def atoms(term: object) -> int:
+        if isinstance(term, str):
+            return 1
+        if not isinstance(term, tuple):
+            return 0
+        hit = sizes.get(id(term))
+        if hit is None or hit[0] is not term:
+            hit = sizes[id(term)] = term, sum(atoms(item) for item in term)
+        return hit[1]
+
+    steps = peak = 0
+    for row in range(1 << n):
+        machine = _Machine(program, ScriptedIO(format(row, f"0{n}b")))
+        taken = peak_expr = peak_frames = 0
+        while (state := machine.state) is not None:
+            head, args, frame = state
+            peak_expr = max(peak_expr, atoms((head, tuple(stack((head, args))[1:]))))
+            frames = 0
+            while frame is not None:
+                _outer, done, todo, frame = frame
+                frames += 1 + atoms(done) + atoms(todo)
+            peak_frames = max(peak_frames, frames)
+            machine.step()
+            taken += 1
+        steps, peak = max(steps, taken), max(peak, peak_expr + peak_frames)
+    return steps, peak
+
+
+def size_terms(n: int, _program: str) -> dict[str, int]:
+    """N: the lookup's numeral, the shorter of successors and binary."""
+    return {"N": len(_numeral(n))}
+
+
 def execution_terms(n: int, program: str) -> dict[str, int]:
     """E: each combinator atom once, two more rewrites a ``W``, then the walk.
 
@@ -101,6 +155,8 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
     bit, and the halting step; the trailing ``I`` is the halting step, so
     only I - 1 of the source ``I`` atoms rewrite.
     """
+    if _STEP in program:
+        return {"E": _lookup_walk(n, program)[0]}
     src = program.replace("`", "")
     skip = 1 if program.endswith(_SKIP_TEXT) else 0
     combinators = (
@@ -115,5 +171,7 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """V: 8 bits per live atom at the prefix peak, plus the input counters."""
+    if _STEP in program:
+        return {"V": 8 * _lookup_walk(n, program)[1] + 2 * n.bit_length()}
     skip = 1 if program.endswith(_SKIP_TEXT) else 0
     return {"V": 8 * _prefix_peak(program) + 2 * n.bit_length() + skip}

@@ -95,7 +95,7 @@
   "underload": "linear: at most 19 (n=1), 31 (n=2), 53 (n=3), 89 (n=4), 3T+n\u00b2+5n+6 (n\u22655) characters (exact\u22644)",
   "unlambda": "linear: at most 248 (n=4), 498 (n=5), 13T+35n-9 (n=6), 3T/2+6n\u00b2+21n+47 (n\u22657) characters from n=4 (exact\u22645)",
   "unsquare": "linear: worst T+T/2^max(0,\u230a(n-3)/2\u230b)+16\u00b72^max(0,\u230a(n-3)/2\u230b)+10(n-max(0,\u230a(n-3)/2\u230b))+10 characters",
-  "very_logical_esolang": "linear: worst 4T-1 characters: the plain tree, which every binding races",
+  "very_logical_esolang": "linear: worst 4T-1 (n=1..7), T+N+283 (n\u22658) characters: the plain tree, then the lookup",
   "whitespace": "linear: worst 58 (n=1), T+4n+70 (n\u22652) characters, one literal and shared step",
   "yayimhere_like_esolang_ii": "linear: worst 691 (n=1), 1125 (n=2), 6T+26bl(n)+50bit_count(n)+1003 (n\u22653) characters"
 }

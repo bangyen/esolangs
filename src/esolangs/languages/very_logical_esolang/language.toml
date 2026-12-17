@@ -16,12 +16,16 @@ blind_reimplementation = 2026-12-10
 # Parity changes route at n=6; five rungs past it need n=10.
 execution = 12
 
+[catalogue]
+folding_ignored_read = "the lookup makes a real input cheap before it can fold a middle ignored one: at n=8 dense the eighth real input adds 133 chars to the n=7 tree's 511, while an ignored input 3 needs an IGN level (84 chars) and splits the numeral, 162 (the tree's shared fold: 128); a leading or trailing one is a 3- or 5-char ?II read, and from n=10 a middle one is under half (216 against 557)"
+
 [proof_status]
 labels = ["tree"]
-qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy"
+qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and V run every row"
 definitions = [
     "E = C + G + I + L + 2W + n + 2skip + 1",
     "V = 8P + 2bl(n) + skip bits, P the max live atoms of the input-free combinator prefix",
+    "N = the lookup's numeral n: shortest from I and W B by successor, product, power",
 ]
 
 [evidence]
@@ -47,6 +51,19 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 version = 1
 archive_context = {}
 
+[ablations.lookup]
+kind = "replay"
+baseline_revision = "d41cf84ffe3b79661378509aba46cc492154eff3"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 4063, after = 1460, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
+notes = "A stored lookup races the tree and its bindings. The basis has no K, so every term is lambda-I: in CC syntax N STEP FINAL B I then the entries 1/0, one char each; the Church numeral N (the shortest from I and 2 = W B by successor, product B a b and power a b) iterates STEP k p s = k (DBL p) (p (\\u. p (\\v. ? v u) s) s) from the absorber B, packing each half of the entries into a closure and reading between them, and FINAL p s = p I s spends the last absorber instead of dropping it. A leading or trailing ignored input is a ?II read; a middle one folds into a chain abstracted over STEP. T+N+283 chars on every table using all inputs. 200 seeded random tables (notes/vle/bar.py): unchanged at n=7 (the tree wins), 204,306 -> 128,800 chars at n=8 (37.0%); 64.3% at n=10, 72.3% at n=12. Rewrites and workspace are walked over every row."
+
 [ablations.root_bindings]
 kind = "measurement"
 witness = { arity = 16, rule = "parity" }
@@ -65,6 +82,9 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 witnesses = "esolangs.languages.very_logical_esolang.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
+# A lookup program's E and V are walked over every row
+# (proof_formulas._lookup_walk): its W-copied closures are forced after
+# the reads, so the prefix peak does not bound it.
 cases = [{ through = 1, expression = "3" }, { expression = "E" }]
 source_terms = { names = ["E"], provider = "esolangs.languages.very_logical_esolang.proof_formulas:execution_terms" }
 exact = true
@@ -86,12 +106,19 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "4T-1"
+# The plain tree is 4T-1 and every binding races it; the lookup costs
+# T+N+283 on every table using all inputs, so from n=8 the worst is the
+# lookup, attained by dense tables (no repeated subtree).
+cases = [
+    { through = 7, expression = "4T-1" },
+    { expression = "T+N+283" },
+]
+source_terms = { names = ["N"], provider = "esolangs.languages.very_logical_esolang.proof_formulas:size_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the plain tree, which every binding races" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: the plain tree, then the lookup" }
 
 [semantic_evidence]
 version = 1
