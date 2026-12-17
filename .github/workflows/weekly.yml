@@ -389,3 +389,10 @@ jobs:
         test -f .coverage.deadcode-3
         uv run coverage combine .coverage.deadcode-0 .coverage.deadcode-1 .coverage.deadcode-2 .coverage.deadcode-3
         uv run python scripts/deadcode.py --data .coverage
+
+  # Off the per-push path: macOS runners stalled there (see ci.yml).
+  macos:
+    uses: ./.github/workflows/platforms.yml
+    with:
+      distribution-os: '["macos-latest"]'
+      execution-os: '["macos-latest"]'

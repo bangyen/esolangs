@@ -58,11 +58,11 @@ def test_setup_uses_the_job_interpreter_and_can_skip_dev_dependencies(
 
 def test_local_setup_has_a_checkout_and_preserves_wheel_isolation():
     seen = 0
-    for filename in ("ci.yml", "weekly.yml", "release.yml"):
+    for filename in ("ci.yml", "weekly.yml", "release.yml", "platforms.yml"):
         workflow = yaml.safe_load((ROOT / ".github/workflows" / filename).read_text())
         assert workflow["env"]["UV_NO_SYNC"] == "1"
         for name, job in workflow["jobs"].items():
-            for i, step in enumerate(job["steps"]):
+            for i, step in enumerate(job.get("steps", [])):
                 if step.get("uses") != "./.github/actions/setup":
                     continue
                 seen += 1

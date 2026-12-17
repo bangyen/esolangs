@@ -90,8 +90,16 @@ jobs:
           exit 1
         fi
 
+  # Per-push CI skips macOS (see ci.yml), so a release checks it here.
+  macos:
+    needs: check-version
+    uses: ./.github/workflows/platforms.yml
+    with:
+      distribution-os: '["macos-latest"]'
+      execution-os: '["macos-latest"]'
+
   build:
-    needs: verify
+    needs: [verify, macos]
     runs-on: ubuntu-latest
     # v1.3.0 took 7.6 minutes, v1.2.0 6.2.
     timeout-minutes: 15

@@ -212,12 +212,12 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
 
 
 def test_failure_log_uploads_are_unconditional_and_unique() -> None:
-    for name in ("ci.yml", "weekly.yml", "release.yml"):
+    for name in ("ci.yml", "weekly.yml", "release.yml", "platforms.yml"):
         jobs = yaml.safe_load((ROOT / ".github/workflows" / name).read_text())["jobs"]
         for job in jobs.values():
             uploads = [
                 step
-                for step in job["steps"]
+                for step in job.get("steps", [])
                 if "actions/upload-artifact@" in step.get("uses", "")
             ]
             names = [step["with"]["name"] for step in uploads]

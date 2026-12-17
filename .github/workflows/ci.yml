@@ -319,85 +319,14 @@ jobs:
         retention-days: 14
 
 
-  distribution:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ["${{ inputs.runner || 'ubuntu-latest' }}", macos-latest, windows-latest]
-        # The floor `requires-python` promises and the newest classifier.
-        python-version: ["3.12", "3.15"]
-    defaults:
-      run:
-        shell: bash
-    steps:
-    - uses: actions/checkout@v7
-      with:
-        persist-credentials: false
-    - name: Set up Python
-      uses: ./.github/actions/setup
-      with:
-        python-version: ${{ matrix.python-version }}
-        sync: "false"
-    - name: Build and install the wheel without extras
-      run: |
-        uv build --python ${{ matrix.python-version }}
-        uv venv --python ${{ matrix.python-version }} .artifact-venv
-        if [ "$RUNNER_OS" = "Windows" ]; then
-          artifact_python="$PWD/.artifact-venv/Scripts/python.exe"
-        else
-          artifact_python="$PWD/.artifact-venv/bin/python"
-        fi
-        echo "ARTIFACT_PYTHON=$artifact_python" >> "$GITHUB_ENV"
-        uv pip install --python "$artifact_python" dist/*.whl
-        "$artifact_python" -I scripts/ci/release.py smoke
-    - name: Install the optional extra and exercise PNG I/O
-      run: |
-        wheels=(dist/*.whl)
-        uv pip install --python "$ARTIFACT_PYTHON" "${wheels[0]}[image]"
-        "$ARTIFACT_PYTHON" -I scripts/ci/release.py smoke --image
-
-  execution-platform:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-        python-version: ["3.12", "3.15"]
-    env:
-      PYTHONUTF8: "1"
-    steps:
-    - uses: actions/checkout@v7
-      with:
-        persist-credentials: false
-    - name: Set up Python
-      uses: ./.github/actions/setup
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Exercise paths, deadlines, output limits and worker cleanup
-      run: >
-        uv run pytest -q -o addopts=""
-        tests/runtime/test_run_bounded.py tests/runtime/test_memory_budget.py
-        tests/tooling/test_engineering_followups.py
-        tests/tooling/test_benchmark_protocol.py
-        tests/tooling/test_bounded_logs.py
-        tests/tooling/test_check_generator_sizes.py::test_benchmark_deadline_reaps_workers_with_positive_control
-        tests/runtime/test_run_isolated.py::test_output_limit_stops_an_infinite_writer_and_reaps
-        tests/runtime/test_run_isolated.py::test_capped_timeout_retains_output_and_reaps
-        tests/runtime/test_run_isolated.py::test_input_error_retains_counts_and_output
-
-    - name: Retain worker and verification logs
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: logs-${{ github.job }}-${{ strategy.job-index }}
-        path: |
-          notes/verification/*.log
-          notes/benchmarks/*.log
-        if-no-files-found: ignore
-        retention-days: 14
+  # macOS runners stalled past the 10-minute limit in 5 of 15 main runs
+  # (49674308480, 49853709047, 49860581216, 49869138141, 49964280557, all
+  # cancelled with no failed step); weekly.yml and release.yml run macOS.
+  platforms:
+    uses: ./.github/workflows/platforms.yml
+    with:
+      distribution-os: ${{ format('["{0}", "windows-latest"]', inputs.runner || 'ubuntu-latest') }}
+      execution-os: '["windows-latest"]'
 
   shard-completeness:
     needs: [test, coverage-tests, slow]
