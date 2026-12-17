@@ -90,7 +90,7 @@
   "trml": "linear: worst 148+2n (n=1..5), 146+2T+2n (n=6..21), 8324262 (n=22), 16523776 (n=23), 33084742 (n=24), 66039989 (n=25), 2T+2n+146-2D (n=26..35), 146+2T+2n (n\u226536) characters (exact\u226435)",
   "tubes": "linear: at most 18 (n=1), 3max(2T,T+3n+4) (n=2..4), 189 (n=5), 378 (n=6), 762 (n=7), 1530 (n=8), 6T-6 (n\u22659) cells (exact\u22645)",
   "turing_code": "linear: worst S. S prices the best packed depth on a uniform block alphabet (exact\u226419)",
-  "two_d_reverse": "linear: worst (2B+2)*(R+3)+1+3n+A+B*(3+3V)/2 (exact=3..16)",
+  "two_d_reverse": "linear: at most 2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2 (exact=3..9)",
   "unary": "2**T, lower bound: worst U characters among admitted tables at n=1..9. Covering every table requires at least 2**T - 1 characters in the worst case",
   "underload": "linear: at most 19 (n=1), 31 (n=2), 53 (n=3), 89 (n=4), 3T+n\u00b2+5n+6 (n\u22655) characters (exact\u22644)",
   "unlambda": "linear: at most 248 (n=4), 498 (n=5), 13T+35n-9 (n=6), 3T/2+6n\u00b2+21n+47 (n\u22657) characters from n=4 (exact\u22645)",
