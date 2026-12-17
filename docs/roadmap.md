@@ -5,8 +5,8 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Thirty-four ledger cells claim an upper bound, not the attained worst case:
-scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
+Thirty-three ledger cells claim an upper bound, not the attained worst case:
+scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, kxgxyo,
 LaserFuck (from n=7), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, REFRACTRAN (from n=5), Shakespeare (from n=8), StackFlow (from n=9), Underload (from n=5) and Unlambda (from n=6).
 Execution for Boolfuck (from n=2), Chicken (from n=7), Dimensional (from n=7), Piet (from n=9), Retrograde (from n=3) and StackFlow (from n=9), and
 workspace for artppeice (from n=6), Back (from n=10), Dimensional (from n=5), LaserFuck (from n=7), Nybbleist (from n=9), Retrograde (from n=3), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
