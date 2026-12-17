@@ -82,7 +82,9 @@ def workspace(n: int, program: str) -> int:
     if lines[0].startswith(" }}}v"):
         # Snaked: the same tape, but the beam spans the grid's rows and
         # columns, and the lookup can beat the tree below crossing(n), so
-        # only s >= 1 holds.
+        # only s >= 1 holds; at n=7 every table with at most 3 ones ships
+        # the tree (all 349,632 of them), so s >= 4.
         beam = (len(lines) - 1).bit_length() + (max(map(len, lines)) - 1).bit_length()
-        lookup = 4 * (1 << n) - 1 + n + 2 * n.bit_length() + 12 + beam
+        ones = 4 if n == 7 else 1
+        lookup = 4 * (1 << n) - ones + n + 2 * n.bit_length() + 12 + beam
     return max(tree, lookup)

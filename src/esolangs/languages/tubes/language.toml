@@ -178,23 +178,27 @@ description = { growth = "T log T", claim = "at most", template = "{claim} {form
 # So the lookup-or-diagram maximum is 6T-6 from n=9. The maxima 18, 189,
 # 378, 762, 1530 at n=1,5,6,7,8 (n=1 exhaustive; n=5,6,7,8 exhaustive over
 # all tables with at most three zeros, the rest shipping at most 6T-9 by
-# the lookup bound).  From n=6 a plane races both on area, so these bound
-# the shipped area but are no longer attained: the plane draws a mostly-1
-# table in about 2T cells.
+# the lookup bound).  From n=6 a plane races both on area.  With every
+# input essential the weights are the place values, so a plane's layout
+# is fixed by C and only its snake width, C plus the most ones in a row,
+# varies: at most 2C.  The shipped area is therefore at most the full-row
+# plane's at the best C = 2^ceil(n/2), (R+2) rows by 2C+8 (n=6, 7: two
+# more high-gadget columns, 2C+11), and a table with an ignored input
+# draws about the plane one arity down.  Zeros at 0, 5, 10 leave a full
+# row at every C, ship that plane and attain it, n=6..16.
 cases = [
     { through = 1, expression = "18" },
     { through = 4, expression = "3max(2T,T+3n+4)" },
     { through = 5, expression = "189" },
-    { through = 6, expression = "378" },
-    { through = 7, expression = "762" },
-    { through = 8, expression = "1530" },
-    { expression = "6T-6" },
+    { through = 6, expression = "270" },
+    { through = 7, expression = "430" },
+    { expression = "(2^⌊n/2⌋+2)(2^(⌊(n+1)/2⌋+1)+8)" },
 ]
-exact = [1, 2, 3, 4, 5]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 28, "3" = 26, "4" = 28, "5" = 26, "6" = 26, "7" = 24 }, source_units = 51 }
