@@ -3,7 +3,7 @@
 from math import isqrt
 
 from esolangs.generation.projection import WeightedLookup
-from esolangs.languages.b_tapemark.generator import _b_tapemark_2d
+from esolangs.languages.b_tapemark.generator import _b_tapemark_2d, grid_row_bits
 
 _STAGE = (
     "|/    \\",
@@ -64,7 +64,7 @@ def _fold(n: int, c: int, r: int, m: int | None = None) -> tuple[int, int, int]:
 
 def _two_d(n: int, m: int) -> tuple[int, int, int]:
     """(characters, widest row, rows) of the 2D data-grid layout."""
-    a = m // 2
+    a = grid_row_bits(m)
     b = m - a
     rows, cols = 1 << a, 1 << b
     half_r = rows // 2
@@ -137,7 +137,7 @@ def _steps_for(n: int, m: int, *, half: bool = False) -> int:
     if name == "wide":
         return 4 * t + 42 * n + 5 - lead
     if name == "two_d":
-        a = m // 2
+        a = grid_row_bits(m)
         b = m - a
         rows, cols = 1 << a, 1 << b
         half_r = rows // 2
@@ -342,7 +342,7 @@ def _workspace_2d(n: int) -> int:
     y = 0, so all 2^(a-1) of them are walked.  At n=9 and n=10 the
     all-ones row was 12 and 15 bits short of row 0b0111...0.
     """
-    a = n // 2
+    a = grid_row_bits(n)
     b = n - a
     rows, cols = 1 << a, 1 << b
     half_r = rows // 2

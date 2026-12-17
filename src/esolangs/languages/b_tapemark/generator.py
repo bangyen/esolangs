@@ -23,10 +23,10 @@ Size:
     For general tables the default is the least
     by area of the wide strip, the closed-form strips and the 2D data-grid
     layout (:func:`_b_tapemark_2d`, from 4 essential inputs): n=10 random 1847:
-    4,686 chars, a 104 x 131 grid (vs strip's 54 x 307 = 13,741 chars). The
-    counted layout wins every symmetric table: n=10 parity: 748 chars.
-    n=14 random 1847: 53,826 chars (136,024 cells) against 170,348 previously;
-    n=16 random 1847: 205,152 chars (477,240 cells).
+    5,890 chars, a 32 x 319 grid (10,208 cells). The counted layout wins
+    every symmetric table: n=10 parity: 748 chars.
+    n=14 random 1847: 58,774 chars (115,544 cells);
+    n=16 random 1847: 215,092 chars (429,400 cells).
     ``balance`` snakes the copy and the weight runs into strips
     (:func:`_b_tapemark_folded`): n=6 random 202 -> 118 on a side, n=10
     3086 -> 243; the stages' seven rows apiece floor the height.
@@ -760,6 +760,15 @@ def _copy_2d_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None
                 put(3 * cols, y - 2, "\\")
 
 
+def grid_row_bits(m: int) -> int:
+    """Return log2 of the 2D grid's rows for ``m`` essential inputs.
+
+    Taller than square, since the stages already stack seven rows an input
+    below the grid ([ablations.tall_grid_20261217]).
+    """
+    return (m + (3 * m).bit_length() - 1) // 2
+
+
 def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
     """Copy the table onto a 2D data grid so both snake directions write bits.
 
@@ -773,7 +782,7 @@ def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
     m = len(kept)
     if m < 4:
         return None
-    a = m // 2
+    a = grid_row_bits(m)
     rows, cols = 1 << a, 1 << (m - a)
     half_r = rows // 2
     builder = _Builder()

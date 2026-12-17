@@ -410,7 +410,7 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
 def test_area_oriented_fold_executes_every_five_input_row() -> None:
     table = asymmetric(5)[0]
     program = tools.b_tapemark(table)
-    assert grid_area(program) == 1472
+    assert grid_area(program) == 924
     for row in range(32):
         assert execute(program, format(row, "05b")) == (table[row], 5)
 
