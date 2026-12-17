@@ -100,3 +100,20 @@ def _check_constant_runs_top_the_index() -> None:
             largest_saving = max(largest_saving, saving)
             assert _evaluate("lorry", artifact, inputs=8) == table
         assert largest_saving > 0
+
+
+@pytest.mark.parametrize("dropped", [2, 5])
+def test_chunked_lookup_drains_an_ignored_digit_depot(dropped: int) -> None:
+    """An ignored input in depots 2..7 once added to a digit (179/4096 rows)."""
+    n = 12
+    rng = random.Random(7)
+    full = format(rng.getrandbits(1 << n), f"0{1 << n}b")
+    low = n - 1 - dropped
+    table = "".join(
+        full[row >> (low + 1) << (low + 1) | row & ((1 << low) - 1)]
+        for row in range(1 << n)
+    )
+    source = str(esolangs.generate("lorry", table).source)
+    for row in rng.sample(range(1 << n), 48):
+        dump = _run(source, " ".join(f"{row:0{n}b}"))
+        assert dump.split()[0] == table[row], row

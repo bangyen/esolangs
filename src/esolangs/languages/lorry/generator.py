@@ -222,7 +222,8 @@ def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
     h = len(essential) - b
     block = 1 << b
     digits_per_chunk = (block + kbits - 1) // kbits  # 6 depots: 2..7
-    # Since h >= 7, essential[h:] >= 8 > digits_per_chunk + 1, so 2..7 are disjoint.
+    # Since h >= 7, essential[h:] >= 8 > digits_per_chunk + 1, so 2..7 hold
+    # only folded or ignored inputs.
     d_low = max(n + 1, digits_per_chunk + 2)
     d_tmp, d_rem = d_low + 1, d_low + 2
 
@@ -238,6 +239,11 @@ def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
             + "<" * d_low
             + "]"
         )
+
+    # An ignored input's depot keeps its 0/1 unless drained: inside the
+    # digit depots it would add to a digit (179/4096 rows wrong at n=12).
+    ignored = set(range(2, 2 + digits_per_chunk)) - set(essential)
+    code.extend(_drain_all(k) for k in sorted(ignored) if k <= n)
 
     num_chunks = 1 << h
     all_digs = [
