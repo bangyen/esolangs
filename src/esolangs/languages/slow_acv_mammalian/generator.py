@@ -16,8 +16,8 @@ value, SEEDs array 16 onto a print array, and prints its middle digit; a
 print head above 48 makes its final LEAPFROG halt (:class:`_ToggleTail`).
 DIGEST and SPRINT are both six letters, so the size depends on the
 essential set alone.  Slots sit where a landing under the given
-``leapfrog_resume`` starts; at I/O 256 a packed table of one-token slots
-races the guarded one (:func:`_toggles`).  Symmetric tables race counted
+``leapfrog_resume`` starts; a packed table of one-token slots races the
+guarded one (:func:`_toggles`).  Symmetric tables race counted
 leaves: a leaf SPRINTs to a print array and jumps to a shared tail that
 prints its middle cell.
 
@@ -37,7 +37,7 @@ quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 73,440 chars, n=12 random 1847: 126,220 chars.
+    n=10 random 1847: 73,440 chars, n=12 random 1847: 116,934 chars.
     n=8 parity: 49,516 chars, n=8 and: 49,516 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
@@ -553,10 +553,10 @@ def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
 #: than the leaf chain carry the sub-stride weights 2, 4, ..., 64.
 _TOGGLE_UNIT = 2
 _TOGGLE_POOLS = (*_POOLS, 14, 20)
-#: Packed slots, one token a row, for a known LEAPFROG reading at I/O 256: a
-#: third extra even pool carries the eighth sub-stride weight, filling each
-#: 256-block.
-#: Array 10 is the counted leaves' pool, whose bank reads the sum instead.
+#: Packed slots, one token a row, for a known LEAPFROG reading: a third extra
+#: even pool carries the eighth sub-stride weight, filling each 256-block at
+#: I/O 256.  I/O 255 adds array 10, the counted leaves' pool (its bank reads
+#: the sum), for a ninth.
 _PACKED_POOLS = (*_TOGGLE_POOLS, 22)
 #: Tail tokens reserved after the last slot; SPRINT pads the unused front.
 _TOGGLE_ROOM = 48
@@ -657,11 +657,6 @@ def _toggles(
         constant_half=constant_half,
         resume=resume,
     )
-    if io_modulus == 255:
-        # Weights a raise arm sees are multiples of 255 there, so a block's
-        # low part must be distinct mod 255: at most 128 rows per 255
-        # slots, the guarded table's own density.
-        return guarded
     packed = _toggle_256(
         truth_table,
         n,
@@ -698,6 +693,13 @@ def _toggle_256(
     if not packed:
         unit, pool_set = _TOGGLE_UNIT, _TOGGLE_POOLS
         free = min(m, len(pool_set) + (m >= _TOGGLE_FULL_MIN))
+    elif io_modulus == 255:
+        # A raise arm sees weights mod 255, so a stride of 255 leaves a
+        # block 255 distinct offsets: 128 rows, the guarded density.  Three
+        # strides hold nine free weights, 512 rows per 765 slots; the raise
+        # arm banks 256, which a pool's EXCRETE cannot (bytes stop at 254).
+        unit, pool_set, stride = 1, (*_PACKED_POOLS, _COUNT_POOL), 3 * 255
+        free = min(m, len(pool_set) + 1)
     else:
         unit, pool_set = 1, _PACKED_POOLS
         free = min(m, len(pool_set) + 1)

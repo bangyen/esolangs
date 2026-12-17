@@ -262,13 +262,13 @@ class TestSlowAcvMammalian:
         """Each run starts the toggle table at its own row's slot."""
         from esolangs.languages.slow_acv_mammalian.generator import (
             _TOGGLE_ROOM,
-            _TOGGLE_UNIT,
             _weights,
         )
 
         table = "00101001"
         program = boolean.slow_acv_mammalian(table)
-        weights = _weights(3, stride=255, unit=_TOGGLE_UNIT, free=3)
+        # The packed table wins at n=3: one-token slots, weights 1, 2, 4.
+        weights = _weights(3, stride=3 * 255, unit=1, free=3)
         # The table leads, behind the jump from the empty machine.
         span = sum(weights) + 1 + _TOGGLE_ROOM
         base = _merge_address(0, 0, span, 255) - span
@@ -292,7 +292,7 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [14_223, 18_607, 25_563]
+        assert sizes == [14_221, 18_607, 24_243]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
@@ -347,13 +347,16 @@ class TestSlowAcvMammalian:
         """One-token slots ship at I/O 256 from n=9, built for one reading.
 
         Rows 255 and 256 sit on either side of a 256-slot block, where a
-        block holding a row too many would make them share a slot.
+        block holding a row too many would make them share a slot; at I/O
+        255 rows 511 and 512 sit on either side of a 765-slot block.
         """
         from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
 
-        def answer(program: str, row: int, n: int) -> str:
+        def answer(program: str, row: int, n: int, io_modulus: int = 256) -> str:
             io = ScriptedIO(f"{row:0{n}b}")
-            machine = _Machine(program, io, io_modulus=256, leapfrog_resume=resume)
+            machine = _Machine(
+                program, io, io_modulus=io_modulus, leapfrog_resume=resume
+            )
             while not machine.halted:
                 machine.step()
             return io.getvalue()
@@ -372,6 +375,13 @@ class TestSlowAcvMammalian:
         )
         for row in (0, 1, 254, 255, 256, 257, 511):
             assert answer(program, row, 9) == table[row]
+        table = format(random.Random(10).getrandbits(1024), "01024b")
+        table = table[:511] + "10" + table[513:]
+        forced = _toggle_256(
+            table, 10, 255, list(range(10)), resume=resume, packed=True
+        )
+        for row in (0, 1, 510, 511, 512, 513, 1023):
+            assert answer(forced, row, 10, 255) == table[row]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("resume", ["at", "after"])
@@ -1158,7 +1168,7 @@ def test_size_over_essential_input_sets(n: int) -> None:
     ) == source_size(n, "")
 
 
-# n=14 is 73 s of the 900 s release run's overrun; n=13 (27 s) keeps the
+# n=14 is 73 s of the 900 s release run's overrun; n=13 (52 s) keeps the
 # claim per push.
 @pytest.mark.parametrize(
     "n",
@@ -1174,11 +1184,11 @@ def test_size_over_essential_input_sets(n: int) -> None:
     ],
 )
 def test_size_over_toggle_projections(n: int) -> None:
-    """No essential set's toggle table outgrows the all-essential one."""
-    from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
+    """No essential set's toggle race outgrows the all-essential one."""
+    from esolangs.languages.slow_acv_mammalian.generator import _toggles
 
     table = "0" * (1 << n)
     assert max(
-        len(_toggle_256(table, n, 255, [i for i in range(n) if mask >> i & 1]))
+        len(_toggles(table, n, 255, [i for i in range(n) if mask >> i & 1], "after"))
         for mask in range(1, 1 << n)
     ) == source_size(n, "")

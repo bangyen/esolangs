@@ -23,18 +23,14 @@ already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
 10.9, Quassaunt 7.5.
 
-- **SLOW ACV MAMMALIAN 128.5:** 65x at n=16 (2026-12-16), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
-  per stride block (to 132,570; n=16 1,962,555 to 1,028,435), and exact
-  minimum ballast chunks (to 126,220; n=16 1,017,005).  A row costs a
-  two-token slot, a guard SPRINT then DIGEST or SPRINT.  Built for a known
-  `leapfrog_resume` reading a row needs no guard, and at I/O 256 one-token
-  slots halve the table (n=16 45.4%).  The default I/O 255 cannot pack:
-  raise arms solve mod 255, so the high weights are multiples of 255 and a
-  block's low part must be distinct mod 255, at most 128 rows per 255
-  slots, the guarded density.  A ninth sub-stride weight (array 10, now
-  the counted leaves' pool) with weights in multiples of 765 would allow
-  512 rows per 765 slots, about a quarter of the table.  At n=12 the read
-  chain is the larger part: ~57,800 chars, 92% SEED.
+- **SLOW ACV MAMMALIAN 119.0:** 50x at n=16 (2026-12-17), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+  per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
+  minimum ballast chunks (to 126,220; n=16 1,017,005), and packed
+  one-token slots for the known `leapfrog_resume` reading (to 116,934;
+  n=16 787,119): 256 rows per 256 slots at I/O 256, 512 rows per 765 at
+  I/O 255, where a raise arm sees weights mod 255.  The packed table is
+  now about 1.5 tokens a row; at n=12 the read chain is the larger part:
+  ~57,800 chars, 92% SEED.
 - **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
   halving decoder and renamed constants; no lever known: 90% of n=16 is
   8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
