@@ -12,13 +12,24 @@ archive_context = {}
 [ablations.macros_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 861, unit = "chars" }
+source = { value = 715, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
-notes = "macros u, v for Na, Nb once there are more than five definitions: 861 chars against 1003 spelling Na, Nb out (n=8 random 1847); 2623 against 3085 at n=10; 13.4/14.2/14.7% over 40/40/10 random tables at n=7/8/9"
+notes = "macros u, v for Na, Nb once there are more than five definitions (before the closer): 861 chars against 1003 spelling Na, Nb out (n=8 random 1847); 2623 against 3085 at n=10; 13.4/14.2/14.7% over 40/40/10 random tables at n=7/8/9"
+
+[ablations.closer_20261217]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 715, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.combientiem.generator:combientiem_request"
+notes = "closer e (Comp entry z, R's Interp entry z) for each inner LD: 715 chars against 861 (n=8 random 1847); 2157 against 2623 at n=10; 16.3/17.0/18.0% mean over 200 random tables at n=7/8/12, never worse; +3 steps per closer run"
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -31,7 +42,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 120
+size = 108
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
@@ -40,7 +51,7 @@ construction = "esolangs.languages.combientiem.generator:combientiem_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2623
+size = 2157
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
@@ -60,7 +71,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects; a leaf leaves the current definition Q holding its digit and empties a and b so later inputs do nothing; the macros u and v, when defined, expand to Na and Nb inside an interpreted definition; every N and L in the program has a character after it, so no run removes from an empty continuation"
+qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects; a leaf leaves the current definition Q holding its digit and empties a and b so later inputs do nothing; the macros u and v, when defined, expand to Na and Nb inside an interpreted definition; the closer e, when defined, returns a definition to Interp like D, and R's entry z, undefined in Interp, keeps the R queued after it from reentering Comp; every N and L in the program has a character after it, so no run removes from an empty continuation"
 
 [resource_evidence]
 version = 2
@@ -73,7 +84,13 @@ witnesses = "esolangs.languages.combientiem.tests.resource_witnesses:resource_ta
 # plus the leaf call, which empties a and b, and the final print.
 # From n=3 the program has over five definitions: defining the macros
 # costs ten steps, each node's definition two fewer, each expansion two more.
-cases = [{ through = 2, expression = "10C+8n+33" }, { expression = "8C+9min(n,C)+n+39" }]
+# From n=2 the closer costs six steps to define and three more than D per
+# run: two per node on the path, three in the leaf.
+cases = [
+    { through = 1, expression = "10C+8n+33" },
+    { through = 2, expression = "10C+14n+48" },
+    { expression = "8C+15min(n,C)+n+54" },
+]
 source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
@@ -86,10 +103,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # eight characters per node and ten per leaf, which clears both bindings
 # before writing Q. All names become pointers. The last slot among the
 # names and ten fixed characters is reachable on the saturating table.
-# From n=3 the macros shorten each node by two and add two names.
+# From n=3 the macros shorten each node by two and add two names. From
+# n=2 the closer shortens each node by two and each leaf by three, adds its
+# eight characters and two one-character definitions, and its name e.
 cases = [
-    { through = 2, expression = "8(21C+n+55)+bl(2(C+11))+2" },
-    { expression = "8(17C+n+61)+bl(2(C+13))+2" },
+    { through = 1, expression = "8(21C+n+55)+bl(2(C+11))+2" },
+    { through = 2, expression = "8(19C+n+59)+bl(2(C+12))+2" },
+    { expression = "8(15C+n+65)+bl(2(C+14))+2" },
 ]
 source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
 exact = true
@@ -101,21 +121,26 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Each node costs 13 chars and each leaf 16; both bits occur. From n=3
 # there are over five definitions: 10 chars of macros save two per
-# node and per leaf.
-cases = [{ through = 2, expression = "13C+n+33" }, { expression = "11C+n+39" }]
+# node and per leaf. From n=2 the closer's 8 chars save two per node and
+# three per leaf.
+cases = [
+    { through = 1, expression = "13C+n+33" },
+    { through = 2, expression = "11C+n+35" },
+    { expression = "9C+n+41" },
+]
 source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} among emitted programs. C caps distinct nodes by printable names. Excess nodes exhaust names" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} among emitted programs. C caps distinct nodes by printable names" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 73, "1" = 73, "2" = 73, "3" = 73, "4" = 80, "5" = 80, "6" = 87, "7" = 87 }, source_units = 75 }
-"00001100" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63, "4" = 70, "5" = 70, "6" = 70, "7" = 70 }, source_units = 62 }
-"00110110" = { commands_by_row = { "0" = 100, "1" = 100, "2" = 100, "3" = 100, "4" = 109, "5" = 109, "6" = 109, "7" = 109 }, source_units = 97 }
-"0110" = { commands_by_row = { "0" = 79, "1" = 79, "2" = 79, "3" = 79 }, source_units = 74 }
-"01101001" = { commands_by_row = { "0" = 109, "1" = 109, "2" = 109, "3" = 109, "4" = 109, "5" = 109, "6" = 109, "7" = 109 }, source_units = 97 }
-"0110100110010110" = { commands_by_row = { "0" = 135, "1" = 135, "2" = 135, "3" = 135, "4" = 135, "5" = 135, "6" = 135, "7" = 135, "8" = 135, "9" = 135, "10" = 135, "11" = 135, "12" = 135, "13" = 135, "14" = 135, "15" = 135 }, source_units = 120 }
-"1101001101101101" = { commands_by_row = { "0" = 134, "1" = 134, "2" = 143, "3" = 143, "4" = 134, "5" = 134, "6" = 134, "7" = 134, "8" = 143, "9" = 143, "10" = 143, "11" = 143, "12" = 134, "13" = 134, "14" = 143, "15" = 143 }, source_units = 131 }
-"11111110" = { commands_by_row = { "0" = 73, "1" = 73, "2" = 73, "3" = 73, "4" = 80, "5" = 80, "6" = 87, "7" = 87 }, source_units = 75 }
+"00000001" = { commands_by_row = { "0" = 94, "1" = 94, "2" = 94, "3" = 94, "4" = 107, "5" = 107, "6" = 120, "7" = 120 }, source_units = 71 }
+"00001100" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 84, "3" = 84, "4" = 97, "5" = 97, "6" = 97, "7" = 97 }, source_units = 60 }
+"00110110" = { commands_by_row = { "0" = 127, "1" = 127, "2" = 127, "3" = 127, "4" = 142, "5" = 142, "6" = 142, "7" = 142 }, source_units = 89 }
+"0110" = { commands_by_row = { "0" = 106, "1" = 106, "2" = 106, "3" = 106 }, source_units = 70 }
+"01101001" = { commands_by_row = { "0" = 142, "1" = 142, "2" = 142, "3" = 142, "4" = 142, "5" = 142, "6" = 142, "7" = 142 }, source_units = 89 }
+"0110100110010110" = { commands_by_row = { "0" = 174, "1" = 174, "2" = 174, "3" = 174, "4" = 174, "5" = 174, "6" = 174, "7" = 174, "8" = 174, "9" = 174, "10" = 174, "11" = 174, "12" = 174, "13" = 174, "14" = 174, "15" = 174 }, source_units = 108 }
+"1101001101101101" = { commands_by_row = { "0" = 167, "1" = 167, "2" = 182, "3" = 182, "4" = 167, "5" = 167, "6" = 167, "7" = 167, "8" = 182, "9" = 182, "10" = 182, "11" = 182, "12" = 167, "13" = 167, "14" = 182, "15" = 182 }, source_units = 117 }
+"11111110" = { commands_by_row = { "0" = 94, "1" = 94, "2" = 94, "3" = 94, "4" = 107, "5" = 107, "6" = 120, "7" = 120 }, source_units = 71 }
