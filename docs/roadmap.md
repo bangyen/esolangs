@@ -83,6 +83,17 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   per-arity layout for small n, which re-plans navigation, where
   loop-less replacements already lost (11,364-12,532 against 5,070).
 
+## Small-n counting gap
+
+The same ratio at n=8 (median 12.9 over 98 generators), measured
+2026-12-17 with `notes/counting/gap.py`. Rows at 30 or more that the n=12
+list above does not already carry, with the n=12 ratio after the slash:
+Chicken 52.2 / 18.6, Quassaunt 52.0 / 7.5, LaserFuck 48.1 / 19.3,
+artppeice 35.2 / 12.9, B-tapemark 34.2 / 15.7, Bitdeque 32.9 / 17.7,
+Container 32.3 / 7.9, Bifunge 31.5 / 10.2, Lorry 31.5 / 10.9. A ratio that
+falls toward n=12 is either a large-n route racing too late or fixed
+setup; split each row's n=8 source before building.
+
 ## Execution-locality gap
 
 Clockwise, Tubes and Back ship `linear`-step generators against proved
@@ -92,6 +103,13 @@ audit is closed: Subleq, S*bleq and Whitespace moved to `poly n` steps,
 while the remaining nine (1 + i, 3x, 6-5, FALSE, Shakespeare, kxgxyo,
 Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
 their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
+
+## Interpreter time growth
+
+Three interpreters' time grows faster than their steps from 14 to 16
+inputs ([scaling](limitations.md#scaling)): Sonata 6.5x, Blindfolded
+Arithmetic 6.04x and B-tapemark 5.4x. Diagnose B-tapemark first: only
+15% of its time is explained.
 
 ## Scaling-removed languages
 
