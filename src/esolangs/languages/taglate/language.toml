@@ -16,14 +16,14 @@ labels = ["tree"]
 qualification = "—"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 132, "1" = 132, "2" = 132, "3" = 132, "4" = 190, "5" = 174, "6" = 166, "7" = 162 }, source_units = 195 }
-"00001100" = { commands_by_row = { "0" = 98, "1" = 98, "2" = 90, "3" = 90, "4" = 86, "5" = 86, "6" = 82, "7" = 82 }, source_units = 107 }
-"00110110" = { commands_by_row = { "0" = 180, "1" = 156, "2" = 144, "3" = 136, "4" = 182, "5" = 170, "6" = 162, "7" = 158 }, source_units = 195 }
-"0110" = { commands_by_row = { "0" = 105, "1" = 93, "2" = 85, "3" = 81 }, source_units = 106 }
-"01101001" = { commands_by_row = { "0" = 156, "1" = 144, "2" = 136, "3" = 132, "4" = 194, "5" = 174, "6" = 166, "7" = 162 }, source_units = 195 }
-"0110100110010110" = { commands_by_row = { "0" = 227, "1" = 215, "2" = 207, "3" = 203, "4" = 271, "5" = 251, "6" = 243, "7" = 239, "8" = 273, "9" = 253, "10" = 245, "11" = 241, "12" = 293, "13" = 281, "14" = 273, "15" = 269 }, source_units = 320 }
-"1101001101101101" = { commands_by_row = { "0" = 247, "1" = 223, "2" = 211, "3" = 207, "4" = 283, "5" = 259, "6" = 247, "7" = 239, "8" = 261, "9" = 249, "10" = 241, "11" = 237, "12" = 313, "13" = 289, "14" = 277, "15" = 273 }, source_units = 320 }
-"11111110" = { commands_by_row = { "0" = 192, "1" = 160, "2" = 144, "3" = 136, "4" = 186, "5" = 170, "6" = 162, "7" = 158 }, source_units = 195 }
+"00000001" = { commands_by_row = { "0" = 108, "1" = 108, "2" = 108, "3" = 108, "4" = 160, "5" = 144, "6" = 136, "7" = 132 }, source_units = 159 }
+"00001100" = { commands_by_row = { "0" = 86, "1" = 86, "2" = 78, "3" = 78, "4" = 74, "5" = 74, "6" = 70, "7" = 70 }, source_units = 91 }
+"00110110" = { commands_by_row = { "0" = 156, "1" = 132, "2" = 120, "3" = 112, "4" = 152, "5" = 140, "6" = 132, "7" = 128 }, source_units = 159 }
+"0110" = { commands_by_row = { "0" = 93, "1" = 81, "2" = 73, "3" = 69 }, source_units = 90 }
+"01101001" = { commands_by_row = { "0" = 132, "1" = 120, "2" = 112, "3" = 108, "4" = 164, "5" = 144, "6" = 136, "7" = 132 }, source_units = 159 }
+"0110100110010110" = { commands_by_row = { "0" = 177, "1" = 165, "2" = 157, "3" = 153, "4" = 211, "5" = 191, "6" = 183, "7" = 179, "8" = 213, "9" = 193, "10" = 185, "11" = 181, "12" = 223, "13" = 211, "14" = 203, "15" = 199 }, source_units = 240 }
+"1101001101101101" = { commands_by_row = { "0" = 197, "1" = 173, "2" = 161, "3" = 157, "4" = 223, "5" = 199, "6" = 187, "7" = 179, "8" = 201, "9" = 189, "10" = 181, "11" = 177, "12" = 243, "13" = 219, "14" = 207, "15" = 203 }, source_units = 240 }
+"11111110" = { commands_by_row = { "0" = 168, "1" = 136, "2" = 120, "3" = 112, "4" = 156, "5" = 140, "6" = 132, "7" = 128 }, source_units = 159 }
 
 [ablations]
 archive_refs = [
@@ -38,6 +38,17 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.even_gaps_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 3934, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.taglate.generator:taglate_request"
+notes = "each input parks the last n-1 of [2]*n+[8,4,2,4,2] zeros instead of five, every level rotating past the shorter data run twice: 4,454 -> 3,934 here.  Every table at an arity saves alike: 25.0% n=4, 24.3% n=5, 16.3% n=6, 17.8% n=7, 17.1% n=8, 11.7% n=10, 5.7% n=12 (200 random tables each, notes/bar-audit/tg_size.py).  Uniform 3- or 5-cell groups fail: an odd gap lands the stride on a nonzero value slot."
 
 [interpreter_ablations]
 archive_refs = [
@@ -60,7 +71,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 4454
+size = 3934
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -77,7 +88,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 arity = 9
 rule = "random"
 seed = 1847
-size = 2673
+size = 2277
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -90,42 +101,67 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 [resource_evidence.execution]
 # Nibble 15 at offset zero adds fourteen parity turns.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
-expression = "max(5T/2+12n^2+7n+69-4max(0,3-n)-75max(0,2-n)+B,E)"
+# The input gaps sum to S = 6, 8, 12 at n = 3, 4, 5 and 2n+8 from 6;
+# the run is 5T/2+3S-3n+119+(n-2)(2S+28) commands.  n=1 is the affine
+# program; n=1, 2 maxima by exhaustion over all tables.
+cases = [
+    { through = 1, expression = "max(10+B,E)" },
+    { through = 2, expression = "max(125+B,E)" },
+    { through = 3, expression = "max(188+B,E)" },
+    { through = 4, expression = "max(259+B,E)" },
+    { through = 5, expression = "max(376+B,E)" },
+    { expression = "max(5T/2+4n^2+39n+55+B,E)" },
+]
 source_terms = { names = ["B", "E"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
 exact = true
 arities = [3, 4, 5]
 first = 3
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}, B bootstrap commands, E shared" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: B bootstrap commands, E shared" }
 
 [resource_evidence.workspace]
 # Bootstrap cells are seven bits. The optional affine rebuild peaks below the literal seed.
 # W: a shared program's exact peak (shared.py:shared_bounds).
-expression = "max(max(floor(7T/4)+17n+20-6max(0,2-n),7B)+bl((1-C)*(5T/2+12n^2+7n+13-27max(0,2-n))+C*R)+bl(n),W)"
+# The literal queue holds floor(7T/4)+11n+26+S bits; the command count
+# is 5T/2+3S-3n+63+(n-2)(2S+28), S as for execution (S=2 at n=2).
+cases = [
+    { through = 1, expression = "max(max(34,7B)+bl((1-C)*10+C*R)+bl(n),W)" },
+    { through = 2, expression = "max(max(57,7B)+bl((1-C)*73+C*R)+bl(n),W)" },
+    { through = 3, expression = "max(max(79,7B)+bl((1-C)*132+C*R)+bl(n),W)" },
+    { through = 4, expression = "max(max(106,7B)+bl((1-C)*203+C*R)+bl(n),W)" },
+    { through = 5, expression = "max(max(149,7B)+bl((1-C)*320+C*R)+bl(n),W)" },
+    { expression = "max(max(floor(7T/4)+13n+34,7B)+bl((1-C)*(5T/2+4n^2+39n-1)+C*R)+bl(n),W)" },
+]
 source_terms = { names = ["B", "C", "R", "W"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
 exact = true
 arities = [3, 4, 5]
 first = 3
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: C bootstrap layouts, B setup commands, R their tokens, W shared" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: C bootstrap layouts, B setup commands, R tokens, W shared" }
 
 [resource_evidence.scaling]
-# The full m-input lookup costs 3*2^m+12m²+17m+12. Its seed
-# costs 6m+2^(m-1)+4, so each ignored input adds at most
-# 7m+2^(m-1)+6, below every full-lookup increment for k>=m.
+# The full m-input lookup costs 3*2^m+4S+m+68+(m-2)(2S+28), S the
+# input gaps' sum (6, 8, 12 at m = 3, 4, 5, else 2m+8). Its seed costs
+# S+2^(m-1)+10, so each ignored input adds at most S+2^(m-1)+m+12,
+# below every full-lookup increment for k>=m.
 # Constants and one-input affine lookups also stay below the cap.
 # The seeded corpus attains it through n=8. Then equality of the
 # two floor(n/2)-bit fields, inverted by the extra odd input,
 # gives L=2^ceil(n/2) distinct residuals at depth ceil(n/2).
 # Each of the 2L scan bodies at that depth costs at least
 # 2L+n-ceil(n/2)+5. Even 4L² exceeds the cap at n=9 and n>=11,
-# and the full expression gives 4736 > 4454 at n=10.
-expression = "3T+12n²+17n+12"
+# and the full expression gives 4736 > 3934 at n=10.
+cases = [
+    { through = 3, expression = "159" },
+    { through = 4, expression = "240" },
+    { through = 5, expression = "373" },
+    { expression = "3T+4n²+45n+12" },
+]
 exact = true
 arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: nibble leaves" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: nibble leaves" }
 
 [semantic_evidence]
 version = 1

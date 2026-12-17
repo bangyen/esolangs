@@ -1,8 +1,8 @@
 """Taglate Boolean generator: select a printable nibble, divide, then take parity.
 
 Size:
-    O(T) characters; n=10 random 1847: 4,454 chars, n=10 parity: 1,041
-    chars, n=9 random 1847: 2,673 chars. Ignored inputs use a smaller table.
+    O(T) characters; n=10 random 1847: 3,934 chars, n=10 parity: 1,041
+    chars, n=9 random 1847: 2,277 chars. Ignored inputs use a smaller table.
     The shared route takes parity from n=5 and mod3_narrow n=16 (2,808
     chars against 199,964).
 """
@@ -90,21 +90,27 @@ def _full_layout(truth_table: str, n: int) -> str:
         sum(int(bit) << offset for offset, bit in enumerate(truth_table[i : i + 4]))
         for i in range(0, len(truth_table), 4)
     ]
-    # Powers of two never land on another input in a six-cell group.
-    # A two-cell group fails at 00000001, row 6: the stride hits the next 1.
-    ghosts = "0" + "\0" * 5
-    seed = ghosts * (n - 1) + "0\1\1" + "\0" + "0\0"
+    # Input i's group is gaps[i] cells, its input then zeros; the last is
+    # [B,1,1,0,48,0].  Level i strides 2^(n-2-i) from input i: the last
+    # three tested land on the zero four before B, earlier ones past the
+    # data on an even (zero) value slot, so every gap is even and no input
+    # is hit.  A two-cell group everywhere fails at 00000001, row 6.
+    gaps = ([2] * n + [8, 4, 2, 4, 2])[1 - n :]
+    starts = [sum(gaps[:i]) for i in range(n)]
+    seed = "".join("0" + "\0" * (gap - 1) for gap in gaps) + "0\1\1" + "\0" + "0\0"
     seed += "".join("\0" + chr(32 + value) for value in reversed(packed))
     seed += " 0\1\3"
     # The first n-2 bits keep the trailing/leading half for 0/1, hence
     # reversed leaves; within each nibble the last two bits index low-first.
-    prefix = "heeeeee" * n + "e" * (2 * leaves + 4) + "beeeee" * n
+    prefix = "".join("h" + "e" * gap for gap in gaps) + "h" + "e" * (2 * leaves + 10)
+    prefix += "".join("b" + "e" * (gap - 1) for gap in gaps) + "beeeee"
+    cells = starts[-1] + 8
     reductions = "".join(
-        _even_reduce(leaves >> level, 2 + 6 * level, 6 * n + 2)
+        _even_reduce(leaves >> level, 2 + starts[level], cells)
         for level in range(n - 2)
     )
-    # Keep [x,32,1,3,A,B,1,1,0,48]; discard retired bits and ghosts.
-    prune = "feefee" + "f" * (6 * n - 12) + "efffff" + "eeeeef"
+    # Keep [x,32,1,3,A,B,1,1,0,48]; discard retired bits and zeros.
+    prune = "feefee" + "f" * starts[-2] + "e" + "f" * (gaps[-1] - 1) + "eeeeef"
     # x-=32; D_A=1+3A; x/=D_A; D_B=1+B; x/=D_B.
     divide = "b" + "ec" + "e" * 6 + "a" + "e" * 5 + "dc" + "e" * 4 + "aeedee"
     # [q,0,48]: decrement q, toggle the accumulator, rotate 48. q<=15.

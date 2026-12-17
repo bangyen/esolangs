@@ -8,27 +8,31 @@ from esolangs.languages.taglate.generator import _affine, _even_reduce, _with_di
 
 
 def _packed(t: str, n: int) -> str:
-    # Four truth bits per printable nibble; six parked constants per input.
+    # Four truth bits per printable nibble; an even run of parked zeros per
+    # input, the last input's six cells holding the constants.
     leaves = 1 << (n - 2)
+    sizes = [*([2] * n + [8, 4, 2, 4, 2])[1 - n :], 6]
+    starts = [sum(sizes[:i]) for i in range(n)]
     vs = [
         sum(int(b) << i for i, b in enumerate(t[j : j + 4]))
         for j in range(0, len(t), 4)
     ]
     order = range(leaves - 1, -1, -1)
-    ghosts = [[48, 0, 0, 0, 0, 0] for _ in range(n)]
+    ghosts = [[48] + [0] * (size - 1) for size in sizes]
     ghosts[-1] = [48, 1, 1, 0, 48, 0]
     seed = "".join(chr(c) for g in ghosts for c in g)
     seed += (
         "".join("\0" + chr(32 + vs[j]) for j in order) + chr(32) + "0" + chr(1) + chr(3)
     )
-    pre = "heeeeee" * n + "e" * (2 * leaves + 4) + "beeeee" * n
+    pre = "".join("h" + "e" * size for size in sizes) + "e" * (2 * leaves + 4)
+    pre += "".join("b" + "e" * (size - 1) for size in sizes)
     tail = "".join(
-        _even_reduce(leaves >> level, 2 + 6 * level, 6 * n + 2)
+        _even_reduce(leaves >> level, 2 + starts[level], starts[-1] + 8)
         for level in range(n - 2)
     )
     labels = ["z", "x", "offset", "unused", "oneA", "KA"]
     for i in range(n):
-        labels += [f"b{i}"] + [f"g{i}.{j}" for j in range(5)]
+        labels += [f"b{i}"] + [f"g{i}.{j}" for j in range(sizes[i] - 1)]
     names = {
         "x",
         "offset",
