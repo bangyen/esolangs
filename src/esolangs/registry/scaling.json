@@ -68,7 +68,7 @@
   "qrain": "linear: worst F",
   "quassaunt": "linear: worst characters: maximal layers with balanced references",
   "refractran": "linear: at most 13 (n=1), 38 (n=2), 93 (n=3), 171 (n=4), S (n\u22655) characters. S prices the largest reachable diagram (exact\u22644)",
-  "retrograde": "linear: at most 9 (n=1), 9T+4n-15 (n=2..6), 1160 (n=7), 2301 (n=8), 4559 (n=9), 9T+4n-15 (n\u226510) characters (exact\u22649)",
+  "retrograde": "linear: worst 9 (n=1), 29 (n=2), 3T/2+13\u00b72^B+2^(M+1)+11M+4B-16 (n\u22653) characters",
   "rotfuck": "linear: worst 3T+79n+43 (n=2..6), 3T+48+31n+(97\u230an/5\u230b+16floor((\u230an/5\u230b+(n%5)%2)/2))/3-5min(1,(n%5))+min((48(2^(n%5)-1)%256),256-(48(2^(n%5)-1)%256))+32(T-2^(n%5))/93 (n\u22657) characters: lone-zero witness n=2..10",
   "s_bleq": "linear: worst A characters. Bit table through n=10, then packed chunks",
   "sendstuff": "linear: worst characters: saturated layers and widest feasible references",

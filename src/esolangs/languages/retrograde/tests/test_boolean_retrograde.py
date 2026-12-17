@@ -56,14 +56,21 @@ def check_boolean_tables() -> None:
             assert evaluate_generated("Retrograde", table) == table
             if n == 3:
                 n3_source += len(esolangs.generate("Retrograde", table).source)
-    assert n3_source == 12399
+    assert n3_source == 11943  # 12,399 before the stored lookup
+    from esolangs.languages.retrograde.descriptor import PAIR
+    from esolangs.languages.retrograde.generator import _layout
+
+    # The tree route's invariants; the stored lookup undercuts it here.
     for n in (4, 5, 6):
         rng = Random(1000 * n)
         table = "".join(rng.choice("01") for _ in range(1 << n))
-        template = esolangs.generate("Retrograde", table)
+        tree = _layout(table)
         for row, bits in enumerate(product((0, 1), repeat=n)):
-            source = esolangs.Language("Retrograde").instantiate(template, bits)
-            pointer, direction, tape = _reference(source.source)
+            filled = list(tree.source)
+            for (start, end), bit in zip(tree.spans, bits, strict=True):
+                filled[start:end] = PAIR[bit]
+            source = "".join(filled)
+            pointer, direction, tape = _reference(source)
             assert (pointer, direction) == (n, 1)
             assert tuple(int(i in tape) for i in range(n)) == bits
             expected = str(int(pointer in tape))
@@ -108,7 +115,8 @@ def _check_shared_route() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     language = esolangs.Language("Retrograde")
-    for table in (mod3_narrow(6), mod3_narrow(7)):
+    # Below n=9 the stored lookup is shorter than the shared route.
+    for table in (mod3_narrow(9),):
         layout = shared_retrograde(table)
         assert layout is not None
         assert esolangs.generate("Retrograde", table).source == layout.source
@@ -120,7 +128,7 @@ def _check_shared_route() -> None:
     cut = layout.source[:at] + layout.source[at + 1 :]
     template = esolangs.generate("Retrograde", table)
     answers = ""
-    for bits in product((0, 1), repeat=7):
+    for bits in product((0, 1), repeat=9):
         source = language.instantiate(template, bits).source
         fill = iter(source[i] for i, c in enumerate(template.source) if c == "$")
         mutant = "".join(next(fill) if c == "$" else c for c in cut)
