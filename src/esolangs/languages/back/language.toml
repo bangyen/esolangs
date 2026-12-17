@@ -184,8 +184,8 @@ cases = [
     { expression = "max(2n+12+bl(n),P)" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.back.proof_formulas:packed_terms" }
-exact = [1, 2, 3, 6, 7, 8, 9]
-arities = [1, 2, 3, 6, 7, 8, 9]
+exact = [1, 2, 3, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
