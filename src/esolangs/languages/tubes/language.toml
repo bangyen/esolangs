@@ -42,7 +42,7 @@ construction = "esolangs.languages.tubes.generator:tubes_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4611
+size = 1979
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -54,13 +54,24 @@ archive_context = {}
 [ablations.memory_lookup_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4611, unit = "cells" }
+source = { value = 1962, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-17
 construction = "esolangs.languages.tubes.generator:tubes_request"
-notes = "Shipped (memory lookup walked by weighted double lines): 3 rows by 1,537, 4,611 cells; the screening probe's decision tree draws 512 by 512, 262,144 cells (32 sampled rows correct each; notes/ablations/tubes_probe_compare.py)."
+notes = "Row lookup (memory row walked by weighted double lines, since replaced by the plane at 1,962 cells): 3 rows by 1,537, 4,611 cells; the screening probe's decision tree draws 512 by 512, 262,144 cells (32 sampled rows correct each; notes/ablations/tubes_probe_compare.py)."
+
+[ablations.plane_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1962, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.tubes.generator:tubes_request"
+notes = "Plane: the table in an R x C memory block written by a snake, high inputs moving down and low inputs right on a 0 bit: 1,962 cells against the row lookup's 4,611 (n=10 random 1847).  Mean area saving over 200 random tables: 0% n=5, 14.1% n=6, 34.8% n=7, 45.7% n=8, 52.5% n=9, 56.6% n=10, 61.0% n=12 (notes/bar-audit/tubes2d_price.py)."
 
 [ablations.double_splitter_20261127]
 kind = "replay"
@@ -78,7 +89,7 @@ notes = "The splitter's double exit saves one column and one command per essenti
 arity = 13
 rule = "random"
 seed = 1847
-size = 36801
+size = 13871
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -93,7 +104,8 @@ witnesses = "esolangs.languages.tubes.tests.resource_witnesses:resource_tables"
 # The longest gadget takes w + 5 commands, a bare read one. The entry
 # to row 1 and the exit take seven. The single-zero witness attains
 # all maxima with every input zero through n=4; at n=1 and from n=5 its
-# smaller diagram ships. A diagram enters no cell twice: K cells.
+# smaller diagram ships. A diagram or a plane enters no cell twice: K
+# cells.
 expression = "max(3T + 5n + 5, K)"
 source_terms = { names = ["K"], provider = "esolangs.languages.tubes.tests.formulas:execution_terms" }
 exact = [2, 3, 4]
@@ -122,8 +134,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # cell a level; it ships at n=1 and from n=5 on the witnesses, so
 # exact through n=4. At n=1 the exhaustive maximum is 13 bits (tables
 # 00 and 10), not the loose 19 the case used to state. Input 01...1
-# walks n row-one cells at bit length n and attains the formula at n=11
-# and 12 too (test_workspace_formula_attained_beyond_the_corpus).
+# walks n row-one cells at bit length n.  From n=6 a plane ships instead
+# of these lookups (a table of at least 64 entries), so the formula is an
+# upper bound there: a plane with R rows and C=2^a columns writes at most
+# one ◉ cell per entry, (x, y, 1) at ib(x)+ib(y)+1 bits, which sums to at
+# most (k-1)2^k+2(R+C) for k essential inputs, and the n reads write
+# scratch cells at x<C, y<2R, two bits a value.  With its pointers that
+# stays at least T-30 bits under (n+1)T+n^2+4n-6 for T>=64.
 cases = [
     { through = 1, expression = "13" },
     { through = 2, expression = "33" },
@@ -132,11 +149,11 @@ cases = [
     { through = 5, expression = "242" },
     { expression = "(n+1)T+n²+4n-6+bl(2n-1)" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula}; table/index cells" }
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula}; table/index cells" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
@@ -158,9 +175,12 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # with at most two zeros ships at most 64n+56 < 6T-6; with three zeros
 # the lookup reaches 3(2T-2) = 6T-6 and the pattern (zeros at 0,5,10)
 # attains it; with at least four zeros the lookup is at most 6T-9.
-# So the exact maximum is 6T-6 from n=9 (attained to n=16). The exact maxima 18, 189, 378, 762, 1530 at n=1,5,6,7,8
-# (n=1 exhaustive; n=5,6,7,8 exhaustive over all tables with at most
-# three zeros, the rest shipping at most 6T-9 by the lookup bound).
+# So the lookup-or-diagram maximum is 6T-6 from n=9. The maxima 18, 189,
+# 378, 762, 1530 at n=1,5,6,7,8 (n=1 exhaustive; n=5,6,7,8 exhaustive over
+# all tables with at most three zeros, the rest shipping at most 6T-9 by
+# the lookup bound).  From n=6 a plane races both on area, so these bound
+# the shipped area but are no longer attained: the plane draws a mostly-1
+# table in about 2T cells.
 cases = [
     { through = 1, expression = "18" },
     { through = 4, expression = "3max(2T,T+3n+4)" },
@@ -170,11 +190,11 @@ cases = [
     { through = 8, expression = "1530" },
     { expression = "6T-6" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 28, "3" = 26, "4" = 28, "5" = 26, "6" = 26, "7" = 24 }, source_units = 51 }

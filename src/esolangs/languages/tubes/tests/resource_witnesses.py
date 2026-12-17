@@ -29,14 +29,14 @@ def resource_tables(n: int) -> tuple[str, ...]:
             "11111111111111111111111111110110",
         )
     if n == 6:
-        # Exhaustive maximum 378 (6T-6).
+        # Lookup-or-diagram maximum 378 (6T-6); a plane now ships it smaller.
         return (
             *tables,
             "0111101111011111111111111111111111111111111111111111111111111111",
             _workspace_attainer(6),
         )
     if n == 7:
-        # Exhaustive maximum 762 (6T-6).
+        # Lookup-or-diagram maximum 762 (6T-6); a plane now ships it smaller.
         return (
             *tables,
             "0111101111011111111111111111111111111111111111111111111111111111"
@@ -44,7 +44,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
             _workspace_attainer(7),
         )
     if n == 8:
-        # Exhaustive maximum 1530 (6T-6).
+        # Lookup-or-diagram maximum 1530 (6T-6); a plane now ships it smaller.
         return (
             *tables,
             "0111101111011111111111111111111111111111111111111111111111111111"
@@ -57,7 +57,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         # 3-zero pattern ships 6T-6 (3066 at n=9). Any table
         # with at most two zeros ships its diagram (area <= 64n+56 by the
         # canvas bound, far below 6T-6), and a table with >=4 zeros ships
-        # at most 6T-9 by the lookup bound, so 6T-6 is the exact maximum.
+        # at most 6T-9 by the lookup bound, so 6T-6 bounds the lookup or
+        # diagram; a plane ships these tables smaller.
         extra = (_workspace_attainer(n),) if n in (9, 10) else ()
         return (*tables, "01111011110" + "1" * ((1 << n) - 11), *extra)
     return tables
