@@ -12,50 +12,48 @@ Execution for Boolfuck (from n=2), Chicken (from n=7), Dimensional (from n=7), P
 workspace for artppeice (from n=6), Back (from n=10), Dimensional (from n=5), LaserFuck (from n=7), Nybbleist (from n=9), Retrograde (from n=3), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
-## Counting-gap size work (wave 2)
+## Counting-gap size work
 
-Next tier of worst random-table size over `T / log2(A)`
-([size lower bounds](limitations.md#size-lower-bounds)), after the first seven:
-Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
-renamed constants; no lever known: 90% of n=16 is 8-row cell lines
-`A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed syntax, and a
-fresh cell keeps only V, so a line carries one name; width 10 costs
-~1,022 distinct values' constant and decoder lines, ~9,600 lines against
-9,058), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks;
-no lever known: 55% of n=16 is 512 distinct leaf rules, 256 a stack, each
-pushing one 8-row chunk name on each of 16 column stacks at 15.9 chars a
-push, ~14 of them fixed syntax; 22% is `pop N` column dispatch; 16-row
-chunks would be mostly distinct, each needing decoder rules)
-(n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
-LaserFuck 11.5 (cut from 33.3 via snaked weighted lookup and leftward presets), Piet 12.1 (cut
-from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 via chunk packing, then 3.9x at n=16 by writing 2^m-bit chunks into fresh cells left of the tape), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
-!dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
+Worst of three random tables' size over `T / log2(A)` at n=12
+([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
+generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
+Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
+Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
+already one packed number). Rows under 20 left the list: LaserFuck 19.3,
+Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
+10.9, Quassaunt 7.5.
 
-## SLOW ACV MAMMALIAN size
-
-129x the counting floor at n=12 random, 65x at n=16 (2026-12-16), after
-the toggle table (316,678 to 190,695 chars at n=12), seven free weights
-per stride block (to 132,570; n=16 1,962,555 to 1,028,435), and exact
-minimum ballast chunks (to 126,220; n=16 1,017,005).  A row costs a
-two-token slot, a guard SPRINT then DIGEST or SPRINT.  Adjacent one-token
-rows are blocked: the two LEAPFROG readings differ by running the token
-before a row's slot, so it must be a no-op in the landing state, and a
-table of such tokens never leaves that state.  Packing needs a per-row
-landing state (FISSION or CONSUME on array 16).  At n=12 the read chain is
-the larger part: ~57,800 chars, 92% SEED.
-
-## Counting-gap size work (wave 3)
-
-Largest gaps over `T / log2(A)` at n=12 random (2026-12-15) outside the rows
-above, Circuit Diagram's H-layout floor and Shakespeare's word cost:
-Markont 31.5 (cut from 43.6 via run blocks activating several 4-row slot
-patterns, ~5.9 chars/row),
-Clockwise 33.5 (cut from 43.1 via a 14-row four-lane layout; ~10.6
-chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes; keep
-its execution-locality row).  OwO is 40.7 (cut from 46.5 via
-three answer cells): no loops or multi-bit cells, and a test among a group's
-leaves catches the miss path's flag hop, so each pair keeps two 7-cell laps
-(~15.5 chars/row).
+- **SLOW ACV MAMMALIAN 128.5:** 65x at n=16 (2026-12-16), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+  per stride block (to 132,570; n=16 1,962,555 to 1,028,435), and exact
+  minimum ballast chunks (to 126,220; n=16 1,017,005).  A row costs a
+  two-token slot, a guard SPRINT then DIGEST or SPRINT.  Adjacent one-token
+  rows are blocked: the two LEAPFROG readings differ by running the token
+  before a row's slot, so it must be a no-op in the landing state, and a
+  table of such tokens never leaves that state.  Packing needs a per-row
+  landing state (FISSION or CONSUME on array 16).  At n=12 the read chain is
+  the larger part: ~57,800 chars, 92% SEED.
+- **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
+  halving decoder and renamed constants; no lever known: 90% of n=16 is
+  8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
+  syntax, and a fresh cell keeps only V, so a line carries one name; width
+  10 costs ~1,022 distinct values' constant and decoder lines, ~9,600 lines
+  against 9,058.
+- **StackFlow 45.5:** cut from 39.8 to 25.2 at n=16 via packed-column
+  chunks and shared chunk-decode stacks; no lever known: 55% of n=16 is
+  512 distinct leaf rules, 256 a stack, each pushing one 8-row chunk name
+  on each of 16 column stacks at 15.9 chars a push, ~14 of them fixed
+  syntax; 22% is `pop N` column dispatch; 16-row chunks would be mostly
+  distinct, each needing decoder rules.
+- **OwO 40.7:** cut from 46.5 via three answer cells: no loops or
+  multi-bit cells, and a test among a group's leaves catches the miss
+  path's flag hop, so each pair keeps two 7-cell laps (~15.5 chars/row).
+- **Clockwise 33.5:** cut from 43.1 via a 14-row four-lane layout; ~10.6
+  chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes;
+  keep its execution-locality row.
+- **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
+  slot patterns, ~5.9 chars/row.
+- **BrainIf 30.0, kxgxyo 26.1, Malbolge 24.4, BFStack 22.8:** not yet
+  broken down.
 
 ## Execution-locality gap
 
