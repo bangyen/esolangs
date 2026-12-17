@@ -119,6 +119,7 @@ def test_larger_functions_execute_through_png() -> None:
 
 def _check_shared_route() -> None:
     """The shared route answers through PNG and its bounds are exact."""
+    from esolangs.languages.piet.generator import operations
     from esolangs.languages.piet.shared import shared_bounds, shared_piet
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow
@@ -126,9 +127,14 @@ def _check_shared_route() -> None:
     table = mod3_narrow(8)
     image = shared_piet(table)
     assert image is not None
-    assert generate(table) == image
+    # Compact chunks now beat the shared route here (867 against 990 codels).
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "esolangs.languages.piet.generator.compact_strip", operations.strip
+        )
+        assert generate(table) == image
+        assert shared_bounds(image, 8) == measure("Piet", table, written=True)
     assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=8) == table
-    assert shared_bounds(image, 8) == measure("Piet", table, written=True)
     big = generate(mod3_narrow(16))
     assert len(big.rows) * len(big.rows[0]) == 2070
     # Positive control: the complement's route answers the complement.

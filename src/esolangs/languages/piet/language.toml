@@ -18,8 +18,8 @@ definitions = []
 "00110110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40 }, source_units = 159 }
 "0110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30 }, source_units = 114 }
 "01101001" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40 }, source_units = 159 }
-"0110100110010110" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63, "4" = 63, "5" = 63, "6" = 63, "7" = 63, "8" = 63, "9" = 63, "10" = 63, "11" = 63, "12" = 63, "13" = 63, "14" = 63, "15" = 63 }, source_units = 303 }
-"1101001101101101" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 62, "8" = 62, "9" = 62, "10" = 62, "11" = 62, "12" = 62, "13" = 62, "14" = 62, "15" = 62 }, source_units = 306 }
+"0110100110010110" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63, "4" = 63, "5" = 63, "6" = 63, "7" = 63, "8" = 63, "9" = 63, "10" = 63, "11" = 63, "12" = 63, "13" = 63, "14" = 63, "15" = 63 }, source_units = 231 }
+"1101001101101101" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 62, "8" = 62, "9" = 62, "10" = 62, "11" = 62, "12" = 62, "13" = 62, "14" = 62, "15" = 62 }, source_units = 231 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 27 }
 
 [ablations]
@@ -45,6 +45,17 @@ archive_context = { audited = "2026-10-20" }
 plain_rewrite = 2026-10-28
 trick_prototype = 2026-11-02
 
+
+[ablations.compact_chunks_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 4056, unit = "codels" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.piet.generator:piet_request"
+notes = "the chunk route lays every arity in two-codel columns (compact_strip), not only from n=11: 7,134 -> 4,056 codels here (2378x3 -> 1352x3).  100 random tables save area 25.2% n=4, 29.2% n=5, 33.7% n=6, 37.6% n=7, 40.4% n=8; 20 save 42.3% n=9, 43.2% n=10.  Steps and stack are unchanged; the ledger's strip-width terms now bound from above (scaling and workspace exact through n=3).  Factored counts below n=11 would save 44.2% at n=7 and 49.1% at n=8 but add push steps; not built."
 [interpreter_ablations]
 archive_refs = [
     "speedup_prototype_20261103",
@@ -97,7 +108,7 @@ cases = [
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
 # n=9 corpus reaches 79% of the formula: an upper bound past eight.
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "steps"
@@ -112,11 +123,11 @@ cases = [
     { expression = "max(floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+3n+bl(3ceil(T/3)+5n+48+3T/2+n-2floor(n/2))+bl(2n-1)+bl(n)+3,W)" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.piet.proof_formulas:workspace_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
 # Disperse equal-price chunks, using group signatures from n=20.
@@ -128,7 +139,7 @@ cases = [
 ]
 # Chunks from n=11 roughly halve it (7,569 of 15,678 codels at n=11), so
 # past ten inputs the formula is an upper bound only.
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "codels"
