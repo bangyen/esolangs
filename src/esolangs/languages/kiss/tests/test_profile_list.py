@@ -5,7 +5,14 @@ from itertools import product
 import pytest
 
 from checks.certification.resource_evidence import resource_bounds
-from esolangs.languages.kiss.generator import _I, _abstract, _counted, _render, kiss
+from esolangs.languages.kiss.generator import (
+    _I,
+    _abstract,
+    _counted,
+    _render,
+    _shared,
+    _unshared,
+)
 from esolangs.languages.kiss.interpreter import _advance, _Machine
 from esolangs.runtime.combinators import Term, parse, unwind
 from esolangs.runtime.io import ScriptedIO
@@ -81,6 +88,13 @@ def _table(profile: str) -> str:
     return "".join(profile[row.bit_count()] for row in range(1 << (len(profile) - 1)))
 
 
+def _routes(table: str) -> str:
+    """The race without the lookup, whose terms are walked (W, K)."""
+    n = len(table).bit_length() - 1
+    best = _unshared(table, n)
+    return _shared(table, n, len(best)) or best
+
+
 @pytest.mark.medium
 def test_finite_competitors() -> None:
     bounds = resource_bounds("Kiss")
@@ -91,7 +105,7 @@ def test_finite_competitors() -> None:
         maxima = [(4 * n - 1, 3 * (1 << n) + 2 if n >= 2 else 5)]
         if n < 8:
             maxima.extend(
-                _peaks(kiss(_table("".join(outputs))))
+                _peaks(_routes(_table("".join(outputs))))
                 for outputs in product("01", repeat=n + 1)
             )
         else:
@@ -102,7 +116,7 @@ def test_finite_competitors() -> None:
                     if len(source) < 26 * n + 74:
                         maxima.append(_peaks(source))
             if n <= 11:
-                maxima.append(_peaks(kiss(_table(("001" * n)[: n + 1]))))
+                maxima.append(_peaks(_routes(_table(("001" * n)[: n + 1]))))
         steps = max(e for e, _ in maxima)
         bits = 8 * max(a for _, a in maxima) + 2 * n.bit_length() + 1
         assert bits == workspace

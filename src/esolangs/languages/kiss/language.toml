@@ -9,10 +9,10 @@ admitted = 2026-10-21T23:43:42-04:00
 labels = ["tree"]
 definitions = [
     "P = finite workspace maximum over trees, shared levels and profile lists",
-    "W = 8 bits an atom of a shared-subtable program's worst row, plus 1 + 2bl(n)",
-    "K = a shared-subtable program's worst rewrites, its longest path through the subtables",
+    "W = 8 bits an atom of a shared-subtable or lookup program's worst row, plus 1 + 2bl(n)",
+    "K = a shared-subtable or lookup program's worst rewrites, its longest path through the subtables or rows",
 ]
-qualification = "S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector"
+qualification = "S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector. A [stored lookup](kiss-lookup.md) absorbs the entries into two closures a level and reads between them"
 
 [ablations]
 archive_refs = [
@@ -79,6 +79,19 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.kiss.generator:kiss_request"
 
+[ablations.lookup]
+kind = "replay"
+baseline_revision = "ea95fd7455bd827df6d93e0a39164513b7d3da2f"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 6699, after = 1309, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.kiss.generator:kiss_request"
+notes = "A stored lookup races the tree, profile and shared routes: the Church numeral n iterates STEP from the absorber B and the leaf selector \\x. x K, so each level absorbs each half of its entries into a closure and reads with S u v (a Kiss read needs the whole expression to be S and two arguments); the entries are S for 1, K for 0, one char each. Ignored inputs fold into a chain abstracted over STEP. T+11n+175 chars on every table. 200 seeded random tables (notes/kiss/bar.py): 166,591 -> 76,000 chars at n=7 (54.4%), 333,500 -> 103,800 at n=8 (68.9%). Executed through the public API: every table through n=4 and 40 sampled tables an arity to n=8 on every row, n=9..11 on 64 rows, ignored inputs front, middle and back: 1,072,680 runs, 0 wrong; storing the entries reversed fails 44/100 rows. Rewrites rise to 6,436 and workspace to 172,097 bits at n=8."
+
 [ablations.profile_list]
 kind = "measurement"
 witness = { arity = 10, rule = "majority" }
@@ -100,6 +113,8 @@ witnesses = "esolangs.languages.kiss.tests.resource_witnesses:resource_tables"
 # K is a shared-subtable program's exact worst (proof_formulas): 14 a
 # level, then forcing and picking its selector thunks, O(n + Σw) for level
 # widths w: linear, since a table has O(T/log T) distinct subtables.
+# A lookup's K is walked between reads (proof_formulas._lookup_walk):
+# absorbing every entry a level, 6,436 rewrites at n=8.
 cases = [
     { through = 3, expression = "max(4n-1,K)" },
     { through = 4, expression = "max(29,K)" },
@@ -122,7 +137,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # source atoms: T**2.  A 48-state automaton at n=16 ships 108,008 chars
 # (vs 357,532) and needs 924,657,555 bits.  Shared references are charged
 # each time; the distinct nodes stay below L (limitations: Optimizations
-# not shipped).
+# not shipped). A lookup's W counts its S-copied closures unfolded,
+# walked: 172,097 bits at n=8.
 cases = [
     { through = 1, expression = "max(43,W)" },
     { through = 3, expression = "max(24T+2bl(n)+17,W)" },
@@ -139,12 +155,18 @@ unit = "bits"
 description = { growth = "T**2", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "7T-5"
+# The tree's 7T-5 with no equal halves; the lookup costs T+11n+175 on
+# every table using all inputs, so from n=6 the worst is the lookup,
+# attained where the tree is 7T-5 (parity with row 1 flipped).
+cases = [
+    { through = 5, expression = "7T-5" },
+    { expression = "T+11n+175" },
+]
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 5, 6, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 5 a node, 2 a leaf" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: a tree's 5 a node and 2 a leaf, then a lookup's entry each" }
 
 [semantic_evidence]
 version = 1

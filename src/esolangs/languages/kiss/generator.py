@@ -12,10 +12,11 @@ shared levels at small arities. From eight inputs a list stores the outputs
 by set count and each input one takes its tail.  Every table also races
 :func:`_shared`: one term a level over the level's distinct subtables,
 whose state is a selector, so a narrow table pays per level, not per row.
+A dense table instead stores its entries once (:func:`lookup`).
 
 Size:
-    Theta(T) text worst case, 7 chars a row on a table with no equal
-    halves; n=4 parity: 89 chars, n=10 parity: 293 chars (7,163 as a tree).
+    Worst 7T-5 chars through n=5 (no equal halves), then the lookup's
+    T+11n+175; n=4 parity: 89 chars, n=10 parity: 293 chars (7,163 as a tree).
     The list costs 26n+74 chars; n=10 majority: 334 chars.  The shared
     levels cost 55 chars a level plus their selector vectors: on a narrow
     mod-3 counter (three subtables a level) 1,072 chars at n=8 (1,787 as a
@@ -29,6 +30,7 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -46,7 +48,67 @@ def kiss(truth_table: str) -> str:
     """Build a Kiss program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     best = _unshared(truth_table, n)
+    if len(set(truth_table)) > 1:
+        best = min(best, lookup(truth_table), key=len)
     return _shared(truth_table, n, len(best)) or best
+
+
+#: ``STEP k p s = k (DBL p) (p (λu. p (λv. S u v) s) s)``: from the absorber
+#: ``p = P_m`` (``P_m k f x_1..x_m = k (f x_1..x_m)``) and the selector s it
+#: builds ``P_2m = DBL P_m`` and the next selector, which absorbs each half
+#: of its entries into a closure and reads with ``S u v``.
+_STEP = (
+    "S(S(KS)(S(K(S(KS)))(S(K(S(KK)))(S(S(KS)K)(K(S(S(KS)K)(SKK)))))))"
+    "(K(S(S(KS)(S(S(KS)K)(S(S(KS)(S(KK)(S(KS)(S(S(KS)K)(KS)))))(KK))))(K(SKK))))"
+)
+#: ``IGN k p s = k p (p (λu. S u u) s)``: an ignored input reads its bit
+#: and continues the same way on both.
+_IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(S(SKK)(K(SS(SKK)))))"
+#: Church zero ``K I`` and successor ``S B``.
+_ZERO = "K(SKK)"
+_SUCC = "S(S(KS)K)"
+
+
+def _numeral(count: int) -> str:
+    """The Church numeral ``count`` >= 1."""
+    return f"{_SUCC}(" * (count - 1) + f"{_SUCC}({_ZERO})" + ")" * (count - 1)
+
+
+def lookup(truth_table: str) -> str:
+    """Absorb the stored entries into closures a level at a time, reading each.
+
+    ``N STEP 0 B (λx. x K)`` then the entries over the essential inputs,
+    ``S`` for 1 and ``K`` for 0: the numeral N iterates :data:`_STEP` from
+    the absorber ``P_1 = B`` and the leaf selector, so the result takes all
+    T entries, packs each half into a closure and reads with ``S u v`` (a
+    read needs the whole expression to be ``S`` and two arguments).  The
+    chosen entry prints its bit and halts on the ``K`` after it.  With an
+    ignored input, the levels, input 0
+    innermost, are ``λt.`` over numerals of t for runs of essential inputs
+    and :data:`_IGNORE` for the rest, applied to STEP.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    entries = read_at(truth_table, kept, n)
+    stored = "".join("S" if bit == "1" else "K" for bit in entries)
+    rest = f"(S(KS)K)(S(SKK)(KK)){stored}"
+    if len(kept) == n:
+        return f"{_numeral(n)}({_STEP})({_ZERO}){rest}"
+    # chain = λt. levels: a run is S N rest, an ignored input S(K IGN) rest,
+    # and a t-free innermost tail K(tail).
+    tail, i = _ZERO, 0
+    while i < n and i not in kept:
+        tail, i = f"{_IGNORE}({tail})", i + 1
+    chain = f"K({tail})"
+    while i < n:
+        run = i
+        while i < n and i in kept:
+            i += 1
+        if i > run:
+            chain = f"S({_numeral(i - run)})({chain})"
+        while i < n and i not in kept:
+            chain, i = f"S(K({_IGNORE}))({chain})", i + 1
+    return f"{chain}({_STEP}){rest}"
 
 
 def _unshared(truth_table: str, n: int) -> str:

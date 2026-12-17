@@ -25,24 +25,61 @@ so the worst is the longest path through the levels' subtables.
 
 from collections.abc import Sequence
 
-from esolangs.languages.kiss.generator import _I, _KS, _LEAF_TERM, _THEN, _select
+from esolangs.generation.reachable import worst_run
+from esolangs.languages.kiss.generator import _I, _KS, _LEAF_TERM, _STEP, _THEN, _select
+from esolangs.languages.kiss.interpreter import _Machine
 from esolangs.runtime.combinators import Term, parse
+from esolangs.runtime.io import ScriptedIO
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """P: finite peaks for arities four through ten; W: shared levels."""
+    """P: finite peaks for arities four through ten; W: shared levels or a lookup."""
     peaks = (607, 1247, 7231, 29167, 30345, 37825, 46377)
     plan = _plan(program)
+    atoms = _peak(*plan) if plan else _lookup_walk(n, program)[1]
     return {
         "P": peaks[n - 4] if 4 <= n <= 10 else 0,
-        "W": 8 * _peak(*plan) + 1 + 2 * n.bit_length() if plan else 0,
+        "W": 8 * atoms + 1 + 2 * n.bit_length() if atoms else 0,
     }
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """K: the shared levels' worst rewrites, zero for any other route."""
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """K: the shared levels' or a lookup's worst rewrites, zero for the rest."""
     plan = _plan(program)
-    return {"K": _rewrites(*plan) if plan else 0}
+    return {"K": _rewrites(*plan) if plan else _lookup_walk(n, program)[0]}
+
+
+def _lookup_walk(n: int, program: str) -> tuple[int, int]:
+    """Return a lookup program's most rewrites and atoms, else zeros.
+
+    Walked between reads over every row; its unread closures copy by S and
+    count unfolded, as ``kiss-v1`` does.
+    """
+    if _STEP not in program:
+        return 0, 0
+    sizes: dict[int, tuple[Term, int]] = {}
+
+    def atoms(term: Term) -> int:
+        if isinstance(term, str):
+            return 1
+        hit = sizes.get(id(term))
+        if hit is None or hit[0] is not term:
+            hit = sizes[id(term)] = term, atoms(term[0]) + atoms(term[1])
+        return hit[1]
+
+    def expression(machine: _Machine) -> int:
+        head, args = machine.state
+        total = atoms(head)
+        while args is not None:
+            total, args = total + atoms(args[0]), args[1]
+        return total
+
+    return worst_run(
+        lambda bits: _Machine(program, ScriptedIO("".join(map(str, bits)))),
+        lambda machine: machine.bits,
+        expression,
+        n,
+    )
 
 
 type _Plan = tuple[list[int], list[int], list[tuple[list[int], list[int]]]]
