@@ -126,7 +126,7 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 # possible tops (selector, column chunk, shared decoder): an upper bound,
 # 1-4 bits over the measured peak on random tables at n=9..11 (main's W
 # stopped at the leaf: 55 against 85 measured at n=9); parity reaches it
-# at n=9..11.
+# at n=9..15.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.stackflow.proof_formulas:workspace_terms" }
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
