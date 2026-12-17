@@ -1,8 +1,22 @@
 """Named witnesses for the generated resource bounds."""
 
-from esolangs.languages.boolfuck.tests.source_size import size_witness
+import random
+
 from tests.proofs._witnesses import _boolfuck_flip
 from tests.support.witness_tables import parity as _parity
+
+
+def size_witness(n: int) -> str:
+    """Every lookup block opens with a 1 and holds half ones: T/2 in all."""
+    split = max(0, (n - 3) // 2)
+    half = 1 << (n - split - 1)
+    rng = random.Random(n)
+    blocks = []
+    for _ in range(1 << split):
+        rest = ["1"] * (half - 1) + ["0"] * half
+        rng.shuffle(rest)
+        blocks.append("1" + "".join(rest))
+    return "".join(blocks)
 
 
 # Parity with row 0 flipped: a symmetric count table, one flip short.

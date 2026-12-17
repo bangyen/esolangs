@@ -5,9 +5,10 @@ import random
 import pytest
 
 import esolangs
+from esolangs.generation.lookup import constant_output
+from esolangs.languages.boolfuck import generator
 from esolangs.languages.boolfuck.generator import (
     affine_stream,
-    boolfuck,
     normal_gates,
     popcount_stream,
 )
@@ -17,6 +18,17 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.generator_support import measure_run
 from tests.support.witness_tables import nested_dense, row_bits
+
+
+def boolfuck(table: str) -> str:
+    """Return the race without the stored lookup, which these tests pin.
+
+    The lookup undercuts the tree, gates and count on dense and small
+    tables; constants keep their own route.
+    """
+    if constant_output(table) is not None:
+        return generator.boolfuck(table)
+    return generator._unstored(table)
 
 
 def _execute(table: str, program: str, rows: range | list[int]) -> int:
@@ -233,7 +245,7 @@ def test_extreme_prefix_attains_the_derived_command_bound(n: int) -> None:
 
 @pytest.mark.medium
 def test_boolfuck_scaling_windows_follow_normalized_gate_route() -> None:
-    from esolangs.languages.boolfuck.generator import boolfuck, normal_gates
+    from esolangs.languages.boolfuck.generator import normal_gates
     from tests.proofs.deep.linearity import (
         ARITY_OVERRIDE,
         MAX_DIFF_RATIO,
@@ -278,7 +290,7 @@ def test_public_program_stays_within_the_command_bound_past_gate_costs(
 def test_six_input_table_keeps_its_shared_gate_size() -> None:
 
     table = "0001111111110001101100011011110111110000110100010001111110110001"
-    assert len(esolangs.generate("Boolfuck", table).source) == 633
+    assert len(boolfuck(table)) == 633
 
 
 def test_four_input_table_keeps_its_gate_size() -> None:
@@ -287,19 +299,20 @@ def test_four_input_table_keeps_its_gate_size() -> None:
     # this table's winner is the gates program, not the shared tree.
     table = "0001110100101101"
     program = boolfuck(table)
-    assert len(esolangs.generate("Boolfuck", table).source) == 191
+    assert len(program) == 191
     assert _evaluate("Boolfuck", program, inputs=4) == table
 
     language = esolangs.Language("Boolfuck")
     for witness in construction_boundaries("Boolfuck")["normalized_gate_admission"]:
         n, table = witness.arity, witness.table()
         gated = normal_gates(table)
-        artifact = language.generate(table)
         if n == 3:
             assert gated is None
         else:
             assert gated is not None
-            assert artifact.source == gated
+            assert boolfuck(table) == gated
+        artifact = language.generate(table)
+        assert len(artifact.source) <= len(boolfuck(table))
         restored = language.from_json(language.to_json(artifact))
         prepared = language.prepare(restored)
         for row in range(len(table)):

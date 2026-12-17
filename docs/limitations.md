@@ -240,8 +240,8 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-16,500 (area over 2 colours), 2D-Reverse 425, Tubes 145, Circuit Diagram
-99, SLOW ACV MAMMALIAN 65; Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
+16,500 (area over 2 colours), Circuit Diagram 99, SLOW ACV MAMMALIAN 65;
+Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
 1.35, Q-BAL 1.39.
 
 From above, an exhaustive search below the shipped length (89 tables at
@@ -364,9 +364,9 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 60 non-`poly n` workspace rows in the
-[generator ledger](proofs/index.md#generator-ledger) (`B-tapemark` `T log T`,
-`Kiss` `T**2`, 58 `linear`), 38 are forced by mutable program/tape/grid state
+Of the 62 non-`poly n` workspace rows in the
+[generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
+`B-tapemark` and `Tubes` `T log T`, `Kiss` `T**2`, 58 `linear`), 38 are forced by mutable program/tape/grid state
 or string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 `A Painter Ant`, `artppeice`, `B-tapemark`, `bit~`, `Bitwise Cyclic Tag`,
 `Chicken`, `Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,
@@ -374,7 +374,7 @@ or string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 `moar cheese :3`, `oBrainfuck`, `Piet`, `REFRACTRAN`, `ROTfuck`, `S*bleq`,
 `Smallfuck`, `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`,
 `Turing Code`, `Underload`, `Unlambda`, `Very logical esolang`), and the
-remaining 22 (`1 + i`, `3x`, `6-5`, `Blindfolded Arithmetic`,
+remaining 24 (`1 + i`, `3x`, `6-5`, `Back`, `Bifunge`, `Blindfolded Arithmetic`,
 `Collatz Multiverse`, `Container`, `CreativeScript v2`, `Decleq`, `Eval`,
 `Fargo`, `Forbin`, `INTERCAL`, `kxgxyo`, `Markont`, `Monotonic Boolfuck`,
 `Nybbleist`, `Quassaunt`, `Shakespeare`, `SLOW ACV MAMMALIAN`, `Super SNUSP`,
@@ -385,7 +385,7 @@ larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 101 languages.
+The collection has 102 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -521,9 +521,22 @@ admission. The archive gives those implementations and dates.
 Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
 rungs made the construction linear within its 40-input cap. It left
-again because that cap remained. What!? left because its nonconstant
-generator needs a string of length n-15, exceeding the runtime limit
-above 271 inputs. Both can return with an uncapped linear construction.
+again because that cap remained. Interprogck8 can return with an uncapped
+linear construction. What!? left because its nonconstant generator needs a
+string of length n-15, exceeding the runtime limit above 271 inputs. It
+cannot return: the page caps both tapes at 256 slots, integers at 16 bits
+and strings at 256 characters, and every false `[` skips to the next `]` and
+loops match statically, so control rejoins and only the bounded tape carries
+state between reads. No construction is uncapped.
+
+%^2^-1 cannot return either. It has no input, so a program is a template,
+and between placeholders its accumulator has at most 6,007 + 256 = 6,263
+distinguishable classes. The dense seventeen-input fixture has at least
+7,640 distinct four-input cofactors at every one of its 2,380
+thirteen-input cuts, so no template computes it at any program length;
+ignored inputs extend the witness to every wider arity
+(`30631e3bc^:docs/proofs.md`, executed by that tree's
+`tests/proofs/deep/pct_squared_minus_one.py`).
 
 ### Notes on individual languages
 

@@ -16,13 +16,19 @@ bias distinguish their functions without extra flags.  Affine tables stream
 through two data cells, toggling the accumulator once per selected bit.
 Symmetric tables stream their bytes into a unary count track and decide
 from the count alone, printing from cell 1 before the high bits from cell 0.
+A dense table is stored once instead (``lookup_stream``): the top
+``(k-3)//2`` essential inputs branch in code, each branch writing only its
+block of the table one cell per entry, and the rest walk ``2^place``
+cells per set input over a zero region one block past the entries.
 Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.
 
 Size:
-    Affine tables are O(n), other tables O(T); n=10 parity: 175 chars,
-    n=10 random 1847: 7,353 chars, n=16 random 1847: 462,301 chars.
+    Affine tables are O(n), other tables at most 3T/2 + 23*2^b +
+    2^(m+1) + 11m - 9 chars (b = max(0, (n-3)//2), m = n - b, the lookup);
+    n=10 parity: 175 chars, n=10 random 1847: 2,037 chars, n=16 random
+    1847: 101,731 chars.
     A symmetric table costs the count build's 25n read phase plus its
     decision walk: n=12 majority: 356 chars, against the tree's 23,917.
 
@@ -44,7 +50,7 @@ from typing import Literal
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
 from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import ContinuationCost as _Cost
 from esolangs.generation.shared_flag import flag_tree_body
@@ -372,6 +378,75 @@ def normal_gates(table: str) -> str | None:
     return "".join(e.out)
 
 
+#: Reads an ignored input byte into a zero cell, leaving it zero.
+_SKIP = ",,,,,,,,"
+
+
+def _leaf(entries: str) -> str:
+    """Write ``entries`` rightward with the first 1 on the current cell.
+
+    Ends on read cell ``Z_0 = D_0 + len + 1``; an all-zero leaf writes
+    nothing, its cells already zero on both sides.
+    """
+    if "1" not in entries:
+        return ""
+    first, last = entries.index("1"), entries.rindex("1")
+    stored = "".join("+>" if bit == "1" else ">" for bit in entries[first : last + 1])
+    return stored + ">" * (len(entries) - last)
+
+
+def _branch(entries: str, gaps: Sequence[int]) -> str:
+    """Read the next input and write only the half it selects.
+
+    Input cell ``P`` and else flag ``P-1``: the one-side starts on the
+    cleared flag and ends on its ``Z_0`` with ``Z_0 - 1`` zero, so the else
+    test there is skipped; the else side ends on its ``Z_0 - 1``.
+    """
+    if not gaps:
+        return _leaf(entries)
+    half = len(entries) // 2
+    return (
+        _SKIP * gaps[0]
+        + ",<,,,,,,,+>[+<+"
+        + _branch(entries[half:], gaps[1:])
+        + "]<[+"
+        + _branch(entries[:half], gaps[1:])
+        + "<]>"
+    )
+
+
+def lookup_stream(table: str) -> str:
+    """Store the table once and walk to the entry the inputs index.
+
+    The first ``b = (k-3)//2`` of the k essential inputs branch in code, so
+    each branch writes only its ``2^m``-entry block (``m = k - b``) at one
+    char per entry plus its ones; the rest move over a zero region ``Z``
+    one block length past the entries, ``2^place`` cells per set input.
+    ``b`` balances ~22 chars a branch against the halved walk and return:
+    on 40 random tables a table it is the shortest depth from n=5 to 16
+    (notes/bf/proto3.py).  Mostly-1 tables store the complement.
+    """
+    n = _validate_truth_table(table)
+    kept = essential_inputs(table, n)
+    entries = read_at(table, kept, n)
+    flip = entries.count("1") * 2 > len(entries)
+    if flip:
+        entries = entries.translate(str.maketrans("01", "10"))
+    k = len(kept)
+    split = max(0, (k - 3) // 2)
+    positions = (-1, *kept)
+    gaps = [positions[d + 1] - positions[d] - 1 for d in range(k)]
+    parts = [_branch(entries, gaps[:split])]
+    parts.extend(
+        _SKIP * gaps[d] + ",[+" + ">" * (1 << (k - 1 - d)) + "],,,,,,,"
+        for d in range(split, k)
+    )
+    parts.append(_SKIP * (n - 1 - kept[-1]))
+    # Back to the entry; clear it after its bit to print the ASCII zeros.
+    parts.append("<" * ((1 << (k - split)) + 1) + "+" * flip + ";[+];;;+;;+;;")
+    return "".join(parts)
+
+
 def boolfuck(truth_table: str) -> str:
     """Return a native Boolfuck program for an MSB-first truth table."""
     n = _validate_truth_table(truth_table)
@@ -380,6 +455,11 @@ def boolfuck(truth_table: str) -> str:
         reads = "+>" * n + "<" * n + "[,,,,,,,,>]" if n >= 3 else "," * (8 * n)
         flip = "+" if bit == "1" else ""
         return reads + flip + ";" + flip + ";;;+;;+;;"
+    return min(_unstored(truth_table), lookup_stream(truth_table), key=len)
+
+
+def _unstored(truth_table: str) -> str:
+    """Return the shortest route that stores no table: tree, streams or gates."""
     programs = [_boolfuck_tree(truth_table)]
     programs.extend(
         candidate

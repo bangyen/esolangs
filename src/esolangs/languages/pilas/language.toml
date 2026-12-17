@@ -19,7 +19,7 @@ qualification = "a symmetric table sums its bits and one equality test per count
 "0110" = { commands_by_row = { "0" = 63, "1" = 73, "2" = 63, "3" = 73 }, source_units = 45 }
 "01101001" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 113, "3" = 113, "4" = 123, "5" = 123, "6" = 113, "7" = 113 }, source_units = 73 }
 "0110100110010110" = { commands_by_row = { "0" = 143, "1" = 143, "2" = 153, "3" = 153, "4" = 163, "5" = 163, "6" = 153, "7" = 153, "8" = 173, "9" = 173, "10" = 163, "11" = 163, "12" = 153, "13" = 153, "14" = 163, "15" = 163 }, source_units = 101 }
-"1101001101101101" = { commands_by_row = { "0" = 181, "1" = 191, "2" = 171, "3" = 191, "4" = 181, "5" = 181, "6" = 191, "7" = 201, "8" = 181, "9" = 201, "10" = 191, "11" = 181, "12" = 191, "13" = 201, "14" = 181, "15" = 201 }, source_units = 131 }
+"1101001101101101" = { commands_by_row = { "0" = 193, "1" = 193, "2" = 183, "3" = 183, "4" = 173, "5" = 173, "6" = 173, "7" = 173, "8" = 163, "9" = 163, "10" = 173, "11" = 173, "12" = 183, "13" = 183, "14" = 173, "15" = 173 }, source_units = 123 }
 "11111110" = { commands_by_row = { "0" = 113, "1" = 123, "2" = 123, "3" = 133, "4" = 123, "5" = 133, "6" = 123, "7" = 103 }, source_units = 77 }
 
 [ablations]
@@ -34,6 +34,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
+
+[ablations.chained_merges]
+kind = "replay"
+baseline_revision = "7db6eeccc14129756f46f1f1bc2b906b1f6273a4"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 22677, after = 10253, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.pilas.generator:pilas_request"
+notes = "The shared route's merge :c-{w+1} spent log m doublings on each absolute literal, T log T in all (5.5 chars/row at n=12 rising to 7.0 at n=18). A level may now instead visit its points in increasing order, subtract only the gap since the last, and forward each point to its child's next point (g-:{w+1}); earlier points ride along and one add restores s. The cheaper form wins per level. Added state: none. Random 1847 chars: n=8 1,213 -> 877, n=10 5,473 -> 2,757, n=12 22,677 -> 10,253 (2.2x), n=14 90,409 -> 39,475, n=16 411,841 -> 153,113 (2.7x). Scripts: notes/pilas/."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -57,6 +70,15 @@ version = 1
 arity = 4
 rule = "parity"
 size = 101
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.pilas.generator:pilas_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 10253
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"
@@ -106,7 +128,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # maximizers in both orders. The root trades its add for a five-char tail.
 # The race only shortens: from n=2 the shared route takes the maximizers
 # (exhaustive worst 53 at n=2, 97 at n=3 and 147 at n=4; at n=4 the
-# 110 maximizers all ship the shared route, tree 176 or more).
+# maximizers ship the shared route, tree 176 or more; rechecked
+# exhaustively with chained merges, 2026-12-16).
 cases = [
     { through = 1, expression = "20" },
     { through = 2, expression = "53" },

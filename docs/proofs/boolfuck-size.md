@@ -1,128 +1,38 @@
 # Boolfuck worst-case source size
 
-With $n$ inputs and $T=2^n$ rows, the maxima are 38 and 79 for one and
-two inputs, then $61T/4+2n^2+12n-14$ through eight inputs. From nine
-inputs the tree and normalized gates attain their integer crossing.
+With $n$ inputs, $T=2^n$, $b=\max(0,\lfloor(n-3)/2\rfloor)$ and
+$m=n-b$, the longest emitted program has
 
-## Prices of eight-row blocks
+$$3T/2+23\cdot2^b+2^{m+1}+11m-9$$
 
-First take a table using every input. At a prefix node testing cell
-$2i$, measure its body from cell $2i-1$, including the distance back
-to that cell. Both children of a two-sided fork start at its flag
-$2i+1$. The one arm returns one cell farther, to $2i$. Counting the
-moves, brackets and flips gives 16 characters plus the two normalized
-child prices, for either emitter.
+characters. The stored lookup is always a candidate, so it bounds the
+race; tables that attain it choose the lookup.
 
-Splitting every prefix down to octets therefore gives an upper bound.
-An equal-halves tree skips the test and pays at most four extra moves
-around one child. The gate tree clears its bit and pays seven extra
-characters. Expanding a constant adds two child bodies while its actual
-normalized price grows by at most four per level. A tree with a zero
-left child can use one guard. Giving it the full fork pays for that
-guard, its moves and the two-character difference in root return cost
-when it exits on the bit instead of the flag.
+## Upper bound
 
-The input header costs $2n^2+8n-1$. On a split root the normalized
-price includes a two-cell return from flag 1. Remove that return and
-charge the printer or the two gate tails from cell 1. For $m=T/8$
-octets with normalized tree and gate prices $(t_i,g_i)$, this gives
+Over $k$ essential inputs the lookup stores the table, complemented when
+it holds more ones than zeros, so its stored ones plus the one-character
+flip are at most $T/2$.
 
-$$
-L_t=2n^2+12n-11+16m+\sum t_i,\qquad
-L_g=2n^2+10n+63+16m+\sum g_i .
-$$
+- Each of the $2^b-1$ branch nodes costs 22 characters: a read with its
+  else flag (11), the one-side guard (4), the else guard (4) and the
+  merge (3).
+- A leaf of $2^m$ entries costs one move per entry from its first 1 to
+  the end of the block, plus one past it to its read region: at most
+  $2^m+1$ moves plus its ones. An all-zero leaf costs nothing.
+- Walked input $k$ costs $11+2^k$: read, guard, $2^k$ moves and seven
+  discarded bits, so $11m+2^m-1$ in all.
+- The return over $2^m+1$ cells and the 13-character printer cost
+  $2^m+14$.
 
-The gate price uses both AND and XOR flags. With only AND, dispatch
-saves 47 characters. With only XOR, it saves 45. Moving XOR's flag
-two cells left cannot increase the normalized leaf price: the final
-move to that flag and the return together visit a shorter interval.
-Full support requires at least one nonconstant four-row cofactor.
+Summing gives $T+2^b+T/2+22(2^b-1)+11m+2^m-1+2^m+14$, which is the
+formula. An ignored input costs 8 characters in place of at least 12.
 
-The command test always admits gates from nine inputs. With the same
-return-distance convention, a fork charges at most 15 commands on its
-one arm or 12 on its zero arm, including the bracket rechecks. An
-equal-halves clear costs at most eight around its child. A constant
-exit grows by four per omitted level. At the last two inputs, price
-the 16 four-row leaves with their selected dispatch continuation. Their
-largest normalized charge including the tails from cell 1 is $2n+59$
-with both flags, $2n+53$ with AND alone and $2n+52$ with XOR alone.
-All dependence on $n$ here is the move to the first flag. Adding the
-header and $15(n-2)$, and removing the root return, gives at most
-$2n^2+25n+26\le2n^2+27n+8$.
+## Attainment
 
-## Through eight inputs
-
-Of the 256 octets only parity and its complement have tree price
-106. The others cost at most 103. Equality at every octet and fork
-forces global parity or its complement: two distinct parity halves
-must have opposite biases. An equal-halves fold above an octet saves
-more than three characters. The affine stream undercuts the parity
-tree. Thus for $n\ge3$ the public size is at most $L_t$ at $t_i=106$,
-less three. Replacing the first parity octet by `01101011` attains
-this at three through seven inputs. At eight replace the last by
-`10111001`. The gate command check rejects these witnesses (or the
-route is unavailable). Exhaustive generation handles one and two inputs.
-
-## The integer crossing
-
-With both flags, every octet has $13t+42g\le3249$. Exactly seven
-octets lie within 57 of that ceiling. The table gives their prices
-and deficits, measured by emitting each normalized body.
-
-| Octet | Tree | Gates | Deficit |
-| --- | ---: | ---: | ---: |
-| `11110000` | 27 | 69 | 0 |
-| `10111111`, `11111011` | 69 | 56 | 0 |
-| `10011111`, `11111001` | 72 | 55 | 3 |
-| `11101111`, `11111110` | 69 | 55 | 42 |
-
-Only the third row uses XOR. The fourth is dominated by the second.
-Let $t=85m+2n^2+12n-11$ and $g=72m+2n^2+10n+63$, the prices from
-filling every octet with the second row. With $c$ first-row octets
-and $x$ third-row octets the two prices become
-$t-42c+3x$ and $g+13c-x$. Maximize their minimum for $1\le x\le14$,
-taking the floor and ceiling of $(t-g+4x)/55$ for $c$ (either neighbor
-above a tie also works). These choices have $0\le c\le m/2$ and
-$c+x<m$ since $m\ge64$ and $t-g=13m+2n-74$.
-
-To see that this suffices, set $S=13t+42g$. Any two-gate table has
-an XOR octet, costing at least three, so its size is at most
-$U=\lfloor(S-3)/55\rfloor$. The fourteen choices of $x$ advance by
-four modulo 55, leaving a gap of at most four. One has
-$0\le t-g+4x-55c\le3$, giving a minimum of at least
-$(S-3x-39)/55>U-2$. Thus only a table reaching $U$ could improve
-the construction. Its octets lose at most $S-55U\le57$ in total and
-must belong to the displayed rows. Replacing fourth-row octets by
-second-row octets only raises the gate allowance. In the unrestricted
-integer upper bound $x\ge15$ can be reduced by fourteen while reducing
-$c$ by one: this keeps the tree price and raises the gate price. The
-two nearest integer counts therefore cover every contender. A single
-gate tail already loses at least $42\cdot45$ from $S$.
-
-For attainment put the $c$ first-row octets in the first $c$ odd
-positions, then fill the first $x$ available positions from the XOR
-row and the rest from the second row. Choose the orientation of each
-two-word choice by the parity of its position's popcount. At any
-aligned split above the octets the first positions in its two halves
-differ: for a one-octet half the even position has two orientations,
-and for larger halves both first positions are even. Different types
-give different words and equal types have opposite orientations.
-Hence every upper fork has both arms. A second-row octet uses every
-low input and is nonaffine. A first-row octet distinguishes low
-inputs of equal weight, ruling out population counting. Both gates
-are present, so the public generator attains the two-price minimum.
-
-## Projections
-
-For $k<n$ essential inputs the read header adds $8(n-k)$ characters
-and at most two moves for leading ignored inputs. The gate command
-budget increases by more than this overhead per discarded input.
-The same tree and gate bounds therefore apply at $k$, plus the read
-overhead. The exceptional affine parity tables have a stream of at
-most $17n+19$ characters. Constants use the direct reader. For
-$k=1,2$ the finite tree bound also follows by checking the projected
-tables (affine ones can stream). The small maxima grow by over ten
-characters per input, the nine-input maximum is 5,105, and thereafter
-the integer upper bound $U$ increases by more than ten plus the
-one-character rounding allowance at each step. Every projection
-therefore fits the full-support bound.
+Every leaf block opens with a 1 and holds half its entries as ones
+(`resource_witnesses.size_witness`): each leaf pays its full move count,
+the table holds exactly $T/2$ ones and is not complemented, and every
+input is essential. These tables reach the bound at every tested arity
+through $n=16$, and exhaustive enumeration gives the same maxima (32,
+50, 75 and 114) for $n\le4$.

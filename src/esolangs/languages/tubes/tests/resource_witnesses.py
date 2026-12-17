@@ -14,18 +14,6 @@ def _workspace_attainer(n: int) -> str:
     return "".join(table)
 
 
-def sparse_workspace_attainer(n: int) -> str:
-    """floor(T/n) ones at 3j: all in the high-address half, not a diagram.
-
-    From thirteen inputs a lookup ships only with at most floor(T/n) ones;
-    these sit at memory x > T/2, so each cell costs n+2 bits.
-    """
-    table = ["0"] * (1 << n)
-    for j in range((1 << n) // n):
-        table[3 * j] = "1"
-    return "".join(table)
-
-
 def resource_tables(n: int) -> tuple[str, ...]:
     """Maximize grid width and omit a minimum-width memory address."""
     ones = "1" * ((1 << n) - 2)
@@ -65,8 +53,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
             "1111111111111111111111111111111111111111111111111111111111111111",
             _workspace_attainer(8),
         )
-    if n in (9, 10, 11, 12):
-        # 3-zero pattern ships 6T-6 (3066, 6138, 12282, 24570). Any table
+    if n >= 9:
+        # 3-zero pattern ships 6T-6 (3066 at n=9). Any table
         # with at most two zeros ships its diagram (area <= 64n+56 by the
         # canvas bound, far below 6T-6), and a table with >=4 zeros ships
         # at most 6T-9 by the lookup bound, so 6T-6 is the exact maximum.

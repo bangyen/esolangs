@@ -10,16 +10,14 @@ from esolangs import run as execute
 from esolangs import serialization
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.languages.underload import interpreter
-from esolangs.languages.underload.generator import PAIR, underload, underload_setters
-from esolangs.languages.underload.interpreter import run
-from esolangs.languages.underload.tests.resource_witnesses import (
-    SIX_INPUT_SIZE_WITNESS,
-    _large_size_witness,
-    _size_palette,
-    _size_seed,
+from esolangs.languages.underload import generator, interpreter
+from esolangs.languages.underload.generator import (
+    LIST_PAIR,
+    PAIR,
+    underload,
+    underload_setters,
 )
-from esolangs.languages.underload.tests.six_size import prove_six_input_upper_bound
+from esolangs.languages.underload.interpreter import run
 from esolangs.registry import Catalog
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
@@ -83,18 +81,31 @@ def test_first_eight_tables_through_three_inputs(n: int) -> None:
         _check_rows(underload(table), table, range(width))
 
 
+def _tree_source(table: str) -> str:
+    """Return the promise-tree route, which the drop list may undercut."""
+    if len(set(table)) == 1:
+        return underload(table)
+    return generator._tree(table, _validate_truth_table(table)).source
+
+
 def test_setters_are_equal_width_and_embedded_once() -> None:
-    assert_analysis_complement("Underload", "SubtreeDiagram")
+    # Five-input AND takes the tree; "0011" would take the drop list.
+    assert_analysis_complement("Underload", "SubtreeDiagram", "0" * 31 + "1")
+    assert_analysis_complement("Underload", "read_at")
     assert len(PAIR[0]) == len(PAIR[1]) == 5
+    assert len(LIST_PAIR[0]) == len(LIST_PAIR[1]) == 4
     for n in range(1, 8):
-        template = underload("01" * (1 << (n - 1)))
-        assert template.count(TEMPLATE_CHAR) == 5 * n
+        for table in ("01" * (1 << (n - 1)), "0" * ((1 << n) - 1) + "1"):
+            template = underload(table)
+            width = len(underload_setters(template, n)[0][0])
+            assert template.count(TEMPLATE_CHAR) == width * n
+            assert template.startswith(TEMPLATE_CHAR * width * n)
 
 
 @pytest.mark.medium
 def test_repeated_subtrees_are_carried_and_no_table_grows() -> None:
     """The reduced, carrying tree cuts both totals and lengthens no table."""
-    assert underload("01101001")[15:] == (
+    assert _tree_source("01101001")[15:] == (
         "((((0))~((1))~^)~(~(^)~(!((1))~((0))~^)~^)~(~(!((1))~((0))~^)~(^)~^)~^)^S"
     )
     _check_terminal_drops()
@@ -104,11 +115,11 @@ def test_repeated_subtrees_are_carried_and_no_table_grows() -> None:
         (five_input_sample(), 56565, 42756),
     ):
         plain = [len(underload_plain(table)) for table in tables]
-        shared = [len(underload(table)) for table in tables]
+        shared = [len(_tree_source(table)) for table in tables]
         assert (sum(plain), sum(shared)) == (before, after)
         assert all(s <= p for s, p in zip(shared, plain, strict=True))
     for table in five_input_sample()[::10]:
-        _check_rows(underload(table), table, range(32))
+        _check_rows(_tree_source(table), table, range(32))
     for n in (4, 6):
         for value in (0x6996, 0x1234ABCD5678EF01):
             table = format(value % 2**2**n, f"0{2**n}b")
@@ -282,9 +293,9 @@ def _check_terminal_drops() -> None:
     totals = [0, 0]
     for value in range(256):
         table = f"{value:08b}"
-        assert ablate(table, "default") == underload(table)
+        assert ablate(table, "default") == _tree_source(table)
         totals[0] += len(ablate(table, "terminal_drops"))
-        totals[1] += len(underload(table))
+        totals[1] += len(_tree_source(table))
     assert totals == [16296, 16276]
     for n in (4, 7, 8):
         for threshold in (1, 2, n - 1, n):
@@ -309,31 +320,3 @@ def _check_terminal_drops() -> None:
 @pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Underload")
-
-
-@pytest.mark.medium
-def test_six_input_size_bound() -> None:
-    prove_six_input_upper_bound()
-    template = underload(SIX_INPUT_SIZE_WITNESS)
-    assert len(template) == 516
-    _check_rows(template, SIX_INPUT_SIZE_WITNESS, range(64))
-
-
-def test_size_palette_has_distinct_seven_input_blocks() -> None:
-    seed = _size_seed(10)
-    blocks = {
-        table[start : start + 128]
-        for color in range(16)
-        if (table := _size_palette(seed, color))
-        for start in range(0, len(table), 128)
-    }
-    assert len(blocks) == 128
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [7, 8, 9, 10, 11, 14])
-def test_larger_size_witness_runs(n: int) -> None:
-    table = _large_size_witness(n)
-    template = underload(table)
-    assert len(template) == 5 * n + 489 * (1 << (n - 6)) - 3
-    _check_rows(template, table, (0, 1, 1 << (n - 1), (1 << n) - 1))

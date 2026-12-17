@@ -13,6 +13,15 @@ _WORKSPACE = workspace.workspace_model(
 )
 
 
+def _read_bits(stdin, consumed):
+    """A byte's bits, low first; none at EOF."""
+    return (
+        [ord(stdin[consumed]) % 256 >> i & 1 for i in range(8)]
+        if consumed < len(stdin)
+        else []
+    )
+
+
 def _model(source, stdin):
     level = 0
     for char in source:
@@ -56,9 +65,8 @@ def _model(source, stdin):
             else:
                 error = "halt"
         elif command == ",":
-            byte = ord(stdin[consumed]) % 256 if consumed < len(stdin) else 0
+            queue.extend(_read_bits(stdin, consumed))
             consumed = min(consumed + 1, len(stdin))
-            queue.extend(map(int, f"{byte:08b}"[::-1]))
         elif command == ".":
             outgoing.extend(queue[:8])
             del queue[:8]

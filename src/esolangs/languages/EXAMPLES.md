@@ -67,6 +67,7 @@ don't edit by hand.
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
 | `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0\n' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | embedded 01 | '_\n\n' |
+| `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
 | `kiss/kiss.txt` | Kiss | `0001` | `01` | 01 | '0' |
 | `kxgxyo/kxgxyo.txt` | kxgxyo | `0001` | `01` | '\x00\x01' | '0' |
 | `laserfuck/laserfuck.txt` | LaserFuck | `0001` | `01` | 01 | '0' |

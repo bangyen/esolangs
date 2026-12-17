@@ -61,18 +61,18 @@ audited = 2026-12-06
 construction = "esolangs.languages.back.generator:back_request"
 notes = "Reuse the existing fall-through planner at the six-level frontier. Cache each sparse comb between fold measurement and emission. The area race keeps the old layouts for tables that do not benefit. Over 201 random tables, mean area saved was 11.0%, 12.5%, and 11.9% at n=10, 11, and 12."
 
-[ablations.known_chunk_cells]
+[ablations.fresh_chunks]
 kind = "replay"
-baseline_revision = "19709d1b11098bb8ec7df6c5e9474dce640c9585"
+baseline_revision = "239d001733fb693560db3e4035acf86671d5a8ea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 40280, after = 31270, unit = "cells" }
+source = { before = 31270, after = 21168, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-15
+audited = 2026-12-16
 construction = "esolangs.languages.back.generator:back_request"
-notes = "The packed route writes each leaf's chunk into cells the top tree just tested, so a cell's value is the bit its branch read: a chunk bit costs > or -> (was +-> or +-->, clearing first); cells an equal-halves skip left untested still clear. Added state: none. Random 1847 chars: n=11 18,957 -> 14,588, n=12 39,982 -> 31,261 (1.28x), n=13 84,559 -> 68,159, n=14 178,626 -> 145,874, n=16 794,051 -> 663,171. Scripts: notes/back-known/verify.py."
+notes = "The chunk route writes each top leaf's 2^m bits into fresh zero cells -1..-2^m left of the tape (the dump's last cell stays the answer), right to left, ending on a further zero for the bus's + merge; the mux walks there and back. Dead input cells capped m at 3 below n=20; now m races (levels-1)//2 +- 1 from n=10, the winner on random tables at n=3..17 (5 at n=12, 7 at n=16). Added state: 2^m+1 tape cells, ~sqrt(T) workspace bits (was poly n). Random 1847 chars: n=10 11,210 -> 5,505, n=12 31,261 -> 15,621 (2.0x), n=14 145,874 -> 54,763, n=16 663,171 -> 171,566 (3.9x). Scripts: notes/back/."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -105,7 +105,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 11210
+size = 5505
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -114,7 +114,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 31261
+size = 15621
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -175,16 +175,20 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # subtree and orientation. With H,W its old dimensions, the zero-child
 # translations add H+4,W+8; the new dimensions are 2H+4,2W+8.
 # Both coordinate widths therefore grow one bit every two levels.
+# From n=10 the chunk route (packed_terms) adds 2^m+1 fresh cells left of
+# cell 0, about sqrt(T) bits; P caps each of its components by range
+# (within 4 bits of the runs measured at n=10..15).
 cases = [
     { through = 6, expression = "n+bl(n)+7+max(bl(6n-2),n)+bl(3n+4)" },
     { through = 9, expression = "2n+11+bl(n)" },
-    { expression = "2n+12+bl(n)" },
+    { expression = "max(2n+12+bl(n),P)" },
 ]
-exact = true
+source_terms = { names = ["P"], provider = "esolangs.languages.back.proof_formulas:packed_terms" }
+exact = [1, 2, 3, 6, 7, 8, 9]
 arities = [1, 2, 3, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The pair fold starts at width 20 and height 32 for n=6. Each two

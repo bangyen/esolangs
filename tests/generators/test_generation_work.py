@@ -59,12 +59,13 @@ def generation_work(build: Callable[[str], object], table: str) -> int:
     return work
 
 
-def _random_table(n: int) -> str:
-    return f"{random.Random(1847 + n).getrandbits(1 << n):0{1 << n}b}"
+def _random_table(n: int, seed: int = 1847) -> str:
+    return f"{random.Random(seed + n).getrandbits(1 << n):0{1 << n}b}"
 
 
 def _growth(build: Callable[[str], object], top: int) -> float:
-    build(_random_table(5))  # imports and caches
+    for n in (top - 2, top):
+        build(_random_table(n, seed=99))  # imports and per-arity caches
     low, high = (generation_work(build, _random_table(n)) for n in (top - 2, top))
     return high / low
 

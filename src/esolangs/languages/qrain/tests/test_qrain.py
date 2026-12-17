@@ -22,7 +22,8 @@ _run = native_runner(run)
     ("code", "stdin", "expected"),
     [
         (",.", "A", "A"),
-        (",.", "", "\x00"),
+        # At EOF ',' enqueues nothing, so '.' moves no bits.
+        (",.", "", ""),
         # The second '.' moves nothing from an empty queue.
         (",..", "A", "A"),
         (",.,.", "AB", "AB"),
@@ -83,7 +84,8 @@ def _check_output_retry(monkeypatch: pytest.MonkeyPatch) -> None:
 
     for source, stdin, char, prefix, eof in (
         ("+.>,.", "A", "\x83", 4, 0),
-        (",.", "", "\x00", 1, 1),
+        # The second ',' is at EOF and enqueues nothing; '.' prints A.
+        (",,.", "A", "A", 2, 1),
     ):
         clean = language.make_debugger(source, stdin=stdin)
         assert clean.run(limits=limits) == "halted"

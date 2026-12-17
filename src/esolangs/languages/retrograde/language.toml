@@ -38,13 +38,26 @@ notes = "Kept 2026-11-27 (plain-rewrite audit) on the named-function rule: the o
 "0110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20 }, source_units = 19 }
 "01101001" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 29 }
 "0110100110010110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 39 }
-"1101001101101101" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 46, "3" = 46, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 42, "13" = 42, "14" = 46, "15" = 46 }, source_units = 121 }
+"1101001101101101" = { commands_by_row = { "0" = 52, "1" = 54, "2" = 57, "3" = 55, "4" = 62, "5" = 60, "6" = 57, "7" = 59, "8" = 53, "9" = 55, "10" = 58, "11" = 56, "12" = 63, "13" = 61, "14" = 58, "15" = 60 }, source_units = 86 }
 "11111110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 30, "5" = 30, "6" = 34, "7" = 34 }, source_units = 51 }
 
 [audits]
 plain_rewrite = 2026-11-27
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-11-01
+
+[ablations.lookup_layout]
+kind = "replay"
+baseline_revision = "c7e6a0885bb525892c9db8da0d3f05fb0ae9562d"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 6794, after = 1938, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.retrograde.generator:retrograde_request"
+notes = "A stored lookup races the tree and shared routes: the top max(1,(k-2)//2) essential inputs branch in code from prefix cells, each arm writing only its block and ending on a fresh cell marked 1 on the one-arm (the only cell its closing braces test); the rest walk 2^place cells with a move idiom that on a 1 moves and marks its fresh landing cell, so walk bits are prefix XORs of the inputs and the block is stored in Gray order. 200 seeded random tables (notes/rg/bar.py): 167,066 -> 70,203 chars at n=7 (58.0%), 333,393 -> 119,317 at n=8 (64.2%); n=16 random 1847 reaches 100,971. The depth is the shortest on 30 random tables an arity from n=3 to 16 (notes/rg/proto2.py). Executed through the public API: every table through n=3 on every row, every n=4 table on three rows, sampled tables to n=12, 204,984 runs, 0 wrong; storing the block unpermuted fails 53/100 rows."
 
 [interpreter_ablations]
 archive_refs = [
@@ -63,7 +76,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 6794
+size = 1938
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
@@ -75,106 +88,53 @@ witnesses = "esolangs.languages.retrograde.tests.resource_witnesses:resource_tab
 
 [resource_evidence.execution]
 # E: a shared template's exact worst, rows in lockstep (shared.py).
-expression = "max(12n - 2,E)"
-source_terms = { names = ["E"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
-exact = true
+# A lookup (B branched, M walked inputs) runs at most 9 commands a
+# branch, its 2^(M+1)-command leaf, 8+2^k per walked input and a
+# 2^M+B+1 return: an upper bound, reached within 12 through n=8.
+expression = "max(12n - 2,E,Q*(4·2^M+8M+13B-2))"
+source_terms = { names = ["E", "B", "M", "Q"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
+exact = [1, 2]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: native decisions and one final dump; E shared" }
+description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula} {unit}: decisions, E shared, then the lookup's walk" }
 
 [resource_evidence.workspace]
-# Only cells 0..n can write. The AB/BA witness uses a full root branch,
-# prints 1 after reversing, and has 9T+4n-15 characters from n=2.
+# Only cells 0..n can write in the tree. The AB/BA witness uses a full
+# root branch, prints 1 after reversing, and has 9T+4n-15 characters
+# from n=2. A lookup's right mask ends at its last landing cell, below
+# 2^(M+1)+2B: an upper bound.
 cases = [
     { through = 1, expression = "max(10,W)" },
     { through = 2, expression = "max(13,W)" },
-    { expression = "max(2n+8+bl(n),W)" },
+    { expression = "max(2n+8+bl(n),W,Q*(bl(L)+bl(2^(M+1)+2B)+2^(M+1)+2B+4))" },
 ]
 # W: a shared template's exact peak (shared.py:shared_bounds).
-source_terms = { names = ["W"], provider = "esolangs.languages.retrograde.proof_formulas:workspace_terms" }
-exact = true
+source_terms = { names = ["W", "B", "M", "Q"], provider = "esolangs.languages.retrograde.proof_formulas:workspace_terms" }
+exact = [1, 2]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; W shared, Q a lookup" }
 
 [resource_evidence.scaling]
-# Height two allows at most one literal beside a constant-one child.
-# Their full branch costs 23. Each larger full branch adds 13.
-# Vary the literal polarity and side to keep the tree through n=6.
-# At n=7 exceeding 1160 requires every subtree to maximize: the next
-# height-two price loses 5 and higher shortcuts lose more. Maximal
-# height-three states pair different constant sides, with two choices
-# of literal polarity per side. The shared state counts are therefore
-# at most 1,2,4,8,8,4,3. Pad the registers to three bits.
-# Setup and between-stage moves cost at most 80. A stage pays 9 for
-# the input branch and 9 per internal trie branch. Each arm's moves
-# to tested bits cost at most 6, 10, 18 for 2, 4, 8 states. A nonzero
-# target j at distance d left of the input costs
-# 2(d+1+floor(log2(j)))+popcount(j). Price each possible target once,
-# then charge the largest for the rest. In stage 4 each height-two
-# target occurs at most 4 times. In stage 5 the constant child occurs
-# at most 4 times and each literal at most 2. In stage 6 there are
-# at most 4 answer writes. The stage ceilings are
-# 12,71,157,331,263,133,97, including earlier trie leaves. Their sum
-# plus setup is 1144. A single height-two loss attains 1160 instead.
-# At n=8, a tree above 2301 loses less than 20 from 2321, so it has
-# at most three nonmaximal height-two occurrences and no higher shortcut.
-# Each occurrence adds at most one state at each height. The width
-# caps are 1,2,4,8,16,10,6,4 with at most two and 1,2,4,8,16,11,7,4
-# with three. Pad registers to four bits, for at most 122 setup chars.
-# For m states, split 0 through m-1 low bit first, skipping uniform
-# bits. Charge 9 per branch and the round trip to each tested bit.
-# For u targets, price index j once at 2bl(j)+popcount(j); charge the
-# largest such price for duplicate targets. Each nonzero target adds
-# twice its leaf's distance from the input, so omit the shortest leaf.
-# The final stage has at most four writes. Under the two-defect caps
-# the maxima are 12,81,175,365,698,422,245,123 (2243 with setup).
-# Three defects all cost five, since the next cost is ten. With seven
-# height-two states, all four max motifs and three distinct singleton
-# motifs occur. Their height-one targets have frequencies 4,4,3,3.
-# Thus the index charge is at most 4*6+4*5+3*3=53, down from 74.
-# With at most six states that stage costs at most 245. The three-defect
-# stage maxima are bounded by 12,81,175,365,698,460,262,123 (2298
-# with setup), excluding emitted sizes above 2301.
-# At n=9 a tree above 4559 loses at most 69. Replacing a branch by
-# one arm, a skip or a literal loses at least 30 at h3, 66 at h4
-# and more above. A branch with an omitted zero arm can still be
-# charged as a branch with a deficient child.
-# A shortcut at h4 caps h3,h2 widths at 10,8, counting omitted
-# descendants. With h4 branches, one h3 shortcut leaves at most
-# seven deficient h2 occurrences elsewhere. At D=7 their h2
-# palette contains only cheapest motifs; at D<=6 the remaining
-# loss and defect count cap the palette at nine. Including the
-# two exceptional children gives width caps 16,11. Two h3
-# shortcuts fit the same caps. The shared route wins in both cases.
-# Otherwise D<=13 h2 defects cap h3 width at 8+D. The certificate
-# in tests/test_nine_size.py prices each distinct h2 palette and
-# counts references at the h4 stage by their ordered pairs.
-# With seven or eight clean h3 parents, all four clean h2 types
-# occur. Each dirty h2 label j must first meet a clean index at
-# most j+1, unless introduced in the sole possible double defect.
-# After these first references, price the remaining distinct pairs.
-# Only D=12 at h4,h3,h2 widths 32,20,9 needs a sharper h4 count.
-# Each dirty h3 label occurs once. Bound its clean partner by j+1
-# on that first reference and count both orders of each remaining
-# clean pair. Raise cheap clean indices' prices and subtract each
-# bonus once, since every registered index is used.
-# The shared caps are at most 4559. The named witness reaches it.
+# From n=3 the lookup is the maximum: prefix and return 4B-1, 13 a
+# branch node less the root's step, each leaf 2^M moves plus its ones,
+# at most T/2 stored ones counting the complement's toggle, 11+2^k per
+# walked input and a 2^M+B return. Half-ones tables using every input
+# attain it (resource_witnesses.size_witness) through n=16, and the
+# exhaustive maxima 56 and 87 at n=3, 4; below, the tree's 9 and 29.
 cases = [
     { through = 1, expression = "9" },
-    { through = 6, expression = "9T+4n-15" },
-    { through = 7, expression = "1160" },
-    { through = 8, expression = "2301" },
-    { through = 9, expression = "4559" },
-    { expression = "9T+4n-15" },
+    { through = 2, expression = "29" },
+    { expression = "3T/2+13·2^B+2^(M+1)+11M+4B-16" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+source_terms = { names = ["B", "M"], provider = "esolangs.languages.retrograde.proof_formulas:size_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

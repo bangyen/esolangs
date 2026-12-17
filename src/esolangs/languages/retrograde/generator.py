@@ -8,8 +8,13 @@ conditional restores its input bit, pointer and entry direction. Source
 is emitted into chunks. Rank preprocessing uses expected constant-time
 lookups on O(log T)-bit words; construction and source are O(T).
 
+A dense table instead stores its entries once and walks to the indexed
+one (:func:`lookup_layout`).
+
 Size:
-    Worst 9 characters at n=1, 9T+4n-15 thereafter; n=10 random 1847: 6,794 chars.
+    Worst 9 and 29 characters at n=1, 2; from n=3 the lookup's
+    3T/2+13*2^b+2^(m+1)+11m+4b-16 (b = max(1, (n-2)//2), m = n-b);
+    n=10 random 1847: 1,938 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces the tree:
     mod3_narrow n=16 1,352 chars against 480,648.
 
@@ -22,6 +27,7 @@ Decisions:
 from esolangs.generation.helpers import (
     subtree_ids,
 )
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.retrograde.descriptor import PAIR
@@ -130,10 +136,93 @@ def _layout(truth_table: str) -> TemplateLayout:
     return layout_fragments((*prefix, _moves("".join(chunks))))
 
 
+#: On a 1 the walked cell moves ``k`` right and marks its fresh landing
+#: cell 1; on a 0 it stays and the cell ends 0.  The branch idiom with a
+#: one-arm that moves: its closing braces test only the landing cell.
+_MOVE = "*{{*", "*}{*}}"
+
+
+def _walked(block: str) -> str:
+    """Return ``block`` reordered by the cells a walk over it lands on.
+
+    A walked input moves when its bit differs from the cell it lands on,
+    which is 1 exactly after a move: walk bit ``i`` is the XOR of the
+    block's index bits through ``i``.
+    """
+    # Cell c holds the row whose prefix XOR is c: the Gray code of c.
+    return "".join(block[c ^ (c >> 1)] for c in range(len(block)))
+
+
+def lookup_layout(truth_table: str) -> TemplateLayout:
+    """Store the table once and walk to the entry the inputs index.
+
+    The first ``b = max(1, (k-2)//2)`` of the k essential inputs sit in
+    prefix cells and branch in code; each arm writes only its block of
+    ``2^m`` entries (``m = k - b``), one cell each, and ends one fresh cell
+    on, marked 1 on the one-arm, which is all its closing braces test.  A
+    spacer then starts the walk, where each remaining input's slot sets the
+    cell under the pointer and :data:`_MOVE` moves ``2^place`` cells on a
+    1.  The program steps back over the block to the entry; a mostly-1
+    table stores its complement and toggles the answer.  The depth is the
+    shortest on 30 random tables an arity from n=3 to 16
+    (notes/rg/proto2.py).
+    """
+    n = len(truth_table).bit_length() - 1
+    kept = essential_inputs(truth_table, n)
+    entries = read_at(truth_table, kept, n)
+    flip = entries.count("1") * 2 > len(entries)
+    if flip:
+        entries = entries.translate(str.maketrans("01", "10"))
+    k = len(kept)
+    split = min(k, max(1, (k - 2) // 2))
+    m = k - split
+    walked = kept[split] if split < k else n
+    prefix = [i for i in range(n) if i < walked]
+    cell = {i: c for c, i in enumerate(prefix)}
+    branch = [cell[i] for i in kept[:split]]
+    parts: list[str | InputSlot] = []
+    for c in range(len(prefix)):
+        parts += [">"] * bool(c) + [_INPUT]
+
+    def arm(block: str, depth: int, here: int) -> str:
+        if depth == split:
+            data = _walked(block)
+            return ">" * (len(prefix) - here) + ">".join(
+                "*" if bit == "1" else "" for bit in data
+            )
+        half = len(block) // 2
+        step = ">" * (branch[depth] - here)
+        return (
+            step
+            + _MOVE[0]
+            + arm(block[half:], depth + 1, branch[depth])
+            + ">"
+            + _MOVE[1][:4]
+            + arm(block[:half], depth + 1, branch[depth])
+            + ">}}"
+        )
+
+    here = len(prefix) - 1 if prefix else 0
+    if branch:
+        parts.append("<" * (here - branch[0]))
+        here = branch[0]
+    parts.append(arm(entries, 0, here) + ">" + ">" * (split == 0))
+    for i in range(walked, n):
+        if i in kept:
+            place = k - 1 - kept.index(i)
+            parts += [_INPUT, _MOVE[0] + ">" * (1 << place) + _MOVE[1]]
+        else:
+            parts += ["<", _INPUT, ">"]
+    parts.append("<" * ((1 << m) + max(split, 1)) + "*" * flip)
+    return layout_fragments(parts)
+
+
 def retrograde_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit the shorter of the tree and the shared route (:mod:`.shared`)."""
-    tree = _layout(request.table)
+    """Emit the shortest of the tree, the shared route and the lookup."""
+    candidates = [_layout(request.table)]
     shared = shared_retrograde(request.table)
-    if shared is not None and len(shared.source) < len(tree.source):
-        return shared
-    return tree
+    if shared is not None:
+        candidates.append(shared)
+    if len(set(request.table)) > 1:
+        candidates.append(lookup_layout(request.table))
+    return min(candidates, key=lambda layout: len(layout.source))

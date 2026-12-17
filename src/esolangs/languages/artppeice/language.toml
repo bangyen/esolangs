@@ -38,7 +38,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 5486
+size = 3593
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -58,6 +58,19 @@ audited = 2026-11-17
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 notes = "Shipped (skip counter beside the table, ceil(n/4) entries a pass): 1,172 chars; the screening probe's loop-free gate tree emits 153,124 (32 sampled rows correct each under this interpreter; notes/ablations/art_probe_compare.py)."
 
+[ablations.grouped_lookup]
+kind = "replay"
+baseline_revision = "59efbb5ad66486f673de5b85ff23cd6c60e3f998"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 5486, after = 3593, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-16
+construction = "esolangs.languages.artppeice.generator:artppeice_request"
+notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each copy dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. Seeded random tables (notes/art/bar.py) fall 9.1% at n=7 (200), 16.0% at n=8 (200), 34.5% at n=10, 42.9% at n=12, 47.1% at n=14: still growing at n=8, so judged through the peak. n=16 random 1847: 264,095 -> 135,547. The constant-quarter fold (_quarter, _matched, _quarters) is retired: on 240 constant-quarter tables at n=4..13 it never shipped, split wins every n=3/4 table, and with three essential inputs its doubled copies lose to split. Executed: every table through n=3 and sampled tables to n=12, 12,440 runs, 0 wrong; an unreversed-group mutant fails 29/60 rows."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -68,11 +81,14 @@ witnesses = "esolangs.languages.artppeice.tests.resource_witnesses:resource_tabl
 # all T counter words. The split pass has 3n+8 overhead lines and
 # six per copy; the single table has 3n+7 and ten. After every
 # complete pass, both halt after 3n+8 lines plus the leftover copies.
-# Smaller lookups reduce both setup and copies. Through n=6
+# Smaller lookups reduce both setup and copies. Through n=5
 # they also choose split, which gets cheaper as the table shrinks.
+# From n=6 the grouped lookup ships (k=floor((n-2)/2)): one copy a
+# pass of 3n+23+2^k lines consumes a counter word, and the 2^(n-k)th
+# pass halts 3n+15 lines in, on the empty counter.
 cases = [
-    { through = 6, expression = "(3n+8)floor(T/ceil(n/4))+6T+3n+8" },
-    { expression = "(3n+7)floor(T/ceil(n/4))+10T+3n+8" },
+    { through = 5, expression = "(3n+8)floor(T/ceil(n/4))+6T+3n+8" },
+    { expression = "2^(n-floor((n-2)/2))(3n+23+2^floor((n-2)/2))+3n+15" },
 ]
 exact = true
 arities = [1, 2, 3, 5, 6, 7]
@@ -92,25 +108,31 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # lookup has at most T/2 entries and cannot win even with two
 # queues. Long names each appear as a key and in E at the peak.
 # The one-input maximum instead occurs in the first pass.
+# From n=6 the grouped lookup holds at most 2T+2^(n-k+1) words at
+# the peak (table, sink and a counter of T/2^k), under the 3T counted
+# here: n=6..9 measure 1506/2810/4883/9515 bits.
 cases = [
     { through = 1, expression = "127" },
     { through = 6, expression = "8(4T-4ceil(n/4)+3n+7)+bl(3n+7+6ceil(n/4))+bl(2n)" },
     { expression = "8(3T+3n+6)+16(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))+bl(3n+6+10ceil(n/4))+bl(2n)" },
 ]
-exact = true
+exact = [1, 2, 3, 5]
 arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; named queues and cursors" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; named queues and cursors" }
 
 [resource_evidence.scaling]
 # Split minus single is 2T+29-94c on a full lookup, so split wins
 # through n=6. Each shape grows with weighted reads and table words.
 # The full lookup spells each input name four times. Beyond the
 # first 26, each gets its group number as a decimal suffix.
+# From n=6 the grouped lookup (k=floor((n-2)/2), one copy) is shorter
+# and table-independent: 2T table words, 2^(n-k+1) counter words, 2^(k+1)
+# fillers, 2^k-1 group dequeues of 13 characters.
 cases = [
-    { through = 6, expression = "6T+59n+113ceil(n/4)+208" },
-    { expression = "4T+59n+207ceil(n/4)+179+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))" },
+    { through = 5, expression = "6T+59n+113ceil(n/4)+208" },
+    { expression = "2T+2^(n-floor((n-2)/2)+1)+2^(floor((n-2)/2)+1)+13·2^floor((n-2)/2)+59n+587+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]

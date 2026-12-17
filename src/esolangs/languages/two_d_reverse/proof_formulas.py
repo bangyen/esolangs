@@ -25,9 +25,8 @@ def _diagram(program: str) -> tuple[int, int] | None:
 def execution_terms(n: int, program: str) -> dict[str, int]:
     """Only rows and the turn column affect the longest path.
 
-    D bounds both the shared diagram and spatial tree by area plus the
-    print step. The shared diagram uses eastward stages; the spatial tree
-    follows disjoint branches. A lookup's D is 0.
+    D bounds the shared diagram, which uses eastward stages, by area plus
+    the print step. A lookup's D is 0.
     """
     layout = geometry(n, program)
     shape = _diagram(program)

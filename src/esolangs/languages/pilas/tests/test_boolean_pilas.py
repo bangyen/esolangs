@@ -22,7 +22,7 @@ def test_every_row_prints_its_answer() -> None:
             _check_shared_route()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 19914
+            assert three_input_corpus_size("Pilas") == 19676
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -93,7 +93,7 @@ def _check_shared_route() -> None:
     table = mod3_narrow(16)
     program = esolangs.generate("Pilas", table).source
     assert program == shared_pilas(table)
-    assert len(program) == 557
+    assert len(program) == 547
     for row in range(0, 1 << 16, 1021):
         stdin = esolangs.encode_inputs("Pilas", list(map(int, f"{row:016b}")))
         io = ScriptedIO(stdin)

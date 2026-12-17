@@ -1,8 +1,7 @@
 # REFRACTRAN worst-case source and path bounds
 
-The default template's worst length is 13, 41 and 118 characters at one
-through three inputs. From four inputs the formula below gives the exact
-maximum, including 213 at four inputs and 8,863 at ten.
+The default template's worst length is 13, 38, 93 and 171 characters at
+one through four inputs. From five inputs the formula below bounds it.
 
 ## Three fractions per node
 
@@ -15,13 +14,17 @@ $m$, children $z,o$ and input prime $x$, emit these fractions in order:
 1/(z*m)  x/(o*m)  1/a
 ```
 
+An edge to a child's first parent in emission order drops $m$.
+
 Fractions print their products as decimal integers. An inactive node misses
 all three tests. At an active node the last fraction consumes $a$ and
 reverses the scan. If $x$ is present, the inverse middle fraction consumes
 it and releases $om$. Otherwise the inverse first fraction releases $zm$.
 Both restore forward travel. On the zero path the middle test then misses
-because $z\ne o$. A fresh marker prevents a previously selected child from
-triggering another parent's fractions. Depth increases on the active path,
+because $z\ne o$. A released child passes only parents emitted after
+the releasing one. Those edges carry their own fresh markers, which are
+absent, so none fires; the bare first-parent edge comes before every
+other parent. Depth increases on the active path,
 so a consumed input is never tested again.
 
 Constants use $4n+1$ characters. For parity the initial integer is
@@ -31,24 +34,22 @@ The final integer is odd exactly when $e$ is even. This costs $4n+9$.
 
 ## Decimal widths
 
-For $C$ decision nodes assign their $2C$ distinct counters and markers
-from one band $[b,3b)$ with $b=10^k$. Use the smallest $k\ge1$ whose
-capacity, less the input primes in the band, covers $2C$. The first two
-bands contain 6 and 37 primes. For $k\ge3$ budget $\lfloor b/(2k)\rfloor$.
-Indeed the number of primes exceeds
-$b(3/(\ln 10+\ln 3/k)-1.25506/\ln 10)/k>b/(2k)$ by the prime-count
-inequalities (3.5–6). The resulting sieve limit is
-$O((C+n)\log(C+n))=O(2^n)$. [Rosser and Schoenfeld, p. 69](https://projecteuclid.org/journals/illinois-journal-of-mathematics/volume-6/issue-1/Approximate-formulas-for-some-functions-of-prime-numbers/10.1215/ijm/1255631807.pdf#page=6)
-
-A counter or marked terminal has $k+1$ digits. Two band primes multiply
-to a number in $[b^2,9b^2)$ with $2k+1$ digits. Let $C_d$ count nodes at
-depth $d$, $V$ count nonterminal child references, and $D_d$ count digits
-in $x_d$. Including the initial token, spaces, slashes and numerators,
-the emitted character count is exactly
+Counters and the markers of nodes with a marked edge take the smallest
+primes past the inputs, in reading order. With $C$ decision nodes that is
+at most $2C$ labels, each at most $w$ digits, where $w$ is the width of
+the $2C$-th such prime. Let $C_d$ count nodes at depth $d$, $V$ count
+nonterminal child references, and $D_d$ count digits in $x_d$. Every
+nonroot node has one bare edge, so $V-C+1$ nonterminal edges multiply
+two labels; a literal edge is at most $2$ or $3$ times a marker.
+Including the initial token, spaces, slashes and numerators, the
+emitted character count is at most
 
 $$
-k+1+\sum_d(3+D_d)+(3k+11)C+\sum_d C_d D_d+kV.
+w+\sum_d(3+D_d)+\sum_d C_d(8+D_d)+wC+w(C-1)+2w(V-C+1)+(w+1)(2C-V).
 $$
+
+The coefficient of $V$ is $w-1\ge0$, and every term grows with $C$, so
+the maxima below bound it. The sieve limit is $O((C+n)\log(C+n))=O(2^n)$.
 
 All terms are monotone in the counts. With $r=n-d$ inputs left, each
 node must occupy a distinct position and have distinct child functions.
@@ -57,7 +58,7 @@ $C_d\le\min(2^d,B(B-1))$. Among the first $C_d$ pairs, at most
 $A=\min(C_d,u(u-1))$ can have two nonterminal children. At most
 $4u$ more can have one. Thus $V_d\le2A+\min(C_d-A,4u)$.
 
-## Simultaneous attainment
+## Count witness
 
 Let $h$ be the largest height with $h+2^h\le n$. Put $c=2^{2^h}$,
 $m=c-2$ and $q=2^{n-h-1}$. For $n\ge6$, $c\ge16$ and
@@ -69,12 +70,13 @@ the first $q\bmod m$ words. All selected pairs and their ancestors are
 distinct at their height and have two nonterminal children. Every
 smaller word occurs as a half of a nonconstant word, so every unequal
 child pair appears at each saturated height. This attains $C_d$ and $V$
-together and costs more than either special form.
+together and costs more than either special form; it stays within the
+bound, which assumes every label at full width.
 
 At five inputs take the two unequal ordered pairs of nonconstant two-bit
 words and six distinct pairs with exactly one literal. At four inputs
-`1110110110010110` reaches the formula. Exhaustive generation of all
-65,812 tables through four inputs gives 13, 41, 118 and 213.
+`1110110110010110` attains the maximum. Exhaustive generation of all
+65,812 tables through four inputs gives 13, 38, 93 and 171.
 
 ## Execution and written workspace
 
@@ -86,7 +88,7 @@ command maximum for each template.
 At each reachable counter retain the largest feasible product $F$ of
 markers and unused input factors with every unconstrained bit set.
 Initially $F=\prod x_d$. For either child the largest feasible product
-from this parent is $Fm/x$. A zero test requires $x$ absent on entry,
+from this parent is $Fm/x$, with $m=1$ on a bare edge. A zero test requires $x$ absent on entry,
 while a one test consumes it. Every untested bit is free on this prefix.
 Maximizing incoming products at shared nodes is therefore exact. The
 intermediate reflection only divides the integer, so the peak $P$ is the

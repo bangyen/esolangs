@@ -16,6 +16,7 @@ def _backend() -> BackendDefinition:
     from esolangs.registry._backend import (
         BooleanBackend,
         ConstructedLayout,
+        Shape,
         TemplateSpec,
     )
     from esolangs.registry._functions import FunctionRef
@@ -43,6 +44,9 @@ def _backend() -> BackendDefinition:
                 ("template", "n"),
             )
         ),
+        # Dense tables take the drop list over the essential inputs; the
+        # carried tree only wins on structured ones.
+        shape=Shape.REDUCING,
     )
 
 

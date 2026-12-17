@@ -638,7 +638,8 @@ def _check_exact_preload_bounds() -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [10, 11, 12, 13, 14, 15])
 def test_wide_workspace_witness(n: int) -> None:
-    """The pruned comb and each parity of the fold attain the workspace ceiling."""
+    """The witness rows stay within the workspace ceiling (the chunk route's
+    is a range cap, not attained)."""
     from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.back.tests.formulas import witness
 
@@ -659,7 +660,7 @@ def test_wide_workspace_witness(n: int) -> None:
     state.sample(_capture_workspace(machine))
     assert esolangs.read_answer("Back", machine.output) == table[row]
     bound = resource_bounds("Back")["workspace"].formula(n, template.source)
-    assert state.bits == bound if n == 10 else state.bits <= bound
+    assert state.bits <= bound
 
 
 def test_packed_back_with_ignored_trailing_input() -> None:
@@ -675,3 +676,10 @@ def test_packed_back_with_ignored_trailing_input() -> None:
         assert run_to_answer(machine) is not None
         machine.step()
         assert esolangs.read_answer("Back", machine.output) == table[row]
+
+
+def test_packed_back_rejects_chunk_wider_than_essential_inputs() -> None:
+    """Chunk packing requires at least one top level above the chunk bits."""
+    from esolangs.languages.back.generator import _packed_back
+
+    assert _packed_back("0110", [1, 1], 2) is None

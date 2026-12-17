@@ -1,0 +1,71 @@
+"""Tests for the IRC trench interpreter, one per command and decision."""
+
+import pytest
+
+from esolangs.exceptions import ArgumentError, HaltError
+from esolangs.languages.irc_trench.interpreter import run
+from esolangs.runtime.io import ScriptedIO
+
+
+def _out(code: str, stdin: str = "") -> str:
+    io = ScriptedIO(stdin)
+    run(code, io)
+    return io.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("code", "stdin", "out"),
+    [
+        # Pushes, an empty pop's 0, and leaving the row's end halting.
+        ("1~0~", "", "10"),
+        ("~", "", "0"),
+        # ``?`` reads a 0/1 character, and pushes 0 at EOF.
+        ("??~~", "1", "01"),
+        # ``#`` skips the next cell on a popped 0 only.
+        ("0#1~", "", "0"),
+        ("1#1~", "", "1"),
+        # ``@`` always skips on layer 0.
+        ("@1~", "", "0"),
+        # ``,`` skips once layer 1 runs; ``.`` skips while it is halted.
+        (",1~", "", "1"),
+        (",,1~", "", "0"),
+        (".1~", "", "0"),
+        (",.1~", "", "1"),
+        # ``^`` moves layer 1 only while it runs; ``!`` pushes its cell.
+        ("10,^!~", "", "0"),
+        ("10^,!~", "", "1"),
+        # `````` turns layer 0; ``_`` halts the run.
+        ("`\n1\n~", "", "1"),
+        ("_1~", "", ""),
+        # Other characters do nothing, and ragged lines pad with spaces.
+        ("x1~", "", "1"),
+        ("`\n\n1\n~", "", "1"),
+    ],
+)
+def test_commands(code: str, stdin: str, out: str) -> None:
+    assert _out(code, stdin) == out
+
+
+def test_bang_runs_the_cell_as_the_upper_layer() -> None:
+    # Layer 1 turns down at (0, 1) and steps onto the 1 below it.  Were the
+    # turn layer 0's, layer 0 would walk down into padding and print nothing.
+    assert _out("@`,^!^!~\n 1") == "1"
+
+
+def test_bang_chains_one_layer_per_hop() -> None:
+    # Layer 1 sits on the ``!`` at column 2, so layer 2's cell 0 runs.
+    assert _out("1@!,^^!~~") == "11"
+
+
+def test_an_upper_pointer_leaving_the_grid_halts() -> None:
+    assert _out("@`,^!^1~") == ""
+
+
+def test_a_skip_above_layer_0_raises() -> None:
+    with pytest.raises(HaltError, match="layer 1"):
+        _out("@.,^!")
+
+
+def test_input_other_than_a_bit_raises() -> None:
+    with pytest.raises(ArgumentError):
+        _out("?", "2")

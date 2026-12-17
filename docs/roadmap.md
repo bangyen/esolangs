@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Eighteen ledger cells claim an upper bound, not the attained worst case:
-scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
-LaserFuck (from n=10), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Retrograde, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
+Twenty ledger cells claim an upper bound, not the attained worst case:
+scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
+LaserFuck (from n=10), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
 Execution for Chicken (from n=7), Dimensional (from n=7), Piet (from n=9) and StackFlow (from n=9), and
-workspace for Dimensional (from n=5), Nybbleist (from n=9), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
+workspace for Back (from n=10), Bifunge (from n=5), Dimensional (from n=5), Nybbleist (from n=9), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work (wave 2)
@@ -17,20 +17,32 @@ Prove each exact or show the bound is attained; a proof never gates a generator.
 Next tier of worst random-table size over `T / log2(A)`
 ([size lower bounds](limitations.md#size-lower-bounds)), after the first seven:
 Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
-renamed constants), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks)
+renamed constants; no lever known: 90% of n=16 is 8-row cell lines
+`A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed syntax, and a
+fresh cell keeps only V, so a line carries one name; width 10 costs
+~1,022 distinct values' constant and decoder lines, ~9,600 lines against
+9,058), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks;
+no lever known: 55% of n=16 is 512 distinct leaf rules, 256 a stack, each
+pushing one 8-row chunk name on each of 16 column stacks at 15.9 chars a
+push, ~14 of them fixed syntax; 22% is `pop N` column dispatch; 16-row
+chunks would be mostly distinct, each needing decoder rules)
 (n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
-LaserFuck 14.2 (cut from 33.3 via snaked weighted lookup), Piet 12.1 (cut
-from 29.0 via 2-row block packing and factored pushes), Back 23.1 (cut from 39.3 via in-place 8-bit chunk packing, then 1.28x at n=12 by writing chunks into cells the tree already tested), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
+LaserFuck 11.5 (cut from 33.3 via snaked weighted lookup and leftward presets), Piet 12.1 (cut
+from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 via chunk packing, then 3.9x at n=16 by writing 2^m-bit chunks into fresh cells left of the tape), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
 !dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
 
 ## SLOW ACV MAMMALIAN size
 
-135x the counting floor at n=12 random, 66x at n=16 (2026-12-15), after
-the toggle table (316,678 to 190,695 chars at n=12) and seven free weights
-per stride block (to 132,570; n=16 1,962,555 to 1,028,435).  A row still
-costs a two-token slot, about 14 chars against the floor's 0.24.
-Try packing several rows per token, as the chunked tables that cut
-B-tapemark, Quassaunt, Back and Lorry 1.3-10x.
+129x the counting floor at n=12 random, 65x at n=16 (2026-12-16), after
+the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+per stride block (to 132,570; n=16 1,962,555 to 1,028,435), and exact
+minimum ballast chunks (to 126,220; n=16 1,017,005).  A row costs a
+two-token slot, a guard SPRINT then DIGEST or SPRINT.  Adjacent one-token
+rows are blocked: the two LEAPFROG readings differ by running the token
+before a row's slot, so it must be a no-op in the landing state, and a
+table of such tokens never leaves that state.  Packing needs a per-row
+landing state (FISSION or CONSUME on array 16).  At n=12 the read chain is
+the larger part: ~57,800 chars, 92% SEED.
 
 ## Counting-gap size work (wave 3)
 
@@ -57,17 +69,16 @@ their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
 
 ## Scaling-removed languages
 
-Eight removed languages can return with an uncapped `O(T)` construction
+Six removed languages can return with an uncapped `O(T)` construction
 ([removed languages](limitations.md#removed-languages)): Backstroke
 (`O(T log n)`), Vandevelo (`O(T log n)`), COD (`Theta(T log T)` area),
-%^2^-1, WII2D, ZTOALC L, Interprogck8 (40-input cap) and What!?
-(271-input cap), plus deferred BitPush.
+WII2D, ZTOALC L and Interprogck8 (40-input cap), plus deferred BitPush.
 
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-14 15:44 UTC (revision 207150),
+check across every revision. Screened through 2026-12-17 00:53 UTC (revision 207444),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.

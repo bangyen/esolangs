@@ -1,18 +1,24 @@
-"""Underload Boolean program generator: each input picks a half of a promise tree.
+"""Underload Boolean generator: a drop list or a promise tree, whichever is shorter.
 
-The template opens with one five-character slot per input, filled with a
-selector: ``(!^:)`` for 0 or ``(~!^)`` for 1.  The rest pushes the
-decision tree as one string, runs it with ``^``, and ``S`` prints the bit
-it leaves.  ``0110`` (exclusive or) on inputs 1, 0 runs as
+Drop list.  One four-character slot per input holds ``(~~)`` for 0 or
+``(~!)`` for 1.  Over the essential inputs, each selector is swapped up,
+doubled by ``:*`` once per place and appended, so the row index ``r``
+becomes ``r`` copies of ``~!`` among no-op ``~~``.  The table's entries are
+pushed last-first, a repeat as ``:``, under a dummy ``()``; running them
+with the drops appended removes ``r`` entries from under the dummy, and
+``!S`` prints entry ``r``.  ``0110`` (exclusive or) on inputs 1, 0 runs as
 
-    (~!^)(!^:)((((0))~((1))~^)~(((1))~((0))~^)~^)^S
+    (~!)(~~)~:**((0)(1):(0)())~*^!S
 
-and prints 1.  A node ``(A)~(B)~^`` tucks its halves under the input block
-on top, and the input's ``^`` keeps one and runs it: 0 drops ``B``, runs
-``A`` and duplicates its answer; 1 swaps first.
-Both selectors have one width and the template one shape per table.  A leaf
-pushes its bit, ``(0)`` or ``(1)``. Named AND/OR and threshold-2 tails,
-their duals and complements retain unused selectors beneath the answer.
+and prints 1.
+
+Promise tree.  Five-character selectors ``(!^:)`` for 0 or ``(~!^)`` for 1
+precede the decision tree pushed as one string, run with ``^``; ``S``
+prints the bit it leaves.  A node ``(A)~(B)~^`` tucks its halves under the
+input block on top, and the input's ``^`` keeps one and runs it: 0 drops
+``B``, runs ``A`` and duplicates its answer; 1 swaps first.  A leaf pushes
+its bit, ``(0)`` or ``(1)``. Named AND/OR and threshold-2 tails, their
+duals and complements retain unused selectors beneath the answer.
 
 A repeated subtree ``X`` is pushed once as ``(X)`` at a node above its copies
 and *carried*: kept on top, with the next input block right below it.  A
@@ -22,9 +28,11 @@ and nothing is duplicated. A copy of ``X`` is ``^``; other halves drop it,
 except the named terminal tails that retain it beneath the answer.
 
 Size:
-    Carries are priced before terminal drops are erased; halves are copied
-    into enclosing nodes, O(T * n) construction work. n=10 parity: 3,675
-    chars, n=10 and: 157 chars, n=10 random 1847: 6,118 chars.
+    The drop list is at most 3T+n^2+5n+6 chars: T entries, at most T-1 of
+    them value changes.  Tree carries are priced before terminal drops are
+    erased; halves are copied into enclosing nodes, O(T * n) construction
+    work. n=10 parity: 2,547 chars, n=10 and: 157 chars, n=10 random 1847:
+    2,233 chars.
     Constants push/drop each literal input: 4n+4 chars, 2n+2 commands;
     written workspace 8(n+1)+bl(4n+4) bits.
 
@@ -37,7 +45,7 @@ from functools import cache
 
 from esolangs.generation.helpers import SubtreeDiagram, _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import reflected_table
+from esolangs.generation.projection import essential_inputs, read_at, reflected_table
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import TokenWrapper
@@ -45,6 +53,9 @@ from esolangs.generation.wrap import TokenWrapper
 # A zero duplicates the returned bit, giving both selectors five characters.
 PAIR = ("(!^:)", "(~!^)")
 _BIT_PAIR = ("!", "*")
+#: Drop-list selectors: under a dummy top, ``~!`` drops the entry beneath it
+#: and ``~~`` keeps it.
+LIST_PAIR = ("(~~)", "(~!)")
 
 #: How many levels below a node a carried subtree may sit; bounds the
 #: candidates per node (``repeated_near``) so the build visits O(T) nodes.
@@ -125,6 +136,41 @@ def _shared(truth_table: str, *, short: bool = False) -> str:
     return "(" + body + ")^S"
 
 
+def _drop_list(truth_table: str, n: int) -> str:
+    """Return the body after the selectors: drop ``r`` entries, print the top.
+
+    Selector ``i`` sits ``n - 1 - i`` strings deep.  Over the essential
+    inputs, read at their place ``p`` in the projected index, each is
+    swapped up, doubled by ``:*`` per place and appended, so the drop
+    string has one ``~!`` per unit of the row index; an ignored selector is
+    dropped.  The entries are pushed last-first, a repeat as ``:``, then a
+    dummy ``()``; running them with the drops appended leaves entry ``r``
+    under the dummy, and ``!S`` prints it.
+    """
+    kept = essential_inputs(truth_table, n)
+    table = read_at(truth_table, kept, n)
+    place = {i: len(kept) - 1 - k for k, i in enumerate(kept)}
+    steps, started = [], False
+    for i in reversed(range(n)):
+        if i not in place:
+            steps.append("~!" if started else "!")
+        elif started:
+            steps.append("~" + ":*" * place[i] + "*")
+        started |= i in place
+    entries, previous = [], ""
+    for bit in reversed(table):
+        entries.append(":" if bit == previous else f"({bit})")
+        previous = bit
+    return "".join(steps) + "(" + "".join(entries) + "())~*^!S"
+
+
+def _tree(truth_table: str, n: int) -> TemplateLayout:
+    """Return the default-width promise tree, the route for structured tables."""
+    return layout_fragments(
+        (*(InputSlot(len(PAIR[0]), PAIR),) * n, _shared(truth_table))
+    )
+
+
 def underload(truth_table: str, width: int | None = None) -> str:
     """Return a promise tree; narrow selectors defer execution to their node."""
     return _layout(truth_table, width).source
@@ -143,8 +189,15 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             (_PREFIX, *selectors, _shared(truth_table, short=True))
         )
     else:
-        layout = layout_fragments(
-            (*(InputSlot(len(PAIR[0]), PAIR),) * n, _shared(truth_table))
+        layout = min(
+            _tree(truth_table, n),
+            layout_fragments(
+                (
+                    *(InputSlot(len(LIST_PAIR[0]), LIST_PAIR),) * n,
+                    _drop_list(truth_table, n),
+                )
+            ),
+            key=lambda candidate: len(candidate.source),
         )
     return layout if width is None else _WRAPPER.wrap_template(layout, width)
 
@@ -156,6 +209,8 @@ def underload_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
         pair = ("(0)", "(1)")
     elif clean.startswith(_PREFIX):
         pair = _BIT_PAIR
+    elif len(clean) - len(clean.lstrip("$")) == len(LIST_PAIR[0]) * n:
+        pair = LIST_PAIR
     else:
         pair = PAIR
     return (pair,) * n

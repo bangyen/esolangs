@@ -11,10 +11,13 @@ any does, and a bound node's subtree sees only its own share. From
 eleven inputs, a bound promise covers at most T/n rows, keeping the
 workspace linear in T.
 
+From seven inputs a flat list races in (:func:`_pair_list`): ``K^j`` of a
+selector applied to one element per row pair, 1.25 chars per row.
+
 Size:
-    ~4x per two inputs, ``and`` ~n**2; n=10 random 1847: 7,993 chars,
-    n=12 random 1847: 30,770 chars.
-    n=11 majority: 8,619 chars.
+    ~4x per two inputs, ``and`` ~n**2; from n=7 at most 3T/2+6n²+21n+47;
+    n=10 random 1847: 2,141 chars, n=12 random 1847: 6,265 chars.
+    n=11 majority: 3,304 chars.
     Root constants use 4n+2 chars and 14n+2 machine steps; nested leaves
     retain their absorbing value.
 
@@ -61,15 +64,45 @@ _TEST = "``?{}i"
 _PROMISE = "`d"
 #: Read one bit character and return ``k`` on ``'0'`` or `` `ki `` on ``'1'``.
 _READ_SEL = "`@`d`k`c``s`k`k`ki``s``s`k`?0ii`kk"
-#: A pair-tree node over the last input that prints it: every read is done,
-#: so the current character is that bit; the promise defers ``|`` until the
-#: final ``v`` forces it.  7 chars against the pair's 15.
-_ECHO_LAST = "`k`d`|i"
+
+
+#: ``f -> f . f``: K^(2^w) is ``twice`` applied w times to ``k``.
+_TWICE = "``s``s`kski"
+#: Prints 1 and exits on any argument.
+_PRINT_ONE = "``s`ke.1"
+#: ``b -> x -> print 1 and exit``; ``a -> a Q`` keeps ``v`` silent.
+_Q = "`k`k" + _PRINT_ONE
+#: ``p -> `kv (.0 ((((p (a -> a Q)) Q) `ki) i))``: the body exits after a 1,
+#: else ``.0`` prints 0 and ``kv`` absorbs every later element.  ``k`` gives
+#: 0, ``i`` 1, ``?1`` the last input and ``?0`` its complement.
+_PAIR_SELECT = "``s`k`kv``s`k.0``s``s``s``si`k``si`k" + _Q + "`k" + _Q + "`k`ki`ki"
+_PAIR_ELEMENT = {"00": "k", "11": "i", "01": "?1", "10": "?0"}
+#: Below seven inputs the pair tree is usually shorter, and the list would
+#: break the exact workspace cells at n<=6.
+_LIST_MIN = 7
+
+
+def _pair_list(truth_table: str, n: int) -> str:
+    """Apply ``K^j`` of a pair selector to one element per row pair.
+
+    j is the row with its last input dropped, read MSB first: each earlier
+    input applies K^(2^w) or ``i``.  ``K x y = x``, so each element peels one
+    K until the selector meets element j; the last input stays the current
+    character for ``?1``/``?0``.  Every element runs: O(T) steps.
+    """
+    state = "".join(
+        "```" + _READ_SEL + "i" + ("`" + _TWICE) * (n - 2 - i) + "k"
+        for i in range(n - 1)
+    )
+    elements = [
+        _PAIR_ELEMENT[truth_table[r : r + 2]] for r in range(0, len(truth_table), 2)
+    ]
+    return "`" * len(elements) + state + "``@i" + _PAIR_SELECT + "".join(elements)
 
 
 def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
     """Build a pure SKI pair tree of ``.0``/``.1`` leaves fed by ``n`` selectors."""
-    halves, level = diagram.halves, diagram.level
+    halves = diagram.halves
 
     @cache
     def build(key: int) -> str:
@@ -78,8 +111,6 @@ def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
         zero, one = halves[key]
         if zero == one:
             return "`k" + build(zero)
-        if (zero, one) == (0, 1) and level[key] == n - 1:
-            return _ECHO_LAST
         return "``s``si`k" + build(zero) + "`k" + build(one)
 
     return "`" * (n + 1) + build(diagram.root) + _READ_SEL * n + "v"
@@ -152,7 +183,10 @@ def unlambda(truth_table: str) -> str:
     if n >= 6:
         # Pure SKI pair tree beats bound promises on dense tables from n=6
         # ([ablations.pair_tree]).
-        return min(best, _pair_tree(diagram, n), key=len)
+        best = min(best, _pair_tree(diagram, n), key=len)
+    if n >= _LIST_MIN:
+        # 1.25 chars per row on random tables ([ablations.pair_list]).
+        best = min(best, _pair_list(truth_table, n), key=len)
     return best
 
 

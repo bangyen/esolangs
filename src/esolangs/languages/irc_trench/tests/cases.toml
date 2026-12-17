@@ -1,0 +1,14 @@
+language = "Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs?"
+oldid = 207309
+
+[[spec_triggers]]
+program = "?"
+stdin = "2"
+expect = "ArgumentError"
+claim = "? reads only 0 or 1"
+
+[[spec_triggers]]
+program = "@.,^!"
+stdin = ""
+expect = "HaltError"
+claim = "a skip fired while layer 1 executes has no next cell"
