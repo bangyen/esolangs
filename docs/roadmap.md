@@ -78,7 +78,7 @@ WII2D, ZTOALC L and Interprogck8 (40-input cap), plus deferred BitPush.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-16 14:43 UTC (revision 207397),
+check across every revision. Screened through 2026-12-17 00:53 UTC (revision 207444),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.
