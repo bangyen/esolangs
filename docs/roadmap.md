@@ -64,7 +64,15 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   integers; with no swap a stored lookup cannot discard under a counter,
   and paired entries summing to -1 cost ~6.5 chars a row against 6.
   Literal widths are ~5%.
-- **Malbolge 24.4, BFStack 22.8:** not yet broken down.
+- **BFStack 22.8:** no lever known: n=12 is 16 blocks, each an 8-input
+  byte index (cells wrap at 256) and its 256-row decoder, ~7.6 chars a
+  row: 22% normalizing reads (48 `-` each), ~3 a row of `[-` opens and
+  unwinding `]`, 1 a row of encoder weights.  Only the top cell is
+  reachable: two cells cannot be added or doubled, a shared encoder would
+  bury the high index under the low one, and one shared decoder adds the
+  same differences on every branch, fitting only tables that are a sum
+  of a high part and a low part.
+- **Malbolge 24.4:** not yet broken down.
 
 ## Execution-locality gap
 
