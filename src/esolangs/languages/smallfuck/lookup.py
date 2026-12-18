@@ -93,13 +93,19 @@ def _suffix(r: int, k: int, far: int | None) -> str:
 def _word_body(
     table: str, n: int, kept: Sequence[int], limit: int, *, wide: bool = False
 ) -> str | None:
-    """A word between the prefix and the suffix bits, or ``wide``: bl(r) bits.
+    """A word between the prefix and the suffix bits, or ``wide``.
 
     A wide word outgrows the gap before the suffix inputs, so the suffix
-    bits move past both ([ablations.far_suffix_20261217]).
+    bits move past both ([ablations.far_suffix_20261217]).  Its width is
+    the larger of bl(r) and (r-1)//2: the best on random tables at
+    n=6..16 (bl(r) alone lost 18.1% at n=15; notes/counting/sfsweep.py).
     """
     r = len(kept)
-    k = max(1, min(r - 1, r.bit_length())) if wide else suffix_bits(r)
+    k = (
+        max(1, min(r - 1, max(r.bit_length(), (r - 1) // 2)))
+        if wide
+        else suffix_bits(r)
+    )
     h = r - k
     w = 1 << k
     base = 2 * h
