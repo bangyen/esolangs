@@ -19,9 +19,25 @@ def _constant(program: str) -> bool:
     return program.startswith(("readto a\nreadto a\n", "readto a\nsend z\n"))
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Mark the literal-tail construction."""
-    return {"C": int(_constant(program))}
+def execution(n: int, program: str) -> int:
+    """Worst commands of the route ``program`` took.
+
+    The constant reader runs n + 7 and the loop 8n + 12.  The halving
+    reads every input and runs eight lines per tested input and three per
+    ignored one, plus ten.  The tree's ``skip``/``skipq`` always open a
+    block on the next line, so every jump is forward and no line runs
+    twice: its line count bounds it.  A path drifting into a shared
+    subtree runs one close per earlier reference, so trees reach 139 at
+    n=13 (notes/easy-exact/inject_n13_139.txt), past any 9n + c.
+    """
+    if _constant(program):
+        return n + 7
+    if program.startswith("L;"):
+        return 8 * n + 12
+    if "\ninject t=" in program:
+        tested = program.count("skipq") // 2
+        return n + 8 * tested + 10 + 3 * (n - tested)
+    return program.count("\n") + 1
 
 
 def workspace_terms(_: int, program: str) -> dict[str, int]:
