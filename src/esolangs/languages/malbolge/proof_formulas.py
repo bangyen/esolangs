@@ -11,6 +11,7 @@ from esolangs.languages.malbolge.generator.core import _ENTRY, _hub_layout, _stu
 from esolangs.languages.malbolge.generator.digits import (
     _COMPACT_HUBS,
     _D_FLOOR,
+    _ELEVEN_HUBS,
     _SHORT_MAX,
     _digits_program,
     _full_layout,
@@ -47,7 +48,12 @@ def _full_stub() -> int:
 
 @cache
 def _low_hubs() -> set[int]:
-    return {v for vs in _hubs(_Layout(_COMPACT_HUBS, {})).values() for v in vs}
+    return {
+        v
+        for hubs in (_COMPACT_HUBS, _ELEVEN_HUBS)
+        for vs in _hubs(_Layout(hubs, {})).values()
+        for v in vs
+    }
 
 
 def _main(program: str) -> tuple[int, int, int]:

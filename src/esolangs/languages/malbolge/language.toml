@@ -135,13 +135,12 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. K counts the larger constant program’s peak component widths" }
 
 [resource_evidence.scaling]
-# Low hubs and lane stubs below the tables hold arities one through ten;
+# Low hubs and lane stubs below the tables hold arities one through eleven;
 # the source ends two cells past the last table, cell R.
 # The continuation page raises arities twelve through fourteen.
 # The whole 3^10-cell store is used from sixteen.
 cases = [
-    { through = 10, expression = "R+3" },
-    { through = 11, expression = "13340" },
+    { through = 11, expression = "R+3" },
     { through = 13, expression = "15260" },
     { through = 14, expression = "21831" },
     { through = 15, expression = "52480" },
@@ -194,3 +193,14 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "The 0 stub moves from the lane past the tables to lane 34 below them, so the low-hub layout holds through ten inputs and the source ends two cells past the last table: 13340 -> 10200 chars at n=9, 10 (23.5%), 9955 -> 9503..9714 at n=1..8. Past the tables 0's builder took walked cell 241 from nine inputs, whose hub write back to pointer 35 has no landing; lane 31 fails up to five inputs. Eleven inputs reach lane 36 and leave no walked cell for seed 92, so n>=11 keeps the 13122 hubs."
+
+[ablations.eleven_input_lanes_20261218]
+kind = "measurement"
+audited = 2026-12-18
+witness = { arity = 11, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 10200 }
+scale = 1
+budget = 10
+band = "fast"
+construction = "esolangs.languages.malbolge.generator:malbolge_request"
+notes = "Eleven inputs' tables start in lane 36, so the stubs take lanes 32-35 and hub seeds 108/95 (hubs 216/186) replace 92/97, which lanes 32/33 need: 13340 -> 10200 chars at n=11 (23.5%), worst commands 8309 -> 7702. The planner's back route now hops through any lower landing when none reaches the target (byte-identical at n=1..17 otherwise); over 1/x hub seeds 81..126 and lane orders of 32-35 (49,680 layouts) it finds 0 without that hop; with it 18,872 build with the 1 seed at most 113 (search budget), all at 10200, minimum 7702. Every one overlaps the longer code of some n<=10, so n<=10 keep their lanes."

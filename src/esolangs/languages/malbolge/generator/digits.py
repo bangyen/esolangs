@@ -277,11 +277,10 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
     return _Layout(seeds, {"1": one, "n": negated, "0": zero, "x": identity})
 
 
-#: Up to ten inputs the tables end below 10,200 and the code below 8,700,
+#: Up to eleven inputs the tables end below 10,200 and the code below 8,700,
 #: so the hubs move below the code and the stubs into lanes beside the
-#: tables.  At eleven the tables reach lane 36 and no walked cell is left
-#: for seed 92.
-_COMPACT_MAX = 10
+#: tables.
+_COMPACT_MAX = 11
 #: Hub values hold only 0 and 2 trits (re-swapping a label class under
 #: ``A = all-1`` fixes no other), so none lies in 6561..13121.  ``K2 K0``
 #: takes seed 2·81 + k to 162 plus k's low trits as 0/2, among the walked
@@ -290,10 +289,16 @@ _COMPACT_HUBS = {
     lab: (g, "K2 K0") for lab, g in zip("n01x", (83, 88, 92, 97), strict=True)
 }
 #: Lane-midpoint stubs past the code and below every table cell.  ``0``'s
-#: builder must sit below the last landing back to the pointers: past the
-#: tables (lane 40 at n=8) it takes cell 241 from nine inputs, whose route
-#: back to pointer 35 has none, and lane 31's fails up to five inputs.
+#: builder must sit below the last landing back to the pointers: lane 31's
+#: fails up to five inputs.
 _COMPACT_LANES = {"1": 36, "n": 37, "x": 38, "0": 34}
+#: Eleven inputs' tables start in lane 36, leaving lanes 32-35, whose seeds
+#: 92 and 97 are hub seeds; hubs 216/186 free them.  Of 18,872 layouts
+#: building n=11 at 10,200 chars (1 seed 81..113), this one runs the
+#: fewest worst-case commands, 7,702.  Every one overlaps the longer code
+#: of some n<=10.
+_ELEVEN_HUBS = {**_COMPACT_HUBS, "1": (108, "K2 K0"), "x": (95, "K2 K0")}
+_ELEVEN_LANES = {"1": 33, "n": 35, "x": 34, "0": 32}
 
 
 def _compact(n: int) -> bool:
@@ -301,10 +306,13 @@ def _compact(n: int) -> bool:
     return n <= _COMPACT_MAX
 
 
-def _compact_layout() -> _Layout:
+def _compact_layout(n: int) -> _Layout:
     """Hubs below the code, every stub at a lane midpoint below the tables."""
-    stubs = {lab: _lane_mid_stub(lane) for lab, lane in _COMPACT_LANES.items()}
-    return _Layout(dict(_COMPACT_HUBS), stubs)
+    hubs, lanes = (
+        (_ELEVEN_HUBS, _ELEVEN_LANES) if n == 11 else (_COMPACT_HUBS, _COMPACT_LANES)
+    )
+    stubs = {lab: _lane_mid_stub(lane) for lab, lane in lanes.items()}
+    return _Layout(dict(hubs), stubs)
 
 
 def _full_layout() -> _Layout:
@@ -333,7 +341,7 @@ def _longest_stub(n: int) -> int:
     A ``1`` or ``n`` stub runs every character; ``0`` and ``x`` run three.
     """
     first, last = min(_readouts(n)) + 1, max(_readouts(n)) + 1
-    layout = _compact_layout() if _compact(n) else _short_layout(first, last)
+    layout = _compact_layout(n) if _compact(n) else _short_layout(first, last)
     hubs, cells = _hubs(layout), _operand_cells()
     return max(
         len(_operand_stub(_hub_landing(hubs[lab][0]) + 1, cells[lab])) for lab in "01n"
@@ -581,7 +589,7 @@ def _digits(n: int) -> _Digits:
     short = _short(n)
     compact = _compact(n)
     if compact:
-        layout = _compact_layout()
+        layout = _compact_layout(n)
     else:
         layout = _short_layout(first_table, last_table) if short else _full_layout()
     cells = _allocate_cells(layout)

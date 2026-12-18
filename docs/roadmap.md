@@ -96,11 +96,9 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   same differences on every branch, fitting only tables that are a sum
   of a high part and a low part.
 - **Malbolge 24.4:** hubs on walked cells below the code and every stub
-  below the tables took n<=10 from 13,340 to 9,503-10,200 chars.  The
-  source is still one placement per arity: 13,340 at n=11, 15,260 at
-  n=12-13, the 59,049-cell memory at n=16.  At n=11 the tables reach lane
-  36 and no walked cell is left for hub seed 92; freeing one is the lever
-  for n=11.
+  below the tables took n<=11 from 13,340 to 9,503-10,200 chars.  The
+  source is still one placement per arity: 15,260 at n=12-13, the
+  59,049-cell memory at n=16.
 
 ## Small-n counting gap
 
