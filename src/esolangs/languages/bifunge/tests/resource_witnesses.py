@@ -23,6 +23,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
         # A dense table's wide diagram loses the area race; it ships the
         # chunk route (932 steps).
         return (*asymmetric(n), _dense(n))
+    if n <= 4:
+        # A single one in the last row attains the exhaustive area maximum.
+        return (*asymmetric(n), "0" * ((1 << n) - 1) + "1")
     return asymmetric(n)
 
 

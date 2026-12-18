@@ -9,24 +9,24 @@ bare ``skip`` inside a block loops back), so every escape is a ``skip``-family
 command then a label opening a block.  A guarded block is entered by drifting
 in, so each leaf jumps over an escape block spanning every remaining
 executable line (the clause-1 landing line executes) into the inert tail;
-blocks may overlap, so each leaf has its own escape label. Above n=4 the
-shared tree races a halving of one table string with ``inject`` regexes, by
-characters; both build in O(T).
+blocks may overlap, so each leaf has its own escape label.  Above n=1
+the shared tree races a loop that halves the table string by each input
+(:func:`_inject_loop`), and from n=5 a halving with one ``inject`` pair a
+level, which projects ignored inputs; all build in O(T).
 
 Size:
-    O(T) at n<=4 tree, O(T) halving above;
-    n=8 constant zero: 92 chars; n=8 parity: 565 chars, n=8 and: 376 chars;
-    n=4 random 1847: 262 chars,
-    n=10 random 1847: 1,851 chars, n=12 random 1847: 5,093 chars.
+    At most T + 92 characters from n=2 (the loop);
+    n=8 constant zero: 92 chars; n=8 parity: 348 chars, n=8 and: 348 chars;
+    n=4 random 1847: 108 chars,
+    n=10 random 1847: 1,116 chars, n=12 random 1847: 4,188 chars.
 
 Decisions:
     A subtree repeated at its level is written once, at its last occurrence,
     and each earlier one is a ``skip`` over a block closing just before it
     (jumps run forward only): n=4, all 65,536 tables, none longer
-    ([ablations.subtree_sharing]).  At n=5 the shared tree is 1.01x the halving lookup,
-    so the n<=4
-    crossover stays for random tables; the tree, which folds constant and
-    repeated subtrees, wins structured ones ([ablations.shared_tree_race_20261203]).
+    ([ablations.subtree_sharing]).  The tree, which folds constant and
+    repeated subtrees, wins structured ones ([ablations.shared_tree_race_20261203]);
+    the loop wins random ones from n=2 ([ablations.input_loop_20261217]).
     A node whose halves agree is passed over.
     Counted regex repetition uses the spec-permitted optional Python feature
     ([ablations.counted_repetition]).
@@ -207,14 +207,22 @@ def _program(
         # [ablations.constant_table_audit_20261101]: one scratch block, inert tail.
         program = "readto a\n" * n + f"send z\nz;\n{truth_table[0]}\nz;\na;\na;"
     elif len(truth_table) <= 16:
-        program = _inject_ordered(truth_table, n)
+        program = min(
+            _inject_ordered(truth_table, n), _inject_loop(truth_table), key=len
+        )
     else:
         lookup = input_weights(truth_table, n)
         program = _inject_halving(lookup)
         if not balance:
             # The shared tree folds constant and repeated subtrees; it builds
-            # in O(T) and wins on structured tables, the halving on random.
-            program = min(program, _inject_ordered(truth_table, n), key=len)
+            # in O(T) and wins on structured tables, the loop on random, the
+            # halving where projecting ignored inputs outweighs its tests.
+            program = min(
+                program,
+                _inject_loop(truth_table),
+                _inject_ordered(truth_table, n),
+                key=len,
+            )
     if balance:
         return _balance(program, lookup or input_weights(truth_table, n))
     if width is None or constant:
@@ -283,6 +291,38 @@ def _inject_halving(lookup: WeightedLookup) -> str:
     )
     lines.append("send t")
     return "\n".join([*lines, *_data(names, projected)])
+
+
+def _inject_loop(truth_table: str) -> str:
+    """One loop reads every input and halves ``t`` by it, until EOF.
+
+    ``readto c`` fills block ``c`` with the bit, which ``inject`` rewrites
+    into the command ``inject t=^.{bit}/``; run in place, it drops the
+    first character on a one, then ``(.).?`` keeps every other character.
+    So the first input picks the low position bit: ``t`` holds row ``r`` at
+    ``r``'s bit reversal.  The read past the last input empties ``c``, the
+    command with it, and ``skipif c`` falls out of the loop to ``send t``.
+    """
+    n = len(truth_table).bit_length() - 1
+    table = "".join(
+        truth_table[int(format(p, f"0{n}b")[::-1], 2)] for p in range(1 << n)
+    )
+    return "\n".join(
+        [
+            "L;",
+            "readto c",
+            r"inject c=(.+)/inject t=^.{\1}/",
+            "c;",
+            "c;",
+            r"inject t=(.).?/\1",
+            "skipif c",
+            "L;",
+            "send t",
+            "t;",
+            table,
+            "t;",
+        ]
+    )
 
 
 def _inject_ordered(truth_table: str, n: int) -> str:

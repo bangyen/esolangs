@@ -8,22 +8,24 @@ leading ones, then one multiply and unary weights for the rest.  Doubling
 moves the index through the nearest empty depot, an emptied input's where
 one exists, since every index unit pays the trip.  Bounded guards
 withdraw consecutive unchanged rows in one visit, returning home to test
-the withdrawn units. Each
-change adjusts the answer in depot 2 by ``t[j] - t[j-1]``; depot 1 is then
-drained (unless the chain reached the last index) and the answer moved there.
+the withdrawn units.  Each change adjusts the answer in depot 2 by
+``t[j] - t[j-1]`` on the next guard's trip; depot 1 is then drained
+(unless the chain reached the last index) and the answer moved there.
 
 Size:
-    O(n^2) prefix plus at most 17 chars per row (below e = 11), or 16-bit
-    chunked lookup in six 3-bit depots from e = 11; n=4 parity: 300 chars;
-    n=10 random 1847: 11,201 chars; n=12 random 1847: 17,362 chars (11.0x,
-    cut from 41,968); n=16 zero first half: 132k chars against 260k random.
+    O(n^2) prefix plus at most 12 chars per row (below e = 11), or a
+    chunked lookup in 3-bit depots from e = 11, raced from e = 9: 8-bit
+    chunks below e = 11, 16-bit from it; n=4 parity: 251 chars; n=10
+    random 1847: 6,438 chars; n=12 random
+    1847: 17,362 chars (11.0x, cut from 41,968); n=16 zero first half:
+    132k chars against 260k random.
     Steps: O(T), about 16 a row for the index trips once the scratch is
     depot 2.
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
     2^(n+1) chars but no loop, each Horner stage 12d+35+4k for scratch d,
-    so unary wins through n = 7. At n = 8 random 1847: 3,055 chars.  Depot
+    so unary wins through n = 7. At n = 8 random 1847: 2,310 chars.  Depot
     n+1 as the only scratch costs 4n steps an index unit (T log T).  A
     decision tree refuelling at a staged hub was about 20 times larger.
 """
@@ -165,6 +167,20 @@ def lorry(truth_table: str) -> str:
     return min(candidates, key=len)
 
 
+def _guard(count: int, delta: int | None = None) -> str:
+    """Withdraw up to ``count`` index units and enter iff all came out.
+
+    On the way, ``delta`` 1 adds the answer unit to depot 2 and 0 takes it
+    back; ``+`` at home burns the spare units into depot 0's infinite fuel,
+    leaving one unit exactly when the index held ``count``.  The tank peaks
+    at ``count`` + 1, + 2 with ``delta`` 0, + 4 with 1.
+    """
+    if delta is None:
+        return "-->" + "-" * count + "<" + "+" * (count - 1) + "["
+    fuel, op = ("-----", "+") if delta else ("---", "-")
+    return fuel + ">" + "-" * count + ">" + op + "<<" + "+" * (count - 1) + "["
+
+
 def _guard_run(count: int) -> str:
     """Withdraw up to count index units, then test all of them at home."""
     return "-->" + "-" * count + "<" + "[" * count
@@ -217,12 +233,15 @@ def _trip_deltas(deltas: list[int], base_depot: int = 2) -> str:
 
 
 def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
-    """Pack 16-row chunks into six 3-bit depots and decode via the low 4 bits."""
-    b, kbits = 4, 3
+    """Pack 2^b-row chunks into 3-bit depots and decode via the low b bits."""
+    # Eight-row chunks below 11 essential inputs, sixteen from 11: n=9 random
+    # 5,395 -> 4,342 chars, n=10 7,277 -> 6,519; at n=11..13 b = 4 is least.
+    kbits = 3
+    b = 3 if len(essential) < 11 else 4
     h = len(essential) - b
     block = 1 << b
-    digits_per_chunk = (block + kbits - 1) // kbits  # 6 depots: 2..7
-    # Since h >= 7, essential[h:] >= 8 > digits_per_chunk + 1, so 2..7 are disjoint.
+    digits_per_chunk = (block + kbits - 1) // kbits  # depots 2..4 or 2..7
+    # Depots 2..7 hold only inputs already tested (emptied) or ignored ones.
     d_low = max(n + 1, digits_per_chunk + 2)
     d_tmp, d_rem = d_low + 1, d_low + 2
 
@@ -238,6 +257,11 @@ def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
             + "<" * d_low
             + "]"
         )
+
+    # An ignored input's depot keeps its 0/1 unless drained: inside the
+    # digit depots it would add to a digit (179/4096 rows wrong at n=12).
+    ignored = set(range(2, 2 + digits_per_chunk)) - set(essential)
+    code.extend(_drain_all(k) for k in sorted(ignored) if k <= n)
 
     num_chunks = 1 << h
     all_digs = [
@@ -315,25 +339,38 @@ def _body(truth_table: str, n: int, essential: list[int]) -> str:
         t.append(int(truth_table[row]))
     if len(essential) >= 11:
         return _body_chunked(t, n, essential)
+    # Below e = 9 the chunks never won ([ablations.chunks_from_nine_20261217]).
+    chunked = _body_chunked(t, n, essential) if len(essential) >= 9 else None
     prefix = _prefix(n, essential)
     changes = [0, *(j for j in range(1, len(t)) if t[j] != t[j - 1])]
     last = changes[-1]
     # The guard peaks at count + 1 before returning home. Cap it by the
     # smaller of the unary prefix's largest arm and Horner's return.
     limit = min((1 << (n - 1)) + 1, 2 * n + 3)
-    chunk = _guard_run(limit)
     chain = []
+    # The answer change for index ``before`` rides the first trip testing
+    # past it: that trip runs only once ``before`` passed, so a failed test
+    # leaves exactly t[before].  The last change applies after its test.
+    pending = t[0] or None
+    guards = 0
     for before, after in pairwise(changes):
-        groups, tail = divmod(after - before, limit)
-        chain.append(chunk * groups)
+        # The change's fuel and unit ride the tank: hold its peak to the
+        # plain guard's limit + 1 (the tank's 5 covers one unit).
+        cap = limit if pending is None else max(1, limit - 1 - 2 * pending)
+        first = min(cap, after - before)
+        groups, tail = divmod(after - before - first, limit)
+        chain.append(_guard(first, pending) + _guard(limit) * groups)
         if tail:
-            chain.append(_guard_run(tail))
-        chain.append(_INC2 if t[after] else _DEC2)
-    chain.append("]" * last)
-    head = _INC2 if t[0] else ""
+            chain.append(_guard(tail))
+        guards += 1 + groups + (tail > 0)
+        pending = t[after]
+    if pending is not None:
+        chain.append(_INC2 if pending else _DEC2)
+    chain.append("]" * guards)
     # A chain reaching the last index leaves the index at 0 already.
     drain = "" if last == len(t) - 1 else _DRAIN
-    return prefix + head + "".join(chain) + drain + _test(2) + "[" + _INC1 + "]"
+    plain = prefix + "".join(chain) + drain + _test(2) + "[" + _INC1 + "]"
+    return plain if chunked is None or len(plain) <= len(chunked) else chunked
 
 
 def lorry_request(request: GenerationRequest) -> Program:

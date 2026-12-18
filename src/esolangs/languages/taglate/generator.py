@@ -1,9 +1,9 @@
-"""Taglate Boolean generator: select a printable nibble, divide, then take parity.
+"""Taglate Boolean generator: select an eight-row leaf, divide, then keep a bit.
 
 Size:
-    O(T) characters; n=10 random 1847: 4,454 chars, n=10 parity: 1,041
-    chars, n=9 random 1847: 2,673 chars. Ignored inputs use a smaller table.
-    The shared route takes parity from n=5 and mod3_narrow n=16 (2,808
+    O(T) characters; n=10 random 1847: 2,337 chars, n=10 parity: 1,041
+    chars, n=9 random 1847: 1,452 chars. Ignored inputs use a smaller table.
+    The shared route takes parity from n=7 and mod3_narrow n=16 (2,808
     chars against 199,964).
 """
 
@@ -90,21 +90,27 @@ def _full_layout(truth_table: str, n: int) -> str:
         sum(int(bit) << offset for offset, bit in enumerate(truth_table[i : i + 4]))
         for i in range(0, len(truth_table), 4)
     ]
-    # Powers of two never land on another input in a six-cell group.
-    # A two-cell group fails at 00000001, row 6: the stride hits the next 1.
-    ghosts = "0" + "\0" * 5
-    seed = ghosts * (n - 1) + "0\1\1" + "\0" + "0\0"
+    # Input i's group is gaps[i] cells, its input then zeros; the last is
+    # [B,1,1,0,48,0].  Level i strides 2^(n-2-i) from input i: the last
+    # three tested land on the zero four before B, earlier ones past the
+    # data on an even (zero) value slot, so every gap is even and no input
+    # is hit.  A two-cell group everywhere fails at 00000001, row 6.
+    gaps = ([2] * n + [8, 4, 2, 4, 2])[1 - n :]
+    starts = [sum(gaps[:i]) for i in range(n)]
+    seed = "".join("0" + "\0" * (gap - 1) for gap in gaps) + "0\1\1" + "\0" + "0\0"
     seed += "".join("\0" + chr(32 + value) for value in reversed(packed))
     seed += " 0\1\3"
     # The first n-2 bits keep the trailing/leading half for 0/1, hence
     # reversed leaves; within each nibble the last two bits index low-first.
-    prefix = "heeeeee" * n + "e" * (2 * leaves + 4) + "beeeee" * n
+    prefix = "".join("h" + "e" * gap for gap in gaps) + "h" + "e" * (2 * leaves + 10)
+    prefix += "".join("b" + "e" * (gap - 1) for gap in gaps) + "beeeee"
+    cells = starts[-1] + 8
     reductions = "".join(
-        _even_reduce(leaves >> level, 2 + 6 * level, 6 * n + 2)
+        _even_reduce(leaves >> level, 2 + starts[level], cells)
         for level in range(n - 2)
     )
-    # Keep [x,32,1,3,A,B,1,1,0,48]; discard retired bits and ghosts.
-    prune = "feefee" + "f" * (6 * n - 12) + "efffff" + "eeeeef"
+    # Keep [x,32,1,3,A,B,1,1,0,48]; discard retired bits and zeros.
+    prune = "feefee" + "f" * starts[-2] + "e" + "f" * (gaps[-1] - 1) + "eeeeef"
     # x-=32; D_A=1+3A; x/=D_A; D_B=1+B; x/=D_B.
     divide = "b" + "ec" + "e" * 6 + "a" + "e" * 5 + "dc" + "e" * 4 + "aeedee"
     # [q,0,48]: decrement q, toggle the accumulator, rotate 48. q<=15.
@@ -112,23 +118,75 @@ def _full_layout(truth_table: str, n: int) -> str:
     return seed + "\n" + prefix + reductions + prune + divide + parity
 
 
-def _taglate_raw(truth_table: str) -> str:
+_OCTET_BASE = 192
+
+
+def _octet_layout(truth_table: str, n: int) -> str:
+    """Select an eight-row leaf, then divide by its three input factors.
+
+    As :func:`_full_layout`, with the last three inputs A, B, C decoding:
+    every tested stride lands on the zero two past the last tested input or
+    past the data on an even value slot; A's group carries the 1, 3 for B's
+    factor and the front pair is 1, 15 for A's.
+    """
+    leaves = 1 << (n - 3)
+    packed = [
+        sum(int(bit) << offset for offset, bit in enumerate(truth_table[i : i + 8]))
+        for i in range(0, len(truth_table), 8)
+    ]
+    gaps = ([2] * n + [8, 4, 2, 4, 3, 1])[1 - n :]
+    starts = [sum(gaps[:i]) for i in range(n)]
+    groups = ["0" + "\0" * (gap - 1) for gap in gaps[:-2]] + ["0\1\3", "0"]
+    seed = "".join(groups) + "0\1\1" + "\u8000\u8000" + "0"
+    # Values sit above 191: 32 + v would reach U+0085, a line break.
+    seed += "".join("\0" + chr(_OCTET_BASE + value) for value in reversed(packed))
+    seed += chr(_OCTET_BASE) + "0\1\x0f"
+    prefix = "".join("h" + "e" * gap for gap in gaps) + "h" + "e" * (2 * leaves + 10)
+    prefix += "".join("b" + "e" * (gap - 1) for gap in gaps) + "beeeee"
+    cells = starts[-1] + 8
+    reductions = "".join(
+        _even_reduce(leaves >> level, 2 + starts[level], cells)
+        for level in range(n - 3)
+    )
+    # Keep [x,base,1,15,A,1,3,B,C,1,1,K,K,48], K = 2^15.
+    prune = "feefee" + "f" * (starts[-1] - 4) + "e" * 10
+    # x-=base; D_A=1+15A; D_B=1+3B; x/=D_A; x/=D_B; D_C=1+C; x/=D_C.
+    divide = "b" + "ec" + "e" * 10 + "a" + "ec" + "e" * 8 + "a" + "e" * 6 + "d"
+    divide += "e" * 7 + "d" + "c" + "e" * 5 + "a" + "eee" + "d" + "eee"
+    # x*K wraps to K times its low bit, so x*K/K is the bit: no parity loop.
+    return seed + "\n" + prefix + reductions + prune + divide + "ceedai"
+
+
+def _lookup(truth_table: str, n: int, *, octet: bool) -> str:
+    """The seeded lookup over the essential inputs, ignored ones discarded."""
+    used = essential_inputs(truth_table, n)
+    kept = len(used)
+    table = read_at(truth_table, used, n) if kept < n else truth_table
+    if kept == 1:
+        program = _affine(table)
+    else:
+        layouts = [_full_layout(table, kept)]
+        if octet and kept >= 4:
+            layouts.append(_octet_layout(table, kept))
+        program = min(layouts, key=len)
+    return _with_discards(program, used, n) if kept < n else program
+
+
+def _taglate_raw(truth_table: str, *, octet: bool = True) -> str:
     """Build a Taglate program computing the given truth table.
 
     A table that ignores some inputs is emitted as the smaller table over
     the inputs it uses, with the ignored ones read and discarded. Constants
     use one seed character, n reads and a print.  Where shorter, the shared
     route (:mod:`.shared`) replaces the lookup; ties keep the lookup.
+    ``octet=False`` keeps the four-row leaves, whose seed a bootstrap can
+    build: URL characters only count down to it.
     """
     n = _validate_truth_table(truth_table)
 
     if (bit := constant_output(truth_table)) is not None:
         return bit + "\n" + "h" * n + "i"
-    used = essential_inputs(truth_table, n)
-    kept = len(used)
-    table = read_at(truth_table, used, n) if kept < n else truth_table
-    program = _affine(table) if kept == 1 else _full_layout(table, kept)
-    lookup = _with_discards(program, used, n) if kept < n else program
+    lookup = _lookup(truth_table, n, octet=octet)
     shared = shared_taglate(truth_table, len(lookup))
     return shared if shared is not None and len(shared) < len(lookup) else lookup
 
@@ -185,18 +243,23 @@ def taglate(truth_table: str, width: int | None = None) -> str:
     if width is None:
         return program
     if len(program.partition("\n")[0]) > width:
-        program = _bootstrapped(program)
+        program = _bootstrapped(_taglate_raw(truth_table, octet=False))
     return wrap_program(program, "taglate", width)
 
 
-def balance_taglate(default: str) -> str:
-    """Compare literal and bootstrapped folds of one queue construction."""
+def balance_taglate(default: str, table: str) -> str:
+    """Compare literal and bootstrapped folds of one queue construction.
+
+    An eight-row seed cannot wrap or bootstrap (URL characters only count
+    down to a seed), so balance folds the nibble construction instead.
+    """
+    if chr(_OCTET_BASE) in default.partition("\n")[0]:
+        default = _taglate_raw(table, octet=False)
     seed, _, commands = default.partition("\n")
     candidates = [default]
-    bootstrapped = _bootstrapped(default)
     regimes = [
         (default, len(seed), max(len(seed), len(commands))),
-        (bootstrapped, 1, len(seed) - 1),
+        (_bootstrapped(default), 1, len(seed) - 1),
     ]
     for program, lower, upper in regimes:
         length = len(program.partition("\n")[2])
@@ -217,4 +280,4 @@ def taglate_request(request: GenerationRequest) -> Program:
 
 def taglate_balance_request(request: BalanceRequest) -> Program:
     """Lay out source through the declared balance request interface."""
-    return balance_taglate(request.text_source())
+    return balance_taglate(request.text_source(), request.table)

@@ -207,9 +207,8 @@ def _render_default(plan: _ProgramPlan) -> Raster:
             len(operations),
         ),
     )
-    if factored:
-        return compact_strip(operations, _INITIAL, _next_colour)
-    return strip(operations, _INITIAL, _next_colour)
+    # Two-codel columns at every chunk arity ([ablations.compact_chunks_20261217]).
+    return compact_strip(operations, _INITIAL, _next_colour)
 
 
 def _balance(

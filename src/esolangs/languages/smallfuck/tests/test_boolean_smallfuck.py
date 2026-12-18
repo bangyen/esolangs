@@ -392,7 +392,7 @@ def test_davio_weights_use_spare_band_cells(
         (witnesses(4)[5], 200),
         ("00011011010010111011100101000100", 361),
         (witnesses(8)[2], 291),
-        (dense(8), 1760),
+        (dense(8), 1438),
     ],
     ids=["n4-banded", "n5-paired", "n8-and", "n8-dense"],
 )

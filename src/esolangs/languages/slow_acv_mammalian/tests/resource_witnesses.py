@@ -13,8 +13,22 @@ def positional_witness(n: int) -> str:
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return the attaining positional witness from n=2."""
-    return (positional_witness(n),) if n >= 2 else ()
+    """Return the positional witness from n=2, plus the longest projection to n=7.
+
+    The full set is not always longest below n=8: a one-input projection is
+    at n=2 and a four-input one at n=5, where the merges fall unluckily.
+    """
+    if n < 2:
+        return ()
+    if n > 7:
+        return (positional_witness(n),)
+    from esolangs.languages.slow_acv_mammalian.generator import slow_acv_mammalian
+
+    longest = max(
+        (projected_parity(n, mask) for mask in range(1, 1 << n)),
+        key=lambda table: len(slow_acv_mammalian(table)),
+    )
+    return (positional_witness(n), longest)
 
 
 def large_size_tables(n: int) -> tuple[str, ...] | None:

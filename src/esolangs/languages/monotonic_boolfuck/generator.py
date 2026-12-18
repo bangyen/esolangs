@@ -17,9 +17,9 @@ the two different leaves prints bit 0 itself (``x`` or its negation, by one
 loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
 Size:
-    Ceiling in T = 2^n: 49T/2 - 24 chars through n=5, 5T + 13n + 10 - Z from n=6
-    (stride-2 tape blocks); n=12 random 1847: 18,576 chars.
-    Counted route: n=4 parity: 202 chars. Shared route: n=16 parity: 1,488 chars.
+    Ceiling in T = 2^n: 5T + 13n + 10 - Z chars from n=2 (stride-2 tape
+    blocks); n=4 parity: 132 chars, n=12 random 1847: 18,576 chars.
+    Shared route: n=16 parity: 1,488 chars.
     Shared tape bands:
     mod3_narrow n=16 uses 3,212 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
@@ -79,15 +79,13 @@ def monotonic_boolfuck(truth_table: str) -> str:
     built = ("1>" + tree(0, 0, 0)).replace("><", "")
     if (outputs := counted_outputs(truth_table, n)) is not None:
         built = min(built, _counted(outputs), key=len)
-    if n >= 6:
-        # Stride-2 flat tape beats tree/shared on dense tables from n=6
-        # ([ablations.flat_tape]); gating on n (not len(used)) also covers
-        # m<=5 tables with ignored inputs at n>=6.
-        built = min(
-            built,
-            _flat_tape(truth_table, n, essential_inputs(truth_table, n)),
-            key=len,
-        )
+    # Stride-2 flat tape beats tree/shared on dense tables
+    # ([ablations.flat_tape]); at n=5 random 219 chars to 664.
+    built = min(
+        built,
+        _flat_tape(truth_table, n, essential_inputs(truth_table, n)),
+        key=len,
+    )
     levels, answers = subtable_levels(truth_table)
     return _shared(levels, answers, len(built)) or built
 

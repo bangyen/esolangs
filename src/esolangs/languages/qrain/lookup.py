@@ -11,8 +11,11 @@ _JOIN = "<]<"
 
 
 def suffix_bits(n: int) -> int:
-    """Fit a power-of-two word within the 36n+60 command budget."""
-    return min(n, (3 * n).bit_length() - 1)
+    """Fit a power-of-two word of at most 12n cells; one prefix bit from n=4.
+
+    [ablations.wider_word_20261217]: two more bits than bl(3n)-1.
+    """
+    return n if n < 4 else min(n - 1, (3 * n).bit_length() + 1)
 
 
 def _cell(row: int, k: int) -> int:

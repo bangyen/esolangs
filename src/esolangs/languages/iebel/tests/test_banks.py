@@ -102,8 +102,8 @@ def test_full_alphabet_attains_size_and_workspace(n: int) -> None:
         (9, 0, 127),
         (10, 1, 771),
         (11, 1, 1551),
-        (12, 1, 3103),
-        (13, 0, 2047),
+        (12, 1, 3595),
+        (13, 1, 7175),
     ],
 )
 def test_longest_public_run(n: int, witness: int, row: int) -> None:

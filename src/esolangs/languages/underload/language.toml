@@ -116,19 +116,20 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # The drop list is always a candidate: 4n selector chars, (k-1)(k+2) for
 # the doublings over k essential inputs (at most two per ignored one), and
-# 10 around the entries.  The entries are one char per repeat and three per
-# value change; all n inputs essential rules out alternation, so at most
-# T-1 changes, 3T-2 chars.  Exhaustive maxima through n=4 (19/31/53/89,
-# notes/ul/exh.py) sit one below the bound: tables near it are nearly
-# alternating, where the tree is shorter.
+# 9 around the entries.  The entries are three chars for the first and
+# each value change, one per repeat; all n inputs essential rules out
+# alternation, so at most T-2 changes, 3T-2 chars.  An alternation with
+# one repeat attains it through n=5 (exhaustive through n=4, 19/31/53/89);
+# from n=6 the tree undercuts every such table (n=6..8 climbs reach 2, 4
+# and 8 under it).
 cases = [
     { through = 1, expression = "19" },
     { through = 2, expression = "31" },
     { through = 3, expression = "53" },
     { through = 4, expression = "89" },
-    { expression = "3T+n²+5n+6" },
+    { expression = "3T+n²+5n+5" },
 ]
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14]
 first = 1
 unit = "characters"

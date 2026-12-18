@@ -14,7 +14,7 @@ continue an expression across lines.
 
 Size:
     O(T) chars.  n=10 parity: 77 chars, n=10 and: 41 chars, n=10 random
-    1847: 562 chars. Constants: 2n + 1/3 chars and 4n + 3/7 steps.
+    1847: 472 chars. Constants: 2n + 1/3 chars and 4n + 3/7 steps.
 
 Decisions:
     A greedy input order saves 4.8% at n=8, under the 10% bar, so the order

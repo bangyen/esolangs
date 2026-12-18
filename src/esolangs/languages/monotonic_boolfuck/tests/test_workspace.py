@@ -45,12 +45,12 @@ def test_small_profiles(n: int) -> None:
             runs.append(steps)
             spaces.append(bits)
     if n <= 2:
-        assert max(sizes) == (35, 79)[n - 1]
-    assert max(runs) == (32, 51, 145, 208)[n - 1]
-    assert max(spaces) == (25, 31, 142, 222)[n - 1]
+        assert max(sizes) == (30, 55)[n - 1]
+    assert max(runs) == (31, 57, 91, 145)[n - 1]
+    assert max(spaces) == (24, 46, 73, 131)[n - 1]
 
 
-@pytest.mark.parametrize("n", [5, 7, 8, 11, 16])
+@pytest.mark.parametrize("n", [6, 7, 8, 11, 16])
 def test_joint_workspace_and_command_witness(n: int) -> None:
     if n == 11:
         assert _shared_size_ceiling(11, 83) == 54105

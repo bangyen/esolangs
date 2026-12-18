@@ -33,8 +33,8 @@ def test_execution_bound_is_one_form() -> None:
 
     execution = resource_bounds("Taglate")["execution"].formula
 
-    assert execution(4, "") == 329
-    assert execution(5, "") == 484
+    assert execution(4, "") == 259
+    assert execution(5, "") == 376
     _check_resource_layouts()
     _check_shared_route()
 
@@ -45,7 +45,7 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow, parity
 
-    for table in (mod3_narrow(7), parity(6)):
+    for table in (mod3_narrow(9), parity(7)):
         program = shared_taglate(table)
         assert boolean.taglate(table) == program
         n = len(table).bit_length() - 1
@@ -61,7 +61,7 @@ def _check_shared_route() -> None:
     at = program.index("j", program.rindex("gyj") + 3)
     cut = program[:at] + "e" + program[at + 1 :]
     rows = "".join(
-        run_taglate(cut, [str(b) for b in row_bits(c, 6)]) for c in range(64)
+        run_taglate(cut, [str(b) for b in row_bits(c, 7)]) for c in range(128)
     )
     assert rows != table
 
@@ -124,7 +124,7 @@ class TestTaglate:
         """A table that ignores inputs is emitted as the smaller table."""
         full = len(boolean.taglate("10010110"))  # depends on all three
         for table in ("11110000", "11001100", "10101010", "00000000"):
-            assert 8 * len(boolean.taglate(table)) < full, table
+            assert 6 * len(boolean.taglate(table)) < full, table
 
     def test_gapped_dependencies_reduce_without_reordering_inputs(self) -> None:
         """Every n=3 function of inputs 0 and 2 uses the small program."""
@@ -154,7 +154,7 @@ class TestTaglate:
         """A dependency set of three in n=5 is built over three inputs."""
         table = "".join(bit * 4 for bit in "01101001")
         program = boolean.taglate(table)
-        assert len(program) == 197
+        assert len(program) == 161
         for combo in range(32):
             bits = [str((combo >> shift) & 1) for shift in (4, 3, 2, 1, 0)]
             assert run_taglate(program, bits) == table[combo], bits
@@ -294,7 +294,7 @@ def _check_packed_leaves() -> None:
             assert io.past_end == 0
             assert steps <= execution(3, program)
             assert written.bits <= workspace(3, program)
-    assert totals == [53146, 46242]
+    assert totals == [53146, 37834]
     # Reversing a leaf's low-first bit order must fail this asymmetric table.
     program = _taglate_raw("0001")
     seed, commands = program.split("\n")
@@ -327,6 +327,8 @@ def _check_resource_layouts() -> None:
             assert io.reads == n
             assert io.input_char() == ord("!")
             assert written.bits <= workspace(n, program)
-            if not options:
+            # From n = 4 the eight-row lookup runs under the nibble bound;
+            # its workspace peak needs nine-bit values (resource_witnesses).
+            if not options and n <= 3:
                 assert steps == execution(n, program)
                 assert written.bits == workspace(n, program)

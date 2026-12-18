@@ -104,10 +104,21 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 5779 }
+source = { unit = "chars", value = 4493 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.qrain.generator:qrain_request"
 notes = "Prefix branches set the flags for one word. A shared suffix walks between pairs; either initial result is possible. Four random seeds per arity save 44.2% at seven inputs, 43.9% at eight, 53.8% at eighteen and 53.3% at nineteen. The tree retains seventeen-input AND at 402 characters against 849. Of 256 three-input tables, 167 shrink; totals change from 34181 to 31462 characters and 162868 to 180558 commands. Seed 1847 at ten inputs drops from 10677 to 5779 characters. All 1024 rows agree; peaks change from 302 to 266 commands and from 154 to 231 written bits."
+
+[ablations.wider_word_20261217]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 4493, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.qrain.generator:qrain_request"
+notes = "suffix bits min(n-1, bl(3n)+1) from n=4 instead of min(n, bl(3n)-1): words of up to 12n cells, a quarter of the prefix groups: 5,779 -> 4,493 here.  100 random tables save 7.6% n=5, 5.2% n=6, 10.8% n=7, 16.8% n=8; 12 save 22.1% n=10.  One bit wider (bl(3n)+2) saves 15.2% at n=8 and 3.0% at n=7.  Worst steps and bits stay linear (n=8 peaks 235 -> 468 steps, 204 -> 406 bits); k=n-2 saves more but makes both Theta(T); not built."

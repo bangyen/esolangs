@@ -14,11 +14,14 @@ complement's tree and ends ``(1+i-)`` beside n pops and an ``i``
 A constant subtable pops what is left (``p`` per level); a node whose halves
 agree pops its input untested.
 
+Where shorter, :func:`lookup` stores the table's runs instead.
+
 Size:
-    33T/4 + n - 4 chars at most for n>=2 (parity); n=10 and: 38 chars, n=10 random
-    1847: 5,541 chars.  Where shorter, a shared route (:mod:`.shared`)
+    33T/4 + n - 4 chars at most for 2<=n<=4 (parity), 11T/2+16n-11 from
+    n=5 (the lookup); n=10 and: 38 chars, n=10 random 1847: 3,540 chars.
+    Where shorter, a shared route (:mod:`.shared`)
     replaces the tree: n=6 parity 288 chars against 530, mod3_narrow n=16
-    1,131 against 409,608. The maximum at n=9 is 4,113 characters.
+    1,131 against 409,608.
 
 Decisions:
     The tree repeats equal subtrees: Caballo has no names or jumps.  The
@@ -27,6 +30,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.caballo.shared import shared_caballo
 from esolangs.runtime._program import Program
@@ -80,8 +84,46 @@ def _tree(truth_table: str, n: int) -> str:
     return "".join(out)
 
 
+#: ``[a, b, ...] -> [2a + b, ...]``: the wiki's Addition, adding twice.
+_HORNER = "[d2ii2](1+di-)p"
+
+
+def lookup(truth_table: str) -> str:
+    """Fold the essential inputs into the row r, then walk the table's runs.
+
+    Each input after the first essential one adds by :data:`_HORNER`; an
+    ignored one is popped (``p`` before the first, ``2p`` after).  At each
+    run boundary j, r - j forks: ``p`` leaves ``[]`` with weight +1 where a
+    run of ones starts and ``p-`` with -1 where one ends, and the other arm
+    ``d``-steps to the next boundary, dropping every r below it.  So ``[]``
+    carries weight f(r), turned into the answer as the tree's is.  The
+    entries cost one ``d`` each, a boundary four or five more.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    entries = read_at(truth_table, kept, n)
+    fold = "".join(
+        ("" if i == kept[0] else _HORNER)
+        if i in kept
+        else ("p" if i < kept[0] else "2p")
+        for i in range(n)
+    )
+    runs = [
+        j for j in range(len(entries)) if entries[j] != (entries[j - 1] if j else "0")
+    ]
+    walk, at = "", 0
+    for j in runs:
+        pop = "p" if entries[j] == "1" else "p-"
+        walk += "d" * (j - at) + (pop if j == runs[-1] else f"({pop}+")
+        at = j
+    walk += ")" * (len(runs) - 1)
+    return f"({fold}{walk}(i+-)+{'p' * n})"
+
+
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit the shorter of the tree and the shared route (:mod:`.shared`)."""
+    """Emit the shortest of the tree, the shared route and the lookup."""
     tree = caballo(request.table)
+    if len(set(request.table)) > 1:
+        tree = min(tree, lookup(request.table), key=len)
     shared = shared_caballo(request.table, len(tree))
     return shared if shared is not None and len(shared) < len(tree) else tree

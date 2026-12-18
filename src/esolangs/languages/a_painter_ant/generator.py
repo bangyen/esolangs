@@ -22,13 +22,14 @@ later passes) instead of two ``W`` runs.
 All-but-one thresholds build the mirror westward from its wall too
 ([ablations.eastward_flipped_build]).
 
-The source scan holds the index in the ant's coordinate. From six inputs
-it races corridors with at most 2T/n paint commands, keeping workspace
-linear in T. Generated templates can reverse setters to move a
+The source scan holds the index in the ant's coordinate, one column per
+row, and reads it in one ``w`` and one letter a row.  From five inputs
+it races the corridors (from six, those with at most 2T/n paint commands,
+keeping workspace linear in T). Generated templates can reverse setters to move a
 contrasting prefix block next to the start of the corridor.
 
 Size:
-    O(T) characters. n=10 parity: 5,270 chars. n=10 and: 1,063 chars.
+    O(T) characters. n=10 parity: 3,219 chars. n=10 and: 1,063 chars.
 
 Decisions:
     Interior runs stay: the ant counts through every row, so no subtree
@@ -72,6 +73,8 @@ def _program(truth_table: str, *, reindex: bool = False) -> TemplateLayout:
     # An ignored input walks no ``E``: the corridor is the essential inputs'.
     weights, table = input_weights(truth_table, n)
     candidates = _corridors(table, weights, westward=near_unanimity(truth_table, n))
+    if n == 5:
+        candidates = chain(candidates, (_coordinate(table, weights),))
     if n >= 6:
         paint_limit = 2 * len(truth_table) // n
         candidates = (
@@ -124,23 +127,27 @@ def _prefix_corridors(
 
 
 def _coordinate(table: str, weights: Sequence[int]) -> list[TemplateToken]:
-    """Keep the row index in the ant's position and the answers in source."""
-    # In lane coordinates, reset to (-2,-2) from the initial (-1,-2),
-    # the black answer (0,-2), or the white answer (-2,-3).
-    reset = "SWEpwwWPe"
-    north = "nNPeEPWwWPEs"
-    south = "sSPsSPwWPENwWPEn"
-    enter = "eepss"
-    out: list[TemplateToken] = [reset + north + south + enter]
+    """Keep the row index in the ant's position and the answers in source.
+
+    One column per index: the scan parks at (-1,0) between whites at
+    (-2,0), (-1,-1) and (-1,1), and every cell beside row 0 east of it is
+    black, so only the letter read on arrival can move the ant off.
+    """
+    # The three pass starts -- the initial (0,0), the black answer (-1,0)
+    # and the white answer (-1,1) -- all reach (-1,0) by ``wsn``.  Each
+    # paired move (``nN`` ...) steps once whatever the colour, so the
+    # parking cells repaint identically every pass.  Enter the lane at (1,3).
+    out: list[TemplateToken] = ["wsn" + "nNPwWPsSPsSPsSPeEPnNPn" + "eessSs"]
     for weight in weights:
-        # Mark the east and south neighbours. A zero walks over the lane;
-        # a one is blocked in both directions. The even base stays black.
-        out.extend(("eEPwsSPn", _INPUT, "e" * (2 * weight) + "s"))
-    # Reverse row order because zero inputs advanced the index.
-    out.append(
-        "nn" + "".join("ww" + ("S" if bit == "1" else "N") for bit in reversed(table))
-    )
-    out.append("NEsnPNes")
+        # Mark (x,2) and (x+1,2): a one climbs onto the mark and is blocked;
+        # a zero walks the lane and returns through row 4.
+        out.extend(("nNPeEPWs", _INPUT, "e" * weight + "sn"))
+    # Climb to row 0 and step once more, so the last index parks on the
+    # last letter.  Reverse row order because zero inputs advanced the index.
+    scan = "".join("w" + ("S" if bit == "1" else "N") for bit in reversed(table))
+    # A white answer may rest on (-1,2): N lifts it to (-1,1); s drops a
+    # black answer from (-1,-1) to (-1,0).
+    out.append("nNnnw" + scan + "Ns")
     return out
 
 

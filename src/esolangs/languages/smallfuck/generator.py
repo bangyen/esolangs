@@ -8,7 +8,7 @@ depth. A word lookup stores one flag per answer between the compacted prefix
 and the suffix inputs. Affine tables also race an XOR chain.
 
 Size:
-    O(T) dense; n=10 random 1847: 6,362 chars, n=10 parity: 170 chars,
+    O(T) dense; n=10 random 1847: 4,139 chars, n=10 parity: 170 chars,
     n=10 and: 365 chars. Constants: zero 4n; one min(7n - 1, 4n + 5).
 
 Decisions:
@@ -16,7 +16,8 @@ Decisions:
     execute more commands ([ablations.davio_two_inputs]). Three weights
     require five-level bands. One-input Davio and local ANF fail admission.
     The Davio tree races both polarities of a word when four or more answers
-    fit before the suffix inputs ([ablations.answer_words]).
+    fit before the suffix inputs ([ablations.answer_words]), and a wider word
+    with the suffix bits moved past it ([ablations.far_suffix_20261217]).
 """
 
 from collections.abc import Callable

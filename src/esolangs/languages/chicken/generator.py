@@ -15,11 +15,18 @@ when that is shorter.  A constant quarter under the next two inputs exits
 the same way through both tests, and those inputs index the other three
 quarters read as matching its sides, so it indexes last and is not stored.
 
+A run of consecutive inputs read unnegated may instead be read by one loop
+(:func:`_loop`), its counter stored in the program's spent first line.  It
+costs a fixed 1,933+8n characters against about 300 a position unrolled,
+but aligns the base to ``2**m`` rather than ``2**(m-1)``; the shorter
+program ships ([ablations.input_loop_20261217]).
+
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per
-    stored one-line, one per blank, plus fewer than T/2 alignment lines.
-    n=4 parity: 1,678 chars; n=16 zero half: 170,352 chars against
-    219,408 unfolded; n=16 zero quarter: 261,748 against 276,955.
+    stored one-line, one per blank, plus fewer than T/2 alignment lines
+    unrolled or T looped.  n=4 parity: 1,678 chars; n=8 parity: 3,368
+    chars; n=16 zero half: 170,352 chars against 219,408 unfolded; n=16
+    zero quarter: 261,748 against 276,955.
     Constants: 1/24 chars, 1/2 commands and
     8n+5/8n+9 written bits for zero/one, including the halt latch.
 
@@ -155,22 +162,64 @@ def _program(
     ones = rows.count("1")
     invert = 2 * ones - len(rows) > _INVERT_MARGIN
     cells = [_push(1)] if invert else []
-    body = []
+    tail = [_line(_LOAD), "\n"] + ([_line(_SUB)] if invert else []) + ["\n"]
+    stored = "1" if not invert else "0"
+    data = [_line(1) if row == stored else "\n" for row in rows]
+    unrolled: list[str] = []
     for step, position in enumerate(positions):
         if step:
-            body += [_push(2), _line(_MUL)]
+            unrolled += [_push(2), _line(_MUL)]
         bit = _away(position, 1) if position in flips else _bit(position)
-        body += [*bit, _line(_ADD)]
-    tail = [_line(_LOAD), "\n"] + ([_line(_SUB)] if invert else []) + ["\n"]
-    stride = 1 << (len(positions) - 1)
-    # Cells before the base: registers, the program, and the pushed base.
-    used = 2 + len(prefix) + len(cells) + 1 + len(body) + len(tail)
-    base = -(-used // stride)
-    program = [*prefix, *cells, _push(base), *body, *tail]
-    program.append("\n" * (base * stride - used))
-    stored = "1" if not invert else "0"
-    program += [_line(1) if row == stored else "\n" for row in rows]
-    return "".join(program)
+        unrolled += [*bit, _line(_ADD)]
+    layouts: list[tuple[list[str], list[str], int]] = [
+        (unrolled, [], 1 << (len(positions) - 1))
+    ]
+    start = positions[0]
+    if not flips and positions == list(range(start, start + len(positions))):
+        layouts.append((*_loop(start, start + len(positions)), 1 << len(positions)))
+    programs = []
+    for body, setup, stride in layouts:
+        head = [*prefix, *cells, *setup]
+        # Cells before the base: registers, the program, and the pushed base.
+        used = 2 + len(head) + 1 + len(body) + len(tail)
+        base = -(-used // stride)
+        program = [*head, _push(base), *body, *tail]
+        program.append("\n" * (base * stride - used))
+        programs.append("".join(program + data))
+    return min(programs, key=len)
+
+
+def _loop(start: int, stop: int) -> tuple[list[str], list[str]]:
+    """Return a loop reading inputs ``start`` to ``stop - 1`` and its setup.
+
+    Cell 2, the program's first line, has run by the time the setup stores
+    the counter there; each trip doubles the row, adds ``input[i] == true``
+    and jumps back while the bumped counter is short of ``stop``.
+    """
+    counter = [_push(2), _line(_LOAD), "\n"]
+    body = [
+        _push(2),
+        _line(_MUL),
+        *counter,
+        _line(_LOAD),
+        _line(1),
+        _line(_CHICKEN),
+        _line(_CHICKEN),
+        _line(_CMP),
+        _line(_CMP),
+        _line(_ADD),
+        *counter,
+        _push(1),
+        _line(_ADD),
+        _push(2),
+        _line(7),
+        *counter,
+        _push(stop),
+        _line(_SUB),
+    ]
+    back = len(body) + 4
+    body += [_push(0), _push(back), _line(_SUB), _line(_JUMP)]
+    return body, [_push(start), _push(2), _line(7)]
 
 
 def chicken(truth_table: str) -> str:

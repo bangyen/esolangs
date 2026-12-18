@@ -89,3 +89,38 @@ def test_large_narrow_tables_answer_sampled_rows(name: str) -> None:
             for row in rng.sample(range(len(table)), rows):
                 answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
                 assert answer == table[row], (name, n, states, seed, options, row)
+
+
+def _ignoring(n: int, at: int, seed: str) -> str:
+    """A random table over ``n`` inputs whose input ``at`` is ignored."""
+    full = format(random.Random(seed).getrandbits(1 << n), f"0{1 << n}b")
+    low = n - 1 - at
+    return "".join(
+        full[row >> (low + 1) << (low + 1) | row & ((1 << low) - 1)]
+        for row in range(1 << n)
+    )
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "wrong answers shipped only at n=12 with an ignored input in depots 2..7: "
+    "Lorry's chunk digits (7bebb5a24, 179/4096 rows)"
+)
+@pytest.mark.parametrize("name", _generators())
+def test_an_ignored_input_answers_sampled_rows(name: str) -> None:
+    """Each input ignored in turn at 11 and 12 inputs, 24 random rows a table.
+
+    The bug hit 2-6 of 48 rows and only inputs 1..6, so every position is
+    checked; the whole registry takes about 13 minutes.
+    """
+    cap = LANGUAGES[name].backend.max_inputs
+    for n in (11, 12):
+        if cap is not None and n > cap:
+            continue
+        for at in range(n):
+            table = _ignoring(n, at, f"{name}:{n}:{at}")
+            artifact = esolangs.generate(name, table)
+            rng = random.Random(f"{name}:{n}:{at}:rows")
+            for row in rng.sample(range(len(table)), 24):
+                answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
+                assert answer == table[row], (name, n, at, row)

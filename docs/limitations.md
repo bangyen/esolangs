@@ -125,7 +125,13 @@ scans when their factors outgrew the prime index. Forbin and EGL saved a
 declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
-n = 14 (2026-11-28). Kiss's shared route reaches `T**2` workspace only
+n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
+against their [`sqrt T` floors](proofs/index.md#execution-locality); no
+sublinear layout for them has been built. Of the jump and random-access
+generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
+3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
+keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
+FALSE's `poly n` split cost 1.36x at n = 12. Kiss's shared route reaches `T**2` workspace only
 because shared references are charged each time: its lazy state is an
 unforced chain that each level copies into w pending arguments, and at
 w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
@@ -268,15 +274,9 @@ regressions stay: `tests/proofs/deep/linearity.py` for emitted size and
 lines run plus bytes allocated on one random table. A candidate that can
 outgrow the table must stop at the size it has to beat.
 
-A row's time should grow as its steps do, about 4x from 14 to 16 inputs. On
-random tables these grow faster:
+A row's time should grow as its steps do, about 4x from 14 to 16 inputs;
+on random tables only Line grows faster:
 
-- Sonata, 6.5x (0.03 s then 0.19 s): a rewrite builds the whole string anew.
-- B-tapemark, 5.4x (0.40 s then 2.2 s): a write copies the index of its tiles,
-  15% of the time at 16 inputs. The rest is undiagnosed.
-- Blindfolded Arithmetic, 6.04x (0.097 s at 16 inputs): big-int arithmetic on
-  `O(T)`-bit numbers. (`CreativeScript v2`, `Q-BAL`, `Super SNUSP`, and
-  `Shakespeare` dropped below 4x in `2bee5c318`.)
 - Line's time is loading, 4.4x from 12 to 14 inputs. A 14-input drawing is
   26,840 by 35,800 pixels, takes 31 s and 4 GB, and quadruples in area every
   two inputs, so 16 inputs was not run.
@@ -514,7 +514,14 @@ at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
 Backstroke was admitted with an `O(T log T)` source build
 (`45933659b`). Packed blocks reduced it to `O(T log n)` for `n` inputs.
-It can return with a proved `O(T)` construction.
+An `O(T)` source exists (2026-12-18, executed at n=6): a block stores its
+rows as pi(J) XOR sigma(J), two permutation instructions, which by Hall's
+theorem (1952) covers any block whose rows XOR to zero (one dummy row
+fixes that).  Shared stages pick the row's bit and run the two selected
+cells, the page's Fredkin bools, on two markers.  Routers force blocks of
+about n/log n rows, and the known decompositions take `O(L^2)` a block,
+so generation is `T n/log^2 n`.  It can return with an `O(L log L)`
+decomposition or a layout that avoids one.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
 
@@ -522,7 +529,13 @@ Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
 rungs made the construction linear within its 40-input cap. It left
 again because that cap remained. Interprogck8 can return with an uncapped
-linear construction. What!? left because its nonconstant generator needs a
+linear construction, but not from flights: `{values/=/=X/=X}` tests the
+accumulator and the slot can carry a flight's identity, yet a flight
+crossing a stretch of main-program lines is fixed by its landing line, its
+accumulator and its slot, which acts only as a byte-to-byte map.  Finitely
+many flights can cross one stretch distinguishably, and a path of near
+children nests n flights over its deepest stop.  Only `z`'s deletions and a
+body's call stack hold unbounded state. What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
 cannot return: the page caps both tapes at 256 slots, integers at 16 bits
 and strings at 256 characters, and every false `[` skips to the next `]` and

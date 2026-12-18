@@ -5,67 +5,187 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Twenty ledger cells claim an upper bound, not the attained worst case:
-scaling for /// (from n=5), 1 + i (from n=10), Back (from n=11), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, Hot, kxgxyo,
-LaserFuck (from n=10), Line (from n=6), Markont (from n=7), Minsky Swap (n=5, from n=8), Piet (from n=11), Pilas, Shakespeare (from n=8), StackFlow (from n=9) and Unlambda (from n=6).
-Execution for Chicken (from n=7), Dimensional (from n=7), Piet (from n=9) and StackFlow (from n=9), and
-workspace for Back (from n=10), Bifunge (from n=5), Dimensional (from n=5), Nybbleist (from n=9), StackFlow (from n=9) and Super SNUSP (from n=9), likewise.
+Forty-three ledger cells claim an upper bound, not the attained worst case:
+scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Container (n=5), Dragon eater 67 loves eating children, kxgxyo,
+LaserFuck (from n=4), Line (from n=6), Markont (from n=4), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9) and Underload (from n=6).
+Execution for Boolfuck (n=5, from n=8), Chicken (from n=9), Dimensional (from n=7), Inject (from n=11), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=8), StackFlow (n=9, from n=11) and Taglate (from n=4), and
+workspace for 6-5 (from n=8), A Painter Ant (n=5), artppeice (from n=6), Bifunge (n=4, from n=6), Dimensional (from n=5), LaserFuck (n=3..6, from n=8), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=4), Super SNUSP (from n=7) and Tubes (from n=6), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
-## Counting-gap size work (wave 2)
+## Counting-gap size work
 
-Next tier of worst random-table size over `T / log2(A)`
-([size lower bounds](limitations.md#size-lower-bounds)), after the first seven:
-Collatz Multiverse 23.7 (cut from 29.2 via H/P halving decoder and
-renamed constants; no lever known: 90% of n=16 is 8-row cell lines
-`A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed syntax, and a
-fresh cell keeps only V, so a line carries one name; width 10 costs
-~1,022 distinct values' constant and decoder lines, ~9,600 lines against
-9,058), StackFlow 25.2 (cut from 39.8 via packed-column chunks and shared chunk-decode stacks;
-no lever known: 55% of n=16 is 512 distinct leaf rules, 256 a stack, each
-pushing one 8-row chunk name on each of 16 column stacks at 15.9 chars a
-push, ~14 of them fixed syntax; 22% is `pop N` column dispatch; 16-row
-chunks would be mostly distinct, each needing decoder rules)
-(n=16; Quassaunt cut from 25.0 to 2.5 via base-16 packed chunks);
-LaserFuck 11.5 (cut from 33.3 via snaked weighted lookup and leftward presets), Piet 12.1 (cut
-from 29.0 via 2-row block packing and factored pushes), Back 8.7 (cut from 39.3 via chunk packing, then 3.9x at n=16 by writing 2^m-bit chunks into fresh cells left of the tape), Lorry 11.0 (cut from 26.6 via 16-bit chunk packing in six 3-bit depots),
-!dragon!eater!67!loves!eating!children! 12.9 (cut from 26.0 via 128-bit chunked tree) (n=12).
+Worst of three random tables' size over `T / log2(A)` at n=12
+([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
+generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
+Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
+Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
+already one packed number). Rows under 20 left the list: LaserFuck 19.3,
+Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
+10.9, Quassaunt 5.9.
 
-## SLOW ACV MAMMALIAN size
+- **SLOW ACV MAMMALIAN 98.2:** 49x at n=16 (2026-12-17), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+  per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
+  minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
+  slots for the known `leapfrog_resume` reading (to 116,934; n=16
+  787,119; 256 rows per 256 slots at I/O 256, 512 per 765 at I/O 255),
+  and merging on equal sums at the earliest address (to 96,489; n=16
+  769,644).  At n=12 the read chain is still 33,265 chars, 91% SEED:
+  a pool level costs 170-480 tokens where its live code is ~150, the rest
+  dead landing slack and arm pad, because the next lead-in `2y mod 255`
+  is fixed by this level's hop; stride levels cost ~810, their raise arms
+  needing stash windows.  Rejected: choosing each pool's hop cell among
+  its ~11 residues mod 23 to shorten the prologue's two SEED solves saves
+  17.5%/13.2% at n=7/8 (n=5 +1.1%), under the 20% declining bar; the rest
+  is forced zero beds and array 22's solves, which step 23 leaves fixed
+  (notes/slow/hop_choice.diff, 2026-12-17).
+- **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
+  halving decoder and renamed constants; no lever known: 90% of n=16 is
+  8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
+  syntax, and a fresh cell keeps only V, so a line carries one name; width
+  10 costs ~1,022 distinct values' constant and decoder lines, ~9,600 lines
+  against 9,058.
+- **StackFlow 45.5:** cut from 39.8 to 25.2 at n=16 via packed-column
+  chunks and shared chunk-decode stacks; no lever known: 55% of n=16 is
+  512 distinct leaf rules, 256 a stack, each pushing one 8-row chunk name
+  on each of 16 column stacks at 15.9 chars a push, ~14 of them fixed
+  syntax; 22% is `pop N` column dispatch; 16-row chunks would be mostly
+  distinct, each needing decoder rules.
+- **OwO 40.7:** cut from 46.5 via three answer cells: no loops or
+  multi-bit cells, and a test among a group's leaves catches the miss
+  path's flag hop, so each pair keeps two 7-cell laps (~15.5 chars/row).
+  No lever (2026-12-18): a pair is 4 `/`, 13 of laps and a 3-5 leaf
+  (20.0 chars at n=8); 13 is the floor, since every `>` increments, so a
+  lap passes all seven cells and undoes the four live ones plus c0's
+  arrival and decrement.  The index is T/2 11-char laps (no doubling).
+  Setup and the 48-step reads are 841 of n=8's 4,803 chars, under the
+  20% bar even if they vanished.
+- **Clockwise 42.1 by area** (33.5 in characters): cut from 43.1 via a
+  14-row four-lane layout, area 14T+196, since b-input chunks need
+  2^(2^b) lanes.  No lever (2026-12-18): every row spans ~T columns; only
+  the three spacer rows (one `+` in column 0) are near-empty, and they let
+  climbers pass the `!` that turns each lane north.  A cell sees only
+  zero/nonzero and turns only right, so `R` and `?` merge the bottom two
+  lanes but every lane above needs a spacer: 13 rows, 7.1%, under the 20% bar.
+- **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
+  slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
+  trade sets the last price to the crossed order's literal price (BUYs at
+  3 and 5 crossed by one SELL leave 5, not 8), so a symbol only takes
+  values the source spells.  An index telling T rows apart then needs T
+  orders of at least 12 chars (`BUY1I LIMIT5`), over twice the shipped
+  23,954 chars at n=12.
+- **BrainIf 30.0:** no lever known: 55% of n=12 is the bank route's
+  dispatch, T/4 guarded `if r goto N` lines at ~13.8 chars, at least 12
+  fixed, one a line since a guard tests one value; 20% is the prefix
+  tree.  The shipped selector/suffix split is the best of all at n=8..14;
+  one-digit word targets save ~4% and chained tree nodes ~5-7%.
+- **kxgxyo 26.1:** no lever known: 93.5% of n=12 is 751 shared-route
+  merges at ~30.5 chars, 24 fixed (`g k -c x z o k w x k 0 r x`), 424 of
+  them collapsing level 9's 220 subtables to 16.  A merge collapses one
+  point, since a zero test cannot bound a multi-point loop on unbounded
+  integers; with no swap a stored lookup cannot discard under a counter,
+  and paired entries summing to -1 cost ~6.5 chars a row against 6.
+  Literal widths are ~5%.
+- **BFStack 22.8:** no lever known: n=12 is 16 blocks, each an 8-input
+  byte index (cells wrap at 256) and its 256-row decoder, ~7.6 chars a
+  row: 22% normalizing reads (48 `-` each), ~3 a row of `[-` opens and
+  unwinding `]`, 1 a row of encoder weights.  Only the top cell is
+  reachable: two cells cannot be added or doubled, a shared encoder would
+  bury the high index under the low one, and one shared decoder adds the
+  same differences on every branch, fitting only tables that are a sum
+  of a high part and a low part.
+- **Malbolge 24.4:** a fixed layout, not a per-row cost: one placement
+  of labels, hubs, stubs and readout cells serves every arity, so the
+  source is 13,340 chars for n<=11 and 15,260 at n=12-13; at n=16 it
+  fills the 59,049-cell memory at 5.9x the floor.  The lever is a compact
+  per-arity layout for small n, which re-plans navigation, where
+  loop-less replacements already lost (11,364-12,532 against 5,070).
 
-129x the counting floor at n=12 random, 65x at n=16 (2026-12-16), after
-the toggle table (316,678 to 190,695 chars at n=12), seven free weights
-per stride block (to 132,570; n=16 1,962,555 to 1,028,435), and exact
-minimum ballast chunks (to 126,220; n=16 1,017,005).  A row costs a
-two-token slot, a guard SPRINT then DIGEST or SPRINT.  Adjacent one-token
-rows are blocked: the two LEAPFROG readings differ by running the token
-before a row's slot, so it must be a no-op in the landing state, and a
-table of such tokens never leaves that state.  Packing needs a per-row
-landing state (FISSION or CONSUME on array 16).  At n=12 the read chain is
-the larger part: ~57,800 chars, 92% SEED.
+## Small-n counting gap
 
-## Counting-gap size work (wave 3)
+The same ratio at n=8 (median 13.0 over 98 generators), re-measured
+2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
+list above does not already carry, with the n=12 ratio after the slash:
+Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 35.4 / 12.9,
+Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 30.3 / 14.2, SendStuff 27.5 / 16.2 and
+Back 25.9 / 12.8. A ratio that falls toward n=12 is either a large-n
+route racing too late or fixed setup; split each row's n=8 source before
+building.
 
-Largest gaps over `T / log2(A)` at n=12 random (2026-12-15) outside the rows
-above, Circuit Diagram's H-layout floor and Shakespeare's word cost:
-Markont 31.5 (cut from 43.6 via run blocks activating several 4-row slot
-patterns, ~5.9 chars/row),
-Clockwise 33.5 (cut from 43.1 via a 14-row four-lane layout; ~10.6
-chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes; keep
-its execution-locality row).  OwO is 40.7 (cut from 46.5 via
-three answer cells): no loops or multi-bit cells, and a test among a group's
-leaves catches the miss path's flag hop, so each pair keeps two 7-cell laps
-(~15.5 chars/row).
+B-tapemark left the list: it is ranked in characters, but its bar is
+area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
+2,660 cells; characters grew, 34.2 -> 38.1).
 
-## Execution-locality gap
+Combientièm left the list at 22.1 (from 25.4) after its bindings moved
+to the inputs' Comp entries (13.1% at n=8 on 200 tables); its step
+ledger is now exact.
 
-Clockwise, Tubes and Back ship `linear`-step generators against proved
-`sqrt T` locality floors ([execution locality](proofs/index.md#execution-locality));
-Cyclic tag sits at `T**(2/3)` against `sqrt T`. The jump/random-access
-audit is closed: Subleq, S*bleq and Whitespace moved to `poly n` steps,
-while the remaining nine (1 + i, 3x, 6-5, FALSE, Shakespeare, kxgxyo,
-Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
-their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
+Taglate's eight-row leaves cut 31.3% of characters at n=8 (200 tables,
+46.3% at n=12) but its ratio rose, 27.5 -> 30.3: leaf characters
+192-447 widen A from 33 to 274.
+
+Container left the list at 24.3 (from 34.1) after held reads replaced its per-input
+windows and latches (26.7% at n=8 on 200 tables).
+
+Lorry left the list at 23.7 (from 31.4) after each answer change rode
+the next guard's trip (24.5% at n=8 on 200 tables).
+
+Bifunge left the list at 24.3 after quad leaves (bca0da848, 24.1% of
+area at n=8); by area it is 14.9 at n=8.
+
+artppeice is fixed setup with no known cut (2026-12-17): n=8's 1,755
+chars are a 525-char table, 531 of per-input lines (join, weight route,
+`E` refill) and ~700 fixed, every line paying the mandatory 9-char
+timestamp.  The group size formula is already the best k at n=6..12;
+the four renames around the low inputs cannot become two (the rename
+back lands on an existing queue in pass 2 and halts); and a one-loop
+reader needs a pass to double a unary counter or halve the table, one
+word a line.  What remains is ~150-250 chars, under the 20% bar.
+
+LaserFuck snakes its lookup to the area-optimal width (34.7% of area at
+n=8; 3,120 -> 2,034 cells, area ratio 48.8 -> 31.8).  Its per-input
+51-cell bias run has no shared form (2026-12-18): `,` overwrites, and the
+lookup reads each input into the table cell the earlier bits chose, so
+the tree's ring that normalizes fixed cells cannot serve it.  A per-input
+7x7 loop would need its counter, ring and `)` in about 25 cells; the snake's
+area model W*(run/(W-4) + 3n) gives 12.6% at n=8 at 25 and 15.0% even at
+20, under the 20% bar.
+Back has no lever (2026-12-18).  Its bar is area: 29.6 at n=8 (2,392
+cells, 52 x 46) and 16.4 at n=12, ink under half the cells.  The chunk
+route's top tree takes 62% of n=8's area and its mux 31%: 16 rows (64 of
+196 at n=12, 33%), two a leaf, since the dump reads cell n, so each chunk
+bit is copied there through a branch.  The mux is under 40% ink, but a mux
+beside the tree costs 36 x 83 = 2,988 cells at n=8 and saves ~8% at n=12,
+under the 20% bar; chunk widths are already raced ([ablations.fresh_chunks]).
+SendStuff has no lever (2026-12-18): n=8 averages 1,104 chars (20
+tables), 73 branch nodes at 10 fixed chars each (`|(!y !z )`), 262 of
+names and a 64-char macro prelude.  Node count is the reduced diagram's,
+since every Input discards the value it receives, so no state outlives a
+read.  One InputNumber reads all n bits as a decimal V, and `Divide M`,
+`ModuloBy 2` would answer near the counting floor, but M is a searched
+constant: floor(M/V) parities for 2^n divisors, where nested intervals
+reach only ~3.3n.  A default `0` printed before the reads breaks
+"output follows the last read".
+Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
+further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
+a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)
+and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails).
+Base-4 digits would trade the table for 72 chars but double the data and
+add 6 Tails: ~7.6% at n=8, by price, and a loss from n=10.  Setup is fixed,
+so the ratio falls to 4.4 at n=12.
+Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  No further
+lever (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
+row; a line's value is its chicken count, so packing two rows costs 6.5
+a row), 224 alignment lines and ~2,000 of loop code at 8 chars a
+chicken.  Subtracting each read character (``-`` coerces ``"1"``, so no
+``== true``; rows stored reversed) and testing the next character's
+truthiness instead of ``push n, sub`` save 8.0%/6.5% at n=7/8 (21.5% at
+n=3), under the 20% declining bar (notes/chicken/sub_read.diff).  The
+loop's counter is read three times at 18 chickens and its backward jump
+costs ~55; with no dup or swap neither shrinks.  Bitdeque has
+no lever (2026-12-17): n=8's 1,792 chars are 768 of `POP GOTO` leaf
+entries (one 4-row suffix word each, ~3 chars a row), a 494-char suffix
+dictionary, ~430 of selector and fork tree and 95 of input slots; racing
+every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 
 ## Scaling-removed languages
 
@@ -78,7 +198,7 @@ WII2D, ZTOALC L and Interprogck8 (40-input cap), plus deferred BitPush.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-17 00:53 UTC (revision 207444),
+check across every revision. Screened through 2026-12-18 17:25 UTC (revision 207663),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.

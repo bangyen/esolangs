@@ -20,10 +20,14 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return a table attaining the default source maximum at this arity."""
     if n == 1:
         return ("10",)
-    if n <= 4:
+    if n <= 3:
         return (alternating_with_defect(n, 1, 0),)
+    # Found by exhaustion at n=4 and local search at n=5 (454 is an upper
+    # bound there): nested 0010/1110 runs the tree and threshold both pay for.
+    if n == 4:
+        return ("0010010011100100",)
     if n == 5:
-        return (f"{0xB4D552D2:032b}",)
+        return ("11010010010011100100111001000100",)
     if n <= 7:
         return ("11010010" * ((1 << (n - 3)) - 1) + "11110101",)
     return (packed_witness(n),)

@@ -108,20 +108,26 @@ def test_multiple_residuals_reduce_guarded_parity_within_ledger() -> None:
         table, tuple(range(n)), 2 * (n - 1), 2 * n, shared=repeated_block(table)
     )
     previous = ">>".join("," + "-" * 48 for _ in range(n)) + body + "+" * 48 + "."
-    assert len(esolangs.generate(REFERENCE, table).source) < len(previous)
-    assert_shared_program(
-        REFERENCE,
-        table,
-        previous,
-        69 * n + 44,
-        lambda p: (
-            2 * n + 6 + (2 * n).bit_length() + n.bit_length() + len(p).bit_length()
-        ),
-        rows=[
-            *range(15 * len(residual), len(table)),
-            *[prefix * len(residual) + len(residual) - 1 for prefix in range(15)],
-        ],
-    )
+    # The word lookup now wins this table on wider tape; check the tree.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "esolangs.languages.brainfuck.generator.shorter_lookup",
+            lambda _table, _n, incumbent: incumbent,
+        )
+        assert len(esolangs.generate(REFERENCE, table).source) < len(previous)
+        assert_shared_program(
+            REFERENCE,
+            table,
+            previous,
+            69 * n + 44,
+            lambda p: (
+                2 * n + 6 + (2 * n).bit_length() + n.bit_length() + len(p).bit_length()
+            ),
+            rows=[
+                *range(15 * len(residual), len(table)),
+                *[prefix * len(residual) + len(residual) - 1 for prefix in range(15)],
+            ],
+        )
 
 
 @pytest.mark.medium

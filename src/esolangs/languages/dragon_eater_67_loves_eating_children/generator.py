@@ -18,8 +18,9 @@ on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
 Size:
     11T + 19n - 18 chars at most for n>=2, 25 at n=1;
     n=4 parity: 218 chars, worst at n=8: 2,929, n=9: 5,746 chars.
-    n=10 random 1847: 8,965 chars; n=12 random 1847: 15,879 chars (12.9x
-    over log2(10), cut from 35,394 via 128-bit chunked tree from n=11).
+    n=10 random 1847: 4,527 chars; n=12 random 1847: 15,879 chars (12.9x
+    over log2(10), cut from 35,394 via the chunked tree, 2^((n+3)//2)-bit
+    chunks from n=6).
     Where shorter, a shared route (:mod:`.shared`) replaces both:
     mod3_narrow n=16 2,041 chars against 655,650.
 
@@ -30,6 +31,7 @@ Decisions:
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.dragon_eater_67_loves_eating_children.descriptor import PAIR
@@ -75,8 +77,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     """The shortest of the tree, chunked tree, counted template and shared route."""
     layouts = [_tree(truth_table)]
     n = len(truth_table).bit_length() - 1
-    if n >= 11:
-        layouts.append(_chunked(truth_table))
+    if n >= 6:  # [ablations.chunk_width_20261217]
+        layouts.append(_chunked(truth_table, (n + 3) // 2))
     if (outputs := counted_outputs(truth_table, n)) is not None:
         layouts.append(_counted(outputs))
     beat = min(len(layout.source) for layout in layouts)
@@ -103,10 +105,18 @@ def _encode_chunk(bits_slice: str) -> str:
 
 
 def _chunked(truth_table: str, b: int = 7) -> TemplateLayout:
-    """Upper decision tree of depth ``n - b`` storing ``2^b``-bit chunk queues."""
+    """Upper decision tree of depth ``n - b`` storing chunk queues.
+
+    A chunk holds its ``2^b`` rows read at the essential low inputs; an
+    ignored low input's decoder step only drops its M and F, and an upper
+    node with equal halves skips its test as in the tree.
+    """
     n = len(truth_table).bit_length() - 1
     h = n - b
-    block = 1 << b
+    kept = set(essential_inputs(truth_table, n))
+    low = [i - h for i in range(h, n) if i in kept]
+    block = 1 << len(low)
+    ids = subtree_ids(truth_table)
     prefix = _chain(n)
     chunks: list[str] = []
     stack: list[str | tuple[int, int]] = [(0, 0)]
@@ -117,27 +127,28 @@ def _chunked(truth_table: str, b: int = 7) -> TemplateLayout:
             continue
         depth, k = task
         if depth == h:
-            base = k * block
-            chunks.append(
-                "!..." + "v" + _encode_chunk(truth_table[base : base + block]) + "^"
-            )
+            rows = truth_table[k << b : (k + 1) << b]
+            bits = read_at(rows, low, b) if len(low) < b else rows
+            chunks.append("!..." + "v" + _encode_chunk(bits) + "^")
             continue
         z, o = 2 * k, 2 * k + 1
-        parts: list[str | tuple[int, int]] = [
-            "[,,v",
-            (depth + 1, o),
-            "^!!.],[,v",
-            (depth + 1, z),
-            "^!.],",
-        ]
+        if ids[depth + 1][z] == ids[depth + 1][o]:
+            parts: list[str | tuple[int, int]] = [",,v", (depth + 1, z), "^"]
+        else:
+            parts = ["[,,v", (depth + 1, o), "^!!.],[,v", (depth + 1, z), "^!.],"]
         stack.extend(reversed(parts))
     body = _cancel("".join(chunks))
     trimmed = body.rstrip("^")
     up = len(body) - len(trimmed)
     walk = "^" * max(0, up - h) + "v" * max(0, h - up)
     dec = [walk, "."]
+    rank = 0
     for step in range(b):
-        half = block >> (step + 1)
+        if step not in low:
+            dec.append(",," + "v" * (step < b - 1))
+            continue
+        rank += 1
+        half = block >> rank
         climb, desc = "^" * step, "v" * step
         one_op = climb + ".v" + ("," * half) + "^." + desc
         zero_op = climb + ".v" + ("." * half) + ("," * half) + "^." + desc

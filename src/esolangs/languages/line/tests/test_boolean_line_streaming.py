@@ -10,7 +10,6 @@ from esolangs.languages.line.generator import line
 from esolangs.languages.line.generator.forward import streaming_canvas
 from esolangs.languages.line.tests import test_boolean_line_forward as controls
 from esolangs.languages.line.tests.test_boolean_line_forward import _check
-from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import dense, parity, row_bits
 
@@ -96,14 +95,14 @@ def test_default_reader_layout_boundaries() -> None:
         assert streaming_canvas(table, 10**9) is None
 
     language = esolangs.Language("Line")
-    witnesses = construction_boundaries("Line")["loaded_tree_to_inline_fallback"]
-    for witness in witnesses:
-        n, table = witness.arity, witness.table()
+    # The inline reader races at every arity and wins dense tables.
+    for n in (5, 6):
+        table = dense(n)
         with patch.object(
             boolean, "_inline_boolean", wraps=boolean._inline_boolean
         ) as inline:
             artifact = language.generate(table)
-        assert inline.call_count == int(n == 6)
+        assert inline.call_count == 1
         restored = language.from_json(language.to_json(artifact))
         prepared = language.prepare(restored)
         for row in (0, 1, len(table) // 2, len(table) - 1):

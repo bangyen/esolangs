@@ -59,6 +59,10 @@ def diverse_spread_table(n: int, ones: int) -> str:
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
+    if n == 3:
+        return (*_laserfuck_worst(n), "00000110")
+    if n == 4:
+        return (*_laserfuck_worst(n), "0000000101100100")
     return _laserfuck_worst(n) if n < 5 else ()
 
 
@@ -68,6 +72,9 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
         return None
     width = 1 << n
     rows = (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
+    if n in (5, 6):
+        # The sparsest lookup: crossing(n) spread ones peak the workspace.
+        rows += (spread_table(n, crossing(n)),)
     if n == 5:
         # Two collapsed pairs under one eight-row subtree. All other tests survive.
         rows += (_parity(4) + _parity(3) + "00010010", _parity(n)[::-1])
@@ -93,5 +100,8 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
     elif n >= 9:
         rows += (diverse_spread_table(n, first),)
     if n == 7:
-        rows += (spread_table(n, first, merge_pair=True),)
+        # Ones at rows 16 and 54: the narrow snake ships it and the beam's
+        # row and column bits reach the two-one workspace ceiling (546).
+        pair = "".join("1" if row in (16, 54) else "0" for row in range(1 << n))
+        rows += (spread_table(n, first, merge_pair=True), pair)
     return rows

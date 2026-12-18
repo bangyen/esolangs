@@ -7,7 +7,7 @@ uniform word-bank price $F$ below.
 ## The word banks
 
 Let $T=2^n$. Take the largest $s$ with $w=2^s$ and $w+2s\le n$.
-Set $k=\min(3,\lfloor(n-s-1)/2\rfloor)$, $h=n-k-s$, $q=2^k$,
+Set $k=\lfloor n/3\rfloor$, $h=n-k-s$, $q=2^k$,
 $G=2^h$, $M=qG=T/w$ and $c=2^w$. Tape B stores the low bit of
 each input byte in order, with a one sentinel just before the suffix.
 Reading the seven junk bits into the next cell leaves it zero.

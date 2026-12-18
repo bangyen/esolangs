@@ -399,7 +399,7 @@ def test_default_beats_shared_frames_on_tiled_table() -> None:
     plain = _apl_reduced_ordered(table, tuple(range(8)))
     program = boolean.algebraic_programming_language(table)
     shared = boolean._apl_shared_ordered(table, tuple(range(8)))
-    assert (len(plain), len(shared), len(program)) == (1019, 341, 178)
+    assert (len(plain), len(shared), len(program)) == (1019, 341, 160)
     assert (
         execute(
             "Algebraic Programming Language",

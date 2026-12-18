@@ -81,7 +81,7 @@ rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-04
 construction = "esolangs.languages.iebel.generator:iebel_request"
-notes = "Up to eight selector registers share one dispatch instruction per word. Inserting the decoder between banks gives every complete word entry the same decimal width. The chain route preserves sparse tables. Across twelve seeds source falls 15.17% at eight inputs and 49.29% at sixteen; four seeds save 42.84% at twenty. Across the next word-width change, seed 1847 drops from 13,869,526 to 10,905,498 characters at 23 and from 27,057,642 to 15,839,878 at 24."
+notes = "Up to 32 selector registers share one dispatch instruction per word. Inserting the decoder between banks gives every complete word entry the same decimal width. The chain route preserves sparse tables. Across twelve seeds source falls 15.17% at eight inputs and 49.29% at sixteen; four seeds save 42.84% at twenty. Across the next word-width change, seed 1847 drops from 13,869,526 to 10,905,498 characters at 23 and from 27,057,642 to 15,839,878 at 24."
 
 [resource_evidence]
 version = 2

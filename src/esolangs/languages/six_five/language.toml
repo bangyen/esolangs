@@ -40,6 +40,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.packed_pairs_20261217]
+kind = "measurement"
+audited = 2026-12-17
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 1599 }
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.six_five.generator:six_five_request"
+notes = "From n=7 a walk storing two rows a cell races the tree and the plain walk. The last essential input selects within the cell; the four pairs are stored as 0, 6, -5, -6 (one token each, the most frequent pair free, avoiding the home loop's 5), so rows and strides both halve. The select bit is read into the odd cell left of the landing cell, adds 10 to the shifted value when 1, and the decoder tests the answer with fewer of the eight keys. Seed 1847 at ten inputs fell from 3237 to 1599 characters. Random tables against main (200 at n=7/8, 20 at n=9/10): 4.2% n=7, 41.3% n=8, 46.9% n=9, 50.2% n=10; below n=7 it never won on 160 tables. Every row correct on 22 tables at n=7..11 (ignored inputs, sparse tables); a decoder offset of 12 for the 10 added gets 68/256 rows wrong. Scaling and workspace keep the plain walk's ceilings as upper bounds."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -76,7 +87,7 @@ construction = "esolangs.languages.six_five.generator:six_five_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3237
+size = 1599
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.six_five.generator:six_five_request"
@@ -97,11 +108,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 expression = "2T + 6n + 6 + bl(n) + bl(L)"
-exact = true
+exact = false
 arities = [8]
 first = 7
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: a tape of 2T cells" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: 2T tape cells" }
 
 [resource_evidence.scaling]
 # F is exhaustive through n=4. For n=5,6 the reverse shared tree
@@ -153,6 +164,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # At n=18 two zeros fit the 35-label plain tree; from n=19 their two
 # paths need 2n shared labels. At n=35 a lone zero still fits the plain
 # tree. Above 35 the guarded program uses 7T+4n+14-2z and one zero suffices.
+# From n=7 the packed walk races these and only shortens them, so the
+# cases are ceilings, attained through n=6.
 cases = [
     { through = 6, expression = "F" },
     { through = 7, expression = "504" },
@@ -163,11 +176,11 @@ cases = [
     { expression = "7T+4n+12" },
 ]
 source_terms = { names = ["F", "Z"], provider = "esolangs.languages.six_five.proof_formulas:scaling_terms" }
-exact = true
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

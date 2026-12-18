@@ -120,7 +120,7 @@ def test_lookup_transitions() -> None:
         program = str(esolangs.generate(NAME, table).source)
         commands = lookup_commands(n, program)
         assert bool(commands) == (n >= 5)
-        assert (program.count("x=x*40+") == 40) == (n >= 13)
+        assert (program.count("x=x*40+") == 40) == (n >= 12)
         for answer in "01":
             row = table.index(answer)
             bits = list(map(int, f"{row:0{n}b}"))
@@ -152,12 +152,31 @@ def _check_ignored_last_input(lookup_commands) -> None:
         assert steps == commands - 2 * (table[row] == "0")
 
 
+def _lookup_ceiling(n: int) -> int:
+    """The base-40 lookup's size with ceil(.188(w+1)) digits a w-bit chunk."""
+    from esolangs.languages.algebraic_programming_language._lookup import (
+        _EXTRACT,
+        _OPERATORS,
+        chunk_inputs,
+    )
+
+    k = chunk_inputs(n)
+    blocks = 1 << (n - k)
+    fixed = len(_EXTRACT + "F(,2**)") + 1 + 6 * (k - 1) + 5 * (blocks - 1)
+    digits = -(-188 * ((1 << k) + 1) // 1000)
+    return fixed + len(_OPERATORS) + blocks * (digits + 1)
+
+
 def test_paired_block_size_bridge() -> None:
     from esolangs.languages.algebraic_programming_language._lookup import lookup_size
 
     assert 36**193 < 2**1000
     assert 11**100 < 36**67
     assert 2**1000 < 40**188
+    # Base 40 wins from n=12; past n=24 the ceiling avoids 2^(n^2)-bit
+    # arithmetic.
+    for n in range(12, 25):
+        assert lookup_size(n) <= _lookup_ceiling(n)
     for n in range(8, 1025):
         width = 8
         blocks = (1 << n) // width
@@ -166,4 +185,5 @@ def test_paired_block_size_bridge() -> None:
             blocks //= 2
         count = min(1 << (width - 2), blocks // 2)
         operand = 193 * (count.bit_length() - 1) - 670
-        assert 6000 * (blocks - 1) + blocks * operand >= 1000 * lookup_size(n)
+        size = lookup_size(n) if n <= 24 else _lookup_ceiling(n)
+        assert 6000 * (blocks - 1) + blocks * operand >= 1000 * size

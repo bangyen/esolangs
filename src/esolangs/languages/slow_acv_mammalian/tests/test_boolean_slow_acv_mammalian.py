@@ -149,7 +149,7 @@ class TestSlowAcvMammalian:
         for table in ("0000", "1111", "0010"):
             program = boolean.slow_acv_mammalian(table)
             assert program.split().count("ACCEPT") == 2  # one per input
-            io_obj = ScriptedIO("0\n" * 8)
+            io_obj = ScriptedIO("0" * 8)
             run_until_halt_or_cycle(_Machine(program, io_obj))
             assert io_obj.position() == 2
         monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
@@ -262,13 +262,13 @@ class TestSlowAcvMammalian:
         """Each run starts the toggle table at its own row's slot."""
         from esolangs.languages.slow_acv_mammalian.generator import (
             _TOGGLE_ROOM,
-            _TOGGLE_UNIT,
             _weights,
         )
 
         table = "00101001"
         program = boolean.slow_acv_mammalian(table)
-        weights = _weights(3, stride=255, unit=_TOGGLE_UNIT, free=3)
+        # The packed table wins at n=3: one-token slots, weights 1, 2, 4.
+        weights = _weights(3, stride=3 * 255, unit=1, free=3)
         # The table leads, behind the jump from the empty machine.
         span = sum(weights) + 1 + _TOGGLE_ROOM
         base = _merge_address(0, 0, span, 255) - span
@@ -292,11 +292,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [14_223, 18_607, 25_563]
+        assert sizes == [11_688, 12_707, 17_018]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [15_088, 19_487, 25_193]
+        assert sizes == [12_543, 13_512, 17_618]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -310,7 +310,10 @@ class TestSlowAcvMammalian:
 
         n = len(table).bit_length() - 1
         source = boolean.slow_acv_mammalian(
-            table, cell_modulus=cell_modulus, io_modulus=io_modulus
+            table,
+            cell_modulus=cell_modulus,
+            io_modulus=io_modulus,
+            leapfrog_resume=resume,
         )
         image = _prepare_source(
             source,
@@ -339,36 +342,64 @@ class TestSlowAcvMammalian:
             assert io.reads == n
 
     @pytest.mark.medium
-    @pytest.mark.parametrize("io_modulus", [256])
-    @pytest.mark.parametrize("table", ["01101001", "0110100110010110" * 4])
-    def test_the_programs_run_whether_leapfrog_resumes_at_or_after_its_target(
-        self, table: str, io_modulus: int, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """Every jump target is preceded by a no-op, so the reading is moot."""
-        from esolangs.languages.slow_acv_mammalian import interpreter
-        from esolangs.languages.slow_acv_mammalian.dialect import DEFAULT_MODULI
-        from esolangs.languages.slow_acv_mammalian.interpreter import (
-            _advance as advance,
+    @pytest.mark.parametrize("resume", ["at", "after"])
+    def test_packed_slots_answer_under_their_own_reading(self, resume: str) -> None:
+        """One-token slots ship at I/O 256 from n=9, built for one reading.
+
+        Rows 255 and 256 sit on either side of a 256-slot block, where a
+        block holding a row too many would make them share a slot; at I/O
+        255 rows 511 and 512 sit on either side of a 765-slot block.
+        """
+        from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
+
+        def answer(program: str, row: int, n: int, io_modulus: int = 256) -> str:
+            io = ScriptedIO(f"{row:0{n}b}")
+            machine = _Machine(
+                program, io, io_modulus=io_modulus, leapfrog_resume=resume
+            )
+            while not machine.halted:
+                machine.step()
+            return io.getvalue()
+
+        small = "00101101"
+        forced = _toggle_256(small, 3, 256, [0, 1, 2], resume=resume, packed=True)
+        assert [answer(forced, row, 3) for row in range(8)] == list(small)
+        table = format(random.Random(9).getrandbits(512), "0512b")
+        table = table[:255] + "10" + table[257:]
+        program = boolean.slow_acv_mammalian(
+            table, io_modulus=256, leapfrog_resume=resume
         )
+        other = "after" if resume == "at" else "at"
+        assert program != boolean.slow_acv_mammalian(
+            table, io_modulus=256, leapfrog_resume=other
+        )
+        for row in (0, 1, 254, 255, 256, 257, 511):
+            assert answer(program, row, 9) == table[row]
+        table = format(random.Random(10).getrandbits(1024), "01024b")
+        table = table[:511] + "10" + table[513:]
+        forced = _toggle_256(
+            table, 10, 255, list(range(10)), resume=resume, packed=True
+        )
+        for row in (0, 1, 510, 511, 512, 513, 1023):
+            assert answer(forced, row, 10, 255) == table[row]
 
-        def at_target(state, n, byte=None, *, moduli=DEFAULT_MODULI):
-            out = advance(state, n, byte, moduli=moduli)
-            fired = n == 7 and not out[4] and out[3] != state[3] + 1
-            return (*out[:3], out[3] - 1, out[4]) if fired else out
+    @pytest.mark.medium
+    @pytest.mark.parametrize("resume", ["at", "after"])
+    def test_abutting_blocks_answer_under_each_reading(self, resume: str) -> None:
+        """At I/O 255 a block's first row sits right after the last block's.
 
-        program = boolean.slow_acv_mammalian(table, io_modulus=io_modulus)
-        bits = len(table).bit_length() - 1
-        rng = random.Random(5)
-        for row in rng.sample(range(len(table)), 6):
-            answers = []
-            for step in (advance, at_target):
-                monkeypatch.setattr(interpreter, "_advance", step)
-                io = ScriptedIO(f"{row:0{bits}b}")
-                machine = _Machine(program, io, io_modulus=io_modulus)
-                while not machine.halted:
-                    machine.step()
-                answers.append(io.getvalue())
-            assert answers == [table[row]] * 2
+        Its guard was the previous slot, which ``at`` runs on landing: seed
+        1's n=9 table answered rows 128, 256 and 384 wrongly before slots
+        were placed for the reading.
+        """
+        table = format(random.Random(1).getrandbits(512), "0512b")
+        program = boolean.slow_acv_mammalian(table, leapfrog_resume=resume)
+        for row in (127, 128, 255, 256, 383, 384):
+            io = ScriptedIO(f"{row:09b}")
+            machine = _Machine(program, io, leapfrog_resume=resume)
+            while not machine.halted:
+                machine.step()
+            assert io.getvalue() == table[row]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("io_modulus", [256])
@@ -496,9 +527,7 @@ def test_explicit_default_moduli_preserve_generation() -> None:
     baseline = slow_acv_mammalian("01")
     slow_acv_mammalian("01", io_modulus=256)
     assert slow_acv_mammalian("01", cell_modulus=256, io_modulus=255) == baseline
-    # Generation is reading-agnostic: both resume readings build the same.
     assert slow_acv_mammalian("01", leapfrog_resume="after") == baseline
-    assert slow_acv_mammalian("01", leapfrog_resume="at") == baseline
 
 
 @pytest.mark.parametrize(
@@ -1105,7 +1134,7 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
         program = language.generate(table, settings=settings)
-        assert len(program.source) == (57345 if io_modulus == 255 else 49596)
+        assert len(program.source) == (34566 if io_modulus == 255 else 41719)
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
 
@@ -1139,7 +1168,7 @@ def test_size_over_essential_input_sets(n: int) -> None:
     ) == source_size(n, "")
 
 
-# n=14 is 73 s of the 900 s release run's overrun; n=13 (27 s) keeps the
+# n=14 is 73 s of the 900 s release run's overrun; n=13 (52 s) keeps the
 # claim per push.
 @pytest.mark.parametrize(
     "n",
@@ -1155,11 +1184,11 @@ def test_size_over_essential_input_sets(n: int) -> None:
     ],
 )
 def test_size_over_toggle_projections(n: int) -> None:
-    """No essential set's toggle table outgrows the all-essential one."""
-    from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
+    """No essential set's toggle race outgrows the all-essential one."""
+    from esolangs.languages.slow_acv_mammalian.generator import _toggles
 
     table = "0" * (1 << n)
     assert max(
-        len(_toggle_256(table, n, 255, [i for i in range(n) if mask >> i & 1]))
+        len(_toggles(table, n, 255, [i for i in range(n) if mask >> i & 1], "after"))
         for mask in range(1, 1 << n)
     ) == source_size(n, "")

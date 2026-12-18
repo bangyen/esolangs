@@ -1,9 +1,12 @@
 # LaserFuck default bounds
 
 Let $n$ be the number of inputs, $T=2^n$, $s$ the number of positive rows
-and $w=12n+32$. Through four inputs the full parity tree attains the area maximum.
-From seven inputs the generator races the pruned tree, weighted lookup
-and shared layout. Constants use a separate three-row reader.
+and $w=12n+32$. The generator races the pruned tree, weighted lookup and
+shared layout; through three inputs the tree ships every nonconstant
+table, and from four the lookup ships 29,618 of 65,534. Below seven
+inputs the tree maxima below bound the race; from four they are not
+attained, the lookup winning their witnesses. Constants use a separate
+three-row reader.
 
 ## Source area
 
@@ -133,7 +136,7 @@ $294n+682-2h+2q+r+b$ in total.
 Thus a tree of height $H$ takes at most $296n+682+H$, attained by the
 all-ones path ending at a positive last leaf with every bit tested.
 A full tree has at most $T$ rows, so it costs at most $T+296n+682$
-steps. Through six inputs parity attains this bound.
+steps. Through three inputs parity attains this bound.
 The constant reader takes at most $n+488+b$ on a
 last input of one (49 ten-step passes with the final reflection skipped).
 Initial down and left headings add two funnel steps.
@@ -146,8 +149,8 @@ cost at most seven bits each, including touch flags. The pointer and two
 input counters cost $3\,\mathrm{bl}(n)$ together. The beam costs at most
 $n+\mathrm{bl}(w-1)+2$ bits (row, column, heading); even at one input
 the extra funnel row lies at column one. Skip and dump flags add one bit
-each. Through six inputs parity ending on a one at the last row attains
-every component maximum. This linear-in-$n$ ceiling also bounds the
+each. Through three inputs parity ending on a one at the last row
+attains every component maximum. This linear-in-$n$ ceiling also bounds the
 constant reader and stays below the weighted maximum from seven inputs.
 
 A lookup writes $S$ answer cells leftward from cell $0$ and reads its
@@ -167,7 +170,8 @@ $4S+53n+8$ stays below $8S$ from seven inputs) with heading at most $3$
 input cursor and reads each count to $n$ ($\mathrm{bl}(n)$ bits each);
 the dump latch adds one. No `*` occurs, so there are no splits, draws,
 or second starts. The whole state peaks at $4S-s+2n+2\mathrm{bl}(n)+16$.
-The lookup is taken only at $s\ge\mathrm{crossing}(n)$: the spread table
+From seven inputs the lookup is taken only at $s\ge\mathrm{crossing}(n)$
+(below, only $s\ge1$ holds): the spread table
 attains the tree-area ceiling $A(s)$, which stays below the lookup area
 for fewer ones, and the lookup's tape falls with $s$, so the maximum is
 at $s=\mathrm{crossing}(n)$: $544$ bits at $n=7$ ($s=4$) and $1{,}058$ at

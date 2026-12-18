@@ -4,12 +4,11 @@ AA0 uses the input marker to select the next bit, which chooses between
 two subtrees. Equal halves use A0 twice and keep one subtree. Symmetric
 tables can instead store one output per set-bit count and take the tail
 on input one. Every table also races :func:`_shared`, which spells each
-distinct subtable once.  All routes emit the framed output after the last
-read.
+distinct subtable once, and :func:`lookup`, which stores every entry.
+All routes emit the framed output after the last read.
 
 Size:
-    At most 10T-13 chars from four inputs; exhaustively the worst is 13,
-    29 and 67 chars at n=1..3.
+    Worst 13, 29, 67 and 141 chars at n=1..4, then the lookup's T+11n+89.
     n=8 majority: 228 chars, n=8 zero: 35 chars.  The shared route pays per
     distinct subtable: on a narrow mod-3 counter 305 chars at n=8 (2,301 as
     a tree), 493 at n=12 (36,855) and 681 at n=16 (589,815).
@@ -21,6 +20,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -65,10 +65,63 @@ def _profile_list(outputs: str) -> str:
     return reader + "(AA0(S(0K)(K0))(0K))K(DDC)(DCC)"
 
 
+#: ``STEP k d s = k (W d) (AA0 s (d s))`` with ``W d f = d (d f)``: from
+#: ``(d, s) = (D_m, Sel)`` it builds the next level's dropper ``D_2m``
+#: and selector, which reads a bit and on 0 drops the m-entry high half.
+_STEP = "S(S(KS)(S(K(S(KS)))(S(K(S(KK)))(S(S(KS)K)(K(S(S(KS)K)(0K)))))))(K(S(AA0)))"
+#: The Church successor ``S B``.
+_SUCC = "S(S(KS)K)"
+
+
+#: ``IGN k d s = k d (A0A0 s)``: an ignored input's level reads a bit and
+#: keeps the dropper.
+_IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(K(A0A0)))"
+
+
+def _numeral(count: int) -> str:
+    """The Church numeral ``count`` >= 1, ``(S B)^count 0``."""
+    return f"{_SUCC}(" * (count - 1) + f"{_SUCC}0" + ")" * (count - 1)
+
+
+def lookup(truth_table: str) -> str:
+    """Print the frame, then select the indexed entry from a stored list.
+
+    ``D N STEP 0 K c`` then every entry over the essential inputs, high
+    index first, ``D`` for 1 and ``C`` for 0: the numeral N = n iterates
+    :data:`_STEP` from the dropper ``K`` and the continuation
+    ``c = λx. x C``, which prints the chosen entry and halts on ``C``
+    before the entries after it run.  T+11n+89 characters with every input
+    essential.  Otherwise the levels, input 0 innermost, are ``λt.`` over
+    numerals of t for runs of essential inputs and :data:`_IGNORE` for
+    the rest, applied to STEP.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    entries = read_at(truth_table, kept, n)
+    stored = "".join("D" if bit == "1" else "C" for bit in reversed(entries))
+    if len(kept) == n:
+        return f"D{_numeral(n)}({_STEP})0K(S(0K)(KC)){stored}"
+    # chain = λt. levels: a run is S N rest, an ignored input S(K IGN) rest,
+    # and a t-free innermost tail K(tail).
+    tail, i = "0", 0
+    while i < n and i not in kept:
+        tail, i = _IGNORE + _group(tail), i + 1
+    chain = "K" + _group(tail)
+    while i < n:
+        run = i
+        while i < n and i in kept:
+            i += 1
+        if i > run:
+            chain = f"S({_numeral(i - run)})({chain})"
+        while i < n and i not in kept:
+            chain, i = f"S(K({_IGNORE}))({chain})", i + 1
+    return f"D{chain}({_STEP})K(S(0K)(KC)){stored}"
+
+
 def hot(truth_table: str) -> str:
     """Build a Hot program printing the table entry after reading all inputs."""
     n = _validate_truth_table(truth_table)
-    best = _unshared(truth_table, n)
+    best = min(_unshared(truth_table, n), lookup(truth_table), key=len)
     return _shared(truth_table, len(best)) or best
 
 

@@ -5,18 +5,17 @@ them with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the
 cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared (the default build races :mod:`.shared`, which
 does).  Input order stays the identity (see
-:func:`_laserfuck_pool`).  Above sixty-four entries (without a width)
-the tree races the weighted linear-space lookup by area; it is built only
+:func:`_laserfuck_pool`).  Without a width the tree races the weighted
+linear-space lookup by area; it is built only
 when its rows times 2n + 1 undercut the lookup, which keeps generation
 O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    Weighted lookup from n=7, plain or snaked: 4.2T chars at n=14 random
-    1847. The tree under it:
-    n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
-    n=6 random 1847: 4,241 chars, n=10 random 1847: 6,224 chars,
-    n=8 and: 1,096 chars, n=16 and: 3,568 chars.
+    Weighted lookup, snaked to a width that minimizes area: 3.8T chars at
+    n=14 random 1847; n=4 random 1847: 488 chars, n=5 random 1847: 649
+    chars, n=6 random 1847: 900 chars, n=10 random 1847: 5,418 chars. The
+    tree wins sparse tables: n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
     Balanced: the snaked lookup from n=7 (side 80 at n=7 and 8; 4.8 cells
@@ -102,14 +101,25 @@ def _laserfuck_weighted(truth_table: str) -> str:
     return "\n".join("".join(row).rstrip() for row in (top, middle, bottom))
 
 
-def _laserfuck_weighted_snaked(truth_table: str) -> str:
-    """Snake ``_laserfuck_weighted`` into an ``O(sqrt T)``-wide rectangle."""
+def _laserfuck_weighted_snaked(truth_table: str, *, square: bool = False) -> str:
+    """Snake ``_laserfuck_weighted`` into an ``O(sqrt T)``-wide rectangle.
+
+    ``square`` keeps the balanced build's former width, at least 80.
+    """
     weights, truth_table = input_weights(
         truth_table, _validate_truth_table(truth_table)
     )
     size = len(truth_table)
     table_ops = "".join(("-" if bit == "1" else "--") + "<" for bit in truth_table)
-    width = max(80, isqrt(len(table_ops) + size + 52 * len(weights)) + 4)
+    # A row holds width-4 cells of the run (table, arms, n 51-cell biases)
+    # and each input adds about three fixed rows, so the area
+    # W*(run/(W-4) + 3n) is least at W = 4 + sqrt(4*run/(3n)).  Within
+    # 0-4% of the best width on random tables at n=4..14 (12% at n=3)
+    # ([ablations.area_width_20261217]).
+    run = len(table_ops) + size - 1 + 51 * len(weights)
+    width = 4 + isqrt(4 * run // (3 * len(weights)))
+    if square:
+        width = max(80, isqrt(len(table_ops) + size + 52 * len(weights)) + 4)
 
     grid: dict[tuple[int, int], str] = {}
     for r, line in enumerate((" }}}v", "|o^ ", " _  ")):
@@ -272,10 +282,6 @@ class _TreeEmitter:
         self.n = n
         self.ids = subtree_ids(truth_table)
         self.rows: list[list[tuple[int, str]]] = [[]]
-        # Set by :func:`_laserfuck_tiled`: cut the tree at this depth and
-        # record each cut as (row, col, first, skipped) instead of descending.
-        self.stop: int | None = None
-        self.cuts: list[tuple[int, int, int, int]] = []
 
     def leaf(
         self, depth: int, first: int, row: int, col: int, skipped: int = 0
@@ -304,9 +310,6 @@ class _TreeEmitter:
     ) -> None:
         """Lay one row span, entered at ``(row, col)`` going right."""
         n = self.n
-        if depth == self.stop:
-            self.cuts.append((row, col, first, skipped))
-            return
         if depth == n:
             self.leaf(depth, first, row, col, skipped)
             return
@@ -520,20 +523,20 @@ def _laserfuck_default(
         top = " }}" + "," * n + "}-#/)" + ("+" if constant == "1" else "") + "x"
         middle = "|o^" + " " * n + "^  {"
         return top + "\n" + middle + "\n _"
-    if len(truth_table) > 64:
-        weighted = min(
-            _laserfuck_weighted(truth_table),
-            _laserfuck_weighted_snaked(truth_table),
-            key=grid_rank,
-        )
-        # Every tree path ends in a full-depth leaf run of at least 2n+1
-        # cells, so the tree's area is at least rows*(2n+1).  Building it
-        # only below the lookup's area keeps generation O(T).
-        if _tree_rows(truth_table, n) * (2 * n + 1) >= grid_area(weighted):
-            return weighted
-        tree_program = _laserfuck_pool(truth_table, None, tree=tree)
-        return min(weighted, tree_program, key=grid_rank)
-    return _laserfuck_pool(truth_table, None, tree=tree)
+    # The lookup races at every arity: at n=6 random it is 1,659 cells
+    # against the tree's 4,576; the tree still wins n <= 3.
+    weighted = min(
+        _laserfuck_weighted(truth_table),
+        _laserfuck_weighted_snaked(truth_table),
+        key=grid_rank,
+    )
+    # Every tree path ends in a full-depth leaf run of at least 2n+1
+    # cells, so the tree's area is at least rows*(2n+1).  Building it
+    # only below the lookup's area keeps generation O(T).
+    if _tree_rows(truth_table, n) * (2 * n + 1) >= grid_area(weighted):
+        return weighted
+    tree_program = _laserfuck_pool(truth_table, None, tree=tree)
+    return min(weighted, tree_program, key=grid_rank)
 
 
 def _tree_rows(truth_table: str, n: int) -> int:
@@ -661,56 +664,8 @@ def _laserfuck_turned(table: str, *, tree: _LaserTree | None = None) -> str:
     return _laserfuck_assemble(reader, tree, None, vertical_tree=True)
 
 
-def _laserfuck_tiled(table: str) -> str:
-    r"""Build the reader, then the tree cut at depth ``d``, subtrees side by side.
-
-    The upright tree is one row per leaf, so balanced it is T/2 on a side
-    (area ~T^2).  Cut at ``d = (n - 5) // 2`` (best measured cut at n=9..13,
-    random tables: 2, 2, 3, 3, 4), each of the 2**d cut rows ends in a wire:
-    a ``v`` far enough right to clear the top part, a column of blank down
-    to row B, and a ``\`` that turns the beam right into its subtree.
-    Wires cross only blank cells, so they cost area but no ink.  The
-    subtrees, each standing as the upright tree does, sit left to right
-    from that column; a subtree is about 7n columns wide, so the side is
-    about sqrt(7nT) columns (rows count double).  Returns ""
-    when ``d`` is under 1.
-    """
-    n = _validate_truth_table(table)
-    cut = (n - 5) // 2
-    if cut < 1:
-        return ""
-    top = _TreeEmitter(table, n)
-    top.stop = cut
-    top.emit(0, 0, 0, 0)
-    reader_rows, exit_row, exit_col = _laserfuck_reader(n, None, vertical_tree=False)
-    base = MARGIN + exit_col
-    grid = _LaserGrid()
-    _laserfuck_funnel(grid)
-    for offset, text in enumerate(reader_rows):
-        for index, char in enumerate(text):
-            if char != " ":
-                grid.put(offset, MARGIN + index, char)
-    for offset, marks in enumerate(top.rows):
-        for col, text in marks:
-            grid.put_run(exit_row + offset, base + col, text)
-    floor = exit_row + len(top.rows)
-    # Wires run from the cut rows to columns past the whole top part.
-    column = max(base + 1, *(len(line) for line in grid.cells))
-    for row, _, first, skipped in top.cuts:
-        sub = _TreeEmitter(table, n)
-        sub.emit(cut, first, 0, 0, skipped)
-        width = max(c + len(t) for marks in sub.rows for c, t in marks)
-        grid.put(exit_row + row, column, "v")
-        grid.put(floor, column, "\\")
-        for offset, marks in enumerate(sub.rows):
-            for col_in, text in marks:
-                grid.put_run(floor + offset, column + 1 + col_in, text)
-        column += width + 1
-    return grid.render()
-
-
 def balance_laserfuck(table: str) -> str:
-    """Compare reader fits, tree placements, funnel fits, the turned and tiled trees."""
+    """Compare reader fits, tree placements, funnel fits and the turned tree."""
     n = _validate_truth_table(table)
     margin = MARGIN
     events = {1, 4}
@@ -734,10 +689,15 @@ def balance_laserfuck(table: str) -> str:
     # Local: a module-level import changes the dump's callable keys.
     from esolangs.generation.wrap import balance_score
 
+    square = (
+        [_laserfuck_weighted_snaked(table, square=True)]
+        if n >= 7 and constant_output(table) is None
+        else []
+    )
     return min(
         default,
+        *square,
         _laserfuck_turned(table, tree=tree),
-        _laserfuck_tiled(table) or default,
         *(
             _laserfuck_pool(table, width, tree=tree, primary=measured.pop(width, None))
             for width in sorted(widths)

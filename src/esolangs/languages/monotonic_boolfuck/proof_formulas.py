@@ -94,5 +94,5 @@ def min_flat_zeros(n: int) -> int:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the exact zero-count deficit Z at arity ``n`` (n >= 6)."""
-    return {"Z": min_flat_zeros(n) if n >= 6 else 0}
+    """Return the exact zero-count deficit Z at arity ``n``."""
+    return {"Z": min_flat_zeros(n)}

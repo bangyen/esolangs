@@ -6,6 +6,7 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import HaltError
+from esolangs.languages.dragon_eater_67_loves_eating_children import generator
 from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import (
     _Machine,
     run,
@@ -136,16 +137,21 @@ def _check_shared_route() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     language = esolangs.Language(NAME)
-    for table in (mod3_narrow(6), mod3_narrow(7)):
-        template = language.generate(table)
-        layout = shared_dragon(table)
-        assert layout is not None
-        assert template.source == layout.source
-        n = len(table).bit_length() - 1
-        for row, bits in enumerate(product((0, 1), repeat=n)):
-            output = esolangs.run(NAME, language.instantiate(template, bits))
-            assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
-    assert shared_bounds(template.source) == measure(NAME, table, written=True)
+    # The chunked tree now beats the shared route here; check the shared one.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            f"{generator.__name__}._chunked", lambda t, _b: generator._tree(t)
+        )
+        for table in (mod3_narrow(6), mod3_narrow(7)):
+            template = language.generate(table)
+            layout = shared_dragon(table)
+            assert layout is not None
+            assert template.source == layout.source
+            n = len(table).bit_length() - 1
+            for row, bits in enumerate(product((0, 1), repeat=n)):
+                output = esolangs.run(NAME, language.instantiate(template, bits))
+                assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
+        assert shared_bounds(template.source) == measure(NAME, table, written=True)
     assert len(language.generate(mod3_narrow(16)).source) == 2041
     # Positive control: the last level's 1 bodies build a zero's queue instead.
     cut = template.source[: template.source.rindex("!.v")]
@@ -169,14 +175,16 @@ def test_nine_input_size_ceiling() -> None:
     check_nine_input_size_ceiling()
     language = esolangs.Language(NAME)
     table = resource_tables(9)[-1]
+    # The certificate bounds the tree; the chunked tree now ships under it.
+    assert len(generator._tree(table).source) == 5_746
     program = language.generate(table)
-    assert len(program.source) == 5_746
+    assert len(program.source) <= 5_746
     assert_saved_rows(language, program, table, range(len(table)))
 
 
 @pytest.mark.slow
 def test_chunked_tree_bounds_are_its_exact_worst() -> None:
-    """From n=11 the chunked tree ships; X and W follow it, not the tree.
+    """At n=11 the chunked tree ships; X and W follow it, not the tree.
 
     The tree formulas give 343 steps and 1,776 bits here; every row run
     (2026-12-15) peaks at 1,127 steps (row 643) and 7,695 bits.

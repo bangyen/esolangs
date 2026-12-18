@@ -11,9 +11,12 @@ body, and the ``?`` that drops a branch drops its copy.
 An ignored last input is read after the leaf instead, by a trailing
 ``? I I`` that every leaf ``O b`` runs before printing.
 
+A dense table instead stores its entries once (:func:`lookup`).
+
 Size:
     Linear in T = 2^n: the plain tree is 4T - 1 chars and races every
-    binding depth.  n=8 parity: 391 chars; n=16 parity: 1,095 chars.
+    binding depth; the lookup's T + 283 plus its numeral wins from n=8.
+    n=8 parity: 391 chars; n=16 parity: 1,095 chars.
 
 Decisions:
     Unlambda syntax, 2 chars an atom less one; CC syntax's parentheses cost
@@ -23,7 +26,10 @@ Decisions:
 
 from __future__ import annotations
 
+from functools import cache
+
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -247,7 +253,101 @@ def very_logical_esolang(truth_table: str) -> str:
         built = _build(table, limit, (len(best) + 1) // 2, skip=skip)
         if built is not None and len(built) < len(best):
             best = built
+    if len(set(truth_table)) > 1:
+        best = min(best, lookup(truth_table), key=len)
     return best
+
+
+#: CC spellings of λI terms (each variable used, as the basis has no K),
+#: by the bracket abstraction above with ``B`` and ``W`` written out.
+_CC_B = "C(G(CC)(GI))"
+_CC_W = "C(G(C(LI))(CC))"
+#: ``STEP k p s = k (DBL p) (p (λu. p (λv. ? v u) s) s)``: from the
+#: absorber ``p = P_m`` (``P_m k f x_1..x_m = k (f x_1..x_m)``, ``P_1 = B``,
+#: ``DBL p k f = p (λg. p k g) f``) and the selector s it builds ``P_2m``
+#: and the next selector, which packs each half of its entries into a
+#: closure and reads between them.
+_STEP = (
+    "C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI))"
+    "(C(G(CC)(GI))))(C(C(G(CC)(GI)))(C(G(C(LI))(CC))(G(C(G(CC)(GI)))I)))))"
+    "(C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(C(LI))(CC))(G(C(G(CC)"
+    "(GI)))(C(G(CC)(GI))C(C(C(G(CC)(GI)))(C?))))))I)))"
+)
+#: ``FINAL p s = p I s``: the last absorber takes every entry and hands them
+#: to the selector, so nothing is dropped.
+_FINAL = "CII"
+#: ``IGN k p s = k p (p (? I I) s)``: an ignored input's level reads its
+#: bit and passes the selector on.
+_IGNORE = (
+    "C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI)))))"
+    "(CI(?II)))"
+)
+#: Church successor ``λm f x. f (m f x)``; ``2 = W B``.
+_SUCC = "C(G(CC)(GI))(C(G(C(LI))(CC)))(G(C(G(CC)(GI))))"
+_TWO = f"{_CC_W}({_CC_B})"
+
+
+def _app(fun: str, arg: str) -> str:
+    """CC juxtaposition, parenthesizing a compound argument."""
+    return fun + (arg if len(arg) == 1 else f"({arg})")
+
+
+@cache
+def _numeral(count: int) -> str:
+    """The shortest Church numeral ``count`` >= 1 from ``I`` and ``2 = W B``.
+
+    By successor, product ``B a b`` and power ``a b = b^a``, bottom up: no
+    step shrinks a value, so each value draws on smaller ones only (n=8:
+    105 chars as ``B 2 (2 2)``, against 284 by successors and doubling).
+    """
+    best = ["", "I"]
+    for value in range(2, count + 1):
+        found = [_app(_SUCC, best[value - 1])] + [_TWO] * (value == 2)
+        for a in range(2, value):
+            if value % a == 0 and value // a > 1:
+                found.append(_app(_app(_CC_B, best[a]), best[value // a]))
+            b = 2
+            while b**a < value:
+                b += 1
+            if b**a == value:
+                found.append(_app(best[a], best[b]))
+        best.append(min(found, key=len))
+    return best[count]
+
+
+def lookup(truth_table: str) -> str:
+    """Pack the stored entries into closures a level at a time, reading each.
+
+    CC syntax ``N STEP FINAL B I`` then the entries over the essential
+    inputs, ``1``/``0`` one char each: the numeral N iterates
+    :data:`_STEP` from the absorber ``B`` and the selector ``I``, so the
+    result takes every entry, packs each half into a closure and reads
+    with ``? v u``; the chosen bare entry prints.  An ignored input before
+    the first essential one is read by a ``?II`` prefix, one after the
+    last by a ``(?II)`` the printed entry continues as.  Between them the
+    levels, input 0 innermost, are abstracted over STEP: C for a t-free
+    rest, ``W (G N rest)`` for a later run, B for :data:`_IGNORE`.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    entries = read_at(truth_table, kept, n)
+    first, last = kept[0], kept[-1]
+    chain, i = _FINAL, first
+    while i <= last:
+        run = i
+        while i in kept:
+            i += 1
+        numeral = _numeral(i - run)
+        if chain == _FINAL:
+            chain = _app(_app("C", numeral), chain)
+        else:
+            chain = _app(_CC_W, _app(_app("G", numeral), chain))
+        while i <= last and i not in kept:
+            chain, i = _app(_app(_CC_B, _IGNORE), chain), i + 1
+    head = (
+        _app(_app(_numeral(n), _STEP), _FINAL) if len(kept) == n else _app(chain, _STEP)
+    )
+    return f"{'?II' * first}{head}({_CC_B})I{entries}{'(?II)' * (n - 1 - last)}"
 
 
 def very_logical_esolang_request(request: GenerationRequest) -> Program:

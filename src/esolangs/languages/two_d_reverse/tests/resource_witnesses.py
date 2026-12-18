@@ -4,30 +4,35 @@ import random
 
 from esolangs.languages.two_d_reverse.proof_formulas import geometry
 
-# n=4: a table whose lookup reaches the scaling formula (189 characters),
-# found by exhaustive search over all 65536 four-input tables. It is not
-# a full-row table, so the docstring's "bounds there" still holds for those.
-_WIDE_N4 = "1101100111111111"
+# n=3: the largest shipped program (99 characters), by exhaustion over all
+# 256 three-input tables.
+_WIDE_N3 = "11111001"
 
-# Execution maxima: n=1 (14, table 10), n=2 (25, table 0110), n=3 (85,
-# table 00011001) — all proved by exhaustion over every table.
+# Execution maxima: n=1 (14, table 10), n=2 (65, table 0110) —
+# n=1 and 2 proved by exhaustion over every table.
 _MAXIMA = {1: "10", 2: "0110", 3: "00011001"}
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """A full first memory row over seeded bits.
+    """A full first memory row over seeded bits, and full lower rows.
 
-    The lookup's size, steps and workspace depend only on that row once
-    every input is read.  Random rows keep the diagram wider than the lookup
-    from n = 5 (seed 1 loses at 5); below 5 the diagram wins on every
-    full-row table, so the lookup maxima are bounds there, not reached.
+    The lookup's steps and workspace depend only on the densest row once
+    every input is read; its size on every lower row, so the second table
+    fills all but the top row, which keeps every input essential.  Random
+    rows keep the diagram wider than the lookup from n = 5 (seed 1 loses
+    at 5); below 5 the diagram wins on every full-row table, so the lookup
+    maxima are bounds there, not reached.
     """
     columns = geometry(n, "")["A"]
     rng = random.Random(2)
     rest = (1 << n) - columns
     tables = ("1" * columns + "".join(rng.choice("01") for _ in range(rest)),)
-    if n == 4:
-        tables += (_WIDE_N4,)
+    if n > 1:
+        rng = random.Random(2)
+        top = "".join(rng.choice("01") for _ in range(columns))
+        tables += ("1" * rest + top,)
+    if n == 3:
+        tables += (_WIDE_N3,)
     if n in _MAXIMA:
         tables += (_MAXIMA[n],)
     return tables

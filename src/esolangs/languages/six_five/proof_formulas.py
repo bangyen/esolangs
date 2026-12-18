@@ -64,7 +64,9 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
         # every stride. All other rows execute at most that many tokens.
         return {"E": len(tokens) - 1}
     tests = tokens.count("79")
-    if tests:
+    # A packed walk ends in two answer blocks; its decoder's path depends on
+    # the stored pair, so it is explored like a tree.
+    if tests and tokens.count("A") == 1:
         # All ones skips the jump at every tested bit. Taking a jump
         # would skip at least one stride and the accompanying marker.
         commands = len(tokens) - tests

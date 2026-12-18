@@ -51,13 +51,14 @@ def _seeds_onto(
     return min((target - head) * inverse % modulus for target in targets)
 
 
-def _read_seeds(head: int, total: int, modulus: int) -> int:
-    """Reach the earliest nonwrapping head whose two DIGEST sums XOR to 48.
+def _read_seeds(head: int, total: int, modulus: int, *, headroom: int = _J2 + 1) -> int:
+    """Reach the earliest head whose two DIGEST sums XOR to 48, leaving ``headroom``.
 
-    At most 115: a head past 190 first steps through zero, under 66 SEEDs.
+    The head must take ``headroom - 1`` more SEEDs without wrapping.  At
+    most 115: a head past 190 first steps through zero, under 66 SEEDs.
     """
     count = _aim(total + head)
-    if head + count > modulus - 17:
+    if head + count > modulus - headroom:
         count = modulus - head + _aim(total)
     return count
 

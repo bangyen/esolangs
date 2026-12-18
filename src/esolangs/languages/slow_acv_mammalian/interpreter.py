@@ -24,10 +24,11 @@ Decisions:
       that instruction or after it, so the two readings are a registered
       dialect, ``leapfrog_resume`` -- ``after`` (the default; the shipped
       behaviour before the dialect existed) or ``at``.  A count of 0 or
-      past the end halts under both.  Generated programs cannot tell the
-      readings apart, in every dialect: each jump target is preceded by
-      a SPRINT that the jump's accumulator -- a token address, beyond
-      every array's length -- makes a no-op.
+      past the end halts under both.  Generated programs are built for
+      the reading they are given: the toggle table's slots sit where a
+      landing starts, and every other jump target follows a SPRINT that
+      the jump's accumulator -- a token address, beyond every array's
+      length -- makes a no-op.
     * SEED skips an empty array and CONSUME, FISSION and LEAPFROG ignore one.
     * A CONFLAGRATE pair with a zero divisor is left alone.
     * Cells default to modulus 256 ("any value from 0-255"), I/O to 255 (the

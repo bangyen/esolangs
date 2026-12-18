@@ -1,8 +1,10 @@
 # Monotonic Boolfuck workspace
 
-At one and two inputs exhaustive native execution gives workspace maxima
-25 and 31 bits, command maxima 34 and 55, and source maxima 37 and 85
-characters. Among the tree and counted layouts, from three inputs the maximum workspace
+Through four inputs exhaustive native execution gives workspace maxima
+24, 46, 73 and 133 bits and command maxima 31, 57, 91 and 145; the flat
+tape ships every table but those of the last input alone. At five inputs
+the counted layout never ships and the bounds below are not attained.
+Among the tree and counted layouts, from six inputs the maximum workspace
 and execution both occur on the all-one input to the function that prints zero exactly when
 one input is zero.
 

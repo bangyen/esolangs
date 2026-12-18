@@ -9,6 +9,7 @@ from esolangs.languages.container.generator import (
     container,
 )
 from esolangs.languages.container.interpreter import _Machine
+from esolangs.languages.container.proof_formulas import execution_terms
 from esolangs.languages.container.tests.resource_witnesses import resource_tables
 from esolangs.languages.container.tests.source_size import packed_max
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -29,7 +30,7 @@ def test_five_input_source_maximum() -> None:
                 following[word, fixed + 1] = base + inside
                 continue
             for (prior, price), threshold in states.items():
-                extra = len(f"\n{word - prior} b>={h}") if word != prior else 0
+                extra = len(f"\n{word - prior} b>={16 + h}") if word != prior else 0
                 boundary = (
                     6 + len(str(2 * h)) + (1 - first) if prior % 2 != first else 0
                 )
@@ -38,9 +39,16 @@ def test_five_input_source_maximum() -> None:
                     following.get(key, 0), threshold + inside + boundary
                 )
         states = following
-    assert max(min(price, v) for (_, price), v in states.items()) == 633
-    # At most fifteen (shorter) projected changes and no wider weights.
-    assert base + 15 * 9 < 633
+    # 454 bounds the packed and threshold prices; the tree undercuts the
+    # tables reaching it, and the largest found is the witness's 453.
+    assert max(min(price, v) for (_, price), v in states.items()) == 454
+    # An ignored input leaves four essential ones: the packed route's eight
+    # blocks take at most seven 9-character word changes.
+    for at in range(5):
+        lifted = [8, 4, 2, 1]
+        lifted.insert(at, 0)
+        fixed = len(_packed_program(5, lifted, 1, iter([0])))
+        assert fixed + 7 * len("\n-3 b>=15") < 453
 
 
 def _letters(count: int) -> int:
@@ -77,8 +85,8 @@ def test_competing_prices_at_the_finite_cutoffs() -> None:
 def test_selected_witness_executes(n: int) -> None:
     (table,) = resource_tables(n)
     program = container(table)
-    assert len(program) == (633 if n == 5 else packed_max(n))
-    ticks = 2 * n + 2 if n == 5 else 2 * n + 2 * (1 << block_bits(n)) + 2
+    assert len(program) == (453 if n == 5 else packed_max(n))
+    ticks = execution_terms(n, program)["E"]
     for row in (0, table.index("1"), len(table) - 1):
         io = ReadFirstIO(f"{row:0{n}b}!", expected=n)
         machine = _Machine(program.splitlines(), io)

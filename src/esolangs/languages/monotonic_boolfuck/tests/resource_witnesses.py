@@ -31,6 +31,11 @@ def resource_tables(n: int) -> tuple[str, ...]:
     worst = plain[:row] + ("1" if plain[row] == "0" else "0") + plain[row + 1 :]
     counted = "".join("0" if row.bit_count() == n - 1 else "1" for row in range(1 << n))
     witnesses = (inverted, flipped, worst, counted, mod3_narrow(n))
+    if n <= 4:
+        # Exhaustive step and workspace argmaxes of the flat tape.
+        argmax = ("10", "0111", "01111111", "0111111111111111")[n - 1]
+        wide = ("10", "1001", "10011111", "1110100111111111")[n - 1]
+        witnesses = (*witnesses, argmax, wide)
     if n == 6:
         patches = ((0, "0010"), (len(plain) // 2, "1011"))
     elif n == 7:
@@ -50,7 +55,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     elif 9 <= n <= 12:
         return (*witnesses, _distinct_defects(plain, n), _flat_size_witness(n))
     else:
-        return (*witnesses, _flat_size_witness(n)) if n >= 6 else witnesses
+        return (*witnesses, _flat_size_witness(n))
     table = list(plain)
     for offset, tile in patches:
         table[offset : offset + len(tile)] = tile

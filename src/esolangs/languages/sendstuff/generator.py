@@ -9,14 +9,18 @@ child.  The macros ``!o`` and ``!z`` write the two branches and ``!y`` an ``Inpu
 with its ``!o`` (-19% to -22% at n=7..10 on random tables).  A node whose
 halves agree reads its bit and sends on; a constant subtable is a chain
 reading the remaining inputs into ``Constant 48`` or ``49`` and Output.
-Names are ``subtree_ids`` ids, the chains ``z<depth>``/``o<depth>``.
+Names are the 64 name characters, the most-referenced node first, so
+most nodes take one; a macro argument ends at ``!``, so ``!z`` needs no
+space before it.
 Last-input identity and negation use the constant reader with a unary tail.
 
 Size:
     O(T) size and build time: at most T - 1 diagram nodes and 2n chain nodes;
-    n=8 constant zero: 87 chars; n=10 parity: 398 chars, n=10 random 1847: 4,091 chars.
+    n=8 constant zero: 87 chars; n=10 parity: 339 chars, n=10 random 1847: 3,319 chars.
     Last-input identity/negation: 8n+9 / 8n+30 chars.
 """
+
+from collections import Counter
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
@@ -24,6 +28,19 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
 _MACROS = "@o(>(Subtract 49>%))@z(>(Divide 48>(Subtract 1>%)))@y(Input!o %)"
+#: Every name character the parser takes but ``$``, which macros rewrite.
+_NAME_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_."
+
+
+def _short(rank: int) -> str:
+    """The ``rank``-th name in length-then-alphabet order: 64 of one char first."""
+    out = _NAME_CHARS[rank % 64]
+    rank //= 64
+    while rank:
+        rank -= 1
+        out = _NAME_CHARS[rank % 64] + out
+        rank //= 64
+    return out
 
 
 def sendstuff(truth_table: str) -> str:
@@ -42,9 +59,22 @@ def sendstuff(truth_table: str) -> str:
         )
         return ">" + "(Input>" * n + tail + ")" * n
     diagram = decision_layers(truth_table)
+    # Name the most-referenced nodes first, from the 64 name characters.
+    uses: Counter[tuple[int, int]] = Counter()
+    for depth, layer in enumerate(diagram.children):
+        for zero, one in layer.values():
+            uses.update({(depth + 1, zero), (depth + 1, one)})
+    keys = [
+        (depth + 1, child)
+        for depth, layer in enumerate(diagram.children)
+        for pair in layer.values()
+        for child in pair
+    ]
+    ranked = sorted(dict.fromkeys(keys), key=lambda key: -uses[key])
+    names = {key: _short(rank) for rank, key in enumerate(ranked)}
 
     def name(depth: int, node: int) -> str:
-        return "zo"[node] + str(depth) if node < 2 else str(node)
+        return names.get((depth, node), "")
 
     # Definitions precede users, retaining the analysis's leftmost order.
     levels: list[list[str]] = []
@@ -55,7 +85,8 @@ def sendstuff(truth_table: str) -> str:
             if zero == one:
                 body = f"Input>{name(depth + 1, zero)}"
             else:
-                body = f"!y {name(depth + 1, one)} !z {name(depth + 1, zero)}"
+                # A macro argument ends at ``!``, so no space precedes ``!z``.
+                body = f"!y {name(depth + 1, one)}!z {name(depth + 1, zero)}"
             level.append(f"|{here}({body})")
         levels.append(level)
     leaves = dict.fromkeys(
@@ -65,7 +96,7 @@ def sendstuff(truth_table: str) -> str:
     nodes = [node for level in reversed(levels) for node in level]
     # The root has one reference and is already last in parser order.
     root = nodes.pop()
-    body = root[len(name(0, diagram.root)) + 2 : -1]
+    body = root[2:-1]
     return "".join([_MACROS, *nodes, ">(", body, ")"])
 
 

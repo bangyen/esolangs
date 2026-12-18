@@ -19,6 +19,14 @@ def size_witness(n: int) -> str:
     return "".join(blocks)
 
 
+def small_witness(n: int) -> str:
+    """The exhaustive execution maxima at n=2..4."""
+    width = 1 << n
+    if n == 2:
+        return "0111"
+    return "1" * (width // 2 - 1) + "0" * (width // 2) + "1"
+
+
 # Parity with row 0 flipped: a symmetric count table, one flip short.
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
@@ -27,4 +35,5 @@ def resource_tables(n: int) -> tuple[str, ...]:
         "1" + _parity(n)[1:],
         *(("0000000010010110",) if n == 4 else ()),
         *((_boolfuck_flip(n),) if n >= 3 else ()),
+        *((small_witness(n),) if 2 <= n <= 4 else ()),
     )

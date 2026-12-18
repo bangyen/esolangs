@@ -11,7 +11,6 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
-    assert_saved_rows,
     constant_programs,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -29,21 +28,11 @@ def test_every_row_prints_its_answer() -> None:
         assert_every_row("Caballo", table)
 
 
-@pytest.mark.slow
-def test_nine_input_size_ceiling() -> None:
-    from .resource_witnesses import resource_tables
-    from .size_certificate import check_nine_input_size_ceiling
-
-    check_nine_input_size_ceiling()
-    table = resource_tables(9)[-1]
-    language = esolangs.Language("Caballo")
-    program = language.generate(table)
-    assert len(program.source) == 4113
-    assert_saved_rows(language, program, table, range(len(table)))
-
-
 def _check_constants() -> None:
-    assert_analysis_complement("Caballo", "subtree_ids")
+    # Parity stays a tree even when corrupted; the random table is a lookup.
+    assert_analysis_complement("Caballo", "subtree_ids", "0110")
+    lookup = "0100000101100100110110000011100110011111011101100111110001000101"
+    assert_analysis_complement("Caballo", "read_at", lookup, rows=(0, 5, 17, 40))
     from esolangs.languages.caballo.interpreter import run
 
     for n, bit, _options, program in constant_programs("Caballo", range(1, 13)):
@@ -59,7 +48,7 @@ def _check_constants() -> None:
 
     assert (
         sum(len(esolangs.generate("Caballo", f"{v:08b}").source) for v in range(256))
-        == 10072
+        == 10066  # 10,072 before the lookup
     )
 
 

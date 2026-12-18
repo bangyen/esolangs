@@ -124,12 +124,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.scaling]
 # Exhaustive at n=2..3. A maximal mixed OR/XOR tree attains 9T/2-6 and
-# ships as the tree at every n from 2 to 9 (its subtables are almost all
+# ships as the tree at every n from 2 to 10 (its subtables are almost all
 # distinct, so the shared route does not undercut it); the old "shared
 # undercuts at n=6" note was wrong for the maximal tree.
 expression = "9T/2 - 6"
-# From n=10 corpora reach 72.5% of the formula: an upper bound there.
-exact = [2, 3, 4, 5, 6, 7, 8, 9]
+# At n=11 a climb reaches 96%: an upper bound there.
+exact = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 2
 unit = "characters"

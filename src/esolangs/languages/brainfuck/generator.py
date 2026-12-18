@@ -12,7 +12,7 @@ and disjunctions share a two-pass ASCII subtraction counter.
 Size:
     O(T) for dense tables, O(n) for affine ones; n=10 parity: 760 chars,
     n=12 parity: 902 chars, n=10 and: 501 chars,
-    n=10 random 1847: 5,234 chars. Constants from n=2: n+22+b chars,
+    n=10 random 1847: 4,367 chars. Constants from n=2: n+22+b chars,
     n+82+b commands and 16+bl(n+22+b)+bl(n) written bits, b the answer.
 
 Decisions:

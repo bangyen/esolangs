@@ -15,8 +15,11 @@ DIGESTs from the row on (:func:`_toggle_256`).  The tail excretes that
 value, SEEDs array 16 onto a print array, and prints its middle digit; a
 print head above 48 makes its final LEAPFROG halt (:class:`_ToggleTail`).
 DIGEST and SPRINT are both six letters, so the size depends on the
-essential set alone.  Symmetric tables race counted leaves: a leaf SPRINTs
-to a print array and jumps to a shared tail that prints its middle cell.
+essential set alone.  Slots sit where a landing under the given
+``leapfrog_resume`` starts; a packed table of one-token slots races the
+guarded one (:func:`_toggles`).  Symmetric tables race counted
+leaves: a leaf SPRINTs to a print array and jumps to a shared tail that
+prints its middle cell.
 
 Three identities carry the control flow, each proved where it is used:
 ``landing = rest - 15`` (:func:`_node`), ``target = nonhead + b``
@@ -24,18 +27,18 @@ Three identities carry the control flow, each proved where it is used:
 A SPRINT guards each jump target (the token before it, never executed in
 sequence), so a LEAPFROG that resumes at its target runs the same; it is a
 no-op because the accumulator, a token address, exceeds every array here.
-Every address is solved, none searched: the table sits first, behind a jump
-sized against its own end (:func:`_emit`); an arm merges at its chunk
-window's end (:func:`_merge_address`); ballast is a division
-(:func:`_level`). A constant leading or trailing half races a one-bit guard:
-its constant arm drains and prints, and the other arm enters a half-size
-table.  At cell modulus 255 a two-bit guard banks offsets into the live
-quarters.
+The table sits first, behind a jump sized against its own end
+(:func:`_emit`).  The branches leave a node with one sum, so a level
+merges at the first address both trampolines reach in time
+(:func:`_earliest_merge`), each trampoline's length computed, not built.
+A constant leading or trailing half races a one-bit guard: its constant
+arm drains and prints, and the other arm enters a half-size table.  At
+cell modulus 255 a two-bit guard banks offsets into the live quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 73,440 chars, n=12 random 1847: 126,220 chars.
-    n=8 parity: 49,516 chars, n=8 and: 49,516 chars.
+    n=10 random 1847: 57,344 chars, n=12 random 1847: 96,489 chars.
+    n=8 parity: 34,566 chars, n=8 and: 34,566 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -57,7 +60,6 @@ from esolangs.languages.slow_acv_mammalian._banking import (
     _W_STEP,
     _arm_core,
     _build_pool,
-    _digest_excrete,
     _dispatch_head,
     _exact_append,
     _plant,
@@ -145,7 +147,8 @@ def _node(
     """
     opened = [*array, acc % io_modulus] if acc else list(array)
     rest = sum(opened[1:])
-    count = _read_seeds(opened[0], rest, _MODULUS)
+    # One more step of headroom: the 0-branch's lead SEEDs once past J2.
+    count = _read_seeds(opened[0], rest, _MODULUS, headroom=_J2 + 2)
     first = (opened[0] + count) % _MODULUS + rest
     tokens = [
         *(["EXCRETE"] if acc else []),
@@ -257,26 +260,21 @@ def _level(
 ) -> tuple[list[str], _Sums, int]:
     """Emit one read node with both of its branches, merged at ``cont``.
 
-    The node is preceded by the minimum ballast chunks its landing needs
-    to clear the 0-branch's trampoline.  Only a chain's first level lands
-    short: a merge leaves the sum a window past its address.  The first
-    chunk solves its residue; each later one buys ``s`` of landing (255,
-    or 254 under I/O 255) for three tokens, so measured after one chunk
-    the rest is a division.
+    The 0-branch runs ``SEED DIGEST EXCRETE`` and the 1-branch's arm opens
+    with ``DIGEST EXCRETE``: with ``first`` on the aim class they append
+    ``first ^ (first + 17) == 49`` and ``(first + 1) ^ (first + 17) == 48``,
+    and ACCEPT already appended the bit, so both reach their trampolines
+    with one sum.  A trampoline's closing solve sets the head from the sum
+    alone, so the two then merge at any common ``cont``: the earliest one
+    both fit before (:func:`_earliest_merge`).  A ballast chunk is added
+    only when the 0-branch cannot fit before the landing.
     """
     plant = _plant(st) if st.acc else []
     pos += len(plant)
     ballast: list[str] = []
-    fit = _fit(st, weight, pool, pos)
-    if fit[-1] <= 0:
-        ballast = _ballast(st, 1)
-        fit = _fit(st, weight, pool, pos + len(ballast))
-    if fit[-1] <= 0:
-        ballast += _ballast(st, -(-(1 - fit[-1]) // (st.io_modulus - 4)))
-        fit = _fit(st, weight, pool, pos + len(ballast))
+    while (fit := _fit(st, weight, pool, pos + len(ballast))) is None:
+        ballast += _ballast(st, 1)
     node_toks, t0, arm_toks, z, cont, slack = fit
-    if slack <= 0:  # pragma: no cover - the division is exact
-        raise AssertionError(f"the landing falls {1 - slack} short of the 0-branch")
     return (
         [
             *plant,
@@ -294,21 +292,68 @@ def _level(
 
 type _Fit = tuple[list[str], list[str], list[str], _Sums, int, int]
 
+#: The 0-branch's lead and the arm's opening; see :func:`_level`.
+_ZERO_LEAD = ("SEED", "DIGEST", "EXCRETE")
+_ARM_OPEN = ("DIGEST", "EXCRETE")
 
-def _fit(st: _Sums, weight: int, pool: int | None, pos: int) -> _Fit:
-    """Node, 0-branch trampoline, arm, merged state, ``cont``, and the slack.
 
-    The slack is the landing less the 0-branch's end; it must be positive.
+def _fit(st: _Sums, weight: int, pool: int | None, pos: int) -> _Fit | None:
+    """Node, 0-branch, padded arm, merged state, ``cont`` and the slack.
+
+    ``None`` when no merge leaves the 0-branch room before the landing.
     """
     node_toks, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
     zero, one = st.clone(), st.clone()
-    _replay(zero, node_toks, bit=0)
-    _replay(one, node_toks, bit=1)
-    arm_toks, merged, cont = _settle(one, zero, weight, pool, landing)
-    z = _laundered(zero)
-    t0 = _lead(zero) + _jump(z, cont)
-    _check_merge(merged, z, weight)
-    return node_toks, t0, arm_toks, z, cont, landing - pos - len(node_toks) - len(t0)
+    _replay(zero, [*node_toks, *_ZERO_LEAD], bit=0)
+    _replay(one, [*node_toks, *_ARM_OPEN], bit=1)
+    core = [*_ARM_OPEN, *_arm_core(one, weight, pool)]
+    if (zero.n0, zero.acc, one.acc) != (one.n0, 0, 0):  # pragma: no cover
+        raise AssertionError("the branch leads left different sums")
+    room = landing - pos - len(node_toks) - len(_ZERO_LEAD) - 1
+    cont = _earliest_merge(zero, one, room, landing + len(core) + 1)
+    if cont is None:
+        return None
+    t0 = [*_ZERO_LEAD, *_jump(zero, cont)]
+    arm = [*core, *_jump(one, cont)]
+    _check_merge(one, zero, weight)
+    slack = landing - pos - len(node_toks) - len(t0)
+    pad = cont - landing - len(arm) - 1
+    if slack <= 0 or pad < 0:  # pragma: no cover - _earliest_merge fits both
+        raise AssertionError(f"the merge at {cont} does not fit")
+    return node_toks, t0, [*arm, *["SEED"] * pad, "SPRINT"], zero, cont, slack
+
+
+def _earliest_merge(zero: _Sums, one: _Sums, room: int, arm_end: int) -> int | None:
+    """Return the first ``cont`` both trampolines reach in time, or ``None``.
+
+    The 0-branch's must fit in ``room`` tokens and the arm's must end
+    by ``cont``'s guard, the arm's other tokens ending at ``arm_end``.
+    Past ``room`` stash tokens the 0-branch never fits again.
+    """
+    rest, byte = zero.n0, zero.io_modulus - 1
+    cont = rest + 1
+    while (
+        _stash_run(zero.h0, rest, (cont - rest - 1) // byte, zero.io_modulus)[0] <= room
+    ):
+        if (
+            _trampoline_len(zero.h0, rest, cont, zero.io_modulus) <= room
+            and arm_end + _trampoline_len(one.h0, rest, cont, one.io_modulus) <= cont
+        ):
+            return cont
+        cont += 1
+    return None
+
+
+def _trampoline_len(head: int, rest: int, target: int, io_modulus: int) -> int:
+    """Tokens :func:`_trampoline` emits from a clear accumulator."""
+    chunks = (target - rest - 1) // (io_modulus - 1)
+    tokens, head, rest = _stash_run(head, rest, chunks, io_modulus)
+    hop = target - rest
+    if io_modulus == 255:
+        seeds = ((hop - rest) % io_modulus - head) % _MODULUS
+    else:
+        seeds = (hop - head - rest) % _MODULUS
+    return tokens + seeds + 4
 
 
 def _ballast(st: _Sums, chunks: int) -> list[str]:
@@ -339,36 +384,6 @@ def _laundered(st: _Sums) -> _Sums:
     out = st.clone()
     _replay(out, _lead(st))
     return out
-
-
-def _settle(
-    one: _Sums, zero: _Sums, weight: int, pool: int | None, landing: int
-) -> tuple[list[str], _Sums, int]:
-    """Build the arm at ``landing``: tokens padded to the merge, exit, merge.
-
-    The merge is the arm's own end, reached by the arm's closing
-    trampoline: a self reference.  A trampoline to ``cont`` leaves
-    ``head0 == 2*hop - cont``, and its stash chunks each append ``s``
-    (255, or 254 under I/O 255), so its ``hop`` is ``cont - sum`` folded
-    into ``1..s``.  The tuning byte congruent to the 0-path's sum minus
-    the arm's, modulo ``s``, gives both paths one ``hop`` whatever ``cont``
-    is; so everything before the trampoline is fixed first, and
-    :func:`_merge_address` closes the reference.
-    """
-    st = one.clone()
-    tokens = _arm_core(st, weight, pool)
-    z = _laundered(zero)
-    beta = (z.n0 - st.n0) % (st.io_modulus - 1)
-    if st.io_modulus == 255:
-        tokens += _exact_append(st, beta)
-    else:
-        tokens += _digest_excrete(st, (beta - st.h0 - st.n0) % _MODULUS)
-    cont = _merge_address(st.h0, st.n0, landing + len(tokens), st.io_modulus)
-    tokens += _jump(st, cont)
-    if len(tokens) >= cont - landing:  # pragma: no cover - the solve reserves it
-        raise AssertionError(f"the arm leaves no guard before its merge at {cont}")
-    pad = ["SEED"] * (cont - landing - len(tokens) - 1)
-    return [*tokens, *pad, "SPRINT"], st, cont
 
 
 def _stash_run(
@@ -434,9 +449,9 @@ def slow_acv_mammalian(
     """Build a SLOW ACV MAMMALIAN program evaluating ``truth_table``.
 
     Cell modulus 256 is the weighted chain; 255 dispatches in :func:`_program_255`.
-    ``leapfrog_resume`` is accepted and validated as a dialect setting but
-    changes nothing built: the SPRINT guards before every jump target make
-    the emitted programs read the same under both resume readings.
+    ``leapfrog_resume`` places the toggle table's slots where a landing
+    under that reading starts; every other jump target follows a SPRINT
+    guard, which runs the same under both readings.
     """
     return _program(
         truth_table,
@@ -461,7 +476,7 @@ def _program(
     if moduli.cell_modulus == 255:
         best = _program_255(truth_table, n, moduli.io_modulus)
     else:
-        best = _program_256(truth_table, n, moduli.io_modulus)
+        best = _program_256(truth_table, n, moduli.io_modulus, moduli.leapfrog_resume)
     # Five guard windows and the doubled tail alone cost over 200,000
     # characters. Tiny positional banks cannot amortize them.  At cell
     # modulus 256 the toggle table beats every quarter fold measured.
@@ -525,23 +540,23 @@ def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | No
     return None
 
 
-def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
+def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
     """Cell modulus 256: a toggle table, or counted leaves for symmetric tables."""
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         tokens, base = _emit([_LEAF_UNIT] * n, [_COUNT_POOL] * n, io_modulus=io_modulus)
         for count, entry in enumerate(outputs):
             _place_leaf(tokens, base + count * _LEAF_UNIT, entry, _LEAF_UNIT)
         counted = " ".join(tokens)
-        toggled = _toggle_256(truth_table, n, io_modulus, list(range(n)))
+        toggled = _toggles(truth_table, n, io_modulus, list(range(n)), resume)
         return min(counted, toggled, key=len)
     # An ignored input's node banks 0 with no pool, so it reads and the
     # slots it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
-    best = _toggle_256(truth_table, n, io_modulus, essential)
+    best = _toggles(truth_table, n, io_modulus, essential, resume)
     if (fold := _constant_half(truth_table, n)) is not None:
         table, half = fold
         rest = list(range(n - 1))
-        folded = _toggle_256(table, n - 1, io_modulus, rest, constant_half=half)
+        folded = _toggles(table, n - 1, io_modulus, rest, resume, constant_half=half)
         best = min(best, folded, key=len)
     return best
 
@@ -550,6 +565,11 @@ def _program_256(truth_table: str, n: int, io_modulus: int) -> str:
 #: than the leaf chain carry the sub-stride weights 2, 4, ..., 64.
 _TOGGLE_UNIT = 2
 _TOGGLE_POOLS = (*_POOLS, 14, 20)
+#: Packed slots, one token a row, for a known LEAPFROG reading: a third extra
+#: even pool carries the eighth sub-stride weight, filling each 256-block at
+#: I/O 256.  I/O 255 adds array 10, the counted leaves' pool (its bank reads
+#: the sum), for a ninth.
+_PACKED_POOLS = (*_TOGGLE_POOLS, 22)
 #: Tail tokens reserved after the last slot; SPRINT pads the unused front.
 _TOGGLE_ROOM = 48
 #: From six essential inputs the raise arm banks the largest free weight:
@@ -626,6 +646,41 @@ class _ToggleTail:
         return ["SPRINT"] * (self.room - len(tail)) + tail
 
 
+def _toggles(
+    truth_table: str,
+    n: int,
+    io_modulus: int,
+    essential: list[int],
+    resume: str,
+    *,
+    constant_half: tuple[int, int] | None = None,
+) -> str:
+    """The shorter of the guarded toggle table and the packed one for ``resume``.
+
+    A LEAPFROG resumes after its target or at it (the ``leapfrog_resume``
+    dialect); knowing which, the first token a landing runs is the row's
+    own slot, so no guard is needed between rows.
+    """
+    guarded = _toggle_256(
+        truth_table,
+        n,
+        io_modulus,
+        essential,
+        constant_half=constant_half,
+        resume=resume,
+    )
+    packed = _toggle_256(
+        truth_table,
+        n,
+        io_modulus,
+        essential,
+        constant_half=constant_half,
+        resume=resume,
+        packed=True,
+    )
+    return min(guarded, packed, key=len)
+
+
 def _toggle_256(
     truth_table: str,
     n: int,
@@ -633,17 +688,37 @@ def _toggle_256(
     essential: list[int],
     *,
     constant_half: tuple[int, int] | None = None,
+    resume: str = "after",
+    packed: bool = False,
 ) -> str:
-    """Emit one toggle table: the parity of DIGESTs after a row's slot is its bit."""
+    """Emit one toggle table: the parity of DIGESTs after a row's slot is its bit.
+
+    Slots sit where a landing under ``resume`` starts: the target's
+    successor (``after``) or the target itself (``at``, one token
+    earlier).  Guarded slots take two tokens; ``packed`` ones take one.
+    At I/O 255 consecutive 255-slot blocks abut, so a block's first guard
+    is the previous block's last slot: the reading cannot be left open.
+    """
     m = len(essential)
     stride = 255 if io_modulus == 255 else _MODULUS
-    free = min(m, len(_TOGGLE_POOLS) + (m >= _TOGGLE_FULL_MIN))
-    kept = _weights(m, stride=stride, unit=_TOGGLE_UNIT, free=free)
+    pool_set: tuple[int, ...]
+    if not packed:
+        unit, pool_set = _TOGGLE_UNIT, _TOGGLE_POOLS
+        free = min(m, len(pool_set) + (m >= _TOGGLE_FULL_MIN))
+    elif io_modulus == 255:
+        # A raise arm sees weights mod 255, so a stride of 255 leaves a
+        # block 255 distinct offsets: 128 rows, the guarded density.  Three
+        # strides hold nine free weights, 512 rows per 765 slots; the raise
+        # arm banks 256, which a pool's EXCRETE cannot (bytes stop at 254).
+        unit, pool_set, stride = 1, (*_PACKED_POOLS, _COUNT_POOL), 3 * 255
+        free = min(m, len(pool_set) + 1)
+    else:
+        unit, pool_set = 1, _PACKED_POOLS
+        free = min(m, len(pool_set) + 1)
+    kept = _weights(m, stride=stride, unit=unit, free=free)
     if m >= _TOGGLE_RAISE_MIN:
         kept[m - free :] = [kept[-1], *kept[m - free : -1]]
-    kept_pools: list[int | None] = [None] * (m - free + 1) + list(
-        _TOGGLE_POOLS[: free - 1]
-    )
+    kept_pools: list[int | None] = [None] * (m - free + 1) + list(pool_set[: free - 1])
     weights = [0] * n
     pools: list[int | None] = [None] * n
     for i, weight, pool in zip(essential, kept, kept_pools, strict=True):
@@ -653,7 +728,7 @@ def _toggle_256(
         weights,
         pools,
         io_modulus=io_modulus,
-        unit=_TOGGLE_UNIT,
+        unit=unit,
         constant_half=constant_half,
         toggle=toggle,
     )
@@ -671,13 +746,14 @@ def _toggle_256(
         slots[base + banked] = entry
     # Walk back from the tail: a slot runs DIGEST when the parity after it
     # disagrees with its row; the ``A`` (even) run prints 1.
+    shift = resume == "at"
     odd = False
     for pos in range(end - 1, base - 1, -1):
         held = slots[pos]
         flip = held is not None and odd != (held == "0")
-        tokens[pos] = "DIGEST" if flip else "SPRINT"
+        tokens[pos - shift] = "DIGEST" if flip else "SPRINT"
         odd ^= flip
-    tokens[base - 1] = "SPRINT"
+    tokens[base - 1 if not shift else end - 1] = "SPRINT"
     tokens[end : end + toggle.room] = toggle.tokens()
     return " ".join(tokens)
 

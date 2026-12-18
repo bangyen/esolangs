@@ -1,8 +1,10 @@
 # Markont source size bound
 
-This prices the decision diagram, `_size_bound`.  From $n=7$ the generator
-also races five split-interval routes, and the ledger states the minimum of
-this ceiling and `route_bound(n, k)` as an upper bound.
+This prices the decision diagram, `_size_bound`.  From four essential
+inputs the generator also races five split-interval routes.  The ledger
+states this ceiling at $n\le6$ and its minimum with `route_bound(n, k)`
+from $n=7$ as an upper bound; from $n=4$ the DAG's attainers below ship
+an interval route.
 
 The generator limits each sweep to the symbols reserved by its branch.
 A child swept on the hi side costs $11+w$ (`BUY1<name> LIMIT9`), on the

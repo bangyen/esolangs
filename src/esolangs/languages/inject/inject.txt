@@ -1,29 +1,12 @@
-readto a
-readto b
-skipq a z
+L;
+readto c
+inject c=(.+)/inject t=^.{\1}/
 c;
-skipq b z
-d;
-send o
-skip
-e;
-d;
-skip
-f;
 c;
-f;
-send z
-skip
-g;
-e;
-g;
-z;
-0
-z;
-o;
-1
-o;
-a;
-a;
-b;
-b;
+inject t=(.).?/\1
+skipif c
+L;
+send t
+t;
+0001
+t;

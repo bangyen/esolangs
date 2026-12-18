@@ -23,10 +23,10 @@ Size:
     For general tables the default is the least
     by area of the wide strip, the closed-form strips and the 2D data-grid
     layout (:func:`_b_tapemark_2d`, from 4 essential inputs): n=10 random 1847:
-    4,686 chars, a 104 x 131 grid (vs strip's 54 x 307 = 13,741 chars). The
-    counted layout wins every symmetric table: n=10 parity: 748 chars.
-    n=14 random 1847: 53,826 chars (136,024 cells) against 170,348 previously;
-    n=16 random 1847: 205,152 chars (477,240 cells).
+    6,752 chars, a 32 x 238 grid (7,616 cells). The counted layout wins
+    every symmetric table: n=10 parity: 748 chars.
+    n=14 random 1847: 68,846 chars (86,528 cells);
+    n=16 random 1847: 252,149 chars (321,800 cells).
     ``balance`` snakes the copy and the weight runs into strips
     (:func:`_b_tapemark_folded`): n=6 random 202 -> 118 on a side, n=10
     3086 -> 243; the stages' seven rows apiece floor the height.
@@ -760,12 +760,60 @@ def _copy_2d_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None
                 put(3 * cols, y - 2, "\\")
 
 
+def grid_row_bits(m: int) -> int:
+    """Return log2 of the 2D grid's rows for ``m`` essential inputs.
+
+    Taller than square, since the stages already stack seven rows an input
+    below the grid ([ablations.tall_grid_20261217]).
+    """
+    return (m + (3 * m).bit_length() - 1) // 2
+
+
+def _exit_walk(
+    builder: _Builder, at: tuple[int, int, int], tx: int, floor: int, half_r: int
+) -> None:
+    """Walk the last half_r steps south from ``(sx, cy)`` and print.
+
+    ``at`` is ``(sx, sy, cy)``: the stage column, the first and the row past
+    the last stage.  The walk climbs blank rows in column ``tx`` beside the
+    stages, two columns further out when it would reach ``floor``, the row
+    below the last climbing stage, unless the widened grid outweighs the
+    half_r + 1 rows that saves (n=4); then it runs below them.
+    """
+    sx, sy, cy = at
+    put = builder.put
+    bottom = max(cy, sy + half_r + 2)
+    top = bottom - half_r - 2
+    if top < floor:
+        tx += 2
+    xs = [x for x, _ in builder.cells]
+    low, high = min(xs), max(xs)
+    top_y = min(y for _, y in builder.cells)
+    beside = (max(high, tx + 1) - low + 1) * (bottom - top_y + 1)
+    if beside >= (high - low + 1) * (cy + half_r + 2 - top_y):
+        for off in range(half_r):
+            put(sx, cy + off, "|")
+        put(sx, cy + half_r, "+")
+        put(sx, cy + half_r + 1, "!")
+        return
+    put(sx, cy, "\\")
+    put(tx, cy, "/")
+    put(tx, top, "/")
+    put(tx + 1, top, "\\")
+    for off in range(half_r):
+        put(tx + 1, top + 1 + off, "|")
+    put(tx + 1, bottom - 1, "+")
+    put(tx + 1, bottom, "!")
+
+
 def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
     """Copy the table onto a 2D data grid so both snake directions write bits.
 
     Downward even rows (``y = 2r``) store the ``1``-half at ``x_data <= 0``;
     upward odd rows (``y = 2u + 1``) store the ``0``-half at ``x_data >= 1``.
     Row-selection stages walk ``data`` south, keeping stage runs ``O(sqrt T)``.
+    Their long walks and the final half_r climb blank rows beside the stages
+    before walking down, so the stack grows only by what does not fit there.
     """
     weights, painted = projected
     depth = len(weights)
@@ -773,7 +821,7 @@ def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
     m = len(kept)
     if m < 4:
         return None
-    a = m // 2
+    a = grid_row_bits(m)
     rows, cols = 1 << a, 1 << (m - a)
     half_r = rows // 2
     builder = _Builder()
@@ -800,17 +848,36 @@ def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
     sx += 1
     sy = sy_turn - climb
 
+    # Column ``tx`` clears every stage's east run.  A 0 side walking south
+    # w > 2 climbs u blank rows there first, then walks down beside the
+    # stages above: its stage grows w - 3 - u rows, not w - 2.  ``floor`` is
+    # the first row below the last such walk.
+    tx = sx + 10 + cols
+    floor = sy
+
     def add_stage(y: int, weight_east: int = 0, weight_south: int = 0) -> int:
+        nonlocal floor
         for off, line in enumerate(_STAGE):
             builder.row(sx, y + off, line)
         run_x = sx + 9
-        for off in range(weight_east):
-            put(run_x + off, y + 1, "|")
-        turn_x = run_x + weight_east
-        put(turn_x, y + 1, "\\")
-        for off in range(weight_south):
-            put(turn_x, y + 2 + off, "|")
-        extra = max(0, weight_south - 2)
+        u = min(weight_south - 3, y - floor)
+        if u > 0:
+            extra = weight_south - u - 3
+            put(tx, y + 1, "/")
+            put(tx, y - u, "/")
+            put(tx + 1, y - u, "\\")
+            for off in range(weight_south):
+                put(tx + 1, y - u + 1 + off, "|")
+            turn_x = tx + 1
+            floor = y + 5 + extra
+        else:
+            for off in range(weight_east):
+                put(run_x + off, y + 1, "|")
+            turn_x = run_x + weight_east
+            put(turn_x, y + 1, "\\")
+            for off in range(weight_south):
+                put(turn_x, y + 2 + off, "|")
+            extra = max(0, weight_south - 2)
         if extra:
             for ry in (4, 5, 6):
                 for rx in range(sx, sx + 9):
@@ -834,11 +901,7 @@ def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
         else:
             cy = add_stage(cy, weight_east=1 << (m - 1 - k))
 
-    for off in range(half_r):
-        put(sx, cy + off, "|")
-    cy += half_r
-    put(sx, cy, "+")
-    put(sx, cy + 1, "!")
+    _exit_walk(builder, (sx, sy, cy), tx, floor, half_r)
     return builder.render()
 
 

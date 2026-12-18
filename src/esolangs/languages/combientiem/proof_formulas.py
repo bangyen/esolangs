@@ -17,7 +17,7 @@ def _name_capacity() -> int:
             if c not in _RESERVED
         )
         - 4
-    )  # Both output leaves and both macros need names.
+    )  # Both output leaves, the macro and the opener need names.
 
 
 def layer_caps(n: int) -> list[int]:

@@ -11,8 +11,8 @@ One character an entry; a symmetric table counts its bits into one digit
 over m + 1 entries for m essential inputs ([ablations.symmetric_count]).
 
 Size:
-    O(T) chars; n=10 random 1847: 1,541 chars, n=10 parity: 423 chars,
-    n=16 and: 753 chars, n=16 constant first quarter: 50,251 chars.
+    O(T) chars; n=10 random 1847: 1,449 chars, n=10 parity: 423 chars,
+    n=16 and: 753 chars, n=16 constant first quarter: 50,063 chars.
 
 Decisions:
     No entry can drop without clamping the index, and a literal deleted into
@@ -27,8 +27,9 @@ from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
-#: Bits an index digit carries: seven is the widest power of two a byte can
-#: also count out (:func:`_deleter` plants that many in the digit below).
+#: Bits an index digit carries at most: seven is the widest power of two a
+#: byte can also count out (:func:`_deleter` plants that many in the digit
+#: below).
 _DIGIT_BITS = 7
 
 #: One input: read, subtract ``"0"``, clamp to 0 or 1, bank.  The clamp is
@@ -77,6 +78,13 @@ def circlefuck(truth_table: str) -> str:
     essential = essential_inputs(truth_table, n)
     width = len(essential)
     table = read_at(truth_table, essential, n)
+    if (
+        2 <= width < 1 << _DIGIT_BITS
+        and (symmetric := symmetric_outputs(table, width)) is not None
+    ):
+        # Every symmetric table n=2..11 (8,184) counts shorter than the
+        # indexed lookup, by 4 chars at n=2 growing to 1,135 at n=11.
+        return _counted(n, set(essential), symmetric)
     plain = _indexed(n, essential, table)
     half = len(table) // 2
     constant = constant_span_test(table)
@@ -90,11 +98,6 @@ def circlefuck(truth_table: str) -> str:
     ):
         for rows, quarter in _quarters(essential, table):
             plain = min(plain, _indexed(n, essential[2:], rows, None, quarter), key=len)
-    if (
-        2 <= width < 1 << _DIGIT_BITS
-        and (symmetric := symmetric_outputs(table, width)) is not None
-    ):
-        return min(plain, _counted(n, set(essential), symmetric), key=len)
     return plain
 
 
@@ -136,6 +139,9 @@ def _indexed(
     width = len(essential)
     full = width + 2 * (quarter is not None)
     cells = max(1, -(-full // _DIGIT_BITS))
+    # Even digits: a carry plants 2**bits, so the narrowest digits that keep
+    # the cell count win (n=8 random 701 chars to 595).
+    bits = -(-full // cells)
     prog = ["<[-]" * cells + ">" * cells]  # the index cells are the last cells
     flips: frozenset[int] = frozenset()
     if quarter is not None:
@@ -144,8 +150,8 @@ def _indexed(
     prog.append(_reads(n, flips))
     at = n
     for digit in range(cells):
-        top = max(0, width - _DIGIT_BITS * (digit + 1))
-        places = essential[top : width - _DIGIT_BITS * digit]
+        top = max(0, width - bits * (digit + 1))
+        places = essential[top : width - bits * digit]
         if not places:
             break  # the quarter's own bits fill only the top digits
         prog.append("<" * (at - places[0]))
@@ -158,9 +164,11 @@ def _indexed(
     if lead is not None:
         prog.append(_lead(at, cells, *lead[:2], flag=essential[0]))
     if quarter is not None:
-        prog.append(_quarter_lead(at, cells, *quarter[:2], width, flag=essential[0]))
+        prog.append(
+            _quarter_lead(at, cells, *quarter[:2], width, bits, flag=essential[0])
+        )
     prog.append("<" * (at + cells))
-    prog.append(">".join(_deleter(digit) for digit in range(cells)))
+    prog.append(">".join(_deleter(digit, bits) for digit in range(cells)))
     prog.append("<" * cells + ".@")
     # The tape is the program: the table is its tail, backwards past the
     # ``@``, so entry 0 abuts the index cells, which ``<`` reaches from cell 0
@@ -207,7 +215,9 @@ def _lead(at: int, cells: int, place: int, side: int, *, flag: int) -> str:
     )
 
 
-def _quarter_lead(at: int, cells: int, a: int, b: int, rest: int, *, flag: int) -> str:
+def _quarter_lead(
+    at: int, cells: int, a: int, b: int, rest: int, bits: int, *, flag: int
+) -> str:
     """Return code from ``at`` back to ``at`` placing banked bits ``a``, ``b``.
 
     They sit above the ``rest`` indexed bits, so ``a`` adds ``2**(rest+1)``
@@ -221,7 +231,7 @@ def _quarter_lead(at: int, cells: int, a: int, b: int, rest: int, *, flag: int) 
     digits = [-cells + d for d in range(cells)]  # digit 0 is the lowest
 
     def add(bit: int) -> str:
-        digit, power = divmod(bit, _DIGIT_BITS)
+        digit, power = divmod(bit, bits)
         return go(flag, digits[digit]) + "+" * (1 << power) + go(digits[digit], flag)
 
     clear = "".join(go(flag, d) + "[-]" + go(d, flag) for d in digits)
@@ -263,11 +273,11 @@ def _counted(n: int, essential: set[int], table: str) -> str:
         "<" + (f"[-{'<' * (i + 1)}+{'>' * (i + 1)}]" if i in essential else "")
         for i in reversed(range(n))
     )
-    return "".join([*prog, "<", _deleter(0), "<.@", table[::-1], "0"])
+    return "".join([*prog, "<", _deleter(0, _DIGIT_BITS), "<.@", table[::-1], "0"])
 
 
-def _deleter(digit: int) -> str:
-    """Spend digit ``digit``, deleting ``128**digit`` entries per unit.
+def _deleter(digit: int, bits: int) -> str:
+    """Spend digit ``digit``, deleting ``2**(bits*digit)`` entries per unit.
 
     ``<}`` deletes the entry ahead of the digits and puts the digit back
     under the pointer, so one loop counts down and walks.  A higher digit
@@ -275,7 +285,7 @@ def _deleter(digit: int) -> str:
     """
     if digit == 0:
         return "[-<}]"
-    return f"[-<{'+' * (1 << _DIGIT_BITS)}{_deleter(digit - 1)}>]"
+    return f"[-<{'+' * (1 << bits)}{_deleter(digit - 1, bits)}>]"
 
 
 def circlefuck_request(request: GenerationRequest) -> Program:

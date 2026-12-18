@@ -1,4 +1,4 @@
-"""Hot rewrites and workspace for the shared route, exact per program.
+"""Hot rewrites and workspace for the shared and lookup routes, exact per program.
 
 :func:`~esolangs.languages.hot.generator._shared` applies the root's read
 to every level's list at once, so its spine starts ``A A 0`` with more than
@@ -6,8 +6,9 @@ the tree's two branches after it.  Rows that reach the same subtable hold
 the same expression from then on, so walking the states between reads
 (:func:`~esolangs.generation.reachable.worst_run`) prices every row: K is
 the longest run and W the largest expression, at ``hot-v1``'s 8 bits an
-atom, plus 3 + bl(n) for the stream's flags and cursor.  Any other route
-has no shared terms.
+atom, plus 3 + bl(n) for the stream's flags and cursor.  The same walk
+prices a :func:`~esolangs.languages.hot.generator.lookup` program, whose
+S-copied selectors count unfolded.  Any other route has neither.
 """
 
 from collections.abc import Callable
@@ -22,12 +23,12 @@ from esolangs.runtime.io import ScriptedIO
 
 
 def execution_terms(n: int, program: str) -> dict[str, int]:
-    """K: the shared route's most rewrites, zero for any other route."""
+    """K: the shared or lookup route's most rewrites, zero for the rest."""
     return {"K": _walk(n, program)[0]}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """W: the shared route's most bits, zero for any other route."""
+    """W: the shared or lookup route's most bits, zero for the rest."""
     atoms = _walk(n, program)[1]
     return {"W": 8 * atoms + 3 + n.bit_length() if atoms else 0}
 
@@ -43,7 +44,7 @@ def _shared(program: str) -> bool:
 
 
 def _walk(n: int, program: str) -> tuple[int, int]:
-    if not _shared(program):
+    if not (_shared(program) or program.startswith("D")):
         return 0, 0
     sizes: dict[int, tuple[Term, int]] = {}
 

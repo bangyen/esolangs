@@ -5,9 +5,11 @@ Lookup: row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
 The pointer then climbs a serpentine that writes the table into memory 2,
 a memory row per program row: ``2`` steps memory pointer 2, and ``+s``
 makes a cell nonzero (the ``+`` on the zero cell under pointer 1, the swap
-moving it).  The ``2`` in each turn steps pointer 2 north.  The serpentine
-ends at the table's top-right cell; a column returns the program pointer
-to an index line below, heading west.
+moving it).  Every turn is at column 0, its ``2`` stepping pointer 2
+north: a row running east wraps onto its own ``/``, one running west
+starts by wrapping to the east edge, so no row is padded.  The top row
+exits north at the east edge and wraps to an index line below, heading
+west.
 
 On the line, ``1`` steps pointer 1 back over the inputs, and each input
 the table reads has a block: ``X`` sends 1 north and 0 south, a path moves
@@ -28,16 +30,17 @@ apart by the cell: :func:`_merge` tags the input's spent cell first.
 Edges into a constant halt where they branch.
 
 Size:
-    A lookup costs about 3 chars per row of the table read: a ``2`` per cell, ``+s`` per
-    stored 1, and every other turn a row of padding.
-    n=4 parity: 183 chars; n=10 random 1847: 5,009 chars (both lookups).
-    n=14 random 1847: 71,821 chars.
+    A lookup costs about 2 chars per row of the table read: a ``2`` per
+    cell and ``+s`` per stored 1.
+    n=4 parity: 133 chars; n=10 random 1847: 2,589 chars (both lookups).
+    n=14 random 1847: 34,869 chars.
     A diagram costs a few columns a level and three rows a node.
 
 Decisions:
     The two race on characters, the lookup winning ties.  The diagram
-    wins on narrow tables (at most three subtables a level) by 27% at
-    n=6, 64% at n=8 and 85% at n=10, and loses on random ones.
+    wins on narrow tables: parity at n=8 is 401 chars against 787, at
+    n=10 507 against 2,563 (it loses at n=6, 295 against 291), and it
+    loses on random ones.
 """
 
 from itertools import pairwise
@@ -91,29 +94,31 @@ def _column(canvas: _Canvas, x: int, y: int, text: str, step: int) -> None:
 
 
 def _write(canvas: _Canvas, stored: list[list[bool]], width: int) -> int:
-    """Write the serpentine (rows 0..2B-2); return its right turn column."""
+    """Write the serpentine (rows 0..2B-2); return the top row's exit column.
+
+    Every turn is at column 0: a row running east wraps onto its own ``/``
+    and one running west starts by wrapping to the east edge, so a turn
+    row holds just its ``2`` and no row is padded.  The top row runs east
+    to the exit column instead, past every other row.
+    """
     rows = []
     for r, bits in enumerate(stored):
         # Even memory rows run west from the east column, odd ones back east.
         order = bits if r % 2 == 0 else bits[::-1]
         rows.append("2".join("+s" if bit else "" for bit in order))
-    right = max(max(map(len, rows)) + 1, width)
     count = len(stored)
+    right = max(max(map(len, rows)) + 1, width)
     for r, seq in enumerate(rows):
         y = 2 * count - 2 - 2 * r
-        pad = "." * (right - 1 - len(seq))
-        _put(canvas, 1, y, pad + seq[::-1] if r % 2 == 0 else seq + pad)
         if r % 2 == 0:
-            _put(canvas, 0, y, "\\")
-            canvas[(right, y)] = "\\"
-            # The row count is even, so an even row is never the last.
-            _put(canvas, 0, y - 1, "2")
-            _put(canvas, 0, y - 2, "/")
-        elif r < count - 1:
-            canvas[(right, y)] = "/"
-            canvas[(right, y - 1)] = "2"
-            canvas[(right, y - 2)] = "\\"
-    return right
+            _put(canvas, 0, y, "\\" + seq[::-1])
+        else:
+            _put(canvas, 0, y, "/" + seq)
+        if r < count - 1:
+            canvas[(0, y - 1)] = "2"
+    # The row count is even, so the top row runs east.
+    _put(canvas, 1 + len(rows[-1]), 0, "." * (right - len(rows[-1])) + "/")
+    return right + 1
 
 
 def _index(
@@ -171,13 +176,9 @@ def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
     for i in range(n):
         canvas[(4 + 2 * i, line - 2)] = _INPUT
         canvas[(5 + 2 * i, line - 2)] = "1"
-    _put(canvas, 4 + 2 * n, line - 2, "." * (right - 4 - 2 * n) + "/")
-    # The return column from the serpentine's top row down to the line.
-    canvas[(right, 0)] = "."
-    _put(canvas, right + 1, 0, "\\")
-    for y in range(1, line):
-        canvas[(right + 1, y)] = "."
-    _put(canvas, 3, line, "." * (right - 3) + "./")
+    # The input row wraps onto the exits' / at column 0, north into the
+    # serpentine; its top row's exit wraps north from row 0 to the line.
+    _put(canvas, 3, line, "." * (right - 3) + "\\")
     _index(canvas, n, vert, horiz, line)
     # Exits: nonzero north to a + on a fresh cell, zero south to @.
     _column(canvas, 0, line - 1, "1/", -1)

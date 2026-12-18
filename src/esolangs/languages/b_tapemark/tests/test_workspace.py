@@ -4,6 +4,7 @@ import pytest
 
 from esolangs import Language
 from esolangs.generation.grid import grid_area
+from esolangs.languages.b_tapemark.generator import grid_row_bits
 from esolangs.languages.b_tapemark.interpreter import _Machine
 from esolangs.languages.b_tapemark.proof_formulas import workspace
 from esolangs.languages.b_tapemark.tests.formulas import _cells, _workspace
@@ -92,7 +93,7 @@ def test_folded_workspace_witness(n: int) -> None:
     source = Language("B-tapemark").generate(table).source
     # Zero east bits widen x; one south bits keep y far negative.  The
     # all-ones row fell 12 bits short at n=9 and 15 at n=10.
-    a = n // 2
+    a = grid_row_bits(n)
     worst = int("0" + "1" * (a - 1) + "0" * (n - a), 2)
     peaks = [_native_peak(source, table, n, row) for row in (0, worst, worst + 1)]
     assert peaks[0] < max(peaks[1:]) == _workspace(n, "")

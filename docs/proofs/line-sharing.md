@@ -34,8 +34,8 @@ incoming multiplicities beyond the first. The no-joins exit therefore means
 there is no remaining merge to draw, not that a residual-count cap was hit.
 
 Default generation compares the streaming fold with a projected-inline
-fallback from six inputs; through five it retains the loaded tree and
-projection fallback. It has no node-count or sharing cutoff. No
+fallback at every arity; through five the loaded tree and projection
+fallback race it too. It has no node-count or sharing cutoff. No
 input-order search is performed. A joint ablation of the earlier
 seven-geometry race (forward, destination, streaming, centered, median,
 packed, projected) kept the streaming fold: on symmetric tables it alone
@@ -148,9 +148,10 @@ the narrower but taller $260\times5200$ streaming default.
 The spare is cell one, used only when a tail exists; all values
 remain bits. A binary tree uses at most $2^{m+1}-1\le2T$ extracted frames.
 Its longest reader/drain frame has at most $n+3\le3n-2$ operations for
-$n\ge6$. Thus the previous frame-index, opcode-index, tape and input-cursor
+$n\ge6$, and at most $n+3\le5n$ below. Thus the previous frame-index, opcode-index, tape and input-cursor
 workspace bounds below still apply. The stated numerical workspace envelope
-is retained as an upper bound; its old n=5 exact witness is unchanged.
+is retained as an upper bound. Through four inputs exhaustive maxima
+replace it; at five it is not attained.
 
 A streaming state overwrites original cell zero with its next input. Its
 fork tests that bit; an equal-half state continues without testing.
