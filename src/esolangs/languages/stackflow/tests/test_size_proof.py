@@ -14,7 +14,7 @@ from esolangs.runtime.io import ScriptedIO
 
 @pytest.mark.parametrize("n", range(1, 13))
 def test_emitted_cyclic_witness(n: int) -> None:
-    (table,) = resource_tables(n)
+    table = resource_tables(n)[0]
     language = Language("StackFlow")
     template = language.generate(table)
     bound = size_terms(n, "")["S"]
@@ -31,7 +31,7 @@ def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
     from esolangs._bindings import TEMPLATE_CHAR
 
     monkeypatch.setattr(generator, "_POOL", ["!"])
-    (table,) = resource_tables(10)
+    table = resource_tables(10)[0]
     layout = generator._layout(table)
     assert "`" + "!" * 64 + "`" in layout.source
     for bit in "01":

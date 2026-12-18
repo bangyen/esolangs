@@ -107,14 +107,15 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 # The root's pop, then two pops per read input (the input, the child), then
 # the leaf's halting pop: a table reading every input is worst.  From n=9
 # packed columns add the select stack's and the column's pops, and a chunk
-# decoded on a shared stack one more: 2n+5, reached at n=10 and 11 (n=9
-# random tables keep their chunks inline: 2n+4).
+# decoded on a shared stack one more: 2n+5, reached at n=10 and 11.  At
+# n=9 random tables keep their chunks inline (2n+4); one chunk in all four
+# columns of a leaf gets its own stack and reaches 2n+5.
 cases = [
     { through = 8, expression = "2n + 2" },
     { expression = "2n + 5" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 10]
-arities = [1, 2, 3, 5, 6, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 5, 6, 9, 10]
 first = 1
 unit = "steps"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }

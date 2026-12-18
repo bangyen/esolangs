@@ -128,8 +128,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # distinct, so the shared route does not undercut it); the old "shared
 # undercuts at n=6" note was wrong for the maximal tree.
 expression = "9T/2 - 6"
-# At n=11 a climb reaches 96%: an upper bound there.
-exact = [2, 3, 4, 5, 6, 7, 8, 9, 10]
+# n=11: a seeded tree of 0110/1001/0111 leaf pairs, siblings unequal,
+# ships the tree at 9210 (shared 10,208).
+exact = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 2
 unit = "characters"

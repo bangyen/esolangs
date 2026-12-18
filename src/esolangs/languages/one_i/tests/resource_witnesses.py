@@ -1,5 +1,7 @@
 """Named witnesses for the generated resource bounds."""
 
+from random import Random
+
 from tests.proofs._witness_builders import _diagram_witness
 from tests.proofs._witnesses import _morse, _one_i_swapped
 
@@ -79,6 +81,24 @@ _TREE_N10 = (
 )
 
 
+def _maximal_tree(n: int) -> str:
+    """Every leaf pair 0110, 1001 or 0111 (12 chars), siblings unequal.
+
+    No node merges, so the tree is 9T/2 - 6; seeded choices keep the
+    subtables distinct enough that the shared route is longer.
+    """
+    rng = Random(n)
+
+    def build(m: int) -> str:
+        if m == 2:
+            return rng.choice(("0110", "1001", "0111"))
+        while (zero := build(m - 1)) == (one := build(m - 1)):
+            pass
+        return zero + one
+
+    return build(n)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     if n < 2:
@@ -103,4 +123,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
         tables += (_TREE_N9,)
     if n == 10:
         tables += (_TREE_N10,)
+    if n == 11:
+        tables += (_maximal_tree(n),)
     return tables

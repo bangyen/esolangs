@@ -1,12 +1,34 @@
 """Cyclic pairs balancing each continuation stack's child references."""
 
+from random import Random
+
 
 def _join(zero: str, one: str) -> str:
     """Join on the last input, which StackFlow reads first."""
     return "".join(a + b for a, b in zip(zero, one, strict=True))
 
 
-def resource_tables(n: int) -> tuple[str]:
+def _shared_chunk(n: int) -> str:
+    """A seeded table whose first leaf holds one chunk in all four columns.
+
+    At n = 9 the m = 3, c = 2 packing ships; a chunk held by every column
+    gets its own stack, whose rows take one more pop: 2n + 5.  The diagram
+    splits on the last input, so leaf r is rows r mod 16 and its column j
+    rows r + 16j mod 64.
+    """
+    rng = Random(0)
+    bits = [rng.choice("01") for _ in range(1 << n)]
+    for j in range(4):
+        for k, bit in enumerate("01101001"):
+            bits[16 * j + 64 * k] = bit
+    return "".join(bits)
+
+
+def resource_tables(n: int) -> tuple[str, ...]:
+    return _cyclic(n) + ((_shared_chunk(n),) if n == 9 else ())
+
+
+def _cyclic(n: int) -> tuple[str]:
     """Fill the last complete mask layer, then give every higher slot its own rule."""
     if n < 3:
         return ("01" if n == 1 else "0110",)
