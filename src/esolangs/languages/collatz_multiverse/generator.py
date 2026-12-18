@@ -9,7 +9,9 @@ prints one constant, deriving its ASCII byte by signed halving with odd
 precursors. The shortest build over the essential inputs wins. The
 default build also races a shared route (shared.py): one table of
 subtable blocks a level, entered by a ``lineNumber`` jump on the block's
-index, and taken where strictly shorter.
+index, and taken where strictly shorter.  From thirteen essential inputs
+it races eight-bit chunks decoded by shared halving and parity arrays
+(n=15 random: 265,812 -> 153,061 chars).
 
 Size:
     O(T) for packed tables, O(n) for affine ones; the shared route is
@@ -600,7 +602,7 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         key=len,
     )
     if width is None:
-        if len(plan.essential) >= 16 and plan.constant is None and plan.affine is None:
+        if len(plan.essential) >= 13 and plan.constant is None and plan.affine is None:
             program = min(
                 program,
                 *(

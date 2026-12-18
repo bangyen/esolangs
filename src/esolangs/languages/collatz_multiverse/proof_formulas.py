@@ -36,6 +36,11 @@ def _constant(program: str) -> bool:
     return program.startswith("r=z x+input,NOT PRINT.")
 
 
+def _packed(program: str) -> bool:
+    """The halving decoder, raced from 13 essential inputs."""
+    return "\np0=z x+lineNumber,NOT PRINT." in program
+
+
 def _shared(program: str) -> tuple[int, int]:
     """A shared program's exact worst lines and bits; zeros for a lookup.
 
@@ -54,11 +59,12 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
     if n >= 16:
         return {"C": 0, "K": 0, "E": 0, "Q": len(_prepare_source(program))}
     constant = _constant(program)
+    packed = _packed(program)
     return {
         "C": int(constant),
         "K": 0 if constant else len(_constants(n)),
-        "E": _shared(program)[0],
-        "Q": 0,
+        "E": 0 if packed else _shared(program)[0],
+        "Q": len(_prepare_source(program)) if packed else 0,
     }
 
 
@@ -79,6 +85,7 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         }
     if _constant(program):
         return {"C": 1, "K": 0, "R": 0, "A": 0, "D": 0, "W": 0, "H": 0}
+    packed = _packed(program)
     bl = int.bit_length
     cells, high = 1 << (n - 2), n - 2
     m = min(16, cells)
@@ -99,8 +106,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         "R": regs,
         "A": a,
         "D": d,
-        "W": _shared(program)[1],
-        "H": 0,
+        "W": 0 if packed else _shared(program)[1],
+        "H": _large_workspace(n, program) if packed else 0,
     }
 
 
