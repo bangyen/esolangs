@@ -106,9 +106,8 @@ The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
 Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 35.4 / 12.9,
-Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 30.3 / 14.2, SendStuff 27.5 / 16.2, and
-unsplit: Back 25.9 / 12.8,
-Combientièm 25.4 / 14.2. A ratio that falls toward n=12 is either a large-n
+Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 30.3 / 14.2, SendStuff 27.5 / 16.2, Back 25.9 / 12.8, and
+unsplit: Combientièm 25.4 / 14.2. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
 building.
 
@@ -146,6 +145,13 @@ the tree's ring that normalizes fixed cells cannot serve it.  A per-input
 7x7 loop would need its counter, ring and `)` in about 25 cells; the snake's
 area model W*(run/(W-4) + 3n) gives 12.6% at n=8 at 25 and 15.0% even at
 20, under the 20% bar.
+Back has no lever (2026-12-18).  Its bar is area: 29.6 at n=8 (2,392
+cells, 52 x 46) and 16.4 at n=12, ink under half the cells.  The chunk
+route's top tree takes 62% of n=8's area and its mux 31%: 16 rows (64 of
+196 at n=12, 33%), two a leaf, since the dump reads cell n, so each chunk
+bit is copied there through a branch.  The mux is under 40% ink, but a mux
+beside the tree costs 36 x 83 = 2,988 cells at n=8 and saves ~8% at n=12,
+under the 20% bar; chunk widths are already raced ([ablations.fresh_chunks]).
 SendStuff has no lever (2026-12-18): n=8 averages 1,104 chars (20
 tables), 73 branch nodes at 10 fixed chars each (`|(!y !z )`), 262 of
 names and a 64-char macro prelude.  Node count is the reduced diagram's,
