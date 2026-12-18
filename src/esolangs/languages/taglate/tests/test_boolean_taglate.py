@@ -45,7 +45,7 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow, parity
 
-    for table in (mod3_narrow(7), parity(6)):
+    for table in (mod3_narrow(9), parity(7)):
         program = shared_taglate(table)
         assert boolean.taglate(table) == program
         n = len(table).bit_length() - 1
@@ -61,7 +61,7 @@ def _check_shared_route() -> None:
     at = program.index("j", program.rindex("gyj") + 3)
     cut = program[:at] + "e" + program[at + 1 :]
     rows = "".join(
-        run_taglate(cut, [str(b) for b in row_bits(c, 6)]) for c in range(64)
+        run_taglate(cut, [str(b) for b in row_bits(c, 7)]) for c in range(128)
     )
     assert rows != table
 
@@ -327,6 +327,8 @@ def _check_resource_layouts() -> None:
             assert io.reads == n
             assert io.input_char() == ord("!")
             assert written.bits <= workspace(n, program)
-            if not options:
+            # From n = 4 the eight-row lookup runs under the nibble bound;
+            # its workspace peak needs nine-bit values (resource_witnesses).
+            if not options and n <= 3:
                 assert steps == execution(n, program)
                 assert written.bits == workspace(n, program)

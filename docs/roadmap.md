@@ -5,10 +5,10 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Forty-three ledger cells claim an upper bound, not the attained worst case:
+Forty-four ledger cells claim an upper bound, not the attained worst case:
 scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Container (n=5), Dragon eater 67 loves eating children, kxgxyo,
 LaserFuck (from n=4), Line (from n=6), Markont (from n=4), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9) and Underload (from n=6).
-Execution for Boolfuck (n=5, from n=8), Chicken (from n=9), Combientièm (from n=5), Dimensional (from n=7), Inject (from n=11), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=8) and StackFlow (n=9, from n=11), and
+Execution for Boolfuck (n=5, from n=8), Chicken (from n=9), Combientièm (from n=5), Dimensional (from n=7), Inject (from n=11), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=8), StackFlow (n=9, from n=11) and Taglate (from n=4), and
 workspace for 6-5 (from n=8), A Painter Ant (n=5), artppeice (from n=6), Bifunge (n=4, from n=6), Dimensional (from n=5), LaserFuck (n=3..6, from n=8), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=4), Super SNUSP (from n=7) and Tubes (from n=6), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
@@ -106,8 +106,8 @@ The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
 Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 35.4 / 12.9,
-Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, and
-unsplit: Taglate 27.5 / 16.5, SendStuff 27.5 / 16.2, Back 25.9 / 12.8,
+Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 30.3 / 14.2, and
+unsplit: SendStuff 27.5 / 16.2, Back 25.9 / 12.8,
 Combientièm 25.4 / 14.2. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
 building.
@@ -115,6 +115,10 @@ building.
 B-tapemark left the list: it is ranked in characters, but its bar is
 area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
 2,660 cells; characters grew, 34.2 -> 38.1).
+
+Taglate's eight-row leaves cut 31.3% of characters at n=8 (200 tables,
+46.3% at n=12) but its ratio rose, 27.5 -> 30.3: leaf characters
+192-447 widen A from 33 to 274.
 
 Container left the list at 24.3 (from 34.1) after held reads replaced its per-input
 windows and latches (26.7% at n=8 on 200 tables).

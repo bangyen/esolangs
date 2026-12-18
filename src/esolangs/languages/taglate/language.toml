@@ -21,8 +21,8 @@ qualification = "—"
 "00110110" = { commands_by_row = { "0" = 156, "1" = 132, "2" = 120, "3" = 112, "4" = 152, "5" = 140, "6" = 132, "7" = 128 }, source_units = 159 }
 "0110" = { commands_by_row = { "0" = 93, "1" = 81, "2" = 73, "3" = 69 }, source_units = 90 }
 "01101001" = { commands_by_row = { "0" = 132, "1" = 120, "2" = 112, "3" = 108, "4" = 164, "5" = 144, "6" = 136, "7" = 132 }, source_units = 159 }
-"0110100110010110" = { commands_by_row = { "0" = 177, "1" = 165, "2" = 157, "3" = 153, "4" = 211, "5" = 191, "6" = 183, "7" = 179, "8" = 213, "9" = 193, "10" = 185, "11" = 181, "12" = 223, "13" = 211, "14" = 203, "15" = 199 }, source_units = 240 }
-"1101001101101101" = { commands_by_row = { "0" = 197, "1" = 173, "2" = 161, "3" = 157, "4" = 223, "5" = 199, "6" = 187, "7" = 179, "8" = 201, "9" = 189, "10" = 181, "11" = 177, "12" = 243, "13" = 219, "14" = 207, "15" = 203 }, source_units = 240 }
+"0110100110010110" = { commands_by_row = { "0" = 146, "1" = 146, "2" = 146, "3" = 146, "4" = 146, "5" = 146, "6" = 146, "7" = 146, "8" = 168, "9" = 168, "10" = 168, "11" = 168, "12" = 168, "13" = 168, "14" = 168, "15" = 168 }, source_units = 195 }
+"1101001101101101" = { commands_by_row = { "0" = 146, "1" = 146, "2" = 146, "3" = 146, "4" = 146, "5" = 146, "6" = 146, "7" = 146, "8" = 168, "9" = 168, "10" = 168, "11" = 168, "12" = 168, "13" = 168, "14" = 168, "15" = 168 }, source_units = 195 }
 "11111110" = { commands_by_row = { "0" = 168, "1" = 136, "2" = 120, "3" = 112, "4" = 156, "5" = 140, "6" = 132, "7" = 128 }, source_units = 159 }
 
 [ablations]
@@ -38,6 +38,17 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.octet_leaves_20261218]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 959, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-18
+construction = "esolangs.languages.taglate.generator:taglate_request"
+notes = "eight-row leaves from four inputs: half the value slots, one reduction level fewer, and the last three inputs divide by (1+15A)(1+3B)(1+C); multiplying the quotient by 2^15 wraps to its low bit, so dividing by 2^15 replaces the parity loop. Values sit at 192+v: 32+v reaches U+0085, which splitlines breaks the seed at (row 0 of 0000011010100110). Seed 1847 at n=8 fell from 1396 to 959 chars. 200 random tables against main: 18.4% n=4, 24.9% n=5, 32.5% n=6, 26.6% n=7, 31.3% n=8, 36.2% n=9 (40), 40.6% n=10 (20), 46.3% n=12 (4), none larger. Every row correct with the layout forced at n=4..10 and in the race on random and ignored-input tables. Its seed cannot bootstrap, so narrow seeds and balance keep the nibble lookup (balanced output byte-identical to main)."
 
 [ablations.even_gaps_20261217]
 kind = "measurement"
@@ -71,7 +82,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 3934
+size = 2337
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -88,7 +99,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 arity = 9
 rule = "random"
 seed = 1847
-size = 2277
+size = 1452
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -99,7 +110,9 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Nibble 15 at offset zero adds fourteen parity turns.
+# Nibble 15 at offset zero adds fourteen parity turns.  From n = 4 the
+# eight-row lookup ships instead, 3S+n+5T/4+80+(n-3)(2S+24) commands
+# with no parity loop (168 at n = 4), so the nibble forms only bound it.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
 # The input gaps sum to S = 6, 8, 12 at n = 3, 4, 5 and 2n+8 from 6;
 # the run is 5T/2+3S-3n+119+(n-2)(2S+28) commands.  n=1 is the affine
@@ -113,7 +126,7 @@ cases = [
     { expression = "max(5T/2+4n^2+39n+55+B,E)" },
 ]
 source_terms = { names = ["B", "E"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
-exact = true
+exact = [3]
 arities = [3, 4, 5]
 first = 3
 unit = "commands"
@@ -121,6 +134,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Bootstrap cells are seven bits. The optional affine rebuild peaks below the literal seed.
+# The eight-row lookup's queue peaks at S+11n+61+5T/4 bits (values of nine
+# bits, two 2^15 cells), above the nibble queue through n = 6: 133 at
+# n = 4 and 166 at n = 5, read by 168 and 243 tokens.
 # W: a shared program's exact peak (shared.py:shared_bounds).
 # The literal queue holds floor(7T/4)+11n+26+S bits; the command count
 # is 5T/2+3S-3n+63+(n-2)(2S+28), S as for execution (S=2 at n=2).
@@ -128,8 +144,8 @@ cases = [
     { through = 1, expression = "max(max(34,7B)+bl((1-C)*10+C*R)+bl(n),W)" },
     { through = 2, expression = "max(max(57,7B)+bl((1-C)*73+C*R)+bl(n),W)" },
     { through = 3, expression = "max(max(79,7B)+bl((1-C)*132+C*R)+bl(n),W)" },
-    { through = 4, expression = "max(max(106,7B)+bl((1-C)*203+C*R)+bl(n),W)" },
-    { through = 5, expression = "max(max(149,7B)+bl((1-C)*320+C*R)+bl(n),W)" },
+    { through = 4, expression = "max(max(133,7B)+bl((1-C)*168+C*R)+bl(n),W)" },
+    { through = 5, expression = "max(max(166,7B)+bl((1-C)*243+C*R)+bl(n),W)" },
     { expression = "max(max(floor(7T/4)+13n+34,7B)+bl((1-C)*(5T/2+4n^2+39n-1)+C*R)+bl(n),W)" },
 ]
 source_terms = { names = ["B", "C", "R", "W"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
@@ -140,28 +156,31 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: C bootstrap layouts, B setup commands, R tokens, W shared" }
 
 [resource_evidence.scaling]
-# The full m-input lookup costs 3*2^m+4S+m+68+(m-2)(2S+28), S the
-# input gaps' sum (6, 8, 12 at m = 3, 4, 5, else 2m+8). Its seed costs
-# S+2^(m-1)+10, so each ignored input adds at most S+2^(m-1)+m+12,
-# below every full-lookup increment for k>=m.
+# The eight-row lookup over m inputs costs 3*2^m/2+4S+m+91+(m-3)(2S+28),
+# S the input gaps' sum (8, 10, 14 at m = 4, 5, 6, else 2m+8), whatever
+# the table: below the nibble lookup's 3T+4n^2+45n+12 from m = 4, so it
+# ships and is the all-essential size.  An ignored input adds its read and
+# a rotation past the seed, S+2^(m-2)+m+12, below every increment for
+# k>=m; n = 4 by exhaustion, n = 5 ignored-input tables reach 222.
 # Constants and one-input affine lookups also stay below the cap.
 # The seeded corpus attains it through n=8. Then equality of the
 # two floor(n/2)-bit fields, inverted by the extra odd input,
 # gives L=2^ceil(n/2) distinct residuals at depth ceil(n/2).
 # Each of the 2L scan bodies at that depth costs at least
 # 2L+n-ceil(n/2)+5. Even 4L² exceeds the cap at n=9 and n>=11,
-# and the full expression gives 4736 > 3934 at n=10.
+# and the full expression gives 4736 > 2337 at n=10.
 cases = [
     { through = 3, expression = "159" },
-    { through = 4, expression = "240" },
-    { through = 5, expression = "373" },
-    { expression = "3T+4n²+45n+12" },
+    { through = 4, expression = "195" },
+    { through = 5, expression = "280" },
+    { through = 6, expression = "417" },
+    { expression = "3T/2+4n²+41n-9" },
 ]
 exact = true
 arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: nibble leaves" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: eight-row leaves" }
 
 [semantic_evidence]
 version = 1
