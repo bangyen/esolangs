@@ -6,8 +6,8 @@ price $F$ below. The same truth table attains it against the shared chains.
 
 ## Dispatch and size
 
-Write $T=2^n$. Take the largest $s$ with $w=2^s$ and $w+2s\le n$.
-Put $k=\min(3,\lfloor(n-s-2)/2\rfloor)$, $q=2^k$, $h=n-k-s$ and
+Write $T=2^n$. Take the largest $s$ with $w=2^s$ and
+$w+2s\le n+[s\ge3]$. Put $k=\min(5,\lfloor(n-s-2)/2\rfloor)$, $q=2^k$, $h=n-k-s$ and
 $G=2^h$. The first $k$ inputs set exactly one of $q$ zeroed registers
 to its own nonzero index. An $h$-input positional tree picks a bank.
 Each bank compares the selector registers with register zero in order.
@@ -58,8 +58,8 @@ The full program has $R=4q-1+(q+2)G-2+L$ instructions.
 
 ## Why the size witness wins both layouts
 
-Use the joint read/jump witness constructed below. Since $w+2s\le n$,
-all $w$-bit words occur. At seven inputs the chain emits 880 characters
+Use the joint read/jump witness constructed below. Since $w+s\le n$,
+the $T/w\ge2^w$ entries let all $w$-bit words occur. At seven inputs the chain emits 880 characters
 and the banks emit 859. For the remaining comparison let $H$ be the
 largest height with $H+2^H\le n$, $C=2^{2^H}$, and $P=T/(2\cdot2^H)$.
 At the mixed layer $f=\max(C/2,\lceil\sqrt P\rceil)$ parents claim a

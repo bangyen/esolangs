@@ -43,15 +43,21 @@ class Banks:
 
 
 def suffix_bits(n: int) -> int:
-    """Largest s with 2**s + 2s <= n, leaving room for the word decoder."""
+    """Largest s with 2**s + 2s <= n + [s >= 3], leaving the decoder room.
+
+    From s=3 the wider word wins one input earlier: worst-case prices at
+    n=13 are 16,394 chars against 20,384 for s=2, and at n=23 8,248,152
+    against 9,804,965 for s=3.  s=2 at n=7 saves nothing on random tables.
+    """
     s = n.bit_length() - 1
-    while (1 << s) + 2 * s > n:
+    while (1 << s) + 2 * s > n + (s >= 3):
         s -= 1
     return s
 
 
 def bank_layout(n: int, suffix: int) -> Banks:
-    selector_bits = min(3, (n - suffix - 2) // 2)
+    # Five selector bits win random tables at n=14..18 (3 lost 8.5% at 18).
+    selector_bits = min(5, (n - suffix - 2) // 2)
     selectors = 1 << selector_bits
     height = n - selector_bits - suffix
     lower = 4  # both print/halt pairs
