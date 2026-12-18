@@ -13,7 +13,8 @@ Packed lookups select a bank of 512 answers and extract one bit from a
 exact Boolean match flags and finds the answer in a forward pass.
 
 Size:
-    O(T) characters for the diagram, direct banks or the Gray scan.
+    O(T) characters for the diagram, direct banks (from n=5) or the Gray
+    scan; n=5 random tables pack to at most 296 chars.
     n=4 parity: 218 chars, n=10 random 1847: 1,176 chars
 
 Decisions:
@@ -183,7 +184,8 @@ def flipscript(truth_table: str) -> str:
     """Build a program consuming every input line and printing the selected bit."""
     n = _validate_truth_table(truth_table)
     diagram = _diagram(truth_table, n)
-    if n < 6:
+    # The decoder needs four divisor bits and a word-selector bit.
+    if n < 5:
         assert diagram is not None
         return diagram
     direct_bits = _BANK_BITS + _MAX_HIGH_BITS
@@ -197,7 +199,7 @@ def flipscript(truth_table: str) -> str:
             diagram if diagram is not None and len(diagram) <= len(scanned) else scanned
         )
     if len(kept) < 6:
-        # The decoder uses four divisor bits and at least two word-selector bits.
+        # Pad to six inputs where there are six; five leave one selector bit.
         extra = (i for i in range(n) if i not in kept)
         kept = sorted([*kept, *islice(extra, 6 - len(kept))])
     packed = _packed(read_at(truth_table, kept, n), n, kept)

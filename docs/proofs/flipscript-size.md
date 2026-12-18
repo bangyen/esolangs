@@ -1,8 +1,9 @@
 # Flipscript worst-case source size
 
 Let $W(n)$ be the maximum emitted length and $T=2^n$. The exact maxima
-at one through nine inputs are 64, 114, 197, 303, 517, 367, 450, 625 and
-940 characters. For $10\le n\le62$, with $G=2^{n-9}$ banks,
+at one through nine inputs are 64, 114, 197, 303, 296, 367, 450, 625 and
+940 characters. At five inputs the packed lookup holds one 32-bit word,
+at most ten decimal digits, which prices it at 296. For $10\le n\le62$, with $G=2^{n-9}$ banks,
 
 $$
 W(n)=1190+24(n-10)+206(G-2)+\operatorname{digits}(G)-1.

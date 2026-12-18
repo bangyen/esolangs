@@ -7,7 +7,7 @@ def execution_terms(n: int, _: str) -> dict[str, int]:
     """Count the decoder, including one selected bank and both jumps."""
     if n > 62:
         return {"E": 6 * (1 << n) + 3 * n + 4}
-    if n < 6:
+    if n < 5:
         return {"E": 2 * n + 3}
     g = min(9, n)
     high = n - g

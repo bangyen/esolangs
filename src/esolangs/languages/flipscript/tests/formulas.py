@@ -2,7 +2,8 @@
 
 from decimal import Decimal
 
-_EXACT_SIZES = (64, 114, 197, 303, 517, 367, 450, 625, 940)
+# n=5 is the packed lookup with a ten-digit word (the diagram reached 517).
+_EXACT_SIZES = (64, 114, 197, 303, 296, 367, 450, 625, 940)
 
 
 def _odd_digits(end: int, digits: int) -> int:
