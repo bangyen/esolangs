@@ -29,6 +29,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
+[ablations.input_loop_20261217]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 3368, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.chicken.generator:chicken_request"
+notes = "One loop reads inputs start..stop-1 with the counter stored in cell 2, which has already run: 1,933+8n chars of code against 36+p chickens a position unrolled, but rows align to T rather than T/2, up to T more padding lines; raced by characters.  n=8 parity 4,438 to 3,368, n=7 3,448 to 2,656.  Over 200 random tables a size (parent cc0cad020): 14.4/23.0/24.2% at n=6..8, 22.3/16.9/10.0/3.5% over 20 at n=9..12, never larger.  It reads input[i] == true, so a missing character stays 0 (trick_prototype_20261101_input_coercion rejected subtraction for that); 24 commands a trip against 9 unrolled."
+
 [audits]
 trick_prototype = 2026-11-03
 plain_rewrite = 2026-10-29
@@ -53,6 +64,17 @@ unit = "chars"
 scale = 1
 construction = "esolangs.languages.chicken.generator:chicken_request"
 
+[[evidence.anchors]]
+arity = 8
+rule = "parity"
+size = 3368
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.chicken.generator:chicken_request"
+
+[catalogue]
+folding_ignored_read = "projection drops the input from the table, but the input loop needs a consecutive run, so an interior ignored input falls back to unrolled reads: 824 chars at n=8 against 761 for a real input; one at either end costs 16 or 0.  Stepping over the gap inside the loop costs at least 420 (a skip compare 513+8p)"
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.chicken.generator:chicken_request"
@@ -61,17 +83,16 @@ witnesses = "esolangs.languages.chicken.tests.resource_witnesses:resource_tables
 [resource_evidence.execution]
 # One base push, 9m-2 steps over m essential inputs, load and exit.
 # Inversion adds two steps and needs a nonconstant imbalance above 16.
-# From n=7 an upper bound: a negated half test costs one step more than
-# the input it drops (9n+4 measured at n=8), and a constant quarter's two
-# tests and two negations add 20 (9n+23 at n=10, 11); d <= n-2 halves.
+# From six inputs the loop runs 24 commands a trip, 24n+6 with its setup
+# and tail; inversion adds two.  A folded half's test and exit cost at most
+# 11 commands against the trip it drops, and the unrolled reads 9n+23.
 cases = [
     { through = 4, expression = "9n+1" },
-    { through = 6, expression = "9n+3" },
-    { expression = "10n+21" },
+    { through = 5, expression = "9n+3" },
+    { expression = "24n+8" },
 ]
-# n=7 corpus reaches 72.5% of the formula: an upper bound past six.
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
@@ -79,10 +100,13 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 [resource_evidence.workspace]
 # Loaded code and data are charged in full. The final input comparison
 # peaks with two chicken strings and the largest pre-add row address.
+# From six inputs the loop's last comparison: T rows and T-39 padding
+# zeros, the counter at n-1, the stop push's n+10 chickens and the row
+# address 2T (fit n=6..11).
 cases = [
     { through = 4, expression = "19n+T+bit_stride(10,1,n)+T/2*ceil((20n+8)/T)+bl(10+ceil((20n+8)/T))+116+bl(T/2*ceil((20n+8)/T)+T-2)+bl(10n+4)" },
-    { through = 7, expression = "19n+T+bit_stride(10,1,n)+T/2*ceil((20n+12)/T)+bl(10+ceil((20n+12)/T))+121+bl(T/2*ceil((20n+12)/T)+T-2)+bl(10n+6)" },
-    { expression = "19n+3T/2+bit_stride(10,1,n)+5+max(120,bl(n-1))+bl(3T/2-2)+bl(10n+6)" },
+    { through = 5, expression = "19n+T+bit_stride(10,1,n)+T/2*ceil((20n+12)/T)+bl(10+ceil((20n+12)/T))+121+bl(T/2*ceil((20n+12)/T)+T-2)+bl(10n+6)" },
+    { expression = "2T+9n+189+bl(n-1)+bl(n+10)" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -91,12 +115,12 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# Six inputs alone cross a base-alignment boundary on inversion.
-# The optimized non-position cost increases with essential arity.
+# The optimized non-position cost increases with essential arity.  From
+# six inputs the loop: 1,933+8n chars of code, T-37 padding lines and
+# T/2+8 stored ones, below the inversion margin.
 cases = [
     { through = 5, expression = "366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8)" },
-    { through = 6, expression = "2769" },
-    { expression = "366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8)" },
+    { expression = "8n+11T/2+1952" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]

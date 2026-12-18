@@ -4,7 +4,7 @@
 def _largest_source(n: int) -> str:
     """Set the largest affordable weight while keeping all inputs essential."""
     width = 1 << n
-    ones = width // 2 + 9 if n == 6 else min(width - 1, width // 2 + 8)
+    ones = min(width - 1, width // 2 + 8)
     rows = ["0"] * width
     for bit in range(n):
         rows[1 << bit] = "1"
