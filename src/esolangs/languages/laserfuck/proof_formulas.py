@@ -90,6 +90,15 @@ def workspace(n: int, program: str) -> int:
     first = crossing(n) if n >= 7 else 1
     lookup = 4 * (1 << n) - first + 2 * n + 2 * n.bit_length() + 16
     lines = program.split("\n")
+    if n in (5, 6):
+        # Below seven inputs each input's ~50-column normalizing arm makes
+        # the row wider than 8S, so the column costs bl(width - 1) bits,
+        # not n + 3 (9 and 10 here).  No table with fewer than crossing(n)
+        # ones ships a lookup (all 529 and 43,745).  Both lookups' geometry
+        # depends only on op lengths, 3T - ones with every input essential,
+        # and the snaked one is larger at every ones count (notes/easy-exact).
+        column = (max(map(len, lines)) - 1).bit_length()
+        lookup = 4 * (1 << n) - crossing(n) + n + 13 + column + 2 * n.bit_length()
     if lines[0].startswith(" }}}v"):
         # Snaked: the same tape, but the beam spans the grid's rows and
         # columns, and the lookup can beat the tree below crossing(n), so
