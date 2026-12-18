@@ -22,8 +22,8 @@ generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
 Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
 Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: LaserFuck 19.3,
-Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
-10.9, Quassaunt 5.9.
+Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
+!dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9.
 
 - **SLOW ACV MAMMALIAN 98.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
@@ -95,10 +95,6 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   bury the high index under the low one, and one shared decoder adds the
   same differences on every branch, fitting only tables that are a sum
   of a high part and a low part.
-- **Malbolge 24.4:** hubs on walked cells below the code and stubs in
-  lanes beside the tables took n<=11 from 13,340 to 9,503-10,200 chars
-  and n=12 from 15,260 to 11,997.  15,260 remains at n=13, whose tables
-  reach 13,113, and the 59,049-cell memory at n=16.
 
 ## Small-n counting gap
 
@@ -110,6 +106,12 @@ Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 
 Back 25.9 / 12.8. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
 building.
+
+Chicken has no lever known (2026-12-18): n=8 is 59% loop code (1,994
+chars, 232 chickens, a push of v costing 8(v+10) chars), 35% rows at 4.5
+chars each and 7% alignment.  The 20% bar needs ~84 chickens cut; the
+jump back (`push 0, push 26, sub`, 49) is needed, and counting down drops
+only the stop test (21, 5%).
 
 Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
 at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
