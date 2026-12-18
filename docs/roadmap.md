@@ -119,7 +119,16 @@ word a line.  What remains is ~150-250 chars, under the 20% bar.
 LaserFuck snakes its lookup to the area-optimal width (34.7% of area at
 n=8; 3,120 -> 2,034 cells, area ratio 48.8 -> 31.8).
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).
-Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  Bitdeque has
+Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  No further
+lever (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
+row; a line's value is its chicken count, so packing two rows costs 6.5
+a row), 224 alignment lines and ~2,000 of loop code at 8 chars a
+chicken.  Subtracting each read character (``-`` coerces ``"1"``, so no
+``== true``; rows stored reversed) and testing the next character's
+truthiness instead of ``push n, sub`` save 8.0%/6.5% at n=7/8 (21.5% at
+n=3), under the 20% declining bar (notes/chicken/sub_read.diff).  The
+loop's counter is read three times at 18 chickens and its backward jump
+costs ~55; with no dup or swap neither shrinks.  Bitdeque has
 no lever (2026-12-17): n=8's 1,792 chars are 768 of `POP GOTO` leaf
 entries (one 4-row suffix word each, ~3 chars a row), a 494-char suffix
 dictionary, ~430 of selector and fork tree and 95 of input slots; racing
