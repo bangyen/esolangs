@@ -59,8 +59,13 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   arrival and decrement.  The index is T/2 11-char laps (no doubling).
   Setup and the 48-step reads are 841 of n=8's 4,803 chars, under the
   20% bar even if they vanished.
-- **Clockwise 33.5:** cut from 43.1 via a 14-row four-lane layout; ~10.6
-  chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes.
+- **Clockwise 42.1 by area** (33.5 in characters): cut from 43.1 via a
+  14-row four-lane layout, area 14T+196, since b-input chunks need
+  2^(2^b) lanes.  No lever (2026-12-18): every row spans ~T columns; only
+  the three spacer rows (one `+` in column 0) are near-empty, and they let
+  climbers pass the `!` that turns each lane north.  A cell sees only
+  zero/nonzero and turns only right, so `R` and `?` merge the bottom two
+  lanes but every lane above needs a spacer: 13 rows, 7.1%, under the 20% bar.
 - **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
   slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
   trade sets the last price to the crossed order's literal price (BUYs at
