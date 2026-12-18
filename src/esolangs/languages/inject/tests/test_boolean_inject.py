@@ -4,7 +4,6 @@ import random
 import re
 from collections import Counter
 from itertools import pairwise
-from unittest.mock import patch
 
 import pytest
 
@@ -18,7 +17,6 @@ from tests.generators.boolean_runners import _runner
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
-    assert_an_ignored_input_costs,
     assert_parity_at_most_doubles,
     assert_saved_rows,
     constant_programs,
@@ -40,14 +38,15 @@ class TestInject:
 
     def test_constant_subtrees_are_folded(self) -> None:
         """A table ignoring its later inputs costs one test, not ``n``."""
-        assert_analysis_complement("Inject", "subtree_ids", "00010111")
-        one_dependency = len(boolean.inject("00001111"))
-        parity = len(boolean.inject("01101001"))
+        # Seven inputs, all-but-the-first ignored: the tree ships (172 < 220).
+        assert_analysis_complement("Inject", "subtree_ids", "0" * 64 + "1" * 64)
+        one_dependency = len(boolean._inject_ordered("00001111", 3))
+        parity = len(boolean._inject_ordered("01101001", 3))
         assert one_dependency < parity * 3 / 4
 
     def test_reads_every_input_before_branching(self) -> None:
         """The reads are hoisted, so every path consumes exactly ``n`` lines."""
-        program = boolean.inject("0001").splitlines()
+        program = boolean._inject_ordered("0001", 2).splitlines()
         reads = [i for i, line in enumerate(program) if line.startswith("readto")]
         first_branch = next(
             i for i, line in enumerate(program) if line.startswith("skipq")
@@ -69,47 +68,40 @@ class TestInject:
     def test_an_input_block_starts_empty(self) -> None:
         """An empty block is two *adjacent* delimiters, after all executed code."""
         for n, table in ((1, "01"), (2, "0001"), (3, "01101001")):
-            lines = boolean.inject(table).splitlines()
+            lines = boolean._inject_ordered(table, n).splitlines()
             tail = lines[-2 * n :]
             assert all(tail[2 * d] == tail[2 * d + 1] for d in range(n))
             assert len(set(tail[::2])) == n
 
     def test_halving_lookup_executes_wide_rows(self) -> None:
-        """Regex halves return sampled six-input rows."""
+        """Regex halves return every five-input row and sampled six-input rows."""
         language = esolangs.Language("Inject")
-        witnesses = construction_boundaries(language.name)[
-            "tree_to_halving_lookup_cutoff"
-        ]
+        witnesses = construction_boundaries(language.name)["tree_to_loop_cutoff"]
         for witness in witnesses:
             n, table = witness.arity, witness.table()
-            with patch.object(
-                boolean, "_inject_halving", wraps=boolean._inject_halving
-            ) as halving:
-                artifact = language.generate(table)
-            assert halving.call_count == int(n == 5)
+            artifact = language.generate(table)
+            assert artifact.source.startswith("L;") == (n == 2)
             assert_saved_rows(language, artifact, table, range(len(table)))
-
-        # Seed 0 keeps the halving (448 vs 493 chars), which reads input_weights.
         rng = random.Random(0)
         dense = "".join(rng.choice("01") for _ in range(32))
-        assert_analysis_complement("Inject", "input_weights", dense)
+        program = boolean._inject_halving(input_weights(dense, 5))
+        for row in range(32):
+            assert run_inject(program, list(f"{row:05b}")) == dense[row] + "\n"
         n = 6
         table = "".join(str(row.bit_count() & 1) for row in range(2**n))
-        program = boolean.inject(table)
+        program = boolean._inject_halving(input_weights(table, n))
         for row in (0, 1, 2, 7, 31, 32, 62, 63):
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
             assert run_inject(program, bits) == table[row] + "\n"
 
     @pytest.mark.medium
     def test_shared_tree_wins_structured_tables(self) -> None:
-        """The shared tree wins parity and AND by size from five inputs."""
+        """The shared tree wins AND from nine inputs, a projection from seven."""
 
         language = esolangs.Language("Inject")
         witnesses = construction_boundaries(language.name)["shared_tree_race"]
         tables = [witness.table() for witness in witnesses]
-        for n in range(5, 9):
-            parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-            tables += [parity, "0" * ((1 << n) - 1) + "1"]
+        tables += ["0" * (1 << (n - 1)) + "1" * (1 << (n - 1)) for n in range(7, 10)]
         for table in tables:
             n = len(table).bit_length() - 1
             artifact = language.generate(table)
@@ -125,7 +117,7 @@ class TestInject:
             plain = boolean.inject(table)
             program = esolangs.generate("Inject", table, width=width).source
             assert max(map(len, program.splitlines())) <= max(width, 22)
-            assert program.count("readto ") == n
+            assert program == plain or program.count("readto ") == n
             if max(map(len, plain.splitlines())) <= width:
                 assert program == plain
             for row in range(1 << n):
@@ -174,8 +166,23 @@ class TestInject:
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """Its declaration and ``readto``."""
-    assert_an_ignored_input_costs("Inject", 6, 15)
+    """The halving drops it to its declaration and ``readto``: 15 chars.
+
+    The loop halves the full table, so the default projects only where
+    the halving is shorter: one ignored input at n=8 costs 721 against 348.
+    """
+    inner = "".join(str(int(row.bit_count() == 1)) for row in range(64))
+    base = len(boolean._inject_halving(input_weights(inner, 6)))
+    for at in (0, 3, 6):
+        low = 6 - at
+        table = "".join(
+            inner[row >> (low + 1) << low | row & ((1 << low) - 1)]
+            for row in range(128)
+        )
+        program = boolean._inject_halving(input_weights(table, 7))
+        assert len(program) - base == 15, at
+        for row in range(0, 128, 9):
+            assert run_inject(program, list(f"{row:07b}")) == table[row] + "\n"
 
 
 @pytest.mark.medium
@@ -249,4 +256,4 @@ def test_constant_scratch_reuse_reads_first_and_preserves_the_next_line() -> Non
             assert written.bits == workspace(n, program)
             assert stream.getvalue() == bit + "\n"
             assert stream.input_str() == "Q"
-    assert three_input_corpus_size("Inject") == 47658
+    assert three_input_corpus_size("Inject") == 25494

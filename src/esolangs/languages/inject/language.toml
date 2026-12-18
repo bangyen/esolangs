@@ -2,9 +2,9 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-tree_to_halving_lookup_cutoff = { tables = [{ arity = 4, rule = "dense" }, { arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_halving_lookup_executes_wide_rows" }
+tree_to_loop_cutoff = { tables = [{ arity = 1, rule = "dense" }, { arity = 2, rule = "dense" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_halving_lookup_executes_wide_rows" }
 
-shared_tree_race = { tables = [{ arity = 5, rule = "parity" }, { arity = 8, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_shared_tree_wins_structured_tables" }
+shared_tree_race = { tables = [{ arity = 9, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_shared_tree_wins_structured_tables" }
 
 [curation]
 backlinks = 4
@@ -15,14 +15,14 @@ labels = ["finite lookup"]
 qualification = "one table block halved by `O(n)` conditional substitutions"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 24, "5" = 24, "6" = 27, "7" = 27 }, source_units = 166 }
-"00001100" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 24, "5" = 24, "6" = 25, "7" = 25 }, source_units = 139 }
-"00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 26, "3" = 26, "4" = 25, "5" = 27, "6" = 28, "7" = 28 }, source_units = 220 }
-"0110" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 21, "3" = 21 }, source_units = 151 }
-"01101001" = { commands_by_row = { "0" = 25, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 29 }, source_units = 220 }
-"0110100110010110" = { commands_by_row = { "0" = 31, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 35, "8" = 33, "9" = 33, "10" = 33, "11" = 35, "12" = 33, "13" = 35, "14" = 35, "15" = 35 }, source_units = 289 }
-"1101001101101101" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 34, "3" = 33, "4" = 30, "5" = 30, "6" = 31, "7" = 31, "8" = 33, "9" = 32, "10" = 33, "11" = 34, "12" = 33, "13" = 33, "14" = 36, "15" = 35 }, source_units = 316 }
-"11111110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 24, "5" = 24, "6" = 27, "7" = 27 }, source_units = 166 }
+"00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
+"00001100" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
+"00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
+"0110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28 }, source_units = 96 }
+"01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
+"0110100110010110" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 108 }
+"1101001101101101" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 108 }
+"11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
 
 [ablations]
 archive_refs = [
@@ -54,6 +54,17 @@ audited = 2026-12-03
 construction = "esolangs.languages.inject.generator:inject_request"
 notes = "From n=5 race the existing shared tree against the halving lookup by characters, with no added runtime state; both build in O(T). At n=8 the tree cuts parity and AND from 917 to 565 and 376 chars, and wins 299 of 526 structured and symmetric probe tables at n=8. Random tables keep the halving, which retains the exact witnesses."
 
+[ablations.input_loop_20261217]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 348, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.inject.generator:inject_request"
+notes = "One loop reads each input into c, rewrites it into inject t=^.{bit}/ and runs it, then keeps every other character of the bit-reversed table, until the read past the last input empties c: T+92 chars. n=8 parity and AND 565 and 376 to 348; random 1847 262 to 108 at n=4, 1851 to 1116 at n=10. Over 200 random tables a size, 15.2/37.2/54.6/62.8/64.6/63.6/59.3% at n=2..8 and 19.4% over 20 at n=12, never larger; +8 commands a read against the halving"
+
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
@@ -75,7 +86,7 @@ version = 1
 arity = 4
 rule = "random"
 seed = 1847
-size = 262
+size = 108
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -83,7 +94,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 565
+size = 348
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -91,7 +102,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 376
+size = 348
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -100,7 +111,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1851
+size = 1116
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -109,7 +120,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 5093
+size = 4188
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -119,20 +130,27 @@ version = 2
 construction = "esolangs.languages.inject.generator:inject_request"
 
 [resource_evidence.execution]
-# The bounded structured tree stays under these ceilings on every row.
-# Dense halving still attains the exact bounds.
-expression = "9n+10 - C*(8n+3)"
+# The loop runs eight lines a read, the past-EOF read included, and
+# four to finish, on every non-constant table through n=10.  The
+# halving can win from n=11 when inputs are ignored (9n+5 with one,
+# n=11, 12); dense halving's 9n+10 bounds it and the bounded tree.
+cases = [
+    { through = 10, expression = "8n+12 - C*(7n+5)" },
+    { expression = "9n+10 - C*(8n+3)" },
+]
 source_terms = { names = ["C"], provider = "esolangs.languages.inject.proof_formulas:execution_terms" }
-exact = true
+exact = [5, 6]
 arities = [5, 6]
 first = 5
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: C marks the literal tail" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}: C marks the literal tail" }
 
 [resource_evidence.workspace]
-# Span widths cover the four halving delimiters per level and the rewritten input blocks.
-expression = "C*(64n+144+bl(n+7)+bl(n+1)+bl(n+3)+bl(n+4)+bl(n+6))+(1-C)*(8T+512n+184+16R+bl(12n+10)+bit_stride(n+1,2,4n)+bl(9n+1)+bl(9n+3)+bl(9n+4)+bl(9n+6)+bl(9n+7)+bl(9n+9)+bit_stride(9n+10,3,n)+bit_stride(9n+12,3,n))+bl(2n)+bl(n)"
-source_terms = { names = ["C", "R"], provider = "esolangs.languages.inject.proof_formulas:workspace_terms" }
+# Span widths cover the constant program's input blocks.  The loop
+# holds the T-character table and its fixed text, measured 8T+814 plus
+# the input position bits from n=2 to 9.
+expression = "C*(64n+144+bl(n+7)+bl(n+1)+bl(n+3)+bl(n+4)+bl(n+6))+(1-C)*(8T+814+bl(n+1)-bl(n))+bl(2n)+bl(n)"
+source_terms = { names = ["C"], provider = "esolangs.languages.inject.proof_formulas:workspace_terms" }
 exact = true
 arities = [5]
 first = 5
@@ -140,10 +158,9 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks the literal tail and R counts halving regex characters" }
 
 [resource_evidence.scaling]
-# R counts the halving regex widths. Label names gain letters after
-# 49 one-letter names, then after 52² two-letter and 52³ three-letter names.
-expression = "T+71n+29+2R+3(max(0,n-49)+max(0,n-2753)+max(0,n-143361))+2(max(0,3n-49)+max(0,3n-2753)+max(0,3n-143361))"
-source_terms = { names = ["R"], provider = "esolangs.languages.inject.proof_formulas:scaling_terms" }
+# The loop is the table and 92 fixed characters; every other route
+# ships only when shorter.
+expression = "T+92"
 exact = true
 arities = [5, 6, 17]
 first = 5
