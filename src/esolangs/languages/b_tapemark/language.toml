@@ -99,7 +99,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 5890
+size = 6752
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -108,7 +108,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 58774
+size = 68846
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -117,7 +117,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 215092
+size = 252149
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -179,10 +179,21 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 [ablations.tall_grid_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 10208, unit = "cells" }
+source = { value = 7616, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "the 2D grid takes 2^a rows, a = (m + bl(3m) - 1) // 2, instead of a = m // 2: the stages stack 7 rows an input below the grid, so a taller, narrower grid fills the width they leave blank.  Here 104 x 131 = 13,624 -> 32 x 319 = 10,208 cells; n=14 136,024 -> 115,544, n=16 477,240 -> 429,400.  200 random tables save area 19.1% n=4, 37.2% n=5, 23.6% n=6, 40.5% n=7, 26.5% n=8; 20 save 39.1% n=9, 25.1% n=10.  Text grows (n=8 +32.4%, n=10 4,686 -> 5,890 chars): the grid bar is area.  a = m//2 + 1 saves 30.7% / 23.2% at n=7/8."
+notes = "the 2D grid takes 2^a rows, a = (m + bl(3m) - 1) // 2, instead of a = m // 2: the stages stack 7 rows an input below the grid, so a taller, narrower grid fills the width they leave blank.  Here 104 x 131 = 13,624 -> 32 x 319 = 10,208 cells; n=14 136,024 -> 115,544, n=16 477,240 -> 429,400.  200 random tables save area 19.1% n=4, 37.2% n=5, 23.6% n=6, 40.5% n=7, 26.5% n=8; 20 save 39.1% n=9, 25.1% n=10.  Text grows (n=8 +32.4%, n=10 4,686 -> 5,890 chars): the grid bar is area.  a = m//2 + 1 saves 30.7% / 23.2% at n=7/8.  Re-pinned at 7,616 cells (32 x 238) after side_walks_20261217."
+
+[ablations.side_walks_20261217]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 2660, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "The 2D layout's long south walks leave the full-width stack.  A row stage's 0 side walking w >= 4 first climbs u blank rows in a column clear of every east run, u = min(w - 3, rows since the last climb), so its stage grows w - 3 - u rows instead of w - 2; the exit walk of half_r climbs beside the stages the same way, two columns further out when it would reach the last climb, unless the widened grid is larger (n=4, cols = 2, keeps it below).  Here 20 x 179 = 3,580 -> 20 x 133 = 2,660 cells.  200 random tables save area 4.8% n=5, 13.5% n=6, 22.7% n=7, 25.7% n=8, none larger at n=3..8; 20 save 24.7% n=9, 25.4% n=10; n=14 115,544 -> 86,528, n=16 429,400 -> 321,800.  Text grows (n=10 5,890 -> 6,752 chars): the grid bar is area.  Placement: added state is the column tx and the row floor below the last climb, both closed form; the bottom exit is kept for the case it is smaller.  Moving the exit alone saved 15.5% / 18.4% at n=7/8, under the 20% a declining saving needs."

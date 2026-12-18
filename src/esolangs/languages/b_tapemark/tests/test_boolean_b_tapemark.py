@@ -26,7 +26,6 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.generator_support import (
-    assert_an_ignored_input_costs,
     assert_constant_roots,
     assert_saved_rows,
 )
@@ -281,10 +280,22 @@ def test_narrow_weighted_arms_and_fitting_layouts() -> None:
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """Its stage, crossing no ``|``."""
+    """Its stage, crossing no ``|``: seven 16-cell rows at every position.
+
+    Characters vary by one with the position, as the exit walk beside the
+    stages pads different rows; the grid bar is area.
+    """
     # Exactly one set input with row 1 cleared: asymmetric, so positional.
     inner = "".join(str(int(row.bit_count() == 1 and row != 1)) for row in range(32))
-    assert_an_ignored_input_costs("B-tapemark", 5, 74, inner=inner)
+    for at in (0, 2, 5):
+        low = 5 - at
+        table = "".join(
+            inner[row >> (low + 1) << low | row & ((1 << low) - 1)] for row in range(64)
+        )
+        program = tools.b_tapemark(table)
+        assert grid_area(program) - grid_area(tools.b_tapemark(inner)) == 112, at
+    for row in range(64):
+        assert execute(program, format(row, "06b")) == (table[row], 6)
 
 
 def test_render_is_the_bounding_box() -> None:
@@ -410,7 +421,7 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
 def test_area_oriented_fold_executes_every_five_input_row() -> None:
     table = asymmetric(5)[0]
     program = tools.b_tapemark(table)
-    assert grid_area(program) == 924
+    assert grid_area(program) == 880
     for row in range(32):
         assert execute(program, format(row, "05b")) == (table[row], 5)
 

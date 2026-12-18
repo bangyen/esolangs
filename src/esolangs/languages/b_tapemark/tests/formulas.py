@@ -62,18 +62,52 @@ def _fold(n: int, c: int, r: int, m: int | None = None) -> tuple[int, int, int]:
     return chars + rows - 1, width, rows
 
 
-def _two_d(n: int, m: int) -> tuple[int, int, int]:
-    """(characters, widest row, rows) of the 2D data-grid layout."""
+def _two_d_parts(n: int, m: int) -> dict[str, int]:
+    """The 2D layout's shape when m of n inputs are essential.
+
+    Its ignored inputs read last, which leaves the south walks least room
+    to climb.  A walk of w >= 4 climbs u = min(w - 3, 7) blank rows at the
+    first row stage, under one stage, and min(w - 3, 2) after, under the
+    previous walk's turn; its stage grows w - 3 - u rows.  The exit walk
+    of half_r runs beside the stages, two columns further out when it
+    would reach the last climb, unless below them is smaller.
+    """
     a = grid_row_bits(m)
     b = m - a
     rows, cols = 1 << a, 1 << b
     half_r = rows // 2
     cx = min(-5, cols - n - 1)
-    width = 3 * cols + 3 - cx
-    sum_extra = sum(max(0, (1 << (a - 1 - k)) - 2) for k in range(1, a))
-    height = rows + half_r + 7 * n + sum_extra + 5
-    chars = 3 * (1 << m) + 4 * rows + 2 * cols + 10 * n + half_r
-    return chars, width, height
+    south = [1 << (a - 1 - k) for k in range(1, a)]
+    rise = [min(w - 3, 7 if k == 0 else 2) for k, w in enumerate(south)]
+    grow = [
+        w - 3 - u if u > 0 else max(0, w - 2) for w, u in zip(south, rise, strict=True)
+    ]
+    chain = 7 * n + sum(grow)
+    high = max(3 * cols + 2, cx + cols + (13 if rise[0] > 0 else 11))
+    below = (high - cx + 1, rows + chain + half_r + 5)
+    risen = [k for k, u in enumerate(rise) if u > 0]
+    floor = 7 * risen[-1] + 7 + sum(grow[: risen[-1]]) + 5 if risen else 0
+    bottom = max(chain, half_r + 2)
+    bump = 2 * (bottom - half_r - 2 < floor)
+    beside = (max(high, cx + cols + 13 + bump) - cx + 1, rows + bottom + 4)
+    side = beside[0] * beside[1] < below[0] * below[1]
+    width, height = beside if side else below
+    return {
+        "width": width,
+        "height": height,
+        # The all-zero row's extra commands over the old stacked layout.
+        "detour": sum(2 * cols + u + 5 for u in rise if u > 0)
+        + (cols + 10 + bump + chain - bottom + half_r + 4 if side else 0),
+    }
+
+
+def _two_d(n: int, m: int) -> tuple[int, int, int]:
+    """(characters, widest row, rows) of the 2D data-grid layout."""
+    a = grid_row_bits(m)
+    rows, cols = 1 << a, 1 << (m - a)
+    parts = _two_d_parts(n, m)
+    chars = 3 * (1 << m) + 4 * rows + 2 * cols + 10 * n + rows // 2
+    return chars, parts["width"], parts["height"]
 
 
 def _candidates(
@@ -144,7 +178,17 @@ def _steps_for(n: int, m: int, *, half: bool = False) -> int:
         sx = min(-4, 3 * cols - 1 - (2 * cols - 1 + n))
         climb = 2 * n + half_r
         sum_extra = sum(max(0, (1 << (a - 1 - k)) - 2) for k in range(1, a))
-        return 2 * t + 12 * half_r + 9 * cols - sx + 2 * climb + 37 * n + sum_extra + 15
+        return (
+            2 * t
+            + 12 * half_r
+            + 9 * cols
+            - sx
+            + 2 * climb
+            + 37 * n
+            + sum_extra
+            + 15
+            + _two_d_parts(n, m)["detour"]
+        )
     strips = -(-t // c)
     runs = (-(-w // r) for w in _weights(n, e))
     return (
@@ -364,8 +408,9 @@ def _workspace_2d(n: int) -> int:
     data_bits = sum(
         _strips(start_x - cols + 1, y, 2 * cols) for y in range(1, half_r + 1)
     )
-    # The last stage's stencil starts two columns in, above the exit column.
-    at = (2, len(lines) - 9 - half_r)
+    # The last stage's stencil starts two columns in: its top row is the
+    # lowest ``|/`` there, whether the exit walk runs below or beside it.
+    at = max((2, y) for y, line in enumerate(lines) if line[2:4] == "|/")
     worst = 0
     for south in range(1 << max(0, a - 1)):
         xd = start_x - (cols - 1) - n
