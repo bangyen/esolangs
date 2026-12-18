@@ -101,14 +101,16 @@ The same ratio at n=8 (median 13.0 over 98 generators), measured
 2026-12-17 with `notes/counting/gap.py`. Rows at 30 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
 Quassaunt 33.9 / 4.7, LaserFuck 30.7 / 17.3, Chicken 39.2 / 18.0,
-artppeice 35.4 / 12.9, Container 34.1 / 7.9, Bitdeque 32.9 / 17.7,
-Lorry 31.4 / 10.9. A ratio that falls toward n=12 is either a large-n
+artppeice 35.4 / 12.9, Container 34.1 / 7.9, Bitdeque 32.9 / 17.7. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
 building.
 
 B-tapemark left the list: it is ranked in characters, but its bar is
 area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
 2,660 cells; characters grew, 34.2 -> 38.1).
+
+Lorry left the list at 23.7 (from 31.4) after each answer change rode
+the next guard's trip (24.5% at n=8 on 200 tables).
 
 Bifunge left the list at 24.3 after quad leaves (bca0da848, 24.1% of
 area at n=8); by area it is 14.9 at n=8.

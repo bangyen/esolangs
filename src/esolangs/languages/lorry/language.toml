@@ -12,6 +12,17 @@ folding_constant_local = "_flip"  # complement leading inputs so a constant run 
 version = 1
 archive_context = {}
 
+[ablations.change_rides_guard_20261218]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 2310, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-18
+construction = "esolangs.languages.lorry.generator:lorry_request"
+notes = "each answer change rides the first guard past its row: the guard carries the change's fuel to depot 2 and back home burns the unwithdrawn units with + into depot 0, so one [ tests the run and one ] closes it (the change was its own trip after count [ and count ]). Seed 1847 at n=8 fell from 3055 to 2310 chars. Random tables against main (200 at n=3..8): 9.2% n=3, 15.1% n=4, 18.2% n=5, 20.4% n=6, 22.1% n=7, 24.5% n=8, 1.3% n=9 (chunks win above), none larger. Every row correct on every table through n=3 and on random, ignored-input, constant-half and sparse tables at n=4..10. Applying a change on the trip testing its own row is wrong when a later guard of the gap fails (01111110 row 1)."
+
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
@@ -45,7 +56,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 300
+size = 251
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -94,16 +105,16 @@ witnesses = "esolangs.languages.lorry.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Row 1...1 runs the prefix's Q steps (proof_formulas.py).  Under
-# 1010...1011 all 2^n-2 chain levels run with an update (17 each), the
-# drain takes the index's last unit (14), the head 10 and the answer
-# move 17.  A change at every index would fold to one input; a longer
-# drain costs 6 a unit against 17 a level. A grouped guard of d rows
-# costs at most 3d+4 steps, at most the 7d it replaces.  Q is linear:
+# 1010...1011 all 2^n-2 chain levels run a guard carrying a change (13
+# adding, 11 taking, alternating), the last change 10, the drain takes
+# the index's last unit (14) and the answer move 17.  A change at every
+# index would fold to one input; a longer drain costs 6 a unit against
+# 12 a level. A guard of d rows runs 2d+9 or 2d+11 steps with its ``]``.  Q is linear:
 # past input 2 the doubling scratch is the emptied depot 2, so each index
 # unit costs a constant trip (16 a unit on the return, proof_formulas.py).
 cases = [
-    { through = 1, expression = "37" },
-    { expression = "17*2^n+7+Q" },
+    { through = 1, expression = "34" },
+    { expression = "12*2^n+17+Q" },
 ]
 source_terms = { names = ["Q"], provider = "esolangs.languages.lorry.proof_formulas:step_terms" }
 exact = true
@@ -118,10 +129,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # n one-bit depots, or with Horner depot 1 and the scratch reaching 2n-1
 # bits together while the multiplied index moves back); the dump flag one
 # bit.  At n = 1 the pointer reaches 2, the tank 5 and the tape three
-# one-bit depots. Each grouped guard uses at most K units of fuel.
+# one-bit depots. Each guard holds at most K units of fuel: the one
+# carrying a change withdraws fewer to fit its fuel.
 cases = [
     { through = 1, expression = "15" },
-    { expression = "bl(17*2^n+1+P)+bl(R)+bl(K)+V+1" },
+    { expression = "bl(12*2^n+11+P)+bl(R)+bl(K)+V+1" },
 ]
 source_terms = { names = ["P", "K", "R", "V"], provider = "esolangs.languages.lorry.proof_formulas:workspace_terms" }
 exact = true
@@ -132,13 +144,13 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.scaling]
 # P prefix chars (proof_formulas.py).  With every input read, at most
-# 2^n-2 changes: 1010...1011 puts one on each of 2^n-2 levels (17 each),
-# so the 8-char drain stays, beating a last-index change with one level
-# fewer of updates by one; head 10, answer move 17. A grouped guard
-# replaces 7d characters by 3d+4. At n = 1, 10 is 44.
+# 2^n-2 changes: 1010...1011 puts one on each of 2^n-2 levels, its guard
+# carrying the change before (13 adding, 11 taking, alternating), so the
+# 8-char drain stays; the last change 10, answer move 17. A guard of d
+# rows costs 2d+9 or 2d+11 with its ``]``. At n = 1, 10 is 40.
 cases = [
-    { through = 1, expression = "44" },
-    { expression = "17*2^n+1+P" },
+    { through = 1, expression = "40" },
+    { expression = "12*2^n+11+P" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.lorry.proof_formulas:size_terms" }
 exact = true
@@ -148,11 +160,11 @@ unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: P prefix chars" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 50, "1" = 59, "2" = 63, "3" = 72, "4" = 71, "5" = 86, "6" = 90, "7" = 115 }, source_units = 115 }
-"00001100" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 42, "3" = 42, "4" = 68, "5" = 68, "6" = 79, "7" = 79 }, source_units = 86 }
-"00110110" = { commands_by_row = { "0" = 47, "1" = 56, "2" = 83, "3" = 92, "4" = 99, "5" = 131, "6" = 135, "7" = 146 }, source_units = 153 }
-"0110" = { commands_by_row = { "0" = 32, "1" = 64, "2" = 68, "3" = 79 }, source_units = 86 }
-"01101001" = { commands_by_row = { "0" = 46, "1" = 78, "2" = 82, "3" = 99, "4" = 120, "5" = 138, "6" = 142, "7" = 167 }, source_units = 167 }
-"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 96, "2" = 100, "3" = 117, "4" = 138, "5" = 156, "6" = 160, "7" = 192, "8" = 186, "9" = 204, "10" = 208, "11" = 239, "12" = 246, "13" = 278, "14" = 282, "15" = 293 }, source_units = 300 }
-"1101001101101101" = { commands_by_row = { "0" = 82, "1" = 91, "2" = 103, "3" = 134, "4" = 142, "5" = 151, "6" = 178, "7" = 187, "8" = 189, "9" = 221, "10" = 225, "11" = 242, "12" = 264, "13" = 273, "14" = 285, "15" = 310 }, source_units = 310 }
-"11111110" = { commands_by_row = { "0" = 67, "1" = 76, "2" = 80, "3" = 89, "4" = 88, "5" = 103, "6" = 107, "7" = 118 }, source_units = 125 }
+"00000001" = { commands_by_row = { "0" = 54, "1" = 61, "2" = 63, "3" = 70, "4" = 67, "5" = 83, "6" = 85, "7" = 110 }, source_units = 110 }
+"00001100" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 41, "3" = 41, "4" = 63, "5" = 63, "6" = 74, "7" = 74 }, source_units = 81 }
+"00110110" = { commands_by_row = { "0" = 48, "1" = 55, "2" = 79, "3" = 86, "4" = 87, "5" = 116, "6" = 118, "7" = 129 }, source_units = 136 }
+"0110" = { commands_by_row = { "0" = 32, "1" = 59, "2" = 68, "3" = 79 }, source_units = 86 }
+"01101001" = { commands_by_row = { "0" = 46, "1" = 75, "2" = 77, "3" = 88, "4" = 105, "5" = 118, "6" = 120, "7" = 145 }, source_units = 145 }
+"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 93, "2" = 95, "3" = 106, "4" = 123, "5" = 136, "6" = 138, "7" = 167, "8" = 159, "9" = 172, "10" = 174, "11" = 201, "12" = 202, "13" = 231, "14" = 233, "15" = 244 }, source_units = 251 }
+"1101001101101101" = { commands_by_row = { "0" = 79, "1" = 86, "2" = 92, "3" = 119, "4" = 122, "5" = 129, "6" = 153, "7" = 160, "8" = 156, "9" = 185, "10" = 187, "11" = 198, "12" = 217, "13" = 224, "14" = 230, "15" = 255 }, source_units = 255 }
+"11111110" = { commands_by_row = { "0" = 61, "1" = 68, "2" = 85, "3" = 92, "4" = 89, "5" = 96, "6" = 98, "7" = 109 }, source_units = 116 }
