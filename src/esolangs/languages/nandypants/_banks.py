@@ -16,7 +16,10 @@ def bank_shape(n: int) -> BankShape:
     suffix = n.bit_length() - 1
     while (1 << suffix) + 2 * suffix > n:
         suffix -= 1
-    selector = min(3, (n - suffix - 1) // 2)
+    # A third of the inputs select: at n=5..18 this is the best width on
+    # random tables but n=11 (1.4% off); the old cap of 3 lost 21.8% at
+    # n=18 (notes/counting/banksweep.py).
+    selector = n // 3
     return BankShape(selector, n - selector - suffix, suffix)
 
 
