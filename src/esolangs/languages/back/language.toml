@@ -20,12 +20,12 @@ qualification = "last tested bit held in cell n; equal halves pass; pair finishe
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 24, "1" = 27, "2" = 24, "3" = 28, "4" = 25, "5" = 28, "6" = 25, "7" = 28 }, source_units = 170 }
-"00001100" = { commands_by_row = { "0" = 30, "1" = 29, "2" = 31, "3" = 30, "4" = 32, "5" = 31, "6" = 32, "7" = 31 }, source_units = 210 }
-"00110110" = { commands_by_row = { "0" = 31, "1" = 32, "2" = 34, "3" = 35, "4" = 33, "5" = 33, "6" = 36, "7" = 36 }, source_units = 267 }
+"00001100" = { commands_by_row = { "0" = 62, "1" = 61, "2" = 66, "3" = 65, "4" = 75, "5" = 74, "6" = 72, "7" = 71 }, source_units = 151 }
+"00110110" = { commands_by_row = { "0" = 65, "1" = 69, "2" = 77, "3" = 82, "4" = 67, "5" = 79, "6" = 80, "7" = 77 }, source_units = 196 }
 "0110" = { commands_by_row = { "0" = 18, "1" = 21, "2" = 18, "3" = 21 }, source_units = 82 }
 "01101001" = { commands_by_row = { "0" = 24, "1" = 27, "2" = 27, "3" = 28, "4" = 24, "5" = 27, "6" = 27, "7" = 28 }, source_units = 157 }
 "0110100110010110" = { commands_by_row = { "0" = 30, "1" = 33, "2" = 33, "3" = 34, "4" = 33, "5" = 34, "6" = 34, "7" = 37, "8" = 30, "9" = 33, "10" = 33, "11" = 34, "12" = 33, "13" = 34, "14" = 34, "15" = 37 }, source_units = 256 }
-"1101001101101101" = { commands_by_row = { "0" = 40, "1" = 41, "2" = 40, "3" = 40, "4" = 42, "5" = 43, "6" = 45, "7" = 46, "8" = 43, "9" = 43, "10" = 46, "11" = 46, "12" = 48, "13" = 49, "14" = 48, "15" = 48 }, source_units = 426 }
+"1101001101101101" = { commands_by_row = { "0" = 91, "1" = 96, "2" = 88, "3" = 101, "4" = 85, "5" = 89, "6" = 98, "7" = 103, "8" = 86, "9" = 99, "10" = 99, "11" = 95, "12" = 96, "13" = 101, "14" = 94, "15" = 107 }, source_units = 322 }
 "11111110" = { commands_by_row = { "0" = 25, "1" = 28, "2" = 25, "3" = 29, "4" = 26, "5" = 29, "6" = 26, "7" = 29 }, source_units = 183 }
 
 [ablations]
@@ -74,6 +74,19 @@ audited = 2026-12-16
 construction = "esolangs.languages.back.generator:back_request"
 notes = "The chunk route writes each top leaf's 2^m bits into fresh zero cells -1..-2^m left of the tape (the dump's last cell stays the answer), right to left, ending on a further zero for the bus's + merge; the mux walks there and back. Dead input cells capped m at 3 below n=20; now m races (levels-1)//2 +- 1 from n=10, the winner on random tables at n=3..17 (5 at n=12, 7 at n=16). Added state: 2^m+1 tape cells, ~sqrt(T) workspace bits (was poly n). Random 1847 chars: n=10 11,210 -> 5,505, n=12 31,261 -> 15,621 (2.0x), n=14 145,874 -> 54,763, n=16 663,171 -> 171,566 (3.9x). Scripts: notes/back/."
 
+[ablations.chunks_every_arity_20261217]
+kind = "replay"
+baseline_revision = "3ea040e0617729cb169cf7bdc830144059191a0b"
+witness = { arity = 9, rule = "random", seed = 1847 }
+source = { before = 5512, after = 3936, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 511]
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.back.generator:back_request"
+notes = "The chunk route raced only from n=10, but it wins below: area summed over random tables (seed 3000+n) at n=3..9 falls 17.5, 26.3, 13.2, 1.1, 0.0, 13.2, 26.8% (200 tables, 40 at n=9), no table larger; chars fall 26.0, 30.1, 18.1, 5.3, -0.1, 2.6, 25.0%. It ships 222 of 256 n=3 tables. Steps rise (n=6 0^63 1: 52 -> 139). Scripts: notes/back2/."
+
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
@@ -96,7 +109,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 2000
+size = 1987
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -135,20 +148,24 @@ witnesses = "esolangs.languages.back.tests.resource_witnesses:resource_tables"
 # attains the bound. For ignored inputs the dropped tree levels
 # halve that geometric term per input, while the leaf walk grows
 # by at most one per input.
+# The chunk route races at every arity; K (layout_terms) caps its steps
+# by its monotone runs, 2L+3W+H+3, and is 0 for any other layout.
 cases = [
     { through = 1, expression = "C*(3n+2+B)+(1-C)*13" },
-    { through = 2, expression = "C*(3n+2+B)+(1-C)*27" },
-    { through = 7, expression = "C*(3n+2+B)+(1-C)*(max(T/2,6n+1)+T/2+3n+6)" },
-    { through = 8, expression = "C*(3n+2+B)+(1-C)*258" },
-    { through = 9, expression = "C*(3n+2+B)+(1-C)*469" },
-    { expression = "C*(3n+2+B)+(1-C)*(max(3T/4+1,6n-1)+3T/4+3n+7)" },
+    { through = 2, expression = "C*(3n+2+B)+(1-C)*max(27,K)" },
+    { through = 7, expression = "C*(3n+2+B)+(1-C)*max(max(T/2,6n+1)+T/2+3n+6,K)" },
+    { through = 8, expression = "C*(3n+2+B)+(1-C)*max(258,K)" },
+    { through = 9, expression = "C*(3n+2+B)+(1-C)*max(469,K)" },
+    { expression = "C*(3n+2+B)+(1-C)*max(max(3T/4+1,6n-1)+3T/4+3n+7,K)" },
 ]
-source_terms = { names = ["C", "B"], provider = "esolangs.languages.back.proof_formulas:layout_terms" }
-exact = true
+source_terms = { names = ["C", "B", "K"], provider = "esolangs.languages.back.proof_formulas:layout_terms" }
+# K is a ceiling, and the chunk route ships the witnesses that attained the
+# comb bounds, so only n=1, 2 and 6 stay exact.
+exact = [1, 2, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. C constant B, bounds past n=9" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. C constant B, K chunks" }
 
 [resource_evidence.workspace]
 # Tape, pointer, halt and dump cost n+3+bl(n); the two signed directions
@@ -175,12 +192,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # subtree and orientation. With H,W its old dimensions, the zero-child
 # translations add H+4,W+8; the new dimensions are 2H+4,2W+8.
 # Both coordinate widths therefore grow one bit every two levels.
-# From n=10 the chunk route (packed_terms) adds 2^m+1 fresh cells left of
+# The chunk route (packed_terms), raced at every arity, adds 2^m+1 fresh cells left of
 # cell 0, about sqrt(T) bits; P caps each of its components by range
 # (within 4 bits of the runs measured at n=10..15).
 cases = [
-    { through = 6, expression = "n+bl(n)+7+max(bl(6n-2),n)+bl(3n+4)" },
-    { through = 9, expression = "2n+11+bl(n)" },
+    { through = 6, expression = "max(n+bl(n)+7+max(bl(6n-2),n)+bl(3n+4),P)" },
+    { through = 9, expression = "max(2n+11+bl(n),P)" },
     { expression = "max(2n+12+bl(n),P)" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.back.proof_formulas:packed_terms" }
@@ -198,14 +215,14 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # half in the third quarter of the Rudin-Shapiro table. The skip
 # widens the shared candidate to 140x120, and the remaining comb
 # rows keep its 448x35 above the original fold's 96x152 ceiling.
-# The corpus reaches every case through n=9.
 cases = [
     { through = 1, expression = "30" },
     { through = 2, expression = "143" },
     { through = 7, expression = "(3n+5)max(6n+1,T/2)" },
     { expression = "((25+15(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-4)((40+10(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-8)" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+# The chunk route beats the comb's worst tables at n=3..5 and 7..9.
+exact = [1, 2, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 8
 unit = "cells"

@@ -10,9 +10,33 @@ def _constant(n: int, program: str) -> bool:
     return program == "$-" * n + ">" * n + ("-*" if program.endswith("-*") else "*")
 
 
+def _chunked(n: int, lines: list[str]) -> bool:
+    """Whether ``lines`` draw the chunk route: only its mux walks n+1 cells right."""
+    return any(">" * (n + 1) in line for line in lines)
+
+
 def layout_terms(n: int, program: str) -> dict[str, int]:
-    """Identify the compact constant and its value."""
-    return {"C": int(_constant(n, program)), "B": int(program.endswith("-*"))}
+    """C and B identify the compact constant; K caps a chunk route's steps.
+
+    K is 0 for any other layout.  The chunk route's beam never climbs (see
+    :func:`packed_terms`) and moves west only on the loader's return row
+    and the bus rows, so it runs 2L + 2 cells over the loader's two rows
+    (L its length), at most W - 1 east through the top tree to the bus
+    column, at most W + 3 west back along the bus rows, at most W east
+    through the mux, and at most H - 1 south: 2L + 3W + H + 3 for W the
+    longest row and H the rows.  Within 15 of the measured worst at
+    n=3..12.
+    """
+    lines = program.split("\n")
+    k = 0
+    if _chunked(n, lines):
+        width, height = max(map(len, lines)), len(lines)
+        k = 2 * lines[0].index("\\") + 3 * width + height + 3
+    return {
+        "C": int(_constant(n, program)),
+        "B": int(program.endswith("-*")),
+        "K": k,
+    }
 
 
 def packed_terms(n: int, program: str) -> dict[str, int]:
@@ -30,7 +54,7 @@ def packed_terms(n: int, program: str) -> dict[str, int]:
     attain it.
     """
     lines = program.split("\n")
-    if not any(">" * (n + 1) in line for line in lines):
+    if not _chunked(n, lines):
         return {"P": 0}
     tape = n + 2 + program.count("*") // 2
     height, width = len(lines), max(map(len, lines))

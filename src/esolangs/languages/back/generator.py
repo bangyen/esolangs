@@ -12,7 +12,7 @@ From ten inputs a chunk route races them: a top tree writes each leaf's
 last ``m`` inputs reads one back into cell ``n``.
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 2,000 chars,
+    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,987 chars,
     n=10 random 1847: 5,505 chars; n=12 random 1847: 15,621 chars.
     Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
     The fold's limit is 15.625T. Rudin-Shapiro variants attain the area caps.
@@ -491,7 +491,7 @@ def _layout(
     if not balance:
         if shared is not None:
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
-        if width is None and levels >= 10:
+        if width is None:
             # The best chunk width sits at (levels-1)//2 +- 1 on random tables
             # at n=3..17 ([ablations.fresh_chunks]).
             mid = (levels - 1) // 2
@@ -500,7 +500,9 @@ def _layout(
                 for m in range(max(1, mid - 1), mid + 2)
                 if (p := _packed_back(table, weights, m, ids=ids)) is not None
             ]
-            default = min(default, *packed, key=lambda layout: grid_rank(layout.source))
+            default = min(
+                [default, *packed], key=lambda layout: grid_rank(layout.source)
+            )
         return default
 
     # The base changes the fold aspect ratio by a factor of two per level
