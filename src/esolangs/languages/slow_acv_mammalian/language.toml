@@ -13,14 +13,14 @@ labels = ["linear lookup"]
 qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the slot address; up to eight pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of the stride; from its slot every later slot runs (two tokens guarded, or one when packed for the known LEAPFROG reading, 512 rows per 765 slots at I/O 255), and the DIGESTs toggle the printed sum"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 2619, "1" = 2620, "2" = 2622, "3" = 2623, "4" = 2622, "5" = 2623, "6" = 2625, "7" = 2626 }, source_units = 24243 }
-"00001100" = { commands_by_row = { "0" = 2350, "1" = 2352, "2" = 2351, "3" = 2353, "4" = 2352, "5" = 2354, "6" = 2353, "7" = 2355 }, source_units = 22937 }
-"00110110" = { commands_by_row = { "0" = 2619, "1" = 2620, "2" = 2622, "3" = 2623, "4" = 2622, "5" = 2623, "6" = 2625, "7" = 2626 }, source_units = 24243 }
-"0110" = { commands_by_row = { "0" = 2080, "1" = 2081, "2" = 2082, "3" = 2083 }, source_units = 18607 }
-"01101001" = { commands_by_row = { "0" = 2619, "1" = 2620, "2" = 2622, "3" = 2623, "4" = 2622, "5" = 2623, "6" = 2625, "7" = 2626 }, source_units = 24243 }
-"0110100110010110" = { commands_by_row = { "0" = 3220, "1" = 3209, "2" = 3217, "3" = 3206, "4" = 3221, "5" = 3210, "6" = 3218, "7" = 3207, "8" = 3478, "9" = 3467, "10" = 3475, "11" = 3464, "12" = 3479, "13" = 3468, "14" = 3476, "15" = 3465 }, source_units = 30043 }
-"1101001101101101" = { commands_by_row = { "0" = 3220, "1" = 3209, "2" = 3217, "3" = 3206, "4" = 3221, "5" = 3210, "6" = 3218, "7" = 3207, "8" = 3478, "9" = 3467, "10" = 3475, "11" = 3464, "12" = 3479, "13" = 3468, "14" = 3476, "15" = 3465 }, source_units = 30043 }
-"11111110" = { commands_by_row = { "0" = 2619, "1" = 2620, "2" = 2622, "3" = 2623, "4" = 2622, "5" = 2623, "6" = 2625, "7" = 2626 }, source_units = 24243 }
+"00000001" = { commands_by_row = { "0" = 2355, "1" = 2356, "2" = 2358, "3" = 2359, "4" = 2358, "5" = 2359, "6" = 2361, "7" = 2362 }, source_units = 17018 }
+"00001100" = { commands_by_row = { "0" = 2086, "1" = 2088, "2" = 2087, "3" = 2089, "4" = 2088, "5" = 2090, "6" = 2089, "7" = 2091 }, source_units = 15862 }
+"00110110" = { commands_by_row = { "0" = 2355, "1" = 2356, "2" = 2358, "3" = 2359, "4" = 2358, "5" = 2359, "6" = 2361, "7" = 2362 }, source_units = 17018 }
+"0110" = { commands_by_row = { "0" = 1818, "1" = 1819, "2" = 1820, "3" = 1821 }, source_units = 12707 }
+"01101001" = { commands_by_row = { "0" = 2355, "1" = 2356, "2" = 2358, "3" = 2359, "4" = 2358, "5" = 2359, "6" = 2361, "7" = 2362 }, source_units = 17018 }
+"0110100110010110" = { commands_by_row = { "0" = 2702, "1" = 2691, "2" = 2699, "3" = 2688, "4" = 2703, "5" = 2692, "6" = 2700, "7" = 2689, "8" = 2960, "9" = 2949, "10" = 2957, "11" = 2946, "12" = 2961, "13" = 2950, "14" = 2958, "15" = 2947 }, source_units = 23003 }
+"1101001101101101" = { commands_by_row = { "0" = 2702, "1" = 2691, "2" = 2699, "3" = 2688, "4" = 2703, "5" = 2692, "6" = 2700, "7" = 2689, "8" = 2960, "9" = 2949, "10" = 2957, "11" = 2946, "12" = 2961, "13" = 2950, "14" = 2958, "15" = 2947 }, source_units = 23003 }
+"11111110" = { commands_by_row = { "0" = 2355, "1" = 2356, "2" = 2358, "3" = 2359, "4" = 2358, "5" = 2359, "6" = 2361, "7" = 2362 }, source_units = 17018 }
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
