@@ -91,14 +91,14 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
 
 ## Small-n counting gap
 
-The same ratio at n=8 (median 12.9 over 98 generators), measured
+The same ratio at n=8 (median 13.0 over 98 generators), measured
 2026-12-17 with `notes/counting/gap.py`. Rows at 30 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Chicken 52.2 / 18.6, Quassaunt 49.7 / 5.9, LaserFuck 48.1 / 19.3,
-artppeice 35.2 / 12.9, Bitdeque 32.9 / 17.7,
-Container 32.3 / 7.9, Lorry 31.5 / 10.9. A ratio that
-falls toward n=12 is either a large-n route racing too late or fixed
-setup; split each row's n=8 source before building.
+Quassaunt 48.8 / 5.9, LaserFuck 46.2 / 19.3, Chicken 39.2 / 18.0,
+artppeice 35.4 / 12.9, Container 34.1 / 7.9, Bitdeque 32.9 / 17.7,
+Lorry 31.4 / 10.9. A ratio that falls toward n=12 is either a large-n
+route racing too late or fixed setup; split each row's n=8 source before
+building.
 
 B-tapemark left the list: it is ranked in characters, but its bar is
 area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
