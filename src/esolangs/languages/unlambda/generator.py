@@ -13,6 +13,8 @@ workspace linear in T.
 
 From seven inputs a flat list races in (:func:`_pair_list`): ``K^j`` of a
 selector applied to one element per row pair, 1.25 chars per row.
+An ignored input before the last essential one is read to apply ``i``
+either way, so the list indexes only the essential inputs.
 
 Size:
     ~4x per two inputs, ``and`` ~n**2; from n=7 at most 3T/2+6n²+21n+47;
@@ -28,12 +30,14 @@ Decisions:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import cache
 
 from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
 )
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -82,17 +86,24 @@ _PAIR_ELEMENT = {"00": "k", "11": "i", "01": "?1", "10": "?0"}
 _LIST_MIN = 7
 
 
-def _pair_list(truth_table: str, n: int) -> str:
+def _pair_list(truth_table: str, n: int, essential: Sequence[int] = ()) -> str:
     """Apply ``K^j`` of a pair selector to one element per row pair.
 
     j is the row with its last input dropped, read MSB first: each earlier
     input applies K^(2^w) or ``i``.  ``K x y = x``, so each element peels one
     K until the selector meets element j; the last input stays the current
     character for ``?1``/``?0``.  Every element runs: O(T) steps.
+    ``truth_table`` may index only the ``essential`` inputs, the last of
+    them input ``n - 1``; every other input is read to apply ``i`` either way.
     """
+    used = list(essential) or list(range(n))
+    weight = {position: len(used) - 2 - k for k, position in enumerate(used)}
     state = "".join(
-        "```" + _READ_SEL + "i" + ("`" + _TWICE) * (n - 2 - i) + "k"
-        for i in range(n - 1)
+        "```"
+        + _READ_SEL
+        + "i"
+        + (("`" + _TWICE) * weight[position] + "k" if position in weight else "i")
+        for position in range(n - 1)
     )
     elements = [
         _PAIR_ELEMENT[truth_table[r : r + 2]] for r in range(0, len(truth_table), 2)
@@ -187,6 +198,10 @@ def unlambda(truth_table: str) -> str:
     if n >= _LIST_MIN:
         # 1.25 chars per row on random tables ([ablations.pair_list]).
         best = min(best, _pair_list(truth_table, n), key=len)
+    used = essential_inputs(truth_table, n)
+    if len(used) >= _LIST_MIN and len(used) < n and used[-1] == n - 1:
+        rows = read_at(truth_table, used, n)
+        best = min(best, _pair_list(rows, n, used), key=len)
     return best
 
 

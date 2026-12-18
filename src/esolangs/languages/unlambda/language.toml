@@ -7,6 +7,9 @@ pair_tree_cutoff = { tables = [{ arity = 5, rule = "random", seed = 1847 }, { ar
 [deep_arities]
 workspace = 6
 
+[catalogue]
+folding_ignored_read = "the flat list reads a leading or interior ignored input to apply i either way (39 chars at n=8 dense), but a trailing one's read replaces the current character the ?1/?0 pair elements test, so the list keeps it: 205 chars against 264 for a real input"
+
 [curation]
 backlinks = 89
 
