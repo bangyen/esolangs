@@ -514,7 +514,14 @@ at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
 Backstroke was admitted with an `O(T log T)` source build
 (`45933659b`). Packed blocks reduced it to `O(T log n)` for `n` inputs.
-It can return with a proved `O(T)` construction.
+An `O(T)` source exists (2026-12-18, executed at n=6): a block stores its
+rows as pi(J) XOR sigma(J), two permutation instructions, which by Hall's
+theorem (1952) covers any block whose rows XOR to zero (one dummy row
+fixes that).  Shared stages pick the row's bit and run the two selected
+cells, the page's Fredkin bools, on two markers.  Routers force blocks of
+about n/log n rows, and the known decompositions take `O(L^2)` a block,
+so generation is `T n/log^2 n`.  It can return with an `O(L log L)`
+decomposition or a layout that avoids one.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
 
