@@ -31,15 +31,15 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   slots for the known `leapfrog_resume` reading (to 116,934; n=16
   787,119; 256 rows per 256 slots at I/O 256, 512 per 765 at I/O 255),
   merging on equal sums at the earliest address (to 96,489; n=16
-  769,644), and (m+9)/2 free weights from n=13 (n=16 586,693).  At n=12 the read chain is still 33,265 chars, 91% SEED:
-  a pool level costs 170-480 tokens where its live code is ~150, the rest
-  dead landing slack and arm pad, because the next lead-in `2y mod 255`
-  is fixed by this level's hop; stride levels cost ~810, their raise arms
-  needing stash windows.  Rejected: choosing each pool's hop cell among
-  its ~11 residues mod 23 to shorten the prologue's two SEED solves saves
-  17.5%/13.2% at n=7/8 (n=5 +1.1%), under the 20% declining bar; the rest
-  is forced zero beds and array 22's solves, which step 23 leaves fixed
-  (notes/slow/hop_choice.diff, 2026-12-17).
+  769,644), and (m+9)/2 free weights from n=13 (n=16 586,693).  No
+  chain lever (2026-12-18): a level's dead slack and pad are fixed mod 256
+  (a SEED moves address and head together, so filler only trades dead
+  SEEDs for live no-ops), leaving each merge's hop as the one choice.
+  All dead tokens are 18.0% of n=8 and 14.9% of n=12, under the 20% bar
+  even if removed; a searched one-step lookahead over the hop saves
+  1.1%/9.8%/8.7% at n=8/10/12 (notes/sacv-scatter).  Choosing each
+  pool's hop cell saves 17.5%/13.2% at n=7/8, also under it
+  (notes/slow/hop_choice.diff).
 - **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
   halving decoder and renamed constants; no lever known: 90% of n=16 is
   8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
