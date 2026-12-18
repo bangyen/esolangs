@@ -13,9 +13,10 @@ change adjusts the answer in depot 2 by ``t[j] - t[j-1]``; depot 1 is then
 drained (unless the chain reached the last index) and the answer moved there.
 
 Size:
-    O(n^2) prefix plus at most 17 chars per row (below e = 11), or 16-bit
-    chunked lookup in six 3-bit depots from e = 11, raced from e = 9;
-    n=4 parity: 300 chars; n=10 random 1847: 7,297 chars; n=12 random
+    O(n^2) prefix plus at most 17 chars per row (below e = 11), or a
+    chunked lookup in 3-bit depots from e = 11, raced from e = 9: 8-bit
+    chunks below e = 11, 16-bit from it; n=4 parity: 300 chars; n=10
+    random 1847: 6,438 chars; n=12 random
     1847: 17,362 chars (11.0x, cut from 41,968); n=16 zero first half:
     132k chars against 260k random.
     Steps: O(T), about 16 a row for the index trips once the scratch is
@@ -218,11 +219,14 @@ def _trip_deltas(deltas: list[int], base_depot: int = 2) -> str:
 
 
 def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
-    """Pack 16-row chunks into six 3-bit depots and decode via the low 4 bits."""
-    b, kbits = 4, 3
+    """Pack 2^b-row chunks into 3-bit depots and decode via the low b bits."""
+    # Eight-row chunks below 11 essential inputs, sixteen from 11: n=9 random
+    # 5,395 -> 4,342 chars, n=10 7,277 -> 6,519; at n=11..13 b = 4 is least.
+    kbits = 3
+    b = 3 if len(essential) < 11 else 4
     h = len(essential) - b
     block = 1 << b
-    digits_per_chunk = (block + kbits - 1) // kbits  # 6 depots: 2..7
+    digits_per_chunk = (block + kbits - 1) // kbits  # depots 2..4 or 2..7
     # Depots 2..7 hold only inputs already tested (emptied) or ignored ones.
     d_low = max(n + 1, digits_per_chunk + 2)
     d_tmp, d_rem = d_low + 1, d_low + 2
