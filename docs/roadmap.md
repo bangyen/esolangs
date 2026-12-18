@@ -188,10 +188,10 @@ every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 
 ## Scaling-removed languages
 
-Six removed languages can return with an uncapped `O(T)` construction
-([removed languages](limitations.md#removed-languages)): Backstroke
-(`O(T log n)`), Vandevelo (`O(T log n)`), COD (`Theta(T log T)` area),
-WII2D, ZTOALC L and Interprogck8 (40-input cap), plus deferred BitPush.
+Five removed languages can return with an uncapped `O(T)` construction
+([removed languages](limitations.md#removed-languages)): Vandevelo
+(`O(T log n)`), COD (`Theta(T log T)` area), WII2D, ZTOALC L and
+Interprogck8 (40-input cap), plus deferred BitPush.
 
 ## Wiki intake
 
