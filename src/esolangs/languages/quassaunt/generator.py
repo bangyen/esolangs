@@ -6,6 +6,8 @@ base-89 names; ``[]`` holds ``{1}``. The generator uses the shorter spelling.
 
 A helper stores the queued name/body/key triples, then an empty dummy key
 selects the root. Constants read and print directly.
+The packed route also runs on the essential inputs alone, reading each
+ignored one into a dead local: 28 chars at n=8 against 198 for a real one.
 
 Size:
     O(T) size and construction: base-16 packed chunks from n=7, eight of
@@ -20,10 +22,12 @@ Decisions:
 """
 
 from collections import Counter
+from collections.abc import Sequence
 from math import isqrt
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT, balanced_token_width
 from esolangs.generation.wrap import wrap_space_delimited
@@ -173,8 +177,15 @@ def _hex_chunk(bits: str) -> str:
     )
 
 
-def _packed_hex(truth_table: str, n: int) -> str:
-    """Pack 2^b-bit chunks as hex strings and index with doubling %%Tail steps."""
+def _packed_hex(
+    truth_table: str, n: int, essential: Sequence[int] = (), width: int = 0
+) -> str:
+    """Pack 2^b-bit chunks as hex strings and index with doubling %%Tail steps.
+
+    ``truth_table`` indexes the ``essential`` inputs of a ``width``-input
+    row, if given; each other input is read and stored as a dead local,
+    leaving the stack as it was.
+    """
     # Eight chunks through n = 8, then sixteen: on random tables sixteen is
     # 6 chars smaller from n = 9 and larger below; n = 12 is 4,028 chars
     # against 4,752 at b = 6.  b = 3 prints wrong answers.
@@ -250,18 +261,27 @@ def _packed_hex(truth_table: str, n: int) -> str:
             f"@@ %%Inputchar %%Empty %%Makecontain @@{run_t} @@[] %%Obtain %%Ifdisjoint"
         )
 
-    tail_ops = " ".join(cond_tail(k) for k in range(max_k, -1, -1))
     decode_hex = (
         "%%Head @@[_ %%Swap %%Concatenate @@] %%Concatenate "
         "%%Obtain @@? %%Concatenateall"
     )
-    low_ops = f"{cond_tail(1)} {cond_tail(0)}"
+    reads = [_call_words("_step")] * high
+    reads += [cond_tail(k) for k in range(max_k, -1, -1)]
+    reads[-1] += " " + decode_hex
+    reads += [cond_tail(1), cond_tail(0)]
+    if essential:
+        at = dict(zip(essential, reads, strict=True))
+        reads = [at.get(position, _DISCARD) for position in range(width)]
     return (
         "@@ @@? "
         + _stored("_root", definitions)
-        + (" " + _call_words("_step")) * high
-        + f" {tail_ops} {decode_hex} {low_ops} %%Head %%Printtoconsole"
+        + "".join(" " + read for read in reads)
+        + " %%Head %%Printtoconsole"
     )
+
+
+#: Reads an ignored input and stores it as a dead local: the stack is kept.
+_DISCARD = "%%Inputchar %%Empty %%Store"
 
 
 def quassaunt(truth_table: str) -> str:
@@ -281,7 +301,13 @@ def quassaunt(truth_table: str) -> str:
     if n >= 7:
         packed = _packed_hex(truth_table, n)
         if len(packed) < len(best):
-            return packed
+            best = packed
+    essential = essential_inputs(truth_table, n)
+    if 7 <= len(essential) < n:
+        rows = read_at(truth_table, essential, n)
+        projected = _packed_hex(rows, len(essential), essential, n)
+        if len(projected) < len(best):
+            best = projected
     return best
 
 
