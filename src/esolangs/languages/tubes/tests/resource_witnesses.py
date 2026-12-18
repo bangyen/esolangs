@@ -1,17 +1,6 @@
 """Tubes witnesses for the exact resource bounds."""
 
-
-def _workspace_attainer(n: int) -> str:
-    """Three zeros at the cheapest distinct-offset 4-block positions.
-
-    Zeros at table positions T-11, T-6, T-1 (memory x 10, 5, 0) sit in
-    three distinct 4-blocks at level n-2 with distinct offsets, so the
-    diagram does not apply; they remove the minimum 13 workspace bits.
-    """
-    table = ["1"] * (1 << n)
-    for zero in ((1 << n) - 11, (1 << n) - 6, (1 << n) - 1):
-        table[zero] = "0"
-    return "".join(table)
+from esolangs.languages.tubes.tests.formulas import workspace_attainer
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
@@ -29,36 +18,28 @@ def resource_tables(n: int) -> tuple[str, ...]:
             "11111111111111111111111111110110",
         )
     if n == 6:
-        # Lookup-or-diagram maximum 378 (6T-6); a plane now ships it smaller.
         return (
             *tables,
             "0111101111011111111111111111111111111111111111111111111111111111",
-            _workspace_attainer(6),
+            workspace_attainer(6),
         )
     if n == 7:
-        # Lookup-or-diagram maximum 762 (6T-6); a plane now ships it smaller.
         return (
             *tables,
             "0111101111011111111111111111111111111111111111111111111111111111"
             "1111111111111111111111111111111111111111111111111111111111111111",
-            _workspace_attainer(7),
+            workspace_attainer(7),
         )
     if n == 8:
-        # Lookup-or-diagram maximum 1530 (6T-6); a plane now ships it smaller.
         return (
             *tables,
             "0111101111011111111111111111111111111111111111111111111111111111"
             "1111111111111111111111111111111111111111111111111111111111111111"
             "1111111111111111111111111111111111111111111111111111111111111111"
             "1111111111111111111111111111111111111111111111111111111111111111",
-            _workspace_attainer(8),
+            workspace_attainer(8),
         )
     if n >= 9:
-        # 3-zero pattern ships 6T-6 (3066 at n=9). Any table
-        # with at most two zeros ships its diagram (area <= 64n+56 by the
-        # canvas bound, far below 6T-6), and a table with >=4 zeros ships
-        # at most 6T-9 by the lookup bound, so 6T-6 bounds the lookup or
-        # diagram; a plane ships these tables smaller.
-        extra = (_workspace_attainer(n),) if n in (9, 10) else ()
+        extra = (workspace_attainer(n),) if n in (9, 10) else ()
         return (*tables, "01111011110" + "1" * ((1 << n) - 11), *extra)
     return tables

@@ -115,45 +115,29 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-# Row zero writes one cell per 1 entry; a cell at x costs bl(x)+2 bits,
-# so the lookup's T log T is the model's coordinate charge (as B-tapemark);
-# so the all-ones row is (n+1)T+1. A shipped lookup at n>=6 has at
-# least three zeros (at most two ship the diagram), and three zeros in
-# three distinct 4-blocks with pairwise distinct offsets at level n-2
-# remove at least 13 bits: the last three blocks give memory-x bit
-# lengths 0+3+4=7, plus 2 per cell, and distinct offsets are free (the
-# two lower blocks have constant bl across the block). So row zero is
-# at most (n+1)T-12. On row one, the all-ones input walks widths
-# n,n-1,...,1,1; otherwise the first zero fixes the width of all later
-# addresses. Row one plus pointers is at most n^2+4n+6+bl(2n-1). The
-# total is (n+1)T+n^2+4n-6+bl(2n-1), attained at n=6,7,8,9,10 by zeros at
-# T-11,T-6,T-1. At n=5 the two-zero table [28,31] reaches 242 (it removes
-# only 6 bits and still ships the lookup, since T is small), so n=5 is
-# the constant 242. At n=4 the lookup ships with one zero, so the old
-# value 120 stands. A diagram writes at most the read cell and the id
-# cell a level; it ships at n=1 and from n=5 on the witnesses, so
-# exact through n=4. At n=1 the exhaustive maximum is 13 bits (tables
-# 00 and 10), not the loose 19 the case used to state. Input 01...1
+# Through n=5 the row lookup ships: row zero writes one cell per 1 entry,
+# a cell at x costing bl(x)+2 bits, and row one walks the input widths.
+# At n=5 the two-zero table [28,31] reaches 242 (it removes only 6 bits
+# and still ships the lookup, since T is small).  At n=4 the lookup ships
+# with one zero, so 120 stands.  A diagram writes at most the read cell
+# and the id cell a level; it ships at n=1, so exact through n=4.  At n=1
+# the exhaustive maximum is 13 bits (tables 00 and 10).  Input 01...1
 # walks n row-one cells at bit length n.  From n=6 a plane ships instead
-# of these lookups (a table of at least 64 entries), so the formula is an
-# upper bound there: a plane with R rows and C=2^a columns writes at most
-# one ◉ cell per entry, (x, y, 1) at ib(x)+ib(y)+1 bits, which sums to at
-# most (k-1)2^k+2(R+C) for k essential inputs, and the n reads write
-# scratch cells at x<C, y<2R, two bits a value.  With its pointers that
-# stays at least T-30 bits under (n+1)T+n^2+4n-6 for T>=64.
-cases = [
-    { through = 1, expression = "13" },
-    { through = 2, expression = "33" },
-    { through = 3, expression = "62" },
-    { through = 4, expression = "120" },
-    { through = 5, expression = "242" },
-    { expression = "(n+1)T+n²+4n-6+bl(2n-1)" },
-]
-exact = [1, 2, 3, 4, 5]
+# of these lookups (a table of at least 64 entries).  A plane with R rows
+# of C columns writes one (x, y, 1) cell per 1 entry at max(1,bl x) +
+# max(1,bl y) + 1 bits, (n-1)T + 2(R+C) for all of them; the reads add the
+# scratch ((C-2, 2R-1), 2), memory pointer n+1, code pointer
+# bl(width-1)+bl(height-1), heading 2 and cursor bl(2n-1), on every table
+# of that width.  The worst table drops the cheapest zeros that still ship
+# the plane: 6 bits at n=6, 7 at n=7, 11 from n=8 (one or two zeros ship
+# the diagram, all 32,896 at n=8), and another width needs a zero in each
+# of its rows.  Measured equal at n=6..10 (formulas.workspace).
+provider = "esolangs.languages.tubes.tests.formulas:workspace"
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula}; table/index cells" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula}; table/index cells", formula = "(n-1)T+2(R+C)-11+bl(width-1)+bl(height-1)+2n+6+bl(2n-1) from n=8, an R-by-C plane" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
