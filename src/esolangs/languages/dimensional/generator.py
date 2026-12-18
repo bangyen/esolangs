@@ -8,18 +8,18 @@ a *coordinate* (its ``{`` arm), so the index doubles.
 The table is painted in full, two characters an entry: a run of zeros is
 a counter loop where that is shorter, any other entry is painted one by
 one.  Whichever of the table and its complement paints shorter is painted;
-the complement is read out as ``1 - c`` through a fresh cell.  From n=7 a pair
-of entries shares one cell (:func:`_packed`) where that is shorter: random and
-parity tables, not the looped runs of and, or and thresholds.
+the complement is read out as ``1 - c`` through a fresh cell.  From three
+kept inputs a byte holds eight entries (:func:`_byte_lookup`), four
+characters a byte, where that is shorter: every table but sparse ones.
 
-From eleven inputs lookups obey a linear paint budget. If the full
-lookup exceeds it, coordinate guards select a block to paint before
-a common suffix lookup.
+A painted slot's key costs about n workspace bits, so from eleven inputs a
+lookup sets at most T/n slots; past that, coordinate guards select the
+block a byte lookup paints before a common suffix read.
 
 Size:
-    O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 1,981 chars,
-    n=10 and: 362 chars, n=10 majority: 1,845 chars.
-    n=11 random 1847: 3,822 chars.
+    O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 745 chars,
+    n=10 and: 298 chars, n=10 majority: 687 chars.
+    n=11 random 1847: 1,435 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
 
@@ -48,17 +48,19 @@ __all__ = ["dimensional"]
 _INDEX, _PLANE = 1, 3
 # Double on the return pass: 9 steps per unit instead of 13.
 _DOUBLE = "{1<1>2}{2<2>1>1}"
-_COUNTER, _SPARE = 4, 5
+_COUNTER = 4
 _READ = "d>!0"
 _FLIP = str.maketrans("01", "10")
 # Move the painted bit c onto a fresh cell as -c; 49 more then prints 1 - c.
 _NEGATE = f"[->{_COUNTER}-<{_COUNTER}]>{_COUNTER}"
-# Packed cell value for an entry pair; _UNPACK splits it onto dimensions 4, 5.
-# Packing won on every random table sampled from n=7 (0 of 300 lost) and lost
-# on 8 of 300 at n=6, 114 at n=5.
-_PACK_FROM = 7
-_PACK = {"00": 0, "10": 1, "11": 2, "01": 3}
-_UNPACK = f"[->{_COUNTER}+<{_COUNTER}[->{_SPARE}+<{_SPARE}[->{_COUNTER}-<{_COUNTER}]]]"
+# ``:CH`` sets a byte to ord(CH) % 256; U+0100.. spell every byte with no
+# line break or ``*`` among them.
+_BYTE_BASE = 0x100
+# Halve the byte at P into P+(9:1); an odd byte ends at P+(8:1), an even
+# one at P, since only the odd count's last pass skips the inner loop.
+_HALVE = "[-[->9+<9<8]>8]"
+# P+(5:1) holds '0' and P+(8:1,5:1) holds '1' for the last halving's landing.
+_LANDINGS = ">5:0>8:1<8<5"
 
 
 def dimensional(truth_table: str, width: int | None = None) -> str:
@@ -99,20 +101,16 @@ def _program(truth_table: str, width: int | None = None) -> str:
     else:
         tail = "+" * _ASCII_ZERO
     program = painted + index + f">{_PLANE}" + tail + "."
-    packed = _packed(truth_table, weights) if n >= _PACK_FROM else None
-    if n < 11:
-        if packed is not None and len(packed) < len(program):
-            program = packed
-    else:
-        # Each statically painted slot has a setup '+'.
+    byte = _byte_lookup(truth_table, weights)
+    candidates = [program] if byte is None else [program, byte]
+    if n >= 11:
+        # A painted slot's key costs about n workspace bits, so from eleven
+        # inputs a lookup sets at most T/n slots: '+' runs or ':' bytes.
         limit = len(original) // n
-        eligible = [
-            source
-            for source in (program, packed)
-            if source is not None and source.count("+") <= limit
-        ]
-        program = min(eligible, key=len) if eligible else _guarded_lookup(original, n)
-    return wrap_program(program, "dimensional", width)
+        candidates = [c for c in candidates if c.count("+") + c.count(":") <= limit]
+        if not candidates:
+            return wrap_program(_guarded_lookup(original, n), "dimensional", width)
+    return wrap_program(min(candidates, key=len), "dimensional", width)
 
 
 def _guarded_lookup(table: str, n: int) -> str:
@@ -120,38 +118,72 @@ def _guarded_lookup(table: str, n: int) -> str:
     prefix = (n - 1).bit_length()
     suffix = n - prefix
     weights = tuple(1 << (suffix - 1 - i) for i in range(suffix))
+    parts: list[str] = []
 
-    def paint(*, packed: bool) -> str:
-        parts: list[str] = []
+    def branch(start: int, stop: int, depth: int) -> None:
+        if depth == prefix:
+            parts.append(_byte_paint(table[start:stop]))
+            return
+        mid = (start + stop) // 2
+        parts.append("d>{!")
+        branch(start, mid, depth + 1)
+        parts.append("}{1!1")
+        branch(mid, stop, depth + 1)
+        parts.append("}")
 
-        def branch(start: int, stop: int, depth: int) -> None:
-            if depth == prefix:
-                block = table[start:stop]
-                parts.append(
-                    _packed_paint(block)
-                    if packed
-                    else _paint(block, [0, *change_points(block), len(block)])
-                )
-                return
-            mid = (start + stop) // 2
-            parts.append("d>{!")
-            branch(start, mid, depth + 1)
-            parts.append("}{1!1")
-            branch(mid, stop, depth + 1)
-            parts.append("}")
+    branch(0, len(table), 0)
+    return "".join(parts) + _byte_read(weights)
 
-        branch(0, len(table), 0)
-        return "".join(parts)
 
-    plain = (
-        paint(packed=False)
-        + _index_reads(weights)
+def _byte_lookup(truth_table: str, weights: Sequence[int]) -> str | None:
+    """Store eight entries a byte; the last three kept inputs pick the bit.
+
+    Inputs a, b, c select bit a+2b+4c of the indexed byte: S counts the
+    halvings, and the last halving's landing cell prints the remainder.
+    None below three kept inputs.
+    """
+    if sum(map(bool, weights)) < 3:
+        return None
+    return _byte_paint(truth_table) + _byte_read(weights)
+
+
+def _byte_paint(truth_table: str) -> str:
+    """Store bit a+2b+4c of each eight-entry block in one ':' byte."""
+    cells = [
+        sum(
+            int(truth_table[j + (s & 1) * 4 + (s & 2) + (s >> 2)]) << s
+            for s in range(8)
+        )
+        for j in range(0, len(truth_table), 8)
+    ]
+    paint = [
+        _advance(len(run))
+        if value == 0
+        else f":{chr(_BYTE_BASE + value)}>{_INDEX}" * len(run)
+        for value, group in groupby(cells)
+        for run in [list(group)]
+    ]
+    return f">{_PLANE}" + "".join(paint) + f"!{_INDEX}<{_PLANE}"
+
+
+def _byte_read(weights: Sequence[int]) -> str:
+    """Index a byte by all but the last three kept inputs, then decode its bit."""
+    kept = [i for i, weight in enumerate(weights) if weight]
+    low, reads = 0, []
+    for weight in weights[kept[-3] :]:
+        if not weight:
+            reads.append(">6d<6")
+        else:
+            # S at P+(7:1) takes a; b and c are added twice and four times.
+            reads.append(">7d" if low == 0 else f">9d[-<9{'+' * (1 << low)}>9]<9")
+            low += 1
+    return (
+        _index_reads(weights[: kept[-3]])
         + f">{_PLANE}"
-        + "+" * _ASCII_ZERO
-        + "."
+        + _LANDINGS
+        + "".join(reads)
+        + f"[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5."
     )
-    packed = paint(packed=True) + _packed_read(weights)
-    return min(plain, packed, key=len)
 
 
 def _index_reads(weights: Sequence[int]) -> str:
@@ -160,46 +192,6 @@ def _index_reads(weights: Sequence[int]) -> str:
     return "".join(
         (_READ if i == first else _DOUBLE + _READ) if weight else "d"
         for i, weight in enumerate(weights)
-    )
-
-
-def _packed(truth_table: str, weights: Sequence[int]) -> str | None:
-    """Pack two entries a cell; the last input is not read but decoded.
-
-    The cell for a doubled index holds 0, 1, 2, 3 for (low, high) = (0,0),
-    (1,0), (1,1), (0,1).  ``d`` reads the last bit and ``++++>`` steps onto
-    dimension 4 (low) or 5 (high), where the decoder left them.  None unless
-    the last input is essential and a second one is read.
-    """
-    if not weights[-1] or sum(map(bool, weights)) < 2:
-        return None
-    return _packed_paint(truth_table) + _packed_read(weights)
-
-
-def _packed_paint(truth_table: str) -> str:
-    """Store pair codes on dimension 1 of the lookup plane."""
-    values = [_PACK[truth_table[i : i + 2]] for i in range(0, len(truth_table), 2)]
-    cells = [
-        _advance(len(run))
-        if value == 0
-        else ("+>" if value == 1 else "+" * value + f">{_INDEX}") * len(run)
-        for value, group in groupby(values)
-        for run in ["".join(map(str, group))]
-    ]
-    return f">{_PLANE}" + "".join(cells) + f"+!{_INDEX}<{_PLANE}"
-
-
-def _packed_read(weights: Sequence[int]) -> str:
-    """Address a pair, decode its two bits and select one to print."""
-    return (
-        _index_reads(weights[:-1])
-        + f">{_PLANE}"
-        + _UNPACK
-        + "d"
-        + "+" * _COUNTER
-        + ">"
-        + "+" * _ASCII_ZERO
-        + "."
     )
 
 

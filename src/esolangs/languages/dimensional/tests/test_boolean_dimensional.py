@@ -10,7 +10,7 @@ from esolangs import run
 from esolangs.generation.projection import input_weights
 from esolangs.generation.reflow import wrap_program
 from esolangs.languages.dimensional import generator as boolean
-from esolangs.languages.dimensional.generator import _packed, dimensional
+from esolangs.languages.dimensional.generator import _byte_lookup, dimensional
 from esolangs.languages.dimensional.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
@@ -72,7 +72,7 @@ def test_bare_axis_leaves_execute_all_small_tables() -> None:
             for row, expected in enumerate(table):
                 io = ScriptedIO("\n".join(format(row, f"0{n}b")))
                 machine = _Machine(program, io)
-                for _ in range(5000):
+                for _ in range(10_000):
                     if machine.halted:
                         break
                     machine.step()
@@ -119,11 +119,12 @@ def _check_coordinate_route() -> None:
     table = f"{Random(1847).getrandbits(1 << n):0{1 << n}b}"
     for width in (None, 1):
         program = boolean.dimensional(table, width)
-        assert len("".join(program.split())) == 3822
+        assert len("".join(program.split())) == 1435
+        assert "d>{!" in "".join(program.split())
         for row in (0, 1, 511, 1024, 2047):
             io = ScriptedIO("\n".join(f"{row:0{n}b}"))
             machine = _Machine(program, io)
-            for _ in range(len(program)):
+            for _ in range(10_000):
                 if machine.halted:
                     break
                 machine.step()
@@ -149,10 +150,8 @@ class TestDimensional:
         ]
         assert len(bare) == 4, program  # two painted ones, two d> reads
 
-    def test_the_table_costs_two_characters_an_entry(self) -> None:
-        """One painted cell an entry, whichever bit, until a zero run is a loop."""
-        full = "0" + "1" * 63
-        spaced = "01" * 31 + "11"
+    def test_dense_tables_cost_the_same(self) -> None:
+        """Every dense table costs the same; a zero run is a loop."""
         rng = random.Random(7)
         alternating, other = (
             "".join(rng.choice("01") for _ in range(64)) for _ in range(2)
@@ -160,28 +159,29 @@ class TestDimensional:
         one = "0" * 63 + "1"
         assert len(boolean.dimensional(alternating)) == len(boolean.dimensional(other))
         assert len(boolean.dimensional(one)) < len(boolean.dimensional(alternating))
-        # A ones-heavy table is painted as its complement, a zero run.
+        # A ones-heavy table is painted as its complement, a zero run, and
+        # undercuts the byte lookup that every other dense table takes.
+        full, spaced = "0" + "1" * 255, "01" * 127 + "11"
+        assert boolean._HALVE not in boolean.dimensional(full)
         assert len(boolean.dimensional(full)) < len(boolean.dimensional(spaced))
         parity = "".join("1" if (i).bit_count() % 2 else "0" for i in range(64))
         assert len(boolean.dimensional(parity)) < 10_000
 
-    def test_a_pair_of_entries_shares_a_cell_from_n7(self) -> None:
-        """Random tables pack two entries a cell and execute; or keeps its loop."""
+    def test_a_byte_holds_eight_entries_from_three_kept_inputs(self) -> None:
+        """Dense tables store eight entries a byte and execute; or keeps its loop."""
         language = esolangs.Language("Dimensional")
-        for witness in construction_boundaries("Dimensional")[
-            "painted_to_packed_lookup"
-        ]:
+        for witness in construction_boundaries("Dimensional")["painted_to_byte_lookup"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            assert ("[->4+<4[->5+<5[->4-<4]]]" in artifact.source) == (n == 7)
+            assert (boolean._HALVE in artifact.source) == (n == 3)
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
             for row in range(0, len(table), 5):
                 result = prepared.evaluate(row_bits(row, n))
                 assert result.answer == table[row]
                 assert result.observation.input_position == 2 * n - 1
-        either = "0" + "1" * 127
-        assert "[->4+<4[->5" not in esolangs.generate("Dimensional", either).source
+        either = "0" + "1" * 255
+        assert boolean._HALVE not in esolangs.generate("Dimensional", either).source
 
     def test_a_sparse_table_with_trailing_zeros_executes(self) -> None:
         """Trailing zeros are painted like any other run; every row answers."""
@@ -291,8 +291,8 @@ def _check_first_essential_read() -> None:
             esolangs.generate("Dimensional", table, balance=True).source,
         ]
         weights, projected = input_weights(table, 7)
-        if (packed := _packed(projected, weights)) is not None:
-            programs.append(packed)
+        if (byte := _byte_lookup(projected, weights)) is not None:
+            programs.append(byte)
         for program in programs:
             for row in (0, 1, 21, 63, 127):
                 io = ReadFirstIO(" ".join(f"{row:07b}") + " 7", expected=7)
