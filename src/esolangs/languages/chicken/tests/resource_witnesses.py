@@ -1,5 +1,7 @@
 """Named witnesses for Chicken resource bounds."""
 
+from esolangs.languages.chicken.proof_formulas import loop_width
+
 
 def _largest_source(n: int) -> str:
     """Set the largest affordable weight while keeping all inputs essential."""
@@ -18,6 +20,22 @@ def _largest_source(n: int) -> str:
     return "".join(rows)
 
 
+def _longest_run(n: int) -> str:
+    """Fold n - M upper halves, exit a zero last quarter, loop over M inputs.
+
+    One zero opens each other quarter, so every input is essential and only
+    the last quarter is constant; the ones force inversion, storing zeros.
+    """
+    width = loop_width(n)
+    quarter = 1 << (width - 2)
+    core = "".join(("0" + "1" * (quarter - 1)) * 3) + "0" * quarter
+    table = core
+    while len(table) < 1 << n:
+        table += "0" * len(table)
+    return table
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Keep every variable essential and maximize nonconstant imbalance."""
-    return ("0" + "1" * ((1 << n) - 1), _largest_source(n))
+    longest = (_longest_run(n),) if n >= 10 else ()
+    return ("0" + "1" * ((1 << n) - 1), _largest_source(n), *longest)

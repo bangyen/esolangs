@@ -178,7 +178,8 @@ unit = "steps"
 description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# Through n=3 the maxima cover every table. From n=4, where the
+# Through n=4 the maxima cover every table (n=4: 43 bits on 65,040 of
+# 65,536, notes/easy-exact/bif4.py). From n=4, where the
 # shared-tail tree ships, the stack uses <=n+7 bits (from n=9 at most
 # 2^(floor(n/2)+1)+9 under the chunk route: a 2^m-bit chunk, m <= u//2+1,
 # a leading ignored input's zero and an 8-bit read), the buffers and halt
@@ -190,10 +191,11 @@ cases = [
     { through = 1, expression = "37" },
     { through = 2, expression = "39" },
     { through = 3, expression = "41" },
+    { through = 4, expression = "43" },
     { through = 8, expression = "2n+35+bl(n)" },
     { expression = "n+27+bl(n)+max(n+7,2^(⌊n/2⌋+1)+9)" },
 ]
-exact = [1, 2, 3]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6, 7, 8]
 first = 1
 unit = "bits"

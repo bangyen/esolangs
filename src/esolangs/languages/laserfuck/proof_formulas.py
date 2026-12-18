@@ -58,10 +58,17 @@ def execution(n: int, program: str) -> int:
     return max(tree, 4 * (1 << n) + 57 * n + 8)
 
 
+#: Every table measured (notes/easy-exact/lf_ws.py): 00000110 reaches 48
+#: bits at n=3 and 0000000101100100 92 at n=4, the lookup with four ones.
+_EXHAUSTIVE_WORKSPACE = {3: 48, 4: 92}
+
+
 def workspace(n: int, program: str) -> int:
     """Worst written bits, including the post-halt output latch."""
     if program.startswith(_SHARED):
         return shared_bounds(program, n)[1]
+    if n in _EXHAUSTIVE_WORKSPACE:
+        return _EXHAUSTIVE_WORKSPACE[n]
     tree = 7 * (n + 1) + 3 * n.bit_length() + n + (12 * n + 31).bit_length() + 4
     # The lookup tape holds S answer cells, written leftward, and one cell
     # past them where the first input is read. Each preset answer costs 3

@@ -59,6 +59,10 @@ def diverse_spread_table(n: int, ones: int) -> str:
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
+    if n == 3:
+        return (*_laserfuck_worst(n), "00000110")
+    if n == 4:
+        return (*_laserfuck_worst(n), "0000000101100100")
     return _laserfuck_worst(n) if n < 5 else ()
 
 

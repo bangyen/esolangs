@@ -3,6 +3,8 @@
 import pytest
 
 import esolangs
+from esolangs.languages.chicken import generator
+from esolangs.languages.chicken.proof_formulas import loop_wins
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -79,3 +81,16 @@ def _check_quarters() -> None:
     table = "".join(rng.choice("01") for _ in range(3 << 14)) + "0" * (1 << 14)
     assert chicken(table) == _folded(table, 16, quarter=True)
     assert len(chicken(table)) == 261748
+
+
+@pytest.mark.parametrize("n", [9, 13, 22, 60])
+def test_the_loop_race_formula_matches_the_generator(n: int) -> None:
+    """The execution bound's ``M`` replays :func:`generator._program`'s race."""
+    for m in range(2, min(n, 15) + 1):
+        for prefix in (0, 13 * (n - m) + 24):
+            rows = "0" + "1" * ((1 << m) - 1)
+            positions = list(range(n - m, n))
+            lines = ["\n"] * prefix
+            looped = generator._program(rows, positions, lines)
+            unrolled = generator._program(rows, positions, lines, {-1})
+            assert (len(looped) < len(unrolled)) == loop_wins(n, m, prefix)
