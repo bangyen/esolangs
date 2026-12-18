@@ -110,6 +110,14 @@ back lands on an existing queue in pass 2 and halts); and a one-loop
 reader needs a pass to double a unary counter or halve the table, one
 word a line.  What remains is ~150-250 chars, under the 20% bar.
 
+Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  Bitdeque has
+no lever (2026-12-17): n=8's 1,792 chars are 768 of `POP GOTO` leaf
+entries (one 4-row suffix word each, ~3 chars a row), a 494-char suffix
+dictionary, ~430 of selector and fork tree and 95 of input slots; racing
+every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
+Container's block size is already its best (every other is larger); its
+~500 chars of fixed setup at n=8 have no built alternative.
+
 ## Execution-locality gap
 
 Clockwise, Tubes and Back ship `linear`-step generators against proved
