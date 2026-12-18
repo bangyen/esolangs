@@ -105,9 +105,15 @@ def test_short_builds_execute(n: int) -> None:
 
 @pytest.mark.parametrize("n", [1, 5, 13, 14, 15])
 def test_short_builds_end_at_their_highest_live_cell(n: int) -> None:
-    """Up to fifteen inputs the source ends at its highest live cell."""
+    """Up to fifteen inputs the source ends at its highest live cell.
+
+    Compact builds end two cells past their tables, so the recurrence that
+    fills memory past the source starts from fixed glyphs.
+    """
     build = _digits._digits(n)
     live = max(*build.code, *build.data, *build.tables)
+    if _digits._compact(n):
+        live = max(live, max(build.tables) + 2)
     assert build.words == live + 1 < 3**10
     assert len(boolean.malbolge("01" * 2 ** (n - 1))) == build.words
 

@@ -41,6 +41,6 @@ def test_worst_execution(n: int) -> None:
         table, row = "1110", 1
     else:
         table = "00011011" * (1 << (n - 3))
-        # Through eight the low hubs put the n stub on the last row pair.
+        # Through ten the low hubs put the n stub on the last row pair.
         row = 255 if n == 8 else 5 if n in (14, 16) else 1
     assert _commands(table, row, bound) == bound

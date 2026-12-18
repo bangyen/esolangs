@@ -17,6 +17,7 @@ from esolangs.languages.malbolge.generator.digits import (
     _hubs,
     _Layout,
     _longest_stub,
+    _readouts,
 )
 from esolangs.languages.malbolge.generator.packed_layout import _MARKER_SEED_CELL
 from esolangs.languages.malbolge.interpreter import _advance, _initial_memory, _op
@@ -89,7 +90,7 @@ def _worst_commands(n: int) -> int:
     if n == 1:
         # Exhaust all four tables: table 10 attains it.  The longest stub
         # is the ``n`` stub, which no nonconstant one-input table reaches.
-        return 8013
+        return 7886
     if n == MAX_INPUTS:
         # The decoder graph bounds every path; seed 68002 row 84982 attains it.
         return _PACKED_COMMAND_BOUND
@@ -132,3 +133,8 @@ def _constant_workspace(n: int, bit: int) -> int:
 def workspace_terms(n: int, _: str) -> dict[str, int]:
     """Return the larger constant footprint; the nonconstant envelope fits below it."""
     return {"K": max(_constant_workspace(n, bit) for bit in (0, 1))}
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Return the last readout table cell; compact builds end two past it."""
+    return {"R": max(_readouts(n)) + 1 if 1 <= n <= MAX_INPUTS - 1 else 0}
