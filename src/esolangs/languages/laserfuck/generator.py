@@ -12,10 +12,10 @@ O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    Weighted lookup from n=4, plain or snaked: 4.2T chars at n=14 random
-    1847; n=5 random 1847: 774 chars, n=6 random 1847: 1,106 chars. The
-    tree under it: n=4 random 1847: 548 chars, n=10 random 1847: 6,224 chars,
-    n=8 and: 1,096 chars, n=16 and: 3,568 chars.
+    Weighted lookup, snaked to a width that minimizes area: 3.8T chars at
+    n=14 random 1847; n=4 random 1847: 488 chars, n=5 random 1847: 649
+    chars, n=6 random 1847: 900 chars, n=10 random 1847: 5,418 chars. The
+    tree wins sparse tables: n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
     Balanced: the snaked lookup from n=7 (side 80 at n=7 and 8; 4.8 cells
@@ -101,14 +101,25 @@ def _laserfuck_weighted(truth_table: str) -> str:
     return "\n".join("".join(row).rstrip() for row in (top, middle, bottom))
 
 
-def _laserfuck_weighted_snaked(truth_table: str) -> str:
-    """Snake ``_laserfuck_weighted`` into an ``O(sqrt T)``-wide rectangle."""
+def _laserfuck_weighted_snaked(truth_table: str, *, square: bool = False) -> str:
+    """Snake ``_laserfuck_weighted`` into an ``O(sqrt T)``-wide rectangle.
+
+    ``square`` keeps the balanced build's former width, at least 80.
+    """
     weights, truth_table = input_weights(
         truth_table, _validate_truth_table(truth_table)
     )
     size = len(truth_table)
     table_ops = "".join(("-" if bit == "1" else "--") + "<" for bit in truth_table)
-    width = max(80, isqrt(len(table_ops) + size + 52 * len(weights)) + 4)
+    # A row holds width-4 cells of the run (table, arms, n 51-cell biases)
+    # and each input adds about three fixed rows, so the area
+    # W*(run/(W-4) + 3n) is least at W = 4 + sqrt(4*run/(3n)).  Within
+    # 0-4% of the best width on random tables at n=4..14 (12% at n=3)
+    # ([ablations.area_width_20261217]).
+    run = len(table_ops) + size - 1 + 51 * len(weights)
+    width = 4 + isqrt(4 * run // (3 * len(weights)))
+    if square:
+        width = max(80, isqrt(len(table_ops) + size + 52 * len(weights)) + 4)
 
     grid: dict[tuple[int, int], str] = {}
     for r, line in enumerate((" }}}v", "|o^ ", " _  ")):
@@ -678,8 +689,14 @@ def balance_laserfuck(table: str) -> str:
     # Local: a module-level import changes the dump's callable keys.
     from esolangs.generation.wrap import balance_score
 
+    square = (
+        [_laserfuck_weighted_snaked(table, square=True)]
+        if n >= 7 and constant_output(table) is None
+        else []
+    )
     return min(
         default,
+        *square,
         _laserfuck_turned(table, tree=tree),
         *(
             _laserfuck_pool(table, width, tree=tree, primary=measured.pop(width, None))

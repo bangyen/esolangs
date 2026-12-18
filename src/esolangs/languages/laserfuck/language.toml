@@ -27,13 +27,13 @@ definitions = ["A = maximum grid area at the [tree/lookup crossing](laserfuck-ra
 "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 2728, "1" = 2728, "64" = 2733, "127" = 2762 }, source_units = 886 }
 "00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
 "00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
-"00110110" = { commands_by_row = { "0" = 1562, "1" = 1562, "2" = 1566, "3" = 1566, "4" = 1568, "5" = 1572, "6" = 1573, "7" = 1575 }, source_units = 406 }
-"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 575, "1" = 571, "32" = 571, "63" = 551 }, source_units = 1104 }
+"00110110" = { commands_by_row = { "0" = 302, "1" = 298, "2" = 298, "3" = 294, "4" = 298, "5" = 294, "6" = 294, "7" = 290 }, source_units = 368 }
+"0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 779, "1" = 775, "32" = 723, "63" = 677 }, source_units = 900 }
 "0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
-"01101001" = { commands_by_row = { "0" = 1564, "1" = 1568, "2" = 1569, "3" = 1571, "4" = 1571, "5" = 1573, "6" = 1574, "7" = 1578 }, source_units = 547 }
-"0110100110010110" = { commands_by_row = { "0" = 291, "1" = 287, "2" = 287, "3" = 283, "4" = 287, "5" = 283, "6" = 283, "7" = 279, "8" = 287, "9" = 283, "10" = 283, "11" = 279, "12" = 283, "13" = 279, "14" = 279, "15" = 275 }, source_units = 552 }
-"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 1550, "1" = 1546, "64" = 1546, "127" = 1522 }, source_units = 2180 }
-"1101001101101101" = { commands_by_row = { "0" = 289, "1" = 285, "2" = 285, "3" = 281, "4" = 285, "5" = 281, "6" = 281, "7" = 277, "8" = 285, "9" = 281, "10" = 281, "11" = 277, "12" = 281, "13" = 277, "14" = 277, "15" = 273 }, source_units = 548 }
+"01101001" = { commands_by_row = { "0" = 302, "1" = 298, "2" = 298, "3" = 294, "4" = 298, "5" = 294, "6" = 294, "7" = 290 }, source_units = 368 }
+"0110100110010110" = { commands_by_row = { "0" = 386, "1" = 382, "2" = 382, "3" = 378, "4" = 382, "5" = 378, "6" = 378, "7" = 374, "8" = 358, "9" = 354, "10" = 354, "11" = 350, "12" = 354, "13" = 350, "14" = 350, "15" = 346 }, source_units = 464 }
+"11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 1194, "1" = 1190, "64" = 1100, "127" = 1016 }, source_units = 1352 }
+"1101001101101101" = { commands_by_row = { "0" = 386, "1" = 382, "2" = 382, "3" = 378, "4" = 382, "5" = 378, "6" = 378, "7" = 374, "8" = 358, "9" = 354, "10" = 354, "11" = 350, "12" = 354, "13" = 350, "14" = 350, "15" = 346 }, source_units = 464 }
 "11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
 
 [ablations]
@@ -70,6 +70,20 @@ audited = 2026-12-03
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 notes = "From n=7 race the existing tree against the weighted lookup by area, building it only when rows*(2n+1) is below the lookup area, so generation stays O(T). No added runtime state. AND at n=8 falls from 9705 to 1152 cells and 3095 to 90 bits; n=16 AND from 984713 to 3568 chars. The tree takes up to T+296n+682 steps (2762 for AND at n=7 against the lookup 1802), so execution, workspace and area are upper bounds from n=7."
 
+[ablations.area_width_20261217]
+kind = "replay"
+baseline_revision = "cede119dea2e6502516415984b7890adbdbe8b11"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 3120, after = 2034, unit = "cells" }
+rows = [0, 1, 85, 255]
+seed = 2
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+notes = "The snaked lookup took width max(80, sqrt(run)+4); 80 bound it through n=11. Its area is about W*(run/(W-4) + 3n) (each input adds three fixed rows), least at W = 4 + sqrt(4*run/(3n)), within 0-4% of the best width on random tables at n=4..14 (12% at n=3). Summed area on 200 random tables (seed 3000+n): n=3..8 1.9, 33.4, 39.4, 41.5, 40.2, 34.7%; n=9 24.3, n=10 12.0, n=12 10.2% (40, 20, 4 tables); no table larger; chars fall too (38.2% at n=7). The balanced build keeps the former width as a candidate, so its output is unchanged. Scripts: notes/lf/."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -91,7 +105,7 @@ version = 1
 arity = 4
 rule = "random"
 seed = 1847
-size = 548
+size = 488
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -100,7 +114,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 5
 rule = "random"
 seed = 1847
-size = 774
+size = 649
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -109,7 +123,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 6
 rule = "random"
 seed = 1847
-size = 1106
+size = 900
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -118,7 +132,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 6224
+size = 5418
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"

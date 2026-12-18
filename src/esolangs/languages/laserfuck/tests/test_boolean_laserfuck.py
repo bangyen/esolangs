@@ -56,7 +56,7 @@ class TestLaserFuck:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
             snaked = module._laserfuck_weighted_snaked(table)
-            assert (artifact.source == snaked) == (n == 7)
+            assert artifact.source == snaked
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
             for row in (0, 1, len(table) // 2, len(table) - 1):
@@ -133,7 +133,7 @@ class TestLaserFuck:
 
     def test_input_reordering_never_grows_a_program(self) -> None:
         """The identity order is built first and ties keep it."""
-        assert ",>,>," in boolean.laserfuck("01101001")
+        assert ",>,>," in boolean._laserfuck_pool("01101001", None)
 
     def test_only_the_identity_order_is_built(self) -> None:
         """Each table costs one order, one natural layout."""
@@ -325,7 +325,7 @@ class TestLaserFuck:
             ("0001", 3, 56),
             ("0110", 4, 56),
             ("11111110", 4, 68),
-            ("01101001", 8, 68),
+            ("01101001", 34, 12),  # the snaked lookup
         ],
     )
     def test_the_grid_has_exact_dimensions(
@@ -423,11 +423,12 @@ class TestLaserFuck:
         """A constant slice becomes one leaf instead of branching further."""
         assert boolean.laserfuck("11111111").count("x") == 1
         assert boolean.laserfuck("11110000").count("x") == 2
-        assert boolean.laserfuck("10010110").count("x") == 8
+        # Parity ships the snaked lookup; the tree is the race's other entry.
+        assert boolean._laserfuck_pool("10010110", None).count("x") == 8
 
     def test_a_table_that_folds_nothing_sizes_each_leaf_to_its_path(self) -> None:
         """Parity's leaves retire cell ``k`` with ``-`` x (its bit + 1)."""
-        program = boolean.laserfuck("10010110")
+        program = boolean._laserfuck_pool("10010110", None)
         leaves = program.split("x")[:-1]
         assert len(leaves) == 8
         tails = set()
@@ -600,7 +601,7 @@ def test_constants_drain_before_dump_at_every_heading(n, bit) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("LaserFuck") == 87555
+    assert three_input_corpus_size("LaserFuck") == 80989
 
 
 def test_constant_analysis_reaches_dump(monkeypatch) -> None:

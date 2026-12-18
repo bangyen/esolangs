@@ -36,6 +36,10 @@ def area(n: int, _: str) -> int:
     if n in (5, 6):
         lost = 2 * (n - 4)  # See docs/proofs/laserfuck-race.md.
         return ((1 << n) - lost) * (12 * n + 32)
+    if n == 3:
+        # Exhaustive: the narrow snake undercuts every tree of 7 or 8 rows,
+        # so 106 of the 256 tables reach six rows.
+        return 6 * (12 * n + 32)
     if n <= 4:
         return max(1 << n, 3) * (12 * n + 32)
     first = crossing(n)
@@ -82,9 +86,10 @@ def workspace(n: int, program: str) -> int:
     if lines[0].startswith(" }}}v"):
         # Snaked: the same tape, but the beam spans the grid's rows and
         # columns, and the lookup can beat the tree below crossing(n), so
-        # only s >= 1 holds; at n=7 every table with at most 3 ones ships
-        # the tree (all 349,632 of them), so s >= 4.
+        # only s >= 1 holds; at n=7 every one-hot table ships the tree (all
+        # 128), so s >= 2.  The narrow snake wins two-one tables (2,248 of
+        # 3,000 sampled), so the former s >= 4 no longer holds.
         beam = (len(lines) - 1).bit_length() + (max(map(len, lines)) - 1).bit_length()
-        ones = 4 if n == 7 else 1
+        ones = 2 if n == 7 else 1
         lookup = 4 * (1 << n) - ones + n + 2 * n.bit_length() + 12 + beam
     return max(tree, lookup)

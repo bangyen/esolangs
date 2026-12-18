@@ -93,5 +93,8 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
     elif n >= 9:
         rows += (diverse_spread_table(n, first),)
     if n == 7:
-        rows += (spread_table(n, first, merge_pair=True),)
+        # Ones at rows 16 and 54: the narrow snake ships it and the beam's
+        # row and column bits reach the two-one workspace ceiling (546).
+        pair = "".join("1" if row in (16, 54) else "0" for row in range(1 << n))
+        rows += (spread_table(n, first, merge_pair=True), pair)
     return rows
