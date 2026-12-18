@@ -1,9 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-flat_tape_cutoff = { tables = [{ arity = 5, rule = "random", seed = 1847 }, { arity = 6, rule = "random", seed = 1847 }], benchmark = false, test = "test_boolean_monotonic_boolfuck.py::test_every_row_prints_its_answer" }
-
 [curation]
 backlinks = 4
 admitted = 2026-10-29T21:49:41-04:00
@@ -75,7 +72,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 202
+size = 132
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -103,70 +100,52 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 witnesses = "esolangs.languages.monotonic_boolfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
+# Through n=4 the maxima cover every table (the flat tape ships all but
+# tables of the last input alone).  At n=5 neither term is attained: the
+# counted route no longer ships and flat-tape E counts setup loops it skips.
 cases = [
-    { through = 1, expression = "32" },
-    { through = 2, expression = "51" },
+    { through = 1, expression = "31" },
+    { through = 2, expression = "57" },
+    { through = 3, expression = "91" },
+    { through = 4, expression = "145" },
     { expression = "max(5n^2+28n+16,E)" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 6]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
+# Exhaustive through n=4; n=5 as for execution.
 cases = [
-    { through = 1, expression = "25" },
-    { through = 2, expression = "31" },
+    { through = 1, expression = "24" },
+    { through = 2, expression = "46" },
+    { through = 3, expression = "73" },
+    { through = 4, expression = "133" },
     { expression = "max(V,W)" },
 ]
 source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# Opposite pointer moves cancel as before. A branching node costs 21 and
-# a final test costs 23 or 33. A height-two body costs at most 77:
-# equal final tests collapse, and a constant consumes its byte before
-# printing for less than either final test. Taller bodies satisfy
-# P(h) <= 21 + 2P(h-1); a skipped or constant level costs less.
-# The two-character prologue gives 49T/2-19. Other routes can only shorten it.
-# The recurrence is exact for the tree route: parity attains it as a tree
-# at every height. The generated maximum is lower because tree-max tables
-# are counted (parity) or shared: one outer flip of parity costs 5 and
-# breaks countedness, giving the exact maxima 172 at n=3 and 368 at n=4
-# (both by exhaustive search). At n>=6 the shared route binds too, so
-# the witnesses need more defects (gaps 10..75 at n=6..12).
-# At n=5..7 a distinct-halves node costs at most its children plus 19
-# (every pair through height 3), equal halves far less, so every table
-# whose tree beats the witness is a pair of near-maximal halves: 2 at
-# n=5 (parity, counted to 274), 1026 at n=6 (all ship <= 1058) and
-# 1,395,714 at n=7 (all ship <= 2281). Hence the witnesses 760, 1539
-# and 3102 are the maxima. At n=8..10 a tree above the witness saves under
-# 5(D+1) for D = 4, 6, 8: only savings-5 quads (0010 1000 1011 1110) fit and
-# equal halves above them save >= 90, so clean subtrees are parity. The
-# defect-width ceiling (notes/mbf/umbf.py) settles D below 4, 6, 7; a level
-# DP over node types (clean, one or two dirty children) with exact quads
-# caps the rest at 5710, 11994, 23150 (notes/mbf/dgen.py). In-class climbs
-# reach 5710 and 11939. At n=11 only D=11 can beat the 50097 witness and
-# its trees stay <= 50102; the DP argmax, built with distinct pairs, ships
-# 50102 (notes/mbf/dbuild2.py).
-# From n=6, _flat_tape lays out stride-2 blocks (0, bit) and indexes by
+# The flat tape races every other route, so its length bounds the source.
+# _flat_tape lays out stride-2 blocks (0, bit) and indexes by
 # power-of-two forward jumps. For m=n with Z zeros and t[T-1]=1, it uses
 # (2T-1) + (T-Z) + (2T+13n-2) + 13 = 5T + 13n + 10 - Z chars (m<n uses <= 5T/2 + 13n + 9).
 # A height-h tree with Z zeros has exact max body M(h, Z) (balanced splits over
 # 1-zero subtrees of body 4h^2 + 27h + 2). Let Z*(n) be the smallest Z with
 # 2 + M(n, Z) >= 5T + 13n + 10 - Z: fewer zeros keep tree <= 5T + 13n + 10 - Z*(n),
 # more zeros shrink flat_tape, and _flat_size_witness attains 5T + 13n + 10 - Z*(n)
-# at every n>=6 (406, 738, 1389, 2678, 5244, 10361, 20583 at n=6..12).
+# at every n>=2 (55, 88, 141, 234 at n=2..5, exhaustive through n=4;
+# 406, 738, 1389, 2678, 5244, 10361, 20583 at n=6..12).
 cases = [
-    { through = 1, expression = "35" },
-    { through = 2, expression = "79" },
-    { through = 5, expression = "49T/2-24" },
+    { through = 1, expression = "30" },
     { expression = "5T+13n+10-Z" },
 ]
 source_terms = { names = ["Z"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:scaling_terms" }

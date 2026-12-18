@@ -24,7 +24,6 @@ def test_every_row_prints_its_answer() -> None:
         program = esolangs.generate("Monotonic Boolfuck", table).source
         assert_native_rows("Monotonic Boolfuck", table, program, run, sentinel="Q")
     _check_shared_non_symmetric_subtable()
-    _check_flat_tape_cutoff()
 
 
 def test_plain_cli_source_can_exceed_the_stream_cap(
@@ -33,19 +32,20 @@ def test_plain_cli_source_can_exceed_the_stream_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     language = "Monotonic Boolfuck"
-    table = "".join(str((row.bit_count() + (row == 3)) % 2) for row in range(16))
+    table = "".join(str((row.bit_count() + (row == 3)) % 2) for row in range(64))
     source = call_main(["generate", "--plain", language, table], capsys)
     path = tmp_path / "program"
     assert path.write_text(source, encoding="utf-8") > 256
     monkeypatch.setattr("esolangs.cli.io._MAX_PROGRAM_BYTES", 256)
     for row in (0, 1):
-        stdin = esolangs.encode_inputs(language, [0, 0, 0, row])
+        stdin = esolangs.encode_inputs(language, [0, 0, 0, 0, 0, row])
         output = call_main(["run", language, str(path)], capsys, stdin=stdin)
         assert esolangs.read_answer(language, output) == table[row]
 
 
 def _check_constants() -> None:
-    assert_analysis_complement("Monotonic Boolfuck", "subtree_ids")
+    # Below n=4 only a table of the last input alone ships the tree.
+    assert_analysis_complement("Monotonic Boolfuck", "subtree_ids", "0101")
     from esolangs.languages.monotonic_boolfuck.interpreter import _Machine
 
     for n in range(1, 13):
@@ -74,7 +74,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 34194
+    assert three_input_corpus_size("Monotonic Boolfuck") == 20378
 
 
 def _check_shared_non_symmetric_subtable() -> None:
@@ -115,21 +115,3 @@ def _check_shared_non_symmetric_subtable() -> None:
         assert io.getvalue() == table[row]
         assert machine.state.remaining == io.past_end == 0
         assert io.input_char() == ord("Q")
-
-
-def _check_flat_tape_cutoff() -> None:
-    """Exercise both sides of the n=6 flat-tape switch."""
-    from scripts.docs import evidence
-
-    for witness in evidence.construction_boundaries("Monotonic Boolfuck")[
-        "flat_tape_cutoff"
-    ]:
-        n = witness.arity
-        table = witness.table()
-        source = esolangs.generate("Monotonic Boolfuck", table).source
-        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
-            stdin = esolangs.encode_inputs(
-                "Monotonic Boolfuck", [int(b) for b in f"{row:0{n}b}"]
-            )
-            out = esolangs.run("Monotonic Boolfuck", source, stdin=stdin).unwrap()
-            assert esolangs.read_answer("Monotonic Boolfuck", out.output) == table[row]

@@ -1,7 +1,10 @@
 """Monotonic Boolfuck conventions and the generator's walk."""
 
+from unittest import mock
+
 import pytest
 
+from esolangs.languages.monotonic_boolfuck import generator
 from esolangs.languages.monotonic_boolfuck.generator import monotonic_boolfuck
 from esolangs.languages.monotonic_boolfuck.interpreter import run
 from tests.interpreters.runner import native_runner
@@ -61,6 +64,12 @@ def test_all_tables_up_to_three_inputs(n: int) -> None:
 
 def test_nodes_diverge_by_pointer_not_by_flag() -> None:
     """A tested input is one read and a pair of loops; an ignored one tests nothing."""
+    # The flat tape wins these tables; withdraw it to see the tree.
+    with mock.patch.object(generator, "_flat_tape", return_value="1" * 10**3):
+        _check_tree_nodes()
+
+
+def _check_tree_nodes() -> None:
     tested = monotonic_boolfuck("0110")
     assert (
         tested.count("[") == 4
