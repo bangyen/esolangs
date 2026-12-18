@@ -321,8 +321,16 @@ def _register(table: str, cells: Sequence[str], bits: Sequence[str]) -> str:
 
 
 def mask_inputs(n: int) -> int:
-    """Give the suffix at most 64 rows and, from n=16, at most sqrt(T) mask types."""
-    return max(2, min(6, n.bit_length() - 2))
+    """Largest k <= 6 with 2^k + 2k <= n, at least 2: at most 64 suffix rows.
+
+    Never above the worst-case price of the old k = bl(n)-2 at n=6..1024, and
+    within 5.9% of its argmin (n=23); random tables at n=14..19 agree
+    (n=15: 19,405 -> 16,481 chars).
+    """
+    k = 2
+    while k < 6 and (1 << (k + 1)) + 2 * (k + 1) <= n:
+        k += 1
+    return k
 
 
 def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
