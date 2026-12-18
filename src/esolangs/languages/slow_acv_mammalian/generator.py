@@ -570,6 +570,29 @@ _TOGGLE_POOLS = (*_POOLS, 14, 20)
 #: I/O 256.  I/O 255 adds array 10, the counted leaves' pool (its bank reads
 #: the sum), for a ninth.
 _PACKED_POOLS = (*_TOGGLE_POOLS, 22)
+#: From 13 essential inputs I/O 255 packs more free weights.  Each extra
+#: weight costs a CONSUME pool (~400 tokens) and saves ~2^m / 4 slots at
+#: the first, so near the break-even the level costs' scatter decides:
+#: ten weights add 5,081 chars at n=11 and 2,626 at n=12; (m + 7) // 2
+#: keeps n=12 but ships 136,325 at n=13 against 125,655.
+_DENSE_MIN = 13
+#: Odd arrays: their heads stay even, so they hold only bytes whose sums
+#: land on even heads (:func:`_odd_plan`), enough for one-CONSUME pools.
+_ODD_POOLS = (1, 5, 9, 13, 17, 21)
+
+
+def _packed_255_pools(free: int) -> tuple[int, ...]:
+    """Return the pools of I/O 255's weights 1, 2, 4, ... for ``free`` weights.
+
+    Weights past 254 CONSUME 128s, which only even arrays plant freely, so
+    they take the even pools from the end and odd arrays replace them among
+    the light weights; array 10 keeps 128.
+    """
+    heavy = max(0, free - 9)
+    light = _PACKED_POOLS[: len(_PACKED_POOLS) - heavy] + _ODD_POOLS
+    return (*light[:7], _COUNT_POOL, *_PACKED_POOLS[len(_PACKED_POOLS) - heavy :])
+
+
 #: Tail tokens reserved after the last slot; SPRINT pads the unused front.
 _TOGGLE_ROOM = 48
 #: From six essential inputs the raise arm banks the largest free weight:
@@ -706,12 +729,15 @@ def _toggle_256(
         unit, pool_set = _TOGGLE_UNIT, _TOGGLE_POOLS
         free = min(m, len(pool_set) + (m >= _TOGGLE_FULL_MIN))
     elif io_modulus == 255:
-        # A raise arm sees weights mod 255, so a stride of 255 leaves a
-        # block 255 distinct offsets: 128 rows, the guarded density.  Three
-        # strides hold nine free weights, 512 rows per 765 slots; the raise
-        # arm banks 256, which a pool's EXCRETE cannot (bytes stop at 254).
-        unit, pool_set, stride = 1, (*_PACKED_POOLS, _COUNT_POOL), 3 * 255
-        free = min(m, len(pool_set) + 1)
+        # A raise arm sees weights mod 255, so f free weights need a stride
+        # of 255 * ceil(2^f / 255): 2^f rows per stride.  The raise arm banks
+        # the largest; pools bank the rest blind, past 254 in CONSUMEs.
+        # ``(m + 9) // 2`` trades the CONSUME pools' prologue against
+        # density from n=13: 23.8% at n=16, 18.3% at n=13.
+        unit = 1
+        free = min(m, 9 + len(_ODD_POOLS), (m + 9) // 2 if m >= _DENSE_MIN else 9)
+        pool_set = _packed_255_pools(free)
+        stride = 255 * -(-(1 << free) // 255)
     else:
         unit, pool_set = 1, _PACKED_POOLS
         free = min(m, len(pool_set) + 1)

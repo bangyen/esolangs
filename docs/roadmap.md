@@ -10,6 +10,8 @@ scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from 
 LaserFuck (from n=4), Line (from n=6), Markont (from n=4), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9) and Underload (from n=6).
 Execution for Boolfuck (n=5, from n=8), Dimensional (from n=7), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=8), StackFlow (n=9, from n=11) and Taglate (from n=4), and
 workspace for artppeice (from n=6), Bifunge (from n=6), Dimensional (from n=5), LaserFuck (from n=8), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=4) and Super SNUSP (from n=7), likewise.
+SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
+ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work
@@ -23,13 +25,13 @@ already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
 10.9, Quassaunt 5.9.
 
-- **SLOW ACV MAMMALIAN 98.2:** 49x at n=16 (2026-12-17), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+- **SLOW ACV MAMMALIAN 98.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
   slots for the known `leapfrog_resume` reading (to 116,934; n=16
   787,119; 256 rows per 256 slots at I/O 256, 512 per 765 at I/O 255),
-  and merging on equal sums at the earliest address (to 96,489; n=16
-  769,644).  At n=12 the read chain is still 33,265 chars, 91% SEED:
+  merging on equal sums at the earliest address (to 96,489; n=16
+  769,644), and (m+9)/2 free weights from n=13 (n=16 586,693).  At n=12 the read chain is still 33,265 chars, 91% SEED:
   a pool level costs 170-480 tokens where its live code is ~150, the rest
   dead landing slack and arm pad, because the next lead-in `2y mod 255`
   is fixed by this level's hop; stride levels cost ~810, their raise arms

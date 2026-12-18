@@ -9,6 +9,7 @@ arithmetic, so a finished build is correct by construction.
 """
 
 from collections.abc import Iterable, Sequence
+from math import gcd
 
 from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
 from esolangs.languages.slow_acv_mammalian.dialect import MammalianModuli
@@ -46,9 +47,19 @@ def _aim(start: int) -> int:
 def _seeds_onto(
     head: int, step: int, targets: Iterable[int], modulus: int = _MODULUS
 ) -> int:
-    """Fewest ``SEED``s stepping ``head`` by unit ``step`` onto one of ``targets``."""
-    inverse = pow(step, -1, modulus)
-    return min((target - head) * inverse % modulus for target in targets)
+    """Fewest ``SEED``s stepping ``head`` by ``step`` onto one of ``targets``.
+
+    An even ``step`` (an odd array) reaches only the targets ``head``'s
+    multiple of ``gcd(step, modulus)`` away.
+    """
+    common = gcd(step, modulus)
+    modulus //= common
+    inverse = pow(step // common, -1, modulus)
+    return min(
+        (target - head) // common * inverse % modulus
+        for target in targets
+        if (target - head) % common == 0
+    )
 
 
 def _read_seeds(head: int, total: int, modulus: int, *, headroom: int = _J2 + 1) -> int:

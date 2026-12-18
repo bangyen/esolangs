@@ -36,6 +36,11 @@ _POOLS = (2, 4, 6, 8)
 #: The count route uses a pool read by DIGEST, so every level can reuse it.
 _COUNT_POOL = 10
 
+#: The largest byte EXCRETE appends at I/O 255; a larger pooled weight
+#: banks in CONSUMEs of :data:`_CONSUME_UNIT`.
+_MAX_BYTE = 254
+_CONSUME_UNIT = 128
+
 
 def _plant(st: _Sums) -> list[str]:
     """Replay and return the ``EXCRETE`` that plants the accumulator as a cell."""
@@ -108,24 +113,24 @@ def _route(st: _Sums, dest: int) -> list[str]:
 def _route_len(head: int, here: int, dest: int) -> int:
     """Token count :func:`_route` spends from head ``head``, accumulator 0.
 
-    Every routed array has an even index, so its step ``here + 1`` is odd.
+    An odd array's even step reaches every residue mod 23 all the same.
     """
     want = (dest - here) % _ARRAYS
     return _seeds_onto(head, here + 1, range(want, _MODULUS, _ARRAYS)) + 1
 
 
 def _exact_append(st: _Sums, value: int) -> list[str]:
-    """Append exactly ``value`` to the current array, which must be even.
+    """Append exactly ``value`` to the current array.
 
-    ``SEED`` steps array ``k``'s head by ``k + 1``, so the solve needs that
-    step to be invertible mod 256 -- true exactly for the even arrays.
+    ``SEED`` steps array ``k``'s head by ``k + 1``: an even array reaches
+    every head, an odd one only heads of its head's parity, which
+    :func:`_odd_plan` arranges.
     """
     arr = st.ptr
-    if arr % 2:  # pragma: no cover - every planted array is even by choice
-        raise AssertionError(f"array {arr} has an even seed step")
     before = st.rest(arr)
     head = (value - before) % st.io_modulus
-    count = ((head - st.heads[arr]) * pow(arr + 1, -1, _MODULUS)) % _MODULUS
+    heads = range(head, _MODULUS, st.io_modulus) if arr % 2 else (head,)
+    count = _seeds_onto(st.heads[arr], arr + 1, heads)
     tokens = _digest_excrete(st, count)
     if st.rest(arr) - before != value:  # pragma: no cover - the inverse is exact
         raise AssertionError(f"planted {st.rest(arr) - before}, wanted {value}")
@@ -193,7 +198,7 @@ def _greedy_step(r: int) -> int:
     return max(0, -(-(_GREEDY_MIN - r) // _W_STEP))
 
 
-def _pool_plan(delta: int, pool: int) -> list[int]:
+def _pool_plan(delta: int, pool: int, hop: int | None = None) -> list[int]:
     """Return the cells of ``pool`` whose CONSUME-then-SPRINT banks ``delta``.
 
     ``CONSUME`` takes the middle cell, so the middle holds ``delta``
@@ -204,19 +209,60 @@ def _pool_plan(delta: int, pool: int) -> list[int]:
     leaves and therefore still at index ``delta``.
     """
     cells = [0] * (2 * delta + 2)
-    cells[delta - 1] = (_W - pool) % _ARRAYS
+    cells[delta - 1] = (_W - pool) % _ARRAYS if hop is None else hop
     cells[delta] = delta
+    return cells
+
+
+def _odd_plan(delta: int, pool: int) -> list[int]:
+    """Return :func:`_pool_plan`'s cells for an odd ``pool`` at I/O 255.
+
+    An odd array's head stays even, so a byte is plantable only where its
+    sum lands on an even head: the hop is the first of its class mod 23
+    that is, after the smallest even junk cell just below it.
+    """
+
+    def plantable(rest: int, byte: int) -> bool:
+        return any(head % 2 == 0 for head in range((byte - rest) % 255, 256, 255))
+
+    for hop in range((_W - pool) % _ARRAYS, 255, _ARRAYS):
+        for junk in range(0, 255 if delta > 1 else 1, 2):
+            if plantable(junk, hop) and plantable(junk + hop, delta):
+                cells = _pool_plan(delta, pool, hop)
+                if junk:
+                    cells[delta - 2] = junk
+                return cells
+    raise AssertionError(
+        f"no plantable hop for {delta} on array {pool}"
+    )  # pragma: no cover
+
+
+def _consume_plan(delta: int, pool: int) -> list[int]:
+    """Return the cells of an even ``pool`` banking ``delta`` in 128-byte CONSUMEs.
+
+    Each CONSUME pops a middle cell holding 128, and the hop at index 128
+    sits below every pop: ``257 + q`` cells keep the q-th middle past it.
+    """
+    count = delta // _CONSUME_UNIT
+    cells = [0] * (257 + count)
+    cells[_CONSUME_UNIT - 1] = (_W - pool) % _ARRAYS
+    order = list(range(len(cells)))
+    for _ in range(count):
+        cells[order.pop(len(order) // 2 - 1)] = _CONSUME_UNIT
     return cells
 
 
 def _build_pool(st: _Sums, delta: int, pool: int) -> list[str]:
     """Emit the prologue that lays ``pool`` out for :func:`_pool_bank`."""
     tokens = _route(st, pool)
-    cells = (
-        [0] * (delta - 1) + [(_W - pool) % _ARRAYS]
-        if pool == _COUNT_POOL
-        else _pool_plan(delta, pool)
-    )
+    if pool == _COUNT_POOL:
+        cells = [0] * (delta - 1) + [(_W - pool) % _ARRAYS]
+    elif pool % 2:
+        cells = _odd_plan(delta, pool)
+    elif delta > _MAX_BYTE:
+        cells = _consume_plan(delta, pool)
+    else:
+        cells = _pool_plan(delta, pool)
     for cell in cells:
         tokens += _exact_append(st, cell) if cell else _plant(st)
     tokens += _route(st, 0)
@@ -242,6 +288,9 @@ def _pool_bank(st: _Sums, delta: int, pool: int) -> list[str]:
     else:
         run = ["CONSUME", "SPRINT", "EXCRETE"]
     before = st.nw
+    for _ in range(delta // _CONSUME_UNIT - 1 if delta > _MAX_BYTE else 0):
+        _replay(st, run)
+        tokens += run + _route(st, pool)
     _replay(st, run)
     if st.ptr != _W or st.nw - before != delta:
         raise AssertionError(f"the pool banked {st.nw - before}, wanted {delta}")
