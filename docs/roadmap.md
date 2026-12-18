@@ -94,7 +94,7 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
 The same ratio at n=8 (median 13.0 over 98 generators), measured
 2026-12-17 with `notes/counting/gap.py`. Rows at 30 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Quassaunt 48.8 / 5.9, LaserFuck 46.2 / 19.3, Chicken 39.2 / 18.0,
+LaserFuck 46.2 / 19.3, Quassaunt 33.9 / 4.7, Chicken 39.2 / 18.0,
 artppeice 35.4 / 12.9, Container 34.1 / 7.9, Bitdeque 32.9 / 17.7,
 Lorry 31.4 / 10.9. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
@@ -116,6 +116,7 @@ back lands on an existing queue in pass 2 and halts); and a one-loop
 reader needs a pass to double a unary counter or halve the table, one
 word a line.  What remains is ~150-250 chars, under the 20% bar.
 
+Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).
 Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  Bitdeque has
 no lever (2026-12-17): n=8's 1,792 chars are 768 of `POP GOTO` leaf
 entries (one 4-row suffix word each, ~3 chars a row), a 494-char suffix

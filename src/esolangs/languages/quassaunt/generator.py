@@ -10,9 +10,9 @@ The packed route also runs on the essential inputs alone, reading each
 ignored one into a dead local: 28 chars at n=8 against 198 for a real one.
 
 Size:
-    O(T) size and construction: base-16 packed chunks from n=7, eight of
-    them through n=8 and sixteen after. n=10 random 1847: 2,768 chars, n=10
-    parity: 1,612 chars. n=12 random 1847: 4,028 chars.
+    O(T) size and construction: base-16 chunks from n=4, each a global
+    named by its high input bits. n=10 random 1847: 1,926 chars, n=10
+    parity: 1,561 chars. n=12 random 1847: 3,182 chars.
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
@@ -124,12 +124,16 @@ def _call_words(name: str) -> str:
 
 
 def _stored(root: str, definitions: list[tuple[str, str]], *, fillers: int = 0) -> str:
-    """Store all definitions and evaluate the root body."""
+    """Store all definitions and evaluate the root body.
+
+    A triple is name, body, marker; the loop only tests the marker against
+    the empty dummy, so one character serves every definition.
+    """
     return " ".join(
         (
             "@@[_s] @@" + _store_loop(root) + " %%Empty %%Makecontain %%Store",
             "@@ " * fillers + "@@[_x] @@ @@",
-            *(f"@@{key} @@{body} @@{key}" for key, body in definitions),
+            *(f"@@{key} @@{body} @@!" for key, body in definitions),
             _call_words("_s"),
         )
     )
@@ -177,26 +181,100 @@ def _hex_chunk(bits: str) -> str:
     )
 
 
+_INLINE = 3
+
+
+def _tails(k: int) -> str:
+    """Code dropping ``2^k`` characters.
+
+    Inline through 2^3 tails (55 chars against a 50-char call), a stored
+    ``_t{k}`` above.
+    """
+    if k <= _INLINE:
+        return "?".join(["%%Tail"] * (1 << k))
+    return _code(f"_t{k}", fillers=True) + "?%%Evaluate"
+
+
 def _packed_hex(
-    truth_table: str, n: int, essential: Sequence[int] = (), width: int = 0
+    truth_table: str,
+    n: int,
+    essential: Sequence[int] = (),
+    width: int = 0,
+    *,
+    named: bool = False,
 ) -> str:
     """Pack 2^b-bit chunks as hex strings and index with doubling %%Tail steps.
 
-    ``truth_table`` indexes the ``essential`` inputs of a ``width``-input
-    row, if given; each other input is read and stored as a dead local,
-    leaving the stack as it was.
+    ``named`` selects a chunk by the global named for its high input bits,
+    read straight into the name; otherwise a tree of stored records reads
+    them and shares equal subtrees.  ``truth_table`` indexes the
+    ``essential`` inputs of a ``width``-input row, if given; each other
+    input is read and stored as a dead local, leaving the stack as it was.
     """
-    # Eight chunks through n = 8, then sixteen: on random tables sixteen is
-    # 6 chars smaller from n = 9 and larger below; n = 12 is 4,028 chars
-    # against 4,752 at b = 6.  b = 3 prints wrong answers.
-    b = n - 3 - (n > 8)
+    if named:
+        # Each high bit read into the name saves a ~110-char tail read and
+        # doubles the 2^h globals; h is the size optimum at n=4..20 on
+        # random tables, every table agreeing (hex is T/4 at any split).
+        high = min(4, (n - 1) // 3 + 1)
+        b = n - high
+    else:
+        # Eight chunks through n = 8, then sixteen: on random tables sixteen
+        # is 6 chars smaller from n = 9 and larger below.
+        b = n - 3 - (n > 8)
+        high = n - b
     chunk_size = 1 << b
-    high = n - b
-    # Build the reduced top-level tree over the 2^high hex chunks.
     chunks = [
         _hex_chunk(truth_table[i : i + chunk_size])
         for i in range(0, len(truth_table), chunk_size)
     ]
+    definitions = (
+        [(f"[{i:0{high}b}]", chunk) for i, chunk in enumerate(chunks)]
+        if named
+        else _chunk_tree(truth_table, high, chunks)
+    )
+
+    # Hex nibble lookup: [_0]..[_f] -> 4-bit string ('_' is outside _ALPHABET).
+    definitions.extend((f"[_{val:x}]", f"{val:04b}") for val in range(16))
+    definitions.extend(
+        (f"[_t{k}]", f"{_tails(k - 1)}?{_tails(k - 1)}")
+        for k in range(_INLINE + 1, b - 2)
+    )
+
+    def cond_tail(k: int) -> str:
+        return (
+            f"@@ %%Inputchar %%Empty %%Makecontain @@{_tails(k)} @@[] %%Obtain"
+            " %%Ifdisjoint"
+        )
+
+    decode_hex = (
+        "%%Head @@[_ %%Swap %%Concatenate @@] %%Concatenate "
+        "%%Obtain @@? %%Concatenateall"
+    )
+    if named:
+        definitions.extend((("[]", "1"), ("[_root]", "@@[")))
+        reads = ["%%Inputchar %%Concatenate"] * high
+        reads[-1] += " @@] %%Concatenate %%Obtain @@? %%Concatenateall"
+    else:
+        definitions.append(("[_step]", _RECORD_STEP))
+        reads = [_call_words("_step")] * high
+    reads += [cond_tail(k) for k in range(b - 3, -1, -1)]
+    reads[-1] += " " + decode_hex
+    reads += [cond_tail(1), cond_tail(0)]
+    if essential:
+        at = dict(zip(essential, reads, strict=True))
+        reads = [at.get(position, _DISCARD) for position in range(width)]
+    return (
+        ("@@ @@? @@ @@? " if named else "@@ @@? ")
+        + _stored("_root", definitions)
+        + "".join(" " + read for read in reads)
+        + " %%Head %%Printtoconsole"
+    )
+
+
+def _chunk_tree(
+    truth_table: str, high: int, chunks: list[str]
+) -> list[tuple[str, str]]:
+    """Records for the reduced tree over the 2^high chunks, its root in ``[_root]``."""
     ids = subtree_ids(truth_table)[: high + 1]
     dag_nodes: dict[tuple[int, int], tuple[tuple[int, int], tuple[int, int]]] = {}
     dag_frontier: set[tuple[int, int]] = {(0, ids[0][0])}
@@ -208,13 +286,10 @@ def _packed_hex(
             z_key = (depth + 1, ids[depth + 1][2 * slot])
             o_key = (depth + 1, ids[depth + 1][2 * slot + 1])
             dag_nodes[key] = (z_key, o_key)
+            slot_for.setdefault(z_key, 2 * slot)
+            slot_for.setdefault(o_key, 2 * slot + 1)
             if depth + 1 < high:
-                slot_for.setdefault(z_key, 2 * slot)
-                slot_for.setdefault(o_key, 2 * slot + 1)
                 nxt.update((z_key, o_key))
-            else:
-                slot_for.setdefault(z_key, 2 * slot)
-                slot_for.setdefault(o_key, 2 * slot + 1)
         dag_frontier = nxt
 
     counts: Counter[tuple[int, int]] = Counter(dict.fromkeys(dag_nodes, 1))
@@ -228,56 +303,15 @@ def _packed_hex(
         key: short_name(rank, _ALPHABET)
         for rank, key in enumerate(sorted(counts, key=lambda k: -counts[k]))
     }
-    root = names[(0, ids[0][0])]
     definitions: list[tuple[str, str]] = []
     for key, (z_key, o_key) in dag_nodes.items():
-        depth = key[0]
-        if depth == high - 1:
-            z_hex = chunks[slot_for[z_key]]
-            o_hex = chunks[slot_for[o_key]]
-            body = f"@@{z_hex}?@@{o_hex}"
+        if key[0] == high - 1:
+            body = f"@@{chunks[slot_for[z_key]]}?@@{chunks[slot_for[o_key]]}"
         else:
             body = f"@@[{names[z_key]}]?@@[{names[o_key]}]"
         definitions.append((f"[{names[key]}]", body))
-
-    # Hex nibble lookup: [_0]..[_f] -> 4-bit string ('_' is outside _ALPHABET).
-    definitions.extend((f"[_{val:x}]", f"{val:04b}") for val in range(16))
-    # Doubling tail helpers: _t0 = 1 tail, _t{k} = 2^k tails (up to k = b - 3).
-    max_k = b - 3
-    for k in range(max_k + 1):
-        if k <= 2:
-            t_body = "?".join(["%%Tail"] * (1 << k))
-        else:
-            prev = _code(f"_t{k - 1}", fillers=True) + "?%%Evaluate"
-            t_body = f"{prev}?{prev}"
-        definitions.append((f"[_t{k}]", t_body))
-    definitions.extend(
-        (("[]", "1"), ("[_root]", f"@@[{root}]"), ("[_step]", _RECORD_STEP))
-    )
-
-    def cond_tail(k: int) -> str:
-        run_t = _code(f"_t{k}", fillers=True) + "?%%Evaluate"
-        return (
-            f"@@ %%Inputchar %%Empty %%Makecontain @@{run_t} @@[] %%Obtain %%Ifdisjoint"
-        )
-
-    decode_hex = (
-        "%%Head @@[_ %%Swap %%Concatenate @@] %%Concatenate "
-        "%%Obtain @@? %%Concatenateall"
-    )
-    reads = [_call_words("_step")] * high
-    reads += [cond_tail(k) for k in range(max_k, -1, -1)]
-    reads[-1] += " " + decode_hex
-    reads += [cond_tail(1), cond_tail(0)]
-    if essential:
-        at = dict(zip(essential, reads, strict=True))
-        reads = [at.get(position, _DISCARD) for position in range(width)]
-    return (
-        "@@ @@? "
-        + _stored("_root", definitions)
-        + "".join(" " + read for read in reads)
-        + " %%Head %%Printtoconsole"
-    )
+    definitions.extend((("[]", "1"), ("[_root]", f"@@[{names[(0, ids[0][0])]}]")))
+    return definitions
 
 
 #: Reads an ignored input and stores it as a dead local: the stack is kept.
@@ -297,18 +331,19 @@ def quassaunt(truth_table: str) -> str:
     ]
     definitions.append(("[]", "1"))
     inline = _stored(root, definitions, fillers=2 * n)
-    best = min(inline, _record_program(nodes, n), key=len)
+    candidates = [inline, _record_program(nodes, n)]
     if n >= 7:
-        packed = _packed_hex(truth_table, n)
-        if len(packed) < len(best):
-            best = packed
+        candidates.append(_packed_hex(truth_table, n))
+    if n >= 4:
+        candidates.append(_packed_hex(truth_table, n, named=True))
     essential = essential_inputs(truth_table, n)
-    if 7 <= len(essential) < n:
+    if 4 <= len(essential) < n:
         rows = read_at(truth_table, essential, n)
-        projected = _packed_hex(rows, len(essential), essential, n)
-        if len(projected) < len(best):
-            best = projected
-    return best
+        u = len(essential)
+        if u >= 7:
+            candidates.append(_packed_hex(rows, u, essential, n))
+        candidates.append(_packed_hex(rows, u, essential, n, named=True))
+    return min(candidates, key=len)
 
 
 def _cut(word: str, limit: int) -> list[str]:
