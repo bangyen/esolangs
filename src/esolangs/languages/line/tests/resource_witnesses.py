@@ -35,16 +35,14 @@ def _large_pixel_witness(n: int) -> str:
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Retain the loaded tree at small arity and the inline tree above it."""
-    small = (
-        "11",
-        "1110",
-        "11111001",
-        "1111010010111110",
-        "11100110001111100101010001000110",
-    )
-    if n <= len(small):
-        return (small[n - 1],)
+    """Exhaustive argmaxes through n=4 and the inline tree above it."""
+    if n <= 4:
+        # Step and workspace argmaxes over every table.
+        steps = ("10", "1100", "11000000", "0000000000000100")[n - 1]
+        bits = ("11", "0011", "00000011", "0000000011000011")[n - 1]
+        return (steps, bits)
+    if n == 5:
+        return ("11100110001111100101010001000110",)
     if n == 6:
         # Duplicating a 5-input random table forces a single trailing drain (tail=1),
         # attaining n+8+bl(2n-1) = 18 workspace bits.

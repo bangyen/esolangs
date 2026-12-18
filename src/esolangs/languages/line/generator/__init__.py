@@ -1,8 +1,7 @@
 """Line Boolean program generator: a ``?`` tree over inputs read into cells.
 
-Line's ``i`` reads a number and ``o`` prints one. Through five inputs,
-inputs are loaded into separate cells before a pruned decision tree. From
-six inputs, every essential input is read into one cell on its test stem;
+Line's ``i`` reads a number and ``o`` prints one. The inline tree reads
+every essential input into one cell on its test stem;
 ignored reads land there first and are overwritten, and trailing ignores
 drain through a spare cell before the saved answer is printed: on each leaf
 in grid layouts, once per last test stem in the packed one. Reads follow
@@ -16,7 +15,8 @@ constant residuals drain their remaining reads. A complete fold wins ties.
 
 Inline trees use at most 2n+4 commands and complete folds at most 3n+3,
 against the preceding 5n default bound. Balanced feasibility layouts retain
-5n; n<=5 retains its previous construction.
+5n.  Through five inputs a loaded tree (inputs in separate cells before a
+pruned decision tree) also races.
 
 Size:
     Parity and and grow linearly in n, random in T; n=10 parity: 1,892,800
@@ -220,36 +220,34 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
 
     # Inline tests plus projected readers cost at most 2n+4 commands; folds
     # retain 3n+3. See [ablations.inline_level_reads] for the pixel cost.
-    tree = (
-        line_boolean(truth_table)
-        if n <= _SMALL_MAX
-        else _inline_boolean(project_inputs(table))
+    projection = project_inputs(table)
+    tree = _inline_boolean(projection)
+    best = _tree_plan(tree, small=False, unit=unit)
+    shorter = _tree_plan(tree, small=False, unit=unit, short_runs=True)
+    best = min(best, shorter, key=lambda plan: plan.area)
+    _, kept, _ = projection
+    # Only a trailing ignore makes the stem-drained tree differ.
+    stemmed = (
+        _inline_boolean(projection, stem_drains=True)
+        if kept and kept[-1] < n - 1
+        else tree
     )
-    best = _tree_plan(tree, small=n <= _SMALL_MAX, unit=unit)
-    if n > _SMALL_MAX:
-        shorter = _tree_plan(tree, small=False, unit=unit, short_runs=True)
-        best = min(best, shorter, key=lambda plan: plan.area)
-        projection = project_inputs(table)
-        _, kept, _ = projection
-        # Only a trailing ignore makes the stem-drained tree differ.
-        stemmed = (
-            _inline_boolean(projection, stem_drains=True)
-            if kept and kept[-1] < n - 1
-            else tree
-        )
-        packed = packed_plan(stemmed, unit)
-        if packed.area < best.area:
-            tree, best = stemmed, packed
-    # Large inline readers already project; small trees retain their loader.
-    projected = (
-        next(_projected_booleans(project_inputs(table), (False,)), None)
-        if n <= _SMALL_MAX
-        else None
-    )
-    if projected is not None:
-        other = _tree_plan(projected, small=True, unit=unit)
+    packed = packed_plan(stemmed, unit)
+    if packed.area < best.area:
+        tree, best = stemmed, packed
+    if n <= _SMALL_MAX:
+        # The tight small tree still races; the inline routes win random
+        # tables from n=1 (n=5 random 1,804,107 px to 513,750).
+        small = line_boolean(truth_table)
+        other = _tree_plan(small, small=True, unit=unit)
         if other.area < best.area:
-            tree, best = projected, other
+            tree, best = small, other
+        # Large inline readers already project; small trees retain their loader.
+        projected = next(_projected_booleans(projection, (False,)), None)
+        if projected is not None:
+            other = _tree_plan(projected, small=True, unit=unit)
+            if other.area < best.area:
+                tree, best = projected, other
     # Sharing stays canonical; complete folds must fit the inline fallback.
     # A complete fold wins a fallback tie.
     fold = streaming_canvas(truth_table, best.area + 1, unit=unit)

@@ -1,9 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-loaded_tree_to_inline_fallback = { tables = [{ arity = 5, rule = "dense" }, { arity = 6, rule = "dense" }], benchmark = false, test = "test_boolean_line_streaming.py::test_default_reader_layout_boundaries" }
-
 [deep_arities]
 # Counting n=14 takes 39 s.
 generation_work = 12
@@ -148,29 +145,39 @@ witnesses = "esolangs.languages.line.tests.resource_witnesses:resource_tables"
 # every n=6 program is inline and takes at most 2n+4 = 16 commands (attained
 # by tail=1). From n=7 parity's two-stem fold (area <= 14*(32(n+1)+16) units^2)
 # beats the packed inline tree (~40.6*T units^2) and attains 3n+3 on 10...0.
+# Balanced layouts retain 5n. The inline reader races at every arity.  Through n=4 the maxima cover
+# every table; at n=5 the loaded tree's 5n bounds it but is not attained.
 cases = [
+    { through = 1, expression = "5" },
+    { through = 2, expression = "8" },
+    { through = 3, expression = "13" },
+    { through = 4, expression = "19" },
     { through = 5, expression = "5n" },
     { through = 6, expression = "16" },
     { expression = "3n+3" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} by default, with balanced layouts retaining the first bound" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} by default" }
 
 [resource_evidence.workspace]
-# Through n=5 loaded trees write n cells (address widths summing to
+# Exhaustive through n=4; at n=5 the loaded-tree term bounds the inline
+# reader too and is not attained.  Through n=5 loaded trees write n cells (address widths summing to
 # n*bl(n-1)-2^bl(n-1)+2). From n=6 inline readers test every input in cell 0,
 # and a single trailing ignored input (m=n-1, tail=1) attains n+8+bl(2n-1):
 # n frame bits, 3 op-offset bits (ins=4), 1 pointer bit, 4 cell bits and
 # bl(2n-1) input-cursor bits. Any winning fold stays within this bound.
 cases = [
     { through = 1, expression = "10" },
+    { through = 2, expression = "12" },
+    { through = 3, expression = "18" },
+    { through = 4, expression = "23" },
     { through = 5, expression = "2n+1+bl(3n-2)+bl(n-1)+bl(2n-1)+(n*bl(n-1)-2^bl(n-1)+2)" },
     { expression = "n+8+bl(2n-1)" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
