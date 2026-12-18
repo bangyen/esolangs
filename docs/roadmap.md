@@ -53,6 +53,12 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
 - **OwO 40.7:** cut from 46.5 via three answer cells: no loops or
   multi-bit cells, and a test among a group's leaves catches the miss
   path's flag hop, so each pair keeps two 7-cell laps (~15.5 chars/row).
+  No lever (2026-12-18): a pair is 4 `/`, 13 of laps and a 3-5 leaf
+  (20.0 chars at n=8); 13 is the floor, since every `>` increments, so a
+  lap passes all seven cells and undoes the four live ones plus c0's
+  arrival and decrement.  The index is T/2 11-char laps (no doubling).
+  Setup and the 48-step reads are 841 of n=8's 4,803 chars, under the
+  20% bar even if they vanished.
 - **Clockwise 33.5:** cut from 43.1 via a 14-row four-lane layout; ~10.6
   chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes.
 - **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
