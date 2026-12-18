@@ -8,9 +8,9 @@ and output flags.
 From seven inputs the bound is the source's cell count $C$ times
 $\lceil\log_2(C+1)\rceil$: an ID never exceeds the number of distinct
 instructions. The block route over $2^H$ blocks of $L=2^w$ rows has
-$C=3(n+L)+2^{H+1}+2$ cells, with $T=2^{H+k}wL$ for $k=\log_2 w$.
+$C=3(n+L)+2^H+2$ cells, with $T=2^{H+k}wL$ for $k=\log_2 w$.
 Charge each cell group $\log_2$ of the largest group plus two bits.
-The $2^{H+1}$ block cells cost $O(2^H(H+w))$: the depth-zero block
+The $2^H$ block cells cost $O(2^H(H+w))$: the depth-zero block
 routers list all of them, so $2^H H=O(S)$, and $2^H w\le T/L$. The $3L$
 region cells cost $O(L(w+H))$: each $J$ router lists all of them, so
 $Lw=O(S)$, and $LH\le L\log_2(T/L)\le T$. A linear source $S$ makes
@@ -29,8 +29,8 @@ $O(T/n+n)$ cells with IDs of at most $O(n)$ bits each.
 All layouts use $O(T)$ workspace, including the pointer and flags.
 
 The source is linear too. Take the least power of two $w$ with
-$2^w w\ge n$, so $L\le n^2$. A block's two instructions list $5L$
-indices below $5L+3n$, $O(\log L)$ digits each, for $wL$ table bits:
+$2^w w\ge n$, so $L\le n^2$. A block's instruction lists $3L+3n$
+indices below $3L+3n+1$, $O(\log L)$ digits each, for $wL$ table bits:
 $O(T\log L/w)=O(T)$ over all blocks. The block routers list under
 $2^{H+3}$ indices in all, about $\log_{10}T$ digits each:
 $O(2^H n)=O(Tn/(wL))=O(T)$, and the $k+w$ stage routers list $3L$

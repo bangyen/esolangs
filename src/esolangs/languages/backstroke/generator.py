@@ -14,8 +14,8 @@ row bits ``J``.  The tape ends in two regions of the page's Fredkin bools,
 ``D1`` (``2L`` cells) and ``D2`` (``L``): ``[(0) 1 3 2]`` and ``[(0) 2 1]``
 where the low ``w`` index bits have the top bit set, else ``[(0)]``; then
 the answers ``0`` and ``1``.  The ``c`` routers rotate the regions' low
-index bits, the block routers bury every block but the row's, whose ``P``
-and ``S`` permute ``D1`` and ``D2``, and the ``J`` routers XOR the index
+index bits, the block routers bury every block but the row's, whose one
+instruction permutes ``D1`` and ``D2``, and the ``J`` routers XOR the index
 so cell 0 holds old cell ``J``.  The last lifts both cell 0s to run on the
 answers and buries the rest; a true bool swaps the answers, so the first
 left is bit ``c`` of ``a(J) ^ b(J)``.  A block stores ``f`` on ``Z_2^w`` as
@@ -39,7 +39,7 @@ Size:
     Blocks: one length per arity and ``w`` for every table reading all n
     inputs.  Halving: 3 instructions per input, entries of 7 or 9
     characters.  Shared: two routers of 2k + 3 indices per subtable above k.
-    n=4 parity: 193 chars; n=10 random 1847: 7,427 chars.
+    n=4 parity: 193 chars; n=10 random 1847: 5,030 chars.
 """
 
 from __future__ import annotations
@@ -223,7 +223,7 @@ def _block_route(table: str, n: int, used: list[int], w: int) -> list[_Unit]:
     role = {u: j for j, u in enumerate(used)}
     first_j = used[k + high]
     # The blocks sit just before the first J input's triple.
-    before, after, blocks = 3 * first_j, 3 * (n - first_j), 2 << high
+    before, after, blocks = 3 * first_j, 3 * (n - first_j), 1 << high
     units: list[_Unit] = []
     for i in range(n):
         if i == first_j:
@@ -239,7 +239,7 @@ def _block_route(table: str, n: int, used: list[int], w: int) -> list[_Unit]:
             router = _router(gap, partial(_rotate, step=step, w=w), cells)
             units += [_SLOT, (router,), ("[1 (0)]",)]
         elif j < k + high:
-            units += [_SLOT, *_halving(before - here, 1 << (high + k - j))]
+            units += [_SLOT, *_halving(before - here, 1 << (high + k - j - 1))]
         elif j < len(used) - 1:
             bit = 1 << (len(used) - 1 - j)
             units += [_SLOT, (_router(3 * n - here, bit.__xor__, cells),)]
@@ -307,25 +307,27 @@ def _last(gap: int, bit: int, rows: int) -> _Perm:
 
 
 def _block_units(table: str, w: int, high: int, after: int) -> list[_Unit]:
-    """Each block's P on D1 and S on D2, ``after`` instructions past S."""
-    rows = 1 << w
-    p = _Perm(2 + after + 2 * rows, lambda: ())
-    s = _Perm(1 + after + 3 * rows, lambda: ())
-    return [(_Blocks(table, w, high, after, len(p) + len(s) + 1),)]
+    """Each block's one instruction, ``after`` instructions before D1."""
+    block = _Perm(1 + after + 3 * (1 << w), lambda: ())
+    return [(_Blocks(table, w, high, after, len(block)),)]
 
 
 @dataclass(frozen=True)
 class _Blocks:
-    """The ``2^high`` blocks' instructions, priced before any is coded."""
+    """The ``2^high`` blocks, priced before any is coded.
+
+    A block permutes D1 by ``a`` and D2 by ``b`` at once: the regions are
+    disjoint, so one instruction lists both and the identity between once.
+    """
 
     table: str
     w: int
     high: int
     after: int
-    pair: int
+    each: int
 
     def __len__(self) -> int:
-        return (self.pair + 1 << self.high) - 1
+        return (self.each + 1 << self.high) - 1
 
     def text(self) -> str:
         w, high, after = self.w, self.high, self.after
@@ -341,11 +343,9 @@ class _Blocks:
                     if self.table[base | row] == "1":
                         f[row ^ (rows - 1)] |= 1 << c
             a, b = _coded(f, w)
-            out.append(
-                _instruction([0, *range(1, 2 + after), *(2 + after + v for v in a)])
-            )
-            d2 = 1 + after + 2 * rows
-            out.append(_instruction([0, *range(1, d2), *(d2 + v for v in b)]))
+            d1, d2 = 1 + after, 1 + after + 2 * rows
+            mapping = [0, *range(1, d1), *(d1 + v for v in a), *(d2 + v for v in b)]
+            out.append(_instruction(mapping))
         return " ".join(out)
 
 

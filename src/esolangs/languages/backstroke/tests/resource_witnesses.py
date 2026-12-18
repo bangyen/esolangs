@@ -11,6 +11,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
         "".join(bit if row == 1 else "10"[bit == "1"] for row in range(1 << n))
         for bit in "01"
     )
-    # From eight inputs every table reading all inputs ships the blocks.
-    dense = (f"{Random(1847).getrandbits(1 << n):0{1 << n}b}",) if n >= 8 else ()
+    # From six inputs a random table ships the blocks.
+    dense = (f"{Random(1847).getrandbits(1 << n):0{1 << n}b}",) if n >= 6 else ()
     return ("0" + "1" * tail, "1" + "0" * tail, "01" * (1 << (n - 1)), *second, *dense)

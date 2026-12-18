@@ -40,7 +40,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7427
+size = 5030
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
@@ -58,7 +58,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block of two permutations but the row's, which permute the regions; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; below eight inputs a halving route, a shared diagram or a set-count profile ships when shorter"
+qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; a halving route, a shared diagram or a set-count profile ships when shorter"
 
 definitions = ["W = [tape ID bound](backstroke-workspace.md)"]
 
@@ -96,14 +96,14 @@ unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. W prices the tape IDs and pointer" }
 
 [resource_evidence.scaling]
-# Through seven inputs S is the worst halving route: all but one entry
+# Through five inputs S is the worst halving route: all but one entry
 # long, which only a lone-zero table reaches, and from n=4 its two
 # subtables a level ship as a shorter diagram: exact through n=3.  From
-# eight the block route, whose length no table changes, is shorter than
-# every halving route, and a random table reaches it.
+# six the block route, whose length no table changes, is shorter, and a
+# random table reaches it.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.backstroke.proof_formulas:size_terms" }
-exact = [1, 2, 3, 8, 9]
+exact = [1, 2, 3, 6, 7, 8, 9]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
@@ -141,3 +141,14 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
 notes = "Blocks of two permutations over Fredkin-bool regions, a row's bits as b XOR a with b a bijection and a at most 2-to-1 (Euler-orientation split, O(L w) a block), make the source and generation O(T). Random 1847: n=10 13571 -> 7427 chars, n=16 583677 (packed, removed 6431921b0) -> 208741; generation 0.13 s at n=16, 2.2 s at n=20. Every row correct at n=1..9 on random, lone-one, parity, constant and ignored-input tables, every block width forced at n=1..8; a stored row with one bit flipped gets 64 of 256 rows wrong (control). Halving still ships through n=7. Scripts: notes/backstroke-linear/."
+
+[ablations.one_instruction_blocks_20261218]
+kind = "measurement"
+audited = 2026-12-18
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 5030 }
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+notes = "A block permutes D1 by a and D2 by b in one instruction instead of two: the regions are disjoint, and S's identity over D1 (45 of its 61 entries at w=4) goes. 200 random tables (seeds 3000+n+1000s) vs d0adec43f: n=6 -2.5%, n=7 -14.2% (min 13.0%), n=8 -18.6%, n=10 -32.3%, n=12 -40.0%; blocks now ship from n=6. Every row correct with each block width forced at n=1..8. A halving J stage instead of XOR saves ~5% (both routers of a pair carry the lists): not built. Script: notes/backstroke-linear/bar.py."
