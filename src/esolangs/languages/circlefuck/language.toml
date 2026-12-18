@@ -69,7 +69,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1541
+size = 1449
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
@@ -115,16 +115,20 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B is initial tape bits, R its extent and A the data origin" }
 
 [resource_evidence.scaling]
-# Each index cell after the first adds a deleter. The batch uses ceil(n/7) cells.
+# Each index cell after the first adds a deleter. The batch uses c=ceil(n/7)
+# cells of b=ceil(n/c) bits.  A carry plants 2^b ones (c(c-1)/2 carries,
+# priced at 128 by the first term), and each low digit's b < 7 bits shorten
+# the walks between digits by 2(7-b) per carry pair.
 cases = [
     { through = 2, expression = "T+52n+10" },
-    { expression = "T+34n+27+(⌈n/7⌉-1)(149(⌈n/7⌉-2)+4(n-7⌈n/7⌉+79))/2" },
+    { expression = "T+34n+27+(⌈n/7⌉-1)(149(⌈n/7⌉-2)+4(n-7⌈n/7⌉+79))/2-D" },
 ]
+source_terms = { names = ["D"], provider = "esolangs.languages.circlefuck.proof_formulas:size_terms" }
 exact = true
 arities = [1, 2, 3, 5, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, clamped reads, digit-cell walks" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, clamped reads, digit-cell walks; D credits even digits" }
 
 [semantic_evidence]
 version = 1

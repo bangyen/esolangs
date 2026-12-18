@@ -7,7 +7,6 @@ import pytest
 import esolangs
 from esolangs import run as execute
 from esolangs.languages.circlefuck import generator as boolean
-from esolangs.languages.circlefuck.generator import _DIGIT_BITS
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
@@ -66,7 +65,9 @@ class TestCirclefuck:
         n = 9
         table = "".join("1" if row % 3 == 0 else "0" for row in range(2**n))
         program = boolean.circlefuck(table)
-        assert program.count("+" * (1 << _DIGIT_BITS)) == 1  # one carry gadget
+        # Nine bits split 5 + 4 over two digits: one carry of 2**5.
+        assert program.count("+" * 32) == 1
+        assert "+" * 33 not in program
         for row in (0, 127, 128, 129, 255, 256, 257, 383, 384, 511):
             bits = [str((row >> (n - 1 - i)) & 1) for i in range(n)]
             assert run_circlefuck(program, bits) == table[row], row
@@ -201,4 +202,4 @@ def test_a_constant_quarter_costs_one_entry() -> None:
             assert _evaluate("Circlefuck", program, inputs=bits) == table
     rng = random.Random(16)
     table = "1" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
-    assert len(boolean.circlefuck(table)) == 50251
+    assert len(boolean.circlefuck(table)) == 50063
