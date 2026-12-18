@@ -96,13 +96,16 @@ The same ratio at n=8 (median 12.9 over 98 generators), measured
 list above does not already carry, with the n=12 ratio after the slash:
 Chicken 52.2 / 18.6, Quassaunt 49.7 / 5.9, LaserFuck 48.1 / 19.3,
 artppeice 35.2 / 12.9, Bitdeque 32.9 / 17.7,
-Container 32.3 / 7.9, Bifunge 31.5 / 10.2, Lorry 31.5 / 10.9. A ratio that
+Container 32.3 / 7.9, Lorry 31.5 / 10.9. A ratio that
 falls toward n=12 is either a large-n route racing too late or fixed
 setup; split each row's n=8 source before building.
 
 B-tapemark left the list: it is ranked in characters, but its bar is
 area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
 2,660 cells; characters grew, 34.2 -> 38.1).
+
+Bifunge left the list at 24.3 after quad leaves (bca0da848, 24.1% of
+area at n=8); by area it is 14.9 at n=8.
 
 artppeice is fixed setup with no known cut (2026-12-17): n=8's 1,755
 chars are a 525-char table, 531 of per-input lines (join, weight route,
