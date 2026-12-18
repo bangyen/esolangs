@@ -6,13 +6,7 @@ import esolangs
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.languages.unlambda import generator as boolean
 from esolangs.languages.unlambda.generator import _READ, _leaf, unlambda
-from esolangs.languages.unlambda.tests.five_size import (
-    prove_five_input_upper_bound,
-    prove_six_input_upper_bound,
-)
 from esolangs.languages.unlambda.tests.resource_witnesses import (
-    _SIX_1020,
-    FIVE_INPUT_SIZE_WITNESS,
     SEVEN_INPUT_SIZE_WITNESS,
     _large_size_witness,
     _size_palette,
@@ -45,7 +39,7 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves() -> None:
     )
     for tables, before, after in (
         (three, 38270, 25379),
-        (five_input_sample(), 136014, 83164),
+        (five_input_sample(), 136014, 68170),
     ):
         plain = [len(unlambda_plain(table)) for table in tables]
         shared = [len(boolean.unlambda(table)) for table in tables]
@@ -74,7 +68,7 @@ def _check_bounded_share() -> None:
     n = 11
     table = "".join(str(int(row.bit_count() >= 6)) for row in range(1 << n))
     # The pair list (3,304 chars) ships here; the bound share is its rival's.
-    with mock.patch.object(generator, "_LIST_MIN", n + 1):
+    with mock.patch.object(generator, "_pair_list", return_value="`" * 10**5):
         program = unlambda(table)
     assert len(program) == 8619
     assert workspace_terms(n, program)["S"] == 512
@@ -140,19 +134,13 @@ def test_exhaustive_four_input_size() -> None:
 
 
 @pytest.mark.medium
-def test_five_input_size_ceiling() -> None:
-    prove_five_input_upper_bound()
-    program = esolangs.generate("Unlambda", FIVE_INPUT_SIZE_WITNESS)
-    assert len(program.source) == 498
-    assert _evaluate("Unlambda", program, inputs=5) == FIVE_INPUT_SIZE_WITNESS
-
-
-@pytest.mark.medium
-def test_six_input_size_ceiling() -> None:
-    prove_six_input_upper_bound()
-    program = esolangs.generate("Unlambda", _SIX_1020)
-    assert len(program.source) == 890
-    assert _evaluate("Unlambda", program, inputs=6) == _SIX_1020
+def test_parity_attains_the_pair_list_ceiling() -> None:
+    """From five inputs parity ships the list at 3T/2 + 6n^2 + 21n + 47."""
+    for n in (5, 6):
+        table = "".join(str(row.bit_count() & 1) for row in range(1 << n))
+        program = esolangs.generate("Unlambda", table)
+        assert len(program.source) == 3 * (1 << n) // 2 + 6 * n * n + 21 * n + 47
+        assert _evaluate("Unlambda", program, inputs=n) == table
     program = esolangs.generate("Unlambda", SEVEN_INPUT_SIZE_WITNESS)
     assert len(program.source) == 654
     assert _evaluate("Unlambda", program, inputs=7) == SEVEN_INPUT_SIZE_WITNESS

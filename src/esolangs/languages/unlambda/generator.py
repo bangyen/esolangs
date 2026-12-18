@@ -11,13 +11,13 @@ any does, and a bound node's subtree sees only its own share. From
 eleven inputs, a bound promise covers at most T/n rows, keeping the
 workspace linear in T.
 
-From seven inputs a flat list races in (:func:`_pair_list`): ``K^j`` of a
+A flat list races in (:func:`_pair_list`): ``K^j`` of a
 selector applied to one element per row pair, 1.25 chars per row.
 An ignored input before the last essential one is read to apply ``i``
 either way, so the list indexes only the essential inputs.
 
 Size:
-    ~4x per two inputs, ``and`` ~n**2; from n=7 at most 3T/2+6n²+21n+47;
+    ~4x per two inputs, ``and`` ~n**2; from n=5 at most 3T/2+6n²+21n+47;
     n=10 random 1847: 2,141 chars, n=12 random 1847: 6,265 chars.
     n=11 majority: 3,304 chars.
     Root constants use 4n+2 chars and 14n+2 machine steps; nested leaves
@@ -81,9 +81,6 @@ _Q = "`k`k" + _PRINT_ONE
 #: 0, ``i`` 1, ``?1`` the last input and ``?0`` its complement.
 _PAIR_SELECT = "``s`k`kv``s`k.0``s``s``s``si`k``si`k" + _Q + "`k" + _Q + "`k`ki`ki"
 _PAIR_ELEMENT = {"00": "k", "11": "i", "01": "?1", "10": "?0"}
-#: Below seven inputs the pair tree is usually shorter, and the list would
-#: break the exact workspace cells at n<=6.
-_LIST_MIN = 7
 
 
 def _pair_list(truth_table: str, n: int, essential: Sequence[int] = ()) -> str:
@@ -191,15 +188,12 @@ def unlambda(truth_table: str) -> str:
         return _READ * n + f".{root}"
     # The root is applied to a share either way: ``v`` when nothing is bound.
     best = min(("`" + node(root, None) + "v", *bound(root)), key=len)
-    if n >= 6:
-        # Pure SKI pair tree beats bound promises on dense tables from n=6
-        # ([ablations.pair_tree]).
-        best = min(best, _pair_tree(diagram, n), key=len)
-    if n >= _LIST_MIN:
-        # 1.25 chars per row on random tables ([ablations.pair_list]).
-        best = min(best, _pair_list(truth_table, n), key=len)
+    # Pure SKI pair tree beats bound promises on dense tables
+    # ([ablations.pair_tree]); the list costs 1.25 chars a row on random
+    # tables ([ablations.pair_list]), n=6 random 470 chars to 777.
+    best = min(best, _pair_tree(diagram, n), _pair_list(truth_table, n), key=len)
     used = essential_inputs(truth_table, n)
-    if len(used) >= _LIST_MIN and len(used) < n and used[-1] == n - 1:
+    if len(used) < n and used[-1] == n - 1:
         rows = read_at(truth_table, used, n)
         best = min(best, _pair_list(rows, n, used), key=len)
     return best

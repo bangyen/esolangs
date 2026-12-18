@@ -5,8 +5,8 @@ from itertools import product
 
 FIVE_INPUT_SIZE_WITNESS = "00010010011010010001011001001001"
 
-# The six-input body certificate (tests/five_size.py) bounds tables by
-# 1041T/64 - 21. _SIX_1020 attains it at n=6; the seven-input witness joins
+# _SIX_1020 attains the bound-share tree's 1041T/64 - 21 at n=6, which the
+# pair list now undercuts; the seven-input witness joins
 # two 1018 bodies whose five-input halves share no three-input block, so
 # the root binds nothing (hill climbing stalled at 2060).
 _SIX_1020 = "1000000101110110001001110001111011010110110110010110100111100111"
@@ -88,11 +88,13 @@ def resource_tables(n: int) -> tuple[str, ...]:
             str(int(c ^ b if a else c and (d ^ b)))
             for a, b, c, d in product((False, True), repeat=4)
         )
-        return workspace, "1110110111000011"
+        # 0001001000110110 attains the exhaustive size maximum, 246.
+        return workspace, "1110110111000011", "0001001000110110"
+    parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     if n == 5:
-        return (FIVE_INPUT_SIZE_WITNESS,)
+        return (FIVE_INPUT_SIZE_WITNESS, parity)
     if n == 6:
-        return (_large_size_witness(n), _SIX_1020)
+        return (_large_size_witness(n), _SIX_1020, parity)
     if n == 7:
         return (_large_size_witness(n), SEVEN_INPUT_SIZE_WITNESS)
     if 8 <= n <= 10:

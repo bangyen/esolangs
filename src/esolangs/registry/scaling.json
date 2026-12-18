@@ -93,7 +93,7 @@
   "two_d_reverse": "linear: at most 25 (n=1), 69 (n=2), 2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2 (n\u22653) characters (exact\u22649)",
   "unary": "2**T, lower bound: worst U characters among admitted tables at n=1..9. Covering every table requires at least 2**T - 1 characters in the worst case",
   "underload": "linear: at most 19 (n=1), 31 (n=2), 53 (n=3), 89 (n=4), 3T+n\u00b2+5n+5 (n\u22655) characters (exact\u22645)",
-  "unlambda": "linear: at most 248 (n=4), 498 (n=5), 13T+35n-9 (n=6), 3T/2+6n\u00b2+21n+47 (n\u22657) characters from n=4 (exact=4,5,7..10,13)",
+  "unlambda": "linear: at most 246 (n=4), 3T/2+6n\u00b2+21n+47 (n\u22655) characters from n=4 (exact=4..10,13)",
   "unsquare": "linear: worst T+T/2^max(0,\u230a(n-3)/2\u230b)+16\u00b72^max(0,\u230a(n-3)/2\u230b)+10(n-max(0,\u230a(n-3)/2\u230b))+10 characters",
   "very_logical_esolang": "linear: worst 4T-1 (n=1..7), T+N+283 (n\u22658) characters: the plain tree, then the lookup",
   "whitespace": "linear: worst 58 (n=1), T+4n+70 (n\u22652) characters, one literal and shared step",
