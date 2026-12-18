@@ -125,12 +125,23 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # address are bounded by the L characters; the literal's acc and 2**L
 # stay under the later 3U-2 stack peak. A reversed input step may
 # hold one additional bit for its numerator 2.
+# n=8 is exactly 1295 = 766 stack + 510 heap + 6 + 7 PC + 6 return.
+# Over every mask and row with the widest (256-bit) literal, stack + heap
+# + ended + input is <= 1282 (masks 0, 1), 1280 (128, 129, 2, 3), else
+# <= 1278.  Runs are aligned 64-row blocks, so a literal is one of 81
+# block patterns; a 256-bit one folds to <= 49 instructions (d10d, 251
+# chars < 260), so the last call returns to <= 58 (6 bits) and every
+# program has < 128 instructions (PC 7 bits).  A narrower literal drops
+# a stack bit for the return's seventh.  Ones at rows 64 and 255 reach it
+# (tests/eight_masks.py, eight_blocks.py).
 cases = [
     { through = 1, expression = "14" },
     { through = 6, expression = "5T-3+bl(n+17)+bl(n+2)+bl(2n)" },
+    { through = 7, expression = "5T-2+2*bl(L)+bl(2n)" },
+    { through = 8, expression = "1295" },
     { expression = "5T-2+2*bl(L)+bl(2n)" },
 ]
-exact = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4, 5, 8]
 arities = [1, 2, 3, 4, 5, 8]
 first = 1
 unit = "bits"
