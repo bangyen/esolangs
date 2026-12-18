@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-mask_lookup = { tables = [{ arity = 4, rule = "random", seed = 1847 }, { arity = 5, rule = "random", seed = 1847 }, { arity = 12, rule = "random", seed = 1847 }, { arity = 13, rule = "random", seed = 1847 }], benchmark = false, test = "test_resources.py::test_lookup_transitions" }
+mask_lookup = { tables = [{ arity = 4, rule = "random", seed = 1847 }, { arity = 5, rule = "random", seed = 1847 }, { arity = 11, rule = "random", seed = 1847 }, { arity = 12, rule = "random", seed = 1847 }], benchmark = false, test = "test_resources.py::test_lookup_transitions" }
 short_operator_arity_cutoff = { tables = [{ arity = 3, rule = "dense" }, { arity = 4, rule = "dense" }], benchmark = false, test = "test_boolean_algebraic_programming_language.py::test_apl_elementary_floor_and_corpus_size" }
 
 [curation]
@@ -91,7 +91,7 @@ construction = "esolangs.languages.algebraic_programming_language.generator:alge
 arity = 10
 rule = "random"
 seed = 1847
-size = 562
+size = 472
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
@@ -113,7 +113,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # A lookup follows one guard per high bit. Its Horner index and digit decoder
-# have O(n) depth. Every intermediate has O(n) bits (chunk width <=4n),
+# have O(n) depth. Every intermediate has O(n^2) bits (chunk width <=n^2),
 # as does every instruction location in an O(2^n)-character expression.
 expression = "9n + P + bl(D) + bl(2n-1)"
 source_terms = { names = ["P", "D"], provider = "esolangs.languages.algebraic_programming_language.proof_formulas:workspace_terms" }
@@ -126,7 +126,7 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Ignored variables can shrink a lookup; 0&... binds them on the final line.
 # Mask 0 ends in its only 1, so every within-mask input in the witness is essential.
-# At n=5..7 the seed-1847 diagram costs 92,189,350 vs lookup 66,88,132.
+# At n=5..7 the seed-1847 diagram costs 92,189,350 vs lookup 66,82,114.
 # For n>=8 use the paired-block witness in resource_tables. Write T=2^n,
 # r=block width, M=T/r, N=number of masks. Both sides of each pair cycle
 # uniformly over N masks. The pairs are distinct, with unequal halves.
@@ -147,7 +147,7 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # At n=8..1024 substitution of .193*log2(N)-.670 for log_36(N/11)
 # suffices. Above 1024 the preceding half-width failed the pair-capacity
 # test, hence N>=2^(r-5) and the charge exceeds .193T. For lookup width
-# w=2^floor(log2(4n))>2n, each base-40 leaf needs at most .188(w+1)+2
+# w=2^floor(log2(n^2))>2n, each base-40 leaf needs at most .188(w+1)+2
 # characters (40^188>2^1000), with five more per internal split.
 # Headers and index use <500+6n. The total is below .193T.
 expression = "F"
