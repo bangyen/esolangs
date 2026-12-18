@@ -36,6 +36,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
         argmax = ("10", "0111", "01111111", "0111111111111111")[n - 1]
         wide = ("10", "1001", "10011111", "1110100111111111")[n - 1]
         witnesses = (*witnesses, argmax, wide)
+    if n == 5:
+        # The flat tape's longest run: 234 chars plus five loop retests; its
+        # widest: the read path 01111 restores row 13's odd cell.
+        witnesses = (*witnesses, "1" * 29 + "011", "1" * 13 + "0" + "1" * 18)
     if n == 6:
         patches = ((0, "0010"), (len(plain) // 2, "1011"))
     elif n == 7:

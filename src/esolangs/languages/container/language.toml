@@ -111,16 +111,18 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts container and exit-code peaks" }
 
 [resource_evidence.scaling]
+# n=5: one word sequence prices 454 on both packed and threshold routes and
+# ships the tree (349); 453 is attained (tests/test_packed.py).
 cases = [
     { through = 1, expression = "164" },
     { through = 2, expression = "239" },
     { through = 3, expression = "334" },
     { through = 4, expression = "356" },
-    { through = 5, expression = "454" },
+    { through = 5, expression = "453" },
     { expression = "P" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.container.tests.source_size:scaling_terms" }
-exact = [1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 14]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
 first = 1
 unit = "characters"

@@ -22,8 +22,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         return ("10",)
     if n <= 3:
         return (alternating_with_defect(n, 1, 0),)
-    # Found by exhaustion at n=4 and local search at n=5 (454 is an upper
-    # bound there): nested 0010/1110 runs the tree and threshold both pay for.
+    # Maxima by exhaustion at n=4 and the priced enumeration at n=5:
+    # nested 0010/1110 runs the tree and threshold both pay for.
     if n == 4:
         return ("0010010011100100",)
     if n == 5:
