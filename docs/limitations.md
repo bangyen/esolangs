@@ -147,8 +147,31 @@ phase. Carrying inputs as phases fails because material derived from an
 earlier queue item always stays ahead of later material, so a copy's length
 drifts every later read by the running sum of the inputs, never by one
 input alone. Tolerating that drift needs about `m^2` productions, and every
-node region is a production long (2026-12-09). See the archived
-measurements for the other trials.
+node region is a production long (2026-12-09).
+
+Malbolge keeps a breadth-first `goto` through sixteen inputs: the cheapest
+closed-form navigation needs 11,364 commands at n = 1 against the search's
+3,539 plus 1,531 slack, the gap in the label phase (2026-10-21). At
+seventeen a per-trit symbolic planner works (8,366 against static taint's
+8,608) but saves no characters. Circuit Diagram's H layout needs a
+`16r + 16` band for its gadget set; narrower bands need per-wire routing
+search, losing `O(T)` (90a02c493). Line's per-operation outline packing
+lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
+per fork (2026-12-12). Clockwise's descent through the countdown cut area
+1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). OwO's 8-character laps
+in index blocks of 256 or more saved nothing through n = 9 and 9.6% at
+n = 16 (e80026012, reverted); Unlambda's last-input echo saved 8.3% and
+8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
+Smallfuck's root band cell and band 4 saved nothing at n = 7..11;
+Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
+REFRACTRAN cannot take FRACTRAN's packed bank: its fractions are decimal
+integer pairs, so the bank's `3^w/5^k` exponents are spelled out, and its
+plain routes need three fractions a node to FRACTRAN's two (5,286 against
+4,397 characters at n = 10, 2026-12-16). Backstroke's two block regions
+cannot both shrink to L cells: with two bijections every column's parity
+over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
+0 fit (exhaustive at w = 2: 64 of 256). See the archived measurements for
+the other trials.
 
 ### Searches
 
@@ -540,6 +563,16 @@ thirteen-input cuts, so no template computes it at any program length;
 ignored inputs extend the witness to every wider arity
 (`30631e3bc^:docs/proofs.md`, executed by that tree's
 `tests/proofs/deep/pct_squared_minus_one.py`).
+
+The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
+characters an entry at D = 12, 30631e3bc). COD's read-mode tree is
+`Theta(T log T)` area (84,510 at n = 8), its decoder `Theta(T)` a row and
+its fork-once generator `Theta(T^2)`; plain routing cannot merge without
+`+` (03131147d). Every line-local jump rule for ZTOALC L fails
+(Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
+any layout. Vandevelo's source stays near 8 characters an entry through
+n = 15, but no linear construction is known and its cover-based leads
+failed (e22642ded).
 
 ### Notes on individual languages
 
