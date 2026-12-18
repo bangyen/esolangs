@@ -478,15 +478,20 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow
 
+    # The lookup ships mod3_narrow below n = 10 (n=6: 1,683 cells to 3,273),
+    # so n = 6 checks the route itself and n = 10 that it ships.
     table = mod3_narrow(6)
     program = shared_laserfuck(table)
     assert program is not None
-    assert esolangs.generate("LaserFuck", table).source == program
     for row in range(64):
         bits = list(format(row, "06b"))
         for heading in range(4):
             assert run_laserfuck(program, bits, heading) == table[row]
-    assert shared_bounds(program, 6) == measure("LaserFuck", table, written=True)
+    assert shared_bounds(program, 6) == measure(
+        "LaserFuck", table, written=True, program=program
+    )
+    wide = mod3_narrow(10)
+    assert esolangs.generate("LaserFuck", wide).source == shared_laserfuck(wide)
     assert len(esolangs.generate("LaserFuck", mod3_narrow(16)).source) == 6360
     # Positive control: drop the answer's final increment, ones read zero.
     at = program.rindex("+-x")

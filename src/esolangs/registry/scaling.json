@@ -47,7 +47,7 @@
   "irc_trench": "linear: worst 10 (n=1), 2T+5n+1 (n\u22652) cells",
   "kiss": "linear: worst 7T-5 (n=1..5), T+11n+175 (n\u22656) characters: a tree's 5 a node and 2 a leaf, then a lookup's entry each",
   "kxgxyo": "linear: at most 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n\u22656) characters (exact\u22645)",
-  "laserfuck": "linear: at most A cells from the tree/lookup race; the shared and snaked routes only lower it (exact\u22646)",
+  "laserfuck": "linear: at most A cells from the tree/lookup race; the shared and snaked routes only lower it (exact\u22643)",
   "line": "linear: at most pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352\u00b72^\u230a(n\u221210)/2\u230b\u22122)(320\u00b72^\u230a(n\u22129)/2\u230b\u22122)",
   "lorry": "linear: worst 44 (n=1), 17*2^n+1+P (n\u22652) characters: P prefix chars",
   "malbolge": "linear: worst 13340 (n=1..11), 15260 (n=12..13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",

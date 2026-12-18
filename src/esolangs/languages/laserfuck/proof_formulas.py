@@ -31,6 +31,8 @@ def crossing(n: int) -> int:
 
 def area(n: int, _: str) -> int:
     """Bound the emitted grid area over all truth tables."""
+    # Below n = 7 these are the tree's maxima; the lookup now races there
+    # too and can only lower them.
     if n in (5, 6):
         lost = 2 * (n - 4)  # See docs/proofs/laserfuck-race.md.
         return ((1 << n) - lost) * (12 * n + 32)
@@ -47,8 +49,6 @@ def execution(n: int, program: str) -> int:
     if program.startswith(" }}" + "," * n + "}-#/)"):
         return n + 488 + program.partition("\n")[0].endswith("+x")
     tree = (1 << n) + 296 * n + 682
-    if n <= 6:
-        return tree
     # Width plus four steering steps per taken arm; projection can only
     # shrink the value of T and removes arms.
     return max(tree, 4 * (1 << n) + 57 * n + 8)
@@ -59,8 +59,6 @@ def workspace(n: int, program: str) -> int:
     if program.startswith(_SHARED):
         return shared_bounds(program, n)[1]
     tree = 7 * (n + 1) + 3 * n.bit_length() + n + (12 * n + 31).bit_length() + 4
-    if n <= 6:
-        return tree
     # The lookup tape holds S answer cells, written leftward, and one cell
     # past them where the first input is read. Each preset answer costs 3
     # bits for a one (-1, touched) and 4 for a zero (-2, touched): 4S -
@@ -76,8 +74,10 @@ def workspace(n: int, program: str) -> int:
     # lookup is taken only at ones >= crossing(n) (the spread table
     # attains the tree-area ceiling A(s), which stays below the lookup
     # area for fewer ones), and its tape falls with ones, so the maximum
-    # is at ones = crossing(n).
-    lookup = 4 * (1 << n) - crossing(n) + 2 * n + 2 * n.bit_length() + 16
+    # is at ones = crossing(n).  Below n = 7 the lookup races unguarded, so
+    # only ones >= 1 holds.
+    first = crossing(n) if n >= 7 else 1
+    lookup = 4 * (1 << n) - first + 2 * n + 2 * n.bit_length() + 16
     lines = program.split("\n")
     if lines[0].startswith(" }}}v"):
         # Snaked: the same tape, but the beam spans the grid's rows and

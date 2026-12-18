@@ -5,17 +5,16 @@ them with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the
 cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared (the default build races :mod:`.shared`, which
 does).  Input order stays the identity (see
-:func:`_laserfuck_pool`).  Above sixty-four entries (without a width)
-the tree races the weighted linear-space lookup by area; it is built only
+:func:`_laserfuck_pool`).  Without a width the tree races the weighted
+linear-space lookup by area; it is built only
 when its rows times 2n + 1 undercut the lookup, which keeps generation
 O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    Weighted lookup from n=7, plain or snaked: 4.2T chars at n=14 random
-    1847. The tree under it:
-    n=4 random 1847: 548 chars, n=5 random 1847: 1,640 chars,
-    n=6 random 1847: 4,241 chars, n=10 random 1847: 6,224 chars,
+    Weighted lookup from n=4, plain or snaked: 4.2T chars at n=14 random
+    1847; n=5 random 1847: 774 chars, n=6 random 1847: 1,106 chars. The
+    tree under it: n=4 random 1847: 548 chars, n=10 random 1847: 6,224 chars,
     n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
@@ -513,20 +512,20 @@ def _laserfuck_default(
         top = " }}" + "," * n + "}-#/)" + ("+" if constant == "1" else "") + "x"
         middle = "|o^" + " " * n + "^  {"
         return top + "\n" + middle + "\n _"
-    if len(truth_table) > 64:
-        weighted = min(
-            _laserfuck_weighted(truth_table),
-            _laserfuck_weighted_snaked(truth_table),
-            key=grid_rank,
-        )
-        # Every tree path ends in a full-depth leaf run of at least 2n+1
-        # cells, so the tree's area is at least rows*(2n+1).  Building it
-        # only below the lookup's area keeps generation O(T).
-        if _tree_rows(truth_table, n) * (2 * n + 1) >= grid_area(weighted):
-            return weighted
-        tree_program = _laserfuck_pool(truth_table, None, tree=tree)
-        return min(weighted, tree_program, key=grid_rank)
-    return _laserfuck_pool(truth_table, None, tree=tree)
+    # The lookup races at every arity: at n=6 random it is 1,659 cells
+    # against the tree's 4,576; the tree still wins n <= 3.
+    weighted = min(
+        _laserfuck_weighted(truth_table),
+        _laserfuck_weighted_snaked(truth_table),
+        key=grid_rank,
+    )
+    # Every tree path ends in a full-depth leaf run of at least 2n+1
+    # cells, so the tree's area is at least rows*(2n+1).  Building it
+    # only below the lookup's area keeps generation O(T).
+    if _tree_rows(truth_table, n) * (2 * n + 1) >= grid_area(weighted):
+        return weighted
+    tree_program = _laserfuck_pool(truth_table, None, tree=tree)
+    return min(weighted, tree_program, key=grid_rank)
 
 
 def _tree_rows(truth_table: str, n: int) -> int:
