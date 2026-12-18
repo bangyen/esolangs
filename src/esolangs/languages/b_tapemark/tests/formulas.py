@@ -141,6 +141,8 @@ def _cells(n: int, _: str) -> int:
     """Unary counted area, then the least area over essential counts m."""
     if n == 1:
         return 9 * 14
+    if n == 2:
+        return 308  # exhaustive over all 16 tables (0010)
     return max(
         min(w * h for *_, (_, w, h) in _candidates(n, m)) for m in range(1, n + 1)
     )
@@ -431,6 +433,8 @@ def _workspace(n: int, _: str) -> int:
     """Peak configuration plus input cursor; see b-tapemark-workspace.md."""
     if n == 1:
         return 746  # Both counted unary tables attain it on either row.
+    if n == 2:
+        return 1384  # exhaustive over all 16 tables (0001)
     t = 1 << n
     name, c, r, _ = min(_candidates(n, n), key=lambda k: (k[3][1] * k[3][2], k[3][0]))
     if name == "two_d":

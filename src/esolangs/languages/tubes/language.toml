@@ -105,14 +105,17 @@ witnesses = "esolangs.languages.tubes.tests.resource_witnesses:resource_tables"
 # to row 1 and the exit take seven. The single-zero witness attains
 # all maxima with every input zero through n=4; at n=1 and from n=5 its
 # smaller diagram ships. A diagram or a plane enters no cell twice: K
-# cells.
-expression = "max(3T + 5n + 5, K)"
+# cells.  n=1 exhaustive (4 tables): at most 9, on 00.
+cases = [
+    { through = 1, expression = "9" },
+    { expression = "max(3T + 5n + 5, K)" },
+]
 source_terms = { names = ["K"], provider = "esolangs.languages.tubes.tests.formulas:execution_terms" }
-exact = [2, 3, 4]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Through n=5 the row lookup ships: row zero writes one cell per 1 entry,
