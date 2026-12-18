@@ -123,7 +123,13 @@ reader needs a pass to double a unary counter or halve the table, one
 word a line.  What remains is ~150-250 chars, under the 20% bar.
 
 LaserFuck snakes its lookup to the area-optimal width (34.7% of area at
-n=8; 3,120 -> 2,034 cells, area ratio 48.8 -> 31.8).
+n=8; 3,120 -> 2,034 cells, area ratio 48.8 -> 31.8).  Its per-input
+51-cell bias run has no shared form (2026-12-18): `,` overwrites, and the
+lookup reads each input into the table cell the earlier bits chose, so
+the tree's ring that normalizes fixed cells cannot serve it.  A per-input
+7x7 loop would need its counter, ring and `)` in about 25 cells; the snake's
+area model W*(run/(W-4) + 3n) gives 12.6% at n=8 at 25 and 15.0% even at
+20, under the 20% bar.
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).
 Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  No further
 lever (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
