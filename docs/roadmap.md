@@ -93,12 +93,11 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   bury the high index under the low one, and one shared decoder adds the
   same differences on every branch, fitting only tables that are a sum
   of a high part and a low part.
-- **Malbolge 24.4:** a fixed layout, not a per-row cost: one placement
-  of labels, hubs, stubs and readout cells serves every arity, so the
-  source is 13,340 chars for n<=11 and 15,260 at n=12-13; at n=16 it
-  fills the 59,049-cell memory at 5.9x the floor.  The lever is a compact
-  per-arity layout for small n, which re-plans navigation, where
-  loop-less replacements already lost (11,364-12,532 against 5,070).
+- **Malbolge 24.4:** hubs on walked cells below the code took n<=8 from
+  13,340 to 9,955 chars.  The source is still one placement per arity:
+  13,340 at n=9-11, 15,260 at n=12-13, the 59,049-cell memory at n=16.
+  At n=9 the hub write's route from cell 242 back to pointer 35 has no
+  landing; that route is the lever for n=9-11.
 
 ## Small-n counting gap
 

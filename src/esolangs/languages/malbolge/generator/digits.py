@@ -55,6 +55,7 @@ from esolangs.languages.malbolge.descriptor import _DIGITS_N as _DIGITS_N
 from esolangs.languages.malbolge.interpreter import _crazy
 
 from .core import (
+    _ENTRY,
     _HUB_LOW_TRITS,
     _IDENTITY_STUB,
     _K_CELL,
@@ -74,6 +75,7 @@ from .core import (
     _build_constants,
     _chain,
     _emit_chain,
+    _hub_landing,
     _hub_layout,
     _main_planner,
     _merge_code,
@@ -89,7 +91,7 @@ from .core import (
     _walker,
     _write_hubs,
 )
-from .emitter import _Page, _Planner, _valid_chars
+from .emitter import _Page, _Planner
 from .isa import (
     _ALL1,
     _ASCII_BIT_TRITS,
@@ -275,6 +277,35 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
     return _Layout(seeds, {"1": one, "n": negated, "0": zero, "x": identity})
 
 
+#: Up to eight inputs the tables end below 9,720 and the code below 8,700,
+#: so the hubs move below the code and the stubs next to the tables.  At
+#: nine the hub write's route from 242 back to its pointer has no landing.
+_COMPACT_MAX = 8
+#: Hub values hold only 0 and 2 trits (re-swapping a label class under
+#: ``A = all-1`` fixes no other), so none lies in 6561..13121.  ``K2 K0``
+#: takes seed 2·81 + k to 162 plus k's low trits as 0/2, among the walked
+#: cells; a hub uses its next two cells.
+_COMPACT_HUBS = {
+    lab: (g, "K2 K0") for lab, g in zip("n01x", (83, 88, 92, 97), strict=True)
+}
+#: Lane-midpoint stubs past the code and below every table cell; ``0``
+#: takes the lane past the tables.
+_COMPACT_LANES = {"1": 36, "n": 37, "x": 38}
+
+
+def _compact(n: int) -> bool:
+    """Return whether ``n`` inputs build the compact layout."""
+    return n <= _COMPACT_MAX
+
+
+@cache
+def _compact_layout(last_table: int) -> _Layout:
+    """Hubs below the code; ``0``'s stub takes the lane past the tables."""
+    stubs = {lab: _lane_mid_stub(lane) for lab, lane in _COMPACT_LANES.items()}
+    stubs["0"] = _lane_mid_stub(last_table // _LANE_WIDTH + 1)
+    return _Layout(dict(_COMPACT_HUBS), stubs)
+
+
 def _full_layout() -> _Layout:
     """Pack the operand stubs in the three lanes of the first free block."""
     seeds = {label: (g, _SEED_CHAIN) for label, g in _D_SEEDS.items()}
@@ -300,12 +331,11 @@ def _longest_stub(n: int) -> int:
 
     A ``1`` or ``n`` stub runs every character; ``0`` and ``x`` run three.
     """
-    readouts = _readouts(n)
-    hubs = _hubs(_short_layout(min(readouts) + 1, max(readouts) + 1))
-    cells = _operand_cells()
+    first, last = min(_readouts(n)) + 1, max(_readouts(n)) + 1
+    layout = _compact_layout(last) if _compact(n) else _short_layout(first, last)
+    hubs, cells = _hubs(layout), _operand_cells()
     return max(
-        len(_operand_stub(min(_valid_chars(hubs[lab][0] + 2)) + 1, cells[lab]))
-        for lab in "01n"
+        len(_operand_stub(_hub_landing(hubs[lab][0]) + 1, cells[lab])) for lab in "01n"
     )
 
 
@@ -548,7 +578,11 @@ def _digits(n: int) -> _Digits:
     if len(set(tables)) != len(tables) or last_table >= _WORDS:
         raise AssertionError("readouts collide or wrap")
     short = _short(n)
-    layout = _short_layout(first_table, last_table) if short else _full_layout()
+    compact = _compact(n)
+    if compact:
+        layout = _compact_layout(last_table)
+    else:
+        layout = _short_layout(first_table, last_table) if short else _full_layout()
     cells = _allocate_cells(layout)
     occupied = set(tables)
     _, pointer = _pointers(_D_LABEL, _seed_values(layout).items(), single=True)
@@ -556,7 +590,7 @@ def _digits(n: int) -> _Digits:
     data, stubs = _hub_layout(
         _hubs(layout),
         occupied,
-        _D_FLOOR,
+        min(v for vs in _hubs(layout).values() for v in vs) if compact else _D_FLOOR,
         cells.builds,
         packed=not short,
         claimed=claimed,
@@ -601,6 +635,10 @@ def _allocate_cells(layout: _Layout) -> _DCells:
     """
     operands = _operand_cells()
     used = {*_T_LOW, *(cell for cells in operands.values() for cell in cells)}
+    # A hub below the code keeps its two cells from the walker.
+    used |= {
+        v + k for vs in _hubs(layout).values() for v in vs if v < _ENTRY for k in (1, 2)
+    }
     helper = _helper_cells(used)
     low, walked = _walker(used, _SOURCE_BYTES.start + 1), _walker(used)
     gadget = [[low(v) for v in init] for init in _d_inits()]

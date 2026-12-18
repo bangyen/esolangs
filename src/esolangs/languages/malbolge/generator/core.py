@@ -338,6 +338,17 @@ def _stub_builds(
     return [(g, chain, hubs[lab]) for lab, (g, chain) in stubs.items()]
 
 
+def _hub_landing(v: int, *, packed: bool = False) -> int:
+    """Return the word at ``v + 2`` whose ``j`` the hub at ``v`` runs.
+
+    A hub below the entry keeps its walked NOP: the start walk leaves
+    ``v + 2`` holding ``g``.  Higher, the data cell holds a valid character.
+    """
+    if v < _ENTRY:
+        return _g(v + 2)
+    return (max if packed else min)(_valid_chars(v + 2))
+
+
 def _hub_layout(
     hubs: dict[str, tuple[int, ...]],
     avoid: set[int],
@@ -363,10 +374,13 @@ def _hub_layout(
             if not packed or chain != _LANE_CHAIN:
                 address = _s01(address)
             lab = hub_label[v]
-            data[v + 2] = (max if packed else min)(_valid_chars(v + 2))
-            stub = _T_STUBS.get(lab) or _operand_stub(data[v + 2] + 1, operands[lab])
+            landing = _hub_landing(v, packed=packed)
+            if v >= _ENTRY:
+                data[v + 2] = landing
+                reserved += [v + 1, v + 2]
+            stub = _T_STUBS.get(lab) or _operand_stub(landing + 1, operands[lab])
             stubs.update(enumerate(stub, address + 1))
-            reserved += [v + 1, v + 2, *range(address, address + 1 + len(stub))]
+            reserved += range(address, address + 1 + len(stub))
     if len(set(reserved)) != len(reserved) or set(reserved) & avoid:
         raise AssertionError("a hub or stub collides")
     if min(reserved) < floor:
