@@ -6,7 +6,7 @@ from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
 from esolangs.languages.slow_acv_mammalian.interpreter import _OPCODE, _advance, _State
 
 #: Exhaustive through n=3; the essential-set maxima at n=4..7.
-_SMALL_MAXIMA = (14221, 18607, 24243, 30043, 35921, 40418, 45258)
+_SMALL_MAXIMA = (11688, 14663, 17018, 23003, 25513, 28203, 35353)
 
 
 @cache

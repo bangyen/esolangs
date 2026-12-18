@@ -149,7 +149,7 @@ class TestSlowAcvMammalian:
         for table in ("0000", "1111", "0010"):
             program = boolean.slow_acv_mammalian(table)
             assert program.split().count("ACCEPT") == 2  # one per input
-            io_obj = ScriptedIO("0\n" * 8)
+            io_obj = ScriptedIO("0" * 8)
             run_until_halt_or_cycle(_Machine(program, io_obj))
             assert io_obj.position() == 2
         monkeypatch.setattr(boolean, "constant_output", lambda _: "1")
@@ -292,11 +292,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [14_221, 18_607, 24_243]
+        assert sizes == [11_688, 12_707, 17_018]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [13_811, 19_469, 25_143]
+        assert sizes == [12_543, 13_512, 17_618]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -1134,7 +1134,7 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
         program = language.generate(table, settings=settings)
-        assert len(program.source) == (57345 if io_modulus == 255 else 49596)
+        assert len(program.source) == (34566 if io_modulus == 255 else 41719)
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
 

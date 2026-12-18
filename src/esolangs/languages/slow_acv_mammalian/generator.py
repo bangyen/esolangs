@@ -27,18 +27,18 @@ Three identities carry the control flow, each proved where it is used:
 A SPRINT guards each jump target (the token before it, never executed in
 sequence), so a LEAPFROG that resumes at its target runs the same; it is a
 no-op because the accumulator, a token address, exceeds every array here.
-Every address is solved, none searched: the table sits first, behind a jump
-sized against its own end (:func:`_emit`); an arm merges at its chunk
-window's end (:func:`_merge_address`); ballast is a division
-(:func:`_level`). A constant leading or trailing half races a one-bit guard:
-its constant arm drains and prints, and the other arm enters a half-size
-table.  At cell modulus 255 a two-bit guard banks offsets into the live
-quarters.
+The table sits first, behind a jump sized against its own end
+(:func:`_emit`).  The branches leave a node with one sum, so a level
+merges at the first address both trampolines reach in time
+(:func:`_earliest_merge`), each trampoline's length computed, not built.
+A constant leading or trailing half races a one-bit guard: its constant
+arm drains and prints, and the other arm enters a half-size table.  At
+cell modulus 255 a two-bit guard banks offsets into the live quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 73,440 chars, n=12 random 1847: 116,934 chars.
-    n=8 parity: 49,516 chars, n=8 and: 49,516 chars.
+    n=10 random 1847: 57,344 chars, n=12 random 1847: 96,489 chars.
+    n=8 parity: 34,566 chars, n=8 and: 34,566 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -60,7 +60,6 @@ from esolangs.languages.slow_acv_mammalian._banking import (
     _W_STEP,
     _arm_core,
     _build_pool,
-    _digest_excrete,
     _dispatch_head,
     _exact_append,
     _plant,
@@ -148,7 +147,8 @@ def _node(
     """
     opened = [*array, acc % io_modulus] if acc else list(array)
     rest = sum(opened[1:])
-    count = _read_seeds(opened[0], rest, _MODULUS)
+    # One more step of headroom: the 0-branch's lead SEEDs once past J2.
+    count = _read_seeds(opened[0], rest, _MODULUS, headroom=_J2 + 2)
     first = (opened[0] + count) % _MODULUS + rest
     tokens = [
         *(["EXCRETE"] if acc else []),
@@ -260,26 +260,21 @@ def _level(
 ) -> tuple[list[str], _Sums, int]:
     """Emit one read node with both of its branches, merged at ``cont``.
 
-    The node is preceded by the minimum ballast chunks its landing needs
-    to clear the 0-branch's trampoline.  Only a chain's first level lands
-    short: a merge leaves the sum a window past its address.  The first
-    chunk solves its residue; each later one buys ``s`` of landing (255,
-    or 254 under I/O 255) for three tokens, so measured after one chunk
-    the rest is a division.
+    The 0-branch runs ``SEED DIGEST EXCRETE`` and the 1-branch's arm opens
+    with ``DIGEST EXCRETE``: with ``first`` on the aim class they append
+    ``first ^ (first + 17) == 49`` and ``(first + 1) ^ (first + 17) == 48``,
+    and ACCEPT already appended the bit, so both reach their trampolines
+    with one sum.  A trampoline's closing solve sets the head from the sum
+    alone, so the two then merge at any common ``cont``: the earliest one
+    both fit before (:func:`_earliest_merge`).  A ballast chunk is added
+    only when the 0-branch cannot fit before the landing.
     """
     plant = _plant(st) if st.acc else []
     pos += len(plant)
     ballast: list[str] = []
-    fit = _fit(st, weight, pool, pos)
-    if fit[-1] <= 0:
-        ballast = _ballast(st, 1)
-        fit = _fit(st, weight, pool, pos + len(ballast))
-    if fit[-1] <= 0:
-        ballast += _ballast(st, -(-(1 - fit[-1]) // (st.io_modulus - 4)))
-        fit = _fit(st, weight, pool, pos + len(ballast))
+    while (fit := _fit(st, weight, pool, pos + len(ballast))) is None:
+        ballast += _ballast(st, 1)
     node_toks, t0, arm_toks, z, cont, slack = fit
-    if slack <= 0:  # pragma: no cover - the division is exact
-        raise AssertionError(f"the landing falls {1 - slack} short of the 0-branch")
     return (
         [
             *plant,
@@ -297,21 +292,68 @@ def _level(
 
 type _Fit = tuple[list[str], list[str], list[str], _Sums, int, int]
 
+#: The 0-branch's lead and the arm's opening; see :func:`_level`.
+_ZERO_LEAD = ("SEED", "DIGEST", "EXCRETE")
+_ARM_OPEN = ("DIGEST", "EXCRETE")
 
-def _fit(st: _Sums, weight: int, pool: int | None, pos: int) -> _Fit:
-    """Node, 0-branch trampoline, arm, merged state, ``cont``, and the slack.
 
-    The slack is the landing less the 0-branch's end; it must be positive.
+def _fit(st: _Sums, weight: int, pool: int | None, pos: int) -> _Fit | None:
+    """Node, 0-branch, padded arm, merged state, ``cont`` and the slack.
+
+    ``None`` when no merge leaves the 0-branch room before the landing.
     """
     node_toks, _, _, landing = _node(st.arr0(), st.acc, io_modulus=st.io_modulus)
     zero, one = st.clone(), st.clone()
-    _replay(zero, node_toks, bit=0)
-    _replay(one, node_toks, bit=1)
-    arm_toks, merged, cont = _settle(one, zero, weight, pool, landing)
-    z = _laundered(zero)
-    t0 = _lead(zero) + _jump(z, cont)
-    _check_merge(merged, z, weight)
-    return node_toks, t0, arm_toks, z, cont, landing - pos - len(node_toks) - len(t0)
+    _replay(zero, [*node_toks, *_ZERO_LEAD], bit=0)
+    _replay(one, [*node_toks, *_ARM_OPEN], bit=1)
+    core = [*_ARM_OPEN, *_arm_core(one, weight, pool)]
+    if (zero.n0, zero.acc, one.acc) != (one.n0, 0, 0):  # pragma: no cover
+        raise AssertionError("the branch leads left different sums")
+    room = landing - pos - len(node_toks) - len(_ZERO_LEAD) - 1
+    cont = _earliest_merge(zero, one, room, landing + len(core) + 1)
+    if cont is None:
+        return None
+    t0 = [*_ZERO_LEAD, *_jump(zero, cont)]
+    arm = [*core, *_jump(one, cont)]
+    _check_merge(one, zero, weight)
+    slack = landing - pos - len(node_toks) - len(t0)
+    pad = cont - landing - len(arm) - 1
+    if slack <= 0 or pad < 0:  # pragma: no cover - _earliest_merge fits both
+        raise AssertionError(f"the merge at {cont} does not fit")
+    return node_toks, t0, [*arm, *["SEED"] * pad, "SPRINT"], zero, cont, slack
+
+
+def _earliest_merge(zero: _Sums, one: _Sums, room: int, arm_end: int) -> int | None:
+    """Return the first ``cont`` both trampolines reach in time, or ``None``.
+
+    The 0-branch's must fit in ``room`` tokens and the arm's must end
+    by ``cont``'s guard, the arm's other tokens ending at ``arm_end``.
+    Past ``room`` stash tokens the 0-branch never fits again.
+    """
+    rest, byte = zero.n0, zero.io_modulus - 1
+    cont = rest + 1
+    while (
+        _stash_run(zero.h0, rest, (cont - rest - 1) // byte, zero.io_modulus)[0] <= room
+    ):
+        if (
+            _trampoline_len(zero.h0, rest, cont, zero.io_modulus) <= room
+            and arm_end + _trampoline_len(one.h0, rest, cont, one.io_modulus) <= cont
+        ):
+            return cont
+        cont += 1
+    return None
+
+
+def _trampoline_len(head: int, rest: int, target: int, io_modulus: int) -> int:
+    """Tokens :func:`_trampoline` emits from a clear accumulator."""
+    chunks = (target - rest - 1) // (io_modulus - 1)
+    tokens, head, rest = _stash_run(head, rest, chunks, io_modulus)
+    hop = target - rest
+    if io_modulus == 255:
+        seeds = ((hop - rest) % io_modulus - head) % _MODULUS
+    else:
+        seeds = (hop - head - rest) % _MODULUS
+    return tokens + seeds + 4
 
 
 def _ballast(st: _Sums, chunks: int) -> list[str]:
@@ -342,36 +384,6 @@ def _laundered(st: _Sums) -> _Sums:
     out = st.clone()
     _replay(out, _lead(st))
     return out
-
-
-def _settle(
-    one: _Sums, zero: _Sums, weight: int, pool: int | None, landing: int
-) -> tuple[list[str], _Sums, int]:
-    """Build the arm at ``landing``: tokens padded to the merge, exit, merge.
-
-    The merge is the arm's own end, reached by the arm's closing
-    trampoline: a self reference.  A trampoline to ``cont`` leaves
-    ``head0 == 2*hop - cont``, and its stash chunks each append ``s``
-    (255, or 254 under I/O 255), so its ``hop`` is ``cont - sum`` folded
-    into ``1..s``.  The tuning byte congruent to the 0-path's sum minus
-    the arm's, modulo ``s``, gives both paths one ``hop`` whatever ``cont``
-    is; so everything before the trampoline is fixed first, and
-    :func:`_merge_address` closes the reference.
-    """
-    st = one.clone()
-    tokens = _arm_core(st, weight, pool)
-    z = _laundered(zero)
-    beta = (z.n0 - st.n0) % (st.io_modulus - 1)
-    if st.io_modulus == 255:
-        tokens += _exact_append(st, beta)
-    else:
-        tokens += _digest_excrete(st, (beta - st.h0 - st.n0) % _MODULUS)
-    cont = _merge_address(st.h0, st.n0, landing + len(tokens), st.io_modulus)
-    tokens += _jump(st, cont)
-    if len(tokens) >= cont - landing:  # pragma: no cover - the solve reserves it
-        raise AssertionError(f"the arm leaves no guard before its merge at {cont}")
-    pad = ["SEED"] * (cont - landing - len(tokens) - 1)
-    return [*tokens, *pad, "SPRINT"], st, cont
 
 
 def _stash_run(

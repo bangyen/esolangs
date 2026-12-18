@@ -66,7 +66,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 73440
+size = 57344
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -75,7 +75,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 arity = 12
 rule = "random"
 seed = 1847
-size = 116934
+size = 96489
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -91,7 +91,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 49516
+size = 34566
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -99,7 +99,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 49516
+size = 34566
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -138,19 +138,24 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # n=1..3 are exhaustive.  For n=4..14 every essential set's projected
 # parity (the positional witness, parity with row one flipped, for the full
 # set) reaches the maximum; n=15 and 16 enumerate all 2^n sets the same way
-# (notes/mammalian-toggle/masks.py, 2026-12-15).  The full set is largest
-# from n=2 (n=2..9 at both I/O moduli, notes/sacv-audit/setmax.py,
-# 2026-12-16), and the witness ships it: its halves are not constant and it
-# is not symmetric.
+# (notes/slow/masks.py, 2026-12-17).  The full set is largest at n=3, 4
+# and 6..16; a one-input set is 1,956 longer at n=2 and a four-input set
+# 412 at n=5, which _SMALL_MAXIMA keeps and the witnesses ship.  The
+# positional witness ships the full set: its halves are not constant and
+# it is not symmetric.
 #
 # n>=17: let L be the full table's tokens.  Dropping an essential input
 # removes at least half of them, seven characters each: >=3.4L chars.  The
-# rest of any build is the chain and the pre-table jump.  A nonfirst level
-# costs <=3554+0.012w tokens and the first <=3554+0.013w+3P/251; the
-# prologue P has six pools, <=4900+L/7900; the jump window adds
-# <=0.012L+775.  So the rest is <=9(5725+3554n)+0.24L chars: 717,000 at
-# n=17 against a removal of 1,827,840, and the removal doubles per input
-# while the rest grows linearly.  The full set stays largest.
+# rest of any build is the chain and the pre-table jump.  With k the arm's
+# core (<=3554+0.012w, unchanged from the merge this one replaced), m* =
+# floor((k+402)/250)+1 stash windows let the arm fit at every address,
+# one window's closing reaches any head within 2 SEEDs, and a ballast chunk
+# nets >=251 of room; so a nonfirst level costs <=2176+1.04k tokens and
+# the first <=2431+1.04k+3P/251.  The prologue P has six pools,
+# <=4900+L/7900; the jump window adds <=0.012L+775.  So the rest is
+# <=9(5725+5872n)+0.25L chars: 1,077,000 at n=17 against a removal of
+# 1,827,840, and the removal doubles per input while the rest grows
+# linearly.  The full set stays largest.
 #
 # Execution and workspace are measured over every feasible route: the
 # dispatch lands on a row's slot, which runs every later slot, so steps
@@ -206,3 +211,16 @@ scale = 1
 audited = 2026-12-16
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "Minimal spelling, exempt from the 10% bar (CONTRIBUTING.md:181): _chain_bound reserved an 817-token arm where arms run 100-238, so most levels carried one surplus stash chunk and ~255 never-executed pad SEEDs (the 0-branch jumps past them, the 1-branch lands after). _level now measures the fit and divides; no construction path added, net -28 lines. Random 1847 x40: n=7 -2.7%, n=8 -4.6%, n=10 -4.9%."
+
+[ablations.lean_merge]
+kind = "replay"
+baseline_revision = "1d0657edc926f181ef8c053a4f015c486fac8e71"
+witness = { arity = 8, rule = "parity" }
+source = { before = 49516, after = 34566, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 255]
+scale = 1
+audited = 2026-12-17
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "The merge demanded equal hops, so the arm appended a ~253 tuning byte and the level padded a whole extra window: ~780 tokens a level, half never executed. A closing solve sets the head from the sum alone, so equal sums suffice: the 0-branch leads SEED DIGEST EXCRETE (appends 49) and the arm DIGEST EXCRETE (48), and the level merges at the earliest address both trampolines reach. Removes _settle's tuning byte and the window-end merge; adds no state. Size is table-independent; 200 random tables: n=7 45,258 -> 35,353 (21.9%), n=8 53,163 -> 38,330 (27.9%); n=12 -17.5%, n=16 -2.2%. Smaller at every n=1..16 in all four 256-cell dialects."
