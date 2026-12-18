@@ -76,7 +76,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1357
+size = 600
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -187,14 +187,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # sweep maximum needs every child on both sides, i.e. twice; the joint
 # ceiling is 24159, attained by the cycle-plus-chord table (see
 # docs/proofs/markont-size.md).
-# From n=7 the generator ships the smallest of the DAG and the interval
-# routes k=1..5 (chunk blocks precede one-order run blocks), so
-# S = min(_size_bound(n), route_bound(n, k)). Each route bound is attained
+# From four essential inputs the generator ships the smallest of the DAG
+# and the interval routes k=1..5 (chunk blocks precede one-order run
+# blocks).  At n=4..6 S is the DAG ceiling alone, whose attainers now ship
+# an interval route; from n=7 S = min(_size_bound(n), route_bound(n, k)). Each route bound is attained
 # on its own worst table (k=1..5, n=7..13), but there another route ships
 # smaller: the largest seen is 3609 of 3641 at n=8, 34291 of 36057 at n=12.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
 first = 1
 unit = "characters"

@@ -17,7 +17,7 @@ equal children activates the child without reading its input.  Each node
 is one block, so equal subtables share by name.
 
 Size:
-    n=4 parity: 1,357 chars; n=10 random 1847: 8,610 chars,
+    n=4 parity: 600 chars; n=10 random 1847: 8,610 chars,
     n=12 random 1847: 23,954 chars.
 """
 
@@ -161,11 +161,9 @@ def _parts(truth_table: str) -> list[str | InputSlot]:
 
 
 def _best_parts(truth_table: str) -> list[str | InputSlot]:
-    """Race the decision-diagram template against k-split interval runs from n=7."""
+    """Race the decision-diagram template against k-split interval runs."""
     best = _parts(truth_table)
     n = len(truth_table).bit_length() - 1
-    if n < 7:
-        return best
     used = essential_inputs(truth_table, n)
     if len(used) < 4:
         return best
@@ -173,8 +171,8 @@ def _best_parts(truth_table: str) -> list[str | InputSlot]:
     def _length(parts: list[str | InputSlot]) -> int:
         return sum(len(part) if isinstance(part, str) else 1 for part in parts)
 
-    # Race split price-interval dispatch against the DAG from n=7
-    # ([ablations.interval_parts]).
+    # Race split price-interval dispatch against the DAG
+    # ([ablations.interval_parts]); at n=5 random it is 876 chars to 2,485.
     best_len = _length(best)
     # (k, k) is one chunk symbol per run; (k, q < k) splits the chunk into
     # 2^q-row slots ([ablations.slot_runs]).
