@@ -85,7 +85,7 @@
   "subleq": "linear: worst A characters. Bit table through n=9, then packed chunks",
   "suffolk": "linear: worst 9T+52n+484+n(n-1)/2 (n=4..6), 289T/32+n\u00b2+70n+352 (n=7..10), (17T+316n+482)/2+234 (n=11..12), (17T+316n+482)/2+226 (n\u226513) characters",
   "super_snusp": "linear: worst 27 (n=1), digits(2^(T-1))+8n+19 (n\u22652) cells: one row",
-  "taglate": "linear: worst 159 (n=3), 195 (n=4), 280 (n=5), 417 (n=6), 3T/2+4n\u00b2+41n-9 (n\u22657) characters: eight-row leaves",
+  "taglate": "linear: worst 159 (n=3), 183 (n=4), 3T/4+4n\u00b2+37n-29 (n\u22655) characters: sixteen-row leaves",
   "three_x": "linear: worst 24 (n=1), 40 (n=2), 2T+11n+11 (n\u22653) characters, reverse stack lookup",
   "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n\u22657) characters; pairs pack from n = 7",
   "trml": "linear: worst 148+2n (n=1..5), 146+2T+2n (n=6..21), 8324262 (n=22), 16523776 (n=23), 33084742 (n=24), 66039989 (n=25), 2T+2n+146-2D (n=26..35), 146+2T+2n (n\u226536) characters (exact\u226435)",

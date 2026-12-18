@@ -21,8 +21,8 @@ qualification = "—"
 "00110110" = { commands_by_row = { "0" = 156, "1" = 132, "2" = 120, "3" = 112, "4" = 152, "5" = 140, "6" = 132, "7" = 128 }, source_units = 159 }
 "0110" = { commands_by_row = { "0" = 93, "1" = 81, "2" = 73, "3" = 69 }, source_units = 90 }
 "01101001" = { commands_by_row = { "0" = 132, "1" = 120, "2" = 112, "3" = 108, "4" = 164, "5" = 144, "6" = 136, "7" = 132 }, source_units = 159 }
-"0110100110010110" = { commands_by_row = { "0" = 146, "1" = 146, "2" = 146, "3" = 146, "4" = 146, "5" = 146, "6" = 146, "7" = 146, "8" = 168, "9" = 168, "10" = 168, "11" = 168, "12" = 168, "13" = 168, "14" = 168, "15" = 168 }, source_units = 195 }
-"1101001101101101" = { commands_by_row = { "0" = 146, "1" = 146, "2" = 146, "3" = 146, "4" = 146, "5" = 146, "6" = 146, "7" = 146, "8" = 168, "9" = 168, "10" = 168, "11" = 168, "12" = 168, "13" = 168, "14" = 168, "15" = 168 }, source_units = 195 }
+"0110100110010110" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 139, "5" = 139, "6" = 139, "7" = 139, "8" = 139, "9" = 139, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 139, "15" = 139 }, source_units = 159 }
+"1101001101101101" = { commands_by_row = { "0" = 139, "1" = 139, "2" = 139, "3" = 139, "4" = 139, "5" = 139, "6" = 139, "7" = 139, "8" = 139, "9" = 139, "10" = 139, "11" = 139, "12" = 139, "13" = 139, "14" = 139, "15" = 139 }, source_units = 159 }
 "11111110" = { commands_by_row = { "0" = 168, "1" = 136, "2" = 120, "3" = 112, "4" = 156, "5" = 140, "6" = 132, "7" = 128 }, source_units = 159 }
 
 [ablations]
@@ -49,6 +49,17 @@ scale = 1
 audited = 2026-12-18
 construction = "esolangs.languages.taglate.generator:taglate_request"
 notes = "eight-row leaves from four inputs: half the value slots, one reduction level fewer, and the last three inputs divide by (1+15A)(1+3B)(1+C); multiplying the quotient by 2^15 wraps to its low bit, so dividing by 2^15 replaces the parity loop. Values sit at 192+v: 32+v reaches U+0085, which splitlines breaks the seed at (row 0 of 0000011010100110). Seed 1847 at n=8 fell from 1396 to 959 chars. 200 random tables against main: 18.4% n=4, 24.9% n=5, 32.5% n=6, 26.6% n=7, 31.3% n=8, 36.2% n=9 (40), 40.6% n=10 (20), 46.3% n=12 (4), none larger. Every row correct with the layout forced at n=4..10 and in the race on random and ignored-input tables. Its seed cannot bootstrap, so narrow seeds and balance keep the nibble lookup (balanced output byte-identical to main)."
+
+[ablations.hex_leaves_20261218]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 715, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-18
+construction = "esolangs.languages.taglate.generator:taglate_request"
+notes = "sixteen-row leaves replace the eight-row ones: the seed reads ord % 65536, so U+10000+v stores any 16-bit leaf past every line break and surrogate; one reduction level fewer, half the value slots, and the last four inputs divide by (1+255A)(1+15B)(1+3C)(1+D). A 1-branch's realignment is one rotation of cells+2, landing on the first kept leaf's zero slot because values sit at v+base, base the smallest no leaf cancels; the last tested input's 11-cell group catches strides 2..16. Smaller or equal at every m=4..16 (n=8 959 -> 715, n=10 2,337 -> 1,509, n=16 99,975 -> 50,739); every row correct at n=4..10 (two tables each)."
 
 [ablations.even_gaps_20261217]
 kind = "measurement"
@@ -82,7 +93,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2337
+size = 1509
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -99,7 +110,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 arity = 9
 rule = "random"
 seed = 1847
-size = 1452
+size = 1012
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -111,11 +122,13 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 
 [resource_evidence.execution]
 # Nibble 15 at offset zero adds fourteen parity turns.  From n = 4 the
-# eight-row lookup ships over four or more kept inputs; it has no parity
-# loop, so its run depends on the row alone (168 at n = 4, 243 at n = 5).
-# n=4 maximum by exhaustion (65,536 tables): the nibble lookup on three
-# kept inputs, one discarded between reads, 212.  n=5: every kept subset
-# of 2 or 3 inputs exhaustive (nibble at most 236), the octet route 243.
+# sixteen-row lookup ships over four or more kept inputs; it has no parity
+# loop and each of its loops turns once, so it runs every token once (139
+# at n = 4, 243 at n = 5).  n=4 maximum by exhaustion (65,536 tables): the
+# nibble lookup on three kept inputs, one discarded between reads, 212.
+# n=5: every kept subset of 2 or 3 inputs exhaustive (nibble at most 236),
+# every four-input table lifted at each position (at most 163), the
+# sixteen-row route 243.
 # K: narrow and balanced layouts keep four-row leaves over 4+ kept inputs,
 # 259 and 376 with the parity loop.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
@@ -139,9 +152,10 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Bootstrap cells are seven bits. The optional affine rebuild peaks below the literal seed.
-# The eight-row lookup's queue peaks at S+11n+61+5T/4 bits (values of nine
-# bits, two 2^15 cells), above the nibble queue through n = 6: 133 at
-# n = 4 and 166 at n = 5, read by 168 and 243 tokens.
+# The sixteen-row lookup's queue holds 16-bit leaves, about 17T/16 bits,
+# above the nibble queue at n = 4, 5: 129 and 168 bits with every leaf at
+# 2^15 or more, read by 139 and 243 tokens (n = 4 by exhaustion, n = 5
+# lifts at most 140 written bits).
 # W: a shared program's exact peak (shared.py:shared_bounds).
 # The literal queue holds floor(7T/4)+11n+26+S bits; the command count
 # is 5T/2+3S-3n+63+(n-2)(2S+28), S as for execution (S=2 at n=2).
@@ -149,8 +163,8 @@ cases = [
     { through = 1, expression = "max(max(34,7B)+bl((1-C)*10+C*R)+bl(n),W)" },
     { through = 2, expression = "max(max(57,7B)+bl((1-C)*73+C*R)+bl(n),W)" },
     { through = 3, expression = "max(max(79,7B)+bl((1-C)*132+C*R)+bl(n),W)" },
-    { through = 4, expression = "max(max(133,7B)+bl((1-C)*168+C*R)+bl(n),W)" },
-    { through = 5, expression = "max(max(166,7B)+bl((1-C)*243+C*R)+bl(n),W)" },
+    { through = 4, expression = "max(max(129,7B)+bl((1-C)*139+C*R)+bl(n),W)" },
+    { through = 5, expression = "max(max(168,7B)+bl((1-C)*243+C*R)+bl(n),W)" },
     { expression = "max(max(floor(7T/4)+13n+34,7B)+bl((1-C)*(5T/2+4n^2+39n-1)+C*R)+bl(n),W)" },
 ]
 source_terms = { names = ["B", "C", "R", "W"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
@@ -161,31 +175,29 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: C bootstrap layouts, B setup commands, R tokens, W shared" }
 
 [resource_evidence.scaling]
-# The eight-row lookup over m inputs costs 3*2^m/2+4S+m+91+(m-3)(2S+28),
-# S the input gaps' sum (8, 10, 14 at m = 4, 5, 6, else 2m+8), whatever
-# the table: below the nibble lookup's 3T+4n^2+45n+12 from m = 4, so it
-# ships and is the all-essential size.  An ignored input adds its read and
-# a rotation past the seed, S+2^(m-2)+m+12, below every increment for
-# k>=m; n = 4 by exhaustion, n = 5 ignored-input tables reach 222.
+# The sixteen-row lookup over m >= 5 inputs costs 3T/4+4m^2+37m-29
+# whatever the table (159 at m = 4): below the nibble lookup's
+# 3T+4n^2+45n+12 from m = 4, so it ships and is the all-essential size.
+# An ignored input adds its read and a rotation past the seed, at most
+# T/8+3m+21 over m kept inputs, below the 3T/4+8m+41 an essential one
+# adds.  n = 4 by exhaustion (183: three kept inputs, one discarded),
+# n = 5 by lifting every four-input table (at most 183).
 # Constants and one-input affine lookups also stay below the cap.
 # The seeded corpus attains it through n=8. Then equality of the
 # two floor(n/2)-bit fields, inverted by the extra odd input,
 # gives L=2^ceil(n/2) distinct residuals at depth ceil(n/2).
 # Each of the 2L scan bodies at that depth costs at least
-# 2L+n-ceil(n/2)+5. Even 4L² exceeds the cap at n=9 and n>=11,
-# and the full expression gives 4736 > 2337 at n=10.
+# 2L+n-ceil(n/2)+5. Even 4L² exceeds the cap from n=9 (4096 > 1012).
 cases = [
     { through = 3, expression = "159" },
-    { through = 4, expression = "195" },
-    { through = 5, expression = "280" },
-    { through = 6, expression = "417" },
-    { expression = "3T/2+4n²+41n-9" },
+    { through = 4, expression = "183" },
+    { expression = "3T/4+4n²+37n-29" },
 ]
 exact = true
 arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: eight-row leaves" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: sixteen-row leaves" }
 
 [semantic_evidence]
 version = 1
