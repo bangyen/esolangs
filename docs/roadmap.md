@@ -5,8 +5,8 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Forty-two ledger cells claim an upper bound, not the attained worst case:
-scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children, kxgxyo,
+Forty-three ledger cells claim an upper bound, not the attained worst case:
+scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Container (n=5), Dragon eater 67 loves eating children, kxgxyo,
 LaserFuck (from n=4), Line (from n=6), Markont (from n=4), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9) and Underload (from n=6).
 Execution for Boolfuck (n=5, from n=8), Chicken (from n=9), Combientièm (from n=5), Dimensional (from n=7), Inject (from n=11), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=8) and StackFlow (n=9, from n=11), and
 workspace for 6-5 (from n=8), A Painter Ant (n=5), artppeice (from n=6), Bifunge (n=4, from n=6), Dimensional (from n=5), LaserFuck (n=3..6, from n=8), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=4), Super SNUSP (from n=7) and Tubes (from n=6), likewise.
@@ -106,13 +106,16 @@ The same ratio at n=8 (median 13.0 over 98 generators), measured
 2026-12-17 with `notes/counting/gap.py`. Rows at 30 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
 Quassaunt 33.9 / 4.7, LaserFuck 30.7 / 17.3, Chicken 39.2 / 18.0,
-artppeice 35.4 / 12.9, Container 34.1 / 7.9, Bitdeque 32.9 / 17.7. A ratio that falls toward n=12 is either a large-n
+artppeice 35.4 / 12.9, Bitdeque 32.9 / 17.7. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
 building.
 
 B-tapemark left the list: it is ranked in characters, but its bar is
 area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
 2,660 cells; characters grew, 34.2 -> 38.1).
+
+Container left the list at 24.3 (from 34.1) after held reads replaced its per-input
+windows and latches (26.7% at n=8 on 200 tables).
 
 Lorry left the list at 23.7 (from 31.4) after each answer change rode
 the next guard's trip (24.5% at n=8 on 200 tables).
@@ -152,8 +155,6 @@ no lever (2026-12-17): n=8's 1,792 chars are 768 of `POP GOTO` leaf
 entries (one 4-row suffix word each, ~3 chars a row), a 494-char suffix
 dictionary, ~430 of selector and fork tree and 95 of input slots; racing
 every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
-Container's block size is already its best (every other is larger); its
-~500 chars of fixed setup at n=8 have no built alternative.
 
 ## Scaling-removed languages
 

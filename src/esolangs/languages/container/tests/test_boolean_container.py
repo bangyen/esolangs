@@ -18,6 +18,8 @@ from esolangs.languages.container.generator import (
     _narrow_rule_parts,
     _narrow_rules,
 )
+from esolangs.languages.container.interpreter import _Machine
+from esolangs.languages.container.proof_formulas import execution_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
@@ -25,7 +27,6 @@ from tests.generators.sample_tables import five_input_sample
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
-    assert_an_ignored_input_costs,
     constant_programs,
     measure_run,
     three_input_corpus_size,
@@ -121,7 +122,7 @@ class TestContainer:
             for combo in range(1 << n):
                 bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
                 got = _run_container_capped(
-                    program, bits, budget=2 * n + 2 * (1 << boolean.block_bits(n)) + 2
+                    program, bits, budget=execution_terms(n, program)["E"]
                 )
                 assert got == table[combo], f"n={n} row {combo}"
 
@@ -133,9 +134,16 @@ class TestContainer:
         assert names[:3] == ["a", "b", "c"]
 
     def test_wide_tables_read_exactly_n_inputs(self) -> None:
-        """The latch-and-gate route still reads one line per input."""
-        program = boolean.container("0110100110010110" * 8)
-        assert program.count("IN>=") == 7  # one latch per input, no rescan
+        """The held reads take one character per input and leave the rest."""
+        table = "0110100110010110" * 8
+        program = boolean.container(table)
+        for row in (0, 77, 127):
+            io = ReadFirstIO(f"{row:07b}!", expected=7)
+            machine = _Machine(program.splitlines(), io)
+            while not machine.halted:
+                machine.step()
+            assert io.getvalue() == table[row]
+            assert io.input_char() == ord("!")
         assert program.count("PRINT:") == 1
 
     def test_small_tree_uses_one_character_generated_names(self) -> None:
@@ -277,8 +285,19 @@ class TestContainerSharing:
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """Its latch and window, no weight (the threshold route starts at seven)."""
-    assert_an_ignored_input_costs("Container", 7, 63)
+    """Its read and the ticks masked while it sits in ``IN``."""
+    inner = "".join(str(int(row.bit_count() == 1)) for row in range(1 << 7))
+    base = len(boolean.container(inner))
+    costs = []
+    for at in (0, 3, 7):
+        low = 7 - at
+        table = "".join(
+            inner[row >> (low + 1) << low | row & ((1 << low) - 1)]
+            for row in range(1 << 8)
+        )
+        costs.append(len(boolean.container(table)) - base)
+        assert _evaluate("Container", boolean.container(table), inputs=8) == table
+    assert costs == [30, 56, 26]
 
 
 @pytest.mark.parametrize("table", ["01" * 64])
@@ -313,13 +332,13 @@ def test_balanced_parity_is_the_block_program() -> None:
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     balanced = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(balanced) == (348, 1322, 9)
+    assert balance_score(balanced) == (240, 940, 9)
     assert _evaluate("Container", balanced, inputs=8) == table
     from esolangs.languages.container.interpreter import _Machine
 
     io = ScriptedIO("11111111")
-    steps, _ = measure_run(_Machine(balanced.splitlines(), io), limit=34)
-    assert steps == 34  # 2n + 2S + 2.
+    steps, _ = measure_run(_Machine(balanced.splitlines(), io), limit=64)
+    assert steps == 64  # 46 held ticks, then 2S + 2.
     assert io.getvalue() == table[-1]
 
 

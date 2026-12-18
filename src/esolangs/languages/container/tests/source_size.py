@@ -13,12 +13,12 @@ def packed_max(n: int) -> int:
     limit = (1 << size) - 1
     digits = len(str(limit))
     run = limit // 10 ** (digits - 1)
-    # Row addresses 1..blocks-1 gain a digit at each decimal cut.
+    # Row addresses blocks+1..2*blocks-1 gain a digit at each decimal cut.
     jumps = blocks - 1
     addresses = jumps
     cut = 10
-    while cut <= jumps:
-        addresses += blocks - cut
+    while cut < 2 * blocks:
+        addresses += 2 * blocks - max(cut, blocks + 1)
         cut *= 10
     return fixed + digits + (digits + 6) * jumps + addresses - jumps // (run + 1)
 

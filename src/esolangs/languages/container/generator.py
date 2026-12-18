@@ -8,13 +8,14 @@ to a leaf that adds its entry to ``OUT`` at tick ``2n`` (see
 container and one gate dip adds the binary weights to a row counter, so
 ``OUT`` is a prefix sum with one line per step in the table
 (:func:`_container_threshold`, halting in ``2n + 2`` ticks). The packed lookup selects
-a word by its signed differences and decodes one bit in ``2n + 2S + 2`` ticks.
-The block size ``S`` is linear in n.
+a word by its signed differences, each input held in ``IN`` for the ticks it
+counts, and decodes one bit in ``2S + 2`` more ticks.  The block size ``S`` is
+linear in n.
 
 Size:
     Tree up to 2**n lines in the worst case, threshold one line per table
-    step; n=8 constant zero: 88 chars; n=6 random 1847: 790 chars,
-    n=10 parity: 2,241 chars, n=10 random 1847: 2,557 chars.
+    step; n=8 constant zero: 88 chars; n=6 random 1847: 589 chars,
+    n=10 parity: 1,884 chars, n=10 random 1847: 2,141 chars.
 """
 
 from collections.abc import Iterable, Iterator, Sequence
@@ -539,7 +540,8 @@ def _program(
     if balance:
         return balance_container(truth_table, program, threshold=threshold)
     if n >= 4:
-        low = sum(weight != 0 for weight in weights[-block_bits(n) :])
+        # Blocks follow the essential inputs, so an ignored one costs its read.
+        low = block_bits(sum(map(bool, weights)))
         lookup = _packed_program(n, weights, low, _words(projected, 1 << low))
         # A narrow delta can expand into exponentially many single-unit rules.
         if len(lookup) < len(program) and (
@@ -593,40 +595,72 @@ def _container_blocks(table: str) -> str:
 def _packed_program(
     n: int, weights: Sequence[int], s: int, words: Iterator[int]
 ) -> str:
-    """Select the word by prefix sums, then decode its low-input position."""
+    """Select the word by prefix sums, then decode its low-input position.
+
+    Input k sits in ``IN`` for as many ticks as it counts (its block weight
+    if high, twice its weight if low), and the counters ``high`` and ``low``
+    each add one per tick ``IN`` holds a one, so a held input needs neither
+    window nor latch.  A count past 4S ticks keeps both, adding at the gate
+    tick, so ticks stay linear in S.  ``high`` shows its sum plus ``blocks``
+    for one tick, and the word rules sit above ``blocks``, so the partial
+    sums never select.  ``low``'s mask closes after the last input, which
+    stays in ``IN``.
+    """
     size = 1 << s
     blocks = 1 << sum(w >= size for w in weights)
     identifiers = _free_names(_RESERVED)
     gate, high, low, word, thr, fin = (next(identifiers) for _ in range(6))
-    latches = [next(identifiers) for _ in range(n)]
-    windows = [next(identifiers) for _ in range(n)]
+    units = [w // size if w >= size else 2 * w for w in weights]
+    latched = [k for k in range(n) if weights[k] >= size and units[k] > 4 * size]
+    windows = {k: next(identifiers) for k in latched}
+    latches = {k: next(identifiers) for k in latched}
     stages = [next(identifiers) for _ in range(size - 1)]
 
-    lines = _threshold_pulse_lines(n)
-    lines += _threshold_window_lines(windows, latches, n)
-    lines += [
-        f"{gate}=2:",
-        f"-1 T>={2 * n - 1}",
-        f"2 T>={2 * n}",
-        f"-1 T>={2 * n + 1}",
-    ]
-    lines.append(f"{high}:")
-    lines += [
-        f"{w // size} {latch}>={gate}"
-        for w, latch in zip(weights, latches, strict=True)
-        if w >= size
-    ]
-    lines.append(f"-{blocks} T>={2 * n + 1}")  # live for tick 2n + 1 only
-    lines.append(f"{low}:")
-    lines += [
-        f"{2 * w} {latch}>={gate}"
-        for w, latch in zip(weights, latches, strict=True)
-        if 0 < w < size
-    ]
-    lines.append(f"-1 T>={2 * n + 1}")
+    held = [units[k] > 0 and k not in windows for k in range(n)]
+    reads = [0]
+    for k in range(n):
+        reads.append(reads[-1] + (max(2, units[k]) if held[k] else 2))
+    counted: tuple[set[int], set[int]] = (set(), set())
+    for k in range(n):
+        if held[k]:
+            first = reads[k] + 1
+            counted[weights[k] < size].update(range(first, first + units[k]))
+    high_ticks, low_ticks = counted
+    lines = ["T:", "1 T>=T", ":"]
+    for i, tick in enumerate(reads[:-1]):
+        lines += [f"{2 - (i == 0)} T>={tick}", f"-2 T>={tick + 1}"]
+    lines.append("IN:")
+    for k in latched:
+        tick = reads[k]
+        lines += [
+            f"{windows[k]}=65:",
+            f"-16 T>={tick}",
+            f"32 T>={tick + 1}",
+            f"-16 T>={tick + 2}",
+            f"{latches[k]}:",
+            f"1 IN>={windows[k]}",
+        ]
+    gate_tick = max(high_ticks, default=0)
+    if latched:
+        lines += [
+            f"{gate}=2:",
+            f"-1 T>={gate_tick - 1}",
+            f"2 T>={gate_tick}",
+            f"-1 T>={gate_tick + 1}",
+        ]
+    end = reads[n] if low_ticks else gate_tick
+    masks = (next(identifiers) for _ in range(2))
+    if high_ticks:
+        # ``high`` crashes after its tick, so it needs no closing mask.
+        lines += _counter(high, high_ticks, gate_tick, next(masks), close=False)
+        lines += [f"{units[k]} {latches[k]}>={gate}" for k in latched]
+        lines += [f"{blocks} T>={gate_tick}", f"-{2 * blocks} T>={gate_tick + 1}"]
+    if low_ticks:
+        lines += _counter(low, low_ticks, end, next(masks), close=True)
+        lines.append(f"-1 T>={end + 1}")
     previous = next(words)
     lines.append(f"{word}={previous}:")
-    for h, value in enumerate(words, 1):
+    for h, value in enumerate(words, blocks + 1):
         if value != previous:
             lines.append(f"{value - previous} {high}>={h}")
         previous = value
@@ -637,7 +671,7 @@ def _packed_program(
             f"{1 << (size - 1 - i)} {name}>=2",
         ]
     for i, name in enumerate(stages):
-        tick = 2 * n + 2 + 2 * i
+        tick = end + 2 + 2 * i
         lines += [
             f"{name}:",
             f"1 {word}>={thr}",
@@ -646,7 +680,7 @@ def _packed_program(
             f"-2 T<={tick - 1}",
             f"-3 {low}<=0",
         ]
-    end = 2 * n + 2 * size
+    end += 2 * size
     lines += [
         f"{fin}:",
         f"1 {word}>={thr}",
@@ -660,6 +694,33 @@ def _packed_program(
         f"-1 T>={end + 1}",
     ]
     return "\n".join(lines)
+
+
+def _counter(
+    name: str, ticks: set[int], last: int, mask: str, *, close: bool
+) -> list[str]:
+    """Declare ``name`` adding one on each tick in ``ticks`` that ``IN`` is 1.
+
+    Uncounted ticks through ``last`` (and after it, with ``close``) are
+    masked: a leading run alone clamps the empty counter at 0, anything else
+    raises a mask above ``'1'``.
+    """
+    skipped = [t for t in range(1, last + 1) if t not in ticks]
+    if not close:
+        if not skipped:
+            return [f"{name}:", "1 IN>=49"]
+        if skipped == list(range(1, len(skipped) + 1)):
+            return [f"{name}:", "1 IN>=49", "-1 T>=0", f"1 T>={len(skipped) + 1}"]
+    # The mask's old value at tick t is 49 when t counts, 50 otherwise; a
+    # closing mask keeps rising past ``last``.
+    values = [49 if t in ticks else 50 for t in range(last + 1 + close)]
+    lines, rate = [f"{mask}={values[1]}:"], 0
+    for t in range(1, last + close):
+        step = values[t + 1] - values[t]
+        if step != rate:
+            lines.append(f"{step - rate} T>={t}")
+            rate = step
+    return [*lines, f"{name}:", f"1 IN>={mask}"]
 
 
 def balance_container(table: str, default: str, *, threshold: str | None = None) -> str:
