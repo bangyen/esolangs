@@ -18,8 +18,8 @@ fourth answer for each triple.
 Size:
     n=8 random 1847: 9,714 chars; 9,503 at n=1..3.
     n=10 random 1847: 10,200 chars, shared with n=9 and n=11.
-    Nonconstants use 15,260 at n=12 and 13, 21,831 at n=14, 52,480 at n=15,
-    and 59,049 from n=16. Constants use 88/86 chars for zero/one.
+    Nonconstants use 11,997 at n=12, 15,260 at n=13, 21,831 at n=14,
+    52,480 at n=15, and 59,049 from n=16. Constants use 88/86 chars for zero/one.
     n=17 random 68002: 59,049 chars. Packed programs take at most 9,075 commands.
 
 Raises:

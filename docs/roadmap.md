@@ -95,10 +95,10 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   bury the high index under the low one, and one shared decoder adds the
   same differences on every branch, fitting only tables that are a sum
   of a high part and a low part.
-- **Malbolge 24.4:** hubs on walked cells below the code and every stub
-  below the tables took n<=11 from 13,340 to 9,503-10,200 chars.  The
-  source is still one placement per arity: 15,260 at n=12-13, the
-  59,049-cell memory at n=16.
+- **Malbolge 24.4:** hubs on walked cells below the code and stubs in
+  lanes beside the tables took n<=11 from 13,340 to 9,503-10,200 chars
+  and n=12 from 15,260 to 11,997.  15,260 remains at n=13, whose tables
+  reach 13,113, and the 59,049-cell memory at n=16.
 
 ## Small-n counting gap
 

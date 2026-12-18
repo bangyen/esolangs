@@ -137,10 +137,12 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Low hubs and lane stubs below the tables hold arities one through eleven;
 # the source ends two cells past the last table, cell R.
-# The continuation page raises arities twelve through fourteen.
+# The continuation page raises arities twelve through fourteen; twelve's
+# follows its last stub, lane 44.
 # The whole 3^10-cell store is used from sixteen.
 cases = [
     { through = 11, expression = "R+3" },
+    { through = 12, expression = "11997" },
     { through = 13, expression = "15260" },
     { through = 14, expression = "21831" },
     { through = 15, expression = "52480" },
@@ -204,3 +206,14 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "Eleven inputs' tables start in lane 36, so the stubs take lanes 32-35 and hub seeds 108/95 (hubs 216/186) replace 92/97, which lanes 32/33 need: 13340 -> 10200 chars at n=11 (23.5%), worst commands 8309 -> 7702. The planner's back route now hops through any lower landing when none reaches the target (byte-identical at n=1..17 otherwise); over 1/x hub seeds 81..126 and lane orders of 32-35 (49,680 layouts) it finds 0 without that hop; with it 18,872 build with the 1 seed at most 113 (search budget), all at 10200, minimum 7702. Every one overlaps the longer code of some n<=10, so n<=10 keep their lanes."
+
+[ablations.twelve_input_low_hubs_20261218]
+kind = "measurement"
+audited = 2026-12-18
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 11997 }
+scale = 1
+budget = 10
+band = "fast"
+construction = "esolangs.languages.malbolge.generator:malbolge_request"
+notes = "Twelve inputs take the n=11 hubs below the code and lane stubs 1:44 n:33 x:34 0:43, so the continuation page starts at 10936 past the tables, not 13366 past the 13122 hubs: 15260 -> 11997 chars (21.4%), worst commands 8632 -> 7719. Only lanes 33-35 have table-free midpoints; 42 never builds (0 of 49,680 layouts: 1/x hub seeds 81..126, stubs in 33-35 and 42); best of 1,680 over 33-35 and 42-46 with either hub set; the 14,016 that build with stubs in 33-35 and 43 (search budget) end at 12,132 or more. n=13's tables reach 13113, leaving ~250 chars."

@@ -277,10 +277,10 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
     return _Layout(seeds, {"1": one, "n": negated, "0": zero, "x": identity})
 
 
-#: Up to eleven inputs the tables end below 10,200 and the code below 8,700,
-#: so the hubs move below the code and the stubs into lanes beside the
-#: tables.
-_COMPACT_MAX = 11
+#: Up to twelve inputs the tables end below 10,200, so the hubs move below
+#: the code and the stubs into lanes beside the tables.  Twelve's tables
+#: start at 6,562 and its code continues on a page past them.
+_COMPACT_MAX = 12
 #: Hub values hold only 0 and 2 trits (re-swapping a label class under
 #: ``A = all-1`` fixes no other), so none lies in 6561..13121.  ``K2 K0``
 #: takes seed 2·81 + k to 162 plus k's low trits as 0/2, among the walked
@@ -299,6 +299,10 @@ _COMPACT_LANES = {"1": 36, "n": 37, "x": 38, "0": 34}
 #: of some n<=10.
 _ELEVEN_HUBS = {**_COMPACT_HUBS, "1": (108, "K2 K0"), "x": (95, "K2 K0")}
 _ELEVEN_LANES = {"1": 33, "n": 35, "x": 34, "0": 32}
+#: Only lanes 33-35 have table-free midpoints at twelve inputs and 42 never
+#: builds; of 1,680 layouts over 33-35 and 42-46 with either hub set, this
+#: one ends lowest.
+_TWELVE_LANES = {"1": 44, "n": 33, "x": 34, "0": 43}
 
 
 def _compact(n: int) -> bool:
@@ -308,9 +312,10 @@ def _compact(n: int) -> bool:
 
 def _compact_layout(n: int) -> _Layout:
     """Hubs below the code, every stub at a lane midpoint below the tables."""
-    hubs, lanes = (
-        (_ELEVEN_HUBS, _ELEVEN_LANES) if n == 11 else (_COMPACT_HUBS, _COMPACT_LANES)
-    )
+    hubs, lanes = {
+        11: (_ELEVEN_HUBS, _ELEVEN_LANES),
+        12: (_ELEVEN_HUBS, _TWELVE_LANES),
+    }.get(n, (_COMPACT_HUBS, _COMPACT_LANES))
     stubs = {lab: _lane_mid_stub(lane) for lab, lane in lanes.items()}
     return _Layout(dict(hubs), stubs)
 
