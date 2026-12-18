@@ -107,12 +107,18 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest tree or walk path" }
 
 [resource_evidence.workspace]
-expression = "2T + 6n + 6 + bl(n) + bl(L)"
-exact = false
-arities = [8]
+# 2T+6n+6+bl(n)+bl(L) held at n=8 only: the packed walk measures 1,099 at
+# n=9 (bound 1,098).  Tape 2T+5n+6 on every walk route; pointer, cursor
+# and the instruction's bl(K tokens) add the rest (proof_formulas).  Equal
+# pair counts with first pair 00 attain the packed walk; the plain walk
+# (n=31..35, where four pairs overflow the labels) and the guarded walk
+# (n>35) keep 0/1 cells, so every such program attains its bound.
+provider = "esolangs.languages.six_five.proof_formulas:workspace"
+exact = [7, 8, 9]
+arities = [7, 8, 9]
 first = 7
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: 2T tape cells" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}", formula = "2T+6n+7+bl(n)+bl(K) for K tokens, one less walked plainly, one more guarded" }
 
 [resource_evidence.scaling]
 # F is exhaustive through n=4. For n=5,6 the reverse shared tree

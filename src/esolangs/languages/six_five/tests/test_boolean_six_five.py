@@ -645,7 +645,7 @@ def test_seven_input_complement_walk() -> None:
 @pytest.mark.parametrize("n", [7, 8, pytest.param(9, marks=pytest.mark.medium)])
 def test_walk_size(n: int) -> None:
     """The plain walk reaches the ceiling; the packed walk races under it."""
-    (table,) = resource_tables(n)
+    table = resource_tables(n)[0]
     program = esolangs.generate("6-5", table)
     walk = _six_five_walk(table)
     assert check_size_bound("6-5", n, table, replace(program, source=walk))
@@ -724,7 +724,7 @@ def test_short_shared_tree_size(n: int) -> None:
             + 16,
         )
 
-    (table,) = resource_tables(n)
+    table = resource_tables(n)[0]
     program = esolangs.generate("6-5", table)
     source = str(program.source)
     assert source != _six_five_walk(table)
