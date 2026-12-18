@@ -114,7 +114,10 @@ Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
 at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
 65-index blocks (708), the J routers' XOR over all 48 region cells
 (850), the c rotations (465), the regions (434) and block routers (88).  A halving J stage
-saves ~5%: both routers of a pair carry its lists.
+saves ~5%: both routers of a pair carry its lists.  An exact split (both
+permutations on L cells, D1 halved) is a wall: a column's parity over a
+block's rows is then fixed, so only the 1/L of blocks whose rows XOR to 0
+fit (exhaustive at w=2: 64 of 256; notes/backstroke-linear/parity_wall.py).
 
 B-tapemark left the list: it is ranked in characters, but its bar is
 area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
