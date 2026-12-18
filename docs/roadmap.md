@@ -107,12 +107,6 @@ Back 25.9 / 12.8. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
 building.
 
-Chicken has no lever known (2026-12-18): n=8 is 59% loop code (1,994
-chars, 232 chickens, a push of v costing 8(v+10) chars), 35% rows at 4.5
-chars each and 7% alignment.  The 20% bar needs ~84 chickens cut; the
-jump back (`push 0, push 26, sub`, 49) is needed, and counting down drops
-only the stop test (21, 5%).
-
 Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
 at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
 65-index blocks (708), the J routers' XOR over all 48 region cells
