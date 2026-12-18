@@ -161,7 +161,13 @@ read.  One InputNumber reads all n bits as a decimal V, and `Divide M`,
 constant: floor(M/V) parities for 2^n divisors, where nested intervals
 reach only ~3.3n.  A default `0` printed before the reads breaks
 "output follows the last read".
-Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).
+Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
+further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
+a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)
+and a 716-char reader (one Inputchar/Ifdisjoint block an input, 10 Tails).
+Base-4 digits would trade the table for 72 chars but double the data and
+add 6 Tails: ~7.6% at n=8, by price, and a loss from n=10.  Setup is fixed,
+so the ratio falls to 4.4 at n=12.
 Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  No further
 lever (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
 row; a line's value is its chicken count, so packing two rows costs 6.5
