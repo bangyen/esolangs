@@ -212,19 +212,22 @@ def _program(
         )
     else:
         lookup = input_weights(truth_table, n)
-        program = _inject_halving(lookup)
-        if not balance:
-            # The shared tree folds constant and repeated subtrees; it builds
-            # in O(T) and wins on structured tables, the loop on random, the
-            # halving where projecting ignored inputs outweighs its tests.
-            program = min(
-                program,
-                _inject_loop(truth_table),
-                _inject_ordered(truth_table, n),
-                key=len,
-            )
+        halving = _inject_halving(lookup)
+        # The shared tree folds constant and repeated subtrees; it builds
+        # in O(T) and wins on structured tables, the loop on random, the
+        # halving where projecting ignored inputs outweighs its tests.
+        program = min(
+            halving,
+            _inject_loop(truth_table),
+            _inject_ordered(truth_table, n),
+            key=len,
+        )
+        if balance:
+            # The loop is already square: n=5 table 10011111...0101 ships
+            # side 32 by default and 130 through the halving.
+            return _balance(lookup, program, halving)
     if balance:
-        return _balance(program, lookup or input_weights(truth_table, n))
+        return _balance(lookup or input_weights(truth_table, n), program)
     if width is None or constant:
         return program
     widest = grid_width(program)
@@ -341,14 +344,14 @@ def _inject_ordered(truth_table: str, n: int) -> str:
     return "\n".join([*body, *tail, *_data(names, None)])
 
 
-def _balance(default: str, lookup: WeightedLookup) -> str:
+def _balance(lookup: WeightedLookup, *defaults: str) -> str:
     """Race both banded lookups against the default by area.
 
     The narrow chunk wins at n=3..4 (``[ablations.balance_banded]``); the
     square one keeps balanced area O(T) (``[ablations.balance_square_chunk]``).
     """
     return min(
-        default,
+        *defaults,
         _inject_banded(lookup),
         _inject_banded(lookup, square=True),
         key=balance_score,
