@@ -106,8 +106,8 @@ The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
 Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 35.4 / 12.9,
-Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 30.3 / 14.2, and
-unsplit: SendStuff 27.5 / 16.2, Back 25.9 / 12.8,
+Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 30.3 / 14.2, SendStuff 27.5 / 16.2, and
+unsplit: Back 25.9 / 12.8,
 Combientièm 25.4 / 14.2. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
 building.
@@ -146,6 +146,15 @@ the tree's ring that normalizes fixed cells cannot serve it.  A per-input
 7x7 loop would need its counter, ring and `)` in about 25 cells; the snake's
 area model W*(run/(W-4) + 3n) gives 12.6% at n=8 at 25 and 15.0% even at
 20, under the 20% bar.
+SendStuff has no lever (2026-12-18): n=8 averages 1,104 chars (20
+tables), 73 branch nodes at 10 fixed chars each (`|(!y !z )`), 262 of
+names and a 64-char macro prelude.  Node count is the reduced diagram's,
+since every Input discards the value it receives, so no state outlives a
+read.  One InputNumber reads all n bits as a decimal V, and `Divide M`,
+`ModuloBy 2` would answer near the counting floor, but M is a searched
+constant: floor(M/V) parities for 2^n divisors, where nested intervals
+reach only ~3.3n.  A default `0` printed before the reads breaks
+"output follows the last read".
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).
 Chicken shipped its input loop (26bdcd2a4, 24.2% at n=8).  No further
 lever (2026-12-18): n=8's 3,312 chars are 1,089 of row lines (~4.25 a
