@@ -1,25 +1,23 @@
-"""Combientièm template: named nodes that rebind the input characters.
+"""Combientièm template: named nodes that rebind the inputs' Comp entries.
 
 Every non-constant subtable of the quasi-reduced decision diagram gets a
-character c whose Interp entry is ``Nb<one>DNa<zero>D``: interpreting c
-rebinds ``a`` and ``b`` to its two children.  With more than five
-definitions, a macro v spells ``Nb``.  Each inner ``D`` is a
-closer e, defined last as ``MezD NRzD``: in Comp mode e returns to Interp
-and the ``R`` queued after it runs R's no-op entry.  The program defines
-every node, then names the root, then lists the
-inputs, ``a`` for 0 and ``b`` for 1.  Each input character expands to the
-child the previous node bound to it.  A constant subtable at any depth is a
-leaf ``NbDNaDNQ<bit>D``: it empties ``a`` and ``b``, so the remaining inputs
-do nothing, and leaves the current definition, printed at exit, ``0`` or
-``1``.  Each node is defined once, so equal subtables share by name.  An
-opener o, defined last as ``MoNaD``, replaces each ``eNa``: in Comp mode
-it opens a's binding, which keeps the queued ``R`` as a no-op.
+character c whose Interp entry is ``Mb<one>oo<zero>``: interpreting c
+rebinds the Comp entries of ``b`` and ``a`` to its two children and leaves
+Comp mode on, so each input fires the binding.  The opener o, defined
+last as ``MoMaD``, switches from b's entry to a's.  ``R``, queued after
+every fired entry, gets the Comp entry ``0``: it does nothing and the
+``R`` queued after it resumes Comp.  With more than five definitions, a
+macro v spells ``Mb``.  The program defines every node, then names the
+root, then lists the inputs, ``a`` for 0 and ``b`` for 1.  A constant
+subtable below the root is a leaf binding both inputs to its bit: the
+pointer rests on a's entry, printed at exit, and a later input runs the
+bit, a no-op.  A constant table is ``R<bit>D`` and the inputs.  Each node
+is defined once, so equal subtables share by name.
 
 Size:
-    8 chars per internal node and 10 per leaf bit used, plus 5 for the
-    macro v, 8 for the closer, 5 for the opener and n + 1 (9 and 11
-    without the macro, 13 and 16 without the closer); n=4 parity: 99 chars;
-    n=10 random 1847: 1,921 chars.
+    7 chars per internal node and 7 per leaf bit used, plus 5 for the
+    macro v, 9 for the opener and R, and n + 1 (8 without the macro);
+    n=4 parity: 82 chars; n=10 random 1847: 1,677 chars.
 """
 
 import unicodedata
@@ -33,8 +31,8 @@ from esolangs.languages.combientiem.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
 #: Characters with a meaning of their own here: commands, the inputs, the
-#: answer entry and its values, the template character and the initial pointer.
-_RESERVED = frozenset("NMRDLabQ01$猫")
+#: answer values, the template character and the initial pointer.
+_RESERVED = frozenset("NMRDLab01$猫")
 
 
 #: Node names found so far, in code-point order, and the next code point.
@@ -62,10 +60,14 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     """Lay the program out on lines of at most ``width`` chars (0: one line).
 
     Between definitions the mode is Interp, where an undefined newline does
-    nothing, so lines break only there and between the inputs.
+    nothing, so lines break only there.
     """
     ids = subtree_ids(truth_table)
     n = len(ids) - 1
+    if ids[0][0] < 2:
+        # R appends the bit to the initial entry and D stops; in Interp
+        # mode the undefined inputs do nothing.
+        return layout_fragments((f"R{ids[0][0]}D", *[_INPUT] * n))
     # Name each distinct (depth, id) node and the leaves actually used.
     nodes: dict[tuple[int, int], tuple[int, int]] = {}
     for depth in range(n):
@@ -73,58 +75,41 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
         for k, node in enumerate(ids[depth]):
             if node > 1 and (depth, node) not in nodes:
                 nodes[depth, node] = (below[2 * k], below[2 * k + 1])
-    # A leaf above the last level must also empty ``a`` and ``b`` so the
-    # inputs left after it do nothing; each bit gets one such leaf.
-    bits = {ids[0][0]} if ids[0][0] < 2 else set()
+    bits: set[int] = set()
     for children in nodes.values():
         bits.update(c for c in children if c < 2)
-    # A closer e for each inner ``LD`` saves one char a use for the 8 chars
-    # ``MezD NRzD`` that make it one.  Defined after the nodes, e is stored
-    # in them unexpanded; run in Comp mode it sets Interp, and the ``R``
-    # queued after it runs R's no-op entry z instead of reentering Comp.
-    closer = 2 * len(nodes) + 3 * len(bits) > 8
-    # A macro v for ``Nb`` costs 5 chars and saves 1 a definition; u for
-    # ``Na`` likewise, unless the opener replaced every ``Na``.
-    macros = len(nodes) + len(bits) > 5
-    # With the closer, an opener o (Comp entry ``Na``) closes b's binding
-    # and opens a's in one char for the 5 chars ``MoNaD``: the ``R`` queued
-    # after it is appended to a, where it runs z.  It replaces ``eu`` (and
-    # u's own 5 chars) or ``eNa``.
-    opener = closer and (macros or 2 * (len(nodes) + len(bits)) > 5)
-    count = len(nodes) + len(bits) + (2 - opener) * macros + 2 * closer + opener
-    names = iter(_names(count))
-    v = next(names) if macros else "Nb"
-    u = next(names) if macros and not opener else "Na"
-    e, z = (next(names), next(names)) if closer else ("LD", "")
-    o = next(names) if opener else e + u
+    # A macro v for ``Mb`` costs 5 chars and saves 1 a definition.
+    macro = len(nodes) + len(bits) > 5
+    names = iter(_names(len(nodes) + len(bits) + 1 + macro))
+    v = next(names) if macro else "Mb"
+    o = next(names)
     leaf = {bit: next(names) for bit in sorted(bits)}
     name = {key: next(names) for key in nodes}
 
     def ref(depth: int, node: int) -> str:
         return leaf[node] if node < 2 else name[depth, node]
 
-    # Inside a definition a macro is stored unexpanded and expands when the
-    # definition is interpreted.
-    defs = [f"N{v}NbD"] if macros else []
-    defs += [f"N{u}NaD"] if macros and not opener else []
-    defs += [f"N{leaf[bit]}{v}{o}{e}NQ{bit}{e}D" for bit in sorted(bits)]
+    # Inside a definition v and o are stored unexpanded: o's Comp entry is
+    # defined after the nodes.
+    defs = [f"N{v}MbD"] if macro else []
+    defs += [f"N{leaf[bit]}{v}{bit}{o}{bit}D" for bit in sorted(bits)]
     defs += [
-        f"N{name[depth, node]}{v}{ref(depth + 1, one)}{o}{ref(depth + 1, zero)}{e}D"
+        f"N{name[depth, node]}{v}{ref(depth + 1, one)}{o}{ref(depth + 1, zero)}D"
         for (depth, node), (zero, one) in nodes.items()
     ]
-    if closer:
-        defs += [f"M{e}{z}D", f"NR{z}D"]
-    if opener:
-        defs += [f"M{o}NaD"]
-    units: list[str | InputSlot] = [*defs, ref(0, ids[0][0]), *[_INPUT] * n]
+    defs += [f"M{o}MaD", "MR0D"]
+    # The root and the inputs run in Comp mode, where a newline would be
+    # appended to a's entry and reach the answer: they share the last line.
+    units: list[list[str | InputSlot]] = [[d] for d in defs]
+    units.append([ref(0, ids[0][0]), *[_INPUT] * n])
     parts: list[str | InputSlot] = []
     line = 0
     for unit in units:
-        size = len(unit) if isinstance(unit, str) else 1
+        size = sum(len(u) if isinstance(u, str) else 1 for u in unit)
         if width and line and line + size > width:
             parts.append("\n")
             line = 0
-        parts.append(unit)
+        parts.extend(unit)
         line += size
     return layout_fragments(tuple(parts))
 
