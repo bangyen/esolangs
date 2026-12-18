@@ -1,9 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-pair_tree_cutoff = { tables = [{ arity = 5, rule = "random", seed = 1847 }, { arity = 6, rule = "random", seed = 1847 }], benchmark = false, test = "test_boolean_unlambda.py::test_six_input_size_ceiling" }
-
 [deep_arities]
 workspace = 6
 
