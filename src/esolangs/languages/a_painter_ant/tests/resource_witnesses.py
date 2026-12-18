@@ -21,6 +21,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     half = 1 << (n - 1)
     corridor = (corridor_workspace_attainer(n),) if n >= 7 else ()
+    if n == 5:
+        # A 26-cell east lane with its answers on the costliest cells.
+        corridor = ("11111111111000000100000001111111",)
     return corridor + (
         (
             "0" + "1" * ((1 << n) - 2) + "0",
