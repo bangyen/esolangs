@@ -33,8 +33,8 @@ def test_execution_bound_is_one_form() -> None:
 
     execution = resource_bounds("Taglate")["execution"].formula
 
-    assert execution(4, "") == 259
-    assert execution(5, "") == 376
+    assert execution(4, "") == 212
+    assert execution(5, "") == 243
     _check_resource_layouts()
     _check_shared_route()
 

@@ -111,8 +111,13 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 
 [resource_evidence.execution]
 # Nibble 15 at offset zero adds fourteen parity turns.  From n = 4 the
-# eight-row lookup ships instead, 3S+n+5T/4+80+(n-3)(2S+24) commands
-# with no parity loop (168 at n = 4), so the nibble forms only bound it.
+# eight-row lookup ships over four or more kept inputs; it has no parity
+# loop, so its run depends on the row alone (168 at n = 4, 243 at n = 5).
+# n=4 maximum by exhaustion (65,536 tables): the nibble lookup on three
+# kept inputs, one discarded between reads, 212.  n=5: every kept subset
+# of 2 or 3 inputs exhaustive (nibble at most 236), the octet route 243.
+# K: narrow and balanced layouts keep four-row leaves over 4+ kept inputs,
+# 259 and 376 with the parity loop.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
 # The input gaps sum to S = 6, 8, 12 at n = 3, 4, 5 and 2n+8 from 6;
 # the run is 5T/2+3S-3n+119+(n-2)(2S+28) commands.  n=1 is the affine
@@ -121,16 +126,16 @@ cases = [
     { through = 1, expression = "max(10+B,E)" },
     { through = 2, expression = "max(125+B,E)" },
     { through = 3, expression = "max(188+B,E)" },
-    { through = 4, expression = "max(259+B,E)" },
-    { through = 5, expression = "max(376+B,E)" },
+    { through = 4, expression = "max(212+47K+B,E)" },
+    { through = 5, expression = "max(243+133K+B,E)" },
     { expression = "max(5T/2+4n^2+39n+55+B,E)" },
 ]
-source_terms = { names = ["B", "E"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
-exact = [3]
+source_terms = { names = ["B", "E", "K"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
+exact = [3, 4, 5]
 arities = [3, 4, 5]
 first = 3
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: B bootstrap commands, E shared" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: B bootstrap commands, E shared, K wide nibble" }
 
 [resource_evidence.workspace]
 # Bootstrap cells are seven bits. The optional affine rebuild peaks below the literal seed.
