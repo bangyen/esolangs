@@ -6,6 +6,9 @@ tree_to_loop_cutoff = { tables = [{ arity = 1, rule = "dense" }, { arity = 2, ru
 
 shared_tree_race = { tables = [{ arity = 9, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_shared_tree_wins_structured_tables" }
 
+[catalogue]
+folding_ignored_read = "the input loop halves the full table, so an ignored input doubles T as a real one does (128 chars against 128 at n=8, dense); the projecting halving drops it but pays about 70 chars a level, 721 against 348 with one ignored input at n=8 random, and ships only from n=11 (1,866 against 2,140)"
+
 [curation]
 backlinks = 4
 admitted = 2026-09-01T10:54:08-04:00

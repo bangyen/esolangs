@@ -24,6 +24,7 @@ qualification = "a read chain banks each bit on array 16 and the dispatch's `DIG
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
+folding_ignored_read = "projection drops the input from the table, but ACCEPT appends its byte to array 0, whose sum every later landing reads, and no command removes the last cell (CONSUME pops the middle), so the read still needs a node whose branches merge: 1,565 chars at n=8 (inputs 3 and 7; 380 for input 0) against 2,977 for a real input, 280 of its 302 tokens SEED padding up to the landing"
 
 [schemes]
 folds_without_tree = true
