@@ -57,9 +57,20 @@ def diverse_spread_table(n: int, ones: int) -> str:
     return "".join(rows)
 
 
+#: Two-one tables shipping the snaked lookup at its workspace maximum
+#: (exhaustive at n=3, 4; n=5, 6 two-one sweeps).
+_SNAKED_PEAK = {
+    3: "00010010",
+    4: "0000000000100001",
+    5: "00000000000000100000000000000001",
+    6: "1" + "0" * 36 + "1" + "0" * 26,
+}
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
-    return _laserfuck_worst(n) if n < 5 else ()
+    peak = (_SNAKED_PEAK[n],) if n in _SNAKED_PEAK else ()
+    return (*_laserfuck_worst(n), *peak) if n < 5 else peak
 
 
 def resource_corpus(n: int) -> tuple[str, ...] | None:
@@ -71,6 +82,8 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
     if n == 5:
         # Two collapsed pairs under one eight-row subtree. All other tests survive.
         rows += (_parity(4) + _parity(3) + "00010010", _parity(n)[::-1])
+    if n in _SNAKED_PEAK:
+        rows += (_SNAKED_PEAK[n],)
     if n == 6:
         # Replace the first pair of every quarter, keeping their defects distinct.
         clean = _parity(3)

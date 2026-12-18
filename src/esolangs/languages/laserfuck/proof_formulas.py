@@ -86,10 +86,11 @@ def workspace(n: int, program: str) -> int:
     if lines[0].startswith(" }}}v"):
         # Snaked: the same tape, but the beam spans the grid's rows and
         # columns, and the lookup can beat the tree below crossing(n), so
-        # only s >= 1 holds; at n=7 every one-hot table ships the tree (all
-        # 128), so s >= 2.  The narrow snake wins two-one tables (2,248 of
-        # 3,000 sampled), so the former s >= 4 no longer holds.
+        # only s >= 1 holds; through n=7 every one-hot table ships the tree
+        # (all 8, 16, 32, 64, 128 at n=3..7), so s >= 2.  The narrow snake
+        # wins two-one tables (2,248 of 3,000 sampled), so the former s >= 4
+        # no longer holds.
         beam = (len(lines) - 1).bit_length() + (max(map(len, lines)) - 1).bit_length()
-        ones = 2 if n == 7 else 1
+        ones = 2 if n <= 7 else 1
         lookup = 4 * (1 << n) - ones + n + 2 * n.bit_length() + 12 + beam
     return max(tree, lookup)

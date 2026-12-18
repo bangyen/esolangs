@@ -176,8 +176,11 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} at seed 2. Other headings add up to two", formula = "E" }
 
 [resource_evidence.workspace]
+# n=3..6: the snaked lookup peaks on two-one tables at 59, 94, 159, 289
+# bits, equal to W once its ones floor is 2 (every one-hot table ships the
+# tree through n=7); n=3, 4 exhaustive (all 256 and 65,536 tables).
 provider = "esolangs.languages.laserfuck.proof_formulas:workspace"
-exact = [1, 2, 7]
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"

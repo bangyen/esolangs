@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Thirty-eight ledger cells claim an upper bound, not the attained worst case:
+Thirty-seven ledger cells claim an upper bound, not the attained worst case:
 scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Container (n=5), Dragon eater 67 loves eating children, kxgxyo,
 LaserFuck (from n=4), Line (from n=6), Markont (from n=4), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9) and Underload (from n=6).
 Execution for Boolfuck (n=5, from n=8), Dimensional (from n=7), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=8), StackFlow (n=9, from n=11) and Taglate (from n=4), and
-workspace for artppeice (from n=6), Bifunge (from n=6), Dimensional (from n=5), LaserFuck (n=3..6, from n=8), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=4) and Super SNUSP (from n=7), likewise.
+workspace for artppeice (from n=6), Bifunge (from n=6), Dimensional (from n=5), LaserFuck (from n=8), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=4) and Super SNUSP (from n=7), likewise.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work
