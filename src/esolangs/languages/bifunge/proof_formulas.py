@@ -10,14 +10,15 @@ _State = tuple[int, int, int, int]
 
 def scaling_cells(n: int, _program: str = "") -> int:
     """Exact worst-case text cell count for Bifunge at arity ``n``."""
-    # Exhaustive through n=4; from n=5 the shared-tail tree at m = n.
-    small = (272, 544, 884, 952, 1564, 1632, 2788, 5016, 9372, 17680, 34580)
+    # Exhaustive through n=4; from n=5 the lesser shared-tail tree at m = n.
+    small = (272, 476, 680, 884, 1224, 1564, 2176, 3808, 6996, 13464, 26000)
     if n <= 11:
         return small[n - 1]
     width = 2 * (1 << (n // 2)) + 1
     height = 4 * (1 << ((n - 1) // 2))
     top = 2 if n <= 15 else 1 + (n % 2)
-    return 4 * width * (height + top + 1)
+    # The pair-leaf tree; its quad-leaf race only lowers it.
+    return 4 * width * (height + top)
 
 
 def execution_terms(_n: int, program: str) -> dict[str, int]:

@@ -9,8 +9,9 @@ on grid area:
 
 - An alternating horizontal and vertical tree.  Midpoint splits leave each
   subtree in its own rectangle. A leaf preserves, inverts or overwrites
-  the held bit before writing the answer. The tree area is O(T), including
-  the reader's O(n√T) cells.
+  the held bit before writing the answer; a shared-tail tree also races
+  leaves over the last two inputs (:func:`_quad_ops`), one level shallower.
+  The tree area is O(T), including the reader's O(n√T) cells.
 - The reduced decision diagram (:func:`_bifunge_diagram`), one node per
   distinct subtable at each level, so repeated subtables share one wire.
   Its area is sized before it is built, since a wide diagram outgrows O(T).
@@ -21,8 +22,8 @@ on grid area:
   random tables ship it.
 
 Size:
-    O(T) characters, n=4 parity: 979 chars (shared tail),
-    n=10 random 1847: 9,159 chars, n=12 random 1847: 26,381 chars.
+    O(T) characters, n=4 parity: 909 chars (shared tail),
+    n=10 random 1847: 13,667 chars, n=12 random 1847: 26,381 chars.
 """
 
 from itertools import pairwise
@@ -110,6 +111,7 @@ def bifunge(truth_table: str) -> str:
     # Shared bottom tail + snake reader beats per-leaf tails
     # ([ablations.shared_bottom_tail]); n=4 random 952 cells to 3,136.
     best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
+    best = min(best, _bifunge_shared_tree(truth_table, quad=True), key=grid_rank)
     if n >= _CHUNK_MIN:
         # Chunks pushed per leaf and one shared mux ([ablations.chunk_mux]);
         # the least area sits at m = u//2 on random tables at n=9..16.
@@ -299,46 +301,88 @@ def _bifunge_tree(truth_table: str) -> str:
     return _render(grid)
 
 
-def _bifunge_shared_tree(truth_table: str) -> str:
-    """Emit a loop-less playfield sharing one bottom output tail across all leaves."""
+def _quad_ops(answers: str) -> tuple[Command, ...]:
+    """Ops leaving ``answers[2y + x]`` on top of a stack ending ``y, x``.
+
+    With x on top, f depends on y as y XOR g0(x), or one half is constant
+    and f is y AND g1(x), y OR g0(x) or their complements by De Morgan;
+    g of x is no op or NOT.  Every case takes at most three ops.
+    """
+    g0, g1 = answers[:2], answers[2:]
+    flip = {"01": (), "10": (Command.NOT,)}
+    if g0 == g1:
+        result = _PAIR_RESULT[g0]
+        return () if result == Command.NOP else (result,)
+    if g0 == "".join("10"[int(b)] for b in g1):
+        constant = {"00": (Command.ZERO, Command.AND), "11": (Command.ONE, Command.OR)}
+        return (*flip.get(g0, constant.get(g0, ())), Command.XOR)
+    if g0 == "00":
+        return (*flip[g1], Command.AND)
+    if g0 == "11":
+        return (*flip["01" if g1 == "10" else "10"], Command.AND, Command.NOT)
+    if g1 == "11":
+        return (*flip[g0], Command.OR)
+    return (*flip["01" if g0 == "10" else "10"], Command.OR, Command.NOT)
+
+
+def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
+    """Emit a loop-less playfield sharing one bottom output tail across all leaves.
+
+    ``quad`` ends the tree a level early: each leaf maps the last two
+    inputs left on the stack through :func:`_quad_ops`, six rows for four
+    entries against two pair leaves' eight.
+    """
     reader, table = _reader(truth_table)
     n = len(table).bit_length() - 1
+    if quad and n < 2:
+        return _bifunge_shared_tree(truth_table)
     if not n:
         reader.extend((_DIGITS[int(table[0])], *_TAIL))
         return _render([reader])
 
-    x_radius = 1 << (n // 2)
-    height = _SHARED_BAND << ((n - 1) // 2)
+    levels = n - quad
+    band = _SHARED_BAND + 2 * quad
+    x_radius = 1 << (levels // 2)
+    height = band << ((levels - 1) // 2)
     width = max(2 * x_radius + 1, len(_TAIL) + 1)
-    reader_x = 0 if n % 2 else x_radius
+    reader_x = 0 if levels % 2 else x_radius
     reader_rows = _snake_reader(reader, width, reader_x)
     top = len(reader_rows)
-    grid = reader_rows + [bytearray(width) for _ in range(height + 1)]
+    grid = reader_rows + [bytearray(width) for _ in range(height)]
 
     def entry(top: int, height: int) -> int:
         # Put each vertical split in the gap just before its lower half.
-        return top + (height // 2 - 1 if height > _SHARED_BAND else 0)
+        return top + (height // 2 - 1 if height > band else 0)
 
-    if n % 2:
+    if levels % 2:
         grid[entry(top, height)][0] = Command.RIGHT
 
     tail_col = width - 1
-    bottom = top + height
+    # Only upper halves' splits use a band's last row, so the tail takes
+    # the lowest band's.
+    bottom = top + height - 1
     grid[bottom][tail_col] = Command.LEFT
     for offset, opcode in enumerate(_TAIL, 1):
         grid[bottom][tail_col - offset] = opcode
 
     def place(x: int, top: int, rx: int, height: int, depth: int, index: int) -> None:
         y = entry(top, height)
-        if depth == n - 1:
+        if depth == levels - 1:
             # The stack pops inputs in reverse: the first input survives.
-            pair = table[index] + table[index | (1 << depth)]
+            if quad:
+                lo, hi = 1 << depth, 1 << (depth + 1)
+                ops = _quad_ops(
+                    "".join(table[index | y_ | x_] for y_ in (0, hi) for x_ in (0, lo))
+                )
+            else:
+                ops = (_PAIR_RESULT[table[index] + table[index | (1 << depth)]],)
             grid[y][x] = Command.DOWN
-            grid[y + 1][x] = _PAIR_RESULT[pair]
-            grid[y + 2][x] = Command.RIGHT
-            grid[y + 2][tail_col] = Command.DOWN
+            for offset, opcode in enumerate(ops, 1):
+                grid[y + offset][x] = opcode
+            grid[y + band - 2][x] = Command.RIGHT
+            grid[y + band - 2][tail_col] = Command.DOWN
             return
-        if (n - depth) % 2:
+        if (levels - depth) % 2:
             grid[y][x] = Command.VERTICAL
             half = height // 2
             place(x, top + half, rx, half, depth + 1, index)
