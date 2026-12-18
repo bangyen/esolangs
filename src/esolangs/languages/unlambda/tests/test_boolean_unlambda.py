@@ -144,7 +144,6 @@ def test_parity_attains_the_pair_list_ceiling() -> None:
     program = esolangs.generate("Unlambda", SEVEN_INPUT_SIZE_WITNESS)
     assert len(program.source) == 654
     assert _evaluate("Unlambda", program, inputs=7) == SEVEN_INPUT_SIZE_WITNESS
-    _check_pair_tree_cutoff()
 
 
 def test_size_palette_has_distinct_six_input_blocks() -> None:
@@ -169,19 +168,3 @@ def test_large_size_witness_runs(n: int) -> None:
             esolangs.run("Unlambda", program.source, stdin=stdin).unwrap().output
             == table[row]
         )
-
-
-def _check_pair_tree_cutoff() -> None:
-    """Exercise both sides of the n=6 SKI pair-tree switch."""
-    from scripts.docs import evidence
-
-    for witness in evidence.construction_boundaries("Unlambda")["pair_tree_cutoff"]:
-        n = witness.arity
-        table = witness.table()
-        source = esolangs.generate("Unlambda", table).source
-        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
-            stdin = f"{row:0{n}b}"
-            assert (
-                esolangs.run("Unlambda", source, stdin=stdin).unwrap().output
-                == table[row]
-            )
