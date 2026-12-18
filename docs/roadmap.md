@@ -54,8 +54,7 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   multi-bit cells, and a test among a group's leaves catches the miss
   path's flag hop, so each pair keeps two 7-cell laps (~15.5 chars/row).
 - **Clockwise 33.5:** cut from 43.1 via a 14-row four-lane layout; ~10.6
-  chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes;
-  keep its execution-locality row.
+  chars/row, 4 of them lanes, since b-input chunks need 2^(2^b) lanes.
 - **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
   slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
   trade sets the last price to the crossed order's literal price (BUYs at
@@ -121,16 +120,6 @@ dictionary, ~430 of selector and fork tree and 95 of input slots; racing
 every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 Container's block size is already its best (every other is larger); its
 ~500 chars of fixed setup at n=8 have no built alternative.
-
-## Execution-locality gap
-
-Clockwise, Tubes and Back ship `linear`-step generators against proved
-`sqrt T` locality floors ([execution locality](proofs/index.md#execution-locality));
-Cyclic tag sits at `T**(2/3)` against `sqrt T`. The jump/random-access
-audit is closed: Subleq, S*bleq and Whitespace moved to `poly n` steps,
-while the remaining nine (1 + i, 3x, 6-5, FALSE, Shakespeare, kxgxyo,
-Pilas, Markont, Monotonic Boolfuck) require `O(T/n)`/`O(T)` steps to keep
-their sharing or compression; FALSE's `poly n` split cost 1.36x at n=12.
 
 ## Scaling-removed languages
 

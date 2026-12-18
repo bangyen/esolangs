@@ -125,7 +125,13 @@ scans when their factors outgrew the prime index. Forbin and EGL saved a
 declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
-n = 14 (2026-11-28). Kiss's shared route reaches `T**2` workspace only
+n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
+against their [`sqrt T` floors](proofs/index.md#execution-locality); no
+sublinear layout for them has been built. Of the jump and random-access
+generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
+3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
+keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
+FALSE's `poly n` split cost 1.36x at n = 12. Kiss's shared route reaches `T**2` workspace only
 because shared references are charged each time: its lazy state is an
 unforced chain that each level copies into w pending arguments, and at
 w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
