@@ -33,7 +33,11 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   a pool level costs 170-480 tokens where its live code is ~150, the rest
   dead landing slack and arm pad, because the next lead-in `2y mod 255`
   is fixed by this level's hop; stride levels cost ~810, their raise arms
-  needing stash windows.
+  needing stash windows.  Rejected: choosing each pool's hop cell among
+  its ~11 residues mod 23 to shorten the prologue's two SEED solves saves
+  17.5%/13.2% at n=7/8 (n=5 +1.1%), under the 20% declining bar; the rest
+  is forced zero beds and array 22's solves, which step 23 leaves fixed
+  (notes/slow/hop_choice.diff, 2026-12-17).
 - **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
   halving decoder and renamed constants; no lever known: 90% of n=16 is
   8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
