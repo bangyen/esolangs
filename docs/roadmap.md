@@ -101,6 +101,15 @@ Container 32.3 / 7.9, Bifunge 31.5 / 10.2, Lorry 31.5 / 10.9. A ratio that
 falls toward n=12 is either a large-n route racing too late or fixed
 setup; split each row's n=8 source before building.
 
+artppeice is fixed setup with no known cut (2026-12-17): n=8's 1,755
+chars are a 525-char table, 531 of per-input lines (join, weight route,
+`E` refill) and ~700 fixed, every line paying the mandatory 9-char
+timestamp.  The group size formula is already the best k at n=6..12;
+the four renames around the low inputs cannot become two (the rename
+back lands on an existing queue in pass 2 and halts); and a one-loop
+reader needs a pass to double a unary counter or halve the table, one
+word a line.  What remains is ~150-250 chars, under the 20% bar.
+
 ## Execution-locality gap
 
 Clockwise, Tubes and Back ship `linear`-step generators against proved
