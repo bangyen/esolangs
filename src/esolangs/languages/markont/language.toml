@@ -4,6 +4,9 @@
 [construction_boundaries]
 interval_parts_cutoff = { tables = [{ arity = 6, rule = "random", seed = 1847 }, { arity = 7, rule = "random", seed = 1847 }], benchmark = false, test = "test_markont.py::test_the_first_active_block_runs_and_repeats_while_active" }
 
+[catalogue]
+folding_ignored_read = "the interval route spells the top span's inputs as the digits of one LIMIT price in input order, so an interior ignored input either doubles the runs or forces the span split at itself: 1,283 chars at n=8 dense (split at k=4, 3,032 against 1,749 for the n=7 best at k=1) against 1,347 for a real input; one at either end costs 12"
+
 [curation]
 backlinks = 0
 admitted = 2026-12-02T12:00:00+00:00
