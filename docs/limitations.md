@@ -529,7 +529,13 @@ Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
 rungs made the construction linear within its 40-input cap. It left
 again because that cap remained. Interprogck8 can return with an uncapped
-linear construction. What!? left because its nonconstant generator needs a
+linear construction, but not from flights: `{values/=/=X/=X}` tests the
+accumulator and the slot can carry a flight's identity, yet a flight
+crossing a stretch of main-program lines is fixed by its landing line, its
+accumulator and its slot, which acts only as a byte-to-byte map.  Finitely
+many flights can cross one stretch distinguishably, and a path of near
+children nests n flights over its deepest stop.  Only `z`'s deletions and a
+body's call stack hold unbounded state. What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
 cannot return: the page caps both tapes at 256 slots, integers at 16 bits
 and strings at 256 characters, and every false `[` skips to the next `]` and
