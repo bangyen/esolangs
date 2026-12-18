@@ -122,12 +122,33 @@ def test_a_constant_table_folds(name: str) -> None:
     )
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize(
-    "name",
-    sorted(_generators() - _folding("ignored") - _folding("ignored_read"))[::7],
+#: Every seventh generator per push; the weekly sweep takes the rest.
+_FOLDING_IGNORED = sorted(
+    _generators() - _folding("ignored") - _folding("ignored_read")
 )
+_SAMPLED = _FOLDING_IGNORED[::7]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("name", _SAMPLED)
 def test_an_ignored_input_costs_under_half_a_real_one(name: str) -> None:
+    _check_ignored_cost(name)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the sample hid five generators over the bound: Inject, SLOW ACV "
+    "MAMMALIAN, Markont, Quassaunt and Unlambda (feb437940, 4c347ac66, "
+    "9108c25ec, ed75fc69e)"
+)
+@pytest.mark.parametrize("name", sorted(set(_FOLDING_IGNORED) - set(_SAMPLED)))
+def test_every_unsampled_ignored_input_costs_under_half_a_real_one(
+    name: str,
+) -> None:
+    _check_ignored_cost(name)
+
+
+def _check_ignored_cost(name: str) -> None:
     inner = dense(_N - 1)
     base = _size(name, inner)
     real = _size(name, dense(_N)) - base
