@@ -21,7 +21,7 @@ on grid area:
   random tables ship it.
 
 Size:
-    O(T) characters, n=4 parity: 2,171 chars (diagram),
+    O(T) characters, n=4 parity: 979 chars (shared tail),
     n=10 random 1847: 9,159 chars, n=12 random 1847: 26,381 chars.
 """
 
@@ -107,10 +107,9 @@ def bifunge(truth_table: str) -> str:
     """Emit a loop-less playfield; race the trees, chunks, diagram and lattice."""
     best = _bifunge_tree(truth_table)
     n = len(truth_table).bit_length() - 1
-    if n >= 5:
-        # Shared bottom tail + snake reader beats per-leaf tails from n=5
-        # ([ablations.shared_bottom_tail]).
-        best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
+    # Shared bottom tail + snake reader beats per-leaf tails
+    # ([ablations.shared_bottom_tail]); n=4 random 952 cells to 3,136.
+    best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
     if n >= _CHUNK_MIN:
         # Chunks pushed per leaf and one shared mux ([ablations.chunk_mux]);
         # the least area sits at m = u//2 on random tables at n=9..16.

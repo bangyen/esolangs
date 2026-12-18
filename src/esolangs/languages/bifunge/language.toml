@@ -21,7 +21,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 2171
+size = 979
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -153,10 +153,10 @@ witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables
 # diagram) is a loop-less DAG whose _ / | branches pop independent input bits,
 # so every root-to-halt path is feasible and E is exact. Asymptotically E is
 # bounded by 18n+19+7*isqrt(floor(n*2^(n+6)/3)) = O(sqrt(nT)).
+# The shared-tail tree races from n=2 and ships most tables there, so
+# from n=2 E is the shipped playfield's longest path.
 cases = [
     { through = 1, expression = "35" },
-    { through = 2, expression = "52" },
-    { through = 4, expression = "15n+2*2^⌊n/2⌋+19*2^⌊(n-1)/2⌋+16" },
     { expression = "E" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.bifunge.proof_formulas:execution_terms" }
@@ -167,9 +167,8 @@ unit = "steps"
 description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# Through n=3 the maxima cover every table. At n=4 the tree
-# and eligible diagram use at most 13 coordinate/heading bits.
-# From n=5, the stack uses <=n+7 bits (from n=9 at most
+# Through n=3 the maxima cover every table. From n=4, where the
+# shared-tail tree ships, the stack uses <=n+7 bits (from n=9 at most
 # 2^(floor(n/2)+1)+9 under the chunk route: a 2^m-bit chunk, m <= u//2+1,
 # a leading ignored input's zero and an 8-bit read), the buffers and halt
 # flag use 18, and the input cursor uses bl(n). Directions
@@ -180,11 +179,10 @@ cases = [
     { through = 1, expression = "37" },
     { through = 2, expression = "39" },
     { through = 3, expression = "41" },
-    { through = 4, expression = "45" },
     { through = 8, expression = "2n+35+bl(n)" },
     { expression = "n+27+bl(n)+max(n+7,2^(⌊n/2⌋+1)+9)" },
 ]
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 6, 7, 8]
 first = 1
 unit = "bits"
@@ -194,13 +192,14 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
 # and width 2^(floor(m/2)+1) commands. The area grows with m and bounds
 # the other candidates by selection. Each command occupies four cells.
-# From n=5, _bifunge_shared_tree lays the 15n-op reader in a horizontal snake
+# _bifunge_shared_tree lays the 15n-op reader in a horizontal snake
 # of width W = max(2*2^floor(n/2)+1, 17) and routes every 4-row leaf band east
 # into one shared bottom tail (H = 4*2^floor((n-1)/2) + top + 1 command rows):
 # top = 6,7,8,5,6,3,4 at n=5..11, top = 2 at n=12..15, and top = 1 + (n%2)
 # from n=16 (15n <= 2^(n/2) exits row 0 for even n; odd n exits row 1 at x=0).
 # Dropping inputs halves W*H while adding O(n) snake rows, so m=n is the max
-# and any random table attains it through n=8.  From n=9 the chunk route
+# and any random table attains it at n=5..8.  It ships most tables from
+# n=2; exhaustive maxima at n=1..4 are 272, 544, 884 and 952 cells.  From n=9 the chunk route
 # ([ablations.chunk_mux]) races in and only lowers this bound.
 provider = "esolangs.languages.bifunge.proof_formulas:scaling_cells"
 exact = [1, 2, 3, 4, 5, 6, 7, 8]

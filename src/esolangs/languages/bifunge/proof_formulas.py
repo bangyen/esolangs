@@ -1,4 +1,4 @@
-"""Exact execution terms for Bifunge playfields from n=5."""
+"""Exact execution terms for Bifunge playfields from n=2."""
 
 from __future__ import annotations
 
@@ -10,11 +10,10 @@ _State = tuple[int, int, int, int]
 
 def scaling_cells(n: int, _program: str = "") -> int:
     """Exact worst-case text cell count for Bifunge at arity ``n``."""
-    if n <= 4:
-        return 8 * (1 << (n // 2)) * (15 * n + 19 * (1 << ((n - 1) // 2)))
-    small = (1564, 1632, 2788, 5016, 9372, 17680, 34580)
+    # Exhaustive through n=4; from n=5 the shared-tail tree at m = n.
+    small = (272, 544, 884, 952, 1564, 1632, 2788, 5016, 9372, 17680, 34580)
     if n <= 11:
-        return small[n - 5]
+        return small[n - 1]
     width = 2 * (1 << (n // 2)) + 1
     height = 4 * (1 << ((n - 1) // 2))
     top = 2 if n <= 15 else 1 + (n % 2)
