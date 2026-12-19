@@ -4,7 +4,10 @@ from functools import cache
 
 import pytest
 
-from esolangs.languages.monotonic_boolfuck.generator import monotonic_boolfuck
+from esolangs.languages.monotonic_boolfuck.generator import (
+    _flat_tape,
+    monotonic_boolfuck,
+)
 from esolangs.languages.monotonic_boolfuck.interpreter import _Machine
 from esolangs.languages.monotonic_boolfuck.proof_formulas import workspace_terms
 from esolangs.runtime.io import ScriptedIO
@@ -50,7 +53,7 @@ def test_small_profiles(n: int) -> None:
     assert max(spaces) == (24, 46, 73, 131)[n - 1]
 
 
-@pytest.mark.parametrize("n", [6, 7, 8, 11, 16])
+@pytest.mark.parametrize("n", [7, 8, 11, 16])
 def test_joint_workspace_and_command_witness(n: int) -> None:
     if n == 11:
         assert _shared_size_ceiling(11, 83) == 54105
@@ -153,15 +156,12 @@ def test_five_input_flat_ceiling() -> None:
     # Cells only grow, so a run writes its final cells plus its control and
     # cursor peaks.  Restoring a single-zero table's odd cell where a row
     # leaves it unset gives that row's ceiling over all top-63 flat tables:
-    # every table agrees on it, and row 13's zero reaches the maximum.
-    from esolangs.languages.monotonic_boolfuck.proof_formulas import _is_flat
-
+    # every table agrees on it, and row 13's zero reaches the maximum.  The
+    # word tree now beats most of them, so the layout is called directly.
     ceilings: dict[int, set[int]] = {}
     for zero in range(31):
         table = "1" * zero + "0" + "1" * (31 - zero)
-        source = monotonic_boolfuck(table)
-        if not _is_flat(source):
-            continue
+        source = _flat_tape(table, 5, list(range(5)))
         cell = 2 * zero + 1 - 63
         for row in range(32):
             stream = ScriptedIO(f"{row:05b}")

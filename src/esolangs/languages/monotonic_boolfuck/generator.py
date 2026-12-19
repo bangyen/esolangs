@@ -16,14 +16,20 @@ cell's left, ``<`` then eight ``,`` a byte then ``>``.  A node whose halves are
 the two different leaves prints bit 0 itself (``x`` or its negation, by one
 loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 
+From five essential inputs such a tree over the first of them instead writes
+one word of rows, which one shared reader indexes ([ablations.word_tree]).
+
 Size:
-    Ceiling in T = 2^n: 5T + 13n + 10 - Z chars from n=2 (stride-2 tape
-    blocks); n=4 parity: 132 chars, n=12 random 1847: 18,576 chars.
+    Ceiling in T = 2^n: 5T + 13n + 10 - Z chars at n=2..4 (stride-2 tape
+    blocks), then 3T + O(sqrt T) (words); n=4 parity: 132 chars,
+    n=12 random 1847: 11,151 chars.
     Shared route: n=16 parity: 1,488 chars.
     Shared tape bands:
     mod3_narrow n=16 uses 3,212 chars.
     Constants from n=2: 3n+19+2b chars, 14n+9+2b commands, b the answer.
 """
+
+from itertools import pairwise
 
 from esolangs.generation.helpers import (
     _validate_truth_table,
@@ -86,6 +92,8 @@ def monotonic_boolfuck(truth_table: str) -> str:
         _flat_tape(truth_table, n, essential_inputs(truth_table, n)),
         key=len,
     )
+    if len(used := essential_inputs(truth_table, n)) >= 5:
+        built = min(built, _words(truth_table, n, used), key=len)
     levels, answers = subtable_levels(truth_table)
     return _shared(levels, answers, len(built)) or built
 
@@ -95,6 +103,8 @@ def monotonic_boolfuck(truth_table: str) -> str:
 _PRINT_BLOCK = ";>;;;>;;<;;"
 #: From flat block j's offset 0 (0) with t[j] at offset 1: print t[j] + 0001100.
 _FLAT_PRINT = ">;<;;;<1;;>;;"
+#: Its mirror: from a word row's 0 with the row's bit on the left.
+_WORD_PRINT = "<;>;;;>1;;<;;"
 
 
 def _flat_tape(truth_table: str, total: int, used: list[int]) -> str:
@@ -117,6 +127,53 @@ def _flat_tape(truth_table: str, total: int, used: list[int]) -> str:
         parts.append("<1" + "," * (8 * trailing) + ">")
     parts.append(_FLAT_PRINT)
     return "".join(parts)
+
+
+def suffix_bits(inputs: int) -> int:
+    """Balance 2^(n-k) tree nodes of 20 characters against 2^(k+1) of jumps."""
+    return (inputs + 4) // 2
+
+
+def _words(truth_table: str, total: int, used: list[int]) -> str:
+    """Let a tree over the first inputs write one word of rows, read once.
+
+    A word runs left to right, its last row first, as (bit, 0) pairs; the
+    pointer stops on row 0's zero.  Either arm of a node stops one cell
+    right of its child, so h levels on every path is h past row 0 and one
+    reader, jumping left by powers of two, serves all words.
+    """
+    indexed = read_at(truth_table, used, total)
+    gaps = [b - a - 1 for a, b in pairwise([-1, *used, total])]
+    ids = subtree_ids(indexed)
+    k = suffix_bits(len(used))
+    high = len(used) - k
+
+    def arm(depth: int, index: int, pending: int) -> str:
+        if depth == high or ids[depth][index] < 2:
+            drained = pending + sum(gaps[depth:high]) + high - depth
+            start = index << (high - depth + k)
+            rows = reversed(indexed[start : start + (1 << k)])
+            word = "".join(">1>" if bit == "1" else ">>" for bit in rows)
+            return _consume(drained) + word + ">" * (high - depth)
+        pending += gaps[depth]
+        zero, one = 2 * index, 2 * index + 1
+        if ids[depth + 1][zero] == ids[depth + 1][one]:
+            return arm(depth + 1, zero, pending + 1) + ">"
+        return (
+            f"{_consume(pending)}{_READ}[>>{arm(depth + 1, one, 0)}]"
+            f">[>{arm(depth + 1, zero, 0)}>]"
+        )
+
+    reader = ["<" * high]
+    for i, gap in enumerate(gaps[high:-1]):
+        if gap:
+            reader.append(">1" + "," * (8 * gap) + "<")
+        reader.append(f"{_READ}[{'<' * (1 << (k - i))}]")
+    if gaps[-1]:
+        reader.append(">1" + "," * (8 * gaps[-1]) + "<")
+    # Only inputs ignored before the root read left of its entry cell.
+    built = "1>" * (gaps[0] > 0) + arm(0, 0, 0) + "".join(reader) + _WORD_PRINT
+    return built.replace("><", "")
 
 
 def _counted(outputs: str) -> str:

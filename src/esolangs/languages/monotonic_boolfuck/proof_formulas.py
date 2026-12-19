@@ -1,6 +1,11 @@
-"""Resource bounds for the counted and shared layouts."""
+"""Resource bounds for the counted, shared and word layouts."""
 
-from esolangs.languages.monotonic_boolfuck.generator import _FLAT_PRINT, _PRINT_BLOCK
+from esolangs.languages.monotonic_boolfuck.generator import (
+    _FLAT_PRINT,
+    _PRINT_BLOCK,
+    _WORD_PRINT,
+    suffix_bits,
+)
 
 
 def _is_shared(source: str) -> bool:
@@ -12,12 +17,54 @@ def _is_flat(source: str) -> bool:
 
 
 def execution_terms(n: int, source: str) -> dict[str, int]:
-    """Bound the shared or flat-tape source plus at most two guard retests per input."""
+    """Bound the run: a word program's longest, else source plus guard retests."""
+    if source.endswith(_WORD_PRINT):
+        return {"E": _word_path(source)[0]}
     return {"E": len(source) + 2 * n if (_is_shared(source) or _is_flat(source)) else 0}
 
 
+def _word_path(source: str) -> tuple[int, int]:
+    """Return the most commands, and the most ``1`` commands, on a word program's path.
+
+    A taken loop costs its body and three: both brackets and the retest.  A
+    node is ``[one]>[zero]``, one arm taken; a reader loop stands alone.
+    """
+    frames = [(0, 0)]
+    ones: list[tuple[int, int]] = []
+    second: list[bool] = []
+    for at, command in enumerate(source):
+        steps, marks = frames[-1]
+        if command == "[":
+            second.append(source[max(at - 2, 0) : at] == "]>")
+            frames.append((0, 0))
+        elif command != "]":
+            frames[-1] = steps + 1, marks + (command == "1")
+        else:
+            frames.pop()
+            if source[at + 1 : at + 3] == ">[":
+                ones.append((steps, marks))
+                second.pop()
+                continue
+            if second.pop():
+                # The arm not taken still runs its ``[``.
+                other = ones.pop()
+                steps, marks = max(steps, other[0]) + 1, max(marks, other[1])
+            frames[-1] = frames[-1][0] + steps + 3, frames[-1][1] + marks
+    return frames[0]
+
+
+def _word_workspace(n: int, source: str) -> int:
+    """Bound the tape of one path: its ones, one bit an input, all right of 0."""
+    k = suffix_bits(n)
+    address = _bits((2 << k) + 3 * (n - k) + 3)
+    cells = _word_path(source)[1] + n
+    return (cells + 1) * address + _bits(len(source)) + _bits(n) + 11
+
+
 def _shared_workspace(n: int, source: str) -> int:
-    """Bound the shared or flat-tape workspace: tape, pointer, PC, buffers, cursor."""
+    """Bound a one-pass layout's tape, pointer, PC, buffers and cursor."""
+    if source.endswith(_WORD_PRINT):
+        return _word_workspace(n, source)
     if not (_is_shared(source) or _is_flat(source)):
         return 0
     length = len(source)
@@ -84,9 +131,15 @@ def _tree_zero_max(height: int, zeros: int) -> int:
     )
 
 
+def _word_length(n: int) -> int:
+    """Length of a word program with no zeros and no subtable repeated."""
+    k = suffix_bits(n)
+    return (3 << n) + (20 << (n - k)) + (2 << k) + n + 12 * k - 9
+
+
 def min_flat_zeros(n: int) -> int:
-    """Smallest zero count Z where the max tree reaches the flat-tape length."""
-    target_base = (5 << n) + 13 * n + 10
+    """Smallest zero count Z where the max tree reaches the flat or word length."""
+    target_base = (5 << n) + 13 * n + 10 if n < 5 else _word_length(n)
     zeros = 1
     while 2 + _tree_zero_max(n, zeros) < target_base - zeros:
         zeros += 1
@@ -94,5 +147,6 @@ def min_flat_zeros(n: int) -> int:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the exact zero-count deficit Z at arity ``n``."""
-    return {"Z": min_flat_zeros(n)}
+    """Return the zero-count deficit Z and the words' tree and reader H."""
+    words = _word_length(n) - (3 << n) if n >= 5 else 0
+    return {"H": words, "Z": min_flat_zeros(n)}

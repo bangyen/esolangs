@@ -1,5 +1,6 @@
 """Tests for the Monotonic Boolfuck Boolean generator."""
 
+import random
 from pathlib import Path
 
 import pytest
@@ -115,3 +116,61 @@ def _check_shared_non_symmetric_subtable() -> None:
         assert io.getvalue() == table[row]
         assert machine.state.remaining == io.past_end == 0
         assert io.input_char() == ord("Q")
+
+
+def _rows(program: str, n: int) -> tuple[str, int, int]:
+    """Run every row: the answers, the longest run and the most written bits."""
+    from esolangs.languages.monotonic_boolfuck.interpreter import _Machine
+
+    answers, longest, widest = [], 0, 0
+    for row in range(1 << n):
+        io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
+        machine = _Machine(program, io)
+        written = WrittenState(machine.workspace_snapshot())
+        longest = max(longest, count_steps(machine, 10_000, written=written))
+        widest = max(widest, written.bits)
+        answers.append(io.getvalue())
+        assert machine.state.remaining == io.past_end == 0
+        assert io.input_char() == ord("Q")
+    return "".join(answers), longest, widest
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("ignored", [(), (0,), (1, 2), (4,), (6,)])
+def test_word_tree_folds_and_ignored_inputs(ignored: tuple[int, ...]) -> None:
+    """Equal halves, constant words and gaps before, inside and after the words."""
+    from esolangs.languages.monotonic_boolfuck import generator
+    from esolangs.languages.monotonic_boolfuck.proof_formulas import (
+        execution_terms,
+        workspace_terms,
+    )
+
+    rng = random.Random(len(ignored))
+    word = "".join(rng.choice("01") for _ in range(8))
+    other = "".join(rng.choice("01") for _ in range(16))
+    n = 6 + len(ignored)
+    used = [i for i in range(n) if i not in ignored]
+    for core in (
+        other + word + "10110100" + word[::-1] + "01" * 4 + other[::-1],
+        "1" * 32 + other + word * 2,
+        (word + "0" * 8) * 2 + other + "1" * 16,
+    ):
+        table = "".join(
+            core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)]
+            for row in range(1 << n)
+        )
+        program = generator._words(table, n, used)
+        answers, steps, bits = _rows(program, n)
+        assert answers == table
+        assert steps == execution_terms(n, program)["E"]
+        assert bits <= workspace_terms(n, program)["W"]
+
+
+def test_word_tree_ships_from_five_inputs() -> None:
+    from esolangs.languages.monotonic_boolfuck.generator import _WORD_PRINT
+
+    table = format(random.Random(1847).getrandbits(32), "032b")
+    for n, words in ((4, False), (5, True)):
+        source = esolangs.generate("Monotonic Boolfuck", table[: 1 << n]).source
+        assert isinstance(source, str)
+        assert source.endswith(_WORD_PRINT) == words

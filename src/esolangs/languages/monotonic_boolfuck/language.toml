@@ -8,12 +8,13 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared subtables occupy tape blocks selected by the pointer"
+qualification = "shared subtables occupy tape blocks selected by the pointer; from five inputs a tree over the first inputs writes one word of rows and one reader jumps inside it"
 
 definitions = [
     "V = [counted tape and control peaks](monotonic-boolfuck-workspace.md)",
     "E and W = [shared tape bounds](monotonic-boolfuck-workspace.md#shared-tape-bands)",
-    "Z = smallest zero count where the max tree reaches the flat-tape length",
+    "Z = smallest zero count where the max tree reaches the raced length",
+    "H = 20*2^(n-K)+2^(K+1)+n+12K-9 for K = floor((n+4)/2) suffix bits",
 ]
 
 [generator_sizes]
@@ -52,6 +53,17 @@ audited = 2026-12-13
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 notes = "Added path: _flat_tape lays out the projected table in stride-2 (0, bit) tape blocks and indexes via power-of-two forward jumps from six essential inputs, racing the tree, counted, and shared routes (which stay for structured tables and below n=6). Added state: none. Reduces n=12 random 1847 from 78,062 to 18,576 chars (4.20x) and lowers the scaling ceiling from 49T/2 - 19 to 5T + 13n + 9 from n=6."
 
+[ablations.word_tree]
+kind = "measurement"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { value = 11151, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
+notes = "The flat tape spends 2T characters on jumps that index every row. From five essential inputs a tree over the first n-K writes one word of 2^K rows left to right and stops on its far end, so one reader serves every word and jumps only inside it. Raced: random tables save 9.6%, 14.1%, 22.7%, 27.3% at n=5..8 (200 each), 32.5%, 35.5% at n=9, 10, 39.9% at n=12, 42.2% at n=14; structured ones 6.9%, 8.3%, 18.4%, 23.6%, 31.9%, 34.7%, 44.7%, 49.8%; none grew (notes/next-20261219/mbf_measure.py). At n=4 it loses by 0.8%, so it starts at five. K is within 1.3% of the best width at n=5..14."
+
 [audits]
 trick_prototype = 2026-11-01
 blind_reimplementation = 2026-10-29
@@ -89,7 +101,7 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 arity = 12
 rule = "random"
 seed = 1847
-size = 18576
+size = 11151
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
@@ -102,10 +114,9 @@ witnesses = "esolangs.languages.monotonic_boolfuck.tests.resource_witnesses:reso
 [resource_evidence.execution]
 # Through n=4 the maxima cover every table (the flat tape ships all but
 # tables of the last input alone).  n=5: the counted route (276 chars)
-# never ships, the flat tape is at most 234 and runs its length plus one
-# retest per loop, at most 239 (11111111111111111111111111111011); a tree
-# runs one path.  Shared never ships: its level widths floor it at 234
-# chars but for 86 tables, each beaten by 113 or more.
+# never ships, a program is at most 211 chars, and only loop retests, one
+# an input, run a command twice; 239 was the flat tape's worst.  A word
+# program's E is its longest path, exact.
 cases = [
     { through = 1, expression = "31" },
     { through = 2, expression = "57" },
@@ -115,19 +126,15 @@ cases = [
     { expression = "max(5n^2+28n+16,E)" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# Exhaustive through n=4.  n=5: written bits add the set cells, the control
-# peak and the cursor; cells only grow and the control rises with length.
-# A flat program's cells are its table's odd cells, -top-1 and the read
-# cells, so with every odd cell restored each top's ceiling is reached by
-# a table one zero short (257 at top 63: zero at row 13, row 01111; 249 at
-# 61, falling).  Ignored inputs reach 133, the tree writes two cells a level.
+# Exhaustive through n=4.  n=5: 257 was the flat tape's worst; a word path
+# sets fewer cells, at smaller addresses.
 cases = [
     { through = 1, expression = "24" },
     { through = 2, expression = "46" },
@@ -137,28 +144,31 @@ cases = [
     { expression = "max(V,W)" },
 ]
 source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# The flat tape races every other route, so its length bounds the source.
-# _flat_tape lays out stride-2 blocks (0, bit) and indexes by
-# power-of-two forward jumps. For m=n with Z zeros and t[T-1]=1, it uses
-# (2T-1) + (T-Z) + (2T+13n-2) + 13 = 5T + 13n + 10 - Z chars (m<n uses <= 5T/2 + 13n + 9).
+# Through n=4 the flat tape bounds the source: for m=n with Z zeros and
+# t[T-1]=1, (2T-1) + (T-Z) + (2T+13n-2) + 13 = 5T + 13n + 10 - Z chars.
+# From n=5 the words do: 2 chars a row and 1 a one (3T - Z), 20 a node, n-K
+# to line the word up, 13 a read, 2^(K+1)-2 of jumps and 13 to print.  A fold,
+# a constant subtable or an ignored input drops more rows and nodes than it
+# adds reads, so a program is never longer.
 # A height-h tree with Z zeros has exact max body M(h, Z) (balanced splits over
-# 1-zero subtrees of body 4h^2 + 27h + 2). Let Z*(n) be the smallest Z with
-# 2 + M(n, Z) >= 5T + 13n + 10 - Z: fewer zeros keep tree <= 5T + 13n + 10 - Z*(n),
-# more zeros shrink flat_tape, and _flat_size_witness attains 5T + 13n + 10 - Z*(n)
-# at every n>=2 (55, 88, 141, 234 at n=2..5, exhaustive through n=4;
-# 406, 738, 1389, 2678, 5244, 10361, 20583 at n=6..12).
+# 1-zero subtrees of body 4h^2 + 27h + 2).  Let Z*(n) be the smallest Z with
+# 2 + M(n, Z) >= the raced length: fewer zeros keep the tree below it, more
+# zeros shrink the race, and _flat_size_witness attains it at every n>=2
+# (55, 88, 141 at n=2..4; 211, 351, 584, 1044, 1890, 3563, 6788, 13186 at
+# n=5..12).
 cases = [
     { through = 1, expression = "30" },
-    { expression = "5T+13n+10-Z" },
+    { through = 4, expression = "5T+13n+10-Z" },
+    { expression = "3T+H-Z" },
 ]
-source_terms = { names = ["Z"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:scaling_terms" }
+source_terms = { names = ["H", "Z"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:scaling_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
