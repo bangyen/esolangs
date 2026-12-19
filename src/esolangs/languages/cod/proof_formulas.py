@@ -1,5 +1,7 @@
 """Resource bounds for the COD generator."""
 
+from functools import cache
+
 from esolangs.languages.cod.generator import _HEIGHT, _code, _layout
 
 
@@ -11,17 +13,26 @@ def source_terms(_: int, program: str) -> dict[str, int]:
 def area(n: int, _: str = "") -> int:
     """Cells of the widest tree: no node folds and every leaf arm adds 2.
 
-    A node's columns grow with its code and its arms' adds; a fold drops a
-    child and a smaller answer narrows a leaf, so neither can widen it.
+    A node's columns grow with its arms' adds, so an answer of 0 only
+    narrows a leaf; a fold trades a first child (at least one node) for
+    one bit-0 arm (at most ``13 + code`` columns), so it never widens.
     """
-    columns = 6 + _layout(None, *_adds(n))["width"]
-    for height in range(1, n):
-        node = _layout(_code(height, 1), *_adds(height))["width"]
-        columns += (1 << (n - height)) * node
-    return _HEIGHT * columns
+    root = _layout(None, *_adds(n), wire=-1)["width"]
+    return _HEIGHT * (1 + root + _below(n) + 6)
 
 
-def _adds(height: int) -> tuple[int, int]:
+def _adds(height: int) -> tuple[int, int | None]:
+    return (2, 2) if height == 1 else (_code(height - 1), None)
+
+
+@cache
+def _block(height: int, code: int | None) -> int:
+    """Columns of a worst block whose root has ``height`` and address."""
+    node = _layout(code, *_adds(height), wire=2)["width"]
+    return node + _below(height)
+
+
+def _below(height: int) -> int:
     if height == 1:
-        return 2, 2
-    return _code(height - 1, 1), _code(height - 1, 0)
+        return 0
+    return _block(height - 1, None) + _block(height - 1, _code(height - 1))
