@@ -573,12 +573,12 @@ The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
 characters an entry at D = 12, 30631e3bc). COD's read-mode tree is
 `Theta(T log T)` area (84,510 at n = 8), its decoder `Theta(T)` a row and
 its fork-once generator `Theta(T^2)`; plain routing cannot merge without
-`+` (03131147d). Wires shared by a band of heights, each cod carrying its
-target's height within the band, cut the tree to `Theta(T log* n)`: a
-band [a, a + s) costs `O(s)` per node at heights `a..a+s-1`, about
-`s/2^a` per entry, so bands of size 2^(a-1) keep the width linear.  It is
-2.1-2.8x the read-mode area at n = 4..13 (917 against 440 cells an entry
-at 13), and constant bands need a sieve under one `<` per rejected value.
+`+` (03131147d). It can return: one wire pair carrying each cod's target
+height builds the tree in `O(T)` area (757.6 cells an entry from n = 16,
+`notes/cod-scaling/mux2.py`).  Only ancestors' edges cross a node, so every
+cod passing its tap or arm junction targets a greater height, and the
+5-cell trap `)<(<(` between two `_` valves passes 1 and kills every larger
+value.  It is 2.8x the read-mode area at n = 4 and 1.6x at n = 14.
 Every line-local jump rule for ZTOALC L fails
 (Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
 any layout. Vandevelo's source stays near 8 characters an entry through
