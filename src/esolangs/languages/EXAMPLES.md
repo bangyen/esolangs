@@ -47,6 +47,7 @@ don't edit by hand.
 | `circlefuck/circlefuck.txt` | Circlefuck | `0001` | `01` | 01 | '0' |
 | `circuit_diagram/circuit-diagram.txt` | Circuit Diagram | `0001` | `01` | 01 | '0' |
 | `clockwise/clockwise.txt` | Clockwise | `0001` | `01` | 01 | '0' |
+| `cod/cod.txt` | COD | `0001` | `01` | 0 1 | '0' |
 | `collatz_multiverse/collatz-multiverse.txt` | Collatz Multiverse | `0001` | `01` | 0 1 | '0' |
 | `combientiem/combientièm.txt` | Combientièm | `0001` | `01` | embedded 01 | '0' |
 | `container/container.txt` | Container | `0001` | `01` | 01 | '0' |

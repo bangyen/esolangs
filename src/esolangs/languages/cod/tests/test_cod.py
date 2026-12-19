@@ -1,0 +1,82 @@
+"""Tests for the COD interpreter: the wiki's examples and its open cases."""
+
+import pytest
+
+from esolangs.exceptions import HaltError, InputExhaustedError, ProgramError
+from esolangs.languages.cod.generator import cod
+from esolangs.languages.cod.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
+
+CAT = " ~.~\n~~.~~~~\n~>.+---\n~ ~ ~~~\n~   ~\n~~~~~"
+TRUTH = " ~.~\n~~.~~~~\n~>.+---\n~~~<~~~\n  ~_~~~\n  ~+---\n  ~ ~~~\n  ~~~"
+ERROR = " ~.~\n ~.~\n~~.~\n~> ~\n~~~~"
+LOOP = "~~~~~\n~>  ~\n~ ~ ~\n~   ~\n~~~~~"
+
+
+def _ticks(code: str, text: str, ticks: int) -> tuple[str, bool]:
+    io = ScriptedIO(text)
+    machine = _Machine(code, io)
+    for _ in range(ticks):
+        machine.step()
+    return io.getvalue(), machine.halted
+
+
+def test_truth_machine_zero_prints_once_and_halts() -> None:
+    io = ScriptedIO("0")
+    run(TRUTH, io)
+    assert io.getvalue() == "0"
+
+
+def test_truth_machine_one_keeps_printing() -> None:
+    out, halted = _ticks(TRUTH, "1", 40)
+    assert not halted
+    assert len(out) > 5
+    assert set(out) == {"1"}
+
+
+def test_cat_echoes_numbers_until_eof() -> None:
+    io = ScriptedIO("3 -4 7")
+    with pytest.raises(InputExhaustedError):
+        run(CAT, io)
+    assert io.getvalue() == "3-47"
+
+
+def test_error_example_reads_three_then_leaves_the_grid() -> None:
+    io = ScriptedIO("1 2 3")
+    with pytest.raises(HaltError, match="off the grid"):
+        run(ERROR, io)
+    assert io.position() == len("1 2 3")
+
+
+@pytest.mark.parametrize("code", ["~~~\n~>~\n~~~", LOOP])
+def test_infinite_loops_never_halt(code: str) -> None:
+    assert _ticks(code, "", 50) == ("", False)
+
+
+def test_a_pond_without_cods_halts_at_once() -> None:
+    assert _ticks("~~~\n~ ~\n~~~", "", 1) == ("", True)
+
+
+@pytest.mark.parametrize(
+    ("code", "message"),
+    [
+        ("~~~~\n~~ ~\n~> ~\n~~ ~\n~~~~", "ways to turn"),
+        ("~~~~~~\n~~~ ~~\n~>   -\n~~~ ~~\n~~~~~~", "both sides open"),
+        ("~~~~~~\n~>+  -\n~~~~~~", "forward branches"),
+        ("~~~~~~~\n~~~ ~~~\n~> +  -\n~~~ ~~~\n~~~~~~~", "forward branches"),
+        ("~~~~~~~\n~~    ~\n~>+~~ ~\n~~    ~\n~~~~~~~", "meet"),
+    ],
+)
+def test_cases_the_page_leaves_open_raise(code: str, message: str) -> None:
+    with pytest.raises(ProgramError, match=message):
+        _ticks(code, "", 20)
+
+
+@pytest.mark.parametrize("table", ["01", "0110", "00010111", "1101001101101101"])
+def test_generated_tree_answers_every_row(table: str) -> None:
+    n = len(table).bit_length() - 1
+    program = cod(table)
+    for row in range(len(table)):
+        io = ScriptedIO(" ".join(format(row, f"0{n}b")))
+        run(program, io)
+        assert io.getvalue() == table[row]

@@ -411,7 +411,7 @@ larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 103 languages.
+The collection has 104 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -525,7 +525,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
-| scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L |
+| scaling | Vandevelo, %^2^-1, WII2D, ZTOALC L |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.
@@ -573,21 +573,7 @@ ignored inputs extend the witness to every wider arity
 `tests/proofs/deep/pct_squared_minus_one.py`).
 
 The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
-characters an entry at D = 12, 30631e3bc). COD's read-mode tree is
-`Theta(T log T)` area (84,510 at n = 8), its decoder `Theta(T)` a row and
-its fork-once generator `Theta(T^2)`; plain routing cannot merge without
-`+` (03131147d). One wire pair carrying each cod's target height builds
-the tree in `O(T)` area (757.6 cells an entry from n = 16,
-`notes/cod-scaling/mux2.py`).  Only ancestors' edges cross a node, so every
-cod passing its tap or arm junction targets a greater height, and the
-5-cell trap `)<(<(` between two `_` valves passes 1 and kills every larger
-value.  It is 2.8x the read-mode area at n = 4 and 1.6x at n = 14.  COD still
-cannot return on its first-implementation route (revision 195437 is
-Unimplemented): every COD tree runs several cods at once, which the page
-says block each other ("move freely through everything but waves and other
-cods"; the removed interpreter let them pass), and crosses corridors,
-where the prose makes a cod that "can go in multiple different ways" pick
-at random.  The truth-machine example settles only one open side cell.
+characters an entry at D = 12, 30631e3bc).
 Every line-local jump rule for ZTOALC L fails
 (Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
 any layout. Vandevelo's source stays near 8 characters an entry through

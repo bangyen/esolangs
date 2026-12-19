@@ -1,0 +1,109 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 4
+admitted = 2026-08-21T23:43:17-04:00
+bf_derivative = false
+
+[catalogue]
+sharing_exempt = "a tap passes only codes above its own, which pre-order guarantees by giving each block its own subtree; a subtree shared by two parents would sit west of one of them, and a cod bound for it would pass taps of lower codes"
+folding_ignored_read = "a read takes the next number, so an ignored input keeps a reading node on every path below it, whose two arms both target one shared child; merging the arms instead needs a junction the page leaves open. Ignoring the first, a middle or the last input at n=8 dense costs 1,372, 8,568 or 53,382 cells against 85,372 for a real one"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 9435
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.cod.generator:cod_request"
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/cod/tests/test_cod.py::test_truth_machine_zero_prints_once_and_halts",
+    "src/esolangs/languages/cod/tests/test_cod.py::test_truth_machine_one_keeps_printing",
+    "src/esolangs/languages/cod/tests/test_cod.py::test_cat_echoes_numbers_until_eof",
+    "src/esolangs/languages/cod/tests/test_cod.py::test_error_example_reads_three_then_leaves_the_grid",
+    "src/esolangs/languages/cod/tests/test_cod.py::test_cases_the_page_leaves_open_raise",
+]
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.planar_wire_20261218]
+kind = "measurement"
+witness = { arity = 4, rule = "parity" }
+source = { value = 9422, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-18
+construction = "esolangs.languages.cod.generator:cod_request"
+notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors. Area per entry 586/664/672 cells at n=4/8/12 and 666-680 from n=16 by layout widths; no 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum). Scripts: notes/cod-scaling/ (planar.py, contact.py, trap2.py, pcheck.py)."
+
+[proof_status]
+labels = ["tree"]
+qualification = "a pre-order read tree on one eastward wire; each cod carries its target's code and one-sided U-traps sieve it; equal halves share one child"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.cod.generator:cod_request"
+witnesses = "esolangs.languages.cod.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# The answering cod's lineage walks the wire east to the `---` at column
+# C - 3, one column a tick, and leaves it for 28 ticks a level: up the
+# tap, through the trap, across the read, down an arm and its trap.  Every
+# intruder dies before the answer reaches the edge.  Attained by every
+# measured worst row, n = 1..7.
+expression = "C + 28n + 10"
+source_terms = { names = ["C"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "commands"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for C columns" }
+
+[resource_evidence.workspace]
+# One wire cod travels at a time (its westward copy dies in its guard
+# within 2A + 1 <= 4n + 1 ticks) and spawns at most one intruder per
+# junction it passes, junctions at least two columns apart.  An intruder
+# carries at most 4n + 2 (a code plus an arm's add), so it dies within
+# 24n + 30 ticks; at most 12n + 18 cods live at once, each row (4 bits),
+# column bl(C), heading (8) and value bl(4n+4)+1, plus the input cursor.
+# Measured peaks: n + 5 live cods at most through n = 9.
+expression = "(12n+18)(bl(C)+bl(4n+4)+13)+bl(2n)"
+source_terms = { names = ["C"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
+exact = false
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} for C columns" }
+
+[resource_evidence.scaling]
+# 14 rows.  A node of height h costs O(h) columns and there are 2^(n-h)
+# of them; the widest tree folds nowhere and adds 2 on every leaf arm
+# (proof_formulas.area), about 687 cells an entry from n = 11.
+provider = "esolangs.languages.cod.proof_formulas:area"
+exact = false
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
+unit = "cells"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "14(W+6), W the widest tree's columns" }
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 338, "1" = 338, "2" = 338, "3" = 338, "4" = 338, "5" = 338, "6" = 325, "7" = 347 }, source_units = 3597 }
+"00001100" = { commands_by_row = { "0" = 334, "1" = 334, "2" = 334, "3" = 334, "4" = 348, "5" = 348, "6" = 326, "7" = 334 }, source_units = 3611 }
+"00110110" = { commands_by_row = { "0" = 393, "1" = 393, "2" = 395, "3" = 395, "4" = 393, "5" = 395, "6" = 370, "7" = 393 }, source_units = 4227 }
+"0110" = { commands_by_row = { "0" = 183, "1" = 185, "2" = 160, "3" = 183 }, source_units = 1679 }
+"01101001" = { commands_by_row = { "0" = 383, "1" = 392, "2" = 392, "3" = 383, "4" = 392, "5" = 383, "6" = 370, "7" = 392 }, source_units = 4227 }
+"0110100110010110" = { commands_by_row = { "0" = 793, "1" = 795, "2" = 795, "3" = 793, "4" = 795, "5" = 793, "6" = 793, "7" = 795, "8" = 795, "9" = 793, "10" = 793, "11" = 795, "12" = 793, "13" = 795, "14" = 770, "15" = 793 }, source_units = 9435 }
+"1101001101101101" = { commands_by_row = { "0" = 794, "1" = 794, "2" = 785, "3" = 794, "4" = 785, "5" = 785, "6" = 794, "7" = 794, "8" = 785, "9" = 794, "10" = 794, "11" = 785, "12" = 794, "13" = 794, "14" = 772, "15" = 794 }, source_units = 9463 }
+"11111110" = { commands_by_row = { "0" = 354, "1" = 354, "2" = 354, "3" = 354, "4" = 354, "5" = 354, "6" = 329, "7" = 352 }, source_units = 3653 }
