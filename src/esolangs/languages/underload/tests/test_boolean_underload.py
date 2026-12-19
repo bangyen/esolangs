@@ -12,6 +12,9 @@ from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.languages.underload import generator, interpreter
 from esolangs.languages.underload.generator import (
+    _CODES,
+    _PREPARE,
+    _UNPACK,
     LIST_PAIR,
     PAIR,
     underload,
@@ -320,3 +323,14 @@ def _check_terminal_drops() -> None:
 @pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Underload")
+
+
+@pytest.mark.parametrize("value", range(16))
+def test_each_entry_code_leaves_its_four_answers(value: int) -> None:
+    """The first answer is on top, so ``k`` drops print answer ``k``."""
+    entry = _PREPARE + _CODES[value] + _UNPACK
+    printed = "".join(
+        str(esolangs.run("Underload", entry + "!" * k + "S").observation.output)
+        for k in range(4)
+    )
+    assert printed == f"{value:04b}"

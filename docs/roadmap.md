@@ -14,9 +14,8 @@ SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 Race size cells pin a raced route instead: kxgxyo and Pilas at n=6, Shakespeare at
-n=9..11, Markont from n=4, 2D-Reverse from n=10, LaserFuck at n=4..6, Underload
-from n=6, Back, Backstroke at n=4, 5, Line and /// at n=7, StackFlow at
-n=16.
+n=9..11, Markont from n=4, 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
+Backstroke at n=4, 5, Line and /// at n=7, StackFlow at n=16.
 
 ## Counting-gap size work
 
