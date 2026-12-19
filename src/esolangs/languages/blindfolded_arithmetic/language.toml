@@ -1,16 +1,13 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-parity_integer_arity_cutoff = { tables = [{ arity = 3, rule = "parity" }, { arity = 4, rule = "parity" }], benchmark = false, test = "test_boolean_blindfolded_arithmetic.py::test_the_input_is_the_row_number" }
-
 [curation]
 backlinks = 19
 admitted = 2026-10-16T16:30:03-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its essential inputs is one integer built by Horner in base8 (parity: base16), and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer Reversing selected inputs changes only their divisors and races the existing emissions."
+qualification = "the table read at its essential inputs is one integer built by Horner in radix 8 or 32, and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer; reversing selected inputs changes only their divisors and races the plain build"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 215 }
@@ -18,7 +15,7 @@ qualification = "the table read at its essential inputs is one integer built by 
 "00110110" = { commands_by_row = { "0" = 38, "1" = 38, "2" = 38, "3" = 38, "4" = 38, "5" = 38, "6" = 38, "7" = 38 }, source_units = 227 }
 "0110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27 }, source_units = 161 }
 "01101001" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39 }, source_units = 233 }
-"0110100110010110" = { commands_by_row = { "0" = 54, "1" = 54, "2" = 54, "3" = 54, "4" = 54, "5" = 54, "6" = 54, "7" = 54, "8" = 54, "9" = 54, "10" = 54, "11" = 54, "12" = 54, "13" = 54, "14" = 54, "15" = 54 }, source_units = 323 }
+"0110100110010110" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 52, "5" = 52, "6" = 52, "7" = 52, "8" = 52, "9" = 52, "10" = 52, "11" = 52, "12" = 52, "13" = 52, "14" = 52, "15" = 52 }, source_units = 311 }
 "1101001101101101" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 52, "5" = 52, "6" = 52, "7" = 52, "8" = 52, "9" = 52, "10" = 52, "11" = 52, "12" = 52, "13" = 52, "14" = 52, "15" = 52 }, source_units = 311 }
 "11111110" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37 }, source_units = 221 }
 
@@ -58,7 +55,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 323
+size = 311
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -66,7 +63,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 4391
+size = 4037
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -77,28 +74,45 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 witnesses = "esolangs.languages.blindfolded_arithmetic.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "⌊T/2⌋ + ⌈T/3⌉ + 8n + 8"
-exact = true
-arities = [1, 2, 3, 5]
+# Radix 8 through n = 5; from there radix 32, whose D = ceil(T/5) digits take
+# 8 setup instructions, D - 1 shifts and at most floor((5D + 3)/2) additions,
+# before the 8n + 5 of the lookup.  The additions come from a DP over every
+# digit string: the cost gap between the two carries repeats every two digits
+# with a gain of 5 (notes/ba-base64/closed.py).  A complement or a reversal
+# can beat the string attaining it.
+cases = [
+    { through = 5, expression = "⌊T/2⌋+⌈T/3⌉+8n+8" },
+    { expression = "⌊(7⌈T/5⌉+3)/2⌋+8n+12" },
+]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: half the rows set, run once" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: run once" }
 
 [resource_evidence.workspace]
-expression = "2T + 6 + bl(⌊T/2⌋+⌈T/3⌉+8n+5)"
-exact = true
-arities = [3, 5]
+# Radix 32 leaves the program counter a bit short of its ceiling at n = 8,
+# where no table tried passes 255 of 259 instructions.
+cases = [
+    { through = 5, expression = "2T+6+bl(⌊T/2⌋+⌈T/3⌉+8n+5)" },
+    { expression = "2T+6+bl(⌊(7⌈T/5⌉+3)/2⌋+8n+9)" },
+]
+exact = [3, 4, 5, 6]
+arities = [3, 4, 5, 6]
 first = 3
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: b and its even copy" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n = {previous}: b and its even copy" }
 
 [resource_evidence.scaling]
-expression = "3T + 6⌈T/3⌉ + 48n + 47"
-exact = true
-arities = [1, 2, 3, 5]
+cases = [
+    { through = 5, expression = "3T+6⌈T/3⌉+48n+47" },
+    { expression = "6⌊(7⌈T/5⌉+3)/2⌋+48n+71" },
+]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: six an instruction" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: six an instruction" }
 
 [semantic_evidence]
 version = 1
@@ -118,3 +132,14 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: The generic octal table builder already leaves c=2. Remove the duplicate lookup assignment; the parity builder alone restores c from 3 to 2. Generic nonconstants lose six characters and one command, constants and parity sizes stay fixed. Tighten source/step ceilings by 6/1 and the pre-tail workspace cursor by one; parity at n=4 still meets the reduced ceiling. All eight size/command pins are remeasured, and both parity Size anchors remain unchanged."
+
+[ablations.radix_32_digits]
+kind = "measurement"
+audited = 2026-12-19
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 3989 }
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
+notes = "A radix-8 digit and its shift take 2.01 instructions for 3 rows; radix 32 with registers 2, 8, 13 and 32 takes 2.76 for 5, after four more instructions of setup and restore. Random tables, old to new: 10.3% at n=8 (200 tables), 12.8%, 14.8%, 16.5% and 17.2% at n=9, 10, 12 and 14; no table grew. Radix 8 stays for small tables and long constant runs. The register set is the cheapest of 2,860 triples reached by seven-instruction setups in radix 16, 32 and 64 (notes/ba-base64/setup.py). Radix 32 also spells parity shorter than the radix-16 route it replaces: 151 instructions against 167 at n=8, 2,327 against 2,567 at n=12."
