@@ -201,10 +201,11 @@ every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 
 ## Scaling-removed languages
 
-COD has an `O(T)` construction and can return
-([removed languages](limitations.md#removed-languages)); Vandevelo
-(`O(T log n)`), WII2D, ZTOALC L and Interprogck8 (40-input cap) still need
-one, plus deferred BitPush.
+Four removed languages can return with an uncapped `O(T)` construction
+([removed languages](limitations.md#removed-languages)): Vandevelo
+(`O(T log n)`), WII2D, ZTOALC L and Interprogck8 (40-input cap), plus
+deferred BitPush.  COD has one, but its answers need cods passing through
+each other and straight four-way crossings, which its page leaves open.
 
 ## Wiki intake
 
