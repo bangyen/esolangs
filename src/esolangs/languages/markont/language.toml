@@ -196,10 +196,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
 exact = [1, 2, 3]
+# n=4..23 race: S is the length bound of one route (the DAG through n=6, then
+# the tail span k=1..4 setting the minimum), reached by its own worst table.
+race = { provider = "esolangs.languages.markont.proof_formulas:route_sizes", arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], routes = { pinned = [1627, 2548, 4234, 2407, 3641, 5657, 9817, 18393, 36057, 64615, 101479, 177255, 332903, 652391, 1307751, 2651239, 5403751, 11039847, 22574183, 34650924] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices the DAG (n≤6) and the smallest split-interval route" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula} {unit}. S prices the DAG (n≤6) and the smallest split-interval route" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 33, "5" = 34, "6" = 44, "7" = 51 }, source_units = 707 }

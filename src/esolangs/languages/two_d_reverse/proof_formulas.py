@@ -3,6 +3,9 @@
 A diagram program has no ``Xs1`` index line; its terms are loose bounds.
 """
 
+from esolangs.generation.projection import essential_inputs
+from esolangs.languages.two_d_reverse.generator import _chars, _layout, _lookup
+
 
 def geometry(n: int, _: str) -> dict[str, int]:
     """Count vertical inputs, memory rows and columns, and the right turn."""
@@ -123,3 +126,15 @@ def _diagram_workspace(n: int, program: str, rows: int, width: int) -> int:
     memory2 = _pair(0, 0) + _pair(1, 0)
     pointers = _pair(n, 0) + _pair(0, 0)
     return memory1 + memory2 + pointers + _pair(width - 1, rows - 1) + 3
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The lookup route's length; the shipped program is never longer.
+
+    A constant table ships its own fixed program.
+    """
+    n = len(table).bit_length() - 1
+    used = essential_inputs(table, n)
+    if not used:
+        return {"lookup": len(_layout(table).source)}
+    return {"lookup": _chars(_lookup(table, n, used))}

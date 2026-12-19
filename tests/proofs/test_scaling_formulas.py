@@ -132,7 +132,15 @@ RACES = {
 @pytest.mark.parametrize(
     ("name", "n"),
     [
-        pytest.param(name, n, marks=[pytest.mark.medium] if n >= _MEDIUM_FROM else [])
+        pytest.param(
+            name,
+            n,
+            marks=[pytest.mark.slow]
+            if n >= _SLOW_FROM
+            else [pytest.mark.medium]
+            if n >= _MEDIUM_FROM
+            else [],
+        )
         for name in sorted(RACES)
         for n in sorted(RACES[name].maxima)
     ],
