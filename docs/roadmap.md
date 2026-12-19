@@ -101,7 +101,7 @@ Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Backstroke 39.8 / 14.4, Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 35.4 / 12.9,
+Backstroke 39.8 / 14.4, Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 39.3 / 7.7,
 Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
 Back 25.9 / 12.8. A ratio that falls toward n=12 is either a large-n
 route racing too late or fixed setup; split each row's n=8 source before
@@ -145,6 +145,8 @@ the four renames around the low inputs cannot become two (the rename
 back lands on an existing queue in pass 2 and halts); and a one-loop
 reader needs a pass to double a unary counter or halve the table, one
 word a line.  What remains is ~150-250 chars, under the 20% bar.
+Packed words (2^beta entries naming their expansion queue) ship from
+n=10 and lose 15% at n=8: 2^(2^beta) queues cost ~120 chars each.
 
 LaserFuck snakes its lookup to the area-optimal width (34.7% of area at
 n=8; 3,120 -> 2,034 cells, area ratio 48.8 -> 31.8).  Its per-input
