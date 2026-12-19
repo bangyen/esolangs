@@ -29,6 +29,11 @@ already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9.
 
+- **COD 918:** 290 cells an entry at n=12 after private first-child
+  corridors (22d3e0a57); leaves are 60% of the widest tree at n=12
+  (26 columns fed along row 4, 35 from a tap), and a split-free `01` leaf is a
+  [wall](limitations.md#optimizations-not-shipped).  Untried: overlapping
+  one node's arms (rows 5..10) with the next node's read (rows 0..4).
 - **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token

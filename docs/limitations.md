@@ -173,7 +173,11 @@ use (smallest to the most-referenced keys) saves 3.1%, 5.8%, 5.1% and
 Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
-0 fit (exhaustive at w = 2: 64 of 256). See the archived measurements for
+0 fit (exhaustive at w = 2: 64 of 256).  A COD leaf whose answer is the
+bit it reads (`01`) still needs its split: an eastbound wire cod sends a
+copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
+and a trap's exit valve passes only 0, so one arm cannot carry two
+answers (2026-12-18). See the archived measurements for
 the other trials.
 
 ### Searches
