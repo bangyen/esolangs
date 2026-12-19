@@ -1,7 +1,9 @@
 """3x Boolean program generator: a stack lookup or last-wins decision tree.
 
 The lookup pushes answers in reverse order. A set input discards its row
-weight from the stack using one ``v`` per pair.
+weight from the stack using one ``v`` per pair.  From about seven inputs a
+lookup storing two rows an entry is shorter: zeros end its blocks, so a loop
+discards a whole one (:func:`_pair_lookup`).
 
 In the tree each ``?`` reads one bit, scaled to 3 or 0 and stored under a key from
 ``_constants``; the result variable carries the same encoding and the closing
@@ -12,8 +14,8 @@ complement; a constant subtree, or one equal to a bit under it, is one write.
 sets a flag in the tree and is written once after it, guarded by that flag.
 
 Size:
-    Worst 2T+11n+11 chars from three inputs; n=10 parity: 2,167 chars,
-    n=10 and: 472 chars, n=10 random 1847: 2,167 chars.
+    Worst 2T+11n+11 chars through six inputs, then about 5T/4; n=10 parity: 1,000 chars,
+    n=10 and: 472 chars, n=10 random 1847: 1,471 chars.
     Constants: n + 3 chars and n + 1 commands.
 
 Decisions:
@@ -163,10 +165,11 @@ def _three_x_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
         table = read_at(truth_table, essential, n)
 
     tree = _three_x_build(table, perm, essential, n)
-    lookup = _stack_lookup(
-        InputProjection(n, tuple(perm[i] for i in essential), table).weighted()
-    )
-    return min(tree, lookup, key=len)
+    projected = InputProjection(n, tuple(perm[i] for i in essential), table).weighted()
+    candidates = [tree, _stack_lookup(projected)]
+    if len(essential) > 2:
+        candidates.append(_pair_lookup(projected))
+    return min(candidates, key=len)
 
 
 def _stack_lookup(projected: WeightedLookup) -> str:
@@ -189,6 +192,74 @@ def _stack_lookup(projected: WeightedLookup) -> str:
         else:
             parts.append("?3v")
     parts.append("3#3x!" if flipped else "3#" + _ZERO + "#x!")
+    return "".join(parts)
+
+
+#: Make ``3^`` 1, ``3^^`` 2/3 and ``3^^^`` 7/3, so ``k`` carets push symbol ``k``.
+_CHAIN = "33333x3xv3^33^3xv3^^3^3^^3xv"
+#: ``(s - u) / 3`` for each symbol ``u``, then bit ``s``, in ``_CHAIN``'s terms.
+#: Pops rebind 0, so it alone is spelled without them, after the last pop.
+_PAIR_KEYS = (
+    ("33333xx", "333^x"),
+    ("33^333xx", _ZERO),
+    ("333^^^x", "33^^3^x"),
+    ("333^^x", "33^^^3^x"),
+)
+
+
+def block_inputs(steps: int) -> int:
+    """Return how many of the ``steps`` inputs above the pair discard whole blocks.
+
+    A block above another ends in a zero, 4 characters.  An input over ``k``
+    blocks takes ``5k + 4`` characters, over ``w`` entries about ``w/2 + 11``.
+    The smallest block keeps two entries.
+    """
+    return min(
+        range(steps),
+        key=lambda h: 9 * ((1 << h) - 1) - 7 * h + (1 << steps - h - 1),
+    )
+
+
+def _pair_lookup(projected: WeightedLookup) -> str:
+    """Push two rows an entry, discard by blocks, then look the pair up.
+
+    Entries are nonzero, so ``(v)`` pops a block's pairs up to the zero that
+    ends it, from an even count.  The last essential bit and the entry left
+    on top form a key; a variable is 3 until set, and 3 prints as 0.
+    """
+    weights, table = projected
+    select = max(i for i, weight in enumerate(weights) if weight)
+    pairs = [table[i : i + 2] for i in range(0, len(table), 2)]
+    ranked = sorted(sorted(set(pairs)), key=pairs.count, reverse=True)
+    symbol = {pair: "3" + "^" * rank for rank, pair in enumerate(ranked)}
+    steps = (len(pairs) - 1).bit_length()
+    block = len(pairs) >> block_inputs(steps)
+    parts = [_CHAIN]
+    late = ""
+    for pair, keys in zip(ranked, _PAIR_KEYS, strict=False):
+        for bit, key in zip(pair, keys, strict=True):
+            if bit == "1" and key == _ZERO:
+                late = 2 * _ZERO + "v"
+            elif bit == "1":
+                parts.append(key + _ZERO + "v")
+    stored = [
+        "".join(symbol[p] for p in pairs[i : i + block][::-1])
+        for i in range(0, len(pairs), block)
+    ]
+    parts.append(_ZERO.join(reversed(stored)))
+    for weight in weights[:select]:
+        entries = weight // 2
+        if not entries:
+            parts.append("?3v")
+        elif entries >= block:
+            # The last block's zero closes the guard.
+            drop = "v".join(["3(v)"] * (entries // block))
+            parts.append(f"?({drop})3v")
+        else:
+            drop = "v" if entries == 1 else "3v" + "v" * (entries // 2)
+            parts.append(f"?({drop}{_ZERO})3v")
+    ignored = "?3v" * (len(weights) - 1 - select)
+    parts.append(f"{late}3#?x^{ignored}3#3x!")
     return "".join(parts)
 
 

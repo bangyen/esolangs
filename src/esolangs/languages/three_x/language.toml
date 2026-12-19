@@ -7,7 +7,11 @@ admitted = 2026-08-13T16:00:01-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "Set inputs pop their row weights from the reversed table. Structured tables can use the shared tree."
+qualification = "Set inputs pop their row weights from the reversed table; past six inputs an entry packs two rows and loops pop whole blocks. Structured tables can use the shared tree."
+definitions = [
+    "K = a pair lookup's characters beside its entries",
+    "R = commands its block discards repeat",
+]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 32, "1" = 38, "2" = 40, "3" = 46, "4" = 41, "5" = 47, "6" = 49, "7" = 55 }, source_units = 55 }
@@ -62,7 +66,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 2167
+size = 1000
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -79,7 +83,7 @@ construction = "esolangs.languages.three_x.generator:three_x_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2167
+size = 1471
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
@@ -90,12 +94,14 @@ construction = "esolangs.languages.three_x.generator:three_x_request"
 witnesses = "esolangs.languages.three_x.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "L"
+# The all-ones row enters every guard.  Only a block discard repeats.
+expression = "L+R"
+source_terms = { names = ["R"], provider = "esolangs.languages.three_x.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 5, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the all-ones row enters every guard, no loop repeats" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the all-ones row enters every guard" }
 
 [resource_evidence.workspace]
 expression = "P + bl(L) + bl(2n-1)"
@@ -107,19 +113,21 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts operand, return and variable peaks" }
 
 [resource_evidence.scaling]
-# The stack lookup peaks at T/2+2 ones from three inputs. Its repeated
-# quarters force the competing tree to inline two costly bodies.
+# The stack lookup peaks at T/2+2 ones from three inputs; from seven the
+# pair lookup is shorter on every table that lookup costs the most on.
 # See docs/proofs/three-x-size.md.
 cases = [
     { through = 1, expression = "24" },
     { through = 2, expression = "40" },
-    { expression = "2T+11n+11" },
+    { through = 6, expression = "2T+11n+11" },
+    { expression = "5T/4+K" },
 ]
+source_terms = { names = ["K"], provider = "esolangs.languages.three_x.proof_formulas:size_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, reverse stack lookup" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
@@ -133,9 +141,21 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2167 }
+source = { unit = "chars", value = 1471 }
 scale = 1
 budget = 10
 band = "fast"
 construction = "esolangs.languages.three_x.generator:three_x_request"
 notes = "Reverse stack lookup, one guard per essential input. Complementing trades the expensive table digit against four decoder characters. For conjunctions the tree emits O(n) references to O(log n)-length keys (472 chars at n=10). Eight dense seeds 1847..1854, n=7..16: peak saving 76.78% at n=14, then 76.76% at n=15 and n=16. All n=3 tables total 36866 to 14080 chars."
+
+[ablations.pair_lookup]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 2167, after = 1471, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.three_x.generator:three_x_request"
+notes = "An entry packs two rows as 3 and up to three carets, chained through variables, 1.25 characters a row against 1.5. Entries are nonzero, so a zero ends a block and one loop discards it whole. The last bit and the entry form a key, unset variables read 3, and only the answers that are 1 are stored. Full random tables save 7.9% at n=7, 17.9% at n=8, 30.3% at n=10 and 36.4% at n=14."
