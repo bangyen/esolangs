@@ -1,6 +1,11 @@
 """Router lengths and numbered tape payload bounds."""
 
-from esolangs.languages.backstroke.generator import _block_route, _digits, _text_length
+from esolangs.languages.backstroke.generator import (
+    _block_route,
+    _digits,
+    _routed,
+    _text_length,
+)
 
 
 def _blocks(n: int) -> int:
@@ -70,3 +75,9 @@ def workspace_terms(n: int, source: str) -> dict[str, int]:
             price(rows - 1 - suffix, prefix, (fresh + 1).bit_length(), width),
         )
     return {"W": best}
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The halving route's length; the shortest route ships, so never longer."""
+    n = len(table).bit_length() - 1
+    return {"halving": _text_length(_routed(table, n, None))}

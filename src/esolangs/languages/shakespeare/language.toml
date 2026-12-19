@@ -143,14 +143,17 @@ cases = [
     { through = 7, expression = "31T/2+7n^2+147n+284+18ceil(T/64)" },
     { through = 8, expression = "5434" },
     { through = 9, expression = "8667" },
+    { through = 10, expression = "14811" },
+    { through = 11, expression = "26833" },
     { expression = "31T/2+7n^2+147n+284+18ceil(T/64)" },
 ]
 # n=8: decoder 1863 + max min(width-3, width-4 pack) 3571 (tests/packed_max.py).
-# n=9: the width-4 route's exact maximum, 2129 + 6538 (packed_max.py route_max);
-# the shipped play is the shortest pack, so never longer.  Best table: 8593.
+# n=9..11: the width-4 route's exact maximum, decoder + max E4 (6538, 12402,
+# 24130 by packed_max.py route_max), inverted;
+# the shipped play is the shortest pack, so never longer.  Best n=9 table: 8593.
 exact = [1, 2, 3, 5, 7, 8]
-race = { provider = "esolangs.languages.shakespeare.proof_formulas:route_sizes", arities = [9], routes = { "width 4" = [8667] } }
-arities = [1, 2, 3, 5, 7, 8, 9]
+race = { provider = "esolangs.languages.shakespeare.proof_formulas:route_sizes", arities = [9, 10, 11], routes = { "width 4" = [8667, 14811, 26833] } }
+arities = [1, 2, 3, 5, 7, 8, 9, 10, 11]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "race", template = "{claim} {formula}" }

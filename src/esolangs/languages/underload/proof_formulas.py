@@ -1,6 +1,13 @@
 """Workspace of the generated Underload promise tree."""
 
-from esolangs.languages.underload.generator import LIST_PAIR, PAIR
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.template import InputSlot, layout_fragments
+from esolangs.languages.underload.generator import (
+    LIST_PAIR,
+    PAIR,
+    _drop_list,
+    underload,
+)
 from esolangs.languages.underload.interpreter import _element
 
 type _Stack = tuple[str | None, ...]
@@ -77,3 +84,15 @@ def _list_peak(n: int, program: str, row: int) -> int:
                 stack.pop()
         peak = max(peak, sum(map(len, stack)))
     return 8 * (spliced + peak) + spliced.bit_length()
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The drop list's length; the shipped program is never longer.
+
+    A constant table ships its own fixed program.
+    """
+    if constant_output(table) is not None:
+        return {"drop list": len(underload(table))}
+    n = len(table).bit_length() - 1
+    slots = (InputSlot(len(LIST_PAIR[0]), LIST_PAIR),) * n
+    return {"drop list": len(layout_fragments((*slots, _drop_list(table, n))).source)}

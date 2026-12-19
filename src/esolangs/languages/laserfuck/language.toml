@@ -187,16 +187,19 @@ unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
 
 [resource_evidence.scaling]
-# Below n = 7 the formula is the tree's maximum, which collapsed pairs
-# attain; the lookup races from n = 4 and wins those tables. From n = 7
-# the tree/lookup crossing bounds the race; the snaked lookup wins there,
-# so the bound is not attained either.
+# Through n = 3 the formula is exact.  The plain lookup races every table,
+# so its maximum bounds n = 4..6 (below the tree's, which collapsed pairs
+# reach).  From n = 7 the tree/lookup crossing by positive rows is tighter;
+# the snaked lookup wins there, so the bound is not attained.
 provider = "esolangs.languages.laserfuck.proof_formulas:area"
 exact = [1, 2, 3]
+# n=4..6 race: the plain lookup's maximum 3(4T+53n+7), reached by the
+# last-row one-hot table; every table races it.
+race = { provider = "esolangs.languages.laserfuck.proof_formulas:route_sizes", arities = [4, 5, 6], routes = { lookup = [849, 1200, 1743] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} from the tree/lookup race; the shared and snaked routes only lower it", formula = "A" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula} {unit} from the tree/lookup race; the shared and snaked routes only lower it", formula = "A" }
 
 [semantic_evidence]
 version = 1

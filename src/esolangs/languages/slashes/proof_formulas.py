@@ -5,6 +5,19 @@ the literal program.  Terms are taken from that literal, plus the rules'
 own cost: G characters of growth, E characters of rules, X steps.
 """
 
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import input_weights
+from esolangs.generation.template import TemplateToken, layout_fragments
+from esolangs.languages.slashes.generator import (
+    _DECODE,
+    _IGNORE,
+    _INPUT,
+    _ROW_RULES_TO,
+    _UNARY,
+    _sweep_rules,
+    slashes,
+)
+
 
 def _expand(program: str) -> tuple[str, int, int]:
     """The literal program, the rules' total length and their steps.
@@ -90,3 +103,22 @@ def _literal_terms(_: int, program: str) -> dict[str, int]:
         "Q": 0,
         "R": 0,
     }
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The literal route's length from n=5 (no shared rules); never below the play.
+
+    A constant table, or one built by row rules, gives the shipped program.
+    """
+    n = len(table).bit_length() - 1
+    if constant_output(table) is not None or n <= _ROW_RULES_TO:
+        return {"literal": len(slashes(table))}
+    weights, bits = input_weights(table, n)
+    rules = ("" if 0 not in weights else _IGNORE) + _UNARY
+    parts: list[TemplateToken] = [rules + _sweep_rules(bits) + _DECODE]
+    for weight in weights:
+        if not weight:
+            parts.append("X")
+        parts.append(_INPUT)
+    parts.append(">" + "".join(("qA", "qB")[int(bit)] for bit in bits))
+    return {"literal": len(layout_fragments(parts).source)}

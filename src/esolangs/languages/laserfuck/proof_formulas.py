@@ -3,6 +3,9 @@
 A shared program (:mod:`.shared`) gets its own exact worst steps and bits.
 """
 
+from esolangs.generation.grid import grid_area
+from esolangs.generation.lookup import constant_output
+from esolangs.languages.laserfuck.generator import _laserfuck_weighted, laserfuck
 from esolangs.languages.laserfuck.shared import shared_bounds
 
 #: Only the shared route moves to its first hot cell and sets it first.
@@ -31,16 +34,16 @@ def crossing(n: int) -> int:
 
 def area(n: int, _: str) -> int:
     """Bound the emitted grid area over all truth tables."""
-    # Below n = 7 these are the tree's maxima; the lookup now races there
-    # too and can only lower them.
-    if n in (5, 6):
-        lost = 2 * (n - 4)  # See docs/proofs/laserfuck-race.md.
-        return ((1 << n) - lost) * (12 * n + 32)
+    # n = 4..6: the plain lookup's maximum, reached by the last-row one-hot
+    # table (race_areas at one positive row; exhaustive at n = 4).  Every
+    # table races that lookup, so the shipped area is never larger.
+    if 4 <= n <= 6:
+        return 3 * (4 * (1 << n) + 53 * n + 7)
     if n == 3:
         # Exhaustive: the narrow snake undercuts every tree of 7 or 8 rows,
         # so 106 of the 256 tables reach six rows.
         return 6 * (12 * n + 32)
-    if n <= 4:
+    if n <= 2:
         return max(1 << n, 3) * (12 * n + 32)
     first = crossing(n)
     return max(min(race_areas(n, ones)) for ones in (first - 1, first))
@@ -94,3 +97,10 @@ def workspace(n: int, program: str) -> int:
         ones = 2 if n <= 7 else 1
         lookup = 4 * (1 << n) - ones + n + 2 * n.bit_length() + 12 + beam
     return max(tree, lookup)
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The plain lookup's area; a constant table ships its fixed program."""
+    if constant_output(table) is not None:
+        return {"lookup": grid_area(laserfuck(table))}
+    return {"lookup": grid_area(_laserfuck_weighted(table))}

@@ -67,10 +67,16 @@ _SNAKED_PEAK = {
 }
 
 
+def _last_row(n: int) -> str:
+    """One-hot on the last row: the plain lookup's largest area."""
+    return "0" * ((1 << n) - 1) + "1"
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     peak = (_SNAKED_PEAK[n],) if n in _SNAKED_PEAK else ()
-    return (*_laserfuck_worst(n), *peak) if n < 5 else peak
+    base = (*_laserfuck_worst(n), *peak) if n < 5 else peak
+    return (*base, _last_row(n))
 
 
 def resource_corpus(n: int) -> tuple[str, ...] | None:
@@ -79,6 +85,7 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
         return None
     width = 1 << n
     rows = (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
+    rows += (_last_row(n),)
     if n == 5:
         # Two collapsed pairs under one eight-row subtree. All other tests survive.
         rows += (_parity(4) + _parity(3) + "00010010", _parity(n)[::-1])

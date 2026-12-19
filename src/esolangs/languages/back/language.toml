@@ -223,10 +223,13 @@ cases = [
 ]
 # The chunk route beats the comb's worst tables at n=3..5 and 7..9.
 exact = [1, 2, 6]
+# Race elsewhere: the comb (n<=7) or fold (n>=8) route reaches the formula
+# on the witnesses while a chunk or shared route ships.
+race = { provider = "esolangs.languages.back.proof_formulas:route_sizes", arities = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], routes = { pinned = [266, 425, 620, 1664, 3312, 6992, 14592, 29952, 61152, 123872, 250272, 503712, 1012512, 2031392] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 8
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: pair comb through n=7" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula}: pair comb through n=7" }
 
 [semantic_evidence]
 version = 1

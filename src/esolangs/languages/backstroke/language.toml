@@ -104,10 +104,13 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.backstroke.proof_formulas:size_terms" }
 exact = [1, 2, 3, 6, 7, 8, 9]
+# n=4, 5 race: S is the halving route's worst, reached by the lone-zero
+# table, which ships a shorter diagram.
+race = { provider = "esolangs.languages.backstroke.proof_formulas:route_sizes", arities = [4, 5], routes = { halving = [338, 600] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. S is the shorter of the worst halving route and the block route" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula} {unit}. S is the shorter of the worst halving route and the block route" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 135 }

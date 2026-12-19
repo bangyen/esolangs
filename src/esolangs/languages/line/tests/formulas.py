@@ -2,6 +2,12 @@
 
 from itertools import product
 
+from esolangs.generation.requests import TruthTable, project_inputs
+from esolangs.languages.line.generator import (
+    _BOOLEAN_UNIT,
+    _inline_boolean,
+    _tree_plan,
+)
 from esolangs.languages.line.generator.layout import (
     _FORWARD,
     _TREE_GAP,
@@ -97,3 +103,10 @@ def _pixels(n: int, _: str) -> int:
     if n < 10:
         return _SMALL_AREAS[n - 6]
     return _UNIT**2 * ((352 << ((n - 10) // 2)) - 2) * ((320 << ((n - 9) // 2)) - 2)
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The short inline tree's area; other routes replace it only when no larger."""
+    tree = _inline_boolean(project_inputs(TruthTable(table)))
+    plan = _tree_plan(tree, small=False, unit=_BOOLEAN_UNIT, short_runs=True)
+    return {"short inline": plan.area}

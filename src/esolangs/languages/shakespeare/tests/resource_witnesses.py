@@ -19,18 +19,16 @@ _SIZE_N8 = (
     "0110101010110110101010110110101010110110101010110110101010110110"
 )
 
-# n=9: the width-4 route's longest play, 8667 characters (E4 6538, inverted):
-# its maximum over every stored value (tests/packed_max.py route_max).
-_ROUTE_N9 = (
-    "0110111011101110111011101110111011101110111011101110111011101110"
-    "1110111011101110111011101110111011101110111011101110111011101110"
-    "1110111011101110111011101110111011101110111011101110111011101110"
-    "1110111011101110111011101110111011101110111011101110111011101110"
-    "1110111011101110111011101110111011101110111011101110111011101110"
-    "1110111011101110111011101110111011101110111011101110111011101110"
-    "1110111011101110111011101110111011101110111011101110111011101110"
-    "1110111011101110111011101110111011101110111011010011001010010100"
-)
+
+def _width4_peak(n: int) -> str:
+    """The width-4 route's longest play from n=9 (8667, 14811, 26833 chars).
+
+    The stored value is the complement (fewer ones, so the play inverts);
+    it maximises the width-4 pack over every stored value
+    (tests/packed_max.py route_max).
+    """
+    return "0110" + "1110" * ((1 << n) // 4 - 6) + "11010011001010010100"
+
 
 # n=10: a dense table whose windowed pack uses all six digit casts, attaining
 # the tightened workspace formula (2084 bits) and the execution formula
@@ -63,8 +61,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tables = (longest, "0" * ((1 << n) - 1) + "1")
     if n == 8:
         tables += (_WIDE_N8, _SIZE_N8)
-    if n == 9:
-        tables += (_ROUTE_N9,)
+    if n in (9, 10, 11):
+        tables += (_width4_peak(n),)
     if n == 10:
         tables += (_WIDE_N10,)
     return tables

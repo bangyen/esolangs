@@ -3,6 +3,8 @@
 from esolangs.languages.six_five.generator import (
     _SIX_FIVE_MAX_LABEL,
     _SIX_FIVE_NORMALIZE,
+    _six_five_walk,
+    six_five,
 )
 from esolangs.languages.six_five.interpreter import _ADD, _markers, _operand, _tokens
 
@@ -115,3 +117,14 @@ def workspace(n: int, program: str) -> int:
         + n.bit_length()
         + len(_tokens(program)).bit_length()
     )
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The positional walk's length; at n=7 the walk always races the tree.
+
+    A constant or AND table ships its own fixed program.
+    """
+    ones = table.count("1")
+    if ones in (0, len(table)) or (ones == 1 and table[-1] == "1"):
+        return {"walk": len(six_five(table))}
+    return {"walk": len(_six_five_walk(table, complement=2 * ones > len(table)))}

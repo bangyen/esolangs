@@ -183,10 +183,13 @@ cases = [
 ]
 source_terms = { names = ["F", "Z"], provider = "esolangs.languages.six_five.proof_formulas:scaling_terms" }
 exact = [1, 2, 3, 4, 5, 6]
+# n=7 race: the walk, always raced at n=7, reaches 504 on the balanced
+# table whose trees both overflow.
+race = { provider = "esolangs.languages.six_five.proof_formulas:route_sizes", arities = [7], routes = { walk = [504] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
