@@ -1,5 +1,6 @@
 """Tests for the !dragon!eater!67!loves!eating!children! interpreter and generator."""
 
+import random
 from itertools import product
 
 import pytest
@@ -107,6 +108,33 @@ def test_generated_programs_answer_every_table(n: int) -> None:
 
 
 @pytest.mark.medium
+@pytest.mark.parametrize(
+    ("used", "small"),
+    [
+        ((1,), "01"),
+        ((0, 3), "0111"),
+        ((1, 2, 4), "01101011"),
+        ((0, 1, 2, 3), "0110100110010111"),
+    ],
+)
+def test_the_chunks_answer_at_every_width(
+    used: tuple[int, ...], small: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Both polarities hold the table, with inputs ignored around the reads."""
+    n = max(4, used[-1] + 2)
+    table = "".join(
+        small[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
+    )
+    language = esolangs.Language(NAME)
+    for first, inverted in product(used, (False, True)):
+        layout = generator._chunked(table, n - first, inverted=inverted)
+        monkeypatch.setattr(generator, "_layout", lambda _t, chosen=layout: chosen)
+        template = language.generate(table)
+        for row, bits in enumerate(product((0, 1), repeat=n)):
+            assert str(template.evaluate(bits).answer) == table[row]
+
+
+@pytest.mark.medium
 def test_a_swapped_node_answers_wrong() -> None:
     """Positive control: exchanging a node's branches flips its rows."""
     language = esolangs.Language(NAME)
@@ -137,7 +165,7 @@ def _check_shared_route() -> None:
     # The chunked tree now beats the shared route here; check the shared one.
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(
-            f"{generator.__name__}._chunked", lambda t, _b: generator._tree(t)
+            f"{generator.__name__}._chunked", lambda t, _b, **_: generator._tree(t)
         )
         for table in (mod3_narrow(6), mod3_narrow(7)):
             template = language.generate(table)
@@ -167,10 +195,8 @@ def test_chunked_tree_bounds_are_its_exact_worst() -> None:
     """At n=11 the chunked tree ships; X and W follow it, not the tree.
 
     The tree formulas give 343 steps and 1,776 bits here; every row run
-    (2026-12-15) peaks at 1,127 steps (row 643) and 7,695 bits.
+    (2026-12-19) peaks at 915 steps (row 647) and 6,862 bits.
     """
-    import random
-
     from esolangs.languages.dragon_eater_67_loves_eating_children import (
         proof_formulas,
     )
@@ -182,7 +208,7 @@ def test_chunked_tree_bounds_are_its_exact_worst() -> None:
     table = format(random.Random(1847).getrandbits(1 << n), f"0{1 << n}b")
     program = esolangs.generate(name, table)
     source = str(program.source)
-    assert proof_formulas.execution_terms(n, source)["X"] == 1127
-    assert proof_formulas.workspace_terms(n, source)["W"] == 7695
-    instance = esolangs.Language(name).instantiate(program, row_bits(643, n))
-    assert run_to_answer(make_vm(name, instance, stdin="")) == 1127
+    assert proof_formulas.execution_terms(n, source)["X"] == 915
+    assert proof_formulas.workspace_terms(n, source)["W"] == 6862
+    instance = esolangs.Language(name).instantiate(program, row_bits(647, n))
+    assert run_to_answer(make_vm(name, instance, stdin="")) == 915

@@ -15,12 +15,15 @@ A symmetric table races a count: ``S = [W_1, P]`` holds output k as
 ``P``'s k-th entry, and each input drops ``P``'s front on 1 or its back
 on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
 
+From n=6 the upper inputs pick a chunk, a queue of items holding two answers
+each as a count; the lower inputs but the last drop half the items, and the
+last adds to the one left (:func:`_chunked`).
+
 Size:
-    11T + 19n - 18 chars at most for 2<=n<=5, 25 at n=1, about 5T from n=6
-    (the chunked tree); n=4 parity: 218 chars, worst at n=8: 1,792 chars.
-    n=10 random 1847: 4,527 chars; n=12 random 1847: 15,879 chars (12.9x
-    over log2(10), cut from 35,394 via the chunked tree, 2^((n+3)//2)-bit
-    chunks from n=6).
+    11T + 19n - 18 chars at most for n>=2, 25 at n=1;
+    n=4 parity: 218 chars, worst at n=8: 2,929, n=9: 5,746 chars.
+    n=10 random 1847: 3,341 chars; n=12 random 1847: 11,415 chars (9.3x
+    over log2(10)).
     Where shorter, a shared route (:mod:`.shared`) replaces both:
     mod3_narrow n=16 2,041 chars against 655,650.
 
@@ -77,8 +80,15 @@ def _layout(truth_table: str) -> TemplateLayout:
     """The shortest of the tree, chunked tree, counted template and shared route."""
     layouts = [_tree(truth_table)]
     n = len(truth_table).bit_length() - 1
-    if n >= 6:  # [ablations.chunk_width_20261217]
-        layouts.append(_chunked(truth_table, (n + 3) // 2))
+    used = essential_inputs(truth_table, n)
+    if n >= 6 and used:  # [ablations.paired_items]
+        # A chunk reads half the essential inputs and one or two more.
+        width = len(used) // 2 + 2
+        for first in {used[max(0, len(used) - w)] for w in (width - 1, width)}:
+            layouts += [
+                _chunked(truth_table, n - first, inverted=inverted)
+                for inverted in (False, True)
+            ]
     if (outputs := counted_outputs(truth_table, n)) is not None:
         layouts.append(_counted(outputs))
     beat = min(len(layout.source) for layout in layouts)
@@ -88,34 +98,40 @@ def _layout(truth_table: str) -> TemplateLayout:
     return min(layouts, key=lambda layout: len(layout.source))
 
 
-def _encode_chunk(bits_slice: str) -> str:
-    """Build a ``bits_slice``-length queue of ``E`` (0) and ``[E]`` (1) in one pass."""
-    size = len(bits_slice)
-    if "1" not in bits_slice:
-        return "!" * size
-    out = ["!" * size]
-    pos = 0
-    for j, ch in enumerate(bits_slice):
-        if ch == "1":
-            out.append("." * (j - pos) + "v!^")
-            pos = j
-    if pos:
-        out.append("." * (size - pos))
-    return "".join(out)
+#: How many ``E`` an item holds for its answers to a last low input of 0 and 1.
+#: That input adds one if set, and :data:`_PICK` reads 1, 1, 0, 0, 1 at 0..4,
+#: where every pair of answers is a pair of neighbours.
+_ITEM = {"11": 0, "10": 1, "00": 2, "01": 3}
+#: In an item of ``c``: put ``[E]`` in front of ``c`` others and rotate ten
+#: places, which brings it back to the front iff ``c + 1`` divides ten.
+_PICK = "!v!^" + "." * 10
 
 
-def _chunked(truth_table: str, b: int = 7) -> TemplateLayout:
+def _encode_chunk(bits: str) -> str:
+    """Build a queue of items, two answers each, in one pass."""
+    counts = [_ITEM[bits[i : i + 2]] for i in range(0, len(bits), 2)]
+    out = "!" * len(counts)
+    if any(counts):
+        out += "".join(f"v{'!' * count}^." for count in counts)
+    return _cancel(out)
+
+
+def _chunked(truth_table: str, b: int, *, inverted: bool = False) -> TemplateLayout:
     """Upper decision tree of depth ``n - b`` storing chunk queues.
 
-    A chunk holds its ``2^b`` rows read at the essential low inputs; an
-    ignored low input's decoder step only drops its M and F, and an upper
-    node with equal halves skips its test as in the tree.
+    A chunk holds its ``2^b`` rows read at the essential low inputs, of which
+    it needs one; an ignored low input's decoder step only drops its M and F,
+    and an upper node with equal halves skips its test as in the tree.
+    ``inverted`` stores the complement, whose pairs of zeros are free, and
+    negates the tail.
     """
+    if inverted:
+        truth_table = truth_table.translate(str.maketrans("01", "10"))
     n = len(truth_table).bit_length() - 1
     h = n - b
     kept = set(essential_inputs(truth_table, n))
     low = [i - h for i in range(h, n) if i in kept]
-    block = 1 << len(low)
+    block = 1 << len(low) - 1
     ids = subtree_ids(truth_table)
     prefix = _chain(n)
     chunks: list[str] = []
@@ -142,23 +158,29 @@ def _chunked(truth_table: str, b: int = 7) -> TemplateLayout:
     up = len(body) - len(trimmed)
     walk = "^" * max(0, up - h) + "v" * max(0, h - up)
     dec = [walk, "."]
-    rank = 0
+    half = block
     for step in range(b):
-        if step not in low:
-            dec.append(",," + "v" * (step < b - 1))
-            continue
-        rank += 1
-        half = block >> rank
-        climb, desc = "^" * step, "v" * step
-        one_op = climb + ".v" + ("," * half) + "^." + desc
-        zero_op = climb + ".v" + ("." * half) + ("," * half) + "^." + desc
         # W_{h+1} holds [W_{h+2}, C] (two items) at step 0, so rotate twice.
         rot = ".." if step == 0 else "."
-        dec.append("[,," + one_op + "!!" + rot + "],")
-        dec.append("[," + zero_op + "!" + rot + "],")
-        if step < b - 1:
-            dec.append("v")
-    dec.append("^" * (b - 1) + ".v[" + "^" * (h + 2) + "!,]")
+        visit = "^" * step + ".v{}^." + "v" * step
+        if step not in low:
+            dec.append(",,")
+        elif step == low[-1]:
+            # One item is left: add the input to it.
+            dec.append("[,," + visit.format("v!^") + "!!" + rot + "],,")
+        else:
+            half //= 2
+            dec.append("[,," + visit.format("," * half) + "!!" + rot + "],")
+            dec.append("[," + visit.format("." * half + "," * half) + "!" + rot + "],")
+        dec.append("v" * (step < b - 1))
+    dec.append("^" * (b - 1) + ".vv" + _PICK)
+    climb, desc = "^" * (h + 3), "v" * (h + 3)
+    if inverted:
+        # A stored 1 leaves [E] behind W_1, so the last `,` uncovers it
+        # instead of the new E.
+        dec.append(f"[{climb}!.v!^.{desc}!,]{climb}!,")
+    else:
+        dec.append(f"[{climb}!,]")
     return layout_fragments((*prefix, trimmed + "".join(dec)))
 
 

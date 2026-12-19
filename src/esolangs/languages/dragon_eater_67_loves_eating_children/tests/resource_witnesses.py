@@ -1,11 +1,17 @@
 """Witnesses for !dragon!eater!67!loves!eating!children!'s resource bounds."""
 
-#: The tables whose tree, chunked tree and shared route all reach the race's cap.
-DENSE = {
-    6: "1111111011111011111110111111111011111110111110111101111010111110",
-    7: f"{0xFFFEFBFFFDFEFBFEFBFEFFFEFEBEFBFE:0128b}",
-    8: f"{0xFFFBBFFEBFFFEFBFFBFFFEFBFFBFFFFEFFEFEFFFFBBFFEFFEFFFFFFBFBEFFEFF:0256b}",
-}
+import random
+
+
+def paired_items(n: int) -> str:
+    """Return shuffled pairs of unequal rows, the dearest chunk items.
+
+    Five or six more 01 than 10 even out the stored table and its complement.
+    """
+    quarter, extra = (1 << n) // 4, 5 + (n > 10)
+    items = ["01"] * (quarter + extra) + ["10"] * (quarter - extra)
+    random.Random(n).shuffle(items)
+    return "".join(items)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
@@ -24,7 +30,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
         clean.append((a, b))
     # Parity counts from n=5; row 2 flipped keeps it a tree.
     flipped = parity[:2] + str(1 - int(parity[2])) + parity[3:]
-    witnesses = (parity, a, b, flipped, *((DENSE[n],) if n in DENSE else ()))
+    witnesses = (parity, a, b, flipped, *((paired_items(n),) if n >= 6 else ()))
     if n == 5:
         return (*witnesses, "1011" + a[4:])
     if n == 6:

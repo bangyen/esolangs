@@ -12,7 +12,7 @@ archive_context = {}
 [ablations.last_level_forms_20261201]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4527, unit = "chars" }
+source = { value = 3341, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -21,16 +21,18 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `,`, 00: `..`, 10: `[,,!],`): 8965 chars against 12404 for full nodes whose one-leaf marks L (n=10 random 1847); 653 against 860 at n=6"
 
 
-[ablations.chunk_width_20261217]
-kind = "measurement"
+[ablations.paired_items]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4527, unit = "chars" }
+source = { before = 4527, after = 3341, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-19
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "the chunked tree races from n=6 with 2^((n+3)//2)-row chunks instead of 128 rows from n=11: 8,965 -> 4,527 here.  60 random tables save 10.5% n=6, 25.6% n=7, 37.2% n=8; 15 save 44.3% n=9, 49.8% n=10 (chunk 2^6).  n=11/12 keep 2^7; n=13 takes 2^8 (122,924 against 124,260 chars on 4 tables).  Chunks hold rows read at the essential low inputs; an ignored low input's decoder step is `,,` (an empty step halts on row 0), an upper one skips its test as in the tree, so an ignored input stays under half a real one's cost.  Scaling stays the tree's ceiling, exact only through n=5; X and W replay chunked programs from n=6."
+notes = "A chunk item held one answer: two characters a row and three more a one. An item of 0 to 3 empty queues holds two, and the last input adds one. `[E]` put in front and rotated ten places is back in front iff c+1 divides ten, so c = 0..4 reads 1, 1, 0, 0, 1, whose neighbours are the four pairs. Random tables save 14.7% at n=6, 19.4% at n=7, 21.3% at n=8, 24.3% at n=9, 27.6% at n=10 and 28.3% at n=12. Storing the complement under a negated tail races it: 32.3% on tables a tenth ones at n=10, which grew 16% without it. Chunks read u//2+1 or u//2+2 of the u essential inputs; counted over raw inputs, tables ignoring their last ones got no chunk and grew up to 34%."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -51,7 +53,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 10
 rule = "random"
 seed = 1847
-size = 4527
+size = 3341
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -60,7 +62,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 12
 rule = "random"
 seed = 1847
-size = 15879
+size = 11415
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -120,11 +122,9 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # Through n=5 the tree ships: the only trees losing nothing are the two
 # alternating orientations of the maximal motifs, which share to 418 at n=5,
 # so one loss caps it at 428.
-# From n=6 the chunked tree races it.  Its cost is a constant and 3 a one, so
-# a DP over (ones, dearest tree) gives the most the shorter takes, R: 645,
-# 1058, 1792, 3190, 5880, 11103, 21438 at n=6..12.  Tables attain the first
-# three; climbs reach 3187, 5871, 11089 and 21423 at n=9..12, where the
-# dense tables it wants repeat subtables and the shared route undercuts them.
+# From n=6 the chunked tree races it, storing the table or its complement:
+# the two programs' items cost 8 or 12 characters a pair of rows, so R is
+# parity's average over both. Shuffled 01 and 10 pairs attain it.
 cases = [
     { through = 1, expression = "25" },
     { through = 4, expression = "11T+19n-18" },
@@ -132,11 +132,11 @@ cases = [
     { expression = "R" },
 ]
 source_terms = { names = ["R"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. R is the dearest table's shorter tree" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. R is the dearest table's shorter tree" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }
