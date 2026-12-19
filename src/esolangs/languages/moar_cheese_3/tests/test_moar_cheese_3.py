@@ -6,10 +6,11 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import ProgramError
+from esolangs.generation.projection import WeightedLookup
+from esolangs.languages.moar_cheese_3.generator import _lookup
 from esolangs.languages.moar_cheese_3.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
-from tests.support.evaluation import _evaluate
 
 
 def _out(code: str) -> str:
@@ -119,16 +120,55 @@ def test_a_balanced_program_folds_between_instructions() -> None:
     ]
     assert "".join(rows) == table
 
-    _check_quarters()
+
+@pytest.mark.parametrize("quads", [False, True])
+@pytest.mark.parametrize("ignored", [None, 0, 2])
+def test_every_constant_part_answers_every_row(
+    *, quads: bool, ignored: int | None
+) -> None:
+    """Halves and quarters of either digit, at sizes where no route ships them."""
+    size = 32
+    parts = [(1, 0, "0")] + [(w, q, d) for w in (2, 4) for q in range(w) for d in "01"]
+    for w, q, digit in parts:
+        rng = random.Random(f"{w}{q}{digit}")
+        bits = rng.choices("01", k=size)
+        if w > 1:
+            bits[q * size // w : (q + 1) * size // w] = digit * (size // w)
+        table = "".join(bits)
+        kept = [i for i in range(5 + (ignored is not None)) if i != ignored]
+        weights = tuple(
+            1 << (4 - kept.index(i)) if i in kept else 0 for i in range(len(kept) + 6)
+        )[: kept[-1] + 1]
+        rest, part = table, {}
+        if w == 2:
+            rest = table[(1 - q) * 16 : (2 - q) * 16]
+            part = {"lead": (q, digit)}
+        elif w == 4:
+            s, t = divmod(q, 2)
+            at = s * 16 + (1 - t) * 8
+            rest = table[(1 - s) * 16 : (2 - s) * 16] + table[at : at + 8]
+            part = {"quarter": (s, t, digit)}
+        layout = _lookup(WeightedLookup(weights, rest), quads=quads, **part)
+        for row in range(1 << len(weights)):
+            code = layout.source
+            for bit in f"{row:0{len(weights)}b}":
+                code = code.replace("$", "ny"[int(bit)], 1)
+            index = sum(
+                weight * (row >> (len(weights) - 1 - i) & 1)
+                for i, weight in enumerate(weights)
+            )
+            assert _out(code) == table[index], (w, q, digit, row)
 
 
-def _check_quarters() -> None:
-    """A constant quarter at n=9, the first size it wins, computes every row."""
-    rng = random.Random(9)
+def test_a_constant_quarter_ships_from_ten_inputs() -> None:
+    """The first size where either digit's quarter is the shortest."""
+    rng = random.Random(10)
     for q in range(4):
-        bits = [rng.choice("01") for _ in range(512)]
-        bits[q * 128 : (q + 1) * 128] = str(q & 1) * 128
+        bits = rng.choices("01", k=1024)
+        bits[q * 256 : (q + 1) * 256] = str(q & 1) * 256
         table = "".join(bits)
         artifact = esolangs.generate("moar cheese :3", table)
         assert "(X))" in str(artifact.source)
-        assert _evaluate("moar cheese :3", artifact, inputs=9) == table
+        for row in [*range(0, 1024, 37), 1023]:
+            inputs = [row >> k & 1 for k in reversed(range(10))]
+            assert artifact.evaluate(inputs).answer == table[row]

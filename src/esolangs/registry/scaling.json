@@ -55,7 +55,7 @@
   "malbolge": "linear: worst R+3 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "linear: race S characters. S prices the DAG (n\u22646) and the smallest split-interval route (exact\u22643) (race=4..23)",
   "minsky_swap": "linear: at most R characters. R races the pair cascade and the diagram (exact\u22648)",
-  "moar_cheese_3": "linear: worst 61 (n=1), 150 (n=2), 2T+20n+104 (n\u22653) characters, n=1..10",
+  "moar_cheese_3": "linear: worst 61 (n=1), 150 (n=2), 2T+20n+104 (n=3..8), T+20n+408 (n\u22659) characters, n=1..14",
   "monotonic_boolfuck": "linear: worst 30 (n=1), 5T+13n+10-Z (n=2..4), 3T+H-Z (n\u22655) characters",
   "nandypants": "linear: worst 50 (n=1), 74 (n=2), 120 (n=3), 176 (n=4), F (n\u22655) characters",
   "nybbleist": "linear: worst 14 (n=1), T/4+2H+K (n\u22652) characters",
