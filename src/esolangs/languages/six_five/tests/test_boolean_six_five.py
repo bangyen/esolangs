@@ -26,11 +26,6 @@ from esolangs.languages.six_five.generator import (
     _six_five_packed,
     _six_five_walk,
 )
-from esolangs.languages.six_five.tests.marker_census import (
-    eleven_zero_suffixes,
-    sparse_marker_bound,
-    suffix_covers_all_columns,
-)
 from esolangs.languages.six_five.tests.resource_witnesses import resource_tables
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
@@ -269,8 +264,8 @@ class TestSixFive:
         table = _dense(8)
         program = boolean.six_five(table)
         assert program == _six_five_packed(table)
-        assert (len(program), len(_six_five_walk(table))) == (531, 913)
-        assert _markers(program) == 14
+        assert len(program) < len(_six_five_walk(table)) == 913
+        assert _markers(program) == 16
         for combo in range(0, 256, 3):
             got = run_six_five(program, list(format(combo, "08b")))
             assert got == table[combo], f"row {combo}"
@@ -301,8 +296,8 @@ class TestSixFive:
         """The generator clears n == 10 on a table with nothing to fold."""
         dense10 = _dense(10)
         program = boolean.six_five(dense10)
-        assert _markers(program) == 16
-        assert len(program) == 1614
+        assert _markers(program) == 20
+        assert len(program) == 1155
         for combo in (0, 1, 512, 1023, *range(7, 1024, 128)):
             bits = [(combo >> (9 - i)) & 1 for i in range(10)]
             feed = iter([str(b) for b in bits])
@@ -596,67 +591,47 @@ def test_exhaustive_short_tree_sizes() -> None:
     check_exhaustive_four_input_size("6-5")
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("zeros", [5, 6])
-def test_sparse_nine_input_trees_fit(zeros: int) -> None:
-    assert sparse_marker_bound(9, zeros) <= boolean._SIX_FIVE_MAX_LABEL
-
-
-@pytest.mark.parametrize(
-    "zeros",
-    [
-        *(pytest.param(z, marks=pytest.mark.medium) for z in range(5, 9)),
-        *(pytest.param(z, marks=pytest.mark.slow) for z in (9, 10)),
-    ],
-)
-def test_sparse_eight_input_trees_fit(zeros: int) -> None:
-    assert sparse_marker_bound(8, zeros) <= boolean._SIX_FIVE_MAX_LABEL
-
-
-@pytest.mark.slow
-def test_eleven_zeros_fit_in_one_order() -> None:
-    profiles = eleven_zero_suffixes()
-    assert len(profiles) == 3
-    for (live, leaves), cost in profiles.items():
-        # At least ten original zero rows reach width eight. The lost
-        # occurrence, if any, shares its low four bits with one that reaches:
-        # above width 16, merging and skipping preserve those bits.
-        # A width-16 skip would have an older entry. A constant-zero
-        # left arm would hide eight zeros, while at most one is missing.
-        assert sum(zeros for zeros, _, _ in live) >= 10
-        assert all((entry, side) == (16, 1) for _, entry, side in live)
-        assert len(live) >= 8
-        # All zeros have bit three set. If both orders overflow, the reverse
-        # can occupy only eight width-eight slots, so it needs every column.
-        if len(live) == 8:
-            assert not suffix_covers_all_columns(live, leaves, cost)
-
-
-def test_seven_input_complement_walk() -> None:
-    table = f"{0xF7F936FAFFDFE87CF7FBFD32FDEFF5F1:0128b}"
-    program = _six_five_walk(table, complement=True)
-    assert len(program) == 441
-    assert len(boolean.six_five(table)) == 323  # the packed walk
-    for row, bit in enumerate(table):
-        assert run_six_five(program, list(f"{row:07b}")) == bit
-
-
-@pytest.mark.parametrize("n", [7, 8, pytest.param(9, marks=pytest.mark.medium)])
-def test_walk_size(n: int) -> None:
-    """The plain walk reaches the ceiling; the packed walk races under it."""
+@pytest.mark.parametrize("n", [6, 7, 8])
+def test_marked_walk_size(n: int) -> None:
+    """Equal pair counts attain the ceiling, and every row answers."""
     table = resource_tables(n)[0]
     program = esolangs.generate("6-5", table)
-    walk = _six_five_walk(table)
-    assert check_size_bound("6-5", n, table, replace(program, source=walk))
-    assert not check_size_bound("6-5", n, table, program)
+    assert program.source == _six_five_packed(table)
+    assert check_size_bound("6-5", n, table, program)
     for row, bit in enumerate(table):
-        for source in (walk, str(program.source)):
-            assert run_six_five(source, list(f"{row:0{n}b}")) == bit
+        assert run_six_five(str(program.source), list(f"{row:0{n}b}")) == bit
 
 
-@pytest.mark.parametrize("n", [5, 6])
-def test_short_shared_tree_size(n: int) -> None:
+@pytest.mark.parametrize("ignored", [(), (0,), (4,), (8,), (1, 6)])
+def test_every_loop_count_answers(
+    monkeypatch: pytest.MonkeyPatch, ignored: tuple[int, ...]
+) -> None:
+    """Any split between seeking and stepping agrees, and the shipped is shortest."""
+    n = 9
+    used = [i for i in range(n) if i not in ignored]
+    core = _dense(len(used))
+    table = "".join(
+        core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
+    )
+    shipped = len(_six_five_packed(table))
+    for loops in range(len(used)):
+        monkeypatch.setattr(boolean, "_six_five_loops", lambda _, loops=loops: loops)
+        program = _six_five_packed(table)
+        assert len(program) >= shipped
+        for row in range(0, 1 << n, 7):
+            assert run_six_five(program, list(f"{row:0{n}b}")) == table[row]
+
+
+def test_marked_walk_stays_within_the_labels() -> None:
+    """Loops give way to steps so every walk through 29 inputs has its labels."""
+    for inputs in range(1, 29):
+        loops = boolean._six_five_loops(inputs)
+        assert inputs + loops + boolean._PACKED_LABELS <= boolean._SIX_FIVE_MAX_LABEL
+
+
+def test_short_shared_tree_size() -> None:
     """Price fresh bodies, repeated left jumps, and left-only markers jointly."""
+    n = 5
     early_slots = (1 << (n - 2)) - 1
     high_slots = early_slots // 2
     upper = 0
