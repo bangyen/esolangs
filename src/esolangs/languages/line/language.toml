@@ -146,7 +146,7 @@ witnesses = "esolangs.languages.line.tests.resource_witnesses:resource_tables"
 # by tail=1). From n=7 parity's two-stem fold (area <= 14*(32(n+1)+16) units^2)
 # beats the packed inline tree (~40.6*T units^2) and attains 3n+3 on 10...0.
 # Balanced layouts retain 5n. The inline reader races at every arity.  Through n=4 the maxima cover
-# every table; at n=5 the loaded tree's 5n bounds it but is not attained.
+# every table; at n=5 the loaded tree's 5n is attained by 1...10.
 cases = [
     { through = 1, expression = "5" },
     { through = 2, expression = "8" },
@@ -156,7 +156,7 @@ cases = [
     { through = 6, expression = "16" },
     { expression = "3n+3" },
 ]
-exact = [1, 2, 3, 4, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
