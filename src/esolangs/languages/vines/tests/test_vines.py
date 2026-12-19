@@ -8,8 +8,17 @@ from pathlib import Path
 
 import pytest
 
-from esolangs.languages.vines.interpreter import _HEX, _advance, _entries, _Image, run
+from esolangs.languages.vines.interpreter import (
+    _HEX,
+    _advance,
+    _entries,
+    _Image,
+    _Machine,
+    run,
+)
+from esolangs.languages.vines.tests.vines_model import check, gardens
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import after_step, reject_faults
 
 _PAGE = tomllib.loads((Path(__file__).parent / "page_examples.toml").read_text())
 NOR, GATES, NOTS = _PAGE["nor"], _PAGE["gates"], _PAGE["nots"]
@@ -123,6 +132,19 @@ def test_a_run_halts_on_an_unchanged_generation() -> None:
     assert _out("@\n|  \\\n5   1") == "50"
     # Two writes a generation, 7 then 3, end every plane alike.
     assert _out("@\n@>\n|  \\\n7   1") == "30"
+
+
+def test_random_gardens_match_the_reference_model() -> None:
+    """Seeded: 77 of these 2,000 caught the 2026-12-19 misreadings."""
+    examples = [code for code in _PAGE.values() if isinstance(code, str)]
+    runs = [check(_Machine, code) for code in gardens(0, 2000, examples)]
+    assert any(planes != "syntax" and len(planes) > 2 and out for planes, out in runs)
+    assert any(planes != "syntax" and not out and planes[0] for planes, out in runs)
+
+    def spoil(machine: _Machine) -> None:
+        machine.cells[0] = 9
+
+    reject_faults(check, _Machine, after_step(_Machine, spoil), FLOWERS)
 
 
 def test_the_right_vine_wins_a_shared_flower() -> None:

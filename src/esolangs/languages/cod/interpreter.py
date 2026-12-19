@@ -55,6 +55,9 @@ Decisions:
       command: nothing stands between them and the side.
     * A ``>`` with several open neighbours in the grid heads east, the way its glyph
       points; the advanced infinite-loop example loops either way.
+    * Cods act in reading order of their ``>``, and a ``+`` puts its copies in
+      its place in the order north, east, south, west; the page orders
+      neither, and it shows only when two print or read on one tick.
     * EOF raises: a value is an unbounded integer, so no number could stand
       for "no input".
 """

@@ -22,7 +22,7 @@ construction = "esolangs.languages.cod.generator:cod_request"
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/cod/tests/test_cod.py::test_truth_machine_zero_prints_once_and_halts",
@@ -30,6 +30,7 @@ tests = [
     "src/esolangs/languages/cod/tests/test_cod.py::test_cat_echoes_numbers_until_eof",
     "src/esolangs/languages/cod/tests/test_cod.py::test_error_example_reads_three_then_leaves_the_grid",
     "src/esolangs/languages/cod/tests/test_cod.py::test_cases_the_page_leaves_open_raise",
+    "src/esolangs/languages/cod/tests/test_cod.py::test_random_ponds_match_the_reference_model",
 ]
 
 [ablations]

@@ -80,7 +80,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {unit}: 
 
 [semantic_evidence]
 version = 1
-kind = "examples"
+kind = "model"
 contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/vines/tests/test_vines.py::test_gates_and_merges_give_the_stated_values",
@@ -90,6 +90,7 @@ tests = [
     "src/esolangs/languages/vines/tests/test_vines.py::test_flowers_read_and_write_and_generations_keep_memory",
     "src/esolangs/languages/vines/tests/test_vines.py::test_both_equivalence_checks",
     "src/esolangs/languages/vines/tests/test_vines.py::test_the_half_adder_sets_a_carry_of_one",
+    "src/esolangs/languages/vines/tests/test_vines.py::test_random_gardens_match_the_reference_model",
 ]
 
 [generator_sizes]

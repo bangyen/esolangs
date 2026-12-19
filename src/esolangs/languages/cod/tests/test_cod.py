@@ -5,7 +5,9 @@ import pytest
 from esolangs.exceptions import HaltError, InputExhaustedError, ProgramError
 from esolangs.languages.cod.generator import cod
 from esolangs.languages.cod.interpreter import _Machine, run
+from esolangs.languages.cod.tests.cod_model import check, ponds
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import after_step, reject_faults
 
 CAT = " ~.~\n~~.~~~~\n~>.+---\n~ ~ ~~~\n~   ~\n~~~~~"
 TRUTH = " ~.~\n~~.~~~~\n~>.+---\n~~~<~~~\n  ~_~~~\n  ~+---\n  ~ ~~~\n  ~~~"
@@ -82,6 +84,21 @@ def test_a_pond_without_cods_halts_at_once() -> None:
 def test_cases_the_page_leaves_open_raise(code: str, message: str) -> None:
     with pytest.raises(ProgramError, match=message):
         _ticks(code, "", 20)
+
+
+def test_random_ponds_match_the_reference_model() -> None:
+    """Seeded: 287 of these 2,000 caught the 2026-12-19 misreadings."""
+    ends = {
+        (failure, bool(output))
+        for pond in ponds(0, 2000, [CAT, TRUTH, ERROR, LOOP])
+        for failure, (_, _, output, *_) in [check(_Machine, *pond)]
+    }
+    assert ends >= {(None, True), ("input", True), ("halt", True), ("syntax", True)}
+
+    def miscount(machine: _Machine) -> None:
+        machine.state = tuple((r, c, d, v + 1) for r, c, d, v in machine.state)
+
+    reject_faults(check, _Machine, after_step(_Machine, miscount), CAT, "3 -4")
 
 
 @pytest.mark.parametrize("table", ["01", "0110", "00010111", "1101001101101101"])

@@ -23,6 +23,20 @@ def test_every_registered_language_passes_check() -> None:
     assert not {name: g for name, g in gaps.items() if g}
 
 
+def test_a_first_implementation_needs_a_blind_comparison(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """9b3a06008 shipped without one and never halted on some programs."""
+    from docs import curation
+
+    famous = curation.well_known()
+    obscure = next(name for name in LANGUAGES if name not in famous)
+    monkeypatch.setattr(new_language, "_audits", lambda _: {})
+    (gap,) = new_language.check(obscure)
+    assert "blind_reimplementation" in gap.fix
+    assert not new_language.check(famous[0])
+
+
 def test_an_unregistered_language_is_told_to_register() -> None:
     (gap,) = new_language.check("Not A Language")
     assert gap.where == "src/esolangs/languages/not_a_language/descriptor.py"
