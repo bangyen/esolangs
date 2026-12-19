@@ -1,0 +1,47 @@
+"""Two-counter machines in Subleq: docs/proofs/turing-completeness.md."""
+
+from __future__ import annotations
+
+from esolangs.languages.subleq.interpreter import run
+from tests.interpreters.runner import native_runner
+from tests.support.counter_machine import (
+    Machine,
+    check_compiler,
+    check_endless,
+)
+
+
+def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program: each state takes nine cells, and the data follow."""
+    size = 9 * len(machine)
+    # The counters, 0, 1, -1, and the two digits.
+    first, zero, one, less, digits = size, size + 2, size + 3, size + 4, size + 5
+
+    def jump(state: int) -> list[int]:
+        return [zero, zero, -1 if state == len(machine) else 9 * state]
+
+    cells: list[int] = []
+    for state, (op, arg, *to) in enumerate(machine):
+        here = 9 * state
+        if op == "out":
+            code = [digits + arg, -1, 0]
+        elif op == "inc":
+            code = [less, first + arg, here + 3]
+        else:
+            # Taking 0 off a counter jumps if it is 0.
+            empty = jump(to[1])[2]
+            code = [zero, first + arg, empty, one, first + arg, here + 6]
+        code += jump(to[0])
+        cells += code + [0] * (9 - len(code))
+    return " ".join(map(str, [*cells, *start, 0, 1, -1, 48, 49]))
+
+
+_run = native_runner(run)
+
+
+def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
+    check_compiler(compile_machine, _run)
+
+
+def test_a_machine_that_never_halts_runs_forever() -> None:
+    check_endless("Subleq", compile_machine)

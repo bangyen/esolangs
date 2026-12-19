@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
+from typing import Any
 
 from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 
 type Op = tuple[str, int, int] | tuple[str, int, int, int]
 type Machine = list[Op]
-type Compiler = Callable[[Machine, tuple[int, int]], str]
+#: Returns a program as its language's runner takes it, text or not.
+type Compiler = Callable[[Machine, tuple[int, int]], Any]
 
 #: Doubles counter 0 into counter 1.
 DOUBLE: Machine = [("dec", 0, 1, 3), ("inc", 1, 2), ("inc", 1, 0)]
@@ -34,6 +36,10 @@ def reporting(machine: Machine) -> Machine:
         ("dec", 1, n + 4, n + 5),
         ("out", 1, n + 3),
     ]
+
+
+#: Adds to counter 0 forever, for a language whose run ends when a state repeats.
+GROW: Machine = [("inc", 0, 0)]
 
 
 #: How many states ``reporting`` adds, for a compiler that shows the counters itself.
@@ -69,7 +75,7 @@ def _random(rng: random.Random) -> tuple[Machine, tuple[int, int]]:
 
 
 def check_compiler(
-    compiler: Compiler, run: Callable[[str], str], *, count: int = 300
+    compiler: Compiler, run: Callable[[Any], str], *, count: int = 300
 ) -> None:
     """Require compiled machines to print what the simulator does.
 
@@ -90,43 +96,69 @@ def check_compiler(
     assert moved > count // 10
 
 
-def short_cases(count: int) -> list[tuple[Machine, tuple[int, int], str]]:
+def short_cases(
+    count: int, *, printing: bool = True
+) -> list[tuple[Machine, tuple[int, int], str]]:
     """Return small machines that halt within 6 steps, and what they print.
 
     Each prints something else if counter 0 starts at 1 instead of 0, or 0 of 1.
+    Without ``printing`` they only report their counters.
     """
     rng = random.Random(0)
+    kinds = ("inc", "dec", "dec", *(("out",) if printing else ()))
     cases: list[tuple[Machine, tuple[int, int], str]] = []
     while len(cases) < count:
         size = rng.randint(2, 4)
         machine: Machine = []
         for _ in range(size):
-            kind, which = rng.choice(("inc", "dec", "dec", "out")), rng.randrange(2)
+            kind, which = rng.choice(kinds), rng.randrange(2)
             go, other = rng.randrange(size + 1), rng.randrange(size + 1)
             machine.append(
                 (kind, which, go, other) if kind == "dec" else (kind, which, go)
             )
         start = (rng.randint(0, 1), rng.randint(0, 1))
-        expected = simulate(machine, start, 6)
-        if expected and simulate(machine, (1 - start[0], start[1]), 6) != expected:
+        if simulate(machine, start, 6) is None:
+            continue
+        if not printing:
+            machine = reporting(machine)
+        expected = simulate(machine, start, 50)
+        if expected and simulate(machine, (1 - start[0], start[1]), 50) != expected:
             cases.append((machine, start, expected))
     return cases
 
 
-def check_short(compiler: Compiler, run: Callable[[str], str], *, count: int) -> None:
+def check_short(
+    compiler: Compiler,
+    run: Callable[[Any], str],
+    *,
+    count: int,
+    printing: bool = True,
+) -> None:
     """``check_compiler`` for a language whose compiled machines run slowly."""
-    for machine, start, expected in short_cases(count):
+    for machine, start, expected in short_cases(count, printing=printing):
         assert run(compiler(machine, start)) == expected, (machine, start)
 
 
 def check_endless(
-    name: str, compiler: Compiler, *, steps: int = 20_000, output: str = ""
+    name: str,
+    compiler: Compiler,
+    *,
+    steps: int = 20_000,
+    output: str | None = "",
+    stdin: str = "",
+    plain: Machine = SPIN,
 ) -> None:
-    """Require a machine that never halts to exhaust a budget, printing ``output``."""
-    machine = reporting(SPIN)
+    """Require a machine that never halts to exhaust a budget, printing ``output``.
+
+    None allows any output.
+    """
+    machine = reporting(plain)
     assert simulate(machine, (2, 0), 5000) is None
     result = Language(name).run(
-        compiler(machine, (2, 0)), limits=ExecutionLimits(max_steps=steps)
+        compiler(machine, (2, 0)),
+        stdin=stdin,
+        limits=ExecutionLimits(max_steps=steps),
     )
     assert isinstance(result.error, ExecutionBudgetError), result
-    assert result.observation.output == output
+    if output is not None:
+        assert result.observation.output == output

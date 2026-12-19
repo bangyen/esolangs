@@ -1,0 +1,176 @@
+"""Two-counter machines in Piet: docs/proofs/turing-completeness.md."""
+
+from __future__ import annotations
+
+from esolangs.languages.piet.interpreter import run
+from math import isqrt
+from esolangs.raster import Raster
+from esolangs.runtime.codels import BLACK, COLOURS, WHITE
+from tests.support.counter_machine import REPORTING
+from tests.interpreters.runner import native_runner
+from tests.support.counter_machine import (
+    Machine,
+    check_compiler,
+    check_endless,
+)
+
+#: Each command as its steps in hue and lightness.
+_STEPS = {
+    "push": (0, 1),
+    "pop": (0, 2),
+    "+": (1, 0),
+    "-": (1, 1),
+    "*": (1, 2),
+    "not": (2, 2),
+    "pointer": (3, 1),
+    "dup": (4, 0),
+    "roll": (4, 1),
+    "out": (5, 1),
+}
+_COLOURS = {steps: colour for colour, steps in COLOURS.items()}
+
+
+class _Writer:
+    """Commands in a row, and the names of the values on the stack."""
+
+    def __init__(self) -> None:
+        #: Each command, and the size of the block that it leaves.
+        self.code: list[tuple[str, int]] = []
+        self.names: list[str] = []
+
+    def push(self, value: int) -> None:
+        self.code.append(("push", value or 1))
+        if not value:
+            self.code.append(("not", 1))
+        self.names.append("")
+
+    def do(self, command: str, pops: int, name: str = "") -> None:
+        """Run a command that replaces ``pops`` values by one."""
+        self.code.append((command, 1))
+        self.names[len(self.names) - pops :] = [name]
+
+    def roll(self, depth: int, count: int) -> None:
+        self.push(depth)
+        self.push(count)
+        self.code.append(("roll", 1))
+        del self.names[-2:]
+        top = self.names[-depth:]
+        self.names[-depth:] = top[-count:] + top[:-count]
+
+    def lift(self, name: str) -> int:
+        """Bring a value to the top, and return how deep it was."""
+        depth = len(self.names) - self.names.index(name)
+        if depth > 1:
+            self.roll(depth, depth - 1)
+        return depth
+
+    def get(self, name: str) -> None:
+        """Push a copy of a value."""
+        depth = self.lift(name)
+        self.code.append(("dup", 1))
+        self.names.append(name)
+        self.roll(depth + 1, 1)
+        self.names[-1] = ""
+
+    def add(self, name: str, flag: str, value: int) -> None:
+        """Add ``value`` to a value if the flag is 1."""
+        if value:
+            self.lift(name)
+            self.get(flag)
+            self.push(abs(value))
+            self.do("*", 2)
+            self.do("+" if value > 0 else "-", 2, name)
+
+    def drop(self, name: str) -> None:
+        self.lift(name)
+        self.code.append(("pop", 1))
+        self.names.pop()
+
+    def match(self, state: int, name: str = "") -> None:
+        """Push whether this is the state."""
+        self.get("state")
+        self.push(state)
+        self.do("-", 2)
+        self.do("not", 1, name)
+
+
+def compile_machine(machine: Machine, start: tuple[int, int]) -> Raster:
+    """Return the picture: the top row is one loop, and white leads back."""
+    machine = machine[:-REPORTING]
+    w = _Writer()
+    for name, value in zip(("a", "b", "state"), (*start, 0), strict=True):
+        w.push(value)
+        w.names[-1] = name
+    setup = len(w.code)
+    for state, (op, arg, *to) in enumerate(machine):
+        counter = "ab"[arg]
+        w.match(state, "now")
+        if op == "inc":
+            w.add(counter, "now", 1)
+            w.add("state", "now", to[0] - state)
+        else:
+            # ``take`` is whether the counter is positive too.
+            w.get(counter)
+            w.do("not", 1)
+            w.do("not", 1)
+            w.get("now")
+            w.do("*", 2, "take")
+            w.add(counter, "take", -1)
+            w.add("state", "now", to[1] - state)
+            w.add("state", "take", to[0] - to[1])
+            w.drop("take")
+        w.drop("now")
+    # The next round finds them in the order of this one.
+    for name in ("a", "b", "state"):
+        w.lift(name)
+    # 1 + (a + b)^2 + a is dropped, or printed at the halt.
+    w.get("a")
+    w.get("b")
+    w.do("+", 2, "sum")
+    w.get("sum")
+    w.do("*", 2)
+    w.get("a")
+    w.do("+", 2)
+    w.push(1)
+    w.do("+", 2)
+    w.match(len(machine))
+    w.code += [("pointer", 1), ("pop", 1)]
+
+    top: list[tuple[int, int, int]] = []
+    colour = (0, 0)
+    head = 0
+    for nth, (command, size) in enumerate(w.code):
+        if nth == setup:
+            head = len(top)
+        top += [_COLOURS[colour]] * size
+        before = colour
+        hue, light = _STEPS[command]
+        colour = (colour[0] + hue) % 6, (colour[1] + light) % 3
+    # The last block is three wide, so that the way down from it is clear of
+    # the bar below the turn, which no way leads out of.
+    turn, width = len(top) - 1, len(top) + 3
+    top += [_COLOURS[colour]] * 3
+    rows = [top, *([BLACK] * width for _ in range(4))]
+    for row in range(1, 5):
+        rows[row][head] = rows[row][width - 1] = WHITE
+    rows[4][head:width] = [WHITE] * (width - head)
+    out = (before[0] + 5) % 6, (before[1] + 1) % 3
+    rows[1][turn] = _COLOURS[out]
+    rows[2][turn - 1 : turn + 2] = [_COLOURS[out[0], (out[1] + 2) % 3]] * 3
+    return Raster(tuple(map(tuple, rows)))
+
+
+def _run(program: Raster) -> str:
+    """Return the counters as the simulator prints them."""
+    value = int(native_runner(run)(program)) - 1
+    both = isqrt(value)
+    first = value - both * both
+    return "1" * first + "0" + "1" * (both - first)
+
+
+def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
+    check_compiler(compile_machine, _run)
+
+
+def test_a_machine_that_never_halts_runs_forever() -> None:
+    check_endless("Piet", compile_machine)
