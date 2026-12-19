@@ -18,9 +18,8 @@ from esolangs.languages.eval.tests.eval_support import (
     _eval_stack_programs,
 )
 from esolangs.runtime.io import ScriptedIO
-from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import assert_saved_rows, constant_artifacts
+from tests.support.generator_support import constant_artifacts
 from tests.support.witness_tables import row_bits
 
 #: One input's run, as the template spells it.
@@ -55,8 +54,8 @@ class TestEvalBoolean:
 
         assert not {"_EVAL_TREE_STACK", "_EVAL_READ_STACK"} & vars(boolean).keys()
         assert_analysis_complement("Eval", "read_at")
-        # Parity itself now counts; one flipped row keeps the two-stack build
-        # once the diagram, which shares its two subtables a level, is off.
+        # Parity itself counts; one flipped row keeps the lookup once the
+        # diagram, which shares its two subtables a level, is off.
         with _without_diagram():
             assert_analysis_complement("Eval", "read_at", _parity_flipped(6))
         assert_analysis_complement("Eval", "subtree_ids", _parity_flipped(6))
@@ -203,43 +202,43 @@ class TestEvalBoolean:
         table = _parity_flipped(n)
         template = esolangs.generate("Eval", table)
         # The template is the exact shape of every program it fills to; the
-        # diagram ships here (the two-stack build is 167).
-        assert len(template.source) == len(self.instantiate(template, [0] * n)) == 148
+        # diagram ships here (the lookup is 156).
+        assert len(template.source) == len(self.instantiate(template, [0] * n)) == 147
         for combo in range(2**n):
             bits = row_bits(combo, n)
             got = self.run_eval(self.instantiate(template, bits))
             assert got == str(int(table[combo])), f"inputs {bits}"
 
-    def test_two_stack_build_computes_its_table(self) -> None:
-        """The new cutoff keeps one-stack n4/5 and two-stack n6/7 correct."""
-        language = esolangs.Language("Eval")
-        for witness in construction_boundaries(language.name)[
-            "one_to_two_stack_lookup_cutoff"
-        ]:
-            n, table = witness.arity, witness.table()
-            with (
-                _without_diagram(),
-                patch.object(boolean, "_eval_dual", wraps=boolean._eval_dual) as dual,
-            ):
-                artifact = language.generate(table)
-            assert dual.call_count == int(n == 6)
-            assert artifact.source.count(TEMPLATE_CHAR) == (2 if n == 5 else 3) * n
-            assert_saved_rows(language, artifact, table, range(len(table)))
+    @pytest.mark.parametrize("rows", [1, 2, 8, 24, 32, 128, 1024, 3 << 12])
+    def test_every_drop_plan_drops_its_rows(self, rows: int) -> None:
+        """Each size and nesting pops exactly ``rows``, and the price is its length."""
+        shipped = boolean.drop_plan(rows)
+        twos = (rows & -rows).bit_length() - 1
+        for k in range(twos + 1):
+            for j in range(max(k, 1)):
+                plan = boolean.DropPlan(rows >> k, 1 << k - j, 1 << j if k else 0)
+                merged = 2 * (plan.outer > 0)
+                assert len(plan.text) - merged == plan.length >= shipped.length
+                kept = self.run_eval("0+" + "0" * rows + plan.text + ".")
+                assert kept == "1"
+                assert self.run_eval("0+0" + "0" * rows + plan.text + ".") == "0"
 
+    def test_lookup_computes_its_table(self) -> None:
+        """The lookup answers on both sides of the first string drop, at n=5."""
         from esolangs.languages.eval.tests.resource_witnesses import _parity_flipped
 
         # Symmetric tables count, so these are one row off parity and AND.
         for table in (
+            "0110100110010110",
             _parity_flipped(5),
             "0" * 30 + "10",
-            "0110100110010110",
             _parity_flipped(6),
             "0" * 126 + "10",
         ):
             n = len(table).bit_length() - 1
             with _without_diagram():
                 template = esolangs.generate("Eval", table)
-            assert template.source.count(TEMPLATE_CHAR) == (3 if n >= 6 else 2) * n
+            assert ('"' in template.source) == (n >= 5)
             for combo in range(2**n):
                 program = self.instantiate(template, row_bits(combo, n))
                 assert self.run_eval(program) == table[combo], (table, combo)

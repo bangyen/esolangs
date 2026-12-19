@@ -8,7 +8,6 @@ import pytest
 
 from checks.certification.fragments import section
 from checks.certification.resource_evidence import PACKAGES, _provider
-from esolangs.generation.helpers import permute_truth_table
 from esolangs.registry import LANGUAGES
 from tests.support.witness_tables import parity as _parity
 
@@ -241,13 +240,6 @@ def _subleq_worst(n: int) -> str:
 def _low_one(n: int) -> str:
     """One-hot at row T - 2: every input essential, no symmetry."""
     return "0" * ((1 << n) - 2) + "10"
-
-
-def _eval_alternating_upper(n: int) -> str:
-    """Parity below, ``1010..`` above before Gray carrying; every input essential."""
-    half = 1 << n - 1
-    stacked = _parity(n - 1) + "10" * (half // 2)
-    return permute_truth_table(stacked, tuple(reversed(range(n))))
 
 
 # language-owners: ["1 + i"]
