@@ -126,16 +126,21 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # by exhaustion (115, byte 247); n = 4 145 (bytes 255, 247): every indexed
 # byte against the other byte in each bit-length class (bits count only
 # bl), every table with an ignored input (at most 127) and every table
-# off the byte lookup (at most 65).
+# off the byte lookup (at most 65).  n = 5 187: every value of the
+# decoded byte at each of the four slots against fillers 170, 247 and 255
+# (bit length 8) peaks at 187 (bytes 253 or 255); an ignored input adds at
+# most 15 bits to an n = 4 table (+1, +4, +15, +15, +15 by position), so
+# at most 160; and with all inputs kept the painted route never ships, its
+# cells + 142 chars against the byte lookup's 149 (tests/five_workspace.py).
 cases = [
     { through = 2, expression = "(n+4)T+n(n-1)/2+5n+13+bl(2T+20n+40)+bl(2n-1)" },
     { through = 3, expression = "115" },
     { through = 4, expression = "145" },
+    { through = 5, expression = "187" },
     { through = 10, expression = "(n+4)T+n(n-1)/2+5n+13+bl(2T+20n+40)+bl(2n-1)" },
     { expression = "8T" },
 ]
-# n=5 corpus reaches 62% of the formula: an upper bound past four.
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "bits"

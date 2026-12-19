@@ -38,7 +38,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tables = (_dimensional_worst(n), _decode_worst(n)) if n >= 4 else ()
     if 3 <= n <= 18:
         tables += (_guarded_worst(n),)
-    if n in (3, 4):
-        # 255s, then byte 247: the workspace maximum, 115 and 145 bits.
+    if n in (3, 4, 5):
+        # 255s, then byte 247: the workspace maximum, 115, 145 and 187 bits.
         tables += (_bytes([255] * ((1 << n) // 8 - 1) + [247]),)
     return tables
