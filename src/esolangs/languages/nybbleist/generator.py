@@ -1,19 +1,22 @@
-"""Reduce a truth table by trimming a deque from either end.
+"""Jump into a truth table's pushes, then trim the front of the deque.
 
-Each nybble holds four consecutive table bits. The high selectors keep
-one half of the deque at a time until one nybble remains. The last two
-essential bits select its answer by shifting twice or once on zero.
+Each nybble holds four consecutive table bits.  The first inputs name the
+block of pushes to jump to, so the block holding the answer sits at the
+front of the deque; each later input drops half of it on a zero.  The last
+two essential bits select the answer by shifting twice or once on zero.
 Affine tables XOR selected inputs into X.  A table with a constant subtree
 branches on its leading inputs instead, when shorter: a constant subtree
 reads the rest and prints its bit, any other runs the plain program over
 the rest in brackets.
 
 Size:
-    O(T) characters, n=4 parity: 32 chars, n=8 and: 311 chars.
-    At n=16 a zero half takes 24,889 chars against 49,405 random.
+    O(T) characters, n=4 parity: 32 chars, n=8 and: 187 chars,
+    n=10 random 1847: 454 chars.
 """
 
-from functools import cache
+from collections.abc import Iterator, Sequence
+from functools import cache, partial
+from itertools import count, islice
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import constant_span_test
@@ -50,7 +53,7 @@ def _folded(table: str) -> str | None:
         span = len(table) >> depth
         if constant(start, start + span):
             return 4 * (arity - depth) + 7, None
-        whole = span // 4 + 10 * (arity - depth) + 17
+        whole = lookup_length(arity - depth) + 2 if span >= 4 else 21
         if span <= 4:
             return whole, ""
         low = plan(start, depth + 1)[0]
@@ -90,37 +93,94 @@ def _program(table: str) -> str:
     essential = essential_inputs(table, arity)
     reduced = read_at(table, essential, arity)
 
-    packed = "".join(
-        f"{int(reduced[start : start + 4], 2):X}" for start in range(0, len(reduced), 4)
-    )
-    first_shift = essential[-2]
-    wanted = set(essential)
-    remaining = len(packed)
-    parts = []
-    for position in range(arity):
-        if position == first_shift:
-            # A four-row projection fits directly in the zeroed register.
-            parts.append(f"+Y{packed}" if len(packed) == 1 else ">Y")
-        parts.append("?X?X")
-        if position not in wanted:
-            continue
-        join = f"{2 * position + 1:X}"
-        if position >= first_shift:
-            parts.append(f"~X{join}")
-            if position == first_shift:
-                # Either outcome of the first shift reaches the second.
-                next_shift = f"{2 * arity:X}"
-                parts.append(f"~Y{next_shift}:{next_shift}")
-            parts.append(f"~Y{join}:{join}")
-            continue
+    return _lookup(reduced, essential, arity)
 
-        half = remaining // 2
-        if remaining == len(packed):
-            zero, one = "*" + packed[:half], "*" + packed[half:]
+
+def _names(jump: int) -> Iterator[str]:
+    """Yield the labels the table's blocks leave free."""
+    return (f"{k:X}" for k in count(1 << jump if 0 < jump <= 4 else 0))
+
+
+def _length(width: int, jump: int) -> int:
+    """Return the characters of a lookup over ``width`` essential inputs."""
+    entries, drops = 1 << (width - 2), width - 2 - jump
+    sizes = [len(name) for name in islice(_names(jump), drops + 3)]
+    digits = 1 + (jump > 4)
+    prefix = 6 * (jump - digits) + (7 if jump > 4 else 2) if jump else 0
+    blocks = (digits + 2 << jump) if jump else 1 + (width == 2)
+    first, join, last = sizes[drops:]
+    return (
+        4 * width
+        + prefix
+        + entries
+        + blocks
+        + 2 * ((1 << drops) - 1)
+        + sum(3 + 2 * size for size in sizes[:drops])
+        + 2 * (width > 2)
+        + 23
+        + 3 * first
+        + 2 * join
+        + 3 * last
+    )
+
+
+def jump_width(width: int) -> int:
+    """Return how many inputs pick the block: two registers name 256."""
+    return min(range(min(width - 2, 8) + 1), key=partial(_length, width))
+
+
+def lookup_length(width: int) -> int:
+    """Return the characters of the shortest lookup over ``width`` inputs."""
+    return _length(width, jump_width(width))
+
+
+def _lookup(table: str, essential: Sequence[int], arity: int) -> str:
+    """Push a suffix of the table's nybbles, then drop the front half per zero.
+
+    The first inputs form a label, so a computed jump enters the pushes at
+    their block; later blocks stay behind it.  A block is in reverse order,
+    so a one keeps the front half.
+    """
+    width = len(essential)
+    jump = jump_width(width)
+    drops = width - 2 - jump
+    nybbles = [f"{int(table[i : i + 4], 2):X}" for i in range(0, len(table), 4)]
+    size = 1 << drops
+    words = [
+        "".join(reversed(nybbles[i : i + size])) for i in range(0, len(nybbles), size)
+    ]
+    # A four-row projection fits directly in the zeroed register.
+    load = f"+Y{words[0]}" if len(nybbles) == 1 else f"*{words[0]}"
+    if jump:
+        digits = 1 + (jump > 4)
+        load = ("<X#XY" if jump > 4 else "#Y") + "".join(
+            f":{i:0{digits}X}*{word}" for i, word in enumerate(words)
+        )
+    names = _names(jump)
+    first, join, last = islice(_names(jump), drops, drops + 3)
+    parts = [] if jump else [load]
+    ranks = {position: rank for rank, position in enumerate(essential)}
+    for position in range(arity):
+        rank = ranks.get(position)
+        if rank is not None and rank < jump:
+            if rank in (0, jump - 4):
+                parts.append("*Y" * (rank > 0) + "?Y?Y")
+            else:
+                parts.append("?X?X+YY+YX")
+            if rank == jump - 1:
+                parts.append(load)
+            continue
+        parts.append("?X?X")
+        if rank is None:
+            continue
+        if rank < width - 2:
+            name = next(names)
+            parts.append(f"~X{name}{'<X' * (size >> (rank - jump + 1))}:{name}")
+        elif rank == width - 2:
+            # Either outcome of the first shift reaches the second.
+            pop = "<Y" * (width > 2)
+            parts.append(f"{pop}~X{first}~Y{join}:{join}~Y{first}:{first}")
         else:
-            zero, one = ">X" * half, "<X" * half
-        odd = f"{2 * position:X}"
-        parts.append(f"~X{odd}{zero}#{join}:{odd}{one}:{join}")
-        remaining = half
+            parts.append(f"~X{last}~Y{last}:{last}")
     # NAND with 1 followed by inversion isolates the low bit.
     return "".join(parts) + "&Y1^YF!3Y@"

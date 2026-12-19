@@ -58,7 +58,7 @@
   "moar_cheese_3": "linear: worst 61 (n=1), 150 (n=2), 2T+20n+104 (n\u22653) characters, n=1..10",
   "monotonic_boolfuck": "linear: worst 30 (n=1), 5T+13n+10-Z (n=2..4), 3T+H-Z (n\u22655) characters",
   "nandypants": "linear: worst 50 (n=1), 74 (n=2), 120 (n=3), 176 (n=4), F (n\u22655) characters",
-  "nybbleist": "linear: worst 14 (n=1), 3T/4+9n+13+(4n-1)ceil(bl(2n-2)/4)-2(16^ceil(bl(2n-2)/4)-16)/15-max(1,ceil(bl(2n-4)/4))+2ceil(bl(2n)/4) (n\u22652) characters; exact hex widths for packed selectors",
+  "nybbleist": "linear: worst 14 (n=1), T/4+2H+K (n\u22652) characters",
   "obrainfuck": "linear: worst 4T + 52n + 47 (n=1..4), 429 (n=5), 9T/4 + 52n + 99 (n\u22656) characters",
   "one_866_025_4037": "linear: worst 4T - 3 characters: 3 a node, 1 a leaf; a skip is never longer",
   "one_i": "linear: at most 9T/2 - 6 (n=2..6), 7T/2 + 4B + 6K + 44 (n\u22657) characters past n = 1 (exact\u22646)",
