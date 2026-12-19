@@ -137,15 +137,17 @@ unit = "bits"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} per generated diagram. W maximizes the stack payload over both branches" }
 
 [resource_evidence.scaling]
-# Exact BDD worst case through n=8; from n=9, packed columns beat the BDD
-# and size_terms returns min(_bdd_size, min_{m,c} _packed_size) as an upper bound.
+# Exact BDD worst case through n=8; from n=9 min(_bdd_size, min_{m,c}
+# _packed_size), the least packed bound attained (stackflow-size.md).  At n=16 the
+# m=3, c=3 layout's longest table ships another, shorter layout: race.
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 19]
+race = { provider = "esolangs.languages.stackflow.proof_formulas:route_sizes", arities = [16], routes = { "m=3 c=3" = [257145] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices the symbol references on each stack" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula} {unit}. S prices the symbol references on each stack" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }

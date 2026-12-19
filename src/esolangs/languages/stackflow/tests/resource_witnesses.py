@@ -2,6 +2,8 @@
 
 from random import Random
 
+from esolangs.languages.stackflow.proof_formulas import _packed_size
+
 
 def _join(zero: str, one: str) -> str:
     """Join on the last input, which StackFlow reads first."""
@@ -24,8 +26,35 @@ def _shared_chunk(n: int) -> str:
     return "".join(bits)
 
 
+def _balanced(n: int) -> str:
+    """The cheapest packed layout's longest table, from n=12 (stackflow-size.md).
+
+    Leaf r is rows r mod P.  Column j gives it a 2^m-bit chunk, an affine
+    bijection of r cut to its high bits, so every column holds every chunk
+    P / 2^(2^m) times; columns 0 and 1 keep the leaves distinct.
+    """
+    m, c = min(
+        ((m, c) for m in (2, 3) for c in range(2, min(6, n - m))),
+        key=lambda route: _packed_size(n, *route) or 1 << 62,
+    )
+    cols, leaves, width = 1 << c, 1 << (n - m - c), 1 << m
+    shift = (leaves >> width).bit_length() - 1
+    bits = [""] * (1 << n)
+    for r in range(leaves):
+        for j in range(cols):
+            if j == 0:
+                chunk = r % (1 << width)
+            else:
+                a, b = (1, 0) if j == 1 else ((2 * j + 1) * 0x9E37, j * 0x7F4A)
+                chunk = (a * r + b) % leaves >> shift
+            for i, bit in enumerate(format(chunk, f"0{width}b")):
+                bits[r + leaves * (j + cols * i)] = bit
+    return "".join(bits)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
-    return _cyclic(n) + ((_shared_chunk(n),) if n == 9 else ())
+    extra = (_shared_chunk(n),) if n == 9 else (_balanced(n),) if n >= 12 else ()
+    return _cyclic(n) + extra
 
 
 def _cyclic(n: int) -> tuple[str]:
