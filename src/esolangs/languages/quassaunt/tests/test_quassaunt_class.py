@@ -48,8 +48,8 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
                 f"{_get(f'[{state}n]')}?@@?%%Empty?%%Makecontain?%%Ifdisjoint"
             )
         codes[f"[{state}]"] = code
-    for name, value in zip(("[a]", "[b]"), start, strict=True):
-        codes[name] = "1" * value
+    for name, count in zip(("[a]", "[b]"), start, strict=True):
+        codes[name] = "1" * count
     # Words outside of a string are apart by whitespace.
     words = []
     for name, value in codes.items():

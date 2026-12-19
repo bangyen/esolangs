@@ -11,33 +11,44 @@ from tests.support.counter_machine import (
     check_endless,
 )
 
-#: Names for the states; ``0``, ``1`` and ``2`` are the queue's.
-_NAMES = [chr(code) for code in range(33, 127) if chr(code) not in "()012"]
 #: Move a 1 to the back and go on to the next byte.
 _MOVE = "1((1) ())"
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the program, whose queue is ``1^a 0 1^b 2`` between states."""
+    """Return the program, one instruction that runs itself again for each step.
+
+    Before a step the queue is ``1^a 0 1^b 2``, then a flag for each state: ``a`` is
+    the state and ``n`` another.  An instruction has one character for a name, so the
+    states cannot have names of their own.
+    """
     machine = machine[:-REPORTING]
-    code = []
-    for name, (op, arg, *to) in zip(_NAMES, machine, strict=False):
-        go, *other = [f"2((2) {_NAMES[target]})" for target in to]
+
+    def flags(state: int) -> str:
+        return " ".join(
+            "(a)" if nth == state else "(n)" for nth in range(len(machine) + 1)
+        )
+
+    # Bring the flags to the front.
+    code = [f"{_MOVE} 0((0) ()) 2((2)) ()"]
+    for op, arg, *to in machine:
+        go, *other = [f"2((2) {flags(target)})" for target in to]
         if op == "inc" and arg == 0:
             body = f"{_MOVE} 0((1) (0) ()) {go} ()"
         elif op == "inc":
-            body = f"{_MOVE} 0((0) ()) 2((1) (2) {_NAMES[to[0]]}) ()"
+            body = f"{_MOVE} 0((0) ()) 2((1) (2) {flags(to[0])}) ()"
         else:
             # The first byte of the counter picks what the 2 will do.
-            first = f"1({_MOVE} {go} ()) {other[0]}"
+            first = f"1({_MOVE} 0((0) ()) {go} ()) {other[0]}"
             if arg == 0:
                 body = f"{first} 0({_MOVE} (0) ()) ()"
-                body = body.replace(f"{go} ()", f"0((0) ()) {go} ()")
             else:
                 body = f"{_MOVE} 0({first} (0) ()) ()"
-        code.append(f"{name}({body})")
-    queue = ["(1)"] * start[0] + ["(0)"] + ["(1)"] * start[1] + ["(2)"]
-    return " ".join([*code, *queue, _NAMES[0]])
+        # What an ``a`` does is for the flags after it as well, but they are ``n``.
+        code.append(f"a(x({body})) ()")
+    code.append("a(x() l()) () x l")
+    queue = ["(1)"] * start[0] + ["(0)"] + ["(1)"] * start[1] + ["(2)", flags(0)]
+    return f"{' '.join(queue)} l({' '.join(code)}) l"
 
 
 def _run(code: str) -> str:

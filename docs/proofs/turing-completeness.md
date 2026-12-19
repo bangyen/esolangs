@@ -6,8 +6,12 @@ SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
 later name, as unknown. Combientièm is "probably Turing-complete or something",
 and whether 2D-Reverse is, is disputed on its talk page. Qrain is known to
-be Turing complete, and its page asks how few cells that takes. Each runs every
-two-counter machine.
+be Turing complete, and its page asks how few cells that takes.
+
+[The other languages](#the-other-languages) are the rest of the registry, apart from
+Globe, whose [own proof](globe-turing.md) runs Turing machines, the
+[weaker ones](weaker-classes.md), and kxgxyo, which is [open](weaker-classes.md#open-kxgxyo).
+Each language here runs every two-counter machine.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
 state either increments a counter and goes to `j`, or tests one: if it is
@@ -26,16 +30,16 @@ overflow; the others set no bound. An implementation that caps them is finite,
 like any other.
 
 **What is run.** Each language's `test_*_class.py` holds its compiler and
-runs seeded machines, with states added to print the halting counters, against
-a [simulator](../../tests/support/counter_machine.py): all 161 of 300 that halt
-within 300 steps agree. Swapping a test's two exits is caught on 43 of 45.
-Very logical esolang, !dragon!eater!67!loves!eating!children!, Combientièm and
-2D-Reverse agree on the same 161, and the swap is caught on 40 of 40 for each. The
-last three have no digits to print, so their final counters are compared.
-So does Qrain, with the same control.
-IRC trench, SendStuff and SLOW ACV MAMMALIAN run too slowly for that. They, and
-Monotonic Boolfuck, agree on 150 of 150 that halt within 6 steps, and the swap is
-caught on 25 of 25.
+runs seeded machines against a
+[simulator](../../tests/support/counter_machine.py). At most 300 are tried, and 161 of
+those halt within 300 steps. Slow languages try fewer, or only machines that halt
+within 6 steps. States are added to print the halting counters. A language with no
+digits to print has its final counters read off and compared. A machine that never
+halts must use up its budget.
+
+Every one agrees, and every compiler that is run gives wrong answers when a test's two
+exits are swapped. Line's and Unary's programs for a whole machine are too large to run,
+so [their tests](#bits-on-a-tape) differ.
 
 ## Bleh
 
@@ -400,3 +404,183 @@ on the way out moves one to the back and finds another, which skips its other ca
 number is fixed by the place in the code, so the last level uses up the 0s, and
 the main loop's `]` sees a 1. For the halting state there is one 0 more, and the loop
 ends. The test of `a` or `b` leaves its bracket the same way.
+
+## The other languages
+
+Most of these pages claim Turing completeness, with a sketch or without one. Three
+results are new:
+
+- **Forbin** is called a "bounded-storage machine", since its variables hold single
+  bits. But functions are passed as arguments, and a chain of them holds a counter.
+- **oBrainfuck** has "Decide Turing completeness" on its to-do list. It is.
+- **Backstroke**'s page sketches a compiler from four-counter machines without
+  writing it out.
+
+The tables give how a program holds the counters `a` and `b` and how it tests one.
+
+### Counters as numbers
+
+| Language | Counters | Test and jump |
+| --- | --- | --- |
+| 1 + i | under the state on the stack, which rolls | `(` `)` hold a value at the bottom while `?` picks one of two functions by it |
+| 3x | variables; an unset one reads as 3 | loops on a variable |
+| 6-5 | cells 0 and 1 | `70` skips a jump if the cell is 0. Markers past `Z` go on through the character codes |
+| Algebraic Programming Language | a function's arguments | `(a & s(a - 1, b)) \| t(a, b)`, as `s` never returns 0 |
+| Blindfolded Arithmetic | `a` and `b`, with the state in `e` | `1 / x` is 1 for `x = 1` and 0 above, so each state's work is multiplied by whether it is the state |
+| Caballo | under the state on a stack of stacks | nested loops take 1 off the state each |
+| Chicken | cells after the program | the conditional jump by an offset |
+| Container | two containers | a container that sums a pulse and whether the counter is positive reaches 2 or not, one tick later |
+| Eval | a row over the two stacks, after a string for each state | `?` skips one of two strings. A state's string puts itself back, goes to the next one and runs it |
+| FALSE | `a` is how many 1s lie on the stack, `b` how deep a function has called itself | reaching a 0, and returning |
+| Fish | the stack | `?` skips an arrow down; `.` jumps |
+| Flipscript | `A` and `B` | `1 % (A + 1)` is 0 iff `A` is 0, and the jump's target is computed |
+| INTERCAL | how often a variable is stashed | the variable is 1 on the first copy and 2 on the others, and `RESUME` by it returns to one of two places |
+| Lorry | fuel in depots | taking 1 from an empty depot leaves the tank empty |
+| Markont | how many orders buy a symbol at 2 | one more buys at 1, so a sale sets the price to 2 or 1 |
+| OwO | cells 0 and 1 of seven | a flag is set by a loop that a 0 skips |
+| Piet | the stack, under the state | `not`, then products as in Blindfolded Arithmetic, in one loop |
+| Pilas | one on each stack, kept in step | loops while 0 |
+| Q-BAL | `a` and `b` | the line number is a variable, so `(a != 0)` is added to it |
+| Quassaunt | strings of 1s | `Ifdisjoint` picks a branch by whether the string is empty |
+| S*bleq, Subleq | cells | taking 0 off a counter jumps if it is 0 |
+| StackFlow | the height of two stacks | the symbol that comes off, or the end |
+| Suffolk | cells 0 and 1 | `!` adds 1 less the register but stops at 0, which gives complements |
+| Unsquare | the stack | a loop that only a 0 skips |
+| Whitespace | heap cells 0 and 1 | jump if zero |
+
+### Counters as strings and queues
+
+| Language | Held as | Test |
+| --- | --- | --- |
+| Bitdeque | `1^a 0 1^b` | the bit that comes off an end is put back if it is the 0 |
+| Inject | `state:1^a2^b` in one line | two patterns, with and without the digit |
+| moar cheese :3 | the queue `1^a 0 1^b 2` and a flag for each state | a symbol runs an instruction that the state has just defined |
+| Nybbleist | the queue `1^a 2 1^b` | a 1 is odd and the 2 even |
+| Slashes (`///`) | `1^a [state] 2^b` after the program | two rules. A round ends by writing the program again, from a copy of its text in a code that no rule matches |
+| Smu | strings of `+` ending in `\|` | the symbol that comes off ends the name of the next code |
+| Sonata | `state\|1^a\|1^b` | two rules |
+| Stisp | two lists of 1s | two rules |
+| Taglate | a queue with a 0 before each variable's items | loops on the front item |
+| Thue | `[1^a (state) 1^b]` | two rules, one with the bracket |
+| Trml | `[1^a q 1^b]` | two rules, one with the bracket |
+
+**Taglate.** Nothing but `h` and `t` makes the queue longer, and `h` uses up input. `t`
+replaces the queue by the text of a URL that holds it. With each item below 10, this
+has a group of three characters for each item, 47 characters before them and 13 after.
+Two of the 47 and the 13 make five more groups. Adding up each group and taking off
+what a 0 gives leaves every item as it was and five more at the end. So a counter `n`
+is `5n` items. The rest of the 47 go.
+
+### Counters as exponents
+
+One number holds `2^a 3^b`. An increment multiplies, and a test divides.
+
+- **FRACTRAN:** a prime for each state, and one to arrive by, so that a state can follow
+  itself.
+- **Emblema:** one register counts up to the other in steps of 2 or 3, and they meet
+  between two steps if it does not divide.
+- **REFRACTRAN:** a run goes down its list of fractions and up again. A prime that is there only
+  for a moment makes a pair of fractions act on the way down and do nothing on the way up.
+  Primes 3 and 5 hold the counters, and 2 a history: which of the ways into each state was
+  taken, as digits.
+
+### Bits on a tape
+
+The loop "while this bit is 1" is enough with a tape that can grow. From a home cell that stays
+0, flags for the states lie to the left, `a` is a row of 1s on cells 2, 4, 6, ..., and `b` one
+on cells 3, 5, 7, .... A row ends at its first 0, so a loop that moves two cells finds
+either end ([`bit_tape.py`](../../tests/support/bit_tape.py)). The program is one loop around a
+loop on each flag.
+
+- **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants**, **Painfuck** and **Dimensional**
+  spell this directly. Dimensional only uses one dimension.
+- **Circlefuck**'s tape is its own source, which is a circle. Moving right at the end puts two cells in.
+- **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
+  character is always read at the same turn of the eight.
+- **Back**, **LaserFuck**, **Super SNUSP** and **Tubes** are grids.
+  Loops nest, with a way back below each body. In the first three a mirror joins two ways:
+  the cell tells them apart ([`mirror_loops.py`](../../tests/support/mirror_loops.py)).
+- **Line** draws this as a path. The picture of a compiled machine takes minutes to trace, so
+  the test draws Brainfuck programs with one loop after another and two inside a third.
+- **Unary**'s program is a count of zeros, which spells Brainfuck in base 8. A compiled
+  machine takes about `8^1000`, so the test runs what the zeros spell and checks the
+  spelling for every program of up to four commands.
+
+Languages that jump use the same rows with a list of steps
+([`bit_steps.py`](../../tests/support/bit_steps.py)):
+
+- **Turing Code** has a state for each step, and **BrainIf** a line for each value of a cell.
+- **oBrainfuck**'s brackets cross: the first `]` ends the first `[`. Each block
+  of the tape has a flag for each step. A step clears its flag, sets the next one's and
+  jumps to a row of closing brackets, in which its own ends on a cell that is 0.
+
+### Functions
+
+A counter is a Scott numeral, a function that picks one of two arguments and gives it the
+number less 1. The states are in a table that is given to itself, so each step ends in a
+call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
+
+- **Bruijndejx** writes the term as it is. **Kiss**, **Hot** and **1-866-025-4037** have
+  it in `S`, `K` and `I`, which the last makes from its own combinators.
+- **Unlambda** evaluates arguments first. So an endless state or a print must wait for
+  an argument, and the translation keeps them waiting.
+- **Yayimhere-like esolang II** has no combinator that drops an argument. What is not used goes into a
+  chain that is passed along and ends up behind the end of the output.
+- **Underload** has a counter as a program that takes two others off the stack and runs one.
+- **Forbin** has a counter as a chain of functions `cell 1, (cell 1, ... (cell 0, 0))`. Each
+  returns its flag for a 0 and the rest for a 1.
+
+### Tag systems
+
+**Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** go through a 6-tag system
+([`tag_system.py`](../../tests/support/tag_system.py)), whose word is `2^a 3^b` units and a
+head. To test for a factor 2 or 3 a unit has nine or eight symbols. Each step takes six, so the
+place where it meets the head gives the remainder. Cook's encoding makes this a cyclic tag
+system, and the units left at the halt are counted as they come off.
+
+### Steps that can be undone
+
+**Retrograde** only has steps with an inverse, as its page shows with a reversible
+Bitfuck. Counters are the distance from a post to a mark on a tape. What a step
+forgets, which way it came, is written on one more track at the place of a clock, which moves by 1
+each round ([`reversible_tape.py`](../../tests/support/reversible_tape.py)).
+
+**Backstroke**'s instructions permute those around them, so nothing is ever made or lost, and an
+instruction can only tell blanks from others by being moved. The tape is to the left of the program,
+with cells that are blank or `T = [(0) 1 3 2]`.
+
+- *Moving.* One instruction moves the whole program by a group of four cells.
+- *Testing.* One brings a cell, its own inverse and two others next to it. If the cell is `T` it
+  runs and swaps the two. Then the inverse puts all back. This swaps two jumps, and the first
+  runs.
+- *Jumping.* An instruction swaps places with a blank somewhere else, and goes on there. The
+  next instruction puts both back, so it has to know where the jump came from.
+- *Joining.* Two ways meet if a cell tells them apart. Where a state can be entered
+  from `k` others, which one is added to a history `h` as `h := k h + i`. So the tracks are `a`, `b`, `h` and a
+  number to work with, each the distance between two `T`s.
+
+### One endless pass
+
+**A Painter Ant** and **`_@/"`** run one straight program again and again, where nothing branches but
+the place of the head: a bit that is 1 moves it one cell further. What is written next
+lands on the variable, or on a spare cell beside it. Cells that are always the same then bring
+both places together. Moving the simulated head means turning a shift by one cell into a shift by a
+whole block, which a row of fixed bits does
+([`displacement.py`](../../tests/support/displacement.py)). A halted machine's pass changes nothing.
+The first is tested by whether the ant ends where it began, the second by swapping cells.
+
+### B-tapemark
+
+A cell of the second grid is written once and then stays. So each step writes the counters anew, in rows
+further down: a mark in the middle, one `3(a + 1)` columns to its right and one `3(b + 1)` to its
+left.
+
+- *Finding.* `?` on a blank swaps the grids, and the second one's blanks run until the next mark.
+- *Testing.* A mark is `%`, with `\` below and `%` right of that. A `%` that runs on it going down
+  comes back going right, and goes on down where there is no mark. A counter is 0 iff there is a mark three
+  columns from the middle one.
+- *Joining.* The same `%` leaves to the right whether it was reached going down on the mark's first
+  cell, or going right on its second. So it joins two ways, which wires with mirrors lead to.
+
+This is for the default reading of which marker moves after a swap. The other one is not
+compiled for.

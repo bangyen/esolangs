@@ -695,13 +695,24 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Where the wiki leaves a question about a language's class open:
+Every language but one has a proof of its class: 88 are
+[Turing complete](turing-completeness.md), each with a compiler that runs, and 16 are
+[weaker](weaker-classes.md). [kxgxyo](weaker-classes.md#open-kxgxyo) is open.
+
+Where that contradicts the wiki or answers a question it leaves open:
 
 - !dragon!eater!67!loves!eating!children!, 2D-Reverse, Bleh, Collatz Multiverse,
   Combientièm, EGL, Fargo, IRC trench, Monotonic Boolfuck,
   SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang are
   [Turing complete](turing-completeness.md): each runs every two-counter
   machine.
+- Decleq is [not Turing complete](weaker-classes.md#decleq), though it is in that category:
+  no value is ever above the greatest in the source and input, so it is a finite-state
+  machine.
+- Forbin is [Turing complete](turing-completeness.md#the-other-languages), not a
+  bounded-storage machine: its functions are values. So is oBrainfuck, which its page has
+  as a to-do.
+- Vines is [finite-state but not total](weaker-classes.md#vines), which its talk page asks.
 - IEBEL is a [finite-state machine](iebel-finite.md).
 - Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its
   page's question.
