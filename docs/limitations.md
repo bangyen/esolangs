@@ -126,8 +126,14 @@ declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
 n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
-against their [`sqrt T` floors](proofs/index.md#execution-locality); no
-sublinear layout for them has been built. Of the jump and random-access
+against their [`sqrt T` floors](proofs/index.md#execution-locality).
+Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
+under a flat lookup of the high k that walks to one: 2,948 worst steps at
+n = 12 against 28,540, but 3.4x the area (195,278 cells against 57,540,
+47.7 an entry against 14.0): each flat band repeats its doubling gadgets
+and the wires leave an empty column block, and four-lane bands cannot be
+stacked, since their column 0 carries the lane merges
+(notes/clockwise-sqrt, 2026-12-19). Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
