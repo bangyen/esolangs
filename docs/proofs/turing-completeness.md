@@ -438,7 +438,7 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Lorry | fuel in depots | taking 1 from an empty depot leaves the tank empty |
 | Markont | how many orders buy a symbol at 2 | one more buys at 1, so a sale sets the price to 2 or 1 |
 | OwO | cells 0 and 1 of seven | a flag is set by a loop that a 0 skips |
-| Piet | the stack, under the state | `not`, then products as in Blindfolded Arithmetic, in one loop |
+| Piet | the stack, under the state | `not`; each state's work is multiplied by whether it is the state, in one loop |
 | Pilas | one on each stack, kept in step | loops while 0 |
 | Q-BAL | `a` and `b` | the line number is a variable, so `(a != 0)` is added to it |
 | Quassaunt | strings of 1s | `Ifdisjoint` picks a branch by whether the string is empty |
