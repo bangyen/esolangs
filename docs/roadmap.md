@@ -28,7 +28,7 @@ Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
-and against grammar floors StackFlow 9.7 (45.5 against `T / log2(A)`) and
+and against grammar floors StackFlow 10.8 (45.5 against `T / log2(A)`) and
 BrainIf 8.2 (30.0).
 
 A language that rejects a malformed line only when it reaches it has a
@@ -37,11 +37,12 @@ and count canonical programs by length.  BrainIf's (lines `if V CMD`, V in
 0..255, goto targets up to the line count) is 3.65x `T / log2(A)` at n=12
 (3,143 characters against 861; `notes/counting/grammar/brainif.py`,
 checked against `_parse`, brute-force counts and 672 canonicalized shipped
-rows, 2026-12-19).  StackFlow's is 4.70x (2,982 against 634): a symbol
+rows, 2026-12-19).  A template adds its n input slots' positions to the
+count.  StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters
 each.  Unbounded literals and names keep the rest near `T / log2(A)`:
-kxgxyo's integers 1.30x, Markont's numbers and symbols 1.15x, and Collatz
+kxgxyo's integers 1.30x, Markont's numbers and symbols 1.13x, and Collatz
 Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
@@ -99,7 +100,7 @@ rows, counts against brute force).
   climbers pass the `!` that turns each lane north.  A cell sees only
   zero/nonzero and turns only right, so `R` and `?` merge the bottom two
   lanes but every lane above needs a spacer: 13 rows, 7.1%, under the 20% bar.
-- **Markont 27.3** (grammar floor; 31.5 naive): cut from 43.6 via run blocks activating several 4-row
+- **Markont 27.9** (grammar floor; 31.5 naive): cut from 43.6 via run blocks activating several 4-row
   slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
   trade sets the last price to the crossed order's literal price (BUYs at
   3 and 5 crossed by one SELL leave 5, not 8), so a symbol only takes
@@ -127,8 +128,7 @@ rows, counts against brute force).
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Backstroke 39.8 / 14.4, Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 39.3 / 7.7,
-Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
+B-tapemark 38.1 / 18.3, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
 Back 25.9 / 12.8. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8, and SendStuff is one shared diagram
@@ -138,6 +138,17 @@ keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
 is sharing and packing that grow with n (notes/counting/small-n/curve.py).
 Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
+
+Four rows left at n=8 against grammar floors (2026-12-19,
+`notes/counting/grammar/small.py`, checked on 448 canonicalized shipped
+rows): Chicken 4.2 (from 39.2; a line of k words costs 8k characters),
+Bitdeque 7.1 (from 32.9; six keywords, goto targets up to the command
+count), artppeice 9.2 (from 39.3; a word either names one of V queues or is
+0, 1 or dead) and Backstroke 17.8 (from 39.8; permutations).  The rest keep
+`T / log2(A)`: B-tapemark, LaserFuck and Back spend one character an
+operation, Taglate's seeds are any character, any `@@` text is a Quassaunt
+word (syntax alone gives at most 48 against 45), and SendStuff's macros
+paste text, so its names are not counted.
 
 Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
 at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
