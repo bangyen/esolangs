@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Fifty-five ledger cells claim an upper bound, not the attained worst case:
-scaling for 1 + i (from n=7), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
+Fifty-eight ledger cells claim an upper bound, not the attained worst case:
+scaling for 1 + i (from n=7), BFStack (from n=5), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
 LaserFuck (from n=7), Minsky Swap (from n=8), REFRACTRAN (from n=5), SendStuff (from n=8) and Shakespeare (from n=12).
-Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), Boolfuck (n=5, from n=8), Circlefuck (from n=5), Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11) and Tubes (from n=5), and
-workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Line (n=5), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Unlambda (n=1..4), Whitespace (from n=9), IRC trench (from n=6) and _@/" (from n=6), likewise.
+Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11) and Tubes (from n=5), and
+workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Line (n=5), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Unlambda (n=1..4), Whitespace (from n=9), IRC trench (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
@@ -116,14 +116,6 @@ rows, counts against brute force).
   integers; with no swap a stored lookup cannot discard under a counter,
   and paired entries summing to -1 cost ~6.5 chars a row against 6.
   Literal widths are ~5%.
-- **BFStack 22.8:** no lever known: n=12 is 16 blocks, each an 8-input
-  byte index (cells wrap at 256) and its 256-row decoder, ~7.6 chars a
-  row: 22% normalizing reads (48 `-` each), ~3 a row of `[-` opens and
-  unwinding `]`, 1 a row of encoder weights.  Only the top cell is
-  reachable: two cells cannot be added or doubled, a shared encoder would
-  bury the high index under the low one, and one shared decoder adds the
-  same differences on every branch, fitting only tables that are a sum
-  of a high part and a low part.
 
 ## Small-n counting gap
 

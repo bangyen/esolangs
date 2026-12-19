@@ -3,6 +3,12 @@
 from tests.proofs._witness_builders import _bfs_chars, _diagram_witness
 from tests.proofs._witnesses import _bfstack_worst
 
+#: Every longest three- and four-input program is this size (exhaustive);
+#: the three-input one is also the slowest.
+_LONGEST = {3: "10010010", 4: "1001000100010001"}
+#: One answer an entry at its most written bits.
+_WIDEST = {3: "00010010", 4: "1000111000010011"}
+
 
 def _named_witnesses(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
@@ -20,4 +26,5 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional cases in the order used for resource measurement."""
-    return (_bfstack_worst(n), *_named_witnesses(n))
+    small = (_LONGEST[n], _WIDEST[n]) if n in _LONGEST else ()
+    return (_bfstack_worst(n), *_named_witnesses(n), *small)

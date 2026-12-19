@@ -59,15 +59,16 @@ class TestBfstack:
     def test_a_block_ignoring_an_input_reads_it_once(self) -> None:
         """A subtree whose halves agree reads and pops, branching neither."""
         rng = random.Random(9)
-        dense, other = ("".join(rng.choice("01") for _ in range(256)) for _ in "ab")
-        # Nine inputs, all essential, but the second is ignored below a zero
-        # first: that half is one seven-input block repeated.
-        table = dense[:128] * 2 + dense
-        program = boolean.bfstack(table)
-        assert len(program) < len(boolean.bfstack(other + dense)) - 300
-        for row in range(0, 512, 3):
-            bits = [str((row >> i) & 1) for i in range(8, -1, -1)]
-            assert run_bfstack(program, bits) == table[row], row
+        dense = "".join(rng.choice("01") for _ in range(1 << 11))
+        # Twelve inputs, all essential, but the second is ignored below a zero
+        # first, where nine more still choose codes for two rows.
+        table = dense[:1024] * 2 + dense
+        program = boolean._bfstack_coded([1 << i for i in range(11, -1, -1)], table, 1)
+        full = boolean._bfstack_coded([1 << i for i in range(10, -1, -1)], dense, 1)
+        # The second half is `full`'s body; the first repeats one of its arms.
+        assert len(program) < 1.6 * len(full)
+        for row in range(0, 4096, 31):
+            assert run_bfstack(program, list(f"{row:012b}")) == table[row], row
 
         rng = random.Random(9)
         dense = "".join(rng.choice("01") for _ in range(512))
@@ -75,7 +76,7 @@ class TestBfstack:
         # Both halves still need branching, reaching the recursive discard.
         table = dense * 2
         program = boolean.bfstack(table)
-        assert program.startswith(",<")
+        assert len(program) == len(boolean.bfstack(dense)) + 2
         for row in range(1024):
             bits = list(f"{row:010b}")
             stdin = esolangs.encode_inputs("BFStack", list(map(int, bits))) + "7"
@@ -85,7 +86,7 @@ class TestBfstack:
             )
 
     @pytest.mark.medium
-    def test_the_last_eight_input_row_does_not_wrap_to_zero(self) -> None:
+    def test_the_eight_input_index_does_not_wrap(self) -> None:
         """The largest eight-input index is 255, including on a one row."""
         from esolangs.languages.bfstack.interpreter import _Machine
 
@@ -98,7 +99,7 @@ class TestBfstack:
             )
 
         for table in ("1" * 252 + "0110", "0" * 255 + "1", "1" + "0" * 255):
-            source = boolean.bfstack(table)
+            source = _bfstack_small(table, 8)
             for row in range(256):
                 io = ScriptedIO(f"{row:08b}Q")
                 machine = _Machine(source, io)
@@ -143,6 +144,25 @@ class TestBfstack:
 
 
 @pytest.mark.medium
+@pytest.mark.parametrize("held", [1, 2])
+def test_codes_answer_with_inputs_ignored_anywhere(held: int) -> None:
+    """Each code width alone, with skips before, among and after the reads."""
+    sequence = boolean._PATTERNS[held]
+    size = 1 << held
+    places = {sequence[i : i + size] for i in range(1 << size)}
+    assert len(places) == 1 << size
+    used, n = (1, 2, 4, 6), 8
+    small = "0110100010110111"
+    table = "".join(
+        small[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
+    )
+    weights, projected = boolean.input_weights(table, n)
+    program = boolean._bfstack_coded(weights, projected, held)
+    for row in range(1 << n):
+        assert run_bfstack(program, list(f"{row:0{n}b}")) == table[row]
+
+
+@pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """``,<``."""
     assert_an_ignored_input_costs("BFStack", 6, 2)
@@ -177,7 +197,7 @@ def test_small_tables_execute_with_the_specialized_route() -> None:
                 total += len(program)
             for row, expected in enumerate(table):
                 assert run_bfstack(program, list(format(row, f"0{n}b"))) == expected
-    assert total == 60_914
+    assert total == 60_703
 
 
 def _check_identities() -> None:

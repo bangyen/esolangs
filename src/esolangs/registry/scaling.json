@@ -7,7 +7,7 @@
   "back": "linear: race ((25+15(n-2\u230an/2\u230b))\u00b72^\u230a(n-6)/2\u230b-4)((40+10(n-2\u230an/2\u230b))\u00b72^\u230a(n-6)/2\u230b-8) (n\u22658) cells: pair comb through n=7 (exact=1,2,6) (race=3..5,7..17)",
   "backstroke": "linear: race S characters. S is the shorter of the worst halving route and the block route (exact=1..3,6..9) (race=4,5)",
   "befunge": "linear: worst 80(\u2308(5n+64)/78\u2309+\u2308T/480\u2309) (n\u22659) cells; six-bit packed",
-  "bfstack": "linear: worst 7T + 54n + 46 (n=3..8), 2333T/256 - 62 (n\u22659) characters",
+  "bfstack": "linear: at most 261 (n=3), 356 (n=4), 9T/2 + 54n + 70 (n=5..8), 2799T/512 + 61 (n\u22659) characters (exact\u22644)",
   "bifunge": "linear: at most 4(2\u00b72^\u230an/2\u230b+1)(4\u00b72^\u230a(n\u22121)/2\u230b+1+(n%2)) (n\u226516; table n\u226415) text cells (exact\u22648)",
   "bit_tilde": "linear: worst 3T+19n+106-D characters past n = 3: minority planting",
   "bitdeque": "linear: worst 98 (n=1), 155 (n=2), 266 (n=3), 372 (n=4), 564 (n=5), F (n\u22656) characters",
