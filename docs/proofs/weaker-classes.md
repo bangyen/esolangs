@@ -105,29 +105,3 @@ Befunge-93, BFStack, Bifunge, Clockwise, Decleq and Minsky Swap have a
 `test_*_class.py` that decides 1,500 to 5,000 seeded programs on the real
 interpreter. Every one halts or shows its repeat, and both happen in each test. Decleq's
 answers are also compared with plain runs of 500 steps.
-
-## Open: kxgxyo
-
-The [wiki page](https://esolangs.org/wiki/Kxgxyo) says its instructions are "not
-established to be Turing-complete" (read 2026-12-19). That stands. It has one stack of
-unbounded integers: push, add the top two, duplicate, drop, and a loop while the top
-is not 0.
-
-**Why a compiler is hard.**
-
-- A number reaches the one below only by being added to it, and nothing can be put
-  under the top but a copy of it. So two counters cannot change places.
-- A loop always ends with 0 on top. What it computed is left only in what lies below.
-- `z g k -1 x r` turns `t` into `t, t-1, ..., 0`, which keeps `t` as a height. Reading it
-  back starts with `0, 1, 2, ...` whatever `t` was, and the reader has to notice where the
-  list ends.
-- Let the reader hold a sum `A`, with `A := p(A + next) + q` in each round. For `A` to
-  follow the list as `-c j + d` takes `c = p / (p - 1)`, more than 1. It is then 0 past
-  the end only if the number there is about `c t`. But what a program can put under such
-  a list before it makes `t` is at most `t`, up to a constant.
-
-The last point rules out that one family of loops, not every program.
-
-**Why a decision procedure is hard.** The section on one stack needs finitely many
-values in the stack. Here a loop such as `z x r` goes on down until the sum is 0, so
-where it stops depends on many unbounded numbers at once.

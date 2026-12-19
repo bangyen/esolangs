@@ -695,9 +695,9 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Every language but one has a proof of its class: 88 are
+Every language has a proof of its class: 89 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 16 are
-[weaker](weaker-classes.md). [kxgxyo](weaker-classes.md#open-kxgxyo) is open.
+[weaker](weaker-classes.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
 
@@ -714,6 +714,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   as a to-do.
 - Vines is [finite-state but not total](weaker-classes.md#vines), which its talk page asks.
 - IEBEL is a [finite-state machine](iebel-finite.md).
+- kxgxyo is [Turing complete](turing-completeness.md#kxgxyo), which its page says is not
+  established.
 - Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its
   page's question.
 - Globe runs Turing machines [with a logarithmic slowdown](globe-turing.md), which

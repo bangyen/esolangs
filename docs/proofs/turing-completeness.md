@@ -6,11 +6,12 @@ SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
 later name, as unknown. Combientièm is "probably Turing-complete or something",
 and whether 2D-Reverse is, is disputed on its talk page. Qrain is known to
-be Turing complete, and its page asks how few cells that takes.
+be Turing complete, and its page asks how few cells that takes. kxgxyo's
+page says its instructions are "not established to be Turing-complete".
 
 [The other languages](#the-other-languages) are the rest of the registry, apart from
-Globe, whose [own proof](globe-turing.md) runs Turing machines, the
-[weaker ones](weaker-classes.md), and kxgxyo, which is [open](weaker-classes.md#open-kxgxyo).
+Globe, whose [own proof](globe-turing.md) runs Turing machines, and the
+[weaker ones](weaker-classes.md).
 Each language here runs every two-counter machine.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
@@ -404,6 +405,40 @@ on the way out moves one to the back and finds another, which skips its other ca
 number is fixed by the place in the code, so the last level uses up the 0s, and
 the main loop's `]` sees a 1. For the halting state there is one 0 more, and the loop
 ends. The test of `a` or `b` leaves its bracket the same way.
+
+## kxgxyo
+
+The stack holds one number `N = 2^a 3^b` and above it the state's number. An increment
+multiplies by 2 or 3: `g x`, or `g g x x`. A decrement has to divide, though a number
+reaches the one below only by being added to it.
+
+**States.** The program is one loop around a case for each state; state 0 ends it. Case
+`i` copies the state, takes off `i` and ends with 0 on top if the state is another one.
+A test of the top `t` works on a copy: a loop that a 0 skips drops it and pushes
+constants, which tell the two ways apart. So any finite control works over the stack.
+
+**Remainders.** Take 1 off a copy of `v` until it is 0, with the count mod `M` in the
+state. The sign of `v` has to be known. `v` stays.
+
+**Dividing.** This turns `N > 0`, a multiple of `D`, into `-N/D`. For `D >= 2` let
+`M = D`. For `D = 1` let `M = 2` and double `N` first. So `N = M J`, with `J = N/D` for
+the `N` given.
+
+1. Push a copy of `N` plus 1, then copies less `M` each time, down to 1. The stack is
+   `N, MJ + 1, ..., M + 1, 1`.
+2. Add -2 to the top, which makes it `v_0 = -1`.
+3. Replace `v` by `(M + 1) v - 2` and add it to the number below. From `v_j = -(j + 1)`
+   and the item `M(j + 1) + 1` this gives `v_(j+1) = -(j + 2)`.
+4. Before each round compare `v` mod `M` with what `-(j + 1)` gives. The state holds `j`
+   mod `M`. The items are 1 mod `M` and `N` is 0, so the two differ exactly when
+   `N` has been added, after the item `j = J`.
+5. Then `v = N - (M + 1)(J + 1) - 2 = -J - M - 3`. Add `M + 3`.
+
+With every constant negated the same code turns `-n` into `n/D`. So a decrement divides
+by 2 or 3 and then by -1, if the remainder is 0, and changes nothing otherwise.
+
+This uses negative literals, and that `z` leaves the 0 it skips on. Both are the
+interpreter's readings.
 
 ## The other languages
 
