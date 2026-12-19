@@ -1,12 +1,13 @@
-"""Halting in Clockwise is decidable: docs/proofs/weaker-classes.md."""
+"""Clockwise is weaker than one counter: docs/proofs/weaker-classes.md#clockwise."""
 
 from __future__ import annotations
 
 import random
 
-from esolangs.languages.clockwise.interpreter import _Machine
+from esolangs.languages.clockwise.interpreter import _Machine, move
 from esolangs.runtime.io import ScriptedIO
 from tests.support.lasso import Lasso
+from tests.support.stack_machine import run_machine
 
 
 def _halts(rows: list[str]) -> bool:
@@ -42,3 +43,30 @@ def test_every_program_halts_or_repeats() -> None:
 
 def test_an_accumulator_that_grows_forever_is_a_repeat() -> None:
     assert not _halts([" ?+R", "    ", " R R"])
+
+
+def test_no_two_places_lead_to_the_same_one() -> None:
+    """For a fixed accumulator each step is one-to-one on cells and headings."""
+    rng = random.Random(0)
+    for value in (-3, 0, 1, 2) * 100:
+        rows = ["".join(rng.choices("+-R?!.; S", k=6)) for _ in range(6)]
+        places = [
+            move(row, col, heading, rows, value)[:3]
+            for row in range(6)
+            for col in range(6)
+            for heading in range(4)
+        ]
+        assert len(set(places)) == len(places)
+
+
+#: The ring counts up by 2 at a 3 (0110011) and down by 2 at a 0 (0110000).
+COMPARE = [" .?.....+.-.R", "             ", "R ?         R"]
+
+
+def test_it_compares_two_counts() -> None:
+    """``3^i 0^j`` halts iff ``i <= j``, which no finite machine decides."""
+    for i in range(1, 11):
+        for j in range(1, 11):
+            machine = _Machine(COMPARE, ScriptedIO("3" * i + "0" * j))
+            end = run_machine(machine, 20_000)
+            assert end == ("halt" if i <= j else "limit"), (i, j)

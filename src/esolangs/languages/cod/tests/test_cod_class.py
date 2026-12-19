@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter
+from itertools import permutations
 
 import pytest
 
 from esolangs.exceptions import HaltError, ProgramError
-from esolangs.languages.cod.interpreter import _advance, _Cod, _Image, _parse
+from esolangs.languages.cod.interpreter import _advance, _Cod, _Image, _parse, run
 from esolangs.languages.cod.tests.cod_model import ponds
+from esolangs.runtime.io import ScriptedIO
 
 LOOP = "~~~~~\n~>  ~\n~ ~ ~\n~   ~\n~~~~~"
 BOUNCE = "~~~~~~~\n~>)(--~\n~~~~~~~"
@@ -74,3 +76,48 @@ def test_the_bounded_graph_decides_whether_every_cod_dies() -> None:
     assert seen[True, "dead"] > 600
     assert seen[False, "alive"] > 150
     assert wrong > 200
+
+
+def sorter(count: int, depth: int = 10) -> str:
+    """Return a program that reads odd numbers and prints their order.
+
+    Each cod reads one, loses 2 a round between two ``_`` and leaves by the right
+    one at 0.  It then prints which number it was, so the least comes first.
+    """
+    width = 7 * count + 2
+    cells: dict[tuple[int, int], str] = {}
+    for i in range(count):
+        # From the right, each one's way out passes below those before it.
+        left, out = 6 * (count - 1 - i) + 1, 3 + i * (depth + 3)
+        bottom = out + depth + 1
+        down, up = left + 2, left + 4
+        cells |= {(row, left + 1): "." for row in range(3)}
+        cells |= {(row, down): " " for row in range(2, bottom + 1)}
+        cells |= {(row, up): " " for row in range(out, bottom + 1)}
+        cells |= {(out, col): " " for col in range(up, width)}
+        cells |= {(out, width - 4 - k): ")" for k in range(count - i)}
+        cells |= {(out, width - 1 - k): "-" for k in range(3)}
+        cells |= {(2, left): ">", (bottom, down + 1): "("}
+        cells |= {(out + 1, down): "_", (out + 1, up): "_"}
+    height = max(row for row, _ in cells) + 2
+    return "\n".join(
+        "".join(cells.get((row, col), "~") for col in range(width))
+        for row in range(height)
+    )
+
+
+def _orders(depth: int) -> int:
+    """Count the triples of odd numbers up to 13 that come out in order."""
+    code, right = sorter(3, depth), 0
+    for numbers in permutations(range(1, 14, 2), 3):
+        io = ScriptedIO("\n".join(map(str, numbers)) + "\n")
+        run(code, io)
+        order = sorted(range(3), key=numbers.__getitem__)
+        right += io.getvalue() == "".join(str(i + 1) for i in order)
+    return right
+
+
+def test_three_cods_sort_three_numbers() -> None:
+    assert _orders(10) == 7 * 6 * 5
+    # Control: rounds too short to make up for the longer ways out.
+    assert _orders(1) < 7 * 6 * 5

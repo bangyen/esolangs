@@ -725,7 +725,11 @@ Where that contradicts the wiki or answers a question it leaves open:
   functions do not recurse.
 - COD's halting problem is [decidable](cod-halting-decidable.md) under this
   package's reading, in which cods that meet raise: each cod is a one-counter
-  machine.
+  machine. Three of them [sort three numbers](weaker-classes.md#cod), which no
+  one-stack machine does.
+- Clockwise is [weaker than a one-counter machine](weaker-classes.md#clockwise), which
+  its page calls it. BFStack, Bifunge and Minsky Swap are as strong as their pages
+  say.
 
 ## Scaling status
 

@@ -1,4 +1,4 @@
-"""Halting in Minsky Swap is decidable: docs/proofs/weaker-classes.md."""
+"""Minsky Swap runs one-counter machines and no more: docs/proofs/weaker-classes.md."""
 
 from __future__ import annotations
 
@@ -7,6 +7,12 @@ import random
 from esolangs.languages.minsky_swap.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.lasso import Lasso
+from tests.support.stack_machine import (
+    CounterState,
+    random_counter_machine,
+    run_counter_machine,
+    run_machine,
+)
 
 
 def _halts(code: str) -> bool:
@@ -45,3 +51,45 @@ def test_every_program_halts_or_repeats() -> None:
 
 def test_a_register_that_grows_forever_is_a_repeat() -> None:
     assert not _halts("*+*~\n1")
+
+
+def compile_counter(states: list[CounterState], counter: int) -> str:
+    """Return a program for ``states``, with the counter in the first register.
+
+    The second register stays 0, so ``~`` there jumps and changes nothing.  Each
+    state is four commands long and starts with the second register meant.
+    """
+    code = "+" * counter + "*"
+    start = len(code) + 1
+    end = start + 4 * len(states)
+    jumps = []
+    for state in states:
+        if state[0] == "inc":
+            code += "*+*~"
+            jumps.append(start + 4 * state[1])
+        else:
+            code += "*~*~"
+            # A 0 leaves the first register meant, so skip the target's "*".
+            zero = start + 4 * state[2]
+            jumps += [zero + (zero < end), start + 4 * state[1]]
+    return f"{code}\n{' '.join(map(str, jumps))}"
+
+
+def test_every_one_counter_machine_compiles() -> None:
+    rng = random.Random(2)
+    halted = caught = 0
+    for _ in range(1500):
+        states = random_counter_machine(rng, rng.randint(2, 7))
+        counter = rng.randint(0, 12)
+        expected = run_counter_machine(states, counter, 300)
+        machine = _Machine(compile_counter(states, counter), ScriptedIO(""))
+        end = run_machine(machine, 3000)
+        if expected is None:
+            assert end == "limit", (states, counter)
+            continue
+        assert (end, *machine.reg) == ("halt", expected, 0), (states, counter)
+        halted += 1
+        # Control: one more in the counter.
+        caught += run_counter_machine(states, counter + 1, 300) != expected
+    assert halted > 500
+    assert caught > 200
