@@ -697,8 +697,9 @@ the minority answer only, then default to the other, through n = 4.
 
 Where the wiki leaves a language's class open:
 
-- Bleh is [Turing complete](bleh-turing-complete.md): a two-counter machine
-  compiles to one function a state.
+- Bleh, Collatz Multiverse, EGL, Fargo and Shakespeare are
+  [Turing complete](turing-completeness.md): each runs every two-counter
+  machine.
 - COD's halting problem is [decidable](cod-halting-decidable.md) under this
   package's reading, in which cods that meet raise: each cod is a one-counter
   machine.

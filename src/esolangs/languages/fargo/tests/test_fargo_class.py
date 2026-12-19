@@ -1,0 +1,40 @@
+"""Two-counter machines in Fargo: docs/proofs/turing-completeness.md."""
+
+from __future__ import annotations
+
+from esolangs.languages.fargo.interpreter import run
+from tests.interpreters.runner import native_runner
+from tests.support.counter_machine import Machine, check_compiler, check_endless
+
+
+def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
+    """Return one recursive function; state ``i`` and counter ``v`` are 2^i and 2^v."""
+    arms = []
+    for state, (op, arg, *to) in enumerate(machine):
+        here, after, *other = (f"{1 << i:b}" for i in (state, *to))
+        counter = "ab"[arg]
+        grown, less = (
+            " ".join(f"{act} {name}" if name == counter else name for name in "ab")
+            for act in "><"
+        )
+        if op == "inc":
+            body = f"step {after} {grown}"
+        elif op == "dec":
+            body = (
+                f"| : < {counter} step {after} {less}"
+                f" : & {counter} 1 step {other[0]} a b"
+            )
+        else:
+            body = f"| % 0 {arg} | $ step {after} a b"
+        arms.append(f": & s {here} {body}")
+    code = "".join(f"| {arm} " for arm in arms[:-1]) + arms[-1]
+    a, b = (f"{1 << value:b}" for value in start)
+    return f"step s a b {code}\nstep 1 {a} {b}"
+
+
+def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
+    check_compiler(compile_machine, native_runner(run))
+
+
+def test_a_machine_that_never_halts_runs_forever() -> None:
+    check_endless("Fargo", compile_machine)
