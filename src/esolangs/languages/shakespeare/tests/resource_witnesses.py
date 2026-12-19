@@ -10,6 +10,15 @@ _WIDE_N8 = (
     "0101000010100000011001100110111110000100000001010000010110100111"
 )
 
+# n=8: the longest play, 5434 characters: width-3 and width-4 packs both 3571,
+# the maximum of their minimum over every stored value (tests/packed_max.py).
+_SIZE_N8 = (
+    "0110101101101110101101101101011010110110111010110110110101001001"
+    "0010101101101010101101101010101101101010101101101010101101101010"
+    "1011011010101011011010101011011010101011011010101011011010101011"
+    "0110101010110110101010110110101010110110101010110110101010110110"
+)
+
 # n=10: a dense table whose windowed pack uses all six digit casts, attaining
 # the tightened workspace formula (2084 bits) and the execution formula
 # (62 commands). Found by a random hunt (seed 99).
@@ -40,7 +49,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     longest = "1110" if n == 2 else "1111" + "01" * ((1 << (n - 1)) - 3) + "00"
     tables = (longest, "0" * ((1 << n) - 1) + "1")
     if n == 8:
-        tables += (_WIDE_N8,)
+        tables += (_WIDE_N8, _SIZE_N8)
     if n == 10:
         tables += (_WIDE_N10,)
     return tables

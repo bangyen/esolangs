@@ -140,10 +140,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 1, expression = "336" },
     { through = 2, expression = "680" },
+    { through = 7, expression = "31T/2+7n^2+147n+284+18ceil(T/64)" },
+    { through = 8, expression = "5434" },
     { expression = "31T/2+7n^2+147n+284+18ceil(T/64)" },
 ]
-# n=8, 9 corpora reach 85% and 79% of the formula: an upper bound there.
-exact = [1, 2, 3, 5, 7]
+# n=8: decoder 1863 + max min(width-3, width-4 pack) 3571 (tests/packed_max.py).
+# n=9 corpora reach 79% of the formula: an upper bound there.
+exact = [1, 2, 3, 5, 7, 8]
 arities = [1, 2, 3, 5, 7, 8, 9]
 first = 1
 unit = "characters"
