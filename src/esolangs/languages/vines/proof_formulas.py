@@ -90,8 +90,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     its point (at most the last input's column + 1), a 4-bit value, a pointer
     below T + 2 and its direction (one character, 8 bits).  The plane holds at
     most ceil((T + 2)/64) chunks of 64 cells, 4 bits each, plus the chunk
-    index.  The generation (at most 2), the row (H - 2 down to -1) and the
-    two flags add the rest.
+    index, and so does the plane the generation started from.  The generation
+    (at most 2), the row (H - 2 down to -1) and the printed flag add the rest.
     """
     _, last, _, _ = _frame(n)
     height = execution_terms(n, program)["H"]
@@ -100,4 +100,4 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     chunks = -(-cells // 64)
     vine = (last + 1).bit_length() + 4 + (cells - 1).bit_length() + 8
     plane = chunks * (chunks.bit_length() + 256)
-    return {"W": 2 + max((height - 2).bit_length(), 2) + vines * vine + plane + 2}
+    return {"W": 2 + max((height - 2).bit_length(), 2) + vines * vine + 2 * plane + 1}

@@ -53,7 +53,10 @@ def _ends(
 def test_gates_and_merges_give_the_stated_values() -> None:
     assert _ends(NOR)[0] == {8: "A"}
     assert _ends(GATES)[0] == {2: "2", 12: "7", 21: "A", 33: "5"}
-    assert set(_ends(NOTS)[0].values()) == {"9"}
+    ends = _ends(NOTS)[0]
+    assert set(ends.values()) == {"9"}
+    # The diagonal NOT reaches the point above its upper /, not the o's column.
+    assert max(ends) == 34
 
 
 def test_a_branch_duplicates_and_a_crease_stops() -> None:
@@ -118,6 +121,13 @@ def test_the_half_adder_sets_a_carry_of_one() -> None:
 def test_a_run_halts_on_an_unchanged_generation() -> None:
     assert _out("|\n@\n|  \\\n|   1\n5") == ""
     assert _out("@\n|  \\\n5   1") == "50"
+    # Two writes a generation, 7 then 3, end every plane alike.
+    assert _out("@\n@>\n|  \\\n7   1") == "30"
+
+
+def test_the_right_vine_wins_a_shared_flower() -> None:
+    # F goes straight into the @; 7 slants into it from the right.
+    assert _out(" @\n |\\\n | | \\\n F 7  1") == "70"
 
 
 @pytest.mark.parametrize(

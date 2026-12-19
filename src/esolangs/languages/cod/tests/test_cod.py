@@ -53,6 +53,16 @@ def test_infinite_loops_never_halt(code: str) -> None:
     assert _ticks(code, "", 50) == ("", False)
 
 
+def test_the_three_at_the_edge_of_a_longer_run_are_the_command() -> None:
+    # The cod drops onto the second of four dashes, the first at the edge.
+    assert _ticks("~~~~~~\n~~>)~~\n~~----\n~~~~~~", "", 9) == ("1", True)
+    # Four dots: the lowest is water, the top three read.
+    io = ScriptedIO("1 2 3")
+    with pytest.raises(HaltError, match="off the grid"):
+        run(" ~.~\n ~.~\n~~.~\n~>.~\n~~~~", io)
+    assert io.position() == len("1 2 3")
+
+
 def test_a_pond_without_cods_halts_at_once() -> None:
     assert _ticks("~~~\n~ ~\n~~~", "", 1) == ("", True)
 
@@ -61,7 +71,9 @@ def test_a_pond_without_cods_halts_at_once() -> None:
     ("code", "message"),
     [
         ("~~~~\n~~ ~\n~> ~\n~~ ~\n~~~~", "ways to turn"),
-        ("~~~~~~\n~~~ ~~\n~>   -\n~~~ ~~\n~~~~~~", "both sides open"),
+        ("~~~~~~\n~~~ ~~\n~>   -\n~~~ ~~\n~~~~~~", "2 open sides"),
+        # A T beside plain water is the page's "random"; only a read dot is settled.
+        ("~~~~~~\n~>   -\n~~~ ~~\n~~~~~~", "1 open sides"),
         ("~~~~~~\n~>+  -\n~~~~~~", "forward branches"),
         ("~~~~~~~\n~~~ ~~~\n~> +  -\n~~~ ~~~\n~~~~~~~", "forward branches"),
         ("~~~~~~~\n~~    ~\n~>+~~ ~\n~~    ~\n~~~~~~~", "meet"),

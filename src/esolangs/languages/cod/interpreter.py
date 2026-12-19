@@ -15,10 +15,11 @@ Commands:
 
 Execution:
     Every tick moves every cod one cell, then runs the command it lands on.
-    A cod goes straight when its forward cell is open; when forward is a
-    wave it turns into the one other open cell besides the one it came
-    from, or turns around at a dead end, or stays put when walled in.  A cod
-    on a ``+`` or ``>`` leaves in the heading it was given there.  Off the
+    A cod goes straight when its forward cell is open and its sides are
+    waves; when forward is a wave it turns into the one other open cell
+    besides the one it came from, or turns around at a dead end, or stays
+    put when walled in.  A cod leaves a ``+``, or a ``>`` eastward, in its
+    heading, and passes a read dot straight with one side open.  Off the
     grid is open: a cod that swims there raises.
 
 Input/output:
@@ -42,14 +43,17 @@ Decisions:
       the grid ("into nothing") as an error.
     * The page leaves these open, and none of its examples reaches them, so
       each raises ProgramError rather than picking a reading: a junction
-      with two or more ways out ("random"), a straight move with both side
-      cells open, a ``+`` with other than two forward branches ("one will
-      continue and one will go back", "otherwise random"), and two cods
-      meeting ("cods can move freely through everything but waves and
-      other cods" says nothing of what a blocked cod does).  A meeting is
+      with two or more ways out ("random"), straight on included except at
+      a read dot with one side open, a ``+`` with other than two forward
+      branches ("one will continue and one will go back", "otherwise
+      random"), and two cods meeting ("cods can move freely through
+      everything but waves and other cods" says nothing of what a blocked
+      cod does).  A meeting is
       a cod moving onto a cell another cod held, or two cods not split
       from one ``+`` landing on one cell.
-    * A ``>`` with several open neighbours heads east, the way its glyph
+    * In a longer run of dashes or dots the three touching the edge are the
+      command: nothing stands between them and the side.
+    * A ``>`` with several open neighbours in the grid heads east, the way its glyph
       points; the advanced infinite-loop example loops either way.
     * EOF raises: a value is an unbounded integer, so no number could stand
       for "no input".
@@ -110,19 +114,12 @@ def _unsettled(message: str) -> ProgramError:
 
 
 def _runs(line: str, ch: str, end: int) -> set[int]:
-    """Indices of length-3 runs of ``ch`` in ``line`` touching 0 or ``end``."""
+    """Indices of the three ``ch`` touching 0 and the three touching ``end``."""
     cells: set[int] = set()
-    i = 0
-    while i < len(line):
-        if line[i] != ch:
-            i += 1
-            continue
-        j = i
-        while j < len(line) and line[j] == ch:
-            j += 1
-        if j - i == 3 and (i == 0 or j == end):
-            cells.update(range(i, j))
-        i = j
+    if line.startswith(ch * 3):
+        cells.update(range(3))
+    if line.endswith(ch * 3):
+        cells.update(range(end - 3, end))
     return cells
 
 
@@ -132,7 +129,10 @@ def _inside(grid: Sequence[str], r: int, c: int) -> bool:
 
 def _water(grid: Sequence[str], r: int, c: int) -> bool:
     """Whether a cod can swim into ``(r, c)``; off the grid counts."""
-    return not _inside(grid, r, c) or grid[r][c] != "~"
+    return (
+        # Inlined _inside: every move asks this three times.
+        not (0 <= r < len(grid) and 0 <= c < len(grid[0])) or grid[r][c] != "~"
+    )
 
 
 def _ways(
@@ -187,11 +187,12 @@ def _move(image: _Image, cod: _Cod) -> tuple[int, int, _Direction]:
     r, c, d, _ = cod
     dr, dc = _DIRS[d]
     ahead = _water(grid, r + dr, c + dc)
-    if ahead and grid[r][c] in "+>":
+    if ahead and (grid[r][c] == "+" or (grid[r][c] == ">" and d == "E")):
         return r + dr, c + dc, d
     if ahead:
-        if _water(grid, r + dc, c + dr) and _water(grid, r - dc, c - dr):
-            raise _unsettled(f"a cod passes {(r, c)} with both sides open")
+        sides = _water(grid, r + dc, c + dr) + _water(grid, r - dc, c - dr)
+        if sides > ((r, c) in image.dots):
+            raise _unsettled(f"a cod passes {(r, c)} with {sides} open sides")
         md = d
     else:
         alts = _ways(grid, r, c, exclude=_OPP[d])

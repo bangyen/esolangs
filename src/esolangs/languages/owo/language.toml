@@ -5,6 +5,9 @@
 backlinks = 0
 admitted = 2026-12-13T19:15:00-05:00
 
+[audits]
+blind_reimplementation = 2026-12-19
+
 [proof_status]
 labels = ["linear lookup"]
 qualification = "reads each essential ASCII bit into c5, subtracts 48, and skips 2^(m-2-i) laps that add one to c0 via unnested / when 0; the last bit moves the b and 1-b answer cells; pair dispatch decrements c0 per pair and jumps over each print+halt leaf via a zero flag until c0=0"

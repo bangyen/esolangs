@@ -21,7 +21,7 @@ construction = "esolangs.languages.backstroke.generator:backstroke_request"
 notes = "routers halving the table: 1011 chars against 27836 for a multiplexer whose gates pull operands out of an n + 2^n storage block (n=6 random 1847); 318 against 2154 at n=4"
 
 [audits]
-blind_reimplementation = 2026-12-02
+blind_reimplementation = 2026-12-19
 plain_rewrite = 2026-12-02
 trick_prototype = 2026-12-02
 

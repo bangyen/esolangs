@@ -5,6 +5,9 @@
 backlinks = 2
 admitted = 2026-12-19T00:00:00+00:00
 
+[audits]
+blind_reimplementation = 2026-12-19
+
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it"
@@ -55,15 +58,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # proof_formulas.workspace_terms: one vine a seed and a branched
-# pair, the chunked plane, the
-# row, the generation and two flags.
+# pair, the chunked plane and the one the generation
+# started from, the row, the generation and a flag.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.vines.proof_formulas:workspace_terms" }
 exact = false
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, W a vine a seed or branch and the plane" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, W a vine a seed or branch and two planes" }
 
 [resource_evidence.scaling]
 # proof_formulas.source_size: only the writer columns depend on a table with

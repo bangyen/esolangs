@@ -43,6 +43,9 @@ tests = [
     "src/esolangs/languages/irc_trench/tests/test_irc_trench.py::test_bang_chains_one_layer_per_hop",
 ]
 
+[audits]
+blind_reimplementation = 2026-12-19
+
 [proof_status]
 labels = ["linear lookup"]
 qualification = "layer 0 runs the table as junk pushes, then each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push"

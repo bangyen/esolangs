@@ -43,9 +43,15 @@ Errors:
         entanglement seeds.
 
 Decisions:
-    * The run halts after a generation that changes no cell: the page's only
-      stop is "no difference between any following generations", and an
-      unchanged plane regrows the same generation forever.
+    * The run halts after a generation that ends on the plane it started
+      from, whatever it overwrote on the way: the page's only stop is "no
+      difference between any following generations", and the same plane
+      regrows the same generation forever.
+    * ``o O * @`` keep a slanting vine's direction: the page's diagonal NOT
+      and bloom connect to the ``/`` above only so.  Two vines entering one
+      character act left to right, so the right one's ``@`` stands.
+    * Three vines leaving at one point give one joint NOR; the page merges
+      two.
     * A blossom ``@`` is "the only way to communicate the information back to
       the user", so the plane printed at the halt is the output; the page's
       screen output is unfinished.
@@ -65,6 +71,7 @@ Decisions:
 from __future__ import annotations
 
 from collections.abc import Mapping
+from operator import itemgetter
 from typing import Any
 
 from esolangs.languages.vines.lifecycle import CAPABILITIES
@@ -231,10 +238,15 @@ def _advance(
     Pure: ``memory`` is only read.  Characters act left to right, so a read
     sees a write further left in the same row.
     """
+    # Vines come in point order, so a stable sort keeps a shared character's
+    # left vine first.
     moves = sorted(
-        (col, side, (out, v, p, way2))
-        for x, v, p, way in vines
-        for col, out, way2, side in _entries(row, x, way)
+        [
+            (col, side, (out, v, p, way2))
+            for x, v, p, way in vines
+            for col, out, way2, side in _entries(row, x, way)
+        ],
+        key=itemgetter(0),
     )
     writes: dict[int, int] = {}
     arrived: list[tuple[int, int, _Vine]] = []
@@ -266,7 +278,7 @@ def _advance(
 _CHUNK = 64
 
 _WORKSPACE_MODEL = WorkspaceModel(
-    "vines-v1", ("generation", "row", "vines", "memory", "changed", "printed")
+    "vines-v2", ("generation", "row", "vines", "memory", "start", "printed")
 )
 
 
@@ -283,7 +295,8 @@ class _Machine:
         self.generation = 0
         self.row = len(self.image.rows) - 1
         self.vines = self.image.seeds
-        self.changed = False
+        #: The plane this generation started from, which decides the halt.
+        self._start: tuple[tuple[int, tuple[int, ...]], ...] = self._plane
         self.printed = False
 
     @property
@@ -308,7 +321,7 @@ class _Machine:
             row=self.row,
             vines=self.vines,
             memory=self._plane,
-            changed=self.changed,
+            start=self._start,
             printed=self.printed,
         )
 
@@ -318,7 +331,7 @@ class _Machine:
             self.row,
             self.vines,
             self._plane,
-            self.changed,
+            self._start,
             self.printed,
         )
 
@@ -327,7 +340,7 @@ class _Machine:
         if self.printed:
             return
         if self.row < 0 or not self.vines:
-            if not self.changed:
+            if self._plane == self._start:
                 dump = "".join(_HEX[v] for v in self.memory)
                 self._writer.write(self.io, dump)
                 self.printed = True
@@ -335,19 +348,21 @@ class _Machine:
             self.generation += 1
             self.row = len(self.image.rows) - 1
             self.vines = self.image.seeds
-            self.changed = False
+            self._start = self._plane
             return
         self.vines, writes = _advance(
             self.vines, self.image.rows[self.row], self.image.cells, self.cells
         )
         for cell, value in writes:
             if self.cells.get(cell, 0) != value:
-                self.changed = True
                 self.cells[cell] = value
                 at, offset = divmod(cell, _CHUNK)
                 chunk = list(self._chunks.get(at, (0,) * _CHUNK))
                 chunk[offset] = value
-                self._chunks[at] = tuple(chunk)
+                if value or any(chunk):
+                    self._chunks[at] = tuple(chunk)
+                else:  # equal planes must have equal chunks
+                    del self._chunks[at]
                 self._plane = tuple(sorted(self._chunks.items()))
         self.row -= 1
 

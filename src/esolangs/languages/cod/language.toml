@@ -47,6 +47,9 @@ audited = 2026-12-19
 construction = "esolangs.languages.cod.generator:cod_request"
 notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; putting each U-trap's end ops in its corners (5 columns, not 7) cuts 15.5% more; letting the wire's offset rest at or below 0 between a tap's consume and the next guard, riding ops on the risers and reading one column past a tap's column cuts 21.7-21.8% more on random tables at n=6..12 (notes/cod-offset/sizes.py); reading an ignored input in passing (no arms) and giving a constant subtable one arm, its reads done by a copy that dies on `-`, cuts 20.8-20.9% more on random tables at n=7, 8, 11 and 12, the bare reads alone about 10%, and nothing on parity (notes/cod-const/check.py, ignored.py); about 168 cells an entry at n=12 (proof_formulas.area), 126 on random tables.  No U-trap shorter than 5 ops passes exactly 1 and kills every larger value from either side (notes/cod-leaves/trap.py). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
 
+[audits]
+blind_reimplementation = 2026-12-19
+
 [proof_status]
 labels = ["tree"]
 qualification = "a pre-order read tree on one eastward wire; each cod carries its target's code and one-sided U-traps sieve it; an ignored input is a bare read, and a constant subtable splits off a copy to do its reads"
