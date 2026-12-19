@@ -695,7 +695,7 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Where the wiki leaves a language's class open:
+Where the wiki leaves a question about a language's class open:
 
 - !dragon!eater!67!loves!eating!children!, 2D-Reverse, Bleh, Collatz Multiverse,
   Combientièm, EGL, Fargo, IRC trench, Monotonic Boolfuck,
@@ -703,6 +703,8 @@ Where the wiki leaves a language's class open:
   [Turing complete](turing-completeness.md): each runs every two-counter
   machine.
 - IEBEL is a [finite-state machine](iebel-finite.md).
+- Globe runs Turing machines [with a logarithmic slowdown](globe-turing.md), which
+  its page conjectures.
 - Circuit Diagram's halting is [decidable and ignores the
   input](circuit-diagram-halting.md) under this package's reading, in which
   functions do not recurse.
