@@ -1,0 +1,110 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 2
+admitted = 2026-12-19T00:00:00+00:00
+
+[proof_status]
+labels = ["parameterized lookup"]
+qualification = "one vine climbs the table and writes F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the row index, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it"
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.ones_only_writer_20261219]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 1927, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.vines.generator:vines_request"
+notes = "the writer writes F on 1 rows only, the plane starting at 0: 1927 chars against 2525 for a writer that writes every cell from a 0 seed with an o row at each change (n=8 parity), 1060 against 1210 at n=6 and 4726 against 7116 at n=10 (notes/vines/ablate_writer.py)"
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 576
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.vines.generator:vines_request"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.vines.generator:vines_request"
+witnesses = "esolangs.languages.vines.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# A step grows every vine one row or ends a generation, so a generation
+# costs the program's H lines.  Through n = 4 the reader is the taller
+# column (7n + 7 lines) and blooms after the writer's last write, so the
+# second generation changes nothing: 2H.  From n = 5 the writer sets H: at
+# most 2T - 2 rows with every input essential (a folded input halves the
+# table), reached by OR, whose last cell is written after the read; the
+# second generation fixes the answer and the third halts: 3(2T - 1).
+cases = [
+    { through = 4, expression = "14n+14" },
+    { expression = "6T-3" },
+]
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "steps"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.workspace]
+# proof_formulas.workspace_terms: one vine a seed, the chunked plane, the
+# row, the generation and two flags.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.vines.proof_formulas:workspace_terms" }
+exact = false
+arities = [1, 2, 3, 4, 5, 6]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, W a vine a seed and the plane" }
+
+[resource_evidence.scaling]
+# proof_formulas.source_size: only the writer column depends on a table
+# with every input essential, and OR maximizes its height and its @ rows.
+provider = "esolangs.languages.vines.proof_formulas:source_size"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "OR's layout" }
+
+[semantic_evidence]
+version = 1
+kind = "examples"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/vines/tests/test_vines.py::test_gates_and_merges_give_the_stated_values",
+    "src/esolangs/languages/vines/tests/test_vines.py::test_a_branch_duplicates_and_a_crease_stops",
+    "src/esolangs/languages/vines/tests/test_vines.py::test_leaves_shift_and_buds_move_the_pointer",
+    "src/esolangs/languages/vines/tests/test_vines.py::test_a_nudge_appends_a_hex_digit_to_the_pointer",
+    "src/esolangs/languages/vines/tests/test_vines.py::test_flowers_read_and_write_and_generations_keep_memory",
+    "src/esolangs/languages/vines/tests/test_vines.py::test_both_equivalence_checks",
+    "src/esolangs/languages/vines/tests/test_vines.py::test_the_half_adder_sets_a_carry_of_one",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
+"00001100" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 254 }
+"00110110" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
+"0110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42 }, source_units = 251 }
+"01101001" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
+"0110100110010110" = { commands_by_row = { "0" = 70, "1" = 70, "2" = 70, "3" = 70, "4" = 70, "5" = 70, "6" = 70, "7" = 70, "8" = 70, "9" = 70, "10" = 70, "11" = 70, "12" = 70, "13" = 70, "14" = 70, "15" = 70 }, source_units = 576 }
+"1101001101101101" = { commands_by_row = { "0" = 70, "1" = 70, "2" = 70, "3" = 70, "4" = 70, "5" = 70, "6" = 70, "7" = 70, "8" = 70, "9" = 70, "10" = 70, "11" = 70, "12" = 70, "13" = 70, "14" = 70, "15" = 70 }, source_units = 576 }
+"11111110" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
+
+[catalogue]
+folding_constant = "the writer climbs one row per table row up to the last 1, so a constant 0 tail is free (8,211 vs 14,345 random characters at n=12) but a constant head still pays a b row per entry (12,267); constant tables fold to 64 through essential_inputs"
+
+[schemes]
+folds_without_tree = true

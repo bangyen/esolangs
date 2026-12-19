@@ -117,6 +117,7 @@ don't edit by hand.
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
+| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | '34' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
 | `yayimhere_like_esolang_ii/yayimhere-like-esolang-ii.txt` | Yayimhere-like esolang II | `0001` | `01` | '\x00\x01' | '0' |
 
@@ -163,3 +164,4 @@ don't edit by hand.
 - **thue** -- Thue draws which rewrite to make, by spec, and the interpreter draws too; this program's rules are written so that every state it reaches has exactly one, leaving the draw nothing to change
 - **turing-code** -- Inputs are tape cells 1 or 2; the halted tape prints [1] for one, [] for zero
 - **unary** -- Bytes 0/255 encode inputs; halt means 0, a fixed cycle means 1.
+- **vines** -- Vines reports only through its memory plane, printed at the halt one hex digit a cell; the answer is the last cell

@@ -421,7 +421,7 @@ larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 104 languages.
+The collection has 105 languages.
 
 <!-- COLLECTION-SIZE:END -->
 

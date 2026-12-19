@@ -334,6 +334,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   Pushes only cells the essential inputs address.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
+- Vines: Writes one memory cell per 1 row and reads the cell the inputs'
+  hex digits address.
+  Tabulates only essential inputs.
 - Whitespace: Pushes the table as one literal and divides it by `2**index`.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
@@ -494,6 +497,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Unlambda | tree | each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate | linear: at most 246 (n=4), 3T/2+6n²+21n+47 (n≥5) characters from n=4 (exact=4..10,13) | proved | linear: worst E steps. E counts the longest feasible continuation | linear: worst C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48P-480n-495)+F*(144T-192n+3729)+bl(n) bits; C constant, R pair tree, F pair list, P term weight, S bound share (exact=1..4,6) |
 | Unsquare | linear lookup | the first (n-3)//2 essential reads branch on a half of the table, each branch pushes one O/I per row, reversed, and the remaining reads pop their bit's weight in cells off the top of it | linear: worst T+T/2^max(0,⌊(n-3)/2⌋)+16·2^max(0,⌊(n-3)/2⌋)+10(n-max(0,⌊(n-3)/2⌋))+10 characters | proved | sqrt T: worst max(4T/2^max(0,⌊(n-3)/2⌋)+79n+3max(0,⌊(n-3)/2⌋)+26,E) commands past n=7: 12- or 14-cell loops, E a shared run | linear: worst max(25,W) (n=1), max(31,W) (n=2), max(37,W) (n=3), max(48,W) (n=4), max(53,W) (n=5), max(71,W) (n=6), max(82,W) (n=7), max(2^(n-floor((n-3)/2))+n-floor((n-3)/2)+8+(floor((n-3)/2)+2)n+2(n%2)+2bl(n),W) (n≥8) bits; W shared |
 | Very logical esolang | tree | a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and V run every row | linear: worst 4T-1 (n=1..7), T+N+283 (n≥8) characters: the plain tree, then the lookup | proved | linear: worst 3 (n=1), E (n≥2) rewrites | linear: worst 34 (n=1), V (n≥2) bits |
+| Vines | parameterized lookup | one vine climbs the table and writes F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the row index, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it | linear: worst characters: OR's layout | proved | linear: worst 14n+14 (n=1..4), 6T-3 (n≥5) steps | linear: at most W, W a vine a seed and the plane |
 | Whitespace | linear lookup | inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x. | linear: worst 58 (n=1), T+4n+70 (n≥2) characters, one literal and shared step | proved | poly n: worst 14 (n=1), 12n+7 (n=2..6), K+11n-11 (n≥7) commands, calls never nest | linear: worst 14 (n=1), 5T-3+bl(n+17)+bl(n+2)+bl(2n) (n=2..6), 5T-2+2*bl(L)+bl(2n) (n=7), 1295 (n=8), 5T-2+2*bl(L)+bl(2n) (n≥9) bits, stack, heap and cursors (exact=1..5,8) |
 | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | linear lookup | layer 0 runs the table as junk pushes, then each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push | linear: worst 10 (n=1), 2T+5n+1 (n≥2) cells | proved | linear: worst 10 (n=1), 2T+5n+1 (n≥2) commands | linear: worst 17 (n=1), T+2n+8+bl(2T+5n)+bl(n) (n≥2) bits |
 | Yayimhere-like esolang II | tree | a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead | linear: worst 691 (n=1), 1125 (n=2), 6T+26bl(n)+50bit_count(n)+1003 (n≥3) characters | proved | poly n: worst 15382 (n=1), 16209 (n=2), 15149+553n+24bl(n)+80bit_count(n) (n≥3) steps | poly n: worst 240169 (n=1), 259568 (n=2), 270927 (n=3), P (n≥4) bits. Selected tree, list or pair tree |
@@ -597,7 +601,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 99 theoretical totality arguments and
+Accordingly, this ledger records 100 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->

@@ -1,0 +1,288 @@
+# The Vines page's examples (rev. 203360, CC0), verbatim but for trailing spaces.
+
+crease = '''
+ |               |
+ |              /
+/ won't grow!   | will grow
+\               \
+ |               |
+ 5               5'''
+
+branch = '''
+result: 5   5
+
+        |   |
+        \  /
+         \/
+          |
+          |
+          5'''
+
+nor = '''
+result: A (0001 NOR 0101 = 1010)
+
+        |
+        |
+       /\ NOR
+      /  \
+      |   |
+      1   5'''
+
+nots = '''
+result: 9
+
+        |
+       /\                |  |    /
+       | |               |  |   o
+       \/                O  o  /
+        | alternatively: |  |  |  - more compact, retaining a similar shape (also works diagonally)
+        6                6  6  6'''
+
+gates = '''
+results:
+  2         7        A           5
+
+  |         |        |           |
+  |         |        |           o
+  |         |        |           |
+  |         |       /\          /\
+  |         |       | \         | \
+  |         |       |  |        |  |
+  |         |      /| /|       /| /|
+  |         |      |\/ |       |\/ |
+  |         o      | | |       | | |
+ /\         |      \/\/        \/\/
+ o o AND   /\  OR   | |  XNOR   | |  XOR
+ | |       | |      | |         | |
+ 6 3       6 3      6 3         6 3'''
+
+leaves = '''
+ |
+<|  value is 4 (0100) - last bit was lost
+ |
+ |> value is 2 (0010)
+ |
+ |  value is 5 (0101)
+ 5'''
+
+buds = '''
+|
+b points at cell #0
+d points at cell #17 (wrapped around)
+d points at cell #0
+b points at cell #1
+| points at cell #0  \  memory size is 9 bytes (18 cells)
+0                     9'''
+
+nudge = '''
+          |
+          ^
+         / \
+memory   ^  \
+size    / \  | the "5" vine will now move to cell $60 (#96)
+   \ \  |  | |
+    F F 5  6 0'''
+
+flowers = '''
+                         |                                     /  can be used diagonally, just like the NOT gate
+|                        @ set cell #1 to current value (5)   *
+* gets value at cell #0  b move to cell #1                   /
+|                        |                                   |         \  dummy memory size
+0                        5                                   0          1'''
+
+gen1 = '''
+Gen 1:
+@ writes $8 to cell #0
+|   * gets value at cell #0, retrieves the default $0
+|   |    \  dummy memory size
+8   0     1'''
+
+xkcd = '''
+  @@
+  |b chosen by the hivemind
+\ || guaranteed to be random
+ 134'''
+
+xkcd_function = '''
+  @ chosen by the hivemind
+\ | guaranteed to be random
+ 14'''
+
+bit_checks = '''
+   @ write result
+   b
+   o                    @ write result
+   |                    b
+  /\                    o                      @ write result
+  | |>                  |                      b
+  | |>                 /\                      o                      @ write result
+  \/                   | |>                    |                      b
+   o left half is now  | |>                   /\                      o
+   | resulting value   \/                     |<|                     |
+  /\                    o left half is now    |<|                    /\
+  | |>                  | resulting value     \/                     |<|
+  \/                   /\                      o right half is now   |<|
+   |                   |<|                     | resulting value     \/
+  /\ discard bits 0-2  \/                     /\                      o right half is now
+  o o                   | discard bits 0,1,3  | |>                    | resulting value
+  * |                  /\                     \/                     /\
+  b |                  o o                     | discard bits 0,2,3  |<|
+  b |                  * |                    /\                     \/
+  b |                  b |                    o o                     | discard bits 1-3
+  b |                  b |                    * |                    /\
+  b |                  b |                    b |                    o o
+  b |                  b |                    b |                    * |
+\ | | BIT 3 CHECK      | | BIT 2 CHECK        | | BIT 1 CHECK        | | BIT 0 CHECK
+ 40 8                  0 4                    0 2                    0 1'''
+
+equal = '''
+  @
+  o
+  b
+  b
+  |
+ /\
+ |<| smear result
+ |<| over all bits
+ \/
+  o
+  |
+ /\  smear result over
+ |<| first two bits
+ \/
+  |
+ /\
+ o o
+ |>|
+ |>|
+ |>|
+<| | stack bit 1
+<| | on top of 0
+<| |>
+ \/
+  |
+ /\
+ o o
+ |>|
+ |>|
+<| |>
+<| |> stack bits 3 & 2
+ \/   on top of 1 & 0
+  |   respectively
+ /\
+ | \
+ |  |
+/| /|
+|\/ |
+| | | XNOR values
+\/\/
+ | *
+ * b
+ | | \ dummy memory size
+ 0 0  2'''
+
+equal_wide = '''
+    @
+    o
+    b
+    b
+    |
+   /\
+   |<| smear result
+   |<| over all bits
+   \/
+    o
+    |
+   /\  smear result over
+   |<| first two bits
+   \/
+    |
+   /\
+   | o
+  /| |> stack bit 1
+ / \/   on top of 0
+/   |
+|  /\
+o  | o
+| /| |>
+|/ | |> stack bits 3 & 2
+|| \/   on top of 1 & 0
+|o  |   respectively
+|| /\
+|| | \
+|| |  |
+||/| /|
+|||\/ |
+||| | | XNOR values
+||\/\/
+|| | *
+|| * b
+|| | | \ dummy memory size
+13 0 0  2'''
+
+half_adder = '''
+      @     @
+      b     |
+      |     |>
+      |     |>
+      o     |>
+      |     o
+     /\     |
+     | \   /\
+     |  |  | |
+    /| /|  | |
+    |\/ |  | |
+    | | | /\ |
+    \/\/  o o|
+     * *  * *|
+     | b  | b|
+     | |  | ||
+     | | /  ||
+     | | | / |
+     \/  \/  |
+      @   d /
+      o   @ |
+      |   b o
+     /\   | |
+     | \ <|/\
+     |  | || |
+    /| /| \| |
+    |\/ |  | |
+    | | | /\ |
+    \/\/  o o|
+     * *  * *|
+     | b  | b|
+     | |  | ||
+     | | /  ||
+     | | | / |
+     \/  \/  |
+      @   d /
+      o   @ |
+      |   b o
+     /\   | |
+     | \ <|/\
+     |  | || |
+    /| /| \| |
+    |\/ |  | |
+    | | | /\ |
+    \/\/  o o|
+     * *  * *|
+     | b  | b|
+     | |  | ||
+     | | /  ||
+     | | | / |
+     \/  \/  |
+      @   d /
+      o   @/
+      |   b|
+     /\   ||
+     | \ <||
+     |  | ||
+^   /| /| \|   ^
+|   |\/ |  |   |
+    | | | /\
+sum \/\/  o o  carry
+     * *  * *
+     | b  | b
+ \   | |  | |
+  1  0 0  0 0'''
