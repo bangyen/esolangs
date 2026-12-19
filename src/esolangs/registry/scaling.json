@@ -46,7 +46,7 @@
   "iebel": "linear: worst 47 (n=1), 74 (n=2), 138 (n=3), 208 (n=4), 342 (n=5), 587 (n=6), F (n\u22657) characters",
   "inject": "linear: worst T+92 characters past n = 4",
   "intercal": "linear: worst F characters. F prices the packed words and their selectors",
-  "irc_trench": "linear: worst 10 (n=1), 2T+5n+1 (n\u22652) cells",
+  "irc_trench": "linear: worst 10 (n=1), 2T+5n+1 (n=2..5), (2^J+2)*C (n\u22656) cells",
   "kiss": "linear: worst 7T-5 (n=1..5), 359 (n=6), 429 (n=7), T+11n+175 (n\u22658) characters: the tree, then the lookup",
   "kxgxyo": "linear: race 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n\u22656) characters (exact\u22645) (race=6)",
   "laserfuck": "linear: race A cells from the tree/lookup race; the shared and snaked routes only lower it (exact\u22643) (race=4..6)",

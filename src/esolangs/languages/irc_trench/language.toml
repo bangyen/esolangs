@@ -22,16 +22,16 @@ construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 version = 1
 archive_context = {}
 
-[ablations.one_row]
+[ablations.wound_table]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 553, unit = "cells" }
+source = { value = 402, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-16
+audited = 2026-12-19
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
-notes = "Layer 0 runs the table as junk pushes, so code and table share row 0: 553 cells at n=8 against 853 chars with a turn at (0, 0) and the code down column 0, one cell per line (93 vs 53 at n=4). Script: notes/irc-trench/column_variant.py."
+notes = "On one line layer 0 runs the table as junk pushes and the `^` runs index every row: 553 cells at n=8 (853 with a turn at (0, 0) and the code down column 0, notes/irc-trench/column_variant.py). Folded into 2^J rows of 2^(n-J), the index is two runs of about sqrt T each, and layer 0's code winds around the table. Raced on cells: 1.9% fewer at n=6, 15.8%, 27.3%, 37.4%, 43.3% at n=7..10, 46.4% at n=12, 48.1% at n=14; with ignored inputs 1.6%, 13.7%, 24.6%, 34.4%, 41.1%, 45.9%, 47.9%; none grew (notes/next-20261219/irc_run.py). One top line of code over the table saved 22.1% at n=10. J is the cheapest of every split, priced from lengths alone."
 
 [semantic_evidence]
 version = 1
@@ -48,35 +48,64 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "layer 0 runs the table as junk pushes, then each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push"
+qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around"
+definitions = [
+    "J and C = row inputs and columns of the smallest box the code winds around",
+    "E = a program's longest run: its length, or a wound path's cells plus 3",
+    "W = a program's peak stack, layer states and cursor",
+]
 
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
+witnesses = "esolangs.languages.irc_trench.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Every cell runs once, plus the `!` hop, less the skipped trailing `0`.
-cases = [{ through = 1, expression = "10" }, { expression = "2T+5n+1" }]
+# One line: every cell runs once, plus the `!` hop, less the skipped trailing
+# `0`.  Wound: proof_formulas.  From n=6 a table that ignores inputs can run
+# longest, as five or six essential inputs may still ship on one line; every
+# set of essential inputs was priced through n=10
+# (notes/next-20261219/irc_bounds.py).
+cases = [
+    { through = 1, expression = "10" },
+    { through = 5, expression = "2T+5n+1" },
+    { expression = "E" },
+]
+source_terms = { names = ["E"], provider = "esolangs.languages.irc_trench.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# T junk bits, n fillers and the answer on the stack; layer 0 at the last
-# cell, bl(2T+5n)+3; layer 1 on entry T-2, n+3; depth 1; the cursor bl(n).
-cases = [{ through = 1, expression = "17" }, { expression = "T+2n+8+bl(2T+5n)+bl(n)" }]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
+# One line: T junk bits, n fillers and the answer on the stack; layer 0 at the
+# last cell, bl(2T+5n)+3; layer 1 on entry T-2, n+3; depth 1; the cursor
+# bl(n).  Wound: no table bit is pushed, and W adds coordinate peaks that
+# need not meet.
+cases = [
+    { through = 1, expression = "17" },
+    { through = 5, expression = "T+2n+8+bl(2T+5n)+bl(n)" },
+    { expression = "W" },
+]
+source_terms = { names = ["W"], provider = "esolangs.languages.irc_trench.proof_formulas:workspace_terms" }
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-cases = [{ through = 1, expression = "10" }, { expression = "2T+5n+1" }]
+# Cells depend only on which inputs are essential, and ignoring one is never
+# dearer.
+cases = [
+    { through = 1, expression = "10" },
+    { through = 5, expression = "2T+5n+1" },
+    { expression = "(2^J+2)*C" },
+]
+source_terms = { names = ["C", "J"], provider = "esolangs.languages.irc_trench.proof_formulas:size_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "cells"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
