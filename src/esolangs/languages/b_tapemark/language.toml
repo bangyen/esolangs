@@ -3,7 +3,7 @@
 
 [construction_boundaries]
 old_folded_run_segments = { tables = [{ arity = 5, rule = "dense" }], benchmark = false, test = "test_boolean_b_tapemark.py::test_folded_copy_and_runs_keep_the_walk[1-1]" }
-unbounded_closed_form_admission = { tables = [{ arity = 3, rule = "dense" }], benchmark = false, test = "test_boolean_b_tapemark.py::test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms" }
+unbounded_closed_form_admission = { tables = [{ arity = 3, rule = "dense" }], benchmark = false, test = "test_boolean_b_tapemark.py::test_the_old_default_is_the_least_by_area_of_the_strip_and_closed_forms" }
 
 counted_layout = { tables = [{ arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_b_tapemark.py::test_symmetric_tables_count_set_inputs" }
 
@@ -15,20 +15,23 @@ workspace = 7
 backlinks = 2
 admitted = 2026-09-13T10:37:33-04:00
 
+[catalogue]
+folding_constant = "a constant table reads its inputs and prints a literal in 2n + 2 cells; a constant half costs what random does (1,846 cells at n=8), under the 5,432 of the strip that exited to a literal"
+
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the blank grid is the table, one mark per row copied by `*`; a stage per input walks the mark pointer by that input's weight and `+` prints the mark it lands on; the bounds are the default swap_marker dialect's — the old dialect shares the constructions with each stage rebuilt for its own round-trip landing, a constant number of cells and steps per stage apart, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
+qualification = "the blank grid is the table, one mark per row copied by `*`; a stage per input, beside the copy, walks the mark pointer by that input's weight east or south and `+` prints the mark it lands on; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
 definitions = ["W = program grid, copied table, stage marks, peak exit positions and input cursor"]
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 424, "1" = 419, "128" = 419, "255" = 384 }, source_units = 604 }
 "00000001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
-"00001100" = { commands_by_row = { "0" = 81, "1" = 81, "2" = 81, "3" = 81, "4" = 134, "5" = 129, "6" = 127, "7" = 122 }, source_units = 345 }
-"00110110" = { commands_by_row = { "0" = 201, "1" = 192, "2" = 190, "3" = 181, "4" = 184, "5" = 175, "6" = 173, "7" = 164 }, source_units = 416 }
+"00001100" = { commands_by_row = { "0" = 151, "1" = 146, "2" = 146, "3" = 141, "4" = 146, "5" = 141, "6" = 141, "7" = 136 }, source_units = 340 }
+"00110110" = { commands_by_row = { "0" = 164, "1" = 159, "2" = 159, "3" = 154, "4" = 159, "5" = 154, "6" = 154, "7" = 149 }, source_units = 406 }
 "0110" = { commands_by_row = { "0" = 124, "1" = 119, "2" = 119, "3" = 114 }, source_units = 172 }
 "01101001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
 "0110100110010110" = { commands_by_row = { "0" = 224, "1" = 219, "2" = 219, "3" = 214, "4" = 219, "5" = 214, "6" = 214, "7" = 209, "8" = 219, "9" = 214, "10" = 214, "11" = 209, "12" = 214, "13" = 209, "14" = 209, "15" = 204 }, source_units = 316 }
-"1101001101101101" = { commands_by_row = { "0" = 289, "1" = 282, "2" = 284, "3" = 277, "4" = 284, "5" = 277, "6" = 279, "7" = 272, "8" = 280, "9" = 273, "10" = 275, "11" = 268, "12" = 275, "13" = 268, "14" = 270, "15" = 263 }, source_units = 482 }
+"1101001101101101" = { commands_by_row = { "0" = 235, "1" = 230, "2" = 230, "3" = 225, "4" = 230, "5" = 225, "6" = 225, "7" = 220, "8" = 230, "9" = 225, "10" = 225, "11" = 220, "12" = 225, "13" = 220, "14" = 220, "15" = 215 }, source_units = 541 }
 "11111110" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
 
 [schemes]
@@ -99,7 +102,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 6752
+size = 4645
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -108,7 +111,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 68846
+size = 52682
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -117,7 +120,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 252149
+size = 202991
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -128,9 +131,8 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 witnesses = "esolangs.languages.b_tapemark.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Symmetric tables race a counted narrow layout (n + 1 answers, unit
-# stages). It wins by area at every arity and lengthens the longest row
-# to 50n + 24 at one and two inputs; from three the positional bound holds.
+# Symmetric tables race a counted narrow layout (n + 1 answers, unit stages),
+# whose longest row, 50n + 24, is the maximum at n <= 3.
 provider = "esolangs.languages.b_tapemark.tests.formulas:_steps"
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -140,9 +142,6 @@ description = { growth = "linear", claim = "worst", template = "{claim} {unit}: 
 
 [resource_evidence.workspace]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_workspace"
-# At n=2 every table neither constant nor symmetric folds a constant half;
-# exhaustive maximum 1384 bits (0001).  n=4 exhaustive: the formula's 3761,
-# reached by 64,564 of 65,536 tables; n=5..8 by the resource witnesses.
 exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
@@ -151,14 +150,11 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_cells"
-# At n=2 every table neither constant nor symmetric folds a constant half:
-# exhaustive maximum 308 cells (0010).
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-# The 2D grid attains the cell formula at every n = 9..16 (14 tables each).
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} cells. Counted staircase at one input, least-area full positional layout thereafter", formula = "A" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} cells. Counted staircase at one input, full grid with stages beside it thereafter", formula = "A" }
 
 [semantic_evidence]
 version = 1
@@ -179,24 +175,13 @@ band = "fast"
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Remove the discarded default-dialect build before the requested build. No generated source changes; both dialects match the previous bytes through n=3 at default and width=1, with every default row executed. A regression refuses any default-dialect call when old is requested. Existing bounds, pins and Size anchors stay unchanged. The earlier area_default derivation predates area_copy; current tests/formulas.py traces arbitrary run lengths, and proof_formulas.py bounds the area fold using c>=5 and r>=3. Corrected default-new-dialect execution derivation: Execution bound for the default new dialect: Te=2^m projected entries, S=ceil(Te/c), and stage weights sum to Te-1. The uncompacted folded count is Te+6Sc+8S-3c+44n-2+sum(4ceil(w/r)-6 for ceil(w/r)>=2), by the copy/stage accounting in tests/formulas.py; deleting blank rows or columns can only shorten it. For n>=2 all three copy candidates have c>=5 and r>=3. The area candidate is at most best: floor(sqrt(104T/(63n))) <= floor(sqrt(4T/3)) <= best, and best>=6n-3>=9 covers its floor5. Thus 3c<=18n-9+4T/3. With Sc<=Te+c, S<=Te/c+1, and turn sum<=4(Te-1)/r, the count is at most149Te/15+3c+44n+6 <=169T/15+62n-3, below15T+62n+9. At n=1 the folded copy choices2/3/5 have weight1 and no multi-run penalty; the same count is at most67, below101. The narrow bound remains13N+2Te+37n+9<=15T+37n+9 since N=max(Te,n+1)<=T. Wide remains4T+42n+5; constants take2n+2. This covers the area candidate's run3 without the former invalid run>=9 assumption. "
 
-[ablations.tall_grid_20261217]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 7616, unit = "cells" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-17
-construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "the 2D grid takes 2^a rows, a = (m + bl(3m) - 1) // 2, instead of a = m // 2: the stages stack 7 rows an input below the grid, so a taller, narrower grid fills the width they leave blank.  Here 104 x 131 = 13,624 -> 32 x 319 = 10,208 cells; n=14 136,024 -> 115,544, n=16 477,240 -> 429,400.  200 random tables save area 19.1% n=4, 37.2% n=5, 23.6% n=6, 40.5% n=7, 26.5% n=8; 20 save 39.1% n=9, 25.1% n=10.  Text grows (n=8 +32.4%, n=10 4,686 -> 5,890 chars): the grid bar is area.  a = m//2 + 1 saves 30.7% / 23.2% at n=7/8.  Re-pinned at 7,616 cells (32 x 238) after side_walks_20261217."
-
-[ablations.side_walks_20261217]
+[ablations.stages_beside_20261219]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 2660, unit = "cells" }
+source = { value = 1846, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-19
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "The 2D layout's long south walks leave the full-width stack.  A row stage's 0 side walking w >= 4 first climbs u blank rows in a column clear of every east run, u = min(w - 3, rows since the last climb), so its stage grows w - 3 - u rows instead of w - 2; the exit walk of half_r climbs beside the stages the same way, two columns further out when it would reach the last climb, unless the widened grid is larger (n=4, cols = 2, keeps it below).  Here 20 x 179 = 3,580 -> 20 x 133 = 2,660 cells.  200 random tables save area 4.8% n=5, 13.5% n=6, 22.7% n=7, 25.7% n=8, none larger at n=3..8; 20 save 24.7% n=9, 25.4% n=10; n=14 115,544 -> 86,528, n=16 429,400 -> 321,800.  Text grows (n=10 5,890 -> 6,752 chars): the grid bar is area.  Placement: added state is the column tx and the row floor below the last climb, both closed form; the bottom exit is kept for the case it is smaller.  Moving the exit alone saved 15.5% / 18.4% at n=7/8, under the 20% a declining saving needs."
+notes = "The stages stand east of the 2D data grid, not below it.  They work on blank cells east of the table, so nothing climbs before them; the | on each stage's row 5 cancels its step east; the pointer returns by 2cols west under the grid and 2n - 2 north in the blank even cells of column -2.  Long walks fold inside the stage's nine columns: w east takes 2ceil((w - 2)/6) rows, w south min(w - 2, ceil((w + 8)/4)).  Here 20 x 133 = 2,660 -> 26 x 71 = 1,846 cells.  200 random tables save area 10.3% n=2, 35.6% n=3, 8.2% n=4, 13.6% n=5, 21.5% n=6, 21.2% n=7, 30.6% n=8; 20 save 32.1% n=9, 34.6% n=10; one each 41.2% n=11, 41.4% n=12, 38.3% n=14, 36.3% n=16.  No table larger, named functions and constant halves included; text falls 17.6% / 31.9% at n=7/8.  Placement: one layout from two inputs up, its row exponent the least of the closed-form area (fixed rules missed it by up to 2.9x once inputs are ignored).  It replaces, in this dialect, the strips, the constant-half and constant-quarter exits (5,432 and 9,331 cells at n=8, 94,080 and 162,511 against 53,354 at n=14) and the layouts of tall_grid_20261217 and side_walks_20261217."

@@ -130,7 +130,7 @@ rows, counts against brute force).
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-B-tapemark 38.1 / 18.3, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
+B-tapemark 26.0 / 12.9, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
 Back 25.9 / 12.8. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8, and SendStuff is one shared diagram
@@ -159,9 +159,9 @@ at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
 saves ~5%: both routers of a pair carry its lists.  An exact split is a
 [wall](limitations.md#optimizations-not-shipped).
 
-B-tapemark left the list: it is ranked in characters, but its bar is
-area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
-2,660 cells; characters grew, 34.2 -> 38.1).
+B-tapemark fell from 38.1 to 26.0 after its stages moved beside the data
+grid (31.9% of characters at n=8 on 200 tables); by area, its bar, it is
+25.9 at n=8 (2,660 -> 1,846 cells) and 12.6 at n=12.
 
 Combientièm left the list at 22.1 (from 25.4) after its bindings moved
 to the inputs' Comp entries (13.1% at n=8 on 200 tables); its step

@@ -3,8 +3,9 @@
 At one input the two constants peak at 51 written bits. The identity and
 negation each attain 746 bits on both rows in the counted layout. Their
 9-by-14 grid also attains the 126-cell source maximum; each constant
-uses four cells. For every `n≥2` the maximum is the full positional lookup. Parity with row
-1 flipped uses every input and breaks symmetry, so the counted layout
+uses four cells. For every `n≥2` the maximum is the full positional
+lookup: a 2D data grid with the stages beside it. Parity with row 1
+flipped uses every input and breaks symmetry, so the counted layout
 cannot enter its race. Write `T = 2^n`.
 
 ## Counting the peak
@@ -15,130 +16,52 @@ coordinate costs its absolute bit length (at least one), plus a sign bit
 when negative. The input cursor contributes `bl(n)` independently.
 The start arrow occupies no program cell.
 
-[The formula](../../src/esolangs/languages/b_tapemark/tests/formulas.py)
-charges the winning layout's cells once. Copy strips and folded runs
-repeat at stride two in y. Summing coordinate widths over their intervals
-prices a whole run at once. The data copy adds `T` marks on row `2n+1`,
-from the start column `x0` westward.
+Let the data grid have `R` rows and `C` columns, `RC = T`. The arrow
+stands at `x0 = 3C+3`, and the copy writes the `T` marks at
+`x0-C < x ≤ x0+C`, `0 ≤ y < R/2`. Stage `k` writes its digit at `(x,y)`
+and two control marks (a backslash and a percent sign) at `(x,y+1)` and
+`(x+1,y+1)`, where `x = x0+C+1+E` and `y = 2k-1+S`. Here `E` sums the east
+weights of earlier zero bits (the first input's and the column inputs')
+and `S` the south weights (the row inputs'). Both sides of a stage step
+two rows south, and the `|` on its row 5 cancels their step east.
 
-At entry to stage `s` (zero-based), the data pointer is at
-`x = x0-T+s+a`, `y = 1+2s`. Here `a` is the sum of the weights of
-earlier zero bits. The stage writes its digit at `(x,y)` and two control
-marks (a backslash and a percent sign) at `(x,y+1)` and
-`(x+1,y+1)`. Its weight is `w = T/2^(s+1)`, so `0 ≤ a ≤ T-2w`.
-The zero arm walks east by `w`; both arms advance one column and two rows.
-The final westward walk selects the answer byte. Its value affects only
-the character printed.
-
-For a fixed final bit, all last-stage paths are horizontal translates on
-the data grid. Their furthest east excursion from the entry is two
-columns (weight one and the common advance). Earlier marks have offset
-zero or one. At either sort of point the sum of the two extreme x
-coordinates is at most `2(x0+n+2)-T`. When this is nonpositive the
-leftmost coordinate has greatest charged width, including its sign.
-Thus an all-one prefix simultaneously maximizes the widths of the
-earlier marks and every last-stage position in a folded layout.
-
-At nine inputs the winning fold starts at `x0=40`. For `n≥10` every
-candidate fold has strip width `c ≤ 6n+2√T` by the generator's three
-width formulas. Thus `2(x0+n+2) ≤ 40n+12√T+12 < T`, using
-`x0=n+4+3c`. The last inequality holds at ten and its right side
-doubles faster than either term thereafter. In a wide layout the start
-is at `3T+n+3` and every data x stays positive, including the final
-westward walk; the all-zero prefix maximizes the widths instead.
-
-No earlier stage can win at `n≥9`. Before the last stage at least its
-three marks are missing, while all existing marks fit the extreme prefix.
-Each missing mark costs at least `8+n+bl(n)` on that prefix: its absolute
-x is at least `T/2` and its y is at least `2n-1`. The two pointers and
-flags together cost at most `2n+2bl(n)+17`. Indeed the program area is
-at most the wide rectangle `(3T+n+14)(9n+3)`, and the data coordinates
-have magnitudes at most `3T+3n+12` and `2n+5` by the copy and stage
-walks. This overhead is smaller than the three missing marks alone.
-The formula walks the final stage for both last bits on the extreme
-prefix. Through eight inputs it checks all prefixes; running every row
-of the full positional layout verifies the peak against the native machine.
-
-## The 2D data grid
-
-From four inputs the full lookup takes the 2D data grid instead. Put
-`a=⌊n/2⌋`. Stage `k` writes at `x = x0+k+E`, `y = y0+2k+S`, where `E`
-sums the east weights of earlier zero bits (bit 0 and bits `a` onward)
-and `S` the south weights of earlier zero bits `1..a-1`. The two sums
-use disjoint bits. Every stage x is positive, so an all-zero east prefix
-widens every mark and pointer. Every stage y is negative, but the exit
-column walks `2^(a-1)` cells south and may cross zero, so the formula
-walks all `2^(a-1)` south prefixes and both last bits through the last
-stage. The all-one row is not the worst: at nine and ten inputs it falls
-12 and 15 bits short of row `0 1^(a-1) 0^(n-a)`. All 512 rows at nine
-inputs peak at most at the formula's 44,933 bits, attained by rows 224–227.
+Only the first digit has a negative coordinate, `y = -1` in every row.
+Each other coordinate is nonnegative and grows with each zero bit, so the
+all-zero prefix widens every mark and every pointer position at once. The
+last stage writes the last mark; [the formula](../../src/esolangs/languages/b_tapemark/tests/formulas.py)
+walks it and the way out for both last bits, and no earlier configuration
+wins, since it lacks those three marks. Running every row through seven
+inputs and every seventh at eight and nine meets the formula exactly.
 
 ## Excluding projections
 
-Put `t=T/2`. Every proper projection copies at most `t` entries and its
-weights sum to at most `t-1`. At `n≥9` every fold width is at least
-eight and every run length at least twelve. The copy uses three marks
-per entry, the stage runs one per unit of weight. There are at most
-four connectors per copy strip and at most six extra marks per complete
-fold of a weight. The fixed stencil, climb, turns and exit together
-cost at most `50n+10` marks. Hence the program has at most
-`5t+50n+14` marks and the data grid at most `t+3n`. These bounds also
-cover constants.
+A lookup of `m<n` essential inputs copies half the marks or fewer and has
+the smaller box, as the [closed-form shape](../../src/esolangs/languages/b_tapemark/generator.py)
+is nondecreasing in `m` ([checked](../../src/esolangs/languages/b_tapemark/tests/test_workspace.py)
+for every `n<40`). Through eight inputs a parity table on each essential
+subset represents its whole geometry, and the program-cell ceiling puts
+every proper subset below the full lookup. At one and two inputs the
+native interpreter checks every table and row.
 
-Let `A = bl((3t+n+14)(9n+3))+1` and
-`D = bl(3t+3n+12)+bl(2n+5)+2`. The generator can always take the
-wide rectangle, giving the program coordinate-width sum at most `A`.
-A single-strip fold wider than the projected table has a wider bounding
-box than the wide layout and at least as many rows. Every winning copy
-therefore starts at most `3t+n+4` columns from the origin. Copying moves
-west; the stages add at most the sum of the weights and one per input.
-The climb and stages stay within `2n+5` rows on the data grid. Thus
-the data coordinate-width sum is at most `D`. A projection costs at most
+For larger `n` count marks. A stage costs at most 40 marks and its walk
+one `|` a step and four mirrors a fold, so a lookup of `m` inputs, at
+most `t = T/2` entries, holds `4t` marks in the two grids together plus
+`O(R+C+n)` in the links, walks and stages. With `R` and `C` both
+`O(√(nT))` that is `(4+o(1))t`, against at least `4T` for the full
+lookup. Both charge a mark `8+n+O(log n)` bits at most, and all but a
+vanishing share of the full lookup's marks are charged
+`8+n-O(log n)`. The full lookup therefore costs more by a factor tending
+to two.
 
-```
-(5t+50n+14)(8+A) + (t+3n)(8+D) + A+D+4+bl(n).
-```
+## Excluding the counted staircase
 
-[The arithmetic check](../../src/esolangs/languages/b_tapemark/tests/test_workspace.py)
-compares this with the attained full-layout value for every `n=9..127`.
-At nine the comparison is 52,462 versus 65,522 bits. Through eight, a
-parity table on each essential subset represents its entire geometry.
-The program-cell bound excludes every proper subset from three through
-eight. The same check excludes the counted
-layout at three through eight: every nonconstant symmetric table paints
-the same staircase of `n+1` digits and uses only unit-weight stages. At
-one and two inputs the native interpreter checks every table and row.
-
-For `n≥128` the displayed upper bound is below `4nT`. Both `8+A` and
-`8+D` are at most `n+bl(n)+15 ≤ 5n/4`, and the number of marks plus
-three allowances for pointers, flags and cursor is at most
-`3T+53n+17 < 3.01T`.
-
-The full program already contains at least `4T-1` distinct cells from
-the copy and runs. Fewer than `T/16` nonnegative coordinate pairs
-have combined width below `L=n-ceil(log2 n)-4`: at combined width
-`s` there are at most `(s-1)2^s` pairs, and summing below `L` gives
-less than `L·2^L ≤ T/16`. Thus at least `3.9T` program marks cost
-`8+L ≥ 15n/16` bits each. Of the `T` distinct data columns at least
-three quarters have absolute x at least `T/8`, costing at least
-`n-2` bits each. These two contributions exceed `4nT`.
-
-## Excluding the counted staircase at larger arities
-
-For `n≥9` the staircase fits in `(n+2) × (9n+5)`. Each copy row has five
-marks and each of the `n` connectors has two. Excluding the start arrow
-gives `7n+4` marks. The climb and turns add `2n+4`, the unit stages
-`29n`, and the exit `n+4`, giving at most `39n+12` program marks. The `n+1` copy instructions
-and at most four writes in each stage give at most `5n+1` data marks.
-
-Even the general step ceiling gives a coordinate magnitude below
-`9n+5 + 15T+33n+11 < 16T`. Each signed coordinate therefore costs at
-most `n+5` bits. Including both pointers, flags and cursor, the staircase
-costs at most `(44n+13)(2n+18)+4(n+5)+5+bl(n) < (44n+14)(2n+19)` bits.
-At nine inputs the latter is 15,170 bits, below the 15,360 bits charged
-by the positional copy's `3T` program marks alone. The quadratic grows
-by at most `(10/9)^2` per additional input while the copy doubles.
-
+The staircase copies `n+1` answers and uses only unit-weight stages. It
+fits in `(n+2) × (9n+5)` and holds at most `39n+12` program marks and
+`5n+1` data marks, `O(n log n)` bits. At three inputs its peak is
+measured below the grid's 2,342 bits; from four through eight the
+program-cell ceiling is. At nine it is below `(44n+14)(2n+19)` = 15,170
+bits, under the 45,792 of the grid, and grows by at most `(10/9)^2` an
+input while the copy doubles.
 
 ## Lower bound with linear-size source
 
