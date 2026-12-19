@@ -26,13 +26,13 @@ def prefix_terms(n: int, _program: str) -> dict[str, int]:
         # A complemented input's scratch is one depot more, at n = 7: none
         # ships at n = 4 (every table), and through n = 6 the program is
         # short enough to save the bit (736 chars against 1,031).
-        scratch = int(n == 7)
+        extra = int(n == 7)
         return {
             "P": unary,
             "Q": unary,
             "K": max(top, 5),
-            "R": n + scratch,
-            "V": 2 * n + scratch,
+            "R": n + extra,
+            "V": 2 * n + extra,
         }
     j, w = n - m, 1 << (n - m)
 
