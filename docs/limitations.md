@@ -572,7 +572,11 @@ its fork-once generator `Theta(T^2)`; plain routing cannot merge without
 (Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
 any layout. Vandevelo's source stays near 8 characters an entry through
 n = 15, but no linear construction is known and its cover-based leads
-failed (e22642ded).
+failed (e22642ded).  Conditional reads add no table state: `==`, `!=` and
+negation bind affine values, `::` ANDs only within a statement whose value
+is dropped, and a read under a guard only shifts later reads, an offset of
+at most n + 1 values seen only through input bits.  A program is a DNF of
+parity guards over shifted inputs, the Cohen–Shinkar gap (ITCS 2016).
 
 ### Notes on individual languages
 
