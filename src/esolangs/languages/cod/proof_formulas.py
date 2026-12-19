@@ -19,8 +19,8 @@ def worst_table(n: int) -> tuple[str, int]:
     """Return a table whose tree is widest, and its root block's columns.
 
     A block's width depends only on its subtable and on how it is fed: along
-    row 4 (a first child) or from the wire (code ``h + 2``).  A node's halves
-    A, B add their blocks, A fed along row 4 and B from the wire, unless
+    row 2 (a first child) or from the wire (code ``h + 2``).  A node's halves
+    A, B add their blocks, A fed along row 2 and B from the wire, unless
     A == B, when only B's wire-fed block follows.  The j widest blocks of a
     height come from pairs among the j + 1 widest of each kind below (a
     better first half than A is only lost when it equals B), so keeping
@@ -68,7 +68,7 @@ def _pairs(height: int, keep: int) -> list[tuple[str, str]]:
 
 @cache
 def _best(height: int, keep: int, *, wired: bool) -> dict[str, int]:
-    """The ``keep`` widest blocks of ``height``, fed along row 4 or the wire."""
+    """The ``keep`` widest blocks of ``height``, fed along row 2 or the wire."""
     code = _code(height) if wired else None
     if height == 1:
         return {t: _node(code, t, 2) for t in ("00", "01", "10", "11")}

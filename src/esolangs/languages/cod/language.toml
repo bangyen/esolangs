@@ -16,7 +16,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 4499
+size = 3749
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cod.generator:cod_request"
@@ -40,13 +40,13 @@ archive_context = {}
 [ablations.private_corridor_20261218]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 4488, unit = "cells" }
+source = { value = 3740, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-18
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); about 308 cells an entry from n=11 (proof_formulas.area). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
+notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; about 254 cells an entry at n=12 (proof_formulas.area). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
 
 [proof_status]
 labels = ["tree"]
@@ -59,11 +59,11 @@ witnesses = "esolangs.languages.cod.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The answering cod's lineage walks the wire east to the `---` at column
-# C - 3, one column a tick, and leaves it for 24 ticks a level: up the
-# tap (or along row 4), through the trap, across the read, down an arm and
+# C - 3, one column a tick, and leaves it for 20 ticks a level: up the
+# tap (or along row 2), through the trap, across the read, down an arm and
 # its trap, plus 2 for an answer of 1.  Every intruder dies before the
 # answer reaches the edge.  Attained by the all-ones table, n = 1..6.
-expression = "C + 24n + 12"
+expression = "C + 20n + 12"
 source_terms = { names = ["C"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
 exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6]
@@ -88,24 +88,24 @@ unit = "bits"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} for C columns" }
 
 [resource_evidence.scaling]
-# 12 rows.  A block's width depends only on its subtable and on how it is
-# fed (row 4 or the wire); the widest tree is found by keeping the n + 2
+# 10 rows.  A block's width depends only on its subtable and on how it is
+# fed (row 2 or the wire); the widest tree is found by keeping the n + 2
 # widest blocks of each kind per height (proof_formulas.worst_table), equal
 # to the exhaustive maximum at n = 1..4 and attained by its own table at
-# every n; about 304 cells an entry at n = 12.
+# every n; about 254 cells an entry at n = 12.
 provider = "esolangs.languages.cod.proof_formulas:area"
 exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}", formula = "12(W+7), W the widest tree's columns" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}", formula = "10(W+7), W the widest tree's columns" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 216, "1" = 216, "2" = 216, "3" = 216, "4" = 216, "5" = 216, "6" = 224, "7" = 245 }, source_units = 1979 }
-"00001100" = { commands_by_row = { "0" = 212, "1" = 212, "2" = 212, "3" = 212, "4" = 226, "5" = 226, "6" = 225, "7" = 232 }, source_units = 1991 }
-"00110110" = { commands_by_row = { "0" = 217, "1" = 217, "2" = 239, "3" = 239, "4" = 237, "5" = 239, "6" = 235, "7" = 257 }, source_units = 2111 }
-"0110" = { commands_by_row = { "0" = 116, "1" = 118, "2" = 114, "3" = 136 }, source_units = 947 }
-"01101001" = { commands_by_row = { "0" = 207, "1" = 216, "2" = 236, "3" = 227, "4" = 236, "5" = 227, "6" = 235, "7" = 256 }, source_units = 2111 }
-"0110100110010110" = { commands_by_row = { "0" = 420, "1" = 422, "2" = 442, "3" = 440, "4" = 442, "5" = 440, "6" = 460, "7" = 462, "8" = 442, "9" = 440, "10" = 460, "11" = 462, "12" = 460, "13" = 462, "14" = 458, "15" = 480 }, source_units = 4499 }
-"1101001101101101" = { commands_by_row = { "0" = 421, "1" = 421, "2" = 432, "3" = 441, "4" = 432, "5" = 432, "6" = 461, "7" = 461, "8" = 432, "9" = 441, "10" = 461, "11" = 452, "12" = 461, "13" = 461, "14" = 460, "15" = 481 }, source_units = 4523 }
-"11111110" = { commands_by_row = { "0" = 232, "1" = 232, "2" = 232, "3" = 232, "4" = 232, "5" = 232, "6" = 228, "7" = 250 }, source_units = 2027 }
+"00000001" = { commands_by_row = { "0" = 204, "1" = 204, "2" = 204, "3" = 204, "4" = 204, "5" = 204, "6" = 212, "7" = 233 }, source_units = 1649 }
+"00001100" = { commands_by_row = { "0" = 200, "1" = 200, "2" = 200, "3" = 200, "4" = 214, "5" = 214, "6" = 213, "7" = 220 }, source_units = 1659 }
+"00110110" = { commands_by_row = { "0" = 205, "1" = 205, "2" = 227, "3" = 227, "4" = 225, "5" = 227, "6" = 223, "7" = 245 }, source_units = 1759 }
+"0110" = { commands_by_row = { "0" = 108, "1" = 110, "2" = 106, "3" = 128 }, source_units = 789 }
+"01101001" = { commands_by_row = { "0" = 195, "1" = 204, "2" = 224, "3" = 215, "4" = 224, "5" = 215, "6" = 223, "7" = 244 }, source_units = 1759 }
+"0110100110010110" = { commands_by_row = { "0" = 404, "1" = 406, "2" = 426, "3" = 424, "4" = 426, "5" = 424, "6" = 444, "7" = 446, "8" = 426, "9" = 424, "10" = 444, "11" = 446, "12" = 444, "13" = 446, "14" = 442, "15" = 464 }, source_units = 3749 }
+"1101001101101101" = { commands_by_row = { "0" = 405, "1" = 405, "2" = 416, "3" = 425, "4" = 416, "5" = 416, "6" = 445, "7" = 445, "8" = 416, "9" = 425, "10" = 445, "11" = 436, "12" = 445, "13" = 445, "14" = 444, "15" = 465 }, source_units = 3769 }
+"11111110" = { commands_by_row = { "0" = 220, "1" = 220, "2" = 220, "3" = 220, "4" = 220, "5" = 220, "6" = 216, "7" = 238 }, source_units = 1689 }

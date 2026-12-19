@@ -4,9 +4,9 @@ Each node is a cod that reads its input bit at a top-edge ``...`` and
 splits at a ``+``: the arm whose ``<`` test the bit passes survives.  The
 tree is laid out in pre-order, each node's read column leftmost in its
 block and both children east of it, so every cod travels east and no
-corridor crosses another.  Bit 0 runs along row 4 straight into the first
-child's read column; bit 1, a folded node's one child and every leaf
-answer ride one wire row east.
+corridor crosses another.  A node splits on its read row, so bit 0 runs
+along row 2 straight through the first child's read dot; bit 1, a folded
+node's one child and every leaf answer ride one wire row east.
 
 A wire cod carries its target's code ``h + 2`` (h the target's height).
 Only ancestors' second or folded children are addressed past a block, so
@@ -25,9 +25,9 @@ both sides open, or meets a ``+`` other than a T, and only the reads and
 ``---`` touch an edge.
 
 Size:
-    12 rows by O(T) columns: a node of height h costs O(h) columns and
-    there are T/2^h of them, so the area per entry tends to about 308
-    cells.  n=4 parity: 4,499 chars.
+    10 rows by O(T) columns: a node of height h costs O(h) columns and
+    there are T/2^h of them, so the area per entry tends to about 257
+    cells.  n=4 parity: 3,749 chars.
 
 Decisions:
     A one-dimensional U-trap cannot kill both signs: away from 0 each round
@@ -48,8 +48,8 @@ from esolangs.runtime._program import Program
 __all__ = ["cod"]
 
 _TRAP = ")<(<("
-_WIRE = 10
-_HEIGHT = 12
+_WIRE = 8
+_HEIGHT = 10
 _FAR = -(10**9)
 
 
@@ -74,7 +74,7 @@ def _layout(
     """Return a node's columns relative to its read column's block.
 
     ``code`` is the node's address (``None`` at the root or a first child
-    fed along row 4); ``south`` is what its bit-1 arm adds and ``east``
+    fed along row 2); ``south`` is what its bit-1 arm adds and ``east``
     what its bit-0 arm adds (``None`` when bit 0 feeds the first child
     directly).  ``wire`` is the first free wire column, relative.
     """
@@ -109,7 +109,7 @@ class _Tree:
         return below[2 * index] == below[2 * index + 1]
 
     def adds(self, height: int, index: int) -> tuple[int, int | None]:
-        """Return what the bit-1 and bit-0 arms add (``None``: row 4 feeds)."""
+        """Return what the bit-1 and bit-0 arms add (``None``: row 2 feeds)."""
         if height == 1:
             rows = self.ids[self.n]
             return rows[2 * index + 1] + 1, rows[2 * index] + 1
@@ -138,28 +138,28 @@ class _Canvas:
 
     def arm(self, top: int, add: int, join: int) -> None:
         """Trap a 1 falling from (6, top), add ``add``, join the wire."""
-        self.put(7, top, "_")
-        self.water(8, top, top + 6)
-        self.put(8, top + 1, _TRAP)
-        self.put(7, top + 6, "_")
-        self.water(6, top + 6, join)
-        self.put(6, top + 7, ")" * add)
-        self.down(join, 7, _WIRE - 1)
+        self.put(5, top, "_")
+        self.water(6, top, top + 6)
+        self.put(6, top + 1, _TRAP)
+        self.put(5, top + 6, "_")
+        self.water(4, top + 6, join)
+        self.put(4, top + 7, ")" * add)
+        self.down(join, 5, _WIRE - 1)
         self.put(_WIRE, join, "+")
         self.put(_WIRE, join - (2 * add + 1), ")" * add + "<" + "(" * add)
 
     def tap(self, x: int, code: int, column: int) -> None:
         """Lift the cod addressed ``code`` off the wire at ``x``."""
-        self.down(x, 6, _WIRE - 1)
+        self.down(x, 4, _WIRE - 1)
         self.put(_WIRE, x, "+")
         shift = _gauntlet(code) + "(" * (code - 1)
-        self.water(6, x, x + len(shift) + 1)
-        self.put(6, x + 1, shift)
-        self.put(7, column - 6, "_")
-        self.water(8, column - 6, column)
-        self.put(8, column - 5, _TRAP)
-        self.put(7, column, "_")
-        self.down(column, 2, 6)
+        self.water(4, x, x + len(shift) + 1)
+        self.put(4, x + 1, shift)
+        self.put(5, column - 6, "_")
+        self.water(6, column - 6, column)
+        self.put(6, column - 5, _TRAP)
+        self.put(5, column, "_")
+        self.down(column, 2, 4)
         self.put(_WIRE, x + 1, "(" * code + "<" + ")" * code)
 
     def node(
@@ -172,27 +172,24 @@ class _Canvas:
         if code is not None:
             self.tap(x, code, column)
         elif height == tree.n:
-            self.put(6, column, ">")
-            self.down(column, 2, 5)
-        else:
-            self.down(column, 2, 4)
+            self.put(4, column, ">")
+            self.down(column, 2, 3)
         # Pass the bottom dot of a top-edge column, as the truth-machine does.
         self.water(2, column, split)
         for r in range(3):
             self.put(r, column + 2, ".")
-        self.down(split, 2, 4)
-        self.put(4, split, "+")
-        self.put(5, split, "<")
-        self.down(split, 5, 6)
+        self.put(2, split, "+")
+        self.put(3, split, "<")
+        self.down(split, 3, 4)
         self.arm(split, south, at["south_join"])
         if east is None:
-            # Bit 0 runs along row 4 into the first child's read column.
-            self.water(4, split + 1, at["width"])
-            self.put(4, split + 1, "(<")
+            # Bit 0 runs along row 2 through the first child's read dot.
+            self.water(2, split + 1, at["width"])
+            self.put(2, split + 1, "(<")
         else:
-            self.water(4, split + 1, at["east_drop"])
-            self.put(4, split + 1, "(<))")
-            self.down(at["east_drop"], 5, 6)
+            self.water(2, split + 1, at["east_drop"])
+            self.put(2, split + 1, "(<))")
+            self.down(at["east_drop"], 3, 4)
             self.arm(at["east_drop"], east, at["east_join"])
         return at
 
