@@ -19,7 +19,7 @@ from tests.support.generator_support import (
     assert_saved_rows,
     constant_programs,
 )
-from tests.support.witness_tables import row_bits, witnesses
+from tests.support.witness_tables import dense, row_bits, witnesses
 
 
 def run_taglate(program: str, inputs: list[str]) -> str:
@@ -33,8 +33,8 @@ def test_execution_bound_is_one_form() -> None:
 
     execution = resource_bounds("Taglate")["execution"].formula
 
-    assert execution(4, "") == 212
-    assert execution(5, "") == 243
+    assert execution(4, "") == 42
+    assert execution(7, "") == 153
     _check_resource_layouts()
     _check_shared_route()
 
@@ -47,15 +47,15 @@ def _check_shared_route() -> None:
 
     for table in (mod3_narrow(10), parity(9)):
         program = shared_taglate(table)
-        assert boolean.taglate(table) == program
+        assert program is not None
         n = len(table).bit_length() - 1
-        for width in (None, 7):
-            source = boolean.taglate(table, width=width)
+        for source in (program, _taglate(boolean._bootstrapped(program), 7)):
             for combo in range(len(table)):
                 bits = [str(b) for b in row_bits(combo, n)]
                 assert run_taglate(source, bits) == table[combo]
-    assert program is not None
-    assert shared_bounds(program) == measure("Taglate", table, written=True)
+    assert shared_bounds(program) == measure(
+        "Taglate", table, written=True, program=program
+    )
     assert len(boolean.taglate(mod3_narrow(16))) == 2808
     # Positive control: the last body's second j dropped, no child is marked.
     at = program.index("j", program.rindex("gyj") + 3)
@@ -104,7 +104,7 @@ class TestTaglate:
     @pytest.mark.medium
     def test_all_three_input_tables(self) -> None:
         """Every three-input truth table produces the right result."""
-        _check_packed_leaves()
+        _check_three_input_bounds()
         failures = 0
         for tt in witnesses(3):
             program = boolean.taglate(tt)
@@ -124,11 +124,11 @@ class TestTaglate:
         """A table that ignores inputs is emitted as the smaller table."""
         full = len(boolean.taglate("10010110"))  # depends on all three
         for table in ("11110000", "11001100", "10101010", "00000000"):
-            assert 6 * len(boolean.taglate(table)) < full, table
+            assert 4 * len(boolean.taglate(table)) < full, table
 
     def test_gapped_dependencies_reduce_without_reordering_inputs(self) -> None:
         """Every n=3 function of inputs 0 and 2 uses the small program."""
-        assert_analysis_complement("Taglate", "read_at")
+        assert_analysis_complement("Taglate", "read_at", "0110")
         tables = (
             "00000101",
             "00001010",
@@ -154,7 +154,7 @@ class TestTaglate:
         """A dependency set of three in n=5 is built over three inputs."""
         table = "".join(bit * 4 for bit in "01101001")
         program = boolean.taglate(table)
-        assert len(program) == 161
+        assert len(program) == 49
         for combo in range(32):
             bits = [str((combo >> shift) & 1) for shift in (4, 3, 2, 1, 0)]
             assert run_taglate(program, bits) == table[combo], bits
@@ -262,23 +262,19 @@ def _check_constants() -> None:
             assert io.input_char() == ord("7")
 
 
-def _check_packed_leaves() -> None:
+def _check_three_input_bounds() -> None:
     from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.taglate.interpreter import _Machine, run
-    from esolangs.languages.taglate.tests.ablations import ablate
 
     bounds = resource_bounds("Taglate")
     execution = bounds["execution"].formula
     workspace = bounds["workspace"].formula
 
-    totals = [0, 0]
+    total = 0
     for value in range(256):
         table = f"{value:08b}"
         program = _taglate_raw(table)
-        assert ablate(table, "default") == program
-        baseline = ablate(table, "packed_leaves")
-        totals[0] += len(baseline)
-        totals[1] += len(program)
+        total += len(program)
         for row in range(8):
             io = ScriptedIO(f"{row:03b}7")
             machine = _Machine(program.splitlines(), io)
@@ -294,27 +290,41 @@ def _check_packed_leaves() -> None:
             assert io.past_end == 0
             assert steps <= execution(3, program)
             assert written.bits <= workspace(3, program)
-    assert totals == [53146, 37834]
-    # Reversing a leaf's low-first bit order must fail this asymmetric table.
-    program = _taglate_raw("0001")
-    seed, commands = program.split("\n")
-    mutant = seed.replace("(", "!") + "\n" + commands
+    assert total == 10916
+    # Reversing a leaf's bit order must fail this asymmetric table.
+    seed, commands = _taglate_raw("0001").split("\n")
+    mutant = seed[:-1] + chr(0x10000 + (0b1000 << 12)) + "\n" + commands
     io = ScriptedIO("00")
     run(mutant.splitlines(), io)
     assert io.getvalue() != "0"
 
 
+@pytest.mark.parametrize("wide", [True, False])
+@pytest.mark.parametrize("ignored", [(), (0,), (3,), (6,), (1, 5), (0, 1, 2, 3, 4)])
+def test_halving_answers_every_row(*, wide: bool, ignored: tuple[int, ...]) -> None:
+    """Both leaves answer, with a leaf of zeros and ignored inputs anywhere."""
+    n = 7
+    used = [i for i in range(n) if i not in ignored]
+    core = "0" * 16 + dense(len(used))[16:] if len(used) > 4 else dense(len(used))
+    table = "".join(
+        core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
+    )
+    program = boolean._halving(used, core, n, wide=wide)
+    for row in range(1 << n):
+        assert run_taglate(program, list(f"{row:0{n}b}")) == table[row]
+
+
 def _check_resource_layouts() -> None:
     from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.taglate.interpreter import _Machine
-    from esolangs.languages.taglate.tests.formulas import resource_witness
+    from esolangs.languages.taglate.tests.resource_witnesses import resource_tables
 
     bounds = resource_bounds("Taglate")
     execution = bounds["execution"].formula
     workspace = bounds["workspace"].formula
 
     for n in (1, 2, 3, 4, 5):
-        table = resource_witness(n)
+        table = resource_tables(n)[-1]
         for options in ({}, {"width": 1}, {"balance": True}):
             program = str(esolangs.generate("Taglate", table, **options).source)
             row = (1 << n) - 4 if n >= 2 else 0
@@ -322,13 +332,8 @@ def _check_resource_layouts() -> None:
             machine = _Machine(program.splitlines(), io)
             written = WrittenState(machine.workspace_snapshot())
             bound = execution(n, program)
-            steps = count_steps(machine, bound, written=written)
+            count_steps(machine, bound, written=written)
             assert io.getvalue() == table[row]
             assert io.reads == n
             assert io.input_char() == ord("!")
             assert written.bits <= workspace(n, program)
-            # From n = 4 the sixteen-row lookup runs under the nibble bound;
-            # its workspace peak needs 16-bit values (resource_witnesses).
-            if not options and n <= 3:
-                assert steps == execution(n, program)
-                assert written.bits == workspace(n, program)

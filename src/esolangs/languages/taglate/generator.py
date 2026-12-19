@@ -1,16 +1,22 @@
-"""Taglate Boolean generator: select a sixteen-row leaf, divide, then keep a bit.
+"""Taglate Boolean generator: halve the table a pass, scale one leaf, keep its bit.
+
+A leaf packs the rows of the last inputs.  The queue is the leaves, which are
+nonzero, then zeros, constants and the other inputs as bits.  A pass ``gyfegz``
+drops a cell and rotates the next until a zero, so with the bit ahead of the
+leaves it keeps the even ones, and without it the odd ones; either way the
+level ends on the same cell.  Each trip around the queue also folds constants:
+an input becomes ``2**weight`` if it is 1, and their product shifts the leaf.
 
 Size:
-    O(T) characters; n=10 random 1847: 1,509 chars, n=10 parity: 1,041
-    chars, n=9 random 1847: 1,012 chars. Ignored inputs use a smaller table.
-    The shared route takes parity from n=9 and mod3_narrow from n=10
-    (n=16: 2,808 chars against 50,739).
+    T/16 cells and O(n^2) chars; n=10 random 1847: 332 chars, n=10 parity:
+    332 chars, n=9 random 1847: 260 chars.  An ignored input costs two.
+    The shared route takes mod3_narrow (n=16: 2,808 chars against 4,646).
 """
 
-from itertools import pairwise
+import re
 from math import isqrt
 
-from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.reflow import wrap_program
@@ -21,184 +27,154 @@ from esolangs.languages.taglate.interpreter import _PREFIX, _SUFFIX, percent_enc
 from esolangs.languages.taglate.shared import shared_taglate
 from esolangs.runtime._program import Program
 
-
-def _half_select(pairs: int, ahead: int, n: int) -> str:
-    """Branch on the front input, skip the kept half, drop the rejected one."""
-    return (
-        "gy"
-        + "e" * pairs
-        + "gz"
-        + "e" * ahead
-        + "f" * pairs
-        + "gy"
-        + "e" * (n + 2)
-        + "gz"
-    )
-
-
-def _even_reduce(pairs: int, retired: int, cells: int) -> str:
-    """Reduce block: select half the value slots, keep every input cell.
-
-    The queue holds ``2*pairs`` value slots ``[0, s0, 0, s1, ...]``, then
-    two nonzero sentinels, then ``cells`` data cells; ``retired`` precede
-    the next input.  The rotation brings the next input to the front; ``gy ... gz``
-    branches on it so the ``e^pairs`` strides past the half of the value
-    slots the input rejects; ``e^ahead`` skips the untouched half and
-    ``f^pairs`` drops it.  The stride lands on a 0 slot only if ``ahead``
-    is even.
-    """
-    return "e" * (2 * pairs + 2 + retired) + _half_select(pairs, cells - retired, cells)
-
-
-def _with_discards(reduced: str, used: list[int], n: int) -> str:
-    """Re-expand the program for ``used`` inputs to read all ``n``.
-
-    Each ignored input is read with ``h``, rotated to the front with ``e``
-    once per queued cell, and dropped with ``f``, leaving the queue as the
-    reduced program expects.  The count is the queue length at that point
-    (seed plus the reads so far), computed, not searched.
-    """
-    seed, commands = reduced.split("\n", 1)
-    discard = "h" + "e" * len(seed) + "f"
-    reads = commands.split("h")
-    parts = [reads[0] + "h"]
-    for read, (before, after) in enumerate(pairwise(used), start=1):
-        between = "h" + "e" * (len(seed) + read) + "f"
-        parts.append(between * (after - before - 1))
-        parts.append(reads[read] + "h")
-    # Trailing ignored inputs queue behind everything, so they are read just
-    # before the closing print, which takes the front.
-    parts.append(reads[-1][:-1] + "h" * (n - used[-1] - 1) + reads[-1][-1])
-    return seed + "\n" + discard * used[0] + "".join(parts)
-
-
-def _affine(truth_table: str) -> str:
-    """One input: ``base + bit * coeff`` by ``b``/``c``/``a`` queue arithmetic.
-
-    The general layout needs two inputs, so n == 1 cannot share it.
-    """
-    base = _ASCII_ZERO + int(truth_table[0])
-    coeff = (int(truth_table[1]) - int(truth_table[0])) % 65536
-    seed = "0" + chr(coeff) + chr(base)
-    return seed + "\n" + "h" + "e" * 3 + "b" + "e" * 2 + "ca" + "i"
-
-
-def _full_layout(truth_table: str, n: int) -> str:
-    """Select a printable four-bit leaf, then divide by its two input factors."""
-    leaves = 1 << (n - 2)
-    packed = [
-        sum(int(bit) << offset for offset, bit in enumerate(truth_table[i : i + 4]))
-        for i in range(0, len(truth_table), 4)
-    ]
-    # Input i's group is gaps[i] cells, its input then zeros; the last is
-    # [B,1,1,0,48,0].  Level i strides 2^(n-2-i) from input i: the last
-    # three tested land on the zero four before B, earlier ones past the
-    # data on an even (zero) value slot, so every gap is even and no input
-    # is hit.  A two-cell group everywhere fails at 00000001, row 6.
-    gaps = ([2] * n + [8, 4, 2, 4, 2])[1 - n :]
-    starts = [sum(gaps[:i]) for i in range(n)]
-    seed = "".join("0" + "\0" * (gap - 1) for gap in gaps) + "0\1\1" + "\0" + "0\0"
-    seed += "".join("\0" + chr(32 + value) for value in reversed(packed))
-    seed += " 0\1\3"
-    # The first n-2 bits keep the trailing/leading half for 0/1, hence
-    # reversed leaves; within each nibble the last two bits index low-first.
-    prefix = "".join("h" + "e" * gap for gap in gaps) + "h" + "e" * (2 * leaves + 10)
-    prefix += "".join("b" + "e" * (gap - 1) for gap in gaps) + "beeeee"
-    cells = starts[-1] + 8
-    reductions = "".join(
-        _even_reduce(leaves >> level, 2 + starts[level], cells)
-        for level in range(n - 2)
-    )
-    # Keep [x,32,1,3,A,B,1,1,0,48]; discard retired bits and zeros.
-    prune = "feefee" + "f" * starts[-2] + "e" + "f" * (gaps[-1] - 1) + "eeeeef"
-    # x-=32; D_A=1+3A; x/=D_A; D_B=1+B; x/=D_B.
-    divide = "b" + "ec" + "e" * 6 + "a" + "e" * 5 + "dc" + "e" * 4 + "aeedee"
-    # [q,0,48]: decrement q, toggle the accumulator, rotate 48. q<=15.
-    parity = "gyjjegzfai"
-    return seed + "\n" + prefix + reductions + prune + divide + parity
-
-
-#: Hex leaves are stored as astral characters: the seed reads ``ord % 65536``,
-#: so U+10000 + v carries any 16-bit value past every line break and surrogate.
+#: Constants and wide leaves are stored as astral characters: the seed reads
+#: ``ord % 65536``, so U+10000 + v carries any 16-bit value past every line
+#: break and surrogate.
 _ASTRAL = 0x10000
-#: The last tested input's group: its strides 2..16 land in its own zeros,
-#: and from 32 every stride wraps past the data onto an even (zero) slot.
-_LAST_GAP = 11
+#: Rotate to the zero past the leaves.
+_HOP = "gyegz"
+#: Drop a cell, keep the next, until a zero.
+_HALVE = "gyfegz"
+#: Halve by the bit ahead of the leaves.  A 1 drops itself and the odd leaves,
+#: and ``f`` a zero; a 0 skips that, is dropped, and the even leaves go.  It
+#: then drops one zero and rotates one, so both end on the same queue.
+_LEVEL = _HALVE + "fgy" + _HALVE + "fegz"
+
+#: What a trip does to neighbouring cells, by kind: a read digit ``x`` times
+#: ``m``, less ``s``, is a factor ``f``; with printable constants it loses ``z``
+#: first and gains ``p`` last.  Factors multiply, the leaf ``v`` comes off its
+#: base ``b`` and takes the factor beside it, and ``j`` and ``0`` are dropped.
+_STEPS = (
+    ("xm", "c", "y"),
+    ("[xy]s", "b", "f"),
+    ("xz", "b", "w"),
+    ("wm", "c", "u"),
+    ("up", "a", "f"),
+    ("ff", "c", "f"),
+    ("bv", "b", "v"),
+    ("fv", "c", "v"),
+    ("[j0]", "f", ""),
+)
+_STEP = re.compile("|".join(f"({pattern})" for pattern, _, _ in _STEPS) + "|.")
 
 
-def _hex_layout(truth_table: str, n: int) -> str:
-    """Select a sixteen-row leaf, then divide by its four input factors.
+def _trip(cells: str) -> tuple[str, str]:
+    """Pass ``cells`` from front to back: the commands, and what they leave."""
+    commands, left = [], []
+    for step in _STEP.finditer(cells):
+        if step.lastindex is None:
+            command, kept = "e", step[0]
+        else:
+            _, command, kept = _STEPS[step.lastindex - 1]
+        commands.append(command)
+        left.append(kept)
+    return "".join(commands), "".join(left)
 
-    As :func:`_full_layout`, with the last four inputs A, B, C, D dividing by
-    (1+255A)(1+15B)(1+3C)(1+D).  A 1-branch drops the leading half, which
-    leaves the kept leaves ``cells + 2`` ahead: one rotation lands on the
-    first, a zero slot, because the stored values and their ``base`` are
-    nonzero -- the smallest base no leaf cancels, which exists among the
-    first ``leaves + 1``.
+
+def _one_input(used: int, n: int, *, inverted: bool) -> str:
+    """Print the one essential input, or 97 less it: ``0`` and ``1`` sum to 97."""
+    late = "h" * (n - 1 - used)
+    if inverted:
+        early = "h" * used + "e" + "f" * used if used else ""
+        return f"a\n{early}hb{late}i"
+    return f"\n{'h' * used}{'f' * used}h{late}i"
+
+
+def _tail_cells(
+    used: list[int], first: int, n: int, *, wide: bool
+) -> tuple[list[tuple[str, int]], str]:
+    """The factors' cells, as kind and seed value, and the reads among them.
+
+    ``used`` are the leaf's inputs, most significant first; inputs from
+    ``first`` on are read here, an ignored one into a cell the next trip drops.
     """
-    leaves = 1 << (n - 4)
-    packed = [
-        sum(int(bit) << offset for offset, bit in enumerate(truth_table[i : i + 16]))
-        for i in range(0, len(truth_table), 16)
-    ]
-    cancelled = {-value % 65536 for value in packed}
-    base = next(b for b in range(1, leaves + 2) if b not in cancelled)
-    gaps = [2] * (n - 5) + [_LAST_GAP] * (n > 4) + [3, 3, 1]
-    starts = [sum(gaps[:i]) for i in range(len(gaps) + 1)]
-    groups = ["0" + "\0" * (gap - 1) for gap in gaps[:-3]] + ["0\1\x0f", "0\1\3", "0"]
-    seed = "".join(groups) + "0\1\1" + "\u8000\u8000" + "0"
-    seed += "".join(
-        "\0" + chr(_ASTRAL + (value + base) % 65536) for value in reversed(packed)
-    )
-    seed += chr(_ASTRAL + base) + "0\1\xff"
-    prefix = "".join("h" + "e" * gap for gap in gaps) + "h" + "e" * (2 * leaves + 10)
-    prefix += "".join("b" + "e" * (gap - 1) for gap in gaps) + "beeeee"
-    cells = starts[-1] + 8
-    reductions = "".join(
-        "e" * (2 * pairs + 4 + starts[level])
-        + "gy"
-        + "e" * pairs
-        + "gz"
-        + "e" * (cells - 2 - starts[level])
-        + "f" * pairs
-        + "gy"
-        + "e" * (cells + 2)
-        + "gz"
-        for level in range(n - 4)
-        for pairs in [leaves >> level]
-    )
-    # Keep [x,base,1,255,A,1,15,B,1,3,C,D,1,1,K,K,48], K = 2^15.
-    prune = "feefee" + "f" * (starts[-1] - 7) + "e" * 13
-    # x-=base; D_A=1+255A; D_B=1+15B; D_C=1+3C; D_D=1+D; x/=each.
-    divide = "b" + "ec" + "e" * 13 + "a" + "ec" + "e" * 11 + "a" + "ec" + "e" * 9
-    divide += "a" + "c" + "e" * 8 + "a" + "eee" + "d" + "e" * 6 + "d" + "e" * 5
-    divide += "d" + "eeee" + "d" + "eee"
-    # x*K wraps to K times its low bit, so x*K/K is the bit: no parity loop.
-    return seed + "\n" + prefix + reductions + prune + divide + "ceedai"
+    cells: list[tuple[str, int]] = []
+    reads = []
+    weights = {stream: 1 << k for k, stream in enumerate(reversed(used))}
+    for stream in range(first, n):
+        constants: list[tuple[str, int]] = []
+        if weight := weights.get(stream):
+            scale = (1 << weight) - 1
+            constants = [("s", 48 * scale - 1)]
+            if weight > 1:
+                constants = [("m", scale), *constants]
+                if not wide:
+                    constants = [("z", 48), ("m", scale), ("p", 1)]
+        cells += [("x" if constants else "j", 0), *constants]
+        reads.append("h" + "e" * len(constants))
+    return cells, "".join(reads)
 
 
-def _lookup(truth_table: str, n: int, *, wide: bool) -> str:
-    """The seeded lookup over the essential inputs, ignored ones discarded."""
-    used = essential_inputs(truth_table, n)
-    kept = len(used)
-    table = read_at(truth_table, used, n) if kept < n else truth_table
-    if kept == 1:
-        program = _affine(table)
+def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
+    """Halve to one leaf over all but its last inputs, then shift out its bit.
+
+    A wide leaf is sixteen rows: shifted left, its top bit is the answer.  A
+    printable one is four, shifted right, and a loop keeps the low bit.
+    """
+    within = min(4 if wide else 2, len(used))
+    levels = len(used) - within
+    rows = 1 << within
+    leaves = [table[i : i + rows] for i in range(0, len(table), rows)]
+    # Every pass keeps the odd leaves for a 0, hence the reversed order.
+    if wide:
+        values = [int(leaf, 2) << 16 - rows for leaf in reversed(leaves)]
+        # Only a leaf of zeros needs a base; it is one that no leaf cancels.
+        base = 0
+        if levels and 0 in values:
+            base = next(b for b in range(1, len(values) + 2) if b not in values)
     else:
-        layouts = [_full_layout(table, kept)]
-        if wide and kept >= 4:
-            layouts.append(_hex_layout(table, kept))
-        program = min(layouts, key=len)
-    return _with_discards(program, used, n) if kept < n else program
+        values = [int(leaf[::-1], 2) for leaf in reversed(leaves)]
+        base = 48
+    stored = [(base - value) % 65536 if base else value for value in values]
+
+    first = used[levels - 1] + 1 if levels else 0
+    factors, reads = _tail_cells(used[levels:], first, n, wide=wide)
+    if wide:
+        cells = [("k", 1 << 15), ("k", 48), *factors]
+        reads = "ee" + reads
+    else:
+        cells = [*factors, ("o", 0), ("k", 48)]
+        reads += "ee"
+    if base:
+        cells.append(("b", base))
+        reads += "e"
+
+    def spell(value: int) -> str:
+        return chr(value if value in (0, 48) or not wide else _ASTRAL + value)
+
+    data = "".join(map(spell, stored))
+    constants = "".join(spell(value) for kind, value in cells if kind not in "xj")
+    tail = "".join(kind for kind, _ in cells)
+    if levels:
+        # Level k takes a zero, and looks two past the leaves' own.
+        seed = "0" * levels + data + "\0" * (levels + 2) + constants
+        inner = set(used[:levels])
+        lead = "".join("he" if i in inner else "h" for i in range(first))
+        digits = "".join("xs" if i in inner else "j" for i in range(first))
+        lap = _HOP + "e" * (levels + 2)
+        parts = [lead, lap, reads, _trip(digits)[0], lap]
+        for left in range(levels - 1, -1, -1):
+            commands, tail = _trip(tail)
+            parts += [commands, "e" * left, _LEVEL]
+            # The last level leaves one zero, which the next trip drops.
+            parts.append("e" * (left + 1) if left else "")
+        tail = f"0{tail}v0"
+    else:
+        seed = constants + data
+        parts = [reads + "e"]
+        tail += "v"
+    done, finish = ("kkv", "eedai") if wide else ("fokv", "eeedeegyjjegzfai")
+    while tail != done:
+        commands, tail = _trip(tail)
+        parts.append(commands)
+    return seed + "\n" + "".join(parts) + finish
 
 
 def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     """Build a Taglate program computing the given truth table.
 
-    A table that ignores some inputs is emitted as the smaller table over
-    the inputs it uses, with the ignored ones read and discarded. Constants
-    use one seed character, n reads and a print.  Where shorter, the shared
-    route (:mod:`.shared`) replaces the lookup; ties keep the lookup.
+    Constants use one seed character, n reads and a print.  Where shorter,
+    the shared route (:mod:`.shared`) replaces the halving; ties keep it.
     ``wide=False`` keeps the four-row leaves, whose seed a bootstrap can
     build: URL characters only count down to it.
     """
@@ -206,17 +182,17 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
 
     if (bit := constant_output(truth_table)) is not None:
         return bit + "\n" + "h" * n + "i"
-    lookup = _lookup(truth_table, n, wide=wide)
-    shared = shared_taglate(truth_table, len(lookup))
-    return shared if shared is not None and len(shared) < len(lookup) else lookup
+    used = essential_inputs(truth_table, n)
+    if len(used) == 1:
+        return _one_input(used[0], n, inverted=truth_table[0] == "1")
+    halving = _halving(used, read_at(truth_table, used, n), n, wide=wide)
+    shared = shared_taglate(truth_table, len(halving))
+    return shared if shared is not None and len(shared) < len(halving) else halving
 
 
 def _seed_commands(seed: str) -> str:
     """Build a generator seed from the empty queue with bounded ASCII passes."""
     targets = list(map(ord, seed))
-    subtract = len(targets) == 3 and targets[1] == 65535
-    if subtract:
-        targets[1:2] = [0, 1]
     count = len(targets)
     prefixes: list[str] = []
     suffixes: list[str] = []
@@ -246,8 +222,6 @@ def _seed_commands(seed: str) -> str:
             decrement = selected[index] > target
             parts.append("j" if decrement else "e")
             selected[index] -= decrement
-    if subtract:
-        parts.append("ebe")  # [48, 0, 1, base] -> [48, 65535, base].
     return "".join(parts)
 
 
@@ -268,7 +242,7 @@ def taglate(truth_table: str, width: int | None = None) -> str:
 
 
 def _wide_seed(seed: str) -> bool:
-    """Whether ``seed`` holds hex leaves, which no bootstrap or fold can build."""
+    """Whether ``seed`` holds wide leaves, which no bootstrap or fold can build."""
     return any(ord(c) >= _ASTRAL for c in seed)
 
 
@@ -282,10 +256,9 @@ def balance_taglate(default: str, table: str) -> str:
         default = _taglate_raw(table, wide=False)
     seed, _, commands = default.partition("\n")
     candidates = [default]
-    regimes = [
-        (default, len(seed), max(len(seed), len(commands))),
-        (_bootstrapped(default), 1, len(seed) - 1),
-    ]
+    regimes = [(default, len(seed), max(len(seed), len(commands)))]
+    if seed:  # A one-input table may need none.
+        regimes.append((_bootstrapped(default), 1, len(seed) - 1))
     for program, lower, upper in regimes:
         length = len(program.partition("\n")[2])
         # The seed adds one row: W=w, H=1+ceil(length/w); the floor of

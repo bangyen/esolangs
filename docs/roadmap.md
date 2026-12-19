@@ -130,7 +130,7 @@ rows, counts against brute force).
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-B-tapemark 26.0 / 12.9, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
+B-tapemark 26.0 / 12.9, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, SendStuff 27.5 / 16.2 and
 Back 25.9 / 12.8. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8, and SendStuff is one shared diagram
@@ -148,7 +148,7 @@ Bitdeque 7.1 (from 32.9; six keywords, goto targets up to the command
 count), artppeice 9.2 (from 39.3; a word either names one of V queues or is
 0, 1 or dead) and Backstroke 17.8 (from 39.8; permutations).  The rest keep
 `T / log2(A)`: B-tapemark, LaserFuck and Back spend one character an
-operation, Taglate's seeds are any character, any `@@` text is a Quassaunt
+operation, any `@@` text is a Quassaunt
 word (syntax alone gives at most 48 against 45), and SendStuff's macros
 paste text, so its names are not counted.
 
@@ -167,11 +167,9 @@ Combientièm left the list at 22.1 (from 25.4) after its bindings moved
 to the inputs' Comp entries (13.1% at n=8 on 200 tables); its step
 ledger is now exact.
 
-Taglate's sixteen-row leaves (astral seed characters) cut n=8 from 959
-to 715 chars (25.4%; 43.6% at n=12) after eight-row leaves cut 31.3%;
-the ratio falls only to 27.1 because leaf characters widen A to 831.
-n=8 is a 66-char seed (32 of leaves) and 648 of commands, 424 of them
-the four reduction levels' rotations (76 fixed each).
+Taglate left the list at 7.8 (from 27.1) after each input halved the leaves
+in one fixed pass instead of spelled rotations (71.2% at n=8 on random
+tables, 85.0% at n=12).
 
 Container left the list at 24.3 (from 34.1) after held reads replaced its per-input
 windows and latches (26.7% at n=8 on 200 tables).
