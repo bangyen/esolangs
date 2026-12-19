@@ -182,3 +182,23 @@ if __name__ == "__main__":
         sum(map(len, gen._windowed_pack(v, w))) for w in (3, 4)
     )
     print("max min(E3, E4):", best, "witness pop", v.bit_count())
+
+
+def route_max(rows: int, w: int) -> tuple[int, int]:
+    """(max E_w, a maximiser with the fewest ones) over all stored values."""
+    best: tuple[int, int, int] = (-1, 0, 0)
+    cur: dict[tuple[State, int], tuple[int, int, int]] = {((0, 0, 0), 0): (0, 0, 0)}
+    for t in range(rows):
+        nxt: dict[tuple[State, int], tuple[int, int, int]] = {}
+        for (st, mask), (e, negpop, v) in cur.items():
+            for b in (0, 1):
+                ns, c, k = step(w, st, b)
+                item = (e + c, negpop - b, v | b << t)
+                if b:
+                    end = (item[0] + finish(w, ns, t, mask | k), item[1], item[2])
+                    best = max(best, end)
+                key = (ns, mask | k)
+                if key not in nxt or item[:2] > nxt[key][:2]:
+                    nxt[key] = item
+        cur = nxt
+    return best[0], best[2]

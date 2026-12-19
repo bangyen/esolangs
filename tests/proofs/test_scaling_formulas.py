@@ -1,5 +1,9 @@
 """The Scaling column's size bounds hold at small n, over every row.
 
+A ``race`` cell also pins raced routes: at each race arity every route
+reaches its own stated maximum on some table, never exceeds it, and never
+undercuts the shipped program, so the least route maximum bounds the cell.
+
 A cell stating ``at most <formula> characters`` (or ``lines``/``rows``/
 ``cells``/``codels``/``pixels``; a ``worst`` one must also be reached) is
 measured on the generated program: characters are ``len``, lines and rows are
@@ -13,6 +17,7 @@ bounds were false while nothing measured them: one 14T where parity reaches
 import pytest
 
 import esolangs
+from checks.certification.resource_evidence import resource_bounds
 from esolangs.generation.grid import grid_area
 from esolangs.raster import Raster
 from esolangs.registry import LANGUAGES
@@ -76,11 +81,8 @@ def test_size_formulas_hold(
     check_exact_size(name, n, reached=reached)
 
 
-def check_size_bound(
-    name: str, n: int, table: str, program: esolangs.ProgramArtifact
-) -> bool:
-    """Check the measured size and report whether it reaches the bound."""
-    formula, _, _ = FORMULAS[name]
+def _measure(name: str, program: esolangs.ProgramArtifact) -> tuple[int, str]:
+    """The emitted size in the cell's unit, and the source text."""
     unit = _UNIT[name]
     # Unary's expanded length is available even when raw export exceeds its cap.
     text = (
@@ -97,6 +99,16 @@ def check_size_bound(
         if unit in _RASTER
         else text.count("\n") + 1
     )
+    return size, text
+
+
+def check_size_bound(
+    name: str, n: int, table: str, program: esolangs.ProgramArtifact
+) -> bool:
+    """Check the measured size and report whether it reaches the bound."""
+    formula, _, _ = FORMULAS[name]
+    unit = _UNIT[name]
+    size, text = _measure(name, program)
     claim = formula(n, text)
     assert size <= claim, f"{name} n={n} {table}: {size} > {claim} {unit}"
     return size == claim
@@ -107,6 +119,39 @@ def check_exact_size(name: str, n: int, *, reached: bool) -> None:
     _, exact, _ = FORMULAS[name]
     assert reached or not exact_at(exact, n), (
         f"{name} n={n}: no table reaches the formula"
+    )
+
+
+RACES = {
+    name: race
+    for name in FORMULAS
+    if (race := resource_bounds(name)["scaling"].race) is not None
+}
+
+
+@pytest.mark.parametrize(
+    ("name", "n"),
+    [
+        pytest.param(name, n, marks=[pytest.mark.medium] if n >= _MEDIUM_FROM else [])
+        for name in sorted(RACES)
+        for n in sorted(RACES[name].maxima)
+    ],
+)
+def test_raced_routes_reach_their_maxima(name: str, n: int) -> None:
+    maxima = RACES[name].maxima[n]
+    reached = set()
+    for table in _tables(name, n):
+        size, text = _measure(name, esolangs.generate(name, table))
+        assert FORMULAS[name][0](n, text) == min(maxima.values())
+        routes = RACES[name].provider(table)
+        assert routes.keys() == maxima.keys(), f"{name} n={n}: route names"
+        assert size <= min(routes.values()), f"{name} n={n} {table}: route undercut"
+        for route, value in routes.items():
+            assert value <= maxima[route], f"{name} n={n} {table}: {route} {value}"
+            if value == maxima[route]:
+                reached.add(route)
+    assert reached == maxima.keys(), (
+        f"{name} n={n}: unreached {maxima.keys() - reached}"
     )
 
 

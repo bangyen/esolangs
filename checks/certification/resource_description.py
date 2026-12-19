@@ -159,8 +159,11 @@ def _description(column: str, row: dict[str, Any]) -> ResourceDescription:
         "worst",
         "at most",
         "exact",
+        "race",
     }:
         raise ValueError("invalid resource claim kind")
+    if (raw["claim"] == "race") != ("race" in row):
+        raise ValueError("a race claim and its raced routes come together")
     if raw["claim"] in {"worst", "exact"} and not row.get("exact"):
         raise ValueError("exact resource claim needs an exactness check")
     unit = row.get("unit")
@@ -208,6 +211,11 @@ def _description(column: str, row: dict[str, Any]) -> ResourceDescription:
         # Collatz's unqualified "worst" were false past them.
         prefix = sorted(exact) == list(range(first, max(exact) + 1))
         clause += f" (exact≤{max(exact)})" if prefix else f" (exact={_ranges(exact)})"
+    if "race" in row:
+        raced = row["race"]
+        if not isinstance(raced, dict) or not isinstance(raced.get("arities"), list):
+            raise ValueError("invalid resource race fields")
+        clause += f" (race={_ranges(raced['arities'])})"
     return ResourceDescription(
         _growth(column, raw["growth"]),
         clause,

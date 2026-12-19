@@ -44,6 +44,18 @@ _UNITS = frozenset(
 
 
 @dataclass(frozen=True)
+class Race:
+    """Raced routes pinned at some arities: each route's exact worst case there.
+
+    ``provider(table)`` gives every route's emitted size; the generator ships
+    their minimum, so the cell's formula is the least route maximum.
+    """
+
+    provider: Callable[[str], dict[str, int]]
+    maxima: dict[int, dict[str, int]]
+
+
+@dataclass(frozen=True)
 class ResourceBound:
     """One bound and its existing measurement scope; exactness can vary by arity."""
 
@@ -52,6 +64,7 @@ class ResourceBound:
     arities: tuple[int, ...]
     first: int
     unit: str
+    race: Race | None = None
 
 
 def _arities(value: object) -> tuple[int, ...]:
@@ -84,6 +97,44 @@ def _provider(language: str, reference: object) -> Callable[..., object]:
     return provider
 
 
+def _race(
+    language: str,
+    value: object,
+    arities: tuple[int, ...],
+    *,
+    exact: bool | frozenset[int],
+) -> Race:
+    """Validate raced routes: a provider and each route's maxima per race arity."""
+    if not isinstance(value, dict) or set(value) != {"provider", "arities", "routes"}:
+        raise ValueError("invalid resource race fields")
+    raced = _arities(value["arities"])
+    routes = value["routes"]
+    if (
+        not set(raced) <= set(arities)
+        or exact is True
+        or (isinstance(exact, frozenset) and exact & set(raced))
+    ):
+        raise ValueError("race arities must be measured and not exact")
+    if (
+        not isinstance(routes, dict)
+        or not routes
+        or any(
+            not isinstance(maxima, list)
+            or len(maxima) != len(raced)
+            or any(type(m) is not int or m < 1 for m in maxima)
+            for maxima in routes.values()
+        )
+    ):
+        raise ValueError("each raced route needs one maximum per race arity")
+    return Race(
+        cast(Callable[[str], dict[str, int]], _provider(language, value["provider"])),
+        {
+            n: {route: maxima[i] for route, maxima in routes.items()}
+            for i, n in enumerate(raced)
+        },
+    )
+
+
 def parse_bounds(language: str, data: dict[str, Any]) -> dict[str, ResourceBound]:
     """Validate formula records without interpreting proof prose."""
     descriptions = parse_descriptions(data)
@@ -106,7 +157,7 @@ def parse_bounds(language: str, data: dict[str, Any]) -> dict[str, ResourceBound
             "unit",
             "description",
         }
-        if not isinstance(row, dict) or set(row) not in (
+        if not isinstance(row, dict) or set(row) - {"race"} not in (
             required | {"expression"},
             required | {"expression", "source_terms"},
             required | {"provider"},
@@ -157,12 +208,18 @@ def parse_bounds(language: str, data: dict[str, Any]) -> dict[str, ResourceBound
             formula = case_formula(arity_cases(row["cases"], names), terms)
         else:
             formula = cast(Formula, _provider(language, row["provider"]))
+        race = None
+        if "race" in row:
+            if column != "scaling":
+                raise ValueError("only size bounds race routes")
+            race = _race(language, row["race"], arities, exact=exact)
         found[column] = ResourceBound(
             formula,
             exact,
             arities,
             row["first"],
             unit,
+            race,
         )
     if not {"execution", "workspace"} <= found.keys():
         raise ValueError("resource evidence requires execution and workspace bounds")

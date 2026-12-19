@@ -1,6 +1,15 @@
 """Arity and source terms for the Pilas resource formulas."""
 
+from esolangs.generation.lookup import constant_output
+from esolangs.languages.pilas.generator import _tree, pilas
 from esolangs.languages.pilas.shared import shared_bounds
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The tree route's length; a constant table ships its own fixed program."""
+    if constant_output(table) is not None:
+        return {"tree": len(pilas(table))}
+    return {"tree": len(_tree(table, len(table).bit_length() - 1))}
 
 
 def _shared(program: str) -> tuple[int, int]:
