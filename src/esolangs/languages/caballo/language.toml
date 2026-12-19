@@ -7,15 +7,15 @@ admitted = 2026-10-15T02:01:50-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; a lookup folds the inputs into the row r by Horner's rule and forks a +1 or -1 empty stack at each run boundary of the table, d-stepping between them; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested"
+qualification = "the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; a lookup folds the inputs into the row r by Horner's rule and forks a +1 or -1 empty stack at each run boundary of the table, d-stepping between them, or leaves the last input under r and steps two rows at a time; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 18 }, source_units = 17 }
 "00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 22, "5" = 22, "6" = 18, "7" = 18 }, source_units = 21 }
 "00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 28, "3" = 28, "4" = 38, "5" = 42, "6" = 48, "7" = 44 }, source_units = 47 }
-"0110" = { commands_by_row = { "0" = 22, "1" = 26, "2" = 32, "3" = 28 }, source_units = 31 }
-"01101001" = { commands_by_row = { "0" = 36, "1" = 40, "2" = 46, "3" = 42, "4" = 46, "5" = 42, "6" = 36, "7" = 40 }, source_units = 65 }
-"0110100110010110" = { commands_by_row = { "0" = 56, "1" = 66, "2" = 72, "3" = 74, "4" = 95, "5" = 98, "6" = 104, "7" = 114, "8" = 132, "9" = 135, "10" = 141, "11" = 150, "12" = 164, "13" = 175, "14" = 181, "15" = 177 }, source_units = 114 }
+"0110" = { commands_by_row = { "0" = 16, "1" = 31, "2" = 31, "3" = 27 }, source_units = 30 }
+"01101001" = { commands_by_row = { "0" = 32, "1" = 47, "2" = 54, "3" = 50, "4" = 60, "5" = 56, "6" = 45, "7" = 60 }, source_units = 53 }
+"0110100110010110" = { commands_by_row = { "0" = 48, "1" = 63, "2" = 69, "3" = 65, "4" = 75, "5" = 71, "6" = 66, "7" = 81, "8" = 98, "9" = 94, "10" = 90, "11" = 105, "12" = 96, "13" = 111, "14" = 111, "15" = 107 }, source_units = 86 }
 "1101001101101101" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 51, "3" = 46, "4" = 51, "5" = 51, "6" = 46, "7" = 46, "8" = 64, "9" = 59, "10" = 53, "11" = 58, "12" = 39, "13" = 39, "14" = 50, "15" = 45 }, source_units = 97 }
 "11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 20 }, source_units = 19 }
 
@@ -55,6 +55,20 @@ audited = 2026-12-17
 construction = "esolangs.languages.caballo.generator:caballo_request"
 notes = "A lookup races the tree and shared routes: Horner's rule ([d2ii2](1+di-)p, the wiki's Addition adding twice) folds the essential inputs into the row r; at each run boundary of the table r-j forks into p (weight +1, a run of ones starts) or p- (-1, one ends) and d-steps to the next boundary, dropping every r below it, so [] carries weight f(r). 200 seeded random tables (notes/cab/bar.py): 136,050 -> 103,359 chars at n=7 (24.0%), 272,502 -> 190,124 at n=8 (30.2%). Executed through the public API on every row: every table through n=4, sampled tables to n=11 and ignored inputs at the front, middle and back; dropping one falling boundary's sign fails 44/100 rows. Steps rise to 23T/2+10n-22 and workspace to ~94T bits."
 
+[ablations.paired_rows]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 3540, after = 2774, unit = "chars" }
+budget = 60
+band = "fast"
+rows = [0, 341, 682, 1023]
+seed = 1
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.caballo.generator:caballo_request"
+notes = "The lookup folded every input into r and forked at each row whose answer changed. A paired lookup leaves the last essential input b under r, so one d steps two rows, and each of the eight changes to a pair is one branch of 1 to 3 chars: p leaves b, pi b+1, pd b-1 at b=1 alone, pp 0; (1+d-)(1+di-) counts 0 as +1, 1 as -1 and 2 as nothing. A row costs 2.5 chars against 3.25, and the fold one Horner step less. Random tables save 7.0, 11.8, 16.5, 19.2, 24.0, 22.3, 23.8, 21.8% at n=5..12; none can grow, as the old lookup still races."
+
 [interpreter_ablations]
 archive_refs = [
     "speedup_prototype_20261103",
@@ -79,7 +93,7 @@ construction = "esolangs.languages.caballo.generator:caballo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3540
+size = 2774
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.caballo.generator:caballo_request"
@@ -92,8 +106,8 @@ witnesses = "esolangs.languages.caballo.tests.resource_witnesses:resource_tables
 [resource_evidence.execution]
 # E: the program's exact worst, rows run in lockstep and merged as each
 # level pops its input (shared.py:shared_bounds). The tree's dp chain is
-# n^2+12n+6; a lookup's sums of iterates step through r, 23T/2+10n-22
-# on the alternating witness at n=3..8.
+# n^2+12n+6; a lookup's sums of iterates step through r, or through
+# half of r for pairs: 772 on a random table at n=7.
 expression = "max(n^2 + 12n + 6,E)"
 source_terms = { names = ["E"], provider = "esolangs.languages.caballo.proof_formulas:execution_terms" }
 exact = true
@@ -108,13 +122,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the zero selector. At n=4 its first branch ID crosses an extra bit.
 cases = [
     { through = 1, expression = "max(151,W)" },
-    { through = 2, expression = "max(218,W)" },
+    { through = 2, expression = "max(217,W)" },
     { through = 3, expression = "max(296,W)" },
     { through = 4, expression = "max(383,W)" },
     { expression = "max((7n^2+123n)/2+80,W)" },
 ]
 # W: the program's exact peak (shared.py:shared_bounds); a lookup's
-# sums hold up to r stacks, ~94T bits.
+# sums hold up to r stacks, or r/2 for pairs.
 source_terms = { names = ["W"], provider = "esolangs.languages.caballo.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 6]
@@ -123,28 +137,23 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; nested frames, W walked" }
 
 [resource_evidence.scaling]
-# Through n=3 the tree: a full branch adds 12, and height-two bodies
-# cost at most 21, attained only by 0110 and 1001 (parity attains it).
-# At n=4 the lookup undercuts parity's 132: exhaustively 122.
-# From n=5 the lookup caps the race: a fold of 15 a later essential input, a
-# d an entry, 4 a rising and 5 a falling boundary.  A table with a boundary at
-# nearly every row has a cheap tree, so scripts/caballo/race.c takes the most
-# the shorter of the two costs over every table: R, 222 and 401 at n=5, 6, then
-# 746, 1417, 2751 and 5398.  Tables attain it at n=5, 6;
-# at n=7..9 climbs reach 742, 1412 and 2728, and the shared route holds all
-# 826,000 tables sampled from the n=7 optimum to 643.
+# Through n=4 exhaustive. From n=5 the paired lookup caps the race: a fold
+# of 15 a middle input, a d a pair, ( + ) a step and its branch. With the
+# + a branch costs 2 or 3, or 4 for the moves 01-11, 11-00, 00-10 and
+# their shortcuts; no cycle has them all, so at most three steps in four
+# cost 4. With 17 to count, the n pops and the outer ( + ) it totals
+# 27T/8+16n-14. Steps at every pair use three inputs, so it is not attained.
 cases = [
-    { through = 3, expression = "33T/4+n-4" },
-    { through = 4, expression = "122" },
-    { through = 10, expression = "R" },
-    { expression = "11T/2+16n-11" },
+    { through = 2, expression = "31" },
+    { through = 3, expression = "59" },
+    { through = 4, expression = "105" },
+    { expression = "27T/8+16n-14" },
 ]
-source_terms = { names = ["R"], provider = "esolangs.languages.caballo.tests.formulas:scaling_terms" }
-exact = [2, 3, 4, 5, 6]
+exact = [2, 3, 4]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. R caps the shorter of tree and lookup" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

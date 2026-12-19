@@ -14,21 +14,24 @@ complement's tree and ends ``(1+i-)`` beside n pops and an ``i``
 A constant subtable pops what is left (``p`` per level); a node whose halves
 agree pops its input untested.
 
-Where shorter, :func:`lookup` stores the table's runs instead.
+Where shorter, :func:`lookup` stores the table's runs instead, or
+:func:`paired_lookup` the runs of two rows a step.
 
 Size:
-    33T/4 + n - 4 chars at most for 2<=n<=4 (parity), 11T/2+16n-11 from
-    n=11 (the lookup; 222 at n=5, 5,398 at n=10); n=10 and: 38 chars,
-    n=10 random 1847: 3,540 chars.
+    31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
+    paired lookup); n=10 and: 38 chars, n=10 random 1847: 2,774 chars.
     Where shorter, a shared route (:mod:`.shared`)
-    replaces the tree: n=6 parity 288 chars against 530, mod3_narrow n=16
+    replaces the tree: n=8 parity 390 chars against 2,116, mod3_narrow n=16
     1,131 against 409,608.
 
 Decisions:
     The tree repeats equal subtrees: Caballo has no names or jumps.  The
     shared route instead keeps the subtable's index on the stack and sums
-    a filter per subtable.
+    a filter per subtable.  Keeping two inputs under the row prices at 2.3
+    chars a row against 2.5, before its longer ending.
 """
+
+from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import essential_inputs, read_at
@@ -121,10 +124,64 @@ def lookup(truth_table: str) -> str:
     return f"({fold}{walk}(i+-)+{'p' * n})"
 
 
+#: By the change in a pair of rows, the branch making it.  It leaves the kept
+#: input b on ``p``, b + 1 on ``pi``, b - 1 where b = 1 on ``pd`` and 0 on
+#: ``pp``; 0 counts +1, 1 counts -1 and 2 nothing.
+_PAIR = {
+    (1, -1): "p",
+    (-1, 1): "p-",
+    (-1, 0): "pi",
+    (1, 0): "pi-",
+    (0, 1): "pd",
+    (0, -1): "pd-",
+    (1, 1): "pp",
+    (-1, -1): "pp-",
+}
+
+
+def paired_lookup(truth_table: str) -> str:
+    """Walk :func:`lookup`'s runs two rows a step, the last input left under r.
+
+    A step's branch comes from :data:`_PAIR`.  ``(1+d-)(1+di-)`` then sums
+    the counts on ``[]``.  The table needs two essential inputs.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    entries = read_at(truth_table, kept, n)
+    fold = []
+    for i in range(n):
+        if i < kept[0]:
+            fold.append("p")
+        elif i not in kept:
+            fold.append("2p" if i < kept[-1] else "3p2")
+        elif i not in {kept[0], kept[-1]}:
+            fold.append(_HORNER)
+    pairs = [(0, 0), *zip(*[map(int, entries)] * 2, strict=True)]
+    steps = [
+        (j, _PAIR[new[0] - old[0], new[1] - old[1]])
+        for j, (old, new) in enumerate(pairwise(pairs))
+        if old != new
+    ]
+    walk = []
+    at = 0
+    for j, branch in steps[:-1]:
+        walk.append(f"{'d' * (j - at)}({branch}+")
+        at = j
+    j, branch = steps[-1]
+    walk.append("d" * (j - at) + branch)
+    walk.append(")" * (len(steps) - 1))
+    return f"({''.join(fold)}{''.join(walk)}(1+d-)(1+di-)(i+-)+{'p' * n})"
+
+
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit the shortest of the tree, the shared route and the lookup."""
+    """Emit the shortest of the tree, the shared route and the lookups."""
     tree = caballo(request.table)
     if len(set(request.table)) > 1:
         tree = min(tree, lookup(request.table), key=len)
+        if (
+            len(essential_inputs(request.table, _validate_truth_table(request.table)))
+            > 1
+        ):
+            tree = min(tree, paired_lookup(request.table), key=len)
     shared = shared_caballo(request.table, len(tree))
     return shared if shared is not None and len(shared) < len(tree) else tree
