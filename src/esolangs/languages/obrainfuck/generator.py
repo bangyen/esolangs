@@ -14,11 +14,11 @@ Every loop is flat, so ordinal and nested pairing agree.
 
 Size:
     O(T): 3t + ones + 52m + (n - m) + 48 chars for t = 2^m rows of the
-    projected table, ``ones`` its count of 1;
-    n=4 parity: 312 chars, n=10 random 1847: 4,152 chars (Brainfuck's
-    tree: 9,648).  Constant tables: n + 50 + b chars, b the answer.
-    At n=16 a zero half takes 148,289 chars against 213,814 unfolded, and
-    a zero first quarter 189,289.
+    projected table, ``ones`` its count of 1, or at most
+    9t/4 + 52m + (n - m) + 99 with two rows a cell ([ablations.packed_pairs]);
+    n=4 parity: 312 chars, n=10 random 1847: 2,668 chars.
+    Constant tables: n + 50 + b chars, b the answer.
+    Through n=5 a zero half or quarter folds away (:func:`_folded`).
 
 Decisions:
     The head moves by data, so the cell each read lands on must be zero for
@@ -39,6 +39,8 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
 __all__ = ["obrainfuck"]
+
+_PAIRS = {"11": 0, "10": 1, "00": 2, "01": 3}
 
 
 def obrainfuck(truth_table: str) -> str:
@@ -125,6 +127,54 @@ def _folded(truth_table: str, *, quarter: bool = False) -> str | None:
     return layout + reads + "<" * back + "+" * _ASCII_ZERO + "."
 
 
+def _packed(truth_table: str, shift: int) -> str | None:
+    """Store two rows a cell, so layout, strides and step back halve.
+
+    A pair is the ``v`` in 0..3 for which its row at last input ``b`` is 0
+    exactly when ``v + b`` is 2 or 3, laid out less ``shift``.  The other
+    inputs pick the cell ``c``; the last is read beside it and added.  Cells
+    ``c+1, c+2`` then hold ``v + b`` less 2 and 3, and a walk to the first
+    zero stops 1, 2 or 3 right of ``c``, two short of a 0, 0 or 1
+    ([ablations.packed_pairs]).  None below two essential inputs.
+    """
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    if len(essential) < 2:
+        return None
+    table = read_at(truth_table, essential, n)
+    codes = [_PAIRS[table[i : i + 2]] - shift for i in range(0, len(table), 2)]
+    layout = "".join(("+" if v > 0 else "-") * abs(v) + ">" for v in codes)
+    cells = len(codes)
+    reduce = "," + "-" * _ASCII_ZERO
+    *high, last = essential
+    stride = {i: cells >> (j + 1) for j, i in enumerate(high)}
+    reads = "".join(
+        reduce + "[-" + ">" * stride[i] + "]" if i in stride else ","
+        for i in range(high[-1] + 1)
+    )
+    # Clear from the side that needs no wrap: codes are -1..2 or -2..1.
+    clear = ">" + ("+[-]" if shift == 1 else "-[+]")
+    return "".join(
+        (
+            layout,
+            reads,
+            "<" * cells,
+            "+" * shift,
+            ">",
+            "," * (last - high[-1] - 1),
+            reduce,
+            "[-<+>]",
+            clear * 4,
+            "+<<<---<--<",
+            "[->+>+<<]",
+            "," * (n - 1 - last),
+            ">[>]>>",
+            "+" * _ASCII_ZERO,
+            ".",
+        )
+    )
+
+
 def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] | None:
     """Lay out ``span`` without a constant-zero quarter under its first two inputs.
 
@@ -154,4 +204,8 @@ def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] |
 def obrainfuck_request(request: GenerationRequest) -> Program:
     """Emit source through a typed backend request."""
     folds = (_folded(request.table, quarter=q) for q in (False, True))
-    return min([obrainfuck(request.table), *filter(None, folds)], key=len)
+    packed = (_packed(request.table, shift) for shift in (1, 2))
+    return min(
+        [obrainfuck(request.table), *filter(None, folds), *filter(None, packed)],
+        key=len,
+    )

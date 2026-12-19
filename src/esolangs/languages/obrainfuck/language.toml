@@ -12,7 +12,7 @@ folds_without_tree = true
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "table laid on the tape loop-free; each input bit moves the head 2^(n-1-i) cells across a zero block inside one flat loop; the head steps back T and prints"
+qualification = "table laid on the tape loop-free; each input bit moves the head 2^(n-1-i) cells across a zero block inside one flat loop; the head steps back T and prints; from six inputs mostly two rows a cell, the last input picking one"
 
 [ablations]
 version = 1
@@ -21,13 +21,24 @@ archive_context = {}
 [ablations.interleaved_scratch_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4152, unit = "chars" }
+source = { value = 2668, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-17
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-notes = "Shipped zero-block layout: 4,152 chars. A zero scratch beside each table bit (stride 2) costs 4T + ones + 52n + 47 chars, 5,175 here: its layout and head moves sum to 4(T - 1) where the zero block's sum to 3T. Both executed on every row n <= 6 and 40 sampled rows per table n = 7..10."
+notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 chars. A zero scratch beside each table bit (stride 2) costs 4T + ones + 52n + 47 chars, 5,175 here: its layout and head moves sum to 4(T - 1) where the zero block's sum to 3T. Both executed on every row n <= 6 and 40 sampled rows per table n = 7..10."
+
+[ablations.packed_pairs]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2668, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
+notes = "Two rows a cell halve the layout, strides and step back; the last input picks the row for 51 fixed characters more. Random tables, one row a cell to the shorter: 0.1% at n=5, 8.1%, 16.8%, 24.7% at n=6 to 8 (200 each), 36.0% at n=10, 40.8% at n=12, 42.2% at n=14; none grew (notes/five-20261219/walks_measure.py). Runs shorten from n=8, 4,126 to 2,692 commands at n=10; a code below zero holds 8 bits, so the worst tape rises from 2T to 9T/2 bits."
 
 [evidence]
 version = 1
@@ -44,7 +55,7 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4152
+size = 2668
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -52,36 +63,58 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
+witnesses = "esolangs.languages.obrainfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Layout 2(T - 1), one step onto the block, 52 per one-bit read plus its
-# 2^(n-1-i) moves (T - 1 in all), T back and 49 to print: the all-ones row
-# of a table with T - 1 ones.
-expression = "4T + 52n + 47"
+# One row a cell: layout 2(T - 1), one step onto the block, 52 per one-bit
+# read plus its 2^(n-1-i) moves (T - 1 in all), T back and 49 to print: the
+# all-ones row of a table with T - 1 ones.  Two rows a cell run their text
+# once, but for 8 more commands per unit past the first copied (at most 4
+# units), 2 more per unit past the first cleared (4 cells of at most 3) and 2
+# in the walk; stopping 5 cells early to have 4 to clear skips 9: 33 in all.
+cases = [
+    { through = 4, expression = "4T + 52n + 47" },
+    { through = 5, expression = "462" },
+    { expression = "9T/4 + 52n + 132" },
+]
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: all-ones row, one zero in the table" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# 2T one-bit cells, one widened to an ASCII byte; the head reaches 2T - 1.
-# A constant holds two ASCII bytes at the head's first two cells.
-expression = "max(2T + n + 6, 13) + bl(L) + bl(n)"
+# One row a cell: 2T one-bit cells, one widened to an ASCII byte; the head
+# reaches 2T - 1.  A constant holds two ASCII bytes at the head's first two
+# cells.  Two rows a cell: T/2 - 1 codes of -1 at 8 bits, the selected cell
+# 1, its two tests 8 each, the printed byte 6 and T/2 - 3 zeros, the head
+# reaching T - 1: 9T/2 + 12 and n.
+cases = [
+    { through = 4, expression = "max(2T+n+6,13)+bl(L)+bl(n)" },
+    { expression = "9T/2+n+12+bl(L)+bl(n)" },
+]
 exact = [2, 3, 6]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# 3T + ones + 52n + 48 with ones <= T - 1; constants n + 50 + b.
-expression = "4T + 52n + 47"
+# One row a cell: 3T + ones + 52n + 48 with ones <= T - 1; constants
+# n + 50 + b.  Two: 3T/2 + S + 52n + 99, S the codes' sizes.  A pair 11, 10,
+# 00, 01 costs 1, 0, 1, 2 at shift 1 and 2, 1, 0, 1 (plus one fixed) at
+# shift 2, so the shorter has S <= 3T/4, met by half 11 and half 01.  At n=5
+# the two layouts cross at nine 11 and seven 01.
+cases = [
+    { through = 4, expression = "4T + 52n + 47" },
+    { through = 5, expression = "429" },
+    { expression = "9T/4 + 52n + 99" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
