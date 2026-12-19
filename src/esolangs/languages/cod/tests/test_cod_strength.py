@@ -1,0 +1,78 @@
+"""What COD programs can tell: docs/proofs/weaker-classes.md#cod."""
+
+from __future__ import annotations
+
+import random
+from itertools import product
+
+import pytest
+
+from esolangs.languages.cod.interpreter import _Machine, run
+from esolangs.languages.cod.tests.cod_compiler import (
+    Automaton,
+    accepts,
+    automaton,
+    classify,
+    total,
+)
+from esolangs.runtime.io import ScriptedIO
+
+
+def _answer(code: str, *numbers: int) -> str:
+    io = ScriptedIO("".join(f"{n}\n" for n in numbers))
+    run(code, io)
+    return io.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("small", "cycle"), [("", "1"), ("01", "110"), ("1101", "01"), ("", "0010")]
+)
+def test_every_eventually_periodic_set_is_decided(small: str, cycle: str) -> None:
+    code = classify(small, cycle)
+    expected = small + cycle * 40
+    assert "".join(_answer(code, v) for v in range(40)) == expected[:40]
+
+
+def _wrong_totals(code: str) -> int:
+    wrong = 0
+    for x, y, z in product(range(2, 23, 4), range(1, 18, 4), range(1, 20, 2)):
+        expected = "121" if y + z == x else "211" if y + z < x else "112"
+        wrong += _answer(code, x, y, z) != expected
+    return wrong
+
+
+@pytest.mark.medium
+def test_a_first_number_is_compared_with_the_sum_of_two_later_ones() -> None:
+    assert _wrong_totals(total()) == 0
+    # Control: shorter ways out for the two copies of the first number.
+    assert _wrong_totals(total(14)) > 10
+
+
+@pytest.mark.medium
+def test_every_finite_automaton_compiles() -> None:
+    rng = random.Random(0)
+    halted = endless = caught = 0
+    for _ in range(12):
+        size = rng.randint(1, 4)
+        states: Automaton = [
+            (rng.randrange(size), rng.randrange(size), rng.random() < 0.5)
+            for _ in range(size)
+        ]
+        # Control: the two bits swapped.
+        swapped: Automaton = [(one, zero, last) for zero, one, last in states]
+        code = automaton(states)
+        width = code.index("\n")
+        for length in range(5):
+            for bits in product((0, 1), repeat=length):
+                io = ScriptedIO("".join(f"{bit}\n" for bit in (*bits, 2)))
+                machine = _Machine(code, io)
+                for _ in range(6 * width * (length + 2)):
+                    if machine.halted:
+                        break
+                    machine.step()
+                assert machine.halted == accepts(states, bits), (states, bits)
+                halted += machine.halted
+                endless += not machine.halted
+                caught += machine.halted != accepts(swapped, bits)
+    assert min(halted, endless) > 100
+    assert caught > 30

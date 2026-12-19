@@ -10,7 +10,7 @@ here. Readings are the ones in each interpreter's docstring.
 | Bifunge | pushdown, [exactly](#one-stack-in-full) | one stack of bits, a grid that never changes |
 | Clockwise | [less than one counter](#clockwise), more than finite | one accumulator; the input queue only turns |
 | Minsky Swap | one counter, [exactly](#minsky-swap) | no jump while both registers are large |
-| COD | one counter for each cod, and [more together](#cod) | [its own proof](cod-halting-decidable.md) |
+| COD | [by what it reads](#cod): finite on bits, more on large numbers | one counter for each cod, which a read overwrites |
 | Decleq | finite | [below](#decleq) |
 | IEBEL | finite | [its own proof](iebel-finite.md) |
 | Malbolge | finite | 59,049 words and three registers, all of ten trits |
@@ -158,20 +158,87 @@ jumps, to just after the next state's first `*`, and else its second one does.
 
 ## COD
 
-Cods that never meet can still race. [This program](../../src/esolangs/languages/cod/tests/test_cod_class.py)
+Each cod is a one-counter machine ([halting is decidable](cod-halting-decidable.md)), but
+a read overwrites the counter, and cods can only share the input, race or meet, which
+raises. So the class depends on the numbers read. All programs named here are in
+[`cod_compiler.py`](../../src/esolangs/languages/cod/tests/cod_compiler.py).
+
+| Input | What COD can tell |
+| --- | --- |
+| numbers from a finite set, then an end mark | exactly the regular languages |
+| one number `v >= 0` | exactly the eventually periodic sets |
+| `k` numbers | only semilinear relations, and not all of them |
+
+A *strand* is the path of one cod, with one copy followed at each `+`. A value is
+*large* if its size is more than the number of states (cell and heading). A strand with
+a large value passes no zero test until it has come down again, so it dies soon or goes
+around a cycle that changes the value by a fixed amount a round.
+
+**A finite set of numbers: at most regular.** What descends from one read depends only on
+the number, the place and the time since. Let it neither fail nor meet itself.
+
+1. A strand that never dies ends up in a cycle, and sends off copies at the same places
+   in each round. If those lived ever longer, or forever, there would in time be more
+   cods than cells, and two would meet. So they die within a fixed time, and the
+   places taken are periodic from some time on.
+2. So the descendants of a read have finitely many situations, apart from values that no
+   longer matter. At most one set of them for each cell is alive. That is a finite
+   automaton, and it knows who reads next and who meets.
+
+**At least regular.** `automaton` compiles any finite automaton over 0 and 1 that ends at
+a 2: the program halts iff it accepts. One wire runs past every state's read and back to
+its start. A cod's value is its next state's number, and each read lets in only its own. The
+reader goes back to the wire with the new state as its value. `+` also sends
+copies the wrong way. They carry known values, so a `<` placed where that value is 0 kills them.
+
+So COD cannot compare the numbers of 0s and 1s in its input, which a one-counter
+machine does.
+
+**One number.** `classify` prints 1 if `v` is in a given eventually periodic set and 0 if
+not, and halts. A copy of `v` for each residue `r` goes back and forth, and gets out iff it
+is 0 at one end, which is iff `v` has that residue. By the next paragraph no other set can be
+told.
+
+**`k` numbers: at most semilinear.** Run the [halting proof](cod-halting-decidable.md) with the
+numbers as unknowns. The time of the next event, and each cod's place and
+value then, are Presburger-definable from those after the last read. There are at most `k` reads,
+so the tuples on which the program halts, or prints a given answer, are too. No program
+tells whether `a * b = c`.
+
+**Not all of them.** For odd `y` and `z` and even `x`, read in the order
+`x`, `y`, `z`, the program `total` tells whether `x = y + z`. One cod counts off `x`, `y` and
+`z` in turn, and two copies of `x` take twice as long over it. But no program
+tells whether `z = x + y`, not even for such parities.
+
+1. Say one does, with finitely many answers. Let `x` and `y` be large and
+   `z = x + y`. In a run that halts every strand ends, and one with
+   a large value `v` gets near 0 after `r * v` ticks, up to a constant, with one of finitely many
+   rates `r > 0`. Call that its end.
+2. Let `N` be a multiple of every cycle's length and change. Adding `N` to `z` puts more
+   rounds into the cycles of `z`'s strands and moves their ends by a constant, which is a
+   multiple of every cycle's length. If no other strand ends or starts
+   within a constant of the end of a strand of `z`, the same cods meet and the same prints
+   come in the same order. The answer is the same, and wrong.
+3. So for all large `x` and `y`, some strand of `z` ends within a constant of the end
+   `E` of a strand not of `z`: `Tz + r(x + y) = E`, up to a constant. `Ty` and `Tz` are the times of the
+   reads. A read comes at a constant time or soon after a strand's end. So `Ty` is `ax` or a constant, and
+   `Tz` is `bx`, `Ty + cy` or a constant. `E` is `dx`, `Ty + ey` or a constant.
+4. There are finitely many such equations. Each that is not an identity in `x` and `y` holds only near
+   a line, and finitely many lines leave large `x` and `y` uncovered. So one is an identity.
+   The left side has `y` in it, so `E = Ty + ey`. If `Tz = Ty + cy`, then `rx` is
+   left over. Otherwise the `x` in it gives `Tz = Ty - rx`, up to a constant. But
+   `Tz >= Ty`, since the numbers are read in order. Contradiction.
+
+**More than one stack.** [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
 reads three different odd numbers with three cods and prints which is the least, the
-middle and the greatest, in that order.
+middle and the greatest, in that order. Each loses 2 in a round of 44 ticks. All three
+read on the same tick, and their ways in and out differ by at most 38, so a lesser number
+is printed first. A one-stack machine that reads the numbers in unary, one after the
+other, cannot do this: the triples with `i < j < k` would make a context-free language,
+and they do not.
 
-- Each cod goes back and forth between two `_`, which send a nonzero cod that swims up
-  back down. It loses 1 each way, so an odd number is 0 at the right one and gets out
-  there. It then prints 1, 2 or 3.
-- A round takes 44 ticks and 2 off the number. All three read on the same tick, and their
-  ways in and out differ by at most 38. So a lesser number is printed first.
-
-No one-stack machine does this if it reads the numbers in unary, one after the other.
-If one did, the triples with `i < j < k` would make a context-free language, and they do
-not. So COD is not a one-counter machine, nor a pushdown one, though each cod is
-the former and halting is decidable.
+So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Which
+semilinear relations it can tell is open.
 
 ## Decleq
 
@@ -212,7 +279,9 @@ answers are also compared with plain runs of 500 steps.
 The compilers for BFStack (300 machines with digits up to 255 and up to 2), Bifunge (300)
 and Minsky Swap (1,500) are compared with a
 [simulator](../../tests/support/stack_machine.py), and wrong exits or a wrong start
-give wrong answers. COD's program sorts all 210 triples of odd numbers up to 13, and
-fails on some if its rounds are shorter than its ways out. Clockwise's comparison is run for
+give wrong answers. COD's sorter is right on all 210 triples of odd numbers up to 13, and
+fails on some if its rounds are shorter than its ways out. Its automata are run for 12 random
+ones on all inputs of up to 4 bits, `classify` for four sets up to 39 and `total`
+for 300 triples, each but `classify` with a control. Its upper bounds are not executed. Clockwise's comparison is run for
 `i, j <= 10`, and its steps are one-to-one on 400 random grids. Its proof
 above is not executed.

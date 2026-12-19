@@ -1,0 +1,172 @@
+"""Programs for docs/proofs/weaker-classes.md#cod, drawn cell by cell."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+type Cells = dict[tuple[int, int], str]
+#: For each state, the state to go to on a 0 and on a 1, and whether a 2 halts.
+type Automaton = list[tuple[int, int, bool]]
+
+
+def draw(cells: Cells) -> str:
+    """Return the program whose cells not given are waves."""
+    high, wide = (max(at[axis] for at in cells) + 1 for axis in (0, 1))
+    return "\n".join(
+        "".join(cells.get((row, col), "~") for col in range(wide))
+        for row in range(high + 1)
+    )
+
+
+def down(cells: Cells, row: int, col: int, code: str) -> None:
+    cells |= {(row + k, col): char for k, char in enumerate(code)}
+
+
+def right(cells: Cells, row: int, col: int, code: str) -> None:
+    cells |= {(row, col + k): char for k, char in enumerate(code)}
+
+
+def shuttle(cells: Cells, top: int, left: int, code: str, depth: int) -> None:
+    """Draw a U that a cod enters at the top left and leaves at the top right.
+
+    ``code`` lies between its two ``_``, so a cod runs it forward and backward by
+    turns until it has a 0 at one of them, each way in ``2 * depth + 2`` ticks.
+    """
+    path = [(top + 2 + k, left) for k in range(depth)]
+    path += [(top + 1 + depth, left + 1)]
+    path += [(top + 1 + depth - k, left + 2) for k in range(depth)]
+    assert len(code) <= len(path)
+    cells |= dict(zip(path, code.ljust(len(path)), strict=True))
+    cells |= {(top, left): " ", (top, left + 2): " "}
+    cells |= {(top + 1, left): "_", (top + 1, left + 2): "_"}
+
+
+def classify(small: str, cycle: str) -> str:
+    """Return a program that reads ``v >= 0`` and prints ``(small + cycle * ...)[v]``.
+
+    Both are strings of the digits 0 and 1, and every cod dies.
+    """
+    first, half = len(small), len(cycle)
+    arms: list[tuple[str, str, str]] = [
+        # Past the kills v - k >= 0 is left.  Only a 0 gets out: 2, 4, ... die at
+        # the second "<" on a way back, and 1, 3, ... at the first.
+        ("<(" * k + ")", "<)<((", digit)
+        for k, digit in enumerate(small)
+    ]
+    for rest in range(2 * half):
+        # Out iff the value is an odd multiple of ``half``; any other 0 dies.
+        start = (half if rest < half else 3 * half) - rest
+        code = "<(" * first + ")" * start
+        arms.append((code, "<(" * half, cycle[rest % half]))
+    depth = max(len(code) for _, code, _ in arms)
+    above = max(len(code) for code, _, _ in arms) + 3
+    cells: Cells = {(2, 1): ">"}
+    down(cells, 0, 2, "...")
+    wide = 4 * len(arms) + 8
+    for i, (before, code, digit) in enumerate(reversed(arms)):
+        # From the right, each one's way out passes below those before it.
+        left, top = 4 * (len(arms) - i), above + i * (depth + 3)
+        right(cells, 2, left - 1, " +" if i else "  ")
+        if i:
+            right(cells, 2, left + 1, "  ")
+        down(cells, 3, left, before.ljust(top - 3))
+        shuttle(cells, top, left, code, depth)
+        out = ")" * int(digit) + "---"
+        right(cells, top, left + 3, out.rjust(wide - left - 3))
+    return draw(cells)
+
+
+def total(low: int = 46) -> str:
+    """Return a program that compares an even ``x`` with odd ``y`` and ``z``.
+
+    One cod counts ``x``, ``y`` and ``z`` off in turn, reading each when it is
+    done with the one before, and prints 2.  Two copies of ``x`` take twice as long
+    over it and print 1.  With their ways out ``low`` rows down, one does so just before
+    the first cod if ``x = y + z``, and one just after.
+    """
+    cells: Cells = {(2, 1): ">"}
+    down(cells, 0, 2, "...")
+    right(cells, 2, 3, " +   +   ) ")
+    depth, slow = 8, 17
+    wide = 13 + 3 * 5 + 5
+    for left, top in ((4, low + slow + 3), (8, low)):
+        down(cells, 3, left, "(".ljust(top - 3))
+        shuttle(cells, top, left, "<(", slow)
+        right(cells, top, left + 3, ")---".rjust(wide - left - 3))
+    for k in range(3):
+        left = 13 + 5 * k
+        shuttle(cells, 2, left, "<(", depth)
+        if k < 2:
+            down(cells, 0, left + 3, "...")
+            right(cells, 2, left + 4, " ")
+    right(cells, 2, 13 + 10 + 3, "))---".rjust(wide - 26))
+    return draw(cells)
+
+
+def automaton(states: Automaton) -> str:
+    """Return a program that reads bits and a 2 and halts iff the states accept.
+
+    One wire runs past every state's read and back to its start.  A cod going to
+    state ``s`` joins it with the value ``s + n + 2``, has ``s + 1`` after a round
+    and is dead after the next.
+    """
+    count = len(states)
+    lap, most = count + 1, 2 * count + 2
+    # Upward, every value the wire carries dies; downward, "(" comes after "<".
+    valve = "<(" * most
+    exits = 2 * most + 4
+    wide = 8 + exits + count * (3 * exits + 6)
+    # A cod is gone from the wire before the next one joins it.
+    high = wide + 4 * most + 12
+    cells: Cells = {}
+    end = wide - 2
+    right(cells, high, 2, " " * (end - 1))
+
+    def join(col: int, top: int, value: int, to: int) -> None:
+        """Lead a cod with ``value`` at ``top`` down to the wire as state ``to``."""
+        goal = to + 1 + lap
+        code = ")" * (goal + most - value)
+        down(cells, top, col, code.ljust(high - top - len(valve)) + valve)
+        # The copy that starts back along the wire dies at this "<".
+        right(cells, high, col - 2 * goal - 1, ")" * goal + "<" + "(" * goal + "+")
+
+    def leave(col: int, state: int) -> None:
+        """Let state ``state`` off the wire and up to its read."""
+        keep = "".join(
+            ("<" if k != state + 1 else " ") + "(" for k in range(most, 0, -1)
+        )
+        down(cells, 2, col, keep.rjust(high - 2))
+        cells[high, col] = "+"
+
+    col = 3 + exits
+    down(cells, 3, col, ">")
+    join(col, 4, 0, 0)
+    for state, (zero, one, accepts) in enumerate(states):
+        col += 4
+        leave(col, state)
+        down(cells, 0, col + 1, "...")
+        right(cells, 2, col + 2, " " * (3 * exits - 1))
+        for token, kills in enumerate((" (<(<", "<( (<", "<(<( ")):
+            arm = col + (token + 1) * exits
+            cells[2, arm] = "+" if token < 2 else " "
+            down(cells, 3, arm, kills)
+            if token < 2:
+                join(arm, 8, token - 2, (zero, one)[token])
+            else:
+                # Rejected, the cod goes up and down below the "_" forever.
+                down(cells, 8, arm, "-" if accepts else ")_ ")
+        col += 3 * exits
+    assert col < end
+    down(cells, high, end, "   ")
+    down(cells, high, 2, "   ")
+    right(cells, high + 2, 3, ("(" + "<(" * count).rjust(end - 3))
+    cells |= {(0, wide - 1): "~"}
+    return draw(cells)
+
+
+def accepts(states: Automaton, tokens: Sequence[int]) -> bool:
+    """Return whether the states accept the bits before the 2."""
+    at = 0
+    for token in tokens:
+        at = states[at][token]
+    return states[at][2]
