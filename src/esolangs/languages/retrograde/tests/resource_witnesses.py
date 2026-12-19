@@ -17,11 +17,11 @@ def size_witness(n: int) -> str:
 
 
 def execution_witness(n: int) -> str:
-    """A lookup whose walked row lands on a full first block.
+    """A lookup whose walked row lands on a full last block, stored complemented.
 
-    With one branched input a full block holds over half the ones, so the
-    table is stored complemented: block 0 keeps one zero at its end and
-    block 1 a middle pair, which keeps every input essential.
+    With one branched input a full block holds over half the ones, so
+    block 0 keeps one zero at its end and block 1 a middle pair, which
+    keeps every input essential.
     """
     b = max(1, (n - 2) // 2)
     size = 1 << (n - b)
@@ -30,9 +30,9 @@ def execution_witness(n: int) -> str:
         return "1" * (size - 1) + "0" * half + "11" + "0" * (half - 1)
     rng = random.Random(n)
     while True:
-        rest = "".join(rng.choice("0001") for _ in range((1 << n) - size))
-        table = "1" * size + rest
-        if table.count("1") * 2 <= len(table) and len(essential_inputs(table, n)) == n:
+        rest = "".join(rng.choice("0111") for _ in range((1 << n) - size))
+        table = rest + "0" * size
+        if table.count("1") * 2 > len(table) and len(essential_inputs(table, n)) == n:
             return table
 
 

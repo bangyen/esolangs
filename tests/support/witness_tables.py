@@ -51,6 +51,14 @@ def parity(n: int) -> str:
     return "".join(str(row.bit_count() & 1) for row in range(1 << n))
 
 
+def on_inputs(table: str, kept: tuple[int, ...], n: int) -> str:
+    """``table`` over the inputs ``kept``, the other ``n - len(kept)`` ignored."""
+    return "".join(
+        table[sum((row >> (n - 1 - i) & 1) << k for k, i in enumerate(reversed(kept)))]
+        for row in range(1 << n)
+    )
+
+
 def nested_dense(n: int) -> str:
     """A dense table whose every arity extends the one below it."""
     return dense(n, b"nested-dense")

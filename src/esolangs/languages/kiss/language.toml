@@ -155,18 +155,23 @@ unit = "bits"
 description = { growth = "T**2", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# The tree's 7T-5 with no equal halves; the lookup costs T+11n+175 on
-# every table using all inputs, so from n=6 the worst is the lookup,
-# attained where the tree is 7T-5 (parity with row 1 flipped).
+# The tree's 7T-5 with no equal halves; the lookup costs T+11n+175 on a
+# table using every input, attained where the tree is 7T-5 (parity with
+# row 1 flipped).  An ignored input's level lengthens the lookup by more
+# than the T/2 entries it saves at n=6, 7: over every set of used inputs,
+# min(tree, lookup) peaks at 359 (inputs 0-3) and 429 (inputs 0, 1, 2, 4),
+# both attained by parity over them; every input from n=8 (sets run to n=11).
 cases = [
     { through = 5, expression = "7T-5" },
+    { through = 6, expression = "359" },
+    { through = 7, expression = "429" },
     { expression = "T+11n+175" },
 ]
 exact = true
-arities = [1, 2, 3, 5, 6, 8]
+arities = [1, 2, 3, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: a tree's 5 a node and 2 a leaf, then a lookup's entry each" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: the tree, then the lookup" }
 
 [semantic_evidence]
 version = 1

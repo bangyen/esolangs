@@ -69,11 +69,13 @@ one over the whole path. Through four inputs all nonconstant tables use the stre
 maxima are 5, 9, 12 and 14. For two through four inputs put the
 four-row table 1000 last after zeros and enter it on row 00.
 
-From five inputs the existing complemented parity witness keeps its
-affine program. At odd arities its streaming tails compute XOR or XNOR.
-At even arities they copy or invert the penultimate input. In both cases
-every upper node splits and every tail costs at least five. The resulting
-$9T/4-4$ lower bound exceeds the affine witness length ($13n+4$ at odd
-arities, $13n+5$ at even arities) from six inputs. At five inputs the
-ten-character XOR tails give 108 against 69. The streaming command bound
-$2n+6$ lies below the attained affine maximum.
+From five inputs the worst table is symmetric with count profile
+$110101\ldots$. Its program sums the bits, then runs one nested level for
+each one: five commands more for a rising output, four for a falling
+one. An alternating profile would change at every level but is affine, and
+ships the shorter parity sum, so one output repeats; repeating the first
+keeps the preset and the most levels. On row $1\ldots1$ it takes
+$4n^2+8n+\lfloor(n+1)/2\rfloor$ commands, the maximum over every
+profile through nine inputs and over those with at most two repeats
+through thirteen. The affine maximum $4n^2+8n+5-6\lfloor n/2\rfloor$ and
+the streaming bound $2n+6$ lie below it.

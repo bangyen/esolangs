@@ -21,10 +21,10 @@ folding_ignored_read = "the lookup makes a real input cheap before it can fold a
 
 [proof_status]
 labels = ["tree"]
-qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and V run every row"
+qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows"
 definitions = [
     "E = C + G + I + L + 2W + n + 2skip + 1",
-    "V = 8P + 2bl(n) + skip bits, P the max live atoms of the input-free combinator prefix",
+    "V = 8P + 2bl(n) + skip bits, P the most live atoms over every row",
     "N = the lookup's numeral n: shortest from I and W B by successor, product, power",
 ]
 
@@ -94,9 +94,10 @@ unit = "rewrites"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# The live term peaks in the input-free combinator prefix (parity n=12:
-# 66,760 bits); the provider reduces that prefix with the interpreter's own
-# term functions and returns 8*peak + 2*bl(n) + skip.
+# The provider walks every row's states between reads and returns
+# 8*peak + 2*bl(n) + skip.  A binding left inside a branch unfolds after
+# the first read, so the input-free prefix alone falls short (parity over a
+# constant half, n=8: 2,280 bits against 1,656).
 cases = [{ through = 1, expression = "34" }, { expression = "V" }]
 source_terms = { names = ["V"], provider = "esolangs.languages.very_logical_esolang.proof_formulas:workspace_terms" }
 exact = true
@@ -108,9 +109,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # The plain tree is 4T-1 and every binding races it; the lookup costs
 # T+N+283 on every table using all inputs, so from n=8 the worst is the
-# lookup, attained by dense tables (no repeated subtree).
+# lookup, attained by dense tables (no repeated subtree).  At n=8 an
+# ignored input's level costs more than the entries it saves: 699 on
+# inputs 0-3 and 7, the most over every set of used inputs (run to n=12).
 cases = [
     { through = 7, expression = "4T-1" },
+    { through = 8, expression = "699" },
     { expression = "T+N+283" },
 ]
 source_terms = { names = ["N"], provider = "esolangs.languages.very_logical_esolang.proof_formulas:size_terms" }

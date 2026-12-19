@@ -23,7 +23,17 @@ def prefix_terms(n: int, _program: str) -> dict[str, int]:
     unary = sum(4 * k + 2 * (1 << (n - k)) + 7 for k in range(m + 1 if m else 1, n + 1))
     if not m:
         top = (1 << (n - 1)) + 2
-        return {"P": unary, "Q": unary, "K": max(top, 5), "R": n, "V": 2 * n}
+        # A complemented input's scratch is one depot more, at n = 7: none
+        # ships at n = 4 (every table), and through n = 6 the program is
+        # short enough to save the bit (736 chars against 1,031).
+        scratch = int(n == 7)
+        return {
+            "P": unary,
+            "Q": unary,
+            "K": max(top, 5),
+            "R": n + scratch,
+            "V": 2 * n + scratch,
+        }
     j, w = n - m, 1 << (n - m)
 
     def scratch(k: int) -> int:
@@ -37,12 +47,20 @@ def prefix_terms(n: int, _program: str) -> dict[str, int]:
     c, d = (1 << m) - 1, 2
     chars += 12 * d + 22 + 2 * w
     steps += 6 + c * (4 * d + 2 * w + 6) + 4 * d + 2 + c * w * (4 * d + 8)
+    tank, tape = 2 * s + 2, 3 * n - 1
+    if n >= 11:
+        # The chunked body ships.  A trip sets five 3-bit digits and a bit on
+        # depots 2..7: 14 moves and 36 units; loading the low index costs
+        # 2(n+1)+8.  The digits, low index and n-4 bit chunk index share the
+        # n+4 depots' tape: 10, 3 and n-5 bits past one each.
+        tank, tape = max(50, 2 * n + 10), max(tape, 2 * n + 12)
     return {
         "P": chars + unary,
         "Q": steps + unary,
-        "K": max(2 * s + 2, 2 * d + w) if j else 2 * s + 2,
-        "R": s,
-        "V": 3 * n - 1,
+        "K": max(tank, 2 * d + w) if j else tank,
+        # Raced from n = 9, the chunked body keeps its bit offset in depot n+3.
+        "R": s + 2 if n >= 9 else s,
+        "V": tape,
     }
 
 

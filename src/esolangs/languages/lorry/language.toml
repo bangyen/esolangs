@@ -125,19 +125,23 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Peaks summed: the instruction index reaches the program length, the
-# pointer depot R, the tank K; the tape V bits (depot 1 at n bits beside
+# pointer depot R (a complemented input's scratch at n=7, the chunked body's
+# n+3), the tank K; the tape V bits (depot 1 at n bits beside
 # n one-bit depots, or with Horner depot 1 and the scratch reaching 2n-1
 # bits together while the multiplied index moves back); the dump flag one
 # bit.  At n = 1 the pointer reaches 2, the tank 5 and the tape three
 # one-bit depots. Each guard holds at most K units of fuel: the one
 # carrying a change withdraws fewer to fit its fuel.
+# From n = 11 the chunked body always ships: K is at least 50, a trip
+# setting every digit depot, and V at least 2n+12 (proof_formulas.py);
+# measured 58, 60 and 63 bits at n = 11..13 against 60, 63 and 67.
 cases = [
     { through = 1, expression = "15" },
     { expression = "bl(12*2^n+11+P)+bl(R)+bl(K)+V+1" },
 ]
 source_terms = { names = ["P", "K", "R", "V"], provider = "esolangs.languages.lorry.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: P prefix chars, peak depot R, tank K, tape V" }

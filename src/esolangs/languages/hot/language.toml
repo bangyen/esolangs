@@ -162,11 +162,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # ceiling). Parity with D constant leaf pairs attains it through n=12
 # (D = 0,1,1,2,2,4,5,7,10,13,18,25; exhaustive through n=6 as well),
 # where the shared route ties the tree.
-# The lookup costs L = T+11n+89 on every table, so the worst is exactly
-# min(U, L): U through n=4 (13, 29, 67, 141), L from n=5, attained by
-# the witnesses above, whose tree and shared programs exceed L.
+# The lookup costs L = T+11n+89 on a table using every input: U through
+# n=4 (13, 29, 67, 141), L from n=7, attained by the witnesses above,
+# whose tree and shared programs exceed L.  An ignored input's level
+# lengthens the lookup by more than it saves at n=5, 6: 197 is the most
+# over every table ignoring an input at n=5, and 234 the lookup's on five
+# of six inputs (229 over every table using at most four).
 cases = [
     { through = 4, expression = "U" },
+    { through = 5, expression = "197" },
+    { through = 6, expression = "234" },
     { expression = "T+11n+89" },
 ]
 source_terms = { names = ["U"], provider = "esolangs.languages.hot.proof_formulas:scaling_terms" }

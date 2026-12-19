@@ -88,6 +88,7 @@ witnesses = "esolangs.languages.painfuck.tests.resource_witnesses:resource_table
 # every nonconstant table; see docs/proofs/painfuck-size.md.
 # Inline and direct chains fit 22n, and bank admission bounds a whole
 # program by floor((3n²+3)/4)+20n+4, both below the affine maximum from n=5.
+# The affine maximum is 4n²+8n+5-6floor(n/2):
 # With k retained inputs, put their ones first. The transfer loops
 # then cost 8min(i,k) for each prefix i=1..n-1 and the final loop
 # costs 8floor((k+1)/2) with bias one. The fixed cost is 5n+4+n-k.
@@ -96,17 +97,22 @@ witnesses = "esolangs.languages.painfuck.tests.resource_witnesses:resource_table
 # depth after the root require at least 12 chars per two-sided node,
 # so the 2k-3 required nodes alone beat the affine spelling from n=5.
 # The streaming parity tree has 2^(n-2) tails of at least five chars.
+# A symmetric table's count profile runs longer: the same transfers, then
+# a level a one, five commands a rising step and four a falling one.  An
+# alternating profile is affine and ships the sum, so the worst repeats its
+# first output once (110101..) on row 1...1: the maximum over every profile
+# through n=9, and over those with at most two repeats through n=13.
 cases = [
     { through = 1, expression = "5" },
     { through = 2, expression = "9" },
     { through = 4, expression = "2n+6" },
-    { expression = "4n²+8n+5-6floor(n/2)" },
+    { expression = "4n²+8n+floor((n+1)/2)" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, affine transfer loops above four inputs" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, transfer loops and a level a one above four inputs" }
 
 [resource_evidence.workspace]
 expression = "P + bl(L) + bl(2n-1) + bl(n)"

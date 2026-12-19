@@ -8,7 +8,8 @@ distinct subtable once, and :func:`lookup`, which stores every entry.
 All routes emit the framed output after the last read.
 
 Size:
-    Worst 13, 29, 67 and 141 chars at n=1..4, then the lookup's T+11n+89.
+    Worst 13, 29, 67, 141, 197 and 234 chars at n=1..6, then the lookup's
+    T+11n+89.
     n=8 majority: 228 chars, n=8 zero: 35 chars.  The shared route pays per
     distinct subtable: on a narrow mod-3 counter 305 chars at n=8 (2,301 as
     a tree), 493 at n=12 (36,855) and 681 at n=16 (589,815).

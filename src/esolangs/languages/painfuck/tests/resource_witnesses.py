@@ -33,8 +33,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n <= 4:
         steps = "11" if n == 1 else "0" * ((1 << n) - 4) + "1000"
     else:
-        # Complemented parity, omitting the last input at even arities.
-        steps = "".join(
-            str((1 + (r >> (1 - n % 2)).bit_count()) % 2) for r in range(1 << n)
-        )
+        # Alternate by set count after repeating the first output once.
+        steps = "".join(str(int(r.bit_count() % 2 or not r)) for r in range(1 << n))
     return _size_table(n), steps

@@ -90,16 +90,21 @@ witnesses = "esolangs.languages.retrograde.tests.resource_witnesses:resource_tab
 # E: a shared template's exact worst, rows in lockstep (shared.py).
 # A lookup (B branched, M walked inputs) runs 8 commands a branch on
 # either arm, its 2^(M+1)-command leaf, 8+2^k per walked input and a
-# 2^M+B+1 return. A full block on the walked row attains it
-# (resource_witnesses.execution_witness, n=3..10); the maxima over
-# every lookup table at n=3, 4 are 42 and 66.
-expression = "max(12n - 2,E,Q*(4·2^M+8M+12B-2))"
+# 2^M+B+1 return. A one arm takes a command more than a zero arm, and so
+# does the toggle of a table stored complemented.  With one branched input
+# (n <= 5) a full block forces the complement, so neither adds: the maxima
+# over every lookup table at n=3, 4 are 42 and 66.  From n=6 a full last
+# block stored complemented pays both, B+1 (resource_witnesses, n=6..10).
+cases = [
+    { through = 5, expression = "max(12n - 2,E,Q*(4·2^M+8M+12B-2))" },
+    { expression = "max(12n - 2,E,Q*(4·2^M+8M+13B-1))" },
+]
 source_terms = { names = ["E", "B", "M", "Q"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}: decisions, E shared, then the lookup's walk" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}: decisions, E shared, then the lookup's walk" }
 
 [resource_evidence.workspace]
 # Only cells 0..n can write in the tree. The AB/BA witness uses a full
