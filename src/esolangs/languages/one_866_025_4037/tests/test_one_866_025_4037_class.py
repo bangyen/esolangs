@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.one_866_025_4037.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
@@ -27,8 +29,9 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 _run = native_runner(run)
 
 
+@pytest.mark.medium
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
-    check_compiler(compile_machine, _run)
+    check_compiler(compile_machine, _run, count=100)
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:

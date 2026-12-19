@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.monotonic_boolfuck.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import Machine, check_compiler, check_endless
@@ -67,6 +69,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     return "".join(out)
 
 
+@pytest.mark.medium
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_compiler(compile_machine, native_runner(run), count=60)
 

@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from esolangs.languages.piet.interpreter import run
 from math import isqrt
+
+import pytest
+
+from esolangs.languages.piet.interpreter import run
 from esolangs.raster import Raster
 from esolangs.runtime.codels import BLACK, COLOURS, WHITE
-from tests.support.counter_machine import REPORTING
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
+    REPORTING,
     Machine,
     check_compiler,
     check_endless,
@@ -168,6 +171,7 @@ def _run(program: Raster) -> str:
     return "1" * first + "0" + "1" * (both - first)
 
 
+@pytest.mark.medium
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_compiler(compile_machine, _run)
 

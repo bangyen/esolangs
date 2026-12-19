@@ -48,9 +48,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     out = []
     for nth, line in enumerate(lines):
         label, rest = "", line
-        if line[0] == "(" and not line.endswith(") NEXT"):
-            label, rest = line[: line.index(")") + 1], line[line.index(")") + 1 :]
-        elif line.count("(") == 2:
+        if (line[0] == "(" and not line.endswith(") NEXT")) or line.count("(") == 2:
             label, rest = line[: line.index(")") + 1], line[line.index(")") + 1 :]
         out.append(f"{label} {'DO' if nth % 4 else 'PLEASE'} {rest}")
     return "\n".join(out)

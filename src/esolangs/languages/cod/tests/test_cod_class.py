@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections import Counter
 
+import pytest
+
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.cod.interpreter import _advance, _Cod, _Image, _parse
 from esolangs.languages.cod.tests.cod_model import ponds
@@ -51,6 +53,7 @@ def _run(image: _Image) -> str:
     return "alive"
 
 
+@pytest.mark.medium
 def test_the_bounded_graph_decides_whether_every_cod_dies() -> None:
     seen: Counter[tuple[bool, str]] = Counter()
     wrong = 0

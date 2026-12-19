@@ -57,5 +57,6 @@ def _draw(code: str) -> Raster:
         ("++[->++[->+>+<<]>>[-<<+>>]<<<]>>o", "6"),
     ],
 )
+@pytest.mark.slow
 def test_brainfuck_loops_can_be_drawn(code: str, shown: str) -> None:
     assert native_runner(run)(_draw(code)) == shown

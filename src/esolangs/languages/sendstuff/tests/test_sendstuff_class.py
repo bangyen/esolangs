@@ -141,6 +141,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     return f">(Add {cells} >loop(Subtract 1 >(Add 1 {body})))"
 
 
+@pytest.mark.medium
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_short(compile_machine, native_runner(run), count=6)
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
 from esolangs.exceptions import HaltError
 from esolangs.languages.decleq.interpreter import _advance, _operands
 
@@ -45,6 +47,7 @@ def _runs(memory: tuple[int, ...], steps: int) -> bool:
     return True
 
 
+@pytest.mark.medium
 def test_every_program_halts_or_repeats() -> None:
     rng = random.Random(0)
     count = [0, 0]

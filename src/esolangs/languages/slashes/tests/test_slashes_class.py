@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.slashes.interpreter import run
-from tests.support.counter_machine import REPORTING
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
+    REPORTING,
     Machine,
     check_compiler,
     check_endless,
@@ -61,6 +63,7 @@ def _run(code: str) -> str:
     return native_runner(run)(code).replace("2", "1")
 
 
+@pytest.mark.medium
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_compiler(compile_machine, _run)
 

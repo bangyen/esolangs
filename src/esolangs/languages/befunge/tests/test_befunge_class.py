@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
 from esolangs.exceptions import HaltError
 from esolangs.languages.befunge.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -31,6 +33,7 @@ def _halts(rows: list[str]) -> bool:
     return True
 
 
+@pytest.mark.medium
 def test_every_program_halts_or_repeats() -> None:
     rng = random.Random(0)
     count = [0, 0]
