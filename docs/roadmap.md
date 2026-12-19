@@ -29,9 +29,10 @@ already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9.
 
-- **COD 765:** 240 cells an entry at n=12 after splitting on the read
-  row (10 rows); leaves are 60% of the widest tree at n=12, and a
-  split-free `01` leaf is a
+- **COD 647:** 203 cells an entry at n=12 after splitting on the read
+  row (10 rows) and 5-column U-traps; leaves are 53% of n=12's columns
+  (a tapped leaf: tap 7, read 4, arms 6.5 and 10.5), no U-trap is shorter
+  than 5 ops (notes/cod-leaves/trap.py), and a split-free `01` leaf is a
   [wall](limitations.md#optimizations-not-shipped).  The next node's read
   cannot sit over a node's arms: its tap shares their rows 4..6.
 - **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights

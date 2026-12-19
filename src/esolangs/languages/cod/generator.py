@@ -11,7 +11,7 @@ node's one child and every leaf answer ride one wire row east.
 A wire cod carries its target's code ``h + 2`` (h the target's height).
 Only ancestors' second or folded children are addressed past a block, so
 every code passing a node's tap exceeds the node's own: the tap's ``(`` x
-(k - 1) maps code k to 1 and the U-trap ``)<(<(`` between two ``_`` valves
+(k - 1) maps code k to 1 and the U-trap ``)<(<(`` under two ``_`` valves
 passes exactly 1 (leaving 0) and kills every larger value.  A consume
 ``( x k < ) x k`` past the tap kills the delivered cod.  Leaves put the
 answer plus 1 on the wire, each tap's gauntlet kills those two values, and
@@ -26,8 +26,8 @@ both sides open, or meets a ``+`` other than a T, and only the reads and
 
 Size:
     10 rows by O(T) columns: a node of height h costs O(h) columns and
-    there are T/2^h of them, so the area per entry tends to about 257
-    cells.  n=4 parity: 3,749 chars.
+    there are T/2^h of them, so the area per entry tends to about 214
+    cells.  n=4 parity: 3,149 chars.
 
 Decisions:
     A one-dimensional U-trap cannot kill both signs: away from 0 each round
@@ -81,16 +81,16 @@ def _layout(
     if code is None:
         column = 0
     else:
-        column = len(_gauntlet(code)) + code + 6
+        column = len(_gauntlet(code)) + code + 4
         wire = 2 * code + 1
     split = column + 4
-    south_join = max(split + 7 + south, wire + 2 * south + 2)
+    south_join = max(split + 5 + south, wire + 2 * south + 2)
     at = {"column": column, "split": split, "south_join": south_join}
     if east is None:
         at["width"] = south_join - 2
         return at
     at["east_drop"] = south_join + 2
-    at["east_join"] = max(south_join + 9 + east, south_join + 2 * east + 2)
+    at["east_join"] = max(south_join + 7 + east, south_join + 2 * east + 2)
     at["width"] = at["east_join"] + 2
     return at
 
@@ -139,11 +139,10 @@ class _Canvas:
     def arm(self, top: int, add: int, join: int) -> None:
         """Trap a 1 falling from (6, top), add ``add``, join the wire."""
         self.put(5, top, "_")
-        self.water(6, top, top + 6)
-        self.put(6, top + 1, _TRAP)
-        self.put(5, top + 6, "_")
-        self.water(4, top + 6, join)
-        self.put(4, top + 7, ")" * add)
+        self.put(6, top, _TRAP)
+        self.put(5, top + 4, "_")
+        self.water(4, top + 4, join)
+        self.put(4, top + 5, ")" * add)
         self.down(join, 5, _WIRE - 1)
         self.put(_WIRE, join, "+")
         self.put(_WIRE, join - (2 * add + 1), ")" * add + "<" + "(" * add)
@@ -155,9 +154,8 @@ class _Canvas:
         shift = _gauntlet(code) + "(" * (code - 1)
         self.water(4, x, x + len(shift) + 1)
         self.put(4, x + 1, shift)
-        self.put(5, column - 6, "_")
-        self.water(6, column - 6, column)
-        self.put(6, column - 5, _TRAP)
+        self.put(5, column - 4, "_")
+        self.put(6, column - 4, _TRAP)
         self.put(5, column, "_")
         self.down(column, 2, 4)
         self.put(_WIRE, x + 1, "(" * code + "<" + ")" * code)
