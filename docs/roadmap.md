@@ -212,7 +212,7 @@ deferred BitPush.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-18 18:59 UTC (revision 207674),
+check across every revision. Screened through 2026-12-18 23:08 UTC (revision 207694),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.
