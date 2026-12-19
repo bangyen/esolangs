@@ -7,8 +7,8 @@ admitted = 2026-10-15T13:25:54-04:00
 
 [proof_status]
 labels = ["tree"]
-definitions = ["W = a straight-line program's most stack bits over every row, plus its frame and cursor"]
-qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; a symmetric table compares the input sum with each change of its outputs by count; where shorter, a straight line keeps the index of the current distinct subtable and steps it by comparisons each level"
+definitions = ["E = a program's longest run", "W = a straight-line program's most stack, frame and cursor bits, or a word lookup's bound", "K = min(n-1,bl(n)+3) suffix bits", "B = 2^(n-K) words"]
+qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; a symmetric table compares the input sum with each change of its outputs by count; where shorter, a straight line keeps the index of the current distinct subtable and steps it by comparisons each level; from seven inputs a tree over the first inputs picks a Gaussian integer whose binary digits are the rows, and one loop doubles to the digit wanted"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 17 }
@@ -39,6 +39,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-20" }
 
+[ablations.gaussian_words]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2424, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.one_i.generator:one_i_request"
+notes = "From seven inputs a tree over the first n-K picks a word of 2^K rows, one Gaussian integer in signed binary digits, 4.4 characters a digit pair. Raced, random tables save 9.2%, 20.5% at n=7 and 8 (200 each), 25.5% at n=9, 28.5% at n=10, 30.4% at n=12, 31.1% at n=14; structured ones 3.2%, 9.8%, 19.2%, 22.4%, 27.4%, 28.4%; none grew (notes/five-20261219/one_i_measure.py). Runs rise from 4n+4 to about 1,840 steps at n=8 to 15. One suffix bit more saves 0.8 points at n=10 for twice the steps; the whole table as one number saved 31.7% there at 14,063 steps, but T/2 loops. Non-adjacent form costs 0.2 characters a digit more than the cost-weighted threshold."
+
 [audits]
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-28
@@ -67,7 +78,7 @@ construction = "esolangs.languages.one_i.generator:one_i_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3294
+size = 2424
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_i.generator:one_i_request"
@@ -78,20 +89,17 @@ construction = "esolangs.languages.one_i.generator:one_i_request"
 witnesses = "esolangs.languages.one_i.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Four commands per branch level, then a twelve-command arithmetic tail.
-# F flags a program with no ``?``, such as a symmetric table's count:
-# nothing is invoked, so each of its L commands runs once.
 cases = [
     { through = 1, expression = "7" },
-    { expression = "(1-F)*(4n+4)+F*L" },
+    { expression = "E" },
 ]
-source_terms = { names = ["F"], provider = "esolangs.languages.one_i.proof_formulas:execution_terms" }
+source_terms = { names = ["E"], provider = "esolangs.languages.one_i.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "steps"
-# The shared route is straight-line and shorter than the tree, so L is O(T).
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: four a branch level, twelve in an arithmetic tail; F flags a straight-line program" }
+# Linear for the straight-line routes, whose L is O(T); a word lookup is O(n).
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: 4n+4 in trees, L on straight lines, O(n) with words" }
 
 [resource_evidence.workspace]
 # Two retained functions per level, a 17-bit constant tail, and one frame.
@@ -113,28 +121,31 @@ cases = [
     { through = 5, expression = "max(2n²+34n-61+bl(2n-1),W)" },
     { expression = "max(2n²+34n-62+bl(2n-1),W)" },
 ]
-# W is a straight-line program's exact worst (proof_formulas).  The shared
+# W is a straight-line program's exact worst, or a bound on a word lookup
+# (proof_formulas).  The shared
 # route's stack holds O(w) numbers built by its own text, so W is O(T).
 source_terms = { names = ["W"], provider = "esolangs.languages.one_i.proof_formulas:workspace_terms" }
-exact = [2, 3, 4, 5, 6, 7, 8, 9]
-arities = [2, 3, 4, 5, 6, 7, 8, 9]
+exact = [2, 3, 4, 5, 6]
+arities = [2, 3, 4, 5, 6, 7]
 first = 2
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: default frame, stack and input position" }
 
 [resource_evidence.scaling]
-# Exhaustive at n=2..3. A maximal mixed OR/XOR tree attains 9T/2-6 and
-# ships as the tree at every n from 2 to 10 (its subtables are almost all
-# distinct, so the shared route does not undercut it); the old "shared
-# undercuts at n=6" note was wrong for the maximal tree.
-expression = "9T/2 - 6"
-# n=11: a seeded tree of 0110/1001/0111 leaf pairs, siblings unequal,
-# ships the tree at 9210 (shared 10,208).
-exact = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+# Exhaustive at n=2..3.  A maximal mixed OR/XOR tree attains 9T/2-6, and ships
+# as the tree through n=6.  From seven inputs every table races B words of
+# 2^K rows: each at most 7*2^(K-1)-2 characters (tests/test_words.py proves
+# it over all digit strings), six a fork, and a 50+6K reader.
+cases = [
+    { through = 6, expression = "9T/2 - 6" },
+    { expression = "7T/2 + 4B + 6K + 44" },
+]
+source_terms = { names = ["B", "K"], provider = "esolangs.languages.one_i.proof_formulas:size_terms" }
+exact = [2, 3, 4, 5, 6]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} past n = {previous}: six a node" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n = {previous}" }
 
 [semantic_evidence]
 version = 1
