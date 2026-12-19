@@ -10,8 +10,9 @@ scaling for /// (from n=5), 1 + i (from n=12), 6-5 (from n=7), 2D-Reverse (from 
 LaserFuck (from n=4), Line (from n=6), Markont (from n=4), Minsky Swap (from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9) and Underload (from n=6).
 Execution for ///, Line and Minsky Swap (n=5), Back (n=3..5, from n=7), Backstroke (from n=7), Boolfuck (n=5, from n=8), Dimensional (from n=9), Piet (from n=8), StackFlow (from n=11) and Tubes (from n=5), and
 workspace for /// and Minsky Swap (n=5), artppeice (from n=6), B-tapemark (from n=5), Backstroke (from n=4), Bifunge (from n=6), CreativeScript v2 (from n=8), Dimensional (from n=6), Hot (from n=7), LaserFuck (from n=8), Line (n=5), Piet (from n=4), Super SNUSP (from n=7) and Whitespace (from n=9), likewise.
-SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
-ledger's arities): enumeration covers n<=17, the removal argument n>=19.
+SLOW ACV MAMMALIAN's full-set maximum is unproved at n=17 and 18 (outside the
+ledger's arities): enumeration covers n<=16 (about an hour at n=17), the
+removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 
 ## Counting-gap size work
@@ -25,7 +26,7 @@ already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9.
 
-- **SLOW ACV MAMMALIAN 98.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+- **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
   slots for the known `leapfrog_resume` reading (to 116,934; n=16
@@ -39,7 +40,11 @@ Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
   even if removed; a searched one-step lookahead over the hop saves
   1.1%/9.8%/8.7% at n=8/10/12 (notes/sacv-scatter).  Choosing each
   pool's hop cell saves 17.5%/13.2% at n=7/8, also under it
-  (notes/slow/hop_choice.diff).
+  (notes/slow/hop_choice.diff).  Thrifty solves (cheapest byte a cell
+  allows, raced against the forced ones) cut n=8 38,330 to 31,215 and
+  n=12 96,489 to 84,664; the table and the chain's trampoline solves are
+  what remain (notes/sacv-math/report.md surveys the math: no table
+  encoding beats one token a row).
 - **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
   halving decoder and renamed constants; no lever known: 90% of n=16 is
   8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed

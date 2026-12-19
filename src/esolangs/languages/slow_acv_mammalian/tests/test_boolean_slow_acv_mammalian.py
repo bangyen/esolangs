@@ -292,11 +292,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [11_688, 12_707, 17_018]
+        assert sizes == [8_358, 10_647, 13_838]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [12_543, 13_512, 17_618]
+        assert sizes == [8_378, 9_407, 12_803]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -1134,7 +1134,7 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
         program = language.generate(table, settings=settings)
-        assert len(program.source) == (34566 if io_modulus == 255 else 41719)
+        assert len(program.source) == (31215 if io_modulus == 255 else 33405)
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
 

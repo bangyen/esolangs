@@ -119,21 +119,39 @@ def _route_len(head: int, here: int, dest: int) -> int:
     return _seeds_onto(head, here + 1, range(want, _MODULUS, _ARRAYS)) + 1
 
 
-def _exact_append(st: _Sums, value: int) -> list[str]:
+def _exact_append(
+    st: _Sums, value: int, *, hop: bool = False, nonzero: bool = False
+) -> list[str]:
     """Append exactly ``value`` to the current array.
 
     ``SEED`` steps array ``k``'s head by ``k + 1``: an even array reaches
     every head, an odd one only heads of its head's parity, which
-    :func:`_odd_plan` arranges.
+    :func:`_odd_plan` arranges.  A ``hop`` cell matters only mod 23 to the
+    SPRINT that reads it, so the cheapest byte of its class is appended;
+    a ``nonzero`` cell only keeps a LEAPFROG firing, so any byte but 0 is.
     """
     arr = st.ptr
     before = st.rest(arr)
-    head = (value - before) % st.io_modulus
-    heads = range(head, _MODULUS, st.io_modulus) if arr % 2 else (head,)
+    if nonzero:
+        values: range | tuple[int, ...] = range(1, st.io_modulus)
+    elif hop:
+        values = range(value % _ARRAYS, st.io_modulus, _ARRAYS)
+    else:
+        values = (value,)
+    heads = [
+        head
+        for byte in values
+        for head in (
+            range((byte - before) % st.io_modulus, _MODULUS, st.io_modulus)
+            if arr % 2 or hop or nonzero
+            else ((byte - before) % st.io_modulus,)
+        )
+    ]
     count = _seeds_onto(st.heads[arr], arr + 1, heads)
     tokens = _digest_excrete(st, count)
-    if st.rest(arr) - before != value:  # pragma: no cover - the inverse is exact
-        raise AssertionError(f"planted {st.rest(arr) - before}, wanted {value}")
+    added = st.rest(arr) - before
+    if added not in values:  # pragma: no cover - the inverse is exact
+        raise AssertionError(f"planted {added}, wanted {value}")
     return tokens
 
 
@@ -186,11 +204,49 @@ def _w_raise(st: _Sums, amount: int) -> list[str]:
     maximum = st.io_modulus - 1
     while end - st.nw > 2 * maximum:
         tokens += _w_greedy_chunk(st)
-    if end - st.nw > maximum:
-        tokens += _w_exact_chunk(st, end - st.nw - maximum)
-    if end - st.nw:
-        tokens += _w_exact_chunk(st, end - st.nw)
+    if not st.thrifty:
+        if end - st.nw > maximum:
+            tokens += _w_exact_chunk(st, end - st.nw - maximum)
+        if end - st.nw:
+            tokens += _w_exact_chunk(st, end - st.nw)
+    elif end - st.nw:
+        first, second = _w_split(st, end - st.nw)
+        tokens += _digest_excrete(st, first)
+        if second is not None:
+            tokens += _digest_excrete(st, second)
+    if st.nw != end:  # pragma: no cover - the split is solved exactly
+        raise AssertionError(f"raised to {st.nw}, wanted {end}")
     return tokens
+
+
+def _w_seeds(head: int, rest: int, byte: int, io: int) -> int:
+    """SEEDs before ``DIGEST EXCRETE`` appends ``byte`` to array 16."""
+    return _seeds_onto(head, _W_STEP, range((byte - rest) % io, _MODULUS, io))
+
+
+def _w_split(st: _Sums, amount: int) -> tuple[int, int | None]:
+    """SEED counts of the cheapest one or two chunks appending ``amount``.
+
+    The first chunk's byte is free within what the second can finish, so
+    every first count is tried: the two exact solves average ~127 SEEDs
+    each when the split is forced.
+    """
+    io, maximum = st.io_modulus, st.io_modulus - 1
+    best: tuple[int, int, int | None] = (_MODULUS * 3, 0, None)
+    if amount <= maximum:
+        alone = _w_seeds(st.hw, st.nw, amount, io)
+        best = (alone, alone, None)
+    for first in range(_MODULUS):
+        if first + 2 >= best[0]:
+            break
+        head = (st.hw + first * _W_STEP) % _MODULUS
+        byte = (head + st.nw) % io
+        if not 0 < byte < amount or amount - byte > maximum:
+            continue
+        second = _w_seeds(head, st.nw + byte, amount - byte, io)
+        if first + second + 2 < best[0]:
+            best = (first + second + 2, first, second)
+    return best[1], best[2]
 
 
 def _greedy_step(r: int) -> int:
@@ -256,15 +312,19 @@ def _build_pool(st: _Sums, delta: int, pool: int) -> list[str]:
     """Emit the prologue that lays ``pool`` out for :func:`_pool_bank`."""
     tokens = _route(st, pool)
     if pool == _COUNT_POOL:
-        cells = [0] * (delta - 1) + [(_W - pool) % _ARRAYS]
+        # Its DIGEST reads the whole sum, so the hop stays smallest.
+        cells, hop = [0] * (delta - 1) + [(_W - pool) % _ARRAYS], -1
     elif pool % 2:
-        cells = _odd_plan(delta, pool)
+        cells, hop = _odd_plan(delta, pool), -1
     elif delta > _MAX_BYTE:
-        cells = _consume_plan(delta, pool)
+        cells, hop = _consume_plan(delta, pool), _CONSUME_UNIT - 1
     else:
-        cells = _pool_plan(delta, pool)
-    for cell in cells:
-        tokens += _exact_append(st, cell) if cell else _plant(st)
+        cells, hop = _pool_plan(delta, pool), delta - 1
+    for at, cell in enumerate(cells):
+        if cell:
+            tokens += _exact_append(st, cell, hop=st.thrifty and at == hop)
+        else:
+            tokens += _plant(st)
     tokens += _route(st, 0)
     return tokens
 

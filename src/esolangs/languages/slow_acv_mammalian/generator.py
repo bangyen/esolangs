@@ -37,8 +37,8 @@ cell modulus 255 a two-bit guard banks offsets into the live quarters.
 
 Size:
     O(T) size and build; n=8 zero: 119 chars.
-    n=10 random 1847: 57,344 chars, n=12 random 1847: 96,489 chars.
-    n=8 parity: 34,566 chars, n=8 and: 34,566 chars.
+    n=10 random 1847: 48,865 chars, n=12 random 1847: 84,664 chars.
+    n=8 parity: 31,215 chars, n=8 and: 31,215 chars.
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -628,7 +628,8 @@ class _ToggleTail:
         for digit, array in enumerate(_PRINT):
             tokens += _route(st, array)
             tokens += _exact_append(st, _ASCII_ZERO + digit)
-            tokens += _exact_append(st, 1)
+            # The final LEAPFROG needs a nonzero last cell, of any value.
+            tokens += _exact_append(st, 1, nonzero=st.thrifty)
         tokens += _route(st, _W)
         dispatch = [*["SEED"] * self._solve(st), "DIGEST", "LEAPFROG"]
         _replay(st, dispatch)
@@ -678,30 +679,29 @@ def _toggles(
     *,
     constant_half: tuple[int, int] | None = None,
 ) -> str:
-    """The shorter of the guarded toggle table and the packed one for ``resume``.
+    """The shortest guarded or packed toggle table for ``resume``, thrifty or not.
 
     A LEAPFROG resumes after its target or at it (the ``leapfrog_resume``
     dialect); knowing which, the first token a landing runs is the row's
     own slot, so no guard is needed between rows.
     """
-    guarded = _toggle_256(
-        truth_table,
-        n,
-        io_modulus,
-        essential,
-        constant_half=constant_half,
-        resume=resume,
+    return min(
+        (
+            _toggle_256(
+                truth_table,
+                n,
+                io_modulus,
+                essential,
+                constant_half=constant_half,
+                resume=resume,
+                packed=packed,
+                thrifty=thrifty,
+            )
+            for packed in (False, True)
+            for thrifty in (True, False)
+        ),
+        key=len,
     )
-    packed = _toggle_256(
-        truth_table,
-        n,
-        io_modulus,
-        essential,
-        constant_half=constant_half,
-        resume=resume,
-        packed=True,
-    )
-    return min(guarded, packed, key=len)
 
 
 def _toggle_256(
@@ -713,6 +713,7 @@ def _toggle_256(
     constant_half: tuple[int, int] | None = None,
     resume: str = "after",
     packed: bool = False,
+    thrifty: bool = True,
 ) -> str:
     """Emit one toggle table: the parity of DIGESTs after a row's slot is its bit.
 
@@ -757,6 +758,7 @@ def _toggle_256(
         unit=unit,
         constant_half=constant_half,
         toggle=toggle,
+        thrifty=thrifty,
     )
     end = base + sum(weights) + 1
     slots = dict.fromkeys(range(base, end))
@@ -885,6 +887,7 @@ def _emit(
     unit: int = _LEAF_UNIT,
     constant_half: tuple[int, int] | None = None,
     toggle: "_ToggleTail | None" = None,
+    thrifty: bool = True,
 ) -> tuple[list[str], int]:
     """Return everything but the leaf bodies, and where the leaf table starts.
 
@@ -893,7 +896,7 @@ def _emit(
     before the prologue raises array 16 to it, and the chain after it has
     no length to wait for.
     """
-    st = _Sums(io_modulus=io_modulus)
+    st = _Sums(io_modulus=io_modulus, thrifty=thrifty)
     table = sum(weights) + unit
     if toggle is not None:
         # The last slot's token sits at ``sum(weights)``; the tail follows it.
