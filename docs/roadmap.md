@@ -116,9 +116,15 @@ The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 list above does not already carry, with the n=12 ratio after the slash:
 Backstroke 39.8 / 14.4, Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 39.3 / 7.7,
 Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
-Back 25.9 / 12.8. A ratio that falls toward n=12 is either a large-n
-route racing too late or fixed setup; split each row's n=8 source before
-building.
+Back 25.9 / 12.8. No route races late: artppeice's packed words
+(beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
+shared route are all raced at n=8, and SendStuff is one shared diagram
+throughout (2026-12-18).  The n=2
+program, a proxy for setup, is 50% of n=8 for Quassaunt (729 of 1,450,
+keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
+for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
+is sharing and packing that grow with n (notes/counting/small-n/curve.py).
+Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
 
 Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
 at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
