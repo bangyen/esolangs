@@ -115,11 +115,11 @@ cases = [
     { expression = "max(5n^2+28n+16,E)" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Exhaustive through n=4.  n=5: written bits add the set cells, the control
@@ -137,11 +137,11 @@ cases = [
     { expression = "max(V,W)" },
 ]
 source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The flat tape races every other route, so its length bounds the source.

@@ -125,21 +125,21 @@ witnesses = "esolangs.languages.quassaunt.tests.resource_witnesses:resource_tabl
 # G (execution_terms) is the named-chunk route's all-ones step count.
 expression = "C*(26(residuals(n)+2)+15n+66)+J*(26D+32n+118)+(1-C-J-N)*(n+2)+2Q+G"
 source_terms = { names = ["C", "Q", "J", "D", "N", "G"], provider = "esolangs.languages.quassaunt.proof_formulas:execution_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. J marks records and D counts states" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. J marks records and D counts states" }
 
 [resource_evidence.workspace]
 # The raw frame retains cut words; the records provider also counts
 # the globals, queued triples and both nested dispatcher frames.
 provider = "esolangs.languages.quassaunt.proof_formulas:workspace_bound"
-exact = [1, 2, 3, 4, 5, 6]
+exact = false
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "retained source, store queue and active frames" }
+description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "retained source, store queue and active frames" }
 
 [resource_evidence.scaling]
 # A record costs 26 chars with one-character names, or 22 when its

@@ -2,7 +2,7 @@
 
 Each was derived from its generator, not fitted: a fit from parity data
 (brainfuck 69n + 41) was beaten by random tables, 458 > 455 at n=6.  An
-``exact`` formula must also be reached here; ``bound`` only never exceeded.
+``exact`` formula's largest claim must be reached; ``bound`` only never exceeded.
 """
 
 import copy

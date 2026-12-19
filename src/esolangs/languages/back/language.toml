@@ -160,12 +160,13 @@ cases = [
 ]
 source_terms = { names = ["C", "B", "K"], provider = "esolangs.languages.back.proof_formulas:layout_terms" }
 # K is a ceiling, and the chunk route ships the witnesses that attained the
-# comb bounds, so only n=1, 2 and 6 stay exact.
-exact = [1, 2, 6]
+# comb bounds, so only n=1 and 2 stay exact: at n=6 random tables reach
+# 160 steps of a 171 claim.
+exact = [1, 2]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. C constant B, K chunks" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; B constant, K chunks" }
 
 [resource_evidence.workspace]
 # Tape, pointer, halt and dump cost n+3+bl(n); the two signed directions

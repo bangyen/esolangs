@@ -125,7 +125,7 @@ cases = [
     { expression = "max((B+2)*R+13B/2+2n+4,D)" },
 ]
 source_terms = { names = ["B", "R", "D"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 5, 6]
+exact = [1, 2, 6]
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
@@ -144,7 +144,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # measured is a diagram.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.two_d_reverse.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 5, 6]
+exact = [2, 3, 5, 6]
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"

@@ -68,7 +68,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # 2T one-bit cells, one widened to an ASCII byte; the head reaches 2T - 1.
 # A constant holds two ASCII bytes at the head's first two cells.
 expression = "max(2T + n + 6, 13) + bl(L) + bl(n)"
-exact = true
+exact = [2, 3, 6]
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"

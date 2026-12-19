@@ -10,6 +10,7 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.fargo import generator as boolean
 from esolangs.languages.fargo.generator import _expression_program, _packed_program
 from tests.interpreters.runner import run_program
+from tests.proofs._formula import Reach
 from tests.proofs.execution import FORMULAS as EXECUTION_FORMULAS
 from tests.proofs.test_scaling_formulas import check_exact_size, check_size_bound
 from tests.support.analysis_support import assert_analysis_complement
@@ -251,7 +252,7 @@ def test_finite_resource_maxima(n: int) -> None:
     name = "Fargo"
     formula, _, _ = EXECUTION_FORMULAS[name]
     width = 1 << n
-    commands_reached = size_reached = False
+    commands_reached, size_reached = Reach(), Reach()
     for row in range(1 << width):
         table = f"{row:0{width}b}"
         program = esolangs.generate(name, table)
@@ -259,10 +260,10 @@ def test_finite_resource_maxima(n: int) -> None:
         actual = _static_commands(source)
         bound = formula(n, source)
         assert actual <= bound, table
-        commands_reached |= actual == bound
-        size_reached |= check_size_bound(name, n, table, program)
-    assert commands_reached
-    check_exact_size(name, n, reached=size_reached)
+        commands_reached.see(actual, bound)
+        check_size_bound(name, n, table, program, size_reached)
+    assert commands_reached.attained
+    check_exact_size(name, n, reached=size_reached.attained)
 
 
 @pytest.mark.medium

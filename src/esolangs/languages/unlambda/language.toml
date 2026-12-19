@@ -129,7 +129,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # and row measured (n=5..11, notes/unl/ws2.py; n=4 differs, never shipped).
 expression = "C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48P-480n-495)+F*(144T-192n+3729)+bl(n)"
 source_terms = { names = ["C", "R", "P", "S", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 6]
+exact = [6]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"

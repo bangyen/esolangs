@@ -1,14 +1,14 @@
 """The Workspace column's bit formulas hold at small n, over every row.
 
 Each was derived from the interpreter's snapshot and the generator, not
-fitted.  ``L`` is the program's length, ``T`` is 2^n; ``exact`` formulas must be reached
-on some table here, ``bound`` ones only never exceeded.
+fitted.  ``L`` is the program's length, ``T`` is 2^n; the largest claim of an
+``exact`` formula must be reached here, a ``bound`` one only never exceeded.
 """
 
 import pytest
 
 import esolangs
-from tests.proofs._formula import exact_at
+from tests.proofs._formula import Reach, exact_at
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs._witnesses import band_marks
 from tests.proofs.execution import FORMULAS as EXECUTION_FORMULAS
@@ -84,12 +84,12 @@ def test_execution_and_workspace_formulas_hold(
         for formula, exact, arities in (ledger[name],)
         if n in arities
     ]
-    reached = [False] * len(formulas)
-    size_reached = False
+    reached = [Reach() for _ in formulas]
+    size_reached = Reach()
     for table in _tables(name, n):
         program = esolangs.generate(name, table)
         if include_size_proof:
-            size_reached |= check_size_bound(name, n, table, program)
+            check_size_bound(name, n, table, program, size_reached)
         measurements = _measure(
             name,
             table,
@@ -100,12 +100,12 @@ def test_execution_and_workspace_formulas_hold(
             claim = formula(n, program.source)
             actual = measurements[int(written)]
             assert actual <= claim, f"{name} n={n} {table}: {actual} > {claim}"
-            reached[i] |= actual == claim
+            reached[i].see(actual, claim)
     if include_size_proof:
-        check_exact_size(name, n, reached=size_reached)
+        check_exact_size(name, n, reached=size_reached.attained)
     for found, (_, _, exact) in zip(reached, formulas, strict=True):
-        assert found or not exact_at(exact, n), (
-            f"{name} n={n}: no table reaches the formula"
+        assert found.attained or not exact_at(exact, n), (
+            f"{name} n={n}: no table reaches the largest claim"
         )
 
 

@@ -36,6 +36,7 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _run_from, _runner
 from tests.generators.sample_tables import five_input_sample
+from tests.proofs._formula import Reach
 from tests.proofs.test_scaling_formulas import (
     check_exact_size,
     check_exhaustive_four_input_size,
@@ -587,13 +588,11 @@ def test_plain_layout_cannot_silently_clamp_an_invalid_label() -> None:
 def test_exhaustive_short_tree_sizes() -> None:
     for n in range(1, 4):
         width = 1 << n
-        reached = False
+        reached = Reach()
         for row in range(1 << width):
             table = f"{row:0{width}b}"
-            reached |= check_size_bound(
-                "6-5", n, table, esolangs.generate("6-5", table)
-            )
-        check_exact_size("6-5", n, reached=reached)
+            check_size_bound("6-5", n, table, esolangs.generate("6-5", table), reached)
+        check_exact_size("6-5", n, reached=reached.attained)
     check_exhaustive_four_input_size("6-5")
 
 

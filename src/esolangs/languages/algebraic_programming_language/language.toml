@@ -105,11 +105,11 @@ corpus = "esolangs.languages.algebraic_programming_language.tests.resource_witne
 [resource_evidence.execution]
 expression = "P + C*(4n+3+4J) + (1-C-H)*(max(21,ceil(65n/2)-21)+K+2min(K,3n+1))"
 source_terms = { names = ["C", "J", "K", "H", "P"], provider = "esolangs.languages.algebraic_programming_language.tests.formulas:execution_terms" }
-exact = true
+exact = [1]
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: constant C, negation J, K definitions, lookup H costs P" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: constant C, negation J, K definitions, lookup H costs P" }
 
 [resource_evidence.workspace]
 # A lookup follows one guard per high bit. Its Horner index and digit decoder

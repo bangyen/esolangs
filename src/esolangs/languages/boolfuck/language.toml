@@ -150,7 +150,7 @@ description = { growth = "sqrt T", claim = "at most", template = "{claim} {formu
 # and at most 12 bits of byte buffers: an upper bound, not attained.
 expression = "(1-Q)*(bl(L-1)+bl(n)+(1-C)*bit_sum(n)+S*(12+bl(n))+13C+(1-S-C)*(max(12,bl(2n-3)+11)+n+bl(2n)))+Q*(bl(L)+bl(n)+2^K*(K+2)+2K+17)"
 source_terms = { names = ["C", "S", "Q", "K"], provider = "esolangs.languages.boolfuck.proof_formulas:workspace_terms" }
-exact = true
+exact = false
 arities = [2, 3, 4, 6, 7, 8]
 first = 2
 unit = "bits"
