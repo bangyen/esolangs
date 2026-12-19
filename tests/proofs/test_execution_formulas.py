@@ -33,6 +33,10 @@ def test_every_formula_cell_is_checked() -> None:
     assert not orphaned, f"remove {orphaned} from FORMULAS: no stated bound"
     path = PACKAGES / LANGUAGES[REFERENCE].id / "language.toml"
     data = tomllib.loads(path.read_text())["resource_evidence"]
+    # The mutations below edit one expression; its own bound has cases.
+    for field in ("cases", "source_terms"):
+        data["execution"].pop(field, None)
+    data["execution"]["expression"] = "75n + 49"
     for column, changes in (
         ("execution", {"exact": 1}),
         ("execution", {"arities": [1, 1]}),

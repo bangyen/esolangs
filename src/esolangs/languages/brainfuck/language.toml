@@ -10,18 +10,18 @@ backlinks = 2031
 
 [proof_status]
 labels = ["tree"]
-qualification = "zero-pruned decision tree; residuals defer through level flags; affine tables stream; pair-coded words share a suffix decoder"
+qualification = "zero-pruned decision tree; residuals defer through level flags; affine tables stream; pair-coded words, walked back once, share a suffix decoder"
 
-definitions = ["F = the [worst word lookup or small tree](brainfuck-size.md)"]
+definitions = ["F = the [worst word lookup or small tree](brainfuck-size.md)", "W = 2^K-cell answer words, K = min(n-2,bl(3n)+1)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 240, "1" = 240, "2" = 240, "3" = 240, "4" = 247, "5" = 247, "6" = 254, "7" = 261 }, source_units = 179 }
-"00001100" = { commands_by_row = { "0" = 165, "1" = 165, "2" = 170, "3" = 170, "4" = 195, "5" = 195, "6" = 200, "7" = 200 }, source_units = 213 }
+"00001100" = { commands_by_row = { "0" = 171, "1" = 171, "2" = 176, "3" = 176, "4" = 195, "5" = 195, "6" = 200, "7" = 200 }, source_units = 216 }
 "00110110" = { commands_by_row = { "0" = 218, "1" = 218, "2" = 229, "3" = 229, "4" = 232, "5" = 239, "6" = 243, "7" = 236 }, source_units = 271 }
 "0110" = { commands_by_row = { "0" = 163, "1" = 170, "2" = 174, "3" = 167 }, source_units = 186 }
 "01101001" = { commands_by_row = { "0" = 200, "1" = 216, "2" = 216, "3" = 232, "4" = 216, "5" = 232, "6" = 232, "7" = 248 }, source_units = 263 }
 "0110100110010110" = { commands_by_row = { "0" = 250, "1" = 266, "2" = 266, "3" = 282, "4" = 266, "5" = 282, "6" = 282, "7" = 298, "8" = 266, "9" = 282, "10" = 282, "11" = 298, "12" = 282, "13" = 298, "14" = 298, "15" = 314 }, source_units = 334 }
-"1101001101101101" = { commands_by_row = { "0" = 320, "1" = 325, "2" = 301, "3" = 306, "4" = 290, "5" = 295, "6" = 325, "7" = 330, "8" = 300, "9" = 305, "10" = 316, "11" = 321, "12" = 326, "13" = 331, "14" = 307, "15" = 312 }, source_units = 388 }
+"1101001101101101" = { commands_by_row = { "0" = 319, "1" = 324, "2" = 300, "3" = 305, "4" = 289, "5" = 294, "6" = 324, "7" = 329, "8" = 297, "9" = 302, "10" = 313, "11" = 318, "12" = 321, "13" = 326, "14" = 302, "15" = 307 }, source_units = 370 }
 "11111110" = { commands_by_row = { "0" = 245, "1" = 245, "2" = 245, "3" = 245, "4" = 252, "5" = 252, "6" = 259, "7" = 271 }, source_units = 189 }
 
 [ablations]
@@ -89,7 +89,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4367
+size = 2469
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -101,27 +101,35 @@ witnesses = "esolangs.languages.brainfuck.tests.resource_witnesses:resource_tabl
 corpus = "esolangs.languages.brainfuck.tests.resource_witnesses:large_size_tables"
 
 [resource_evidence.execution]
-expression = "75n + 49"
+# OR's two-pass counter, then a word of threes selected by the all-ones row.
+cases = [
+    { through = 6, expression = "75n + 49" },
+    { expression = "65n - 14K + 4W + 91" },
+]
+source_terms = { names = ["K", "W"], provider = "esolangs.languages.brainfuck.proof_formulas:word_terms" }
 exact = true
-arities = [3, 6]
+arities = [3, 6, 7]
 first = 3
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: OR all-zeros" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} past n = {previous}" }
 
 [resource_evidence.workspace]
 # The singleton counter holds n raw bytes and a two-bit counter.
 # Its longest winning source is OR: 35n-7 reader, 12n-1 singleton
 # body and 59 inverted print. Other trees hold at most one wide
 # cell among 2n+1 bits, or one ASCII byte among 2n+2 bits.
+# From n=4 a word of w/2 codes of -1, 8 bits each, outgrows it.
 cases = [
     { through = 1, expression = "18" },
-    { expression = "7n+bl(2n)+bl(n)+bl(47n+51)" },
+    { through = 3, expression = "7n+bl(2n)+bl(n)+bl(47n+51)" },
+    { expression = "9W/2-3K+3n+6+bl(2n-2K+W+max(n-K,4))+bl(n)+bl(L)" },
 ]
+source_terms = { names = ["K", "W"], provider = "esolangs.languages.brainfuck.proof_formulas:word_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; OR fills the shared ASCII counter" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "F"
@@ -144,7 +152,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 4367 }
+source = { unit = "chars", value = 2469 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -152,13 +160,24 @@ band = "fast"
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 notes = "A prefix writes two answers per cell. Suffix bits address one cell and select its decoded bit. Both output polarities compete. The two-input lookup for 0011 costs 30 workspace bits against the proved 27. Four random seeds per arity save 57.9% at seventeen inputs and 57.1% at eighteen. Sixteen-input parity retains the affine stream at 1186 characters against 246702 packed. Three-input tables total 63525 characters and 455168 commands, down from 64098 and 462650. At ten inputs seed 1847 drops from 9648 to 5234 characters across all 1024 correct outputs. Peak commands rise from 724 to 744 and peak written bits from 49 to 57."
 
+[ablations.one_way_words]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2469, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
+notes = "Both arms of a prefix fork finish past the word's last code, so the word is walked back once; codes are laid out less one, -1 to 2, and lifted before decoding; suffix bits bl(3n)+1, not bl(n). Random tables, old to new: 2.0% at n=4, 4.8%, 16.0%, 26.9%, 26.4% at n=5 to 8 (200 each), 42.7% at n=10, 51.6% at n=12, 54.7% at n=14; 5 of 400 grew at n=4 and 5, none from n=6 (notes/five-20261219/walks_measure.py). All n=3 tables total 63,555 characters, 63,525 before. One suffix bit fewer saves 38.6% at n=10. Worst commands rise from 75n+49 at n=7 (604 against 574), worst tape from n=4."
+
 [ablations.wider_suffix_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4367, unit = "chars" }
+source = { value = 2469, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-notes = "suffix bits min(m-2, bl(m)) instead of bl(m)-1: a leaf holds twice the rows, halving the 18-char prefix nodes for 2 more moves a pair: 5,234 -> 4,367 here.  200 random tables save 14.1% n=6, 17.8% n=7, 13.7% n=8; 20 save 15.9% n=9, 17.4% n=10.  n<=4 keep k (two prefix bits), so the n=3/4 worst sizes stay.  bl(m)+1 saves 19.9% at n=8 but breaks the worst execution (666 > 75n+49 = 649) and workspace (80 > 74) at n=8; not built."
+notes = "suffix bits min(m-2, bl(m)) instead of bl(m)-1: a leaf holds twice the rows, halving the 18-char prefix nodes for 2 more moves a pair: 5,234 -> 4,367 here.  200 random tables save 14.1% n=6, 17.8% n=7, 13.7% n=8; 20 save 15.9% n=9, 17.4% n=10.  n<=4 keep k (two prefix bits), so the n=3/4 worst sizes stay.  bl(m)+1 saves 19.9% at n=8 but broke the worst execution then claimed (666 > 75n+49 = 649) at n=8; [ablations.one_way_words] takes it."

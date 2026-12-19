@@ -207,7 +207,7 @@ def _check_constants() -> None:
             assert io.getvalue() == bit
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("brainfuck") == 63525
+    assert three_input_corpus_size("brainfuck") == 63555
 
 
 def _check_zero_guards() -> None:

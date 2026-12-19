@@ -1,6 +1,6 @@
 """A prefix writes one answer word onto the tape; suffix inputs address its cells."""
 
-from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.one_way import one_way_tree
 from esolangs.generation.projection import essential_inputs, read_at
 
 _ONE_ARM = ",>+<[->->"
@@ -50,46 +50,35 @@ def _decoder(k: int, gaps: list[int], *, inverted: bool) -> str:
 def _tour(table: str, n: int, k: int, gaps: list[int], mark: str) -> str:
     """Write the prefix's word as a flag on every ``mark`` and return to it.
 
-    Both arms of a fork finish past the last flag, one cell further a level.
-    The one arm's loop exits there on an empty cell, where the zero arm's
-    test also fails, so the word is walked back once, not once a word
-    ([ablations.one_way_words]).
+    The word is walked back once, not once a word ([ablations.one_way_words]).
     """
-    ids = subtree_ids(table)
     forks, width = n - k, 1 << k
     base = 2 * forks
     words = [table[i : i + width] for i in range(0, len(table), width)]
     # With no fork nothing is tested, so the walk stops on the last flag.
     end = base + _cell(max(word.rfind(mark) for word in words), k) + (forks > 0)
-    out = []
-    pending: list[tuple[int, int] | str] = [(0, 0)]
-    while pending:
-        item = pending.pop()
-        if isinstance(item, str):
-            out.append(item)
-            continue
-        depth, index = item
-        if depth == forks:
-            pos = 0
-            for i, bit in enumerate(words[index]):
-                if bit == mark:
-                    dest = _cell(i, k)
-                    out.extend((">" * (dest - pos), "+"))
-                    pos = dest
-            out.append(">" * (end - base - pos))
-            continue
-        out.append(",--------" * gaps[depth])
-        level = ids[depth + 1]
-        zero = 2 * index
-        if level[zero] == level[zero + 1]:
-            out.append(",>>")
-            pending.extend((">", (depth + 1, zero)))
-        else:
-            out.append(_ONE_ARM)
-            pending.extend(("]", ">", (depth + 1, zero)))
-            pending.extend((_ZERO_ARM, (depth + 1, zero + 1)))
-    out.append("<" * (end + forks - base))
-    return "".join(out)
+
+    def leaf(index: int) -> str:
+        pos = 0
+        out: list[str] = []
+        for i, bit in enumerate(words[index]):
+            if bit == mark:
+                dest = _cell(i, k)
+                out.extend((">" * (dest - pos), "+"))
+                pos = dest
+        out.append(">" * (end - base - pos))
+        return "".join(out)
+
+    tree = one_way_tree(
+        table,
+        forks,
+        leaf,
+        one=_ONE_ARM,
+        zero=_ZERO_ARM,
+        fold=",>>",
+        leads=[",--------" * gap for gap in gaps[:forks]],
+    )
+    return tree + "<" * (end + forks - base)
 
 
 def shorter_lookup(table: str, n: int, tree: str) -> str:
