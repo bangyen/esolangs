@@ -90,14 +90,15 @@ witnesses = "esolangs.languages.slashes.tests.resource_witnesses:resource_tables
 # Row rules through n=4: one rewrite per rule and per input letter.
 # Beyond, c<=T/2 sweeps, after X steps of shared-subtable rules: they
 # leave the literal program, which runs as before. From n=5 nearly every
-# table shares a subtable, so the literal maximum is a bound there;
-# 1010...1011 attains it at n=5, and all-zeros the workspace bound.
+# table shares a subtable, so the literal maximum is a bound there.
+# At n=5 no table sampled attains the largest claims: 190 of 195 steps,
+# 3,520 of 3,648 bits (constants and light tables attain only their own).
 cases = [
     { through = 4, expression = "T+n+5" },
     { expression = "9T/2+n+21+X" },
 ]
 source_terms = { names = ["X"], provider = "esolangs.languages.slashes.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 5]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 5]
 first = 1
 unit = "steps"
@@ -111,7 +112,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the E characters of rules, so 8E covers that phase.
 expression = "(1-D-Q-C)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+G+E+max(0,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)+C*(8L+40+136*M*(K-1))"
 source_terms = { names = ["C", "D", "S", "P", "X", "M", "K", "Q", "R", "G", "E"], provider = "esolangs.languages.slashes.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 5]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 5]
 first = 1
 unit = "bits"

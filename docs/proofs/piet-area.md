@@ -7,28 +7,38 @@ these maxima, attained by 00, 1001 and 11100100 respectively.
 ## Triple-strip bound
 
 For m≥4 essential inputs, put T=2^m and C=ceil(T/3). The triple strip
-has three rows. Apart from the stored chunks and optional complement
-instruction its width is 3C+5m+50, plus two columns per ignored input.
-This counts the three pushes of sizes C+2, C and C+1, the five columns
-per indexed input, and the fixed instructions and strip ends.
+has three rows, and a block of v codels takes ceil(v/2) columns along
+the lower two. Apart from the stored chunks and optional complement
+instruction its width is F+4m+40, plus two columns per ignored input.
+F counts the pushes of sizes C+2, C and C+1, four columns serve each
+indexed input, and 40 the fixed instructions and strip ends. Through
+m=10 the pushes are literal and F=T/2+3; later C+2 and C+1 are factored.
 
-A chunk of value v costs v columns, except that zero costs two. The
-generator chooses the cheaper of the direct and complemented tables,
-charging the latter one column to negate the answer. Each complete
-chunk costs nine across both choices at values zero and seven, and
-seven otherwise. The final chunk has two bits for odd m and one for
-even m.
+Let s(v)=v, except s(0)=2, be a chunk's codels and p(v) its columns:
+2,1,1,2,2,3,3,4 for v=0..7. The generator compares the direct and
+complemented tables by codels, charging the latter one more to negate
+the answer, and breaks ties by command count. Let d be s(v) minus the
+other polarity's codels, and D its sum over the stored table. Direct
+storage needs D≤1 and complemented storage D≤−1.
 
-- For odd m the last pair of costs sums to at most five. The smaller
-  total is at most (9(C−1)+5+1)/2 = 3T/2. Use equal numbers of seven
-  and zero complete chunks, in that order, and finish with three.
-  Both choices cost exactly 3T/2.
-- For even m the last pair sums to three. If any full chunk is internal
-  (one through six), averaging gives at most floor((9(C−1)−2+3+1)/2)
-  = 3T/2−1. Otherwise let k count complete sevens. For k<C/2 the
-  direct cost is at most 2(C−1)+5k+2. For k≥C/2 the complemented cost
-  is at most 7(C−1)−5k+3. Both are at most 3T/2−1. Put C/2 sevens
-  first, then zeros, and finish with one to attain the latter bound.
+Every complete chunk has p(v)≤3+d(v)/5, with equality only at zero and
+seven. With last chunk value u the chunks therefore take at most
+3(C−1)+floor((D−d(u))/5)+p(u) columns.
+
+- For odd m the last pair is u and 3−u, with d=−1,−1,1,1 and p=2,1,1,2,
+  and 3(C−1)+2=T. Direct storage takes at most T. Complemented storage
+  takes at most T−1 before its extra column, except with u=0 and equal
+  numbers of sevens and zeros. That is a codel tie which the complement
+  loses, having one more zero and the negation. So the maximum is T.
+- For even m the last pair is u and 1−u, with d=1,−1 and p=2,1, and
+  3(C−1)+2=T+1. Direct storage takes at most T+1, and complemented
+  storage at most T before its extra column. So the maximum is T+1.
+
+Direct storage with equal numbers of seven and zero complete chunks and
+last chunk three attains T for odd m. For even m, C/2 sevens, C/2−1
+zeros and last chunk one attain T+1. A dynamic program over chunk
+multisets under the generator's own rule gives the same maxima at
+m=4..9 (notes/n5-cells/piet_dp.py).
 
 ## Attainment
 
@@ -82,4 +92,4 @@ At depth $d$ the $Q-1$ distinct normal groups all have names in the
 shared strip. Its incoming stage pushes every child index at least
 once. The index values alone use at least $(Q-1)(Q-2)/2$ columns.
 With $Q^2\ge16T$ this exceeds the default strip width, at most
-$5T/2+5n+52$. The area ceiling is therefore attained at every arity.
+$3T/2+4n+44$. The area ceiling is therefore attained at every arity.

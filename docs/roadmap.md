@@ -7,9 +7,9 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 Thirty-four ledger cells claim an upper bound, not the attained worst case:
 scaling for 1 + i (from n=12), 6-5 (from n=8), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
-LaserFuck (from n=7), Minsky Swap (from n=8), Piet (from n=4), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12), and Smallfuck (from n=7).
-Execution for Minsky Swap (n=5), Back (n=3..5, from n=7), Backstroke (from n=7), Boolfuck (n=5, from n=8), Dimensional (from n=9), Piet (from n=8), StackFlow (from n=11) and Tubes (from n=5), and
-workspace for Minsky Swap (n=5), artppeice (from n=6), Backstroke (from n=4), Bifunge (from n=6), COD, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Hot (from n=7), LaserFuck (from n=8), Line (n=5), Piet (n=5, from n=7), Super SNUSP (from n=7) and Whitespace (from n=9), likewise.
+LaserFuck (from n=7), Minsky Swap (from n=8), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12), and Smallfuck (from n=7).
+Execution for /// and Minsky Swap (n=5), Back (n=3..5, from n=7), Backstroke (from n=7), Boolfuck (n=5, from n=8), Dimensional (from n=9), Piet (from n=8), StackFlow (from n=11) and Tubes (from n=5), and
+workspace for /// and Minsky Swap (n=5), artppeice (from n=6), Backstroke (from n=4), Bifunge (from n=6), COD, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Hot (from n=7), LaserFuck (from n=8), Line (n=5), Super SNUSP (from n=7) and Whitespace (from n=9), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.

@@ -45,12 +45,16 @@ giving exactly 3m+1 extra bits.
 
 The strip's direction and chooser stay fixed. Position costs
 bl(width−1)+1; the halted flag, input cursor and read counter add
-1+bl(2n−1)+bl(n). The [area maximum](piet-area.md) bounds width. The
-witness attains the same coordinate bit length: for m≥6 its width−1
-is at least 2T (the common width is 3C+5m+50 and its entries cost
-4(C−1)−2k plus the last value), and the maximum is below 4T.
-At m=4,5 the witness and maximum coordinate widths both take seven
-and eight bits respectively. Substituting full support gives the
+1+bl(2n−1)+bl(n). Reaching S entry bits leaves 4b(v)−d(v) short of 11
+by at most three in total, so at most one complete chunk is not two or
+four (zero, one, three and five fall short by two, six and seven by
+four). Such a strip is within a few columns of the witness, whose
+width−1 is 76, 96, 136, 208, 352, 632 and 1192 at m=4..10. These take
+7, 7, 8 and then m+1 bits, clear of the next power of two. From m=11
+the [depth pushes](piet-area.md) are factored and the width is about
+3T/4, so m bits. A table short of S by one entry bit gains at most one
+coordinate bit, since the widest strip is less than twice as wide.
+Substituting full support gives the
 ledger formula. A projection can only decrease the entry and operand
 ceilings, and the full-arity area still bounds its coordinates.
 
@@ -64,7 +68,7 @@ additional bits, including the intermediate arithmetic of the roll.
 The stack thus fits in 22 bits. Position costs at most twice the bit
 length of the area, at most 3(2n+51) codels. Allow another four bits
 for direction, chooser and halt, plus the two input counters. At n=5
-this gives 49 bits against 62, and the triple bound grows faster
+this gives 49 bits against 61, and the triple bound grows faster
 thereafter (each coordinate bit length increases by at most one per
 input). At n=4 embedding all 256 three-input tables on each of the
 four choices of positions and running every row gives only 33 bits.
