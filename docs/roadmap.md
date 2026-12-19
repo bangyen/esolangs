@@ -9,7 +9,7 @@ Fifty-five ledger cells claim an upper bound, not the attained worst case:
 scaling for 1 + i (from n=7), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
 LaserFuck (from n=7), Minsky Swap (from n=8), REFRACTRAN (from n=5), SendStuff (from n=8) and Shakespeare (from n=12).
 Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), Boolfuck (n=5, from n=8), Circlefuck (from n=5), Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11) and Tubes (from n=5), and
-workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=8), Line (n=5), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Unlambda (n=1..4), Whitespace (from n=9), IRC trench (from n=6) and _@/" (from n=6), likewise.
+workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Line (n=5), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Unlambda (n=1..4), Whitespace (from n=9), IRC trench (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
@@ -25,7 +25,7 @@ Worst of three random tables' size over `T / log2(A)` at n=12
 generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
 Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
 Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
-already one packed number). Rows under 20 left the list: LaserFuck 19.3,
+already one packed number). Rows under 20 left the list: LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
 and against grammar floors StackFlow 10.8 (45.5 against `T / log2(A)`) and
@@ -130,8 +130,8 @@ rows, counts against brute force).
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-B-tapemark 26.0 / 12.9, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, SendStuff 27.5 / 16.2 and
-Back 25.9 / 12.8. No route races late: artppeice's packed words
+B-tapemark 26.0 / 12.9, Quassaunt 32.0 / 4.4, SendStuff 27.5 / 16.2,
+Back 25.9 / 12.8 and LaserFuck 25.6 / 11.6. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8, and SendStuff is one shared diagram
 throughout (2026-12-18).  The n=2
@@ -191,14 +191,11 @@ word a line.  What remains is ~150-250 chars, under the 20% bar.
 Packed words (2^beta entries naming their expansion queue) ship from
 n=10 and lose 15% at n=8: 2^(2^beta) queues cost ~120 chars each.
 
-LaserFuck snakes its lookup to the area-optimal width (34.7% of area at
-n=8; 3,120 -> 2,034 cells, area ratio 48.8 -> 31.8).  Its per-input
+LaserFuck fell to 25.6 (from 30.7) after each lookup cell held
+two answers (15.1% of cells at n=8 on random tables, 32.2% at n=12).  Its per-input
 51-cell bias run has no shared form (2026-12-18): `,` overwrites, and the
 lookup reads each input into the table cell the earlier bits chose, so
-the tree's ring that normalizes fixed cells cannot serve it.  A per-input
-7x7 loop would need its counter, ring and `)` in about 25 cells; the snake's
-area model W*(run/(W-4) + 3n) gives 12.6% at n=8 at 25 and 15.0% even at
-20, under the 20% bar.
+the tree's ring that normalizes fixed cells cannot serve it.
 Back has no lever (2026-12-18).  Its bar is area: 29.6 at n=8 (2,392
 cells, 52 x 46) and 16.4 at n=12, ink under half the cells.  The chunk
 route's top tree takes 62% of n=8's area and its mux 31%: 16 rows (64 of

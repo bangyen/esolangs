@@ -94,6 +94,18 @@ def _tree_steps(n: int, rows: list[str]) -> int:
     return worst if not open_ else tall
 
 
+def _presets(rows: list[str]) -> list[int]:
+    """Return the depths a snaked lookup writes before its first read."""
+    beam = ""
+    for row in rows[3:]:
+        # Rows alternate direction; one run left opens with ``v``.
+        beam += row[::-1] if row.startswith("v") else row
+        if "," in row:
+            break
+    steps = beam.partition(",")[0]
+    return [run.count("-") for run in steps.split("<") if "-" in run]
+
+
 def workspace(n: int, program: str) -> int:
     """Worst written bits, including the post-halt output latch."""
     if program.startswith(_SHARED):
@@ -120,13 +132,13 @@ def workspace(n: int, program: str) -> int:
     lookup = 4 * (1 << n) - first + 2 * n + 2 * n.bit_length() + 16
     lines = program.split("\n")
     if lines[0].startswith(" }}}v"):
-        # Snaked: the same tape, but the beam spans the grid's rows and
-        # columns.  The presets take 2T - ones of its ``-``, the reads 50
-        # an input; a projected program writes fewer, and is priced over.
+        # Snaked: the beam spans the grid's rows and columns, the pointer
+        # the presets, each of which keeps its depth, sign and touched bit.
         beam = (len(lines) - 1).bit_length() + (max(map(len, lines)) - 1).bit_length()
-        ones = 2 * (1 << n) + 50 * n - program.count("-")
-        lookup = 4 * (1 << n) - ones + n + 2 * n.bit_length() + 12 + beam
-    elif len(lines[0]) <= 12 * n + 32:
+        presets = _presets(lines)
+        tape = sum(depth.bit_length() + 2 for depth in presets)
+        return tape + len(presets).bit_length() + 2 * n.bit_length() + 11 + beam
+    if len(lines[0]) <= 12 * n + 32:
         # The tree's widest row; a plain lookup reads 53 columns an input.
         return tree
     return max(tree, lookup)

@@ -55,7 +55,7 @@ class TestLaserFuck:
         for witness in construction_boundaries("LaserFuck")["tree_to_weighted_lookup"]:
             n, table = witness.arity, witness.table()
             artifact = language.generate(table)
-            snaked = module._laserfuck_weighted_snaked(table)
+            snaked = module._laserfuck_snaked(table)
             assert artifact.source == snaked
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
@@ -104,10 +104,31 @@ class TestLaserFuck:
         base = "0110100110010110100110011001011001101001100101100110100110010110"
         table = "".join(base[(r >> 4) << 3 | r & 7] for r in range(128))
         program = boolean.laserfuck(table)
-        assert program.count("#v)") == 6
+        # Five arms, and the last read's drop and first two zero tests.
+        arms = sum(line.count("#v)-  ") for line in program.split("\n"))
+        assert arms == 5
         for combo in range(128):
             bits = [str((combo >> (6 - i)) & 1) for i in range(7)]
             assert run_laserfuck(program, bits, 0) == table[combo]
+
+    @pytest.mark.medium
+    @pytest.mark.parametrize("used", [(0, 1), (0, 2, 3), (1, 2, 4, 5)])
+    def test_paired_answers_at_every_row_and_heading(self, used) -> None:
+        """Each cell holds two answers; ignored reads may follow the last."""
+        rng = random.Random(len(used))
+        small = (
+            "0110" if len(used) == 2 else "".join(rng.choices("01", k=1 << len(used)))
+        )
+        n = used[-1] + 3
+        table = "".join(
+            small[int("".join(f"{row:0{n}b}"[i] for i in used), 2)]
+            for row in range(1 << n)
+        )
+        for square in (False, True):
+            program = boolean._laserfuck_snaked(table, square=square)
+            for row in range(1 << n):
+                got = run_laserfuck(program, list(f"{row:0{n}b}"), row % 4)
+                assert got == table[row]
 
     @pytest.mark.medium
     def test_a_snaked_arm_near_the_east_edge_starts_a_fresh_row(self) -> None:
@@ -118,7 +139,7 @@ class TestLaserFuck:
         base = format(random.Random(1847).getrandbits(256), "0256b")
         table = "".join(base[(r >> 7) << 5 | r & 31] for r in range(1 << 10))
         program = boolean.laserfuck(table)
-        assert program == boolean._laserfuck_weighted_snaked(table)
+        assert program == boolean._laserfuck_snaked(table)
         for row in range(0, 1 << 10, 7):
             bits = [str((row >> (9 - i)) & 1) for i in range(10)]
             assert run_laserfuck(program, bits, 0) == table[row]
@@ -479,8 +500,8 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow
 
-    # The lookup ships mod3_narrow below n = 10 (n=6: 1,683 cells to 3,273),
-    # so n = 6 checks the route itself and n = 10 that it ships.
+    # The lookup ships mod3_narrow below n = 11 (n=6: 854 cells to 3,273),
+    # so n = 6 checks the route itself and n = 11 that it ships.
     table = mod3_narrow(6)
     program = shared_laserfuck(table)
     assert program is not None
@@ -491,7 +512,7 @@ def _check_shared_route() -> None:
     assert shared_bounds(program, 6) == measure(
         "LaserFuck", table, written=True, program=program
     )
-    wide = mod3_narrow(10)
+    wide = mod3_narrow(11)
     assert esolangs.generate("LaserFuck", wide).source == shared_laserfuck(wide)
     assert len(esolangs.generate("LaserFuck", mod3_narrow(16)).source) == 6360
     # Positive control: drop the answer's final increment, ones read zero.
@@ -535,14 +556,6 @@ def test_vertical_tree_preserves_fitting_public_layouts(width: int) -> None:
             assert run_laserfuck(source, list(f"{row:02b}"), heading) == expected
 
 
-def test_turned_tree_without_a_tree_matches_the_tree_call() -> None:
-    """Omitting the tree builds it from the table."""
-    table = "0110"
-    assert boolean._laserfuck_turned(table) == boolean._laserfuck_turned(
-        table, tree=boolean._laserfuck_tree(table, 2)
-    )
-
-
 @pytest.mark.parametrize(("table", "n"), [("0001", 2), ("10010110", 3)])
 def test_vertical_tree_places_inputs_in_stream_order(table: str, n: int) -> None:
     """A direct vertical-tree build computes its table at every heading.
@@ -571,9 +584,9 @@ def test_a_width_tree_tests_only_essential_inputs(width: int) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "side"), [(6, 82)])
-def test_balance_races_the_turned_tree(n: int, side: int) -> None:
-    """The tree stood on end is the balanced square below the lookup."""
+@pytest.mark.parametrize(("n", "side"), [(6, 58)])
+def test_balance_squares_the_snake(n: int, side: int) -> None:
+    """The balanced build sizes the snaked lookup for a square."""
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
     balanced = esolangs.generate("LaserFuck", table, balance=True).source
     assert balance_score(balanced)[0] == side
@@ -601,7 +614,7 @@ def test_constants_drain_before_dump_at_every_heading(n, bit) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("LaserFuck") == 80989
+    assert three_input_corpus_size("LaserFuck") == 80929
 
 
 def test_constant_analysis_reaches_dump(monkeypatch) -> None:
