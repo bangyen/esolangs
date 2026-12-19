@@ -3,11 +3,22 @@
 from esolangs.languages.yayimhere_like_esolang_ii.generator import (
     _PICK_DONE,
     _SHARED_PREFIX,
+    _arm,
+    _tokens,
 )
+
+#: An argument only the decoder of 2^h rows spells, by h.
+_DECODERS = {
+    1: "".join(_tokens(("r", _arm(0, 2)))),
+    2: "".join(_tokens((("h", _arm(0, 4)), "h"))),
+}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Price full pair trees exactly and bound folded, shared and original routes."""
+    for held, decoder in _DECODERS.items():
+        if decoder in program:
+            return {"P": _pair_bound(n, len(program), held)}
     if _PICK_DONE in program:
         full_len = 6 * (1 << n) + 26 * n.bit_length() + 50 * n.bit_count() + 1003
         if n >= 3 and len(program) == full_len:
@@ -83,21 +94,25 @@ def _pair_exact(n: int) -> int:
     )
 
 
-def _pair_bound(n: int, length: int) -> int:
+def _pair_bound(n: int, length: int, held: int = 0) -> int:
     """Bound the pair route: every level and every table reduce alike.
 
     Only the final leaf's opcode depends on the table, and the tree's shape
     fixes every address, so allocations depend on n alone: at most ``A``
     applications (the count numeral unfolds by bits of n) and ``M`` other
-    nodes.  At most 13 stack and 257 force references and the head and
-    tail are live, each one address wide, plus one bit per input byte.
+    nodes.  At most 13 stack (20 on coded leaves) and 257 force references
+    and the head and tail are live, each one address wide, plus one bit per
+    input byte.
     """
-    applications = 7348 + 275 * n + 13 * n.bit_length() + 41 * n.bit_count()
-    others = 310 + 4 * n
+    # A coded leaf allocates more, by its dearest code; counting the last
+    # ``held`` inputs as picked as well only raises the bound.
+    applications = (7348, 7583, 8334)[held]
+    applications += 275 * n + 13 * n.bit_length() + 41 * n.bit_count()
+    others = (310, 313, 329)[held] + 4 * n
     width = (length + applications + others).bit_length()
     return (
         applications * (9 + 2 * width)
         + others * (57 + 2 * width)
-        + (13 + 257 + 2) * width
+        + (13 + 7 * (held > 0) + 257 + 2) * width
         + n
     )

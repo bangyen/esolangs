@@ -85,7 +85,7 @@ runs the picker is bound once by abstraction. That costs 84 to 118
 characters an ignored input at eight inputs against 694 for a real one,
 more than it saves at four. The generator ships the shortest of these
 and the selector,
-so the size is $6T+26\operatorname{bl}(n)+50\operatorname{bit\_count}(n)+1003$
+so through five inputs the size is $6T+26\operatorname{bl}(n)+50\operatorname{bit\_count}(n)+1003$
 from three inputs, where it undercuts every tree maximum, and it is
 never chosen at one or two inputs.
 
@@ -97,6 +97,24 @@ zero and leaf 0 more than leaf 1, so the worst is the all-ones row with
 leaf 0: $15149+553n+24\operatorname{bl}(n)+80\operatorname{bit\_count}(n)$
 steps, exact through $n=16$. It exceeds the tree's $15275+467n$ from
 three inputs.
+
+From six inputs a leaf codes the last $h=1$ or 2 inputs' rows. Its decoder
+turns each of those inputs into a selector, $s\,x\,y=x\,y$ on 0 and $y\,x$
+on 1, and applies the code to fixed arguments holding the selectors and the
+output arms. Codes rearrange and copy their arguments and end on an arm with
+the same number left over, which the arm puts in the junk. Two-row codes are
+one character each, so the tree costs $3T$ and the decoder 162 more than
+before. Four-row codes have one to three, so the tree costs at most $2T$ and
+the decoder 472 more; a full table of three-character codes attains it from
+nine inputs. Below, the cheaper form is the two-row one, of one size.
+
+The $m=n-h$ picked inputs cost what they did, and the rest depends on the
+code and last inputs alone (every code and row, $n\le9$). The dearest are
+10 on input 1 and 0110 on inputs 01, so the worst row costs
+$553m+24\operatorname{bl}(m)+80\operatorname{bit\_count}(m)$ steps plus 15,633
+or 17,180. A run allocates 235 or 986 more applications and 3 or 19 more
+other nodes than one-row leaves, and holds at most 20 stack references, so the
+bound below covers it with those constants.
 
 The run allocates at most $A=7348+275n+13\operatorname{bl}(n)+41\operatorname{bit\_count}(n)$
 applications and $M=310+4n$ other nodes. With

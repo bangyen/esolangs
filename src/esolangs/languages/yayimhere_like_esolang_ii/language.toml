@@ -22,7 +22,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 8
 rule = "random"
 seed = 1847
-size = 2693
+size = 2121
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -31,7 +31,7 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 arity = 12
 rule = "random"
 seed = 1847
-size = 25783
+size = 9199
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -77,15 +77,28 @@ notes = "Retain one selector tree and choose between plain output leaves and a s
 
 [ablations.pair_tree]
 kind = "measurement"
+witness = { arity = 5, rule = "random", seed = 1847 }
+source = { value = 1373, unit = "chars" }
+rows = [0, 10, 21, 31]
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
+notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+1003 chars, raced against the tree by length. Random 1847: 2,693 against 18,161 at n=8, 25,783 against 288,285 at n=12, 394,399 against 4,646,773 at n=16, before coded leaves; 96 of 256 three-input and 65,166 of 65,536 four-input tables take it. Worst steps rise from 15275+467n to 15149+553n+24bl(n)+80bit_count(n) (24,197 at n=16), still poly n. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
+
+[ablations.coded_leaves]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 25783, unit = "chars" }
+source = { before = 25783, after = 9199, unit = "chars" }
 rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-11
+audited = 2026-12-19
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+1003 chars, raced against the tree by length. Random 1847: 2,693 against 18,161 at n=8, 25,783 against 288,285 at n=12, 394,399 against 4,646,773 at n=16; 96 of 256 three-input and 65,166 of 65,536 four-input tables take it. Worst steps rise from 15275+467n to 15149+553n+24bl(n)+80bit_count(n) (24,197 at n=16), still poly n. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
+notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 2 or 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. r a m i code the four pairs of rows, and sixteen terms of 2.375 characters on average the groups of four; every code leaves the same number of arguments over, since no combinator discards. Random tables save 1.9, 13.6, 21.1, 38.3, 52.3, 59.9, 64.1, 66.6% at n=6..13. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Worst steps at n=12 rise from 22,041 to 22,966."
 
 [semantic_evidence]
 version = 1
@@ -100,7 +113,7 @@ tests = [
 [proof_status]
 labels = ["tree"]
 definitions = ["P = [workspace maximum by arity](yayimhere-profile.md#workspace)"]
-qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead"
+qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows"
 
 [ablations.profile_list]
 kind = "measurement"
@@ -123,14 +136,18 @@ witnesses = "esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witness
 # Shared cores have 27-char leaves, 69-char branches, 34-char skips
 # and 497-char crosses. From n=3 the pair tree, 6 chars an entry plus
 # the picker and Church n, undercuts the tree's maximum (1351 at n=3)
-# and has one size per arity, so it is the worst.
+# and has one size per arity, so it is the worst. Leaves for two rows
+# halve its pairs for 162 characters more; four-row codes have at most
+# three characters, so eight a block, and 472 more.
 cases = [
     { through = 1, expression = "691" },
     { through = 2, expression = "1125" },
-    { expression = "6T+26bl(n)+50bit_count(n)+1003" },
+    { through = 5, expression = "6T+26bl(n)+50bit_count(n)+1003" },
+    { through = 8, expression = "3T+26bl(n-1)+50bit_count(n-1)+1165" },
+    { expression = "2T+26bl(n-2)+50bit_count(n-2)+1475" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6, 8, 9]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
@@ -139,7 +156,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 1, expression = "15382" },
     { through = 2, expression = "16209" },
-    { expression = "15149+553n+24bl(n)+80bit_count(n)" },
+    { through = 5, expression = "15149+553n+24bl(n)+80bit_count(n)" },
+    { through = 7, expression = "15633+553(n-1)+24bl(n-1)+80bit_count(n-1)" },
+    { expression = "17180+553(n-2)+24bl(n-2)+80bit_count(n-2)" },
 ]
 exact = true
 arities = [1, 2, 3]
@@ -150,8 +169,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.workspace]
 # P is attained at n=1, 2 (240,169 and 259,568 bits) and from n=3 by the full
 # pair tree on a routed table with leaf 0 at the worst row (111 at n=3, 0011 at
-# n=4, 00000 at n=5, 01...1 at n=6..7, 001...1 from n=8); folded pair, shared
-# tree and list routes stay within their per-program P bounds.
+# n=4, 00000 at n=5, 01...1 at n=6..7, 001...1 from n=8); coded and folded pair,
+# shared tree and list routes stay within their per-program P bounds.
 cases = [
     { through = 1, expression = "240169" },
     { through = 2, expression = "259568" },
@@ -159,11 +178,11 @@ cases = [
     { expression = "P" },
 ]
 source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. Selected tree, list or pair tree" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}. Selected tree, list or pair tree" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }

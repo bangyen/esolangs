@@ -467,3 +467,51 @@ def test_shared_emitter_costs(bit, extra_steps, extra_apps) -> None:
     after, shared_nodes = measure(shared)
     assert after - before == extra_steps
     assert shared_nodes == plain_nodes + Counter({"^": extra_apps})
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("held", [1, 2])
+def test_every_code_answers_its_rows_at_its_proved_cost(held: int) -> None:
+    """One tree of every code: each row's answer, and the worst of each resource."""
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _CODES, _pairs
+    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import _pair_bound
+    from tests.support.generator_support import measure_run
+
+    codes = _CODES[held][1]
+    table = "".join(f"{code:0{1 << held}b}" for code in range(len(codes)))
+    n = len(table).bit_length() - 1
+    picked = n - held
+    source = _pairs(table, n, tuple(range(n)), held)
+    worst = 0
+    for row, answer in enumerate(table):
+        io = ScriptedIO("".join(chr(int(bit)) for bit in f"{row:0{n}b}"))
+        machine = _Machine(source, io)
+        steps, written = measure_run(machine)
+        assert io.getvalue() == answer
+        assert io.progress() == n
+        assert written.bits <= _pair_bound(n, len(source), held)
+        # A picked 0 takes one step fewer than a 1.
+        zeros = picked - (row >> held).bit_count()
+        worst = max(worst, steps + zeros)
+    fixed = 553 * picked + 24 * picked.bit_length() + 80 * picked.bit_count()
+    assert worst == (0, 15633, 17180)[held] + fixed
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("held", [1, 2])
+def test_the_decoder_skips_ignored_inputs_among_its_own(held: int) -> None:
+    """Ignored inputs before, between and after the decoded ones."""
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _pairs
+
+    kept, n = (1, 3, 5), 7
+    small = "01101100"
+    table = "".join(
+        small[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)] for row in range(1 << n)
+    )
+    source = _pairs(table, n, kept, held)
+    for row in range(0, 1 << n, 3):
+        io = ScriptedIO("".join(chr(int(bit)) for bit in f"{row:0{n}b}"))
+        machine = _Machine(source, io)
+        while not machine.halted:
+            machine.step()
+        assert (io.getvalue(), io.progress()) == (table[row], n)
