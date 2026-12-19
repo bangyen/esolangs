@@ -109,30 +109,20 @@ unit = "commands"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# The peak is the second refill of E before the sink is emptied.
-# With all inputs one, the counter still has T-c words after one
-# pass. The sink refills with T words; the table retains T-c
-# words, or twice that for split. Each split copy drops one word.
-# Single copies add at most one temporary word and do not
-# increase totals. Ones in the first 2c rows avoid losing a D word.
-# At refill the extra names and words beat each transient entry.
-# Later passes have shorter tables and counters. Any reduced
-# lookup has at most T/2 entries and cannot win even with two
-# queues. Long names each appear as a key and in E at the peak.
-# The one-input maximum instead occurs in the first pass.
-# From n=6 the grouped lookup holds at most 2T+2^(n-k+1) words at
-# the peak (table, sink and a counter of T/2^k), under the 3T counted
-# here: n=6..9 measure 1506/2810/4883/9515 bits.
-cases = [
-    { through = 1, expression = "127" },
-    { through = 6, expression = "8(4T-4ceil(n/4)+3n+7)+bl(3n+7+6ceil(n/4))+bl(2n)" },
-    { expression = "8(3T+3n+6)+16(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))+bl(3n+6+10ceil(n/4))+bl(2n)" },
-]
-exact = [1, 2, 3, 4, 5]
+# W: the bits over every row (proof_formulas).  The peak is the second
+# refill of E before the sink is emptied: with all inputs one the counter
+# still has T-c words after one pass, the sink refills with T and the table
+# retains T-c, so the plain lookup takes
+# 8(4T-4c+3n+7)+bl(3n+7+6c)+bl(2n) bits, c = ceil(n/4), from n=2 to 5.  From
+# n=6 the grouped lookup ships and holds at most 2T+2^(n-k+1) words at the
+# peak (table, sink and a counter of T/2^k).
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.artppeice.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; named queues and cursors" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: queues, line and cursor over every row" }
 
 [resource_evidence.scaling]
 # Split minus single is 2T+29-94c on a full lookup, so split wins

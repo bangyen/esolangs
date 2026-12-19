@@ -97,22 +97,18 @@ construction = "esolangs.languages.piet.generator:piet_request"
 witnesses = "esolangs.languages.piet.tests.formulas:resource_tables"
 
 [resource_evidence.execution]
-# E: a shared program's exact worst steps (shared.py:shared_bounds).
-# The full-support triple strip attains two commands per chunk,
-# including the complement instruction. See docs/proofs/piet-steps.md.
-cases = [
-    { through = 1, expression = "max(5,E)" },
-    { through = 2, expression = "max(30,E)" },
-    { through = 3, expression = "max(40,E)" },
-    { expression = "max(2ceil(T/3)+4n+40,E)" },
-]
+# E: a shared program's worst steps over every row; any other layout takes
+# the same steps on each (proof_formulas).  The full-support triple strip
+# attains two commands per chunk, including the complement instruction:
+# 2ceil(T/3)+4n+40 from n=4, its maximum while it ships, through n=7.
+# See docs/proofs/piet-steps.md.
+expression = "E"
 source_terms = { names = ["E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
-# n=9 corpus reaches 79% of the formula: an upper bound past eight.
-exact = [1, 2, 3, 4, 5, 6, 7]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; E shared" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
 # W: a shared program's exact peak written bits (shared.py:shared_bounds).

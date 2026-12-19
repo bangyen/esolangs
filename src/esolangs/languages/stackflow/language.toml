@@ -123,18 +123,15 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 [resource_evidence.workspace]
 # Each decision pops its own symbol, pushes both children, then pops one
 # input. Until consumed, every input can take its wider ID independently.
-# From n=9 packed columns follow a leaf's pushes into the popped stack's
-# possible tops (selector, column chunk, shared decoder): an upper bound,
-# 1-4 bits over the measured peak on random tables at n=9..11 (main's W
-# stopped at the leaf: 55 against 85 measured at n=9); parity reaches it
-# at n=9..15.
+# From n=9 packed columns ship, priced over every row: parity reached the
+# former ceiling there and random tables sat 1-4 bits under it.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.stackflow.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 5, 6, 9, 10]
+exact = true
+arities = [1, 2, 3, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} per generated diagram. W maximizes the stack payload over both branches" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} per generated diagram. W maximizes the stack payload over both branches" }
 
 [resource_evidence.scaling]
 # Exact BDD worst case through n=8; from n=9 min(_bdd_size, min_{m,c}

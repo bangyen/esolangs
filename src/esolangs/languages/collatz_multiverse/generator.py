@@ -486,6 +486,11 @@ def _cm_packed_hp(
     truth_table: str, n: int, order: list[int], *, invert: bool = False
 ) -> str:
     """Emit an 8-bit chunk table decoded by shared halving/parity arrays."""
+    return _cm_rename_consts(_cm_chunk_table(truth_table, n, order, invert=invert))
+
+
+def _cm_chunk_table(truth_table: str, n: int, order: list[int], *, invert: bool) -> str:
+    """The chunk table's program with every constant still named ``k<value>``."""
     table = read_at(truth_table, order, n)
     if invert:
         table = table.translate(_CM_FLIP)
@@ -559,7 +564,7 @@ def _cm_packed_hp(
     else:
         lines.append(f"o=k1 x+k{_ASCII_ZERO},DO PRINT.")
     _cm_prune_captures(lines)
-    return _cm_rename_consts("\n".join(lines))
+    return "\n".join(lines)
 
 
 def _cm_candidates(

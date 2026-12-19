@@ -96,25 +96,19 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# Immediately before division on the last row, N and p take T bits each,
-# q and t take T/2+1 each, one and two take three, and the inputs take n.
-# At n=1 the first add writes p directly and leaves t=1. A projection
-# has at most n input variables (including scratch z), smaller powers
-# and fewer commands. The cursor consumes 2n-1 characters in either case.
-# From n=7 a folded literal holds N, t and p under T+1 bits each, below
-# the later peak, and only lengthens the command counter.
-cases = [
-    { through = 1, expression = "16" },
-    { through = 8, expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
-    { through = 9, expression = "3T+n+5+bl(70)+bl(2n-1)" },
-    { expression = "3T+n+5+bl(6n+5+R)+bl(2n-1)" },
-]
-source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5, 6, 8, 10]
+# W: the all-ones or all-zeros row's bits; every variable is monotone in
+# each input (proof_formulas).  Immediately before division on the last row,
+# N and p take at most T bits each, q and t T/2+1 each, one and two three,
+# and the inputs n, so W <= 3T+n+5+bl(I)+bl(2n-1) for I lines: 6n+5, and
+# more only in a fold, whose literal leaves N short (1,092 bits of 1,562
+# at n=9).  At n=1 the first add writes p directly and leaves t=1.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.creativescript_v2.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the literal, the last row's power and counters" }
 
 [resource_evidence.scaling]
 # Compare nonconstant programs with the same physical inputs. Each

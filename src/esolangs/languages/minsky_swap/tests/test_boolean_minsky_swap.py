@@ -300,3 +300,50 @@ def _check_pair_source_cap_now() -> None:
         if n > 5:  # n<=5 cases price the shipped programs, a diagram here
             assert steps <= execution(n, template)
             assert written.bits <= workspace(n, template)
+
+
+@pytest.mark.medium
+def test_the_race_prices_both_routes() -> None:
+    """The cascade is a constant plus its ``10`` pairs; the widths cap the diagram."""
+    from random import Random
+
+    from esolangs.languages.minsky_swap import generator
+    from esolangs.languages.minsky_swap.tests.formulas import (
+        _full_chars,
+        diagram_chars,
+        level_widths,
+    )
+
+    rng = Random(1847)
+    for n in (7, 8, 10):
+        rows = 1 << (n - 1)
+        tightest = rows
+        for density in (0.25, 0.5, 0.7, 0.8, 0.9) * 6:
+            pairs = [
+                "10" if rng.random() < density else rng.choice(("00", "01", "11"))
+                for _ in range(rows)
+            ]
+            table, p = "".join(pairs), pairs.count("10")
+            caps = level_widths(n, p)
+            widths = []
+            for depth in range(n):
+                size = 1 << (n - depth)
+                blocks = {table[i : i + size] for i in range(0, len(table), size)}
+                widths.append(len(blocks - {"0" * size, "1" * size}))
+            assert all(a <= b for a, b in zip(widths, caps, strict=True))
+            assert diagram_chars(widths) <= diagram_chars(caps)
+            length = len(generator._render(*generator._diagram(table)).source)
+            assert length <= diagram_chars(widths)
+            tightest = min(tightest, diagram_chars(widths) - length)
+            cascade = generator._pair_cascade([1 << i for i in range(n)][::-1], table)
+            size = len(generator._render(*cascade).source)
+            assert size <= _full_chars(n, "") - (rows - 1) + p
+        assert tightest < 20
+    for p in range(64, 128):
+        caps = level_widths(8, p)
+        for depth in range(1, 8):
+            fewer = caps[:]
+            fewer[depth] -= fewer[depth] > 1
+            for d in range(depth + 1, 8):
+                fewer[d] = min(fewer[d], 2 * fewer[d - 1])
+            assert diagram_chars(fewer) <= diagram_chars(caps)

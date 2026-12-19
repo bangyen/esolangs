@@ -8,7 +8,28 @@ from tests.proofs._witnesses import _sendstuff_worst
 
 def _other_witnesses(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
-    return (_sendstuff_worst(n),) if n >= 3 else ()
+    if n < 3:
+        return ()
+    return (_sendstuff_worst(n), *((balanced(n),) if n >= 5 else ()))
+
+
+def balanced(n: int) -> str:
+    """Use every function of the widest full layer equally often, in distinct pairs.
+
+    The layer above it is a whole tree, so every name past the 64 most
+    referenced has as many references as the layer's width allows.
+    """
+    depth = next(d for d in range(n) if d + 1 >= 1 << (n - d - 1))
+    width = 1 << (n - depth - 1)
+    words = [f"{index:0{width}b}" for index in range(1 << width)]
+    count, size = 1 << depth, len(words)
+    if 2 * count == size:
+        return "".join(words)
+    return "".join(
+        words[i] + words[(i + shift) % size]
+        for shift in range(1, count // size + 1)
+        for i in range(size)
+    )
 
 
 def resource_tables(n: int) -> tuple[str, ...]:

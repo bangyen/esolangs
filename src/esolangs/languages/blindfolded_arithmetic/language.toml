@@ -74,21 +74,20 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 witnesses = "esolangs.languages.blindfolded_arithmetic.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Radix 8 through n = 5; from there radix 32, whose D = ceil(T/5) digits take
-# 8 setup instructions, D - 1 shifts and at most floor((5D + 3)/2) additions,
-# before the 8n + 5 of the lookup.  The additions come from a DP over every
-# digit string: the cost gap between the two carries repeats every two digits
-# with a gain of 5 (notes/ba-base64/closed.py).  A complement or a reversal
-# can beat the string attaining it.
-cases = [
-    { through = 5, expression = "⌊T/2⌋+⌈T/3⌉+8n+8" },
-    { expression = "⌊(7⌈T/5⌉+3)/2⌋+8n+12" },
-]
-exact = [1, 2, 3, 4]
+# Radix 8 through n = 5, at most floor(T/2)+ceil(T/3)+8n+8; from there radix
+# 32, whose D = ceil(T/5) digits take 8 setup instructions, D - 1 shifts and
+# at most floor((5D + 3)/2) additions, before the 8n + 5 of the lookup:
+# floor((7D+3)/2)+8n+12.  The additions come from a DP over every digit
+# string: the cost gap between the two carries repeats every two digits with
+# a gain of 5 (notes/ba-base64/closed.py).  A complement or a reversal can
+# beat the string attaining it, so E counts the program's own assignments.
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.blindfolded_arithmetic.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: run once" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: each assignment runs once" }
 
 [resource_evidence.workspace]
 # Radix 32 leaves the program counter a bit short of its ceiling at n = 8,
@@ -104,15 +103,19 @@ unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n = {previous}: b and its even copy" }
 
 [resource_evidence.scaling]
+# n=6: a table and its complement cannot both need over 33 additions in
+# radix 32 (tests/test_boolean_blindfolded_arithmetic.py), so 105
+# instructions, which a table attains.
 cases = [
     { through = 5, expression = "3T+6⌈T/3⌉+48n+47" },
+    { through = 6, expression = "629" },
     { expression = "6⌊(7⌈T/5⌉+3)/2⌋+48n+71" },
 ]
-exact = [1, 2, 3, 4, 5]
+exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: six an instruction" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: six an instruction" }
 
 [semantic_evidence]
 version = 1

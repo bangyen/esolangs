@@ -133,14 +133,16 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. J marks records and D counts states" }
 
 [resource_evidence.workspace]
-# The raw frame retains cut words; the records provider also counts
-# the globals, queued triples and both nested dispatcher frames.
-provider = "esolangs.languages.quassaunt.proof_formulas:workspace_bound"
-exact = [1, 2, 3]
+# W: the bits over every row (proof_formulas).  The raw frame retains cut
+# words; the globals, the queued triples and both nested dispatcher frames
+# add a linear number of characters.  Every row peaks alike, in the store.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.quassaunt.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "retained source, store queue and active frames" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: source, store queue and active frames" }
 
 [resource_evidence.scaling]
 # A record costs 26 chars with one-character names, or 22 when its

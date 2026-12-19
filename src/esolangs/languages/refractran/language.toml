@@ -112,6 +112,9 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts the peak integer, cursor and flags on a feasible row" }
 
 [resource_evidence.scaling]
+# S prices the widest diagram's labels in reading order, each reference and
+# marker product by its digits: 324, 570, 937, 1667, 3190, 6385 at n=5..10.
+# Tables attain it but at n=6 and 9, where climbs reach 569 and 3187.
 cases = [
     { through = 1, expression = "13" },
     { through = 2, expression = "38" },
@@ -120,11 +123,11 @@ cases = [
     { expression = "S" },
 ]
 source_terms = { names = ["S"], provider = "esolangs.languages.refractran.tests.source_size:scaling_terms" }
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5, 7, 8, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S prices the largest reachable diagram" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S prices the widest diagram's labels" }
 
 [semantic_evidence]
 version = 1

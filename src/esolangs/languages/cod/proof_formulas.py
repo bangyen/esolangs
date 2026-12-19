@@ -2,6 +2,7 @@
 
 from functools import cache
 
+from esolangs.generation.reachable import all_row_bounds
 from esolangs.languages.cod.generator import (
     _HEIGHT,
     _code,
@@ -14,6 +15,11 @@ from esolangs.languages.cod.generator import (
 def source_terms(_: int, program: str) -> dict[str, int]:
     """C: the program's columns."""
     return {"C": len(program.split("\n", 1)[0])}
+
+
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """W: the bits of the live cods and the cursor, over every row."""
+    return {"W": all_row_bounds("COD", program, n)[1]}
 
 
 def area(n: int, _: str = "") -> int:

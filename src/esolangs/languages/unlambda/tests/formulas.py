@@ -1,5 +1,6 @@
-"""Unlambda's logical workspace: weighted terms and bound-share copies."""
+"""Unlambda's logical workspace: weighted terms, and a small tree row by row."""
 
+from esolangs.generation.reachable import all_row_bounds
 from esolangs.languages.unlambda.generator import _PAIR_SELECT, _READ_SEL
 from esolangs.languages.unlambda.interpreter import _App, _Cmd, _parse, _Term
 
@@ -18,7 +19,7 @@ def _weight(term: _Term) -> int:
     return total
 
 
-def _bound_weight(term: _Term) -> int:
+def bound_weight(term: _Term) -> int:
     """Weight of the largest ``X`` in an ``@`-node applied to ``dX``, else 0."""
     best, todo = 0, [term]
     while todo:
@@ -37,8 +38,9 @@ def _bound_weight(term: _Term) -> int:
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Distinguish the constant chain, pair tree and pair list; measure terms.
+    """Distinguish the constant chain, pair tree and pair list; price the rest.
 
+    W is any other tree's bits over every row.
     R marks the pair tree (n>=6), whose n selectors end the program.  Its
     peak is the task plus two continuation copies of the weighted term, less
     480 bits per selector: exact on all 19 pair-tree corpus and random
@@ -46,15 +48,15 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     """
     flat = program.replace("\n", "")
     if flat in ("`@`d" * n + ".0", "`@`d" * n + ".1"):
-        return {"C": 1, "R": 0, "P": 0, "S": 0, "F": 0}
-    if _PAIR_SELECT in flat:
-        return {"C": 0, "R": 0, "P": 0, "S": 0, "F": 1}
+        return {"C": 1, "R": 0, "P": 0, "W": 0, "F": 0}
+    if _PAIR_SELECT in flat and n > 4:
+        return {"C": 0, "R": 0, "P": 0, "W": 0, "F": 1}
     term = _parse(program)
     pair = int(flat.endswith(_READ_SEL * n + "v"))
     return {
         "C": 0,
         "R": pair,
         "P": _weight(term),
-        "S": _bound_weight(term),
+        "W": 0 if pair else all_row_bounds("Unlambda", program, n)[1],
         "F": 0,
     }

@@ -111,15 +111,15 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # Ranked 64-character names: see tests/formulas.py.  Depth d holds at
 # most min(2^d, 2^(2^(n-d))) nodes, each 9 characters besides its
 # names; the names past the 64 most referenced carry at most their share
-# of the occurrences; a skip node (``Input>``) has one reference.
-# Exact through n=7 (exhaustive at n=1..4); from n=8, past 64 names,
-# within 6% of the corpus maxima through n=12.
+# of the occurrences when every layer spreads its references evenly; a skip
+# node (``Input>``) has one reference.  Exhaustive at n=1..4; from n=5 the
+# balanced witness attains it.
 provider = "esolangs.languages.sendstuff.tests.formulas:_chars"
-exact = [1, 2, 3, 4, 5, 6, 7]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "widest layers at ranked name widths" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "widest layers at ranked name widths" }
 
 [semantic_evidence]
 version = 1

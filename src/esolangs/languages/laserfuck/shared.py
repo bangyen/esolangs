@@ -26,6 +26,7 @@ Size:
 from __future__ import annotations
 
 from esolangs.generation.helpers import _ASCII_ZERO, subtree_ids
+from esolangs.generation.reachable import all_row_bounds
 
 type _Level = dict[int, tuple[int, int]]
 
@@ -131,57 +132,6 @@ def shared_laserfuck(truth_table: str, beat: int | None = None) -> str | None:
     return row.render()
 
 
-def _bits(value: object) -> int:
-    """Written bits of a snapshot value: integer widths, 8 a character."""
-    from esolangs.runtime._state import WorkspaceVariant
-
-    if value is None:
-        return 0
-    if isinstance(value, int):
-        return (value.bit_length() or 1) + (value < 0)
-    if isinstance(value, str):
-        return 8 * len(value)
-    if isinstance(value, WorkspaceVariant):
-        return sum(map(_bits, value.values))
-    assert isinstance(value, (tuple, frozenset))
-    return sum(map(_bits, value))
-
-
 def shared_bounds(program: str, n: int) -> tuple[int, int]:
-    """Exact worst steps and written bits of ``program`` over all rows.
-
-    Runs every row on the registered machine at its default seed, as the
-    proofs measure it, and sums each changed component's peak bits,
-    including the post-halt dump.
-    """
-    import esolangs
-    from esolangs.runtime._vm_adapter import _capture_workspace
-    from esolangs.vm import complete_vm, make_vm
-
-    worst = widest = 0
-    for row in range(1 << n):
-        bits = [row >> (n - 1 - k) & 1 for k in range(n)]
-        stdin = esolangs.encode_inputs("LaserFuck", bits)
-        machine = make_vm("LaserFuck", program, stdin=stdin)
-        start = _capture_workspace(machine).parts
-        peaks: list[int | None] = [None] * len(start)
-        steps = 0
-        while True:
-            done = machine.halted
-            if done:
-                complete_vm(machine, max_steps=0)
-            else:
-                machine.step()
-                steps += 1
-            for at, part in enumerate(_capture_workspace(machine).parts):
-                peak = peaks[at]
-                if peak is None and part == start[at]:
-                    continue
-                if peak is None:
-                    peak = _bits(start[at])
-                peaks[at] = max(peak, _bits(part))
-            if done:
-                break
-        worst = max(worst, steps)
-        widest = max(widest, sum(p for p in peaks if p is not None))
-    return worst, widest
+    """Exact worst steps and written bits of ``program`` over all rows."""
+    return all_row_bounds("LaserFuck", program, n)

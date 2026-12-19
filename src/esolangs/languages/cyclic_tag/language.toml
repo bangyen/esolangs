@@ -98,7 +98,7 @@ cases = [
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.cyclic_tag.tests.formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
 description = { growth = "T**(2/3)", claim = "worst", template = "{claim} {formula}, K a shared diagram's L0+2+mP+Pm(m-1)/2" }

@@ -139,7 +139,8 @@ $294n+682-2h+2q+r+b$ in total.
 Thus a tree of height $H$ takes at most $296n+682+H$, attained by the
 all-ones path ending at a positive last leaf with every bit tested.
 A full tree has at most $T$ rows, so it costs at most $T+296n+682$
-steps. Through three inputs parity attains this bound.
+steps. One-hot-like tables of small height attain the bound with their own
+$H$ at every $n\le 8$, so the ledger prices each tree at its height.
 The constant reader takes at most $n+488+b$ on a
 last input of one (49 ten-step passes with the final reflection skipped).
 Initial down and left headings add two funnel steps.

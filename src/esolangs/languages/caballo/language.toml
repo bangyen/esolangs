@@ -126,20 +126,25 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Through n=3 the tree: a full branch adds 12, and height-two bodies
 # cost at most 21, attained only by 0110 and 1001 (parity attains it).
 # At n=4 the lookup undercuts parity's 132: exhaustively 122.
-# From n=5 the lookup caps the race: a fold of 15 a later essential
-# input, a d an entry, at most 4 a rising and 5 a falling boundary, the
-# last one's ( and ) saved, and the n pops: 11T/2+16n-11 with a boundary
-# at every row. That table uses one input, so the bound is not attained.
+# From n=5 the lookup caps the race: a fold of 15 a later essential input, a
+# d an entry, 4 a rising and 5 a falling boundary.  A table with a boundary at
+# nearly every row has a cheap tree, so scripts/caballo/race.c takes the most
+# the shorter of the two costs over every table: R, 222 and 401 at n=5, 6, then
+# 746, 1417, 2751 and 5398.  Tables attain it at n=5, 6;
+# at n=7..9 climbs reach 742, 1412 and 2728, and the shared route holds all
+# 826,000 tables sampled from the n=7 optimum to 643.
 cases = [
     { through = 3, expression = "33T/4+n-4" },
     { through = 4, expression = "122" },
+    { through = 10, expression = "R" },
     { expression = "11T/2+16n-11" },
 ]
-exact = [2, 3, 4]
+source_terms = { names = ["R"], provider = "esolangs.languages.caballo.tests.formulas:scaling_terms" }
+exact = [2, 3, 4, 5, 6]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. R caps the shorter of tree and lookup" }
 
 [semantic_evidence]
 version = 1

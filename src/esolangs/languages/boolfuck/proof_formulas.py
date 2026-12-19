@@ -63,6 +63,54 @@ def _lookup_bits(source: str) -> int:
     return peak
 
 
+#: A lookup's branch on one input, up to its 1-side, and an ignored byte.
+_OPEN, _SKIP = ",<,,,,,,,+>[+<+", "," * 8
+
+
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """E: the steps of a program's longest run; a bound for trees and gates.
+
+    A taken loop costs its body and three, a skipped one one.  All walked
+    inputs set is a lookup's worst row: each saves at least the 4 its last
+    cell's answer can cost.  A count's is all ones (popcount_stream).
+    """
+    source = "".join(program.split())
+    if source.startswith("+>" * n + "<" * n + "[,,,,,,,,>]"):
+        return {"E": 14 * n + 11 + 2 * source.endswith("+;+;;;+;;+;;")}
+    if source.endswith(_PRINT):
+        end = source.index("]>,", source.rindex("+<+")) if _OPEN in source else -2
+        branches, tail = source[: end + 2], source[end + 2 :]
+        if not branches:
+            at = source.index(",")
+            branches, tail = source[:at], source[at:]
+        # The tail's last loop, ``[+]``, runs only for an entry of 1.
+        rest = len(tail) + tail.count("[+>") - 2
+        flip = tail.endswith("+" + _PRINT)
+        return {"E": rest + _leaf_steps(branches, flip=flip)}
+    if source.startswith(",>,,,,,,,<[+>>[>]"):
+        flips = [len(run) for run in re.findall(r"\[\+(<+)\+>+\]", source)]
+        first = int(source.startswith(">+", 25 * n))
+        steps = 3 * n**2 + 24 * n + 14 + sum(2 * j + 5 for j in flips)
+        return {"E": steps + first}
+    return {"E": len(source) + source.count("[")}
+
+
+def _leaf_steps(text: str, *, flip: bool) -> int:
+    """The longest run of a branch tree, with 3 for a last entry of 1."""
+    start = text.find(_OPEN)
+    if start < 0:
+        return len(text) + 3 * (text.endswith("+>>") != flip)
+    at = start + len(_OPEN)
+    depth, stop = 1, at
+    while depth:
+        depth += {"[": 1, "]": -1}.get(text[stop], 0)
+        stop += 1
+    one = _leaf_steps(text[at : stop - 1], flip=flip)
+    zero = _leaf_steps(text[stop + len("<[+") : -len("<]>")], flip=flip)
+    # The 1-side runs ``+<+`` and skips the other; the 0-side runs ``+<``.
+    return start + len(_OPEN) - 4 + max(one + 6 + 3, zero + 1 + 1 + 5 + 1)
+
+
 def lookup_terms(n: int, _program: str) -> dict[str, int]:
     """Return a full lookup's branched and walked input counts."""
     branched = max(0, (n - 3) // 2)

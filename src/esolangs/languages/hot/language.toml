@@ -133,7 +133,7 @@ cases = [
     { through = 4, expression = "718" },
     { through = 5, expression = "max(3382,W)" },
     { through = 6, expression = "max(4406,W)" },
-    { expression = "max(48T-37+bl(n),W)" },
+    { expression = "W" },
 ]
 # W is a shared program's exact worst (proof_formulas): the expression is
 # the program less what it has dropped, plus at most one copied list item.
@@ -143,9 +143,9 @@ cases = [
 # complement 1001), and n=6 (table 100...001, unshared, peak 4406 = the
 # list peak of docs/proofs/hot-profile.md). The n=4,5 constants
 # (2494/3382) are the unshared parity peaks, unattained because parity
-# ships shared; n=7 stays open (corpus max 5566 vs 6110).
+# ships shared; from n=7 W walks the tree too.
 source_terms = { names = ["W"], provider = "esolangs.languages.hot.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"

@@ -18,7 +18,8 @@ Where shorter, :func:`lookup` stores the table's runs instead.
 
 Size:
     33T/4 + n - 4 chars at most for 2<=n<=4 (parity), 11T/2+16n-11 from
-    n=5 (the lookup); n=10 and: 38 chars, n=10 random 1847: 3,540 chars.
+    n=11 (the lookup; 222 at n=5, 5,398 at n=10); n=10 and: 38 chars,
+    n=10 random 1847: 3,540 chars.
     Where shorter, a shared route (:mod:`.shared`)
     replaces the tree: n=6 parity 288 chars against 530, mod3_narrow n=16
     1,131 against 409,608.

@@ -51,16 +51,47 @@ def area(n: int, _: str) -> int:
 
 def execution(n: int, program: str) -> int:
     """Worst seed-2 steps, retaining the tighter bound for constant readers."""
-    if n == 3:  # every table run
-        return 1575
     if program.startswith(_SHARED):
         return shared_bounds(program, n)[0]
     if program.startswith(" }}" + "," * n + "}-#/)"):
         return n + 488 + program.partition("\n")[0].endswith("+x")
-    tree = (1 << n) + 296 * n + 682
-    # Width plus four steering steps per taken arm; projection can only
-    # shrink the value of T and removes arms.
-    return max(tree, 4 * (1 << n) + 57 * n + 8)
+    rows = program.split("\n")
+    if rows[0].startswith(" }}}v"):
+        # The snaked lookup has no ring: no run meets a cell twice.
+        return len(rows) * max(map(len, rows))
+    # A lookup's width plus four steering steps per taken arm, where
+    # projection only shrinks T and removes arms.
+    return max(_tree_steps(n, rows), 4 * (1 << n) + 57 * n + 8)
+
+
+def _tree_steps(n: int, rows: list[str]) -> int:
+    r"""The dearest leaf, 294n+682-2h+2q+r+b (docs/proofs/laserfuck-race.md).
+
+    Each ``#v`` tests a bit and drops its ones to the row whose ``\\`` sits
+    under it: row r is q drops deep, skips h bits and ends on answer b.  A
+    tree placed any other way gets its height for r, every bit tested.
+    """
+    tall = 296 * n + 682 + len(rows)
+    # By column: the drops and tests before an open ``v``.
+    open_: dict[int, tuple[int, int]] = {}
+    worst = 0
+    for r, row in enumerate(rows):
+        drops = tests = 0
+        start = row.find("\\") if r else 0
+        if r and (start < 0 or start not in open_):
+            if "#v" in row or row.endswith("x"):
+                return tall
+            continue
+        if r:
+            drops, tests = open_.pop(start)
+        at = row.find("#v", start)
+        while at >= 0:
+            tests += 1
+            open_[at + 1] = drops + 1, tests
+            at = row.find("#v", at + 2)
+        one = row.endswith("+x")
+        worst = max(worst, 294 * n + 682 - 2 * (n - tests) + 2 * drops + r + one)
+    return worst if not open_ else tall
 
 
 def workspace(n: int, program: str) -> int:
@@ -90,14 +121,14 @@ def workspace(n: int, program: str) -> int:
     lines = program.split("\n")
     if lines[0].startswith(" }}}v"):
         # Snaked: the same tape, but the beam spans the grid's rows and
-        # columns, and the lookup can beat the tree below crossing(n), so
-        # only s >= 1 holds; through n=7 every one-hot table ships the tree
-        # (all 8, 16, 32, 64, 128 at n=3..7), so s >= 2.  The narrow snake
-        # wins two-one tables (2,248 of 3,000 sampled), so the former s >= 4
-        # no longer holds.
+        # columns.  The presets take 2T - ones of its ``-``, the reads 50
+        # an input; a projected program writes fewer, and is priced over.
         beam = (len(lines) - 1).bit_length() + (max(map(len, lines)) - 1).bit_length()
-        ones = 2 if n <= 7 else 1
+        ones = 2 * (1 << n) + 50 * n - program.count("-")
         lookup = 4 * (1 << n) - ones + n + 2 * n.bit_length() + 12 + beam
+    elif len(lines[0]) <= 12 * n + 32:
+        # The tree's widest row; a plain lookup reads 53 columns an input.
+        return tree
     return max(tree, lookup)
 
 

@@ -138,38 +138,20 @@ construction = "esolangs.languages.back.generator:back_request"
 witnesses = "esolangs.languages.back.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Folded-area selection restricts n=8/9 combs to 114/218 rows.
-# A shared base has width <=23, height <=64 (add one width cell per
-# ignored input). A beam visits at most W+H cells per frame, including
-# the root entry offset. Full-box W+H grows by at most 2(W+H)+5
-# per fold. For essential inputs the shared path is bounded by the
-# sum of those dimensions plus the 4n loader and two entry steps.
-# At n=8/9 this gives at most 252/460 steps; the old comb still
-# attains the bound. For ignored inputs the dropped tree levels
-# halve that geometric term per input, while the leaf walk grows
-# by at most one per input.
-# The chunk route races at every arity; K (layout_terms) caps its steps
-# by its monotone runs, 2L+3W+H+3, and is 0 for any other layout.
-# n = 3, 4: every table run (2026-12-19).
-cases = [
-    { through = 1, expression = "C*(3n+2+B)+(1-C)*13" },
-    { through = 2, expression = "C*(3n+2+B)+(1-C)*max(27,K)" },
-    { through = 3, expression = "C*(3n+2+B)+(1-C)*85" },
-    { through = 4, expression = "C*(3n+2+B)+(1-C)*107" },
-    { through = 7, expression = "C*(3n+2+B)+(1-C)*max(max(T/2,6n+1)+T/2+3n+6,K)" },
-    { through = 8, expression = "C*(3n+2+B)+(1-C)*max(258,K)" },
-    { through = 9, expression = "C*(3n+2+B)+(1-C)*max(469,K)" },
-    { expression = "C*(3n+2+B)+(1-C)*max(max(3T/4+1,6n-1)+3T/4+3n+7,K)" },
-]
-source_terms = { names = ["C", "B", "K"], provider = "esolangs.languages.back.proof_formulas:layout_terms" }
-# B: constant branch.  K is the chunk route's ceiling; that route ships
-# the witnesses that attained the comb bounds, so only n=1..4 stay exact:
-# at n=6 random tables reach 160 steps of a 171 claim.
-exact = [1, 2, 3, 4]
+# E: the longest path of the beam (proof_formulas), forking where a run
+# first tests an input's cell.  Ceilings: 3n+3 on a constant; on a comb
+# max(T/2,6n+1)+T/2+3n+6 through n=7; on a fold
+# max(3T/4+1,6n-1)+3T/4+3n+7, 258 and 469 at n=8, 9; on a chunk route
+# 2L+3W+H+3 for a loader of L cells in W columns and H rows, as its beam
+# never climbs.  Equal to the measured worst on 590 tables at n = 3..9
+# (2026-12-19).
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.back.proof_formulas:execution_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the beam's longest path" }
 
 [resource_evidence.workspace]
 # Tape, pointer, halt and dump cost n+3+bl(n); the two signed directions

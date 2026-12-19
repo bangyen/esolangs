@@ -84,7 +84,7 @@ class TestParameterizedBack:
                         assert written.bits <= workspace(n, template.source)
                         if width is None:
                             if row == 0:
-                                assert steps + 1 == execution(n, template.source)
+                                assert steps == execution(n, template.source)
                             assert written.bits == (
                                 n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                             )

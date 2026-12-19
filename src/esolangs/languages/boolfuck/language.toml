@@ -123,25 +123,19 @@ construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 witnesses = "esolangs.languages.boolfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Through n=11 the count table's all-ones row is the worst. The lookup
-# (b = max(0, floor((n-3)/2)) branches, m = n - b walked inputs) runs at
-# most 20 commands a branch, its 2^(m+1)+1-command leaf, 12+2^k per set
-# walked input and a 2^m+16-command return and print; from n=12 that
-# bound exceeds the count table's. Below n=6 no count table ships its
-# all-ones row; exhaustive maxima 53, 79 and 119 at n=2..4
-# (resource_witnesses.small_witness); n=6, 7 reach the count term.
-cases = [
-    { through = 2, expression = "53" },
-    { through = 3, expression = "79" },
-    { through = 4, expression = "119" },
-    { expression = "max(4n^2+30n+8,20B+4·2^M+12M+17)" },
-]
-source_terms = { names = ["B", "M"], provider = "esolangs.languages.boolfuck.proof_formulas:lookup_terms" }
-exact = [2, 3, 4, 6, 7]
-arities = [2, 3, 4, 6, 7]
+# E: the steps of a program's longest run, by route (proof_formulas): exact
+# on lookups, counts and constants (500 tables at n = 2..8, 2026-12-19), a
+# bound on the affine stream, trees and gates.  A count reaches
+# 4n^2+30n+8, the worst from n=6 to 11; a lookup, b = max(0, floor((n-3)/2))
+# inputs branched and m = n - b walked, stays under 20b+4*2^m+12m+17.
+# Exhaustive maxima 53, 79 and 119 at n=2..4.
+expression = "E"
+source_terms = { names = ["E"], provider = "esolangs.languages.boolfuck.proof_formulas:execution_terms" }
+exact = true
+arities = [2, 3, 4, 5, 6, 7, 8]
 first = 2
 unit = "commands"
-description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula}: count build, then the lookup's walk" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}: count build, then the lookup's walk" }
 
 [resource_evidence.workspace]
 # W: a lookup's control and set cells, exact over its leaves and rows: a 1

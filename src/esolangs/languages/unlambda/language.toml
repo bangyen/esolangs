@@ -13,7 +13,7 @@ backlinks = 89
 [proof_status]
 labels = ["tree"]
 qualification = "each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate"
-definitions = ["P = the program's leaves, each k and s counted twice", "S = the same count for the [largest bound share](unlambda-workspace.md)"]
+definitions = ["P = the program's leaves, each k and s counted twice ([why it is linear](unlambda-workspace.md))"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 117, "3" = 117, "4" = 180, "5" = 180, "6" = 217, "7" = 217 }, source_units = 83 }
@@ -126,18 +126,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The constant continuation peaks at depth two. Cached depths do not count as workspace.
 # The pair tree (R, from n=6) holds its term three times at the peak.
 # The pair list (F, from n=7) peaks at 144T-192n+bl(n)+3729 on every table
-# and row measured (n=5..11, notes/unl/ws2.py; n=4 differs, never shipped).
+# and row measured (n=5..11, notes/unl/ws2.py; n=4 sits 48 under, so W prices it).
 # n <= 3: every table run (2026-12-19).
 cases = [
     { through = 1, expression = "C*(32n+17+bl(n))+(1-C)*178" },
     { through = 2, expression = "C*(32n+17+bl(n))+(1-C)*467" },
     { through = 3, expression = "C*(32n+17+bl(n))+(1-C)*915" },
-    { expression = "C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48P-480n-495)+F*(144T-192n+3729)+bl(n)" },
+    { expression = "C*(32n+17)+W+R*(48P-480n-495)+F*(144T-192n+3729)+min(1,C+R+F)*bl(n)" },
 ]
-# C constant, R pair tree, F pair list, P term weight, S bound share.
-source_terms = { names = ["C", "R", "P", "S", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
-exact = [1, 2, 3, 6]
-arities = [1, 2, 3, 4, 6]
+# C constant, R pair tree, F pair list, P term weight, W any other tree's bits
+# over every row (n=4, 5).
+source_terms = { names = ["C", "R", "P", "W", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

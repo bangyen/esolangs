@@ -163,8 +163,8 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} by default" }
 
 [resource_evidence.workspace]
-# Exhaustive through n=4; at n=5 the loaded-tree term bounds the inline
-# reader too and is not attained.  Through n=5 loaded trees write n cells (address widths summing to
+# Exhaustive through n=4; at n=5 W runs every row: 29 bits, against
+# 31 for the loaded-tree term, which bounds the inline reader too.  Through n=5 loaded trees write n cells (address widths summing to
 # n*bl(n-1)-2^bl(n-1)+2). From n=6 inline readers test every input in cell 0,
 # and a single trailing ignored input (m=n-1, tail=1) attains n+8+bl(2n-1):
 # n frame bits, 3 op-offset bits (ins=4), 1 pointer bit, 4 cell bits and
@@ -174,10 +174,11 @@ cases = [
     { through = 2, expression = "12" },
     { through = 3, expression = "18" },
     { through = 4, expression = "23" },
-    { through = 5, expression = "2n+1+bl(3n-2)+bl(n-1)+bl(2n-1)+(n*bl(n-1)-2^bl(n-1)+2)" },
+    { through = 5, expression = "W" },
     { expression = "n+8+bl(2n-1)" },
 ]
-exact = [1, 2, 3, 4, 6, 7, 8]
+source_terms = { names = ["W"], provider = "esolangs.languages.line.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"

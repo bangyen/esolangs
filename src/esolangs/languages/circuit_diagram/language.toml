@@ -185,21 +185,19 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. G counts generations through quiescence" }
 
 [resource_evidence.workspace]
-# n <= 4: every table run (2026-12-19).
-cases = [
-    { through = 1, expression = "3" },
-    { through = 2, expression = "7" },
-    { through = 3, expression = "14" },
-    { through = 4, expression = "62" },
-    { through = 5, expression = "C*(n+2)+(1-C)*120" },
-    { expression = "C*(n+2)+(1-C)*(7T/2+2n-5+min(1,max(0,n-7))*(7T/2-4))" },
-]
-source_terms = { names = ["C"], provider = "esolangs.languages.circuit_diagram.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+# W (proof_formulas): which wires carry an event never depends on the
+# inputs, so one walk of the diagram finds its widest generation and every
+# latch; latches never clear.  Atomic muxes use three slots instead of six
+# (four with a root NOT), so a pool stays under 7T/2+2n-5 bits through
+# n=7 and 7T+2n-9 past it; a direct constant takes n+2.  Equal to the
+# measured worst on 330 tables at n = 2..7 (2026-12-19).
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.circuit_diagram.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. C marks direct constants" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: widest generation, latches and stop flag" }
 
 [resource_evidence.scaling]
 # The exact large-arity regime and the explicit tags are proved in

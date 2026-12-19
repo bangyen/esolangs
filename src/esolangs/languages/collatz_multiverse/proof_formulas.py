@@ -12,28 +12,14 @@ the same bounds for n>=3; m<=n counts selected inputs.
 """
 
 from collections import Counter
+from collections.abc import Iterable
+from itertools import product
 
-from esolangs.languages.collatz_multiverse.interpreter import _prepare_source
+from esolangs.languages.collatz_multiverse.interpreter import (
+    _advance,
+    _prepare_source,
+)
 from esolangs.languages.collatz_multiverse.shared import shared_bounds
-
-
-def _constants(n: int) -> set[int]:
-    """The closure of 48, 4c (0 < c < m) and the weights 2^j under _cm_plan."""
-    m = min(16, 1 << (n - 2))
-    weights = (1 << j for j in range(n - 2))
-    todo = [k for k in (*(4 * c for c in range(1, m)), 48, 49, *weights) if k > 2]
-    seen: set[int] = set()
-    while todo:
-        k = todo.pop()
-        if k not in seen:
-            seen.add(k)
-            c = (k - 2) % 4
-            todo += [v for v in ((k - c) // 2, c) if v > 2]
-    return seen
-
-
-def _constant(program: str) -> bool:
-    return program.startswith("r=z x+input,NOT PRINT.")
 
 
 def _packed(program: str) -> bool:
@@ -41,74 +27,91 @@ def _packed(program: str) -> bool:
     return "\np0=z x+lineNumber,NOT PRINT." in program
 
 
-def _shared(program: str) -> tuple[int, int]:
-    """A shared program's exact worst lines and bits; zeros for a lookup.
-
-    Only the shared route assigns ``lineNumber``.
-    """
-    if "\nlineNumber=" not in program:
-        return 0, 0
-    return shared_bounds(program)
-
-
-def execution_terms(n: int, program: str) -> dict[str, int]:
-    """Identify constant readers and count the constants in the table layout.
-
-    E is a shared program's exact worst line count over every row.
-    """
-    if n >= 16:
-        return {"C": 0, "K": 0, "E": 0, "Q": len(_prepare_source(program))}
-    constant = _constant(program)
-    packed = _packed(program)
-    return {
-        "C": int(constant),
-        "K": 0 if constant else len(_constants(n)),
-        "E": 0 if packed else _shared(program)[0],
-        "Q": len(_prepare_source(program)) if packed else 0,
-    }
+def execution_terms(_: int, program: str) -> dict[str, int]:
+    """E: a shared program's exact worst line count, else every line once."""
+    if "\nlineNumber=" in program:
+        return {"E": shared_bounds(program)[0]}
+    return {"E": len(_prepare_source(program))}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Count the registers and arrays of the all-ones snapshot.
+    """W: the peak of registers, arrays, instruction and input cursor."""
+    if "\nlineNumber=" in program:
+        return {"W": shared_bounds(program)[1]}
+    if n >= 16 or _packed(program):
+        return {"W": _large_workspace(n, program)}
+    return {"W": _straight_workspace(program)}
 
-    W is a shared program's exact peak written bits over every row.
+
+def _bits(value: int) -> int:
+    return max(1, value.bit_length()) + (value < 0)
+
+
+def _held(registers: Iterable[tuple[str, int]]) -> int:
+    return sum(8 * len(name) + _bits(value) for name, value in registers)
+
+
+def _straight_workspace(program: str) -> int:
+    """Return the exact peak of a program whose every line runs once.
+
+    Constants and arrays take one value.  The registers an input reaches are
+    kept jointly while some line still reads them, then as their width alone,
+    so the rows merge to one state an address.
     """
-    if n >= 16:
-        return {
-            "C": 0,
-            "K": 0,
-            "R": 0,
-            "A": 0,
-            "D": 0,
-            "W": 0,
-            "H": _large_workspace(n, program),
-        }
-    if _constant(program):
-        return {"C": 1, "K": 0, "R": 0, "A": 0, "D": 0, "W": 0, "H": 0}
-    packed = _packed(program)
-    bl = int.bit_length
-    cells, high = 1 << (n - 2), n - 2
-    m = min(16, cells)
-    consts = _constants(n)
-    cap_d = 2 * len(consts) + 5  # the decoder's capture line
-    cap_s = cap_d + 4 * m + 2  # the cells' capture line
-    regs = sum(8 * (1 + len(str(k))) + bl(k) for k in consts | {1, 2})
-    regs += 90 + 9 + 14 + 16 + bl(cap_s + cells) + bl(cap_d + 4 * m)
-    regs += sum(8 * (1 + len(str(i))) for i in range(n))
-    regs += (high * (high + 1) // 2 - 1 if high >= 2 else 0) + 6
-    a = 8 + sum(bl(cap_s + 1 + i) for i in range(1, cells))
-    a += (cells - 1) * bl(4 * (m - 1))
-    pops = sorted(range(16), key=lambda v: (v.bit_count(), v))[16 - m :]
-    d = 8 + sum(v.bit_count() * (bl(cap_d + 4 * c + 4) + 1) for c, v in enumerate(pops))
-    return {
-        "C": 0,
-        "K": len(consts),
-        "R": regs,
-        "A": a,
-        "D": d,
-        "W": 0 if packed else _shared(program)[1],
-        "H": _large_workspace(n, program) if packed else 0,
+    lines = _prepare_source(program)
+    last = {name: at for at, line in enumerate(lines) for name in line[:-1]}
+    known = {"negativeOne": -1}
+    arrays: dict[str, dict[int, int]] = {}
+    fixed = 8 * len("negativeOne") + _bits(-1)
+    cells = reads = 0
+    # Live input-dependent registers and the dead ones' bits, to the peak.
+    states: dict[tuple[frozenset[tuple[str, int]], int], int] = {
+        (frozenset(), 0): fixed
     }
+    varying: set[str] = set()
+    for at, line in enumerate(lines):
+        name, index = line[:2]
+        inputs = line.count("input")
+        if not inputs and varying.isdisjoint(line[:-1]):
+            value, cell, _ = _advance(at + 1, known, arrays, line, ())
+            if cell:
+                cells += _bits(cell) + _bits(value)
+                cells += 8 * len(name) * (name not in arrays)
+                arrays.setdefault(name, {})[cell] = value
+                continue
+            fixed += _bits(value)
+            fixed -= _bits(known[name]) if name in known else -8 * len(name)
+            known[name] = value
+            states = {
+                (live, dead): max(high, fixed + dead + _held(live))
+                for (live, dead), high in states.items()
+            }
+        else:
+            assert index is None
+            if name in known:
+                fixed -= _bits(known[name]) + 8 * len(name)
+            varying.add(name)
+            later: dict[tuple[frozenset[tuple[str, int]], int], int] = {}
+            for (live, dead), high in states.items():
+                for read in product((0, 1), repeat=inputs):
+                    registers = known | dict(live)
+                    value, _, _ = _advance(at + 1, registers, arrays, line, read)
+                    now = dict(live) | {name: value}
+                    gone = {x for x in now if last[x] <= at}
+                    kept = frozenset((x, v) for x, v in now.items() if x not in gone)
+                    shed = dead + _held((x, now[x]) for x in gone)
+                    key = kept, shed
+                    top = max(high, fixed + dead + _held(now.items()))
+                    later[key] = max(later.get(key, 0), top)
+            states = later
+            known.pop(name, None)
+        reads += inputs
+    return (
+        max(states.values())
+        + cells
+        + _bits(len(lines) + 1)
+        + _bits(max(0, 2 * reads - 1))
+    )
 
 
 def _large_workspace(n: int, program: str) -> int:

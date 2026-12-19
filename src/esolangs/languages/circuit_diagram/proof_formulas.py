@@ -8,19 +8,29 @@ from esolangs.languages.circuit_diagram.interpreter._parse import (
 )
 
 
-# Atomic muxes use three slots instead of six (four with a root NOT);
-# prefix definitions are not outer-machine state. Primitive copied pools
-# retain their geometry and slots. Balanced pools admit atomic leaves only
-# when their expanded primitive count stays <= T+n. Latches never clear: 3T - 6 + n flat
-# slots, 6T - 10 + n under the
-# H-layout. Same-state pulses are an antichain: T/2 + n flat, T + n after.
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Identify the direct port route with no intermediate pool."""
-    return {"C": int(program in ("-\n" * n + "(-:", "-\n" * n + ")-:"))}
-
-
 def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Count generations through the first quiet generation."""
+    """G: generations through the first quiet one."""
+    return {"G": _schedule(program)[0]}
+
+
+def workspace_terms(_: int, program: str) -> dict[str, int]:
+    """W: the widest generation's signals, every latch, and the stop flag.
+
+    A latch never clears, so all of them are held at the end.  The widest
+    generation also holds every latch set before it, so the sum counts the
+    two peaks the measure adds.
+    """
+    _, signals, latches = _schedule(program)
+    return {"W": signals + latches + 1}
+
+
+def _schedule(program: str) -> tuple[int, int, int]:
+    """Generations, the most signal bits in one, and the bits latched.
+
+    Gate results, zero and atomic mux results included, always drive their
+    outputs, and an XOR merge retains the event even when its bits cancel:
+    which wires carry an event never depends on the inputs.
+    """
     topology = _parse_topology(tuple(program.splitlines()))
     index = topology.wire_index
     # The source and port events are present before the first generation.
@@ -37,14 +47,15 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
     missing = [len(gate.inputs) for gate in topology.gates]
     latched: set[tuple[int, int]] = set()
     generations = 1
-    # Gate results, including zero and atomic mux results, always drive
-    # their outputs. XOR merges retain the event even when all bits cancel.
+    signals = held = 0
     while frontier:
+        signals = max(signals, sum(topology.wirings[wire].width for wire in frontier))
         active = set()
         for wire in frontier:
             for gate, slot in topology.consumers[wire]:
                 if (gate, slot) not in latched:
                     latched.add((gate, slot))
+                    held += topology.wirings[wire].width
                     missing[gate] -= 1
                 active.add(gate)
         frontier = {
@@ -54,7 +65,7 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
             for wiring in topology.gates[gate].outputs
         }
         generations += 1
-    return {"G": generations}
+    return generations, signals, held
 
 
 def pool_side(n: int) -> int:

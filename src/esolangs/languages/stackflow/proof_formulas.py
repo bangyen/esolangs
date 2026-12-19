@@ -2,9 +2,11 @@
 
 from collections import Counter
 from functools import cache
+from itertools import product
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.projection import essential_inputs
+from esolangs.generation.reachable import row_bounds
 from esolangs.languages.stackflow.generator import (
     _POOL,
     _layout,
@@ -18,8 +20,13 @@ def _width(symbol: int) -> int:
     return max(1, symbol.bit_length())
 
 
-def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Maximize each unconsumed input independently above the chosen path."""
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """W: each unconsumed input's wider symbol above the dearest path.
+
+    Packed columns pop stacks whose tops the path does not fix; their
+    programs are priced over every row instead.
+    """
+    packed = False
     zero, one = (_Image(program.replace(TEMPLATE_CHAR, bit)) for bit in "01")
     initial = sum(
         max(_width(a), _width(b))
@@ -35,17 +42,12 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
             for bit, target in (("0", 0), ("1", 1))
         )
 
-    running: set[tuple[int, int]] = set()
-
     @cache
     def peak(stack: int, symbol: int) -> int:
+        nonlocal packed
         pushes, read = zero.rules[stack][symbol]
         stored = [(s, child) for s, child in pushes if not zero.output[s]]
-        if (
-            read is None
-            or (not stored and is_input(read))
-            or (stack, symbol) in running
-        ):
+        if read is None or (not stored and is_input(read)):
             # A halt, a leaf writing straight to output, or a constant root
             # popping the stack it sits on: nothing more is stored.
             return 0
@@ -57,15 +59,8 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
             input_width = max(_width(zero.names[read].index(bit)) for bit in "01")
             future = max(peak(s, child) for s, child in stored if s in (0, 1))
             return max(0, gain + max(0, future - input_width))
-        # Packed columns: the popped stack's top is the symbol this rule just
-        # pushed there, else any symbol it holds (a column's chunk, a
-        # self-pushing selector or shared decoder).
-        own = [child for s, child in stored if s == read]
-        tops = own[-1:] or range(len(zero.rules[read]))
-        running.add((stack, symbol))
-        later = max(peak(read, top) for top in tops)
-        running.discard((stack, symbol))
-        return max(0, gain + later)
+        packed = True
+        return 0
 
     root = _flat(zero.initial[0])[0]
     # The highest input stack is read first. A separate halt stack, when
@@ -77,7 +72,18 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
         for _, target in rules
         if target is not None
     )
-    return {"W": initial + peak(0, root) + pointer}
+    total = initial + peak(0, root) + pointer
+    if packed:
+        fills = (_filled(program, bits) for bits in product((0, 1), repeat=n))
+        total = max(row_bounds("StackFlow", fill, [()])[1] for fill in fills)
+    return {"W": total}
+
+
+def _filled(program: str, bits: tuple[int, ...]) -> str:
+    parts = program.split(TEMPLATE_CHAR)
+    return parts[0] + "".join(
+        f"{bit}{part}" for bit, part in zip(bits, parts[1:], strict=True)
+    )
 
 
 def level_caps(n: int) -> list[int]:

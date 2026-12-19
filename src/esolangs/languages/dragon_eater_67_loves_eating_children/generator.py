@@ -16,8 +16,8 @@ A symmetric table races a count: ``S = [W_1, P]`` holds output k as
 on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.
 
 Size:
-    11T + 19n - 18 chars at most for n>=2, 25 at n=1;
-    n=4 parity: 218 chars, worst at n=8: 2,929, n=9: 5,746 chars.
+    11T + 19n - 18 chars at most for 2<=n<=5, 25 at n=1, about 5T from n=6
+    (the chunked tree); n=4 parity: 218 chars, worst at n=8: 1,792 chars.
     n=10 random 1847: 4,527 chars; n=12 random 1847: 15,879 chars (12.9x
     over log2(10), cut from 35,394 via the chunked tree, 2^((n+3)//2)-bit
     chunks from n=6).

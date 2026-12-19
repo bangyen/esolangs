@@ -15,7 +15,6 @@ fold's bound holds.
 """
 
 from functools import cache
-from itertools import combinations
 from math import isqrt
 
 from tests.proofs._witnesses import _seeded
@@ -230,39 +229,6 @@ def zeros(n: int) -> int:
     """The last z whose shipped area is the worst."""
     shipped = {z: min(_strip(n, z), _packed(n, z)) for z in range(2, (1 << n) - 1)}
     return max(shipped, key=lambda z: (shipped[z], z))
-
-
-@cache
-def _projected_steps(inputs: int) -> int:
-    """Old layouts with at most three essential bits; retain physical read order."""
-    found: list[int] = []
-    for n in range(2, min(inputs, 3) + 1):
-        for essential in combinations(range(inputs), n):
-            prefix = [1, 1]
-            for cell in range(inputs):
-                prefix += [2, 1, 1, 1] if cell in essential else [1, 1]
-            for z in range(2, (1 << n) - 1):
-                flip = _flipped(n, z)
-                tail = prefix + _tail(n, flip=flip)[2 + 4 * n :]
-                entries = (1 << n) + _stored(n, z)
-                root = isqrt(entries + sum(tail))
-                layouts: list[tuple[int, int]] = []
-                for kind, floor in ((0, 22), (1, 18), (2, 18)):
-                    for offset in (5, 9, 13):
-                        width, lanes = _lanes(
-                            entries, tail, max(floor, root + offset), kind
-                        )
-                        count = len(lanes)
-                        rows = 3 if count == 1 else count + 4 if kind else 2 * count + 2
-                        layouts.append(
-                            (width * rows, entries + len(tail) + 5 * (count - 1) + 2)
-                        )
-                layouts.append(
-                    (_strip(n, z) + 6 * (inputs - n), entries + len(tail) - 2 * n)
-                )
-                least = min(area for area, _ in layouts)
-                found.extend(steps for area, steps in layouts if area == least)
-    return max(found)
 
 
 def _chunk_count(n: int) -> int:

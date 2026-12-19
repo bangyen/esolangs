@@ -9,7 +9,7 @@ index a read, so walking those stacks
 
 from typing import cast
 
-from esolangs.generation.reachable import worst_run
+from esolangs.generation.reachable import all_row_bounds, worst_run
 from esolangs.languages.one_i.interpreter import _Machine
 from esolangs.languages.one_i.words import suffix_bits
 from esolangs.runtime.io import ScriptedIO
@@ -66,14 +66,16 @@ def size_terms(n: int, _: str) -> dict[str, int]:
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """W: a straight-line program's most bits over every row, or a word lookup's bound.
+    """W: a straight-line program's or a word lookup's most bits over every row.
+
+    0 for a tree through n = 6, whose closed form is attained.
 
     ``one-i-v2`` counts each number's numerator and denominator (sign bits
     on negatives); the one frame peaks at bl(L) + 2 for its offset and
     command count, and the cursor at bl(2n-1) past the last digit read.
     """
-    if _LOOP in program:
-        return {"W": _word_bits(n, program)}
+    if _LOOP in program or ("[" in program and n > 6):
+        return {"W": all_row_bounds("1 + i", program, n)[1]}
     if "?" in program or "[" in program:
         return {"W": 0}
     _, stack = worst_run(
@@ -84,20 +86,6 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     )
     commands = sum(not char.isspace() for char in program)
     return {"W": stack + commands.bit_length() + 2 + (2 * n - 1).bit_length()}
-
-
-def _word_bits(n: int, program: str) -> int:
-    """Bound a word lookup's state, which peaks in the loop.
-
-    Two copies of x, below 2 over 2^H, take 2H + 4 bits each, the index
-    k + 2 and the units of the comparison 9.  Both functions of every fork
-    and of the loop stay on the stack, 16 bits and an offset each.  A fork's
-    frame lies in the outermost one.
-    """
-    k = suffix_bits(n)
-    width = len(program).bit_length()
-    stack = (2 << k) + k + 19 + 2 * (n - k + 1) * (16 + width)
-    return stack + 3 * width + 1 + (2 * n - 1).bit_length()
 
 
 def _bits(value: int) -> int:

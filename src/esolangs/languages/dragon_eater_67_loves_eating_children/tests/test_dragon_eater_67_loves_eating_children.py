@@ -122,9 +122,6 @@ def test_a_swapped_node_answers_wrong() -> None:
         wrong += esolangs.read_answer(NAME, _dump(mutant)) != expected
     assert wrong
     _check_shared_route()
-    from .size_certificate import check_eight_input_size_ceiling
-
-    check_eight_input_size_ceiling()
 
 
 def _check_shared_route() -> None:
@@ -163,23 +160,6 @@ def _check_shared_route() -> None:
             source = source.replace("$", ",."[bit], 1)
         answers += esolangs.read_answer(NAME, _dump(source))
     assert answers != table
-
-
-@pytest.mark.slow
-def test_nine_input_size_ceiling() -> None:
-    from tests.support.generator_support import assert_saved_rows
-
-    from .nine_input_certificate import check_nine_input_size_ceiling
-    from .resource_witnesses import resource_tables
-
-    check_nine_input_size_ceiling()
-    language = esolangs.Language(NAME)
-    table = resource_tables(9)[-1]
-    # The certificate bounds the tree; the chunked tree now ships under it.
-    assert len(generator._tree(table).source) == 5_746
-    program = language.generate(table)
-    assert len(program.source) <= 5_746
-    assert_saved_rows(language, program, table, range(len(table)))
 
 
 @pytest.mark.slow

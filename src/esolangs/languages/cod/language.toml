@@ -80,29 +80,24 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for C columns" }
 
 [resource_evidence.workspace]
-# One wire cod travels at a time (its westward copy dies in its guard
-# within n + 4 ticks: it starts at label + offset and the guard's offset is
-# 1 or 2) and spawns at most one intruder per junction it passes, junctions
-# at least two columns apart.  An intruder carries at most n + 4 <= 4n + 2 (a
-# code below its arm's is an answer, and 2 * offset cancels all but 1 or 2 of
-# the arm's label), so it dies within 24n + 30 ticks; at most 12n + 18 cods live at once, each row (4 bits),
-# column bl(C), heading (8) and value bl(4n+4)+1, plus the input cursor.
-# A constant block's reader adds one cod for at most n + 1 ticks, while its
-# twin goes 17 ticks down an arm past no junction.
-# Measured peaks: n + 4 live cods at most through n = 12.
-# n <= 3: every table run (2026-12-19).
-cases = [
-    { through = 1, expression = "39" },
-    { through = 2, expression = "75" },
-    { through = 3, expression = "117" },
-    { expression = "(12n+18)(bl(C)+bl(4n+4)+13)+bl(2n)" },
-]
-source_terms = { names = ["C"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
-exact = [1, 2, 3]
+# W: the bits over every row (proof_formulas).  One wire cod travels at a
+# time (its westward copy dies in its guard within n + 4 ticks: it starts at
+# label + offset and the guard's offset is 1 or 2) and spawns at most one
+# intruder per junction it passes, junctions at least two columns apart.  An
+# intruder carries at most n + 4 <= 4n + 2 (a code below its arm's is an
+# answer, and 2 * offset cancels all but 1 or 2 of the arm's label), so it
+# dies within 24n + 30 ticks; at most 12n + 18 cods live at once, each row
+# (4 bits), column bl(C), heading (8) and value bl(4n+4)+1 for C columns, so
+# W <= (12n+18)(bl(C)+bl(4n+4)+13)+bl(2n).  A constant block's reader adds
+# one cod for at most n + 1 ticks, while its twin goes 17 ticks down an arm
+# past no junction.  Measured peaks: n + 4 live cods at most through n = 12.
+expression = "W"
+source_terms = { names = ["W"], provider = "esolangs.languages.cod.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} for C columns" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: live cods over every row" }
 
 [resource_evidence.scaling]
 # 10 rows.  A block's width depends only on its subtable and on how it is

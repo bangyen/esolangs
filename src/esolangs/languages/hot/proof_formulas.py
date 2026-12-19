@@ -28,8 +28,8 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """W: the shared or lookup route's most bits, zero for the rest."""
-    atoms = _walk(n, program)[1]
+    """W: the most bits; zero for a tree through n = 6, whose form is attained."""
+    atoms = _walk(n, program, trees=n > 6)[1]
     return {"W": 8 * atoms + 3 + n.bit_length() if atoms else 0}
 
 
@@ -43,8 +43,9 @@ def _shared(program: str) -> bool:
     return head == "A" and spine > 4
 
 
-def _walk(n: int, program: str) -> tuple[int, int]:
-    if not (_shared(program) or program.startswith("D")):
+@cache
+def _walk(n: int, program: str, *, trees: bool = False) -> tuple[int, int]:
+    if not (trees or _shared(program) or program.startswith("D")):
         return 0, 0
     sizes: dict[int, tuple[Term, int]] = {}
 

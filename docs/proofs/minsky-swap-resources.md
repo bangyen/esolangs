@@ -214,3 +214,15 @@ essential subsets), so pair ≤ 436; p ≥ 50 is closed by the diagram
 route, diagram ≤ 429. The p=49 table
 `10101011011010101010100010100101100010101010100100101010101010101010111010011010101001111110101010100110101010101010001010101010`
 ships 436 (pair 436, diagram 437), so 436 is the exact maximum at n=7.
+
+## From n=8: the race between the pair cascade and the diagram
+
+With p `10` pairs the cascade is at most a constant G(n) plus p. A block of P
+pairs with k not `10` is one of C(P, k)·3^k, and a level's distinct blocks
+share the table's 2^(n−1) − p such pairs, so p caps every m_d
+(`level_widths`). Bound7′ less its slack grows with each m_d: a node adds
+at least 2 + 2w characters, w its level's target digits, and gives back at
+most 1 + 2w through the slack and a forced jump. So the shipped program is at
+most max_p min(G(n) + p, bound7′): 759, 2590, 5066 and 9904 at n = 8, 10, 11
+and 12. A 98-pair table ships 759, so n=8 is exact; climbs reach 2587, 5041
+and 9746.

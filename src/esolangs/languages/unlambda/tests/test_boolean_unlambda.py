@@ -62,8 +62,8 @@ def _check_bounded_share() -> None:
     from unittest import mock
 
     from esolangs.languages.unlambda import generator
-    from esolangs.languages.unlambda.interpreter import _Machine
-    from esolangs.languages.unlambda.tests.formulas import workspace_terms
+    from esolangs.languages.unlambda.interpreter import _Machine, _parse
+    from esolangs.languages.unlambda.tests.formulas import bound_weight
 
     n = 11
     table = "".join(str(int(row.bit_count() >= 6)) for row in range(1 << n))
@@ -71,7 +71,7 @@ def _check_bounded_share() -> None:
     with mock.patch.object(generator, "_pair_list", return_value="`" * 10**5):
         program = unlambda(table)
     assert len(program) == 8619
-    assert workspace_terms(n, program)["S"] == 512
+    assert bound_weight(_parse(program)) == 512
     for row in (0, 341, 1023, 1024, 2047):
         stdin = esolangs.encode_inputs("Unlambda", list(map(int, f"{row:0{n}b}")))
         io = ReadFirstIO(stdin + "7", expected=n)

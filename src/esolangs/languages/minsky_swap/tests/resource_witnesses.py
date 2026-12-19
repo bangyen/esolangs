@@ -38,6 +38,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
             "1010111010011010101001111110101010100110101010101010001010101010"
         ),
     }
+    if n == 8:
+        # The race's cap, 759: 98 pairs of 10, every level as wide as they allow.
+        widest = "DAAA8A2AAAA1EAAAA8EB7AA9A5AEABA0BA9ACAAAAAA2AAAAA6AAA3AAAA6A4AAA"
+        tables += (f"{int(widest, 16):0256b}",)
     if n in _maxima:
         tables += (_maxima[n],)
     # Execution + workspace maxima: the n=6 table attains 105 steps and

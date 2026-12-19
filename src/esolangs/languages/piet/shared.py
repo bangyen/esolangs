@@ -16,7 +16,10 @@ Size:
 
 from __future__ import annotations
 
+from itertools import product
+
 from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.reachable import row_bounds
 from esolangs.languages.piet.generator.operations import (
     _ADD,
     _IN_NUMBER,
@@ -118,24 +121,6 @@ def shared_piet(truth_table: str, beat: int | None = None) -> Raster | None:
     return strip(operations, _INITIAL, _next_colour)
 
 
-def _bits(value: object) -> int:
-    """Written bits of a snapshot value: integer widths, 8 a character."""
-    from esolangs.runtime._state import WorkspaceVariant
-
-    if value is None:
-        return 0
-    if isinstance(value, bool):
-        return 1
-    if isinstance(value, int):
-        return (value.bit_length() or 1) + (value < 0)
-    if isinstance(value, str):
-        return 8 * len(value)
-    if isinstance(value, WorkspaceVariant):
-        return sum(map(_bits, value.values))
-    assert isinstance(value, (tuple, frozenset))
-    return sum(map(_bits, value))
-
-
 def shared_bounds(program: object, n: int) -> tuple[int, int] | None:
     """Exact worst steps and written bits over all rows, or None.
 
@@ -144,12 +129,10 @@ def shared_bounds(program: object, n: int) -> tuple[int, int] | None:
     measure it, and sums each changed component's peak bits.
     """
     import esolangs
-    from esolangs.runtime._vm_adapter import _capture_workspace
-    from esolangs.vm import complete_vm, make_vm
 
     if not isinstance(program, Raster):
         return None
-    rows = [[row >> (n - 1 - k) & 1 for k in range(n)] for row in range(1 << n)]
+    rows = list(product((0, 1), repeat=n))
     answers = [
         esolangs.run("Piet", program, stdin=esolangs.encode_inputs("Piet", bits))
         .unwrap()
@@ -161,29 +144,4 @@ def shared_bounds(program: object, n: int) -> tuple[int, int] | None:
         return None
     if shared_piet(table) != program:
         return None
-    worst = widest = 0
-    for bits in rows:
-        stdin = esolangs.encode_inputs("Piet", bits)
-        machine = make_vm("Piet", program, stdin=stdin)
-        start = _capture_workspace(machine).parts
-        peaks: list[int | None] = [None] * len(start)
-        steps = 0
-        while True:
-            done = machine.halted
-            if done:
-                complete_vm(machine, max_steps=0)
-            else:
-                machine.step()
-                steps += 1
-            for at, part in enumerate(_capture_workspace(machine).parts):
-                peak = peaks[at]
-                if peak is None and part == start[at]:
-                    continue
-                if peak is None:
-                    peak = _bits(start[at])
-                peaks[at] = max(peak, _bits(part))
-            if done:
-                break
-        worst = max(worst, steps)
-        widest = max(widest, sum(p for p in peaks if p is not None))
-    return worst, widest
+    return row_bounds("Piet", program, rows)
