@@ -86,6 +86,10 @@ witnesses = "esolangs.languages.artppeice.tests.resource_witnesses:resource_tabl
 # From n=6 the grouped lookup ships (k=floor((n-2)/2)): one copy a
 # pass of 3n+23+2^k lines consumes a counter word, and the 2^(n-k)th
 # pass halts 3n+15 lines in, on the empty counter.
+# At n=8 a table reading all inputs but the seventh ships the single
+# lookup, two copies a pass: 64 passes of 49 lines, then 30.  No other set
+# of n-3 or more used inputs passes the stated routes (n=5..9, sampled at
+# n=10, 11).
 # From n=10 the packed lookup ships: a pass of 3n+4Q+2^kw+2^beta+28
 # lines a counter word, 2^(n-beta-kw) words (measured 5430 at n=10,
 # row 1023).  Which beta ships depends on the patterns a table uses,
@@ -93,6 +97,8 @@ witnesses = "esolangs.languages.artppeice.tests.resource_witnesses:resource_tabl
 # three routes' full counts.
 cases = [
     { through = 5, expression = "(3n+8)floor(T/ceil(n/4))+6T+3n+8" },
+    { through = 7, expression = "2^(n-floor((n-2)/2))(3n+23+2^floor((n-2)/2))+3n+15" },
+    { through = 8, expression = "3166" },
     { through = 9, expression = "2^(n-floor((n-2)/2))(3n+23+2^floor((n-2)/2))+3n+15" },
     { expression = "max(2^(n-floor((n-2)/2))(3n+23+2^floor((n-2)/2))+3n+15, 2^(n-1-floor((n-3)/2))(3n+2^floor((n-3)/2)+46)+3n+24, 2^(n-2-floor((n-4)/2))(3n+2^floor((n-4)/2)+96)+3n+36)" },
 ]
@@ -100,7 +106,7 @@ exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; full counter followed by the empty dequeue" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # The peak is the second refill of E before the sink is emptied.

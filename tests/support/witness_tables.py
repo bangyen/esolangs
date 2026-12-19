@@ -229,6 +229,41 @@ def structured(n: int) -> list[str]:
     return [t for t in dict.fromkeys(tables + flipped) if len(set(t)) == 2]
 
 
+def bound_shapes(n: int) -> dict[str, str]:
+    """Tables whose folds, skips and shared routes broke stated bounds.
+
+    Formulas that priced every input as used, or the widest route alone,
+    failed on an ignored input, a constant half or quarter, a count profile
+    and complemented blocks (twelve bounds, 2026-12-19).  Seeded, so a
+    failure reproduces.
+    """
+    size, rng = 1 << n, random.Random(f"bound shapes:{n}")
+    half, quarter = size // 2, size // 4
+
+    def rand(k: int, ones: float = 0.5) -> str:
+        return "".join("01"[rng.random() < ones] for _ in range(k))
+
+    def counted(profile: str) -> str:
+        return "".join(profile[row.bit_count()] for row in range(size))
+
+    block = rand(2)
+    other = block.translate(str.maketrans("01", "10"))
+    shapes = {
+        f"ignores {i}": on_inputs(rand(half), tuple(k for k in range(n) if k != i), n)
+        for i in range(n)
+    }
+    shapes |= {
+        "zero half, parity": "0" * half + parity(n - 1),
+        "half, one half": rand(half) + "1" * half,
+        "dense, zero quarter": rand(3 * quarter, 0.85) + "0" * quarter,
+        "one quarter": rand(quarter) + "1" * quarter + rand(half),
+        "alternating profile": counted(("1" + "10" * n)[: n + 1]),
+        "random profile": counted(rand(n + 1)),
+        "complemented blocks": "".join(rng.choice((block, other)) for _ in range(half)),
+    }
+    return shapes
+
+
 def boundary_rows(
     table: str, rng: random.Random, extra: int = 16, most: int = 48
 ) -> list[int]:

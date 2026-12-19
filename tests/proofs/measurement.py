@@ -1,5 +1,7 @@
 """Run resource witnesses and measure native commands and written state."""
 
+from collections.abc import Iterable
+
 import esolangs
 from checks.certification.resource_evidence import resource_cases
 from esolangs.runtime._vm_adapter import _capture_workspace
@@ -39,8 +41,9 @@ def measure(
     *,
     written: bool = False,
     program: esolangs.ProgramSource | None = None,
+    rows: Iterable[int] | None = None,
 ) -> tuple[int, int]:
-    """Most commands and optional written-state bits over halting rows."""
+    """Most commands and optional written-state bits over halting ``rows``."""
     facts = esolangs.describe(name)
     halts = None
     if facts.answer_mode == "termination":
@@ -49,7 +52,7 @@ def measure(
     if program is None:
         program = esolangs.generate(name, table)
     worst_steps = worst_bits = 0
-    for row in range(len(table)):
+    for row in range(len(table)) if rows is None else rows:
         if halts is not None and table[row] != halts:
             continue
         bits = row_bits(row, n)

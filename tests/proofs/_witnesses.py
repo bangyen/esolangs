@@ -541,6 +541,29 @@ _WITNESS_BAND = {
 }
 
 
+# language-owners: ["Unary"]
+#: Unary's length is 8 to the power of its Brainfuck program's, past the
+#: generation cap on every shape; its ledger cases use the few tables that fit.
+SHAPES_REFUSED = {"Unary"}
+
+# language-owners: ["B-tapemark", "Caballo", "Dimensional", "Kiss", "Malbolge",
+#                   "ROTfuck", "SLOW ACV MAMMALIAN", "Unlambda",
+#                   "Very logical esolang", "Yayimhere-like esolang II"]
+#: Widest arity run below eight, each next one past 20 CPU-seconds (2026-12-19).
+SHAPES_WIDEST = {
+    "B-tapemark": 7,
+    "Caballo": 6,
+    "Dimensional": 6,
+    "Kiss": 7,
+    "Malbolge": 3,
+    "ROTfuck": 6,
+    "SLOW ACV MAMMALIAN": 6,
+    "Unlambda": 6,
+    "Very logical esolang": 7,
+    "Yayimhere-like esolang II": 3,
+}
+
+
 class SparseRows(NamedTuple):
     """Named rows of one truth table, including its construction witness."""
 
