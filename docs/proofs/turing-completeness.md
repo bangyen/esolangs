@@ -1,8 +1,9 @@
 # Turing completeness by two-counter machines
 
-The wiki lists Collatz Multiverse, EGL, Fargo and Shakespeare under "Unknown
-computational class" and calls Bleh's Turing completeness "suspected, but not
-yet proven" (read 2026-12-19). Each runs every two-counter machine.
+The wiki lists Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
+SendStuff, Shakespeare and SLOW ACV MAMMALIAN under "Unknown computational
+class" and calls Bleh's Turing completeness "suspected, but not yet proven"
+(read 2026-12-19). Each runs every two-counter machine.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
 state either increments a counter and goes to `j`, or tests one: if it is
@@ -15,14 +16,18 @@ state `i`. One state's code takes that form to the form of the next state, so
 by induction the program follows the machine step for step, and stops iff it
 halts.
 
-**What is assumed.** Integers, strings and recursion depth have no limit. The
-Bleh page asks for tail calls not to overflow; the others set no bound. An
-implementation that caps them is finite, like any other.
+**What is assumed.** Integers, strings, tapes, arrays, stacks, layers and
+recursion depth have no limit. The Bleh page asks for tail calls not to
+overflow; the others set no bound. An implementation that caps them is finite,
+like any other.
 
 **What is run.** Each language's `test_*_class.py` holds its compiler and
 runs seeded machines, with states added to print the halting counters, against
 a [simulator](../../tests/support/counter_machine.py): all 161 of 300 that halt
 within 300 steps agree. Swapping a test's two exits is caught on 43 of 45.
+IRC trench, SendStuff and SLOW ACV MAMMALIAN run too slowly for that. They, and
+Monotonic Boolfuck, agree on 150 of 150 that halt within 6 steps, and the swap is
+caught on 25 of 25.
 
 ## Bleh
 
@@ -103,6 +108,103 @@ makes one further call if `s` is a state, and none if the machine has halted.
 When that call returns, the arms after it still test the old `s` and `a`, and do
 nothing.
 
+## IRC trench
+
+Layer 0 holds a number `a` as `1^a` on the bit stack. The layers above hold an
+odometer, which supplies the second register.
+
+**The odometer.** Layer 0 resumes layer 1, then a *tick* is `^!`: layer 1 moves a
+cell and is executed. Every upper layer walks the same ring of 30 cells, with
+`` ` `` at its corners and, in order, `,` `^` `!` `.`. Going round once, a layer
+resumes the next one, moves it a cell, executes it and halts it. That is one tick
+for the next layer, so layer `k` ticks once in `30^(k-1)` ticks. `,` always finds
+its layer halted and `.` finds it running, so no skip fires above layer 0.
+
+**The ramp.** A layer starts on a ramp of seven `1`s left of the ring. While
+layer `k` is there, all below it are on the ring, which pushes no 1. So the stack
+gets a 1 exactly every `G = 30^(k-1)` ticks: layer 0 can measure `G` ticks. It
+marks the stack with `10` before a tick to see what the tick pushed.
+
+A track that only moves ahead cannot join itself, so the layer leaves the ramp
+by a *wide tick*, `^^^^^!!!!!`. The ring's corners, `^` and `!` are 5 cells apart.
+There a lower layer does its work five times, and five turns are one turn. So all
+stay on those cells, and layer `k` moves 5 cells at once, from the end of the ramp
+over the corner onto the ring. The `0` it lands on tells layer 0 to stop. The
+lower layers pass that cell only in plain ticks, where layer 0 drops the 0.
+
+**Arithmetic.** From one ramp cell to the next, pop `a` while ticking `f(a)`
+times, then push a 1 for each further tick before the ramp: `G - 1 - f(a)` of
+them. Doing this again with `f` the identity leaves `f(a)`. Popping `m` at a time
+gives `f(a) = ma` or `a / m`, and the place where the stack runs out gives
+`a mod m`.
+
+So `a = 2^x 3^y` holds both counters (Minsky 1967): an increment multiplies, a
+test finds the remainder, and a decrement divides. `f(a) < G` is needed. The ramp
+has room for three operations, which multiply `a` by at most 27, and the next
+layer multiplies `G` by 30, so it holds throughout if it holds at the start, where
+idle rounds see to it.
+
+## Monotonic Boolfuck
+
+Bits are never cleared, so each step writes a new *record* right of the last.
+A record is a live bit, a bit that stays 0, for each counter an *up* and a *down*
+bit, and a bit for each state. Live records are consecutive from the first, and
+the newest has one state bit set. A counter's ups fill records from the first on
+and so do its downs; its value is the number of ups less the number of downs.
+
+`[>...>]`, moving one record at a time, ends just past the last live record, and
+its mirror image just before the first. From there a like loop finds the first
+record whose up, or down, is 0.
+
+- Increment: set the first 0 among the ups.
+- Test: go to the first record with no down. Its up is 1 iff the counter is
+  positive. If so, set its down.
+
+Either way, then go to the new record and set its live and next-state bits; to
+halt, leave it 0. Each `]` is reached on a cell that is 0 if its loop should end,
+because the pointer has moved on to a record nothing has written to. There are
+never more ups than records, so the first 0 is at most the new one.
+
+## SendStuff
+
+The page asks for a proof either way, and the talk page doubts one: a number is
+sent on alone, and only `Subtract` and a zero divisor stop it. But one number can
+be a row of cells, and three commands apply a rule to all of them at once:
+
+1. `Interleave 0`, `i` times, puts `2^i - 1` zeros between bits.
+2. `Multiply m` adds copies of that, shifted by the places of the 1s in `m`. Each
+   gap then holds sums of chosen bits at chosen distances, with room for carries.
+3. `LeftHalf` and `RightHalf` keep the odd and even places, so a chain of them
+   keeps the places congruent to any `r` modulo any power of 2.
+
+**Products.** Weight `d` bits to total `2^t`. Bit `t` of their sum is 1 iff all of
+them are, so it is their product. Gaps wide enough for a lane for each wanted
+product give all of them for every bit of the row.
+
+**Cells.** A cell is `w` bits, `w` a power of 2. It starts with two 1s, and no
+other two are adjacent. Every product includes both, so it is 0 except where a
+cell starts.
+
+**Sums.** Spread again and multiply to send each product to the places it
+belongs, in its own cell or a neighbour. All lanes of a cell lie at different
+places modulo the lanes' total width, so only the chosen one lands where the next
+halvings look, and the low bit kept is the sum mod 2. `DivideBy 2^(3w)` undoes
+the drift, as nothing lies left of the first cell.
+
+Any rule on a cell and its neighbours that maps zeros to zeros is such a sum of
+products. So one loop, `>loop(Subtract 1 >(Add 1 ... >loop))`, runs any
+one-dimensional cellular automaton with a blank background, and stops iff all
+cells become blank.
+
+**The machine.** Cells hold a mark for each counter, 1 in the first `a` and the
+first `b` cells, and a head for each state. An increment's head walks right to the
+first cell without a mark and sets it, starting a new cell if it must. A test's
+head goes to state `k` at once if the first cell has no mark; otherwise it walks to
+the last mark and clears it. Then it walks back to the first cell as state `j`. The
+halted head walks right clearing every cell, so the number becomes 0 and
+`Subtract 1` sends nothing. To print in state `i`, a side chain picks out that head
+and sends it through `Subtract 1` and `Constant` to `Output`.
+
 ## Shakespeare
 
 Romeo and Juliet hold the counters and state `i` is scene `i + 2` of one act,
@@ -116,3 +218,36 @@ both on stage.
 
 Scene 1 sets the counters and the last scene is empty. No stack is used. The
 page argues this by converting brainfuck, with "More information needed".
+
+## SLOW ACV MAMMALIAN
+
+Run as the page says, with cells modulo 256 and `EXCRETE` modulo 255. Either
+reading of where `LEAPFROG` resumes works.
+
+`SEED` adds a known constant to each array's first cell and changes nothing else.
+So the first cells are known at every point of the program, up to a multiple of
+256 `SEED`s, and can be set to what the next command needs. `SPRINT` with
+`x = 0` then goes to any array.
+
+**Counters.** Counter `v` is the array `3, 2, ..., 2` of length `v + 3`, next to a
+home array `0, 0, 1, 1`. `DIGEST` at home makes `x` 2 or 3, by the first cell, and
+`SPRINT` then moves one array right with `x` kept.
+
+- Increment: with `x = 2`, `EXCRETE`.
+- Decrement: `CONSUME` takes a 2 from the middle.
+- Test: with `x = 3`, `SPRINT` moves 2 right if the array has an item 3, that is
+  if `v > 0`, and otherwise does nothing. `EXCRETE` sets `x` to 0 in either place. A
+  `SPRINT` from there goes to the address array if `v = 0`, else to an array that
+  is all zeros, where `LEAPFROG` does nothing.
+
+**Jumps.** `DIGEST` with `x = 0` on the address array gives its sum, which may
+pass 255, and `LEAPFROG` jumps there. Its items are pushed by `DIGEST` and
+`EXCRETE` with the first cell set to suit. A sum only grows until the array is
+emptied, so jumps go forward, except one at the end of the program, made after
+emptying, that returns to the start.
+
+**The loop.** The program is one loop over the states' blocks. A third counter
+holds how many blocks to skip: each block takes 1 off it, and runs if it was 0,
+then sets it to the distance to the next state's block. The halting state's block
+jumps past the end. Every way to a label leaves the address array with the
+same length and sum, so one sequence of `CONSUME`s empties it.

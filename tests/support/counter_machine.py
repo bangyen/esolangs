@@ -86,12 +86,41 @@ def check_compiler(
     assert moved > count // 10
 
 
-def check_endless(name: str, compiler: Compiler) -> None:
+def short_cases(count: int) -> list[tuple[Machine, tuple[int, int], str]]:
+    """Return small machines that halt within 6 steps, and what they print.
+
+    Each prints something else if counter 0 starts at 1 instead of 0, or 0 of 1.
+    """
+    rng = random.Random(0)
+    cases: list[tuple[Machine, tuple[int, int], str]] = []
+    while len(cases) < count:
+        size = rng.randint(2, 4)
+        machine: Machine = []
+        for _ in range(size):
+            kind, which = rng.choice(("inc", "dec", "dec", "out")), rng.randrange(2)
+            go, other = rng.randrange(size + 1), rng.randrange(size + 1)
+            machine.append(
+                (kind, which, go, other) if kind == "dec" else (kind, which, go)
+            )
+        start = (rng.randint(0, 1), rng.randint(0, 1))
+        expected = simulate(machine, start, 6)
+        if expected and simulate(machine, (1 - start[0], start[1]), 6) != expected:
+            cases.append((machine, start, expected))
+    return cases
+
+
+def check_short(compiler: Compiler, run: Callable[[str], str], *, count: int) -> None:
+    """``check_compiler`` for a language whose compiled machines run slowly."""
+    for machine, start, expected in short_cases(count):
+        assert run(compiler(machine, start)) == expected, (machine, start)
+
+
+def check_endless(name: str, compiler: Compiler, *, steps: int = 20_000) -> None:
     """Require a machine that never halts to exhaust a budget in silence."""
     machine = reporting(SPIN)
     assert simulate(machine, (2, 0), 5000) is None
     result = Language(name).run(
-        compiler(machine, (2, 0)), limits=ExecutionLimits(max_steps=20_000)
+        compiler(machine, (2, 0)), limits=ExecutionLimits(max_steps=steps)
     )
     assert isinstance(result.error, ExecutionBudgetError), result
     assert result.observation.output == ""

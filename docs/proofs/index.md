@@ -697,9 +697,13 @@ the minority answer only, then default to the other, through n = 4.
 
 Where the wiki leaves a language's class open:
 
-- Bleh, Collatz Multiverse, EGL, Fargo and Shakespeare are
+- Bleh, Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
+  SendStuff, Shakespeare and SLOW ACV MAMMALIAN are
   [Turing complete](turing-completeness.md): each runs every two-counter
   machine.
+- Circuit Diagram's halting is [decidable and ignores the
+  input](circuit-diagram-halting.md) under this package's reading, in which
+  functions do not recurse.
 - COD's halting problem is [decidable](cod-halting-decidable.md) under this
   package's reading, in which cods that meet raise: each cod is a one-counter
   machine.
