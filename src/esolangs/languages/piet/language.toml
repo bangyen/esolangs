@@ -123,7 +123,7 @@ cases = [
     { expression = "max(floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+3n+bl(3ceil(T/3)+5n+48+3T/2+n-2floor(n/2))+bl(2n-1)+bl(n)+3,W)" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.piet.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
+exact = [1, 2, 3, 4, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"

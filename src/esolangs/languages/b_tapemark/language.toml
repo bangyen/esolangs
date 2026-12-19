@@ -142,8 +142,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {unit}: 
 provider = "esolangs.languages.b_tapemark.tests.formulas:_workspace"
 # At n=2 every table neither constant nor symmetric folds a constant half;
 # exhaustive maximum 1384 bits (0001).  n=4 exhaustive: the formula's 3761,
-# reached by 64,564 of 65,536 tables.
-exact = [1, 2, 3, 4]
+# reached by 64,564 of 65,536 tables; n=5..8 by the resource witnesses.
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
