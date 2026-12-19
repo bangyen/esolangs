@@ -52,7 +52,13 @@ Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
   allows, raced against the forced ones) cut n=8 38,330 to 31,215 and
   n=12 96,489 to 84,664; the table and the chain's trampoline solves are
   what remain (notes/sacv-math/report.md surveys the math: no table
-  encoding beats one token a row).
+  encoding beats one token a row).  Doubling residue solves (`DIGEST
+  EXCRETE` doubles array 0's sum mod 255: 84 chars against a 635-char
+  unary run) fit only one-path solves, since a merge's two branches would
+  append different cells; on the table jump they move n=5..10 by -16.5,
+  -10.7, -10.0, +5.4, +5.1, -9.3% (notes/sacv-next/binary_solve.diff),
+  the ~4% saved lost in the chain's scatter.  Live array-0 solves are 20%
+  of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
 - **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
   halving decoder and renamed constants; no lever known: 90% of n=16 is
   8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
