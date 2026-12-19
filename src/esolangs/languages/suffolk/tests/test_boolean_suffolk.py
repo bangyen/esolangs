@@ -7,7 +7,6 @@ from esolangs.languages.suffolk import generator as boolean
 from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -23,7 +22,7 @@ class TestSuffolk:
         for n in (8, 9, 10):
             table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(2**n))
             sizes.append(len(boolean.suffolk(table)))
-        assert sizes == [1829, 2837, 3570]
+        assert sizes == [1641, 2443, 3570]
         assert sizes[2] < 2 * sizes[1]
 
     @pytest.mark.medium
@@ -60,7 +59,7 @@ class TestSuffolk:
                             written.bits
                             == 15 + (length - 1).bit_length() + n.bit_length()
                         )
-        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 174_297
+        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 173_237
 
     def test_size_tracks_steps_rather_than_ones(self) -> None:
         """Cost is one op per *step* of a half-table, not per one-row."""
@@ -115,7 +114,7 @@ def test_eof_continuation_only_prints_complete_records(table: str) -> None:
 def _check_stored_input_records() -> None:
     from esolangs.languages.suffolk.interpreter import _Machine
 
-    for n in (2, 6, 8):
+    for n in (2, 6, 8, 11):
         for ignored in (False, True):
             table = "".join(
                 str((row >> int(ignored)).bit_count() % 2) for row in range(1 << n)
@@ -156,20 +155,6 @@ def _check_stored_input_records() -> None:
                     machine.step()
                 assert io.getvalue() == table[records[0]]
                 assert io.input_char() == ord("Q")
-
-
-def test_countdown_reader_cutoff() -> None:
-    from esolangs.languages.suffolk.interpreter import _Machine
-
-    for witness in construction_boundaries("Suffolk")["stored_inputs_to_countdown"]:
-        n, table = witness.arity, witness.table()
-        program = _suffolk_lookup(table)
-        assert program.index(",") + 1 == (51 if n == 10 else 153)
-        records = (0, (1 << n) - 1, (1 << n) // 3)
-        machine = _Machine(program, ScriptedIO("".join(f"{r:0{n}b}" for r in records)))
-        count_steps(machine, 3 * len(program) + program.index(",") + 1)
-        assert machine.io.getvalue() == "".join(table[r] for r in records)
-        assert machine.io.past_end == 1
 
 
 def test_untagged_source_runs_every_record() -> None:

@@ -74,7 +74,8 @@ def test_shared_parity_executes_both_ignored_input_fills(start) -> None:
     program = boolean.shared_dag(table, 16)
     assert program is not None
     assert len(program) == 3072
-    assert boolean.suffolk(table) == program
+    # The sweep over the eight essential inputs is shorter and ships.
+    assert len(boolean.suffolk(table)) < len(program)
     rows = [fill << 8 | row for fill in (0, 255) for row in range(start, start + 32)]
     _execute(table, program, rows)
 

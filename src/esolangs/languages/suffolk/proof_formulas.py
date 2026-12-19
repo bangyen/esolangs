@@ -19,18 +19,14 @@ def _write(cell: int) -> str:
     return ">" * cell + "!"
 
 
-def _split_sweep(program: str, n: int) -> tuple[str, list[str], str]:
+def _split_sweep(program: str) -> tuple[str, list[str], str]:
     """Find the rounds between the counter reset and the two output folds."""
     after = _read(5) + _write(4) + _read(3) + _write(3) + _read(2)
     first = _read(3) + _write(2)
     end = max(program.rfind(first + extra + after) for extra in ("", _write(4)))
     if program[:end].endswith("!" + _write(2)):
         end -= len(_write(2))
-    reset = (
-        _read(6) + _write(7)
-        if n < 11
-        else "".join(_read(i) + _read(1) + _write(i) for i in (3, 4, 5))
-    )
+    reset = "".join(_read(i) + _read(1) + _write(i) for i in (3, 4, 5))
     start = program.rindex(reset, 0, end) + len(reset)
     return (
         program[:start],
@@ -46,28 +42,18 @@ class _Op(NamedTuple):
 
 
 def _ops(source: str) -> list[_Op]:
-    """Collapse long countdown builds into repeated read-and-write pairs."""
-    tokens = []
+    """Collapse runs of one command on one cell."""
+    ops: list[_Op] = []
     pointer = 0
     for match in re.finditer(r">*[<!,.]", source):
         pointer += len(match[0]) - 1
         command = match[0][-1]
-        tokens.append((pointer, command))
+        if ops and command in "<!" and ops[-1][:2] == (pointer, command):
+            ops[-1] = _Op(pointer, command, ops[-1].repeat + 1)
+        else:
+            ops.append(_Op(pointer, command))
         if command in "<!":
             pointer = 0
-    ops = []
-    i = 0
-    while i < len(tokens):
-        cell, command = tokens[i]
-        i += 1
-        if command == "<" and cell and i < len(tokens) and tokens[i] == (0, "!"):
-            after = i + 1
-            while tokens[after : after + 2] == [(cell, "<"), (0, "!")]:
-                after += 2
-            ops.append(_Op(cell, "pair", 1 + (after - i) // 2))
-            i = after
-        else:
-            ops.append(_Op(cell, command))
     return ops
 
 
@@ -91,20 +77,12 @@ class _SweepState:
         for cell, command, repeat in ops:
             self.tape.extend([0] * (cell + 1 - len(self.tape)))
             self.tape_peak = max(self.tape_peak, _tape_bits(self.tape))
-            if command == "pair":
-                delta = 1 - self.tape[cell]
-                first = max(0, self.tape[0] + delta - self.acc)
-                final = max(0, first + (repeat - 1) * delta)
-                # After the first pair, the read value is fixed; every
-                # later write moves monotonically toward the endpoint.
-                other = _tape_bits(self.tape) - _bits(self.tape[0])
-                self.tape_peak = max(self.tape_peak, other + _bits(max(first, final)))
-                self.acc_peak = max(self.acc_peak, _bits(self.acc + self.tape[cell]))
-                self.tape[0], self.acc = final, 0
-            elif command == "<":
-                self.acc += self.tape[cell]
+            if command == "<":
+                self.acc += repeat * self.tape[cell]
             elif command == "!":
-                self.tape[cell] = max(0, self.tape[cell] + 1 - self.acc)
+                # Only the first write of a run sees an accumulator.
+                after = max(0, self.tape[cell] + 1 - self.acc)
+                self.tape[cell] = after + repeat - 1
                 self.acc = 0
                 self.tape_peak = max(self.tape_peak, _tape_bits(self.tape))
             elif command == ",":
@@ -127,8 +105,8 @@ class _SweepState:
         self.tape_peak = max(self.tape_peak, _tape_bits(self.tape))
 
 
-def _sweep_peaks(n: int, program: str) -> int:
-    reader, rounds, fold = _split_sweep(program, n)
+def _sweep_peaks(program: str) -> int:
+    reader, rounds, fold = _split_sweep(program)
     tallies = [0, 0, 0, 0]
     counts = [tuple(tallies)]
     for text in reversed(rounds):
@@ -140,13 +118,10 @@ def _sweep_peaks(n: int, program: str) -> int:
 
     # The omitted reads clear scratch in either ASCII case. Their two
     # possible accumulator values have the same six-bit width.
-    if n < 11:
-        used = [
-            reader.endswith("<" + "!" * 48 + ",", 0, m.end())
-            for m in re.finditer(",", reader)
-        ]
-    else:
-        used = [m[0] == ">>," for m in re.finditer(r">*,", reader)]
+    used = [
+        reader.endswith("<" + "!" * 48 + ",", 0, m.end())
+        for m in re.finditer(",", reader)
+    ]
     prefix = _ops(reader)
     suffix = _ops(fold + reader[: reader.index(",") + 1])
     best = 0
@@ -171,4 +146,4 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         # At output setup cell 0 holds 48 alongside the full Boolean
         # tape. A checked final 1 can also leave 2 in the read temporary.
         return {"W": fixed + pointer + 1 + 5 + checked + 6}
-    return {"W": fixed + _sweep_peaks(n, program)}
+    return {"W": fixed + _sweep_peaks(program)}
