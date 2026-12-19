@@ -8,7 +8,6 @@ bf_derivative = false
 
 [catalogue]
 sharing_exempt = "a tap passes only codes above its own, which pre-order guarantees by giving each block its own subtree; a subtree shared by two parents would sit west of one of them, and a cod bound for it would pass taps of lower codes"
-folding_ignored_read = "a read takes the next number, so an ignored input keeps a reading node on every path below it, whose two arms both target one shared child; merging the arms instead needs a junction the page leaves open. Ignoring the first, a middle or the last input at n=8 dense costs 430, 4,670 or 16,110 cells against 20,110 for a real one"
 
 [evidence]
 version = 1
@@ -46,11 +45,11 @@ band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; putting each U-trap's end ops in its corners (5 columns, not 7) cuts 15.5% more; letting the wire's offset rest at or below 0 between a tap's consume and the next guard, riding ops on the risers and reading one column past a tap's column cuts 21.7-21.8% more on random tables at n=6..12 (notes/cod-offset/sizes.py); about 168 cells an entry at n=12 (proof_formulas.area).  No U-trap shorter than 5 ops passes exactly 1 and kills every larger value from either side (notes/cod-leaves/trap.py). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
+notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; putting each U-trap's end ops in its corners (5 columns, not 7) cuts 15.5% more; letting the wire's offset rest at or below 0 between a tap's consume and the next guard, riding ops on the risers and reading one column past a tap's column cuts 21.7-21.8% more on random tables at n=6..12 (notes/cod-offset/sizes.py); reading an ignored input in passing (no arms) and giving a constant subtable one arm, its reads done by a copy that dies on `-`, cuts 20.8-20.9% more on random tables at n=7, 8, 11 and 12, the bare reads alone about 10%, and nothing on parity (notes/cod-const/check.py, ignored.py); about 168 cells an entry at n=12 (proof_formulas.area), 126 on random tables.  No U-trap shorter than 5 ops passes exactly 1 and kills every larger value from either side (notes/cod-leaves/trap.py). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
 
 [proof_status]
 labels = ["tree"]
-qualification = "a pre-order read tree on one eastward wire; each cod carries its target's code and one-sided U-traps sieve it; equal halves share one child"
+qualification = "a pre-order read tree on one eastward wire; each cod carries its target's code and one-sided U-traps sieve it; an ignored input is a bare read, and a constant subtable splits off a copy to do its reads"
 
 [resource_evidence]
 version = 2
@@ -58,14 +57,17 @@ construction = "esolangs.languages.cod.generator:cod_request"
 witnesses = "esolangs.languages.cod.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# The answering cod's lineage walks the wire east to the `---` at column
-# C - 3, one column a tick, and leaves it for 20 ticks a level: up the
-# tap (or along row 2), through the trap, across the read, down an arm and
-# its trap, plus 2 for an answer of 1; a trap's end ops sit in its
-# corners, which the cod turns on.  Every intruder dies before the answer
-# reaches the edge.  Attained by the all-ones table, n = 1..6 (every
-# table n <= 3, notes/cod-leaves/steps.py).
-expression = "C + 20n + 7"
+# The answering cod's lineage goes east from column 1 to the `---` at
+# column C - 3, one column a tick, and spends at most 20 ticks a level on
+# rows: 4 + 2 + 4 up the tap and through its trap, 2 + 2 + 2 + 4 down an arm
+# and its; the root has no tap, so it prints by tick C + 20n - 14.  An
+# ignored read costs no rows, and a constant block's reader dies on its `-`
+# west of the `---`.  The last to die is the copy the answer sends up the
+# last join, two ticks before it prints: the last leaf's labels are 1 and 2,
+# so the copy carries 3 past the arm's ops and dies within 21 ticks.
+# Attained by the widest table and parity, every row run, n = 1..8, and the
+# maximum over every table n <= 3 (notes/cod-const/verify.py).
+expression = "C + 20n + 5"
 source_terms = { names = ["C"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
 exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6]
@@ -81,7 +83,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # code below its arm's is an answer, and 2 * offset cancels all but 1 or 2 of
 # the arm's label), so it dies within 24n + 30 ticks; at most 12n + 18 cods live at once, each row (4 bits),
 # column bl(C), heading (8) and value bl(4n+4)+1, plus the input cursor.
-# Measured peaks: n + 5 live cods at most through n = 9.
+# A constant block's reader adds one cod for at most n + 1 ticks, while its
+# twin goes 17 ticks down an arm past no junction.
+# Measured peaks: n + 4 live cods at most through n = 12.
 expression = "(12n+18)(bl(C)+bl(4n+4)+13)+bl(2n)"
 source_terms = { names = ["C"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
 exact = false
@@ -95,7 +99,8 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 # fed (row 2 or the wire); the widest tree is found by keeping the n + 2
 # widest blocks of each kind per height (proof_formulas.worst_table), equal
 # to the exhaustive maximum at n = 1..4 and attained by its own table at
-# every n; about 168 cells an entry at n = 12.
+# every n; about 168 cells an entry at n = 12.  Parity, with no ignored input,
+# is as wide.
 provider = "esolangs.languages.cod.proof_formulas:area"
 exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -104,11 +109,11 @@ unit = "cells"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}", formula = "10(W+3), W the widest tree's columns" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 147, "1" = 147, "2" = 147, "3" = 147, "4" = 147, "5" = 147, "6" = 160, "7" = 175 }, source_units = 1109 }
-"00001100" = { commands_by_row = { "0" = 145, "1" = 145, "2" = 145, "3" = 145, "4" = 155, "5" = 155, "6" = 160, "7" = 165 }, source_units = 1109 }
-"00110110" = { commands_by_row = { "0" = 143, "1" = 143, "2" = 165, "3" = 165, "4" = 163, "5" = 165, "6" = 167, "7" = 183 }, source_units = 1189 }
+"00000001" = { commands_by_row = { "0" = 87, "1" = 87, "2" = 87, "3" = 87, "4" = 107, "5" = 107, "6" = 120, "7" = 135 }, source_units = 709 }
+"00001100" = { commands_by_row = { "0" = 77, "1" = 77, "2" = 77, "3" = 77, "4" = 107, "5" = 107, "6" = 108, "7" = 108 }, source_units = 629 }
+"00110110" = { commands_by_row = { "0" = 127, "1" = 127, "2" = 145, "3" = 145, "4" = 147, "5" = 149, "6" = 151, "7" = 167 }, source_units = 1029 }
 "0110" = { commands_by_row = { "0" = 79, "1" = 81, "2" = 83, "3" = 99 }, source_units = 549 }
 "01101001" = { commands_by_row = { "0" = 135, "1" = 143, "2" = 163, "3" = 155, "4" = 163, "5" = 155, "6" = 168, "7" = 183 }, source_units = 1189 }
 "0110100110010110" = { commands_by_row = { "0" = 275, "1" = 277, "2" = 297, "3" = 295, "4" = 297, "5" = 295, "6" = 315, "7" = 317, "8" = 297, "9" = 295, "10" = 315, "11" = 317, "12" = 315, "13" = 317, "14" = 319, "15" = 335 }, source_units = 2509 }
-"1101001101101101" = { commands_by_row = { "0" = 275, "1" = 275, "2" = 287, "3" = 295, "4" = 287, "5" = 287, "6" = 315, "7" = 315, "8" = 287, "9" = 295, "10" = 315, "11" = 307, "12" = 315, "13" = 315, "14" = 320, "15" = 335 }, source_units = 2509 }
-"11111110" = { commands_by_row = { "0" = 157, "1" = 157, "2" = 157, "3" = 157, "4" = 157, "5" = 157, "6" = 159, "7" = 175 }, source_units = 1109 }
+"1101001101101101" = { commands_by_row = { "0" = 243, "1" = 243, "2" = 255, "3" = 263, "4" = 255, "5" = 255, "6" = 279, "7" = 279, "8" = 255, "9" = 263, "10" = 283, "11" = 275, "12" = 283, "13" = 283, "14" = 288, "15" = 303 }, source_units = 2189 }
+"11111110" = { commands_by_row = { "0" = 97, "1" = 97, "2" = 97, "3" = 97, "4" = 117, "5" = 117, "6" = 119, "7" = 135 }, source_units = 709 }

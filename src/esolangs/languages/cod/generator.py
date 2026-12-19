@@ -5,8 +5,13 @@ splits at a ``+``: the arm whose ``<`` test the bit passes survives.  The
 tree is laid out in pre-order, each node leftmost in its block and both
 children east of it, so every cod travels east and no corridor crosses
 another.  A node splits on its read row, so bit 0 runs along row 2 straight
-through the first child's read dot; bit 1, a folded node's one child and
-every leaf answer ride one wire row east.
+through the first child's read dot; bit 1 and every answer ride one wire
+row east.
+
+An input a node ignores needs no split: its cod swims over the read dot and
+on to the next, which overwrites the bit.  A constant subtable of height h
+splits before its h reads: one copy lands on the dots and dies on ``-``, and
+the other, its value still known, takes the one arm.
 
 A wire cod carries a label plus the wire's offset there, the sum of the ops
 west of it.  A label is its target's code ``h + 2`` (h the target's height)
@@ -30,8 +35,8 @@ both sides open, or meets a ``+`` other than a T, and only the reads and
 
 Size:
     10 rows by O(T) columns: a node of height h costs O(h) columns and
-    there are T/2^h of them, so the area per entry tends to about 168
-    cells.  n=4 parity: 2,509 chars.
+    there are at most T/2^h of them, so the area per entry tends to about
+    168 cells at worst.  n=4 parity: 2,509 chars; and: 979 chars.
 
 Decisions:
     A one-dimensional U-trap cannot kill both signs: away from 0 each round
@@ -39,10 +44,8 @@ Decisions:
     therefore small (1 or 2) and taps kill them on the way up, rather than
     larger than every code, which cost O(n) columns a leaf and O(T n) area.
     The earlier read-mode tree (height Theta(n), area Theta(T log T)) and a
-    two-wire layout both cross corridors.  A read takes the next input, so
-    a node whose halves are equal still reads; both its arms then target
-    one shared child.  Sharing a subtree between parents would break the
-    order that keeps each tap one-sided.
+    two-wire layout both cross corridors.  Sharing a subtree between parents
+    would break the order that keeps each tap one-sided.
 """
 
 from typing import Literal, NamedTuple
@@ -107,8 +110,14 @@ class _Layout(NamedTuple):
     tap_ops: str = ""
 
 
-def _layout(height: int, feed: _Feed, south: int, east: int | None) -> _Layout:
-    """Lay out a node whose arms carry the labels ``south`` and ``east``."""
+def _layout(
+    height: int, feed: _Feed, south: int, east: int | None, ignored: int = 0
+) -> _Layout:
+    """Lay out a node whose arms carry the labels ``south`` and ``east``.
+
+    ``height`` is the height it is addressed by; ``ignored`` reads precede
+    its own.
+    """
     code = _code(height)
     rest = _rest(south)
     guard = south + 2 * rest
@@ -121,6 +130,7 @@ def _layout(height: int, feed: _Feed, south: int, east: int | None) -> _Layout:
     else:
         split = 3
         ops = _ops(guard, [guard], rest)
+    split += ignored
     join = max(split + max(_ARM, south + rest), len(ops) + 1)
     if east is None:
         return _Layout(split, join, ops, None, "", join)
@@ -130,6 +140,14 @@ def _layout(height: int, feed: _Feed, south: int, east: int | None) -> _Layout:
     tap_ops = _ops(end, [], _TAP)
     width = last + max(2, len(tap_ops) + 1)
     return _Layout(split, join, ops, last, east_ops, width, tap_ops)
+
+
+def _constant_layout(height: int, feed: _Feed, label: int) -> _Layout:
+    """Lay out a constant subtable's one arm, clear of its reads' ``-``."""
+    at = _layout(height, feed, label, None)
+    tap_ops = _ops(_rest(label), [], _TAP)
+    width = max(at.south + max(2, len(tap_ops) + 1), at.split + height)
+    return at._replace(width=width, tap_ops=tap_ops)
 
 
 def _lift(code: int) -> str:
@@ -143,13 +161,18 @@ def _fall(code: int) -> int:
 
 
 class _Tree:
-    """The table's read tree; a node with equal halves has one child."""
+    """The table's read tree, its equal halves and constants interned."""
 
     def __init__(self, truth_table: str, n: int) -> None:
-        # ids[d][k] names the k-th block of 2**(n - d) entries, so equal
-        # halves compare in O(1) and generation stays O(T).
+        # ids[d][k] names the k-th block of 2**(n - d) entries, 0 or 1 when
+        # constant, so both tests are O(1) and generation stays O(T).
         self.ids = subtree_ids(truth_table)
         self.n = n
+
+    def constant(self, height: int, index: int) -> int | None:
+        """Return the one answer of a constant subtable, else ``None``."""
+        name = self.ids[self.n - height][index]
+        return name if name < 2 else None
 
     def folded(self, height: int, index: int) -> bool:
         below = self.ids[self.n - height + 1]
@@ -160,8 +183,7 @@ class _Tree:
         if height == 1:
             rows = self.ids[self.n]
             return rows[2 * index + 1] + 1, rows[2 * index] + 1
-        child = _code(height - 1)
-        return child, child if self.folded(height, index) else None
+        return _code(height - 1), None
 
 
 class _Canvas:
@@ -185,9 +207,13 @@ class _Canvas:
         self.cells[5, left] = self.cells[5, left + 4] = "_"
         self.lay([(6, left + i) for i in range(5)], _TRAP)
 
-    def arm(self, top: int, label: int, join: int) -> None:
-        """Test a cod falling from row 2 at ``top``; send ``label`` to the wire."""
-        self.lay([(3, top), (4, top)], "<")
+    def arm(self, top: int, label: int, join: int, drop: str = "<") -> None:
+        """Run ``drop`` on a cod falling at ``top``; send ``label`` to the wire."""
+        self.lay([(3, top), (4, top)], drop)
+        self.sieve(top, label, join)
+
+    def sieve(self, top: int, label: int, join: int) -> None:
+        """Draw an arm from its trap's west valve at ``top`` to its join."""
         self.trap(top)
         path = [(4, c) for c in range(top + 4, join + 1)]
         self.lay([*path, (5, join), (6, join), (7, join)], ")" * (label + _rest(label)))
@@ -201,17 +227,58 @@ class _Canvas:
         self.trap(left)
         self.lay([(r, left + 4) for r in (4, 3, 2)], "")
 
-    def node(self, tree: _Tree, x: int, height: int, index: int, feed: _Feed) -> int:
-        """Draw one node from its origin ``x``; return the next node's origin."""
-        south, east = tree.labels(height, index)
-        at = _layout(height, feed, south, east)
+    def reads(self, columns: range) -> None:
+        """Open a read dot on row 2 in each column."""
+        for c in columns:
+            for r in range(3):
+                self.cells[r, c] = "."
+
+    def gap(self, start: int, stop: int, ops: str) -> None:
+        """Run the wire between a block's last join and the next origin."""
+        self.lay([(_WIRE, c) for c in range(start + 1, stop)], ops)
+
+    def constant(self, x: int, height: int, answer: int, feed: _Feed) -> int:
+        """Draw a constant subtable from ``x``; return the next origin."""
+        label = answer + 1
+        at = _constant_layout(height, feed, label)
         split, join = x + at.split, x + at.south
         if feed == "wire":
+            # The trap's riser splits: north to the reads, east to the arm.
             self.tap(x, _code(height))
+            first = split - 1
+            self.cells[4, first - 1] = "+"
+            self.lay([(4, first), (4, split)], ")")
+            self.sieve(split, label, join)
+        else:
+            # Bit 0 comes along row 2 as -1; the program starts at 0.
+            first = split + 1
+            if feed == "start":
+                self.cells[2, 1] = ">"
+            self.cells[2, split - 1] = " "
+            self.cells[2, split] = "+"
+            self.arm(split, label, join, ")" if feed == "start" else "))")
+        self.reads(range(first, first + height))
+        self.cells[2, first + height] = "-"
+        self.wire(x, join, at.south_ops)
+        self.gap(join, x + at.width, at.tap_ops)
+        return x + at.width
+
+    def node(
+        self, tree: _Tree, x: int, height: int, index: int, feed: _Feed, ignored: int
+    ) -> int:
+        """Draw one node from its origin ``x``; return the next node's origin.
+
+        ``ignored`` folded ancestors are read on its way in.
+        """
+        south, east = tree.labels(height, index)
+        code = height + ignored
+        at = _layout(code, feed, south, east, ignored)
+        split, join = x + at.split, x + at.south
+        if feed == "wire":
+            self.tap(x, _code(code))
         elif feed == "start":
             self.cells[2, 1] = ">"
-        for r in range(3):
-            self.cells[r, split - 1] = "."
+        self.reads(range(split - 1 - ignored, split))
         self.cells[2, split] = "+"
         self.wire(x, join, at.south_ops)
         self.arm(split, south, join)
@@ -223,17 +290,20 @@ class _Canvas:
             self.lay([(2, c) for c in range(split + 1, drop + 1)], "(<))")
             self.wire(join, x + at.east, at.east_ops)
             self.arm(drop, east, x + at.east)
-            gap = range(x + at.east + 1, x + at.width)
-            self.lay([(_WIRE, c) for c in gap], at.tap_ops)
+            self.gap(x + at.east, x + at.width, at.tap_ops)
         return x + at.width
 
     def place(self, tree: _Tree, x: int, height: int, index: int, feed: _Feed) -> int:
         """Draw a node then its children east of it; return the next origin."""
-        x = self.node(tree, x, height, index, feed)
+        answer = tree.constant(height, index)
+        if answer is not None:
+            return self.constant(x, height, answer, feed)
+        ignored = 0
+        while tree.folded(height, index):
+            height, index, ignored = height - 1, 2 * index, ignored + 1
+        x = self.node(tree, x, height, index, feed, ignored)
         if height == 1:
             return x
-        if tree.folded(height, index):
-            return self.place(tree, x, height - 1, 2 * index, "wire")
         x = self.place(tree, x, height - 1, 2 * index, "row")
         return self.place(tree, x, height - 1, 2 * index + 1, "wire")
 
@@ -242,10 +312,10 @@ def cod(truth_table: str) -> str:
     """Build a COD program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     canvas = _Canvas()
-    # The last join rests at offset 0, two columns before the next origin.
-    end = canvas.place(_Tree(truth_table, n), 0, n, 0, "start") - 1
-    canvas.lay([(_WIRE, end + i) for i in range(4)], "(---")
-    grid = [["~"] * (end + 4) for _ in range(_HEIGHT)]
+    # The wire past the last join already takes 1 off the answer's label.
+    end = canvas.place(_Tree(truth_table, n), 0, n, 0, "start")
+    canvas.lay([(_WIRE, end + i) for i in range(3)], "---")
+    grid = [["~"] * (end + 3) for _ in range(_HEIGHT)]
     for (r, c), ch in canvas.cells.items():
         grid[r][c] = ch
     return "\n".join("".join(row) for row in grid)
