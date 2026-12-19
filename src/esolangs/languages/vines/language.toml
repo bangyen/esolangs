@@ -7,22 +7,22 @@ admitted = 2026-12-19T00:00:00+00:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "one vine climbs the table and writes F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the row index, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it"
+qualification = "writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.ones_only_writer_20261219]
+[ablations.paired_columns_20261219]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 1927, unit = "chars" }
+source = { value = 934, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.vines.generator:vines_request"
-notes = "the writer writes F on 1 rows only, the plane starting at 0: 1927 chars against 2525 for a writer that writes every cell from a 0 seed with an o row at each change (n=8 parity), 1060 against 1210 at n=6 and 4726 against 7116 at n=10 (notes/vines/ablate_writer.py)"
+notes = "pairs of writer columns share each newline, and the inputs sit two columns apart: against one writer column and three-column inputs (9b3a06008), 934 against 1927 at n=8 parity; means over 40 random tables 4499 against 7987 at n=11 and 8072 against 14321 at n=12 (43.7, 43.6%); the pairs rule alone saves 15.4 and 19.4% there over one pair (notes/vines/ablate_columns.py)"
 
 [evidence]
 version = 1
@@ -30,7 +30,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 576
+size = 201
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.vines.generator:vines_request"
@@ -42,24 +42,20 @@ witnesses = "esolangs.languages.vines.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # A step grows every vine one row or ends a generation, so a generation
-# costs the program's H lines.  Through n = 4 the reader is the taller
-# column (7n + 7 lines) and blooms after the writer's last write, so the
-# second generation changes nothing: 2H.  From n = 5 the writer sets H: at
-# most 2T - 2 rows with every input essential (a folded input halves the
-# table), reached by OR, whose last cell is written after the read; the
-# second generation fixes the answer and the third halts: 3(2T - 1).
-cases = [
-    { through = 4, expression = "14n+14" },
-    { expression = "6T-3" },
-]
+# costs the program's H lines.  Through n = 3 the reader blooms after the
+# last write, so the second generation changes nothing; from n = 4 OR's
+# tallest writer ends later, the second fixes the answer and the third halts.
+expression = "G*H"
+source_terms = { names = ["G", "H"], provider = "esolangs.languages.vines.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: G generations (2 through n=3, then 3) of H lines" }
 
 [resource_evidence.workspace]
-# proof_formulas.workspace_terms: one vine a seed, the chunked plane, the
+# proof_formulas.workspace_terms: one vine a seed and a branched
+# pair, the chunked plane, the
 # row, the generation and two flags.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.vines.proof_formulas:workspace_terms" }
@@ -67,11 +63,11 @@ exact = false
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, W a vine a seed and the plane" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}, W a vine a seed or branch and the plane" }
 
 [resource_evidence.scaling]
-# proof_formulas.source_size: only the writer column depends on a table
-# with every input essential, and OR maximizes its height and its @ rows.
+# proof_formulas.source_size: only the writer columns depend on a table with
+# every input essential, and OR maximizes every one that shows.
 provider = "esolangs.languages.vines.proof_formulas:source_size"
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -94,17 +90,17 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
-"00001100" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42 }, source_units = 254 }
-"00110110" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
-"0110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42 }, source_units = 251 }
-"01101001" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
-"0110100110010110" = { commands_by_row = { "0" = 70, "1" = 70, "2" = 70, "3" = 70, "4" = 70, "5" = 70, "6" = 70, "7" = 70, "8" = 70, "9" = 70, "10" = 70, "11" = 70, "12" = 70, "13" = 70, "14" = 70, "15" = 70 }, source_units = 576 }
-"1101001101101101" = { commands_by_row = { "0" = 70, "1" = 70, "2" = 70, "3" = 70, "4" = 70, "5" = 70, "6" = 70, "7" = 70, "8" = 70, "9" = 70, "10" = 70, "11" = 70, "12" = 70, "13" = 70, "14" = 70, "15" = 70 }, source_units = 576 }
-"11111110" = { commands_by_row = { "0" = 56, "1" = 56, "2" = 56, "3" = 56, "4" = 56, "5" = 56, "6" = 56, "7" = 56 }, source_units = 397 }
+"00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
+"00001100" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 130 }
+"00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
+"0110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28 }, source_units = 129 }
+"01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
+"0110100110010110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
+"1101001101101101" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36, "8" = 36, "9" = 36, "10" = 36, "11" = 36, "12" = 36, "13" = 36, "14" = 36, "15" = 36 }, source_units = 201 }
+"11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 189 }
 
 [catalogue]
-folding_constant = "the writer climbs one row per table row up to the last 1, so a constant 0 tail is free (8,211 vs 14,345 random characters at n=12) but a constant head still pays a b row per entry (12,267); constant tables fold to 64 through essential_inputs"
+folding_constant = "a writer column climbs to its segment's last 1 and hides behind a taller one to its right, so a constant half costs what random does or little less (8,019 head, 7,177 tail, 8,019 random characters at n=12); constant tables fold to 46 through essential_inputs"
 
 [schemes]
 folds_without_tree = true
