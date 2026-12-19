@@ -9,7 +9,7 @@
   "befunge": "linear: worst 80(\u2308(5n+64)/78\u2309+\u2308T/480\u2309) (n\u22659) cells; six-bit packed",
   "bfstack": "linear: worst 7T + 54n + 46 (n=3..8), 2333T/256 - 62 (n\u22659) characters",
   "bifunge": "linear: at most 4(2\u00b72^\u230an/2\u230b+1)(4\u00b72^\u230a(n\u22121)/2\u230b+1+(n%2)) (n\u226516; table n\u226415) text cells (exact\u22648)",
-  "bit_tilde": "linear: worst 3T+19n+115 characters past n = 3: minority planting",
+  "bit_tilde": "linear: worst 3T+19n+106-D characters past n = 3: minority planting",
   "bitdeque": "linear: worst 98 (n=1), 155 (n=2), 266 (n=3), 372 (n=4), 564 (n=5), F (n\u22656) characters",
   "bitwise_cyclic_tag": "linear: worst 13T/2+2n+3 characters: seven per two-row cell, reads six a unit",
   "bleh": "linear: worst 91 (n=1), 147 (n=2), 233 (n=3), 321 (n=4), P (n\u22655) characters. P counts the packed lookup",

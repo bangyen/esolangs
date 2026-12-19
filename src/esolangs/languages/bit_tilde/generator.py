@@ -4,8 +4,9 @@ A block is a zero sentinel and the two cells ``e0``, ``e0 ^ e1`` of an entry
 pair; the sentinel lane has stride 3, so the one-shot jump loops land on a
 zero cell and each walk is 1.5 cells an entry, not 2 ([ablations.block_lane]).
 The first essential input is read between planting the two table halves;
-its one path skips the upper half. Later weighted jumps select a block, and
-the last input clears the cell it does not select. The minority ``e0`` is
+its one path skips the upper half. The next inputs run to planted marks, one
+a group of blocks, and later weighted jumps select a block; the last input
+clears the cell it does not select. The minority ``e0`` is
 planted, the print windows swapped
 when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
 into one window instead ([ablations.xor_window]). Constants drain that window
@@ -14,11 +15,12 @@ guards the other half's program behind flags left of the origin; with
 neither half constant, a constant quarter branches to each half's program.
 
 Size:
-    O(T) cells, three per entry pair; n=10 random 1847: 3,104 chars, n=10 and:
-    728 chars. Constants: n+17+9b characters and commands,
+    O(T) cells, three per entry pair; n=10 random 1847: 2,586 chars, n=10 and:
+    719 chars. Constants: n+17+9b characters and commands,
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
 """
 
+from functools import partial
 from itertools import pairwise
 
 from esolangs.generation.algebraic import affine_form
@@ -38,13 +40,17 @@ _BIT_TILDE_PLANTED = (3, 4, 8, 12, 13, 18, 27)
 #: by its zeros, when ones are the majority ([ablations.minority_planting]).
 _BIT_TILDE_SWAPPED = (3, 4, 12, 13, 17, 18, 27)
 
-#: Step three cells left and flip, which runs forever over a zero lane and
-#: stops on the planted 1 it clears.
-_BIT_TILDE_WALK = "<<<~{<<<~}"
+#: From a 1, step three cells left and flip, which runs on over a zero lane
+#: and stops on the planted 1 it clears.
+_BIT_TILDE_RUN = "{<<<~}"
 #: Read the selector, clear the unselected difference, XOR both pair cells.
 _SELECTOR = "~" + "<" * 7 + ")" + ">" * 7 + "{~<<{~}>>}<{~>~<}<{~>>~<<}>>"
-#: Route the selected bit along the sentinel lane to its print window.
-_FINISH = "{" + _BIT_TILDE_WALK + "}" + _BIT_TILDE_WALK + "<" * 17 + "("
+#: Route the selected bit along the sentinel lane to its print window: a 1
+#: runs to the first terminator, then both run one terminator on.
+_FINISH = _BIT_TILDE_RUN + "~" + _BIT_TILDE_RUN + "<" * 17 + "("
+#: The same past marks, whose flag two cells left sends the run on.
+_PAST_MARKS = _BIT_TILDE_RUN + "<<{>>~" + _BIT_TILDE_RUN + "<<}>>"
+_FINISH_MARKED = "{" + _PAST_MARKS + "}~" + _PAST_MARKS + "<" * 17 + "("
 
 
 def bit_tilde(truth_table: str) -> str:
@@ -187,18 +193,43 @@ def _single_lookup(used: list[int], table: str, n: int) -> str:
     return "".join([*prog, _FINISH])
 
 
+def jump_cost(runs: int, steps: int) -> int:
+    """Return the characters ``steps`` jumps take when the first ``runs`` seek marks.
+
+    A run of ``k`` groups takes ``7k - 1`` characters against three a pair.
+    Each half's groups gain a three-cell head and, past the first, a mark and
+    its flag; stepping off the head, restoring the flag below the selector and
+    finishing past marks take the last 41.
+    """
+    strides = 3 * ((1 << steps - runs) - 1)
+    if not runs:
+        return strides
+    groups = 1 << runs
+    return strides + 6 * groups + 11 * (groups - 1) - runs + 41
+
+
+def run_inputs(steps: int) -> int:
+    """Return how many of the ``steps`` jumps seek marks, at the fewest characters."""
+    return min(range(steps + 1), key=partial(jump_cost, steps=steps))
+
+
 def _pair_cells(
-    pairs: list[tuple[int, int]], start: int, begin: int, end: int, *, swapped: bool
+    pairs: list[tuple[int, int]], top: int, groups: int, *, swapped: bool
 ) -> list[int]:
     """Return one half's planted cells in ascending order, without sorting."""
     cells = []
-    for index in range(end - 1, begin - 1, -1):
-        e0, diff = pairs[index]
-        sentinel = start - 3 * index
-        if diff:
-            cells.append(sentinel - 2)
-        if e0 != swapped:
-            cells.append(sentinel - 1)
+    size = len(pairs) // groups
+    for group in range(groups - 1, -1, -1):
+        head = top - 3 * group * (size + 1) if groups > 1 else top + 3
+        for index in range(size - 1, -1, -1):
+            e0, diff = pairs[group * size + index]
+            sentinel = head - 3 * (index + 1)
+            if diff:
+                cells.append(sentinel - 2)
+            if e0 != swapped:
+                cells.append(sentinel - 1)
+        if group:
+            cells += [head - 2, head]
     return cells
 
 
@@ -225,20 +256,22 @@ def _block_lookup(used: list[int], table: str, n: int) -> str:
         (int(table[i]), int(table[i]) ^ int(table[i + 1]))
         for i in range(0, len(table), 2)
     ]
-    start = 3 * len(pairs) + 30
     half = len(pairs) // 2
-    lower_top = start - 3 * half
-    upper_top = start + 6
+    runs = run_inputs(width - 2)
+    groups = 1 << runs
+    units = half + (groups if runs else 0)
+    lower_top = 3 * units + 30
+    upper_top = lower_top + 3 * units + 6
     swapped = 2 * sum(e0 for e0, _ in pairs) > len(pairs)
     lower = [
         *(_BIT_TILDE_SWAPPED if swapped else _BIT_TILDE_PLANTED),
-        *_pair_cells(pairs, start, half, len(pairs), swapped=swapped),
+        *_pair_cells(pairs[half:], lower_top, groups, swapped=swapped),
     ]
     prog = [_split_head(lower, used[0]), ">" * (lower_top - 1 - lower[-1])]
     # [ablations.split_first_input_20261102]: the six-cell gap keeps read
     # garbage above the lower half. Both exits land on their own top sentinel.
     prog.append(")" + ">" * 7 + "~{~" + "<" * 5 + "~>~")
-    upper = _pair_cells(pairs, upper_top, 0, half, swapped=swapped)
+    upper = _pair_cells(pairs[:half], upper_top, groups, swapped=swapped)
     pos = lower_top + 2
     for cell in upper:
         prog.append(">" * (cell - pos) + "~")
@@ -249,11 +282,19 @@ def _block_lookup(used: list[int], table: str, n: int) -> str:
         if i not in depth:
             prog.append(">)>>~<<<")
         elif depth[i] == width - 1:
-            prog.append(_SELECTOR)
+            # A digit's high bits would flip the flag of a head just below.
+            restored = _SELECTOR.replace(")>>>>>>>", ")>>~>~>>>>")
+            prog.append(restored if runs else _SELECTOR)
         else:
-            weight = 3 << (width - 2 - depth[i])
-            prog.append("<" * 7 + ")>>~>~>>>>{" + "<" * weight + "}")
-    return "".join([*prog, _FINISH])
+            weight = 1 << (width - 2 - depth[i])
+            size = half // groups
+            jump = "<" * 3 * weight
+            if depth[i] <= runs:
+                jump = "~".join([_BIT_TILDE_RUN] * (weight // size))
+            prog.append("<" * 7 + ")>>~>~>>>>{" + jump + "}")
+        if runs and depth.get(i) == runs:
+            prog.append("<<<")
+    return "".join([*prog, _FINISH_MARKED if runs else _FINISH])
 
 
 def bit_tilde_request(request: GenerationRequest) -> Program:
