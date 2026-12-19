@@ -577,7 +577,11 @@ ignored inputs extend the witness to every wider arity
 `tests/proofs/deep/pct_squared_minus_one.py`).
 
 The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
-characters an entry at D = 12, 30631e3bc).
+characters an entry at D = 12, 30631e3bc).  Each input is embedded once, so
+the accumulator carries all state; every op but `s` is monotone and `s`
+at most doubles the monotone laps, so reading an alternating colouring of
+D values takes at least log2(D/2) squarings (every string of up to 7 ops,
+97,655, notes/wii2d-return/laps.py).
 Every line-local jump rule for ZTOALC L fails
 (Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
 any layout. Vandevelo's source stays near 8 characters an entry through
