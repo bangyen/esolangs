@@ -88,15 +88,17 @@ unit = "bits"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} for C columns" }
 
 [resource_evidence.scaling]
-# 12 rows.  A node of height h costs O(h) columns and there are 2^(n-h)
-# of them; the widest tree folds nowhere and adds 2 on every leaf arm
-# (proof_formulas.area), about 308 cells an entry from n = 11.
+# 12 rows.  A block's width depends only on its subtable and on how it is
+# fed (row 4 or the wire); the widest tree is found by keeping the n + 2
+# widest blocks of each kind per height (proof_formulas.worst_table), equal
+# to the exhaustive maximum at n = 1..4 and attained by its own table at
+# every n; about 304 cells an entry at n = 12.
 provider = "esolangs.languages.cod.proof_formulas:area"
-exact = false
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "12(W+7), W the widest tree's columns" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}", formula = "12(W+7), W the widest tree's columns" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 216, "1" = 216, "2" = 216, "3" = 216, "4" = 216, "5" = 216, "6" = 224, "7" = 245 }, source_units = 1979 }
