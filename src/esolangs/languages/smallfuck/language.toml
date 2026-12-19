@@ -15,7 +15,7 @@ generation_work = 12
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a banded Davio tree, affine chain and packed word lookup compete; suffix inputs fold the selected word down to one answer"
+qualification = "a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete; suffix inputs fold the selected word down to one answer"
 definitions = ["F = the [worst word lookup or small tree](smallfuck-size.md)"]
 
 
@@ -47,7 +47,7 @@ archive_refs = [
 ]
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
-archive_context = { audited = "2026-10-19", unrelated = ["10.4%"] }
+archive_context = { audited = "2026-10-19", unrelated = ["10.4%", "1.2%"] }
 
 [audits]
 trick_prototype = 2026-11-02
@@ -68,7 +68,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 4139
+size = 3231
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -102,7 +102,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible path" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible path" }
 
 [resource_evidence.workspace]
 expression = "L + bl(L) + bl(3n) + 1"
@@ -115,11 +115,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.smallfuck.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [semantic_evidence]
 version = 1
@@ -134,7 +134,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 4139 }
+source = { unit = "chars", value = 3231 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -142,14 +142,26 @@ band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 notes = "Both polarities write one flag per answer in the gap before the suffix inputs. At ten inputs seed 1847 fell from 9595 to 6362 characters with all 1024 answers correct. Peak commands rose from 422 to 482 and the head still reached cell 30. Four random seeds at fourteen inputs saved 51.95% in aggregate. Sixteen-input parity kept its 272-character XOR chain against 287429 packed."
 
-[ablations.far_suffix_20261217]
+[ablations.one_way_words]
 kind = "measurement"
-audited = 2026-12-17
+audited = 2026-12-19
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 4139 }
+source = { unit = "chars", value = 3231 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "A wide word takes max(bl(r), (r-1)//2) suffix bits (bl(r) alone until 2026-12-18; (r-1)//2 saves 18.1% at n=15) and moves them past the inputs and the word (cell max(3n, 2h + 2^k)), racing the narrow word. Seed 1847 at ten inputs fell from 6362 to 4139 characters. Random tables (200 at n=6..8, 20 at n=9/10, 4 at n=11): 0% n=6, 5.3% n=7, 17.7% n=8, 28.7% n=9, 35.3% n=10, 16.2% n=11; one suffix bit fewer saves 2.2% at n=8 and one more 0%. Without the move the wide word overruns the suffix cells and loses 19.9% at n=6. Every row correct on 15 tables at n=6..10, one with an ignored input; reading the suffix bits one cell off gets 109/256 rows wrong. Scaling keeps the narrow word's ceiling, exact through n=6: the witness falls from 1854 to 1464 at n=8."
+notes = "Both arms of a prefix fork finish past the word's last mark, beside the moved suffix bits, so no word is walked back; the narrow word before the suffix inputs is gone. Random tables, old to new: 1.2% at n=6, 13.6%, 11.8% at n=7 and 8 (200 each), 21.7% at n=10, 28.7% at n=12, 33.8% at n=14; 60 of 200 grew at n=6, none above (notes/five-20261219/walks_measure.py). The existing width rule stays the best of every k at n=6..16."
+
+[ablations.far_suffix_20261217]
+kind = "measurement"
+audited = 2026-12-17
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 3231 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+notes = "A wide word takes max(bl(r), (r-1)//2) suffix bits (bl(r) alone until 2026-12-18; (r-1)//2 saves 18.1% at n=15) and moves them past the inputs and the word (cell max(3n, 2h + 2^k)), racing the narrow word. Seed 1847 at ten inputs fell from 6362 to 4139 characters. Random tables (200 at n=6..8, 20 at n=9/10, 4 at n=11): 0% n=6, 5.3% n=7, 17.7% n=8, 28.7% n=9, 35.3% n=10, 16.2% n=11; one suffix bit fewer saves 2.2% at n=8 and one more 0%. Without the move the wide word overruns the suffix cells and loses 19.9% at n=6. Every row correct on 15 tables at n=6..10, one with an ignored input; reading the suffix bits one cell off gets 109/256 rows wrong. The narrow word it raced went with [ablations.one_way_words]."

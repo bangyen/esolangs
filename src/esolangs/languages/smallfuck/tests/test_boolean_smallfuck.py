@@ -392,7 +392,7 @@ def test_davio_weights_use_spare_band_cells(
         (witnesses(4)[5], 200),
         ("00011011010010111011100101000100", 361),
         (witnesses(8)[2], 291),
-        (dense(8), 1438),
+        (dense(8), 1269),
     ],
     ids=["n4-banded", "n5-paired", "n8-and", "n8-dense"],
 )
@@ -446,6 +446,21 @@ def test_five_input_source_size_witness() -> None:
     program = esolangs.generate("Smallfuck", table)
     assert len(program.source) == 429
     assert_saved_rows(language, program, table, range(len(table)))
+
+
+def test_unmarked_word_ends_keep_the_suffix_bits_clear() -> None:
+    """The fold reads all w cells, so the bits stay past them, marked or not."""
+    from esolangs.languages.smallfuck.lookup import _word_body
+
+    n = 11  # Words of 32 rows, the last 28 zero, after six prefix bits.
+    words = [f"{1 + (i * 7 + i // 15) % 15:04b}" + "0" * 28 for i in range(64)]
+    table = "".join(words)
+    body = _word_body(table, n, range(n), 10**6)
+    assert body is not None
+    rows = range(0, 1 << n, 5)
+    assert [
+        run_filled(run, TEMPLATE_CHAR * 4 * n + body, [PAIR] * n, r, n) for r in rows
+    ] == [table[r] for r in rows]
 
 
 @pytest.mark.parametrize("dropped", [(0, 6), (3, 7), (4, 5)])

@@ -3,32 +3,35 @@
 At one through five inputs the maximum is 16, 83, 136, 239 and 429
 characters. These arities retain the banded tree and affine chain. The
 five-input bound pairs the 65 maximal price vectors on each four-input
-half, as in revision `272e6fdf5`. From six inputs, put $T=2^n$ and
-choose the largest $k$ with $2^k+k\le n$. Write $w=2^k$, $h=n-k$ and
-$B=T/w$. The exact maximum is
+half, as in revision `272e6fdf5`. From six inputs, put $T=2^n$,
+$k=\min(n-2,\max(\lfloor\log_2n\rfloor+1,\lfloor(n-1)/2\rfloor))$,
+$w=2^k$, $h=n-k$, $B=T/w$ and $M=\max(w+1,3k)$. The exact maximum is
 
 $$
-5T/2+15B+n^2+28n+2k^2-15k+(k+7)w-48.
+3T/2+15B+13n+h(h+12)+k(2h+10-k)+(k+6)w+(4k+2)M-41.
 $$
 
-It gives 570 characters at six inputs and 6,746 at ten.
+It gives 535 characters at six inputs and 3,231 at ten.
 [Integer formula](../../src/esolangs/languages/smallfuck/proof_formulas.py)
 
 ## Upper bound
 
 The $4n$ setters put input $i$ at cell $3i$. Compact the first $h$
-inputs to cells $2i$ in increasing order. For each $1\le i<h$, the
-once-only loop transfers a set bit through distance $i$ and returns.
-Including travel from cell $3n$ and back to zero, the reader costs
-$3n+h^2+9h-16$. The gap from cell $2h$ to $3h-1$ holds the word.
+inputs to cells $2i$ in increasing order. The once-only loop for input $i$
+transfers a set bit through distance $i$ and returns. The suffix bits
+move past the inputs and the word, to cells $3h+M+j$, through distances
+$M-2j$. The loops cost $4+2d$ at distance $d$ and the walk between them
+$9n-12$, ending on cell zero.
 
-A full prefix fork has 18 characters. Both arms begin and end two cells
-beyond the parent. An equal pair needs one child and four moves, so pricing
-the whole tree of $B-1$ forks bounds either polarity. At each leaf, mark
-the ones or mark the zeros. Together the two versions write $w$ marks.
-A tour to the last mark at index $i$ and back costs $2i$. The sum of the
-two last indices is at most $2w-3$ (an empty tour costs zero). Opposite
-last bits attain this price.
+A full prefix fork has 15 characters. A leaf marks the ones or the zeros
+of its word, starting at cell $2h$, and walks on to the cell past the
+last mark of any word, at most $w$ moves. Each level ends one cell further:
+the one arm's loop exits on that empty cell, and the zero arm's test
+one cell on fails. An equal pair needs one child and three moves, so
+pricing the whole tree of $B-1$ forks bounds either polarity. Together
+the two versions write $T$ marks, and the inverse costs one character more,
+so the shorter writes at most $T/2$. The forks end on cell $3h+w$, short
+of the suffix bits, and nothing walks back.
 
 Fold the word on successive suffix bits, starting with the lowest bit.
 At distance $d=2^j$, a set bit copies the upper flag onto its lower
@@ -36,16 +39,15 @@ partner in each of $c=w/(2d)$ pairs. A zero bit keeps the lower flags.
 The next round doubles the stride. In the end only the flag at $2h$
 matters. Clear cell 2, which may contain an untested prefix bit, and
 transfer the answer there. The inverse version first flips the cleared
-cell and costs one extra character.
+cell.
 
-From selector $u=3(n-1-j)$ and back, the round costs
+From selector $u=3h+M+k-1-j$ and back, the round costs
 $2(u-2h)+w+7c+3$. This includes the round trip to the flags, four
 stride moves per pair less the final move to the next pair, and the
-loops and flips. Reaching and moving between selectors costs
-$3n+3k-6$. From the last selector, clearing cell 2 and transferring the
-answer costs $9h-1$. Add these prices to the reader, setters, forks and
-$B(2w-3+w/2)$ for the mean leaf price. The shorter polarity costs at most
-the floor of the mean, giving the displayed integer. Every table races
+loops and flips. Reaching the first selector costs $M-w+k-1$ and
+moving between them $k-1$. From the last selector, clearing cell 2 and
+transferring the answer costs $9h+M-1$. Add these prices to the reader,
+setters and forks for the displayed integer. Every table races
 this full-input lookup. Projected lookups and older generators can only
 lower its price.
 [Emitter](../../src/esolangs/languages/smallfuck/lookup.py)
@@ -62,7 +64,7 @@ Set the leading bit of the first octet, leaving its last pair intact.
 This shifts the two mark counts by one in opposite directions and makes
 the inverse version attain the floor of their mean. Each prefix splits.
 The finite witnesses through seventeen inputs attain the price in the
-public generator; past seventeen the ledger states it as an upper bound.
+public generator.
 [Witnesses](../../src/esolangs/languages/smallfuck/tests/formulas.py)
 
 For $n\ge20$, the indexed octets have unequal nonconstant nibbles, and
@@ -90,9 +92,9 @@ between counted nodes, the child flag is three cells beyond the parent
 flag. Entering costs at least three moves and returning to the parent's
 bit or flag costs at least three more, including paths through a band
 transfer. The competing source is therefore at least $34S-23$ characters
-before counting the nibble bodies, setup or decoder. Since $w\ge16$,
-the lookup's exponential terms are at most $55T/16$. The remaining
-terms are below $4n^2+35n<T/64-23$ from twenty inputs. Hence the
+before counting the nibble bodies, setup or decoder, above $3.4T$. Since
+$w\ge512$, the lookup's $3T/2+15B$ is below $1.6T$. Its other terms are
+at most $(5k+8)w+3n^2<T/8$ from twenty inputs. Hence the
 lookup wins and attains the maximum at every larger arity.
 [Tree emitter](../../src/esolangs/languages/smallfuck/_tree.py)
 
@@ -104,10 +106,7 @@ tape still has one bit per source character. The existing symbolic
 execution formula follows the same initial setters and counts each
 subsequent command on its feasible paths.
 
-For the quadratic command cap, moving or clearing the inputs costs at
-most $3n^2+13n$ after the setters. The trips inside transfer loops are
-bounded by $2\sum_{i<n}3i$ and travel between their source cells by
-$9n$. Prefix tests and leaf writes use at most $14n+3w$. The suffix
-rounds cost at most $6nk+kw+7w+3k$, apart from at most $15n+6k+4$
-for reaching selectors and copying the answer. With $k\le n/2$ and
-$w\le n$, the result fits the tree's $9n^2+100n+20$ command cap.
+A path crosses the word once to write it and at most five times a suffix
+round, so the lookup runs $O(kw+n^2)$ commands. With $w\le2^{(n-1)/2}$
+once $n\ge9$, that is $\sqrt T$ up to a factor of $n$. The tree stays
+within $9n^2+100n+20$.
