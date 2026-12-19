@@ -697,7 +697,8 @@ the minority answer only, then default to the other, through n = 4.
 
 Where the wiki leaves a language's class open:
 
-- Bleh, Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
+- !dragon!eater!67!loves!eating!children!, 2D-Reverse, Bleh, Collatz Multiverse,
+  Combientièm, EGL, Fargo, IRC trench, Monotonic Boolfuck,
   SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang are
   [Turing complete](turing-completeness.md): each runs every two-counter
   machine.

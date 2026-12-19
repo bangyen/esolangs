@@ -36,6 +36,10 @@ def reporting(machine: Machine) -> Machine:
     ]
 
 
+#: How many states ``reporting`` adds, for a compiler that shows the counters itself.
+REPORTING = 5
+
+
 def simulate(machine: Machine, start: tuple[int, int], cap: int) -> str | None:
     """Return what the machine prints, or None if it is still running at ``cap``."""
     counters, state, out = list(start), 0, ""

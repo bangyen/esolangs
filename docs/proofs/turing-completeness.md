@@ -3,7 +3,10 @@
 The wiki lists Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
 SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
 "Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
-(read 2026-12-19). Each runs every two-counter machine.
+(read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
+later name, as unknown. Combientièm is "probably Turing-complete or something",
+and whether 2D-Reverse is, is disputed on its talk page. Each runs every
+two-counter machine.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
 state either increments a counter and goes to `j`, or tests one: if it is
@@ -25,7 +28,9 @@ like any other.
 runs seeded machines, with states added to print the halting counters, against
 a [simulator](../../tests/support/counter_machine.py): all 161 of 300 that halt
 within 300 steps agree. Swapping a test's two exits is caught on 43 of 45.
-Very logical esolang agrees on the same 161, and the swap is caught on 40 of 40.
+Very logical esolang, !dragon!eater!67!loves!eating!children!, Combientièm and
+2D-Reverse agree on the same 161, and the swap is caught on 40 of 40 for each. The
+last three have no digits to print, so their final counters are compared.
 IRC trench, SendStuff and SLOW ACV MAMMALIAN run too slowly for that. They, and
 Monotonic Boolfuck, agree on 150 of 150 that halt within 6 steps, and the swap is
 caught on 25 of 25.
@@ -287,3 +292,67 @@ The leftmost reduction follows the machine state by state. The halting term lack
 an argument and its parts have normal forms, so the run stops iff the machine
 halts. Our interpreter also runs a `0` or `1` left alone in an argument, so each
 halting run ends by printing `01`, for the unused `e` and `o`.
+
+## !dragon!eater!67!loves!eating!children!
+
+The start queue holds a fixed row of queues: the two counters, as many empty
+queues as their value, then a flag for each state and a run flag, nonempty if set.
+`.` turns the row, so the program always knows which item is in front. `v!^` adds 1
+to the front item and `v,^` takes 1 off. The cursor never goes above the start
+queue.
+
+The program is one loop on the run flag around a loop on each state's flag, which
+clears the flag, does the state's work and sets the next one. Each loop turns the
+row back to its item before its `]`.
+
+A test of `a` sets flag `k`, then uses `:` to put a copy of `a` next to it, and loops
+on the copy. The body replaces the copy by an empty queue, so it runs once if
+`a > 0` and never if `a = 0`. It takes 1 off `a`, clears flag `k` and sets flag `j`.
+Then `,` drops the copy. The halting flag's loop clears the run flag.
+
+## Combientièm
+
+Characters that no definition covers do nothing in Interp mode and are copied in
+Comp mode. Counter `v` is the text `1^v 0`, as what `a` or `b` does in Interp mode.
+
+**Reading a counter.** Let `1` mean `Mq` and run the counter, then `D`. If
+`v > 0`, the first `1` becomes `Mq`, which points at `(q, Comp)` and enters Comp mode.
+There the rest, `1^(v-1) 0`, is copied, and `D` ends it. So `q` holds `v - 1`. If
+`v = 0`, the first character is the `0`, whose own definition runs instead.
+
+- Increment: `1` means `Mq11` and `0` means `Mq10`, so `q` gets `v + 1`.
+- Test: first let `J` run state `j`. `1` means `Mq`, and `0` makes `J` run state
+  `k` and then does `Mq0`.
+
+**Writing it back.** Now let `1` mean `R1D` and `0` mean `R0D`. In Comp mode `q` runs
+its text in Interp mode, where each character appends itself to the current
+definition, so `NaqD` gives `a` that text.
+
+**States.** A state is a character defined as its code, whose last character is the
+next state's, or `J`. So the continuation does not grow from state to state. The
+halting state's code names no state, and the run ends when it does. `L` quotes the
+characters that would act while a definition is compiled.
+
+## 2D-Reverse
+
+Both counters are one value, `(a, b)`, under memory pointer 2, which never moves. The
+cell under pointer 1 is fresh, `(0, 0)`.
+
+**A state's code** runs east. `s` brings the counters under pointer 1. There `+` adds 1
+to `a`. `C` turns the pair by a quarter, so with the right number before and after,
+the same `+` changes `b`, or subtracts. `x` sends the program pointer south if the
+horizontal value is 0 and north if not, which is the test. `s` then puts the
+counters back and leaves pointer 1 a zero cell again.
+
+**Joining paths.** Every command can be undone, so two paths cannot simply meet.
+But `x` is a `\` on a zero and a `/` on a nonzero value: a path from the north with a
+zero leaves it east, and so does one from the south with a nonzero value. So each
+way into a state but the first does `+` on the fresh cell, and an `x` joins it to
+those before. `1` then moves pointer 1 to the next cell. The cells behind it record
+which way was taken each time; the memory for that is the infinite plane.
+
+Mirrors lead each path along columns and rows of its own, which cross others only
+on blank cells. `@` halts.
+
+This answers the talk page's objection that only a few values can be held: a
+value is unbounded, and one pair of them is enough.

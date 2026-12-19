@@ -1,0 +1,68 @@
+"""Two-counter machines in Combientièm: docs/proofs/turing-completeness.md."""
+
+from __future__ import annotations
+
+from esolangs.languages.combientiem.interpreter import run
+from tests.interpreters.runner import native_runner
+from tests.support.counter_machine import (
+    REPORTING,
+    Machine,
+    check_compiler,
+    check_endless,
+)
+
+#: The first state's character.
+_FIRST = 0x4E00
+
+
+def _define(char: str, text: str) -> str:
+    """Return code that makes ``text`` what ``char`` runs."""
+    quoted = "".join("L" + c if c in "DLpq" else c for c in text)
+    return f"N{char}{quoted}D"
+
+
+#: Running ``p`` or ``q`` while compiling then appends what it holds.
+_COPYING = _define("1", "R1D") + _define("0", "R0D")
+
+
+def _rewrite(counter: str, into: str, one: str, zero: str) -> str:
+    """Run a counter's ``1...10``, whose first character starts ``into``."""
+    return _define("1", f"M{into}{one}") + _define("0", zero) + counter + "D"
+
+
+def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program, which prints the counters as ``1^a 0 1^b 0``."""
+    machine = machine[:-REPORTING]
+
+    def name(state: int) -> str:
+        return chr(_FIRST + state)
+
+    out = []
+    for state, (op, arg, *to) in enumerate(machine):
+        counter = "ab"[arg]
+        if op == "inc":
+            code = _rewrite(counter, "q", "11", "Mq10")
+            then = name(to[0])
+        else:
+            empty = _define("J", name(to[1])) + "Mq0"
+            code = _define("J", name(to[0])) + _rewrite(counter, "q", "", empty)
+            then = "J"
+        out.append(_define(name(state), f"{code}{_COPYING}N{counter}qD{then}"))
+    show = _rewrite("a", "p", "1", "Mp0") + _rewrite("b", "q", "1", "Mq0")
+    out.append(_define(name(len(machine)), f"{show}{_COPYING}NrpqD"))
+    out += [_define(c, "1" * n + "0") for c, n in zip("ab", start, strict=True)]
+    return "".join(out) + name(0)
+
+
+def _run(code: str) -> str:
+    output = native_runner(run)(code)
+    assert output.endswith("0")
+    return output[:-1]
+
+
+def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
+    check_compiler(compile_machine, _run)
+
+
+def test_a_machine_that_never_halts_runs_forever() -> None:
+    check_endless("Combientièm", compile_machine)
