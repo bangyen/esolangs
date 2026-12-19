@@ -547,8 +547,13 @@ accumulator and the slot can carry a flight's identity, yet a flight
 crossing a stretch of main-program lines is fixed by its landing line, its
 accumulator and its slot, which acts only as a byte-to-byte map.  Finitely
 many flights can cross one stretch distinguishably, and a path of near
-children nests n flights over its deepest stop.  Only `z`'s deletions and a
-body's call stack hold unbounded state. What!? left because its nonconstant generator needs a
+children nests n flights over its deepest stop.  The only unbounded state,
+`z`'s deletions and a body's call stack, holds no counter.  A pass's walk up
+to its first read touches only lines above that read and the pass deletes at
+or below it, so once a pass reads every later pass reads there: `z` leaves at
+most n - 1 input-chosen deletions.  A call restarts the body at its first
+line with only the accumulator, and a frame resumes only a line the walk
+already passed.  What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
 cannot return: the page caps both tapes at 256 slots, integers at 16 bits
 and strings at 256 characters, and every false `[` skips to the next `]` and
