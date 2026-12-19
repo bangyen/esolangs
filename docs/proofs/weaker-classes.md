@@ -95,15 +95,15 @@ off, so it can go on by that one the same way: first the digits, then the symbol
 The pointer turns right at `R`, at `?` if the accumulator is not 0 and at `!` if it is.
 A read `.` replaces the accumulator's last bit, and the input starts again at its end.
 
-**For a fixed accumulator, each step is one-to-one on places** (a cell and a heading): the
-cell left decides the turn, and a turn is undone by the opposite one. So two places
-never lead to the same one, as long as the accumulator is not 0. A stretch
+**While the accumulator is not 0, each step is one-to-one on places** (a cell and a heading):
+the cell left decides the turn, and a turn is undone by the opposite one. So two places
+never lead to the same one. A stretch
 of steps with it not 0 runs through different places until it ends, or around one
 fixed cycle. In a one-counter machine two states may lead to the same one at any
 height.
 
 **Some one-counter machine has no such program.** Let `x`, `y`, `z` be different
-characters. The machine that halts on `x^p y x^q z` iff `p = q` counts the first run up and
+ASCII characters. The machine that halts on `x^p y x^q z` iff `p = q` counts the first run up and
 the second down. Suppose a program does that.
 
 1. Take a stretch that runs around a cycle. If it has an `S`, the accumulator is 0 within
@@ -111,20 +111,26 @@ the second down. Suppose a program does that.
 2. Otherwise let it have `c` reads. Let the accumulator be `2k + b` after a read that
    gave `b`. The steps to the next read add a fixed number and the read replaces the
    last bit, so `k` changes by an amount that depends on `b` and on which of the `c` reads
-   it was. A character has 7 bits. Within a run of `x` the pair of the read's number
+   it was. An ASCII character has 7 bits. Within a run of `x` the pair of the read's number
    mod `c` and the bit's mod 7 moves by `(1, 1)`, and `y`, `z` are 7 bits long as
    well. So all runs of `x` in the stretch go through the same pairs, and each
    `lcm(c, 7)` reads within one change `k` by the same `d`.
-3. The stretch starts at 1 or -1. Let it be 1; the other case is alike. If `d > 0`, long runs
+3. A stretch starts at 1 or -1 and keeps its sign, since a step changes the accumulator by at
+   most 1. Let it be 1; for -1 the two signs of `d` change places. If `d > 0`, long runs
    raise the accumulator by more than `y` and `z` can lower it, so it never comes back to
    0 from above some bound. If `d < 0`, it falls in each run and passes no bound. If
    `d = 0`, a run changes it by a bounded amount. After `c` times the whole input
    the pairs are the same again, so it grows forever or stays below a bound.
-4. A stretch that never ends has no halt. So if `p` and `q` are large, a run that halts
-   stays below a bound `B` that does not depend on them. Then it is a run of a
-   finite machine, with some number `M` of states. For `q >= M` each passage
-   over `x^q` ends as one over `x^(q + M!)` does.
+   A stretch that halts or leaves the grid does so in its first round.
+4. So if `p` and `q` are large, a run that halts stays below a bound `B` that does not
+   depend on them. Then it is a run of a finite machine, with some number `M` of states
+   before a character's first bit. A character takes each state to a fixed one, so for
+   `q >= M` each passage over `x^q` ends as one over `x^(q + M!)` does.
 5. So the program halts on `x^p y x^(p + M!) z` too, for large `p`. Contradiction.
+
+The proof needs characters of equal length. The interpreter gives a character past ASCII 8 bits or
+more, so for `x = \xaa` two runs of `x` can change `k` by different amounts: a program in the test
+halts with `p = q` and no bound on the accumulator. Whether one tells `p = q` there is open.
 
 Both the machine and the program may go on forever when `p` and `q` differ. The
 machine can also be given the input again and again.
@@ -171,19 +177,23 @@ raises. So the class depends on the numbers read. All programs named here are in
 
 A *strand* is the path of one cod, with one copy followed at each `+`. A value is
 *large* if its size is more than the number of states (cell and heading). A strand with
-a large value passes no zero test until it has come down again, so it dies soon or goes
-around a cycle that changes the value by a fixed amount a round.
+a large value passes no zero test until it has come down again. So it dies within a
+fixed time whatever the value, or goes around a cycle that changes the value by a fixed
+amount a round. In a cycle it stays forever, or gets near 0 after a time
+proportional to the value.
 
-**A finite set of numbers: at most regular.** What descends from one read depends only on
-the number, the place and the time since. Let it neither fail nor meet itself.
+**A finite set of numbers: at most regular.** The inputs on which a program halts are meant;
+a failure is not a halt. What descends from one read, each cod followed until it reads again,
+depends only on the number, the place and the time since. Let it neither fail nor meet itself.
 
 1. A strand that never dies ends up in a cycle, and sends off copies at the same places
    in each round. If those lived ever longer, or forever, there would in time be more
    cods than cells, and two would meet. So they die within a fixed time, and the
    places taken are periodic from some time on.
 2. So the descendants of a read have finitely many situations, apart from values that no
-   longer matter. At most one set of them for each cell is alive. That is a finite
-   automaton, and it knows who reads next and who meets.
+   longer matter. Each read with a living descendant holds a cell, so there are at most
+   as many such reads as cells. Their situations, with the order of the cods, are the
+   states of a finite automaton, and they tell who reads next and who meets.
 
 **At least regular.** `automaton` compiles any finite automaton over 0 and 1 that ends at
 a 2: the program halts iff it accepts. One wire runs past every state's read and back to
@@ -201,29 +211,36 @@ told.
 
 **`k` numbers: at most semilinear.** Run the [halting proof](cod-halting-decidable.md) with the
 numbers as unknowns. The time of the next event, and each cod's place and
-value then, are Presburger-definable from those after the last read. There are at most `k` reads,
-so the tuples on which the program halts, or prints a given answer, are too. No program
-tells whether `a * b = c`.
+value then, are Presburger-definable from those after the last event: the automaton also
+writes a letter for each `)` and `(`, so the relation of start value, time and
+value is semilinear. Up to a meeting there are no more cods than cells, so they form a
+bounded tuple, kept in order. Take a print as an event as well. There are at most `k` reads,
+and a given answer has finitely many prints, so the tuples on which the program prints it and
+halts are semilinear too. No program tells whether `a * b = c`.
 
 **Not all of them.** For odd `y` and `z` and even `x`, read in the order
 `x`, `y`, `z`, the program `total` tells whether `x = y + z`. One cod counts off `x`, `y` and
 `z` in turn, and two copies of `x` take twice as long over it. But no program
 tells whether `z = x + y`, not even for such parities.
 
-1. Say one does, with finitely many answers. Let `x` and `y` be large and
-   `z = x + y`. In a run that halts every strand ends, and one with
-   a large value `v` gets near 0 after `r * v` ticks, up to a constant, with one of finitely many
-   rates `r > 0`. Call that its end.
-2. Let `N` be a multiple of every cycle's length and change. Adding `N` to `z` puts more
-   rounds into the cycles of `z`'s strands and moves their ends by a constant, which is a
-   multiple of every cycle's length. If no other strand ends or starts
-   within a constant of the end of a strand of `z`, the same cods meet and the same prints
-   come in the same order. The answer is the same, and wrong.
+1. Say one does: it has finitely many answers, and for `z = x + y` it halts with one that
+   no other `z` gets. Let `x` and `y` be large and `z = x + y`. In a run that
+   halts no strand stays in a cycle. So one with a large value `v` dies within a fixed
+   time, or gets near 0 after `r * v` ticks, up to a constant, with one of finitely many rates
+   `r > 0`: a cycle's length over its change. Call that its end.
+2. Let `N` be even and a multiple of `c * l` for each cycle's change `c` and each
+   cycle's length `l`. Adding `N` to `z` puts more rounds into the cycles of `z`'s
+   strands and moves their ends by `r * N`, a multiple of every cycle's length. `N` does not depend
+   on `x` and `y`. If no other strand ends or starts within a constant, larger than every
+   `r * N`, of the end of a strand of `z`, the same cods meet and the same prints
+   come in the same order: at both ends the others are at the same places in their
+   cycles. The answer is the same, and wrong.
 3. So for all large `x` and `y`, some strand of `z` ends within a constant of the end
    `E` of a strand not of `z`: `Tz + r(x + y) = E`, up to a constant. `Ty` and `Tz` are the times of the
-   reads. A read comes at a constant time or soon after a strand's end. So `Ty` is `ax` or a constant, and
+   reads. A read comes at a constant time or soon after a strand's end, or after another
+   read by a constant. So `Ty` is `ax` or a constant, and
    `Tz` is `bx`, `Ty + cy` or a constant. `E` is `dx`, `Ty + ey` or a constant.
-4. There are finitely many such equations. Each that is not an identity in `x` and `y` holds only near
+4. Which strand comes first may depend on `x` and `y`, but there are finitely many such equations. Each that is not an identity in `x` and `y` holds only near
    a line, and finitely many lines leave large `x` and `y` uncovered. So one is an identity.
    The left side has `y` in it, so `E = Ty + ey`. If `Tz = Ty + cy`, then `rx` is
    left over. Otherwise the `x` in it gives `Tz = Ty - rx`, up to a constant. But

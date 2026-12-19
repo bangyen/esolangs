@@ -70,3 +70,27 @@ def test_it_compares_two_counts() -> None:
             machine = _Machine(COMPARE, ScriptedIO("3" * i + "0" * j))
             end = run_machine(machine, 20_000)
             assert end == ("halt" if i <= j else "limit"), (i, j)
+
+
+#: Four reads a round, so an 8-bit character always meets them at the same bits.
+DRIFT = ["  ?.+..+.--R", "            ", "R ?        R"]
+
+
+def _peak(char: str, count: int) -> int:
+    """Return the greatest accumulator of a run on ``char^n 0 char^n 1`` that halts."""
+    machine = _Machine(DRIFT, ScriptedIO(f"{char * count}0{char * count}1"))
+    peak = 0
+    for _ in range(20_000):
+        if machine.halted:
+            return peak
+        machine.step()
+        peak = max(peak, abs(machine.acc))
+    raise AssertionError("did not halt")
+
+
+def test_the_bound_needs_characters_of_seven_bits() -> None:
+    """The second run of an 8-bit character starts 7 bits off, and undoes the first."""
+    assert _peak("\xaa", 100) > 4 * _peak("\xaa", 20) > 200
+    # Control: ASCII characters.
+    for char in "%.4AGNRTXgi":
+        assert _peak(char, 100) == _peak(char, 20) <= 5
