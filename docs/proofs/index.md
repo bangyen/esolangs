@@ -698,9 +698,10 @@ the minority answer only, then default to the other, through n = 4.
 Where the wiki leaves a language's class open:
 
 - Bleh, Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
-  SendStuff, Shakespeare and SLOW ACV MAMMALIAN are
+  SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang are
   [Turing complete](turing-completeness.md): each runs every two-counter
   machine.
+- IEBEL is a [finite-state machine](iebel-finite.md).
 - Circuit Diagram's halting is [decidable and ignores the
   input](circuit-diagram-halting.md) under this package's reading, in which
   functions do not recurse.

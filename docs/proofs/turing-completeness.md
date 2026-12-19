@@ -1,8 +1,8 @@
 # Turing completeness by two-counter machines
 
 The wiki lists Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
-SendStuff, Shakespeare and SLOW ACV MAMMALIAN under "Unknown computational
-class" and calls Bleh's Turing completeness "suspected, but not yet proven"
+SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
+"Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
 (read 2026-12-19). Each runs every two-counter machine.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
@@ -25,6 +25,7 @@ like any other.
 runs seeded machines, with states added to print the halting counters, against
 a [simulator](../../tests/support/counter_machine.py): all 161 of 300 that halt
 within 300 steps agree. Swapping a test's two exits is caught on 43 of 45.
+Very logical esolang agrees on the same 161, and the swap is caught on 40 of 40.
 IRC trench, SendStuff and SLOW ACV MAMMALIAN run too slowly for that. They, and
 Monotonic Boolfuck, agree on 150 of 150 that halt within 6 steps, and the swap is
 caught on 25 of 25.
@@ -251,3 +252,38 @@ holds how many blocks to skip: each block takes 1 off it, and runs if it was 0,
 then sets it to the distance to the next state's block. The halting state's block
 jumps past the end. Every way to a label leaves the address array with the
 same length and sum, so one sequence of `CONSUME`s empties it.
+
+## Very logical esolang
+
+The basis `C, G, I, L, O` gives `B = C(G(CC)(GI))` and `M = LI`, as the page
+shows, and so `W = C(BM(CC))` and `S = B(BW)(BBC)`. With `B`, `C`, `I` and `S` every
+function that uses each of its arguments is a term. These compute every
+computable function (Church 1941); this section gives a direct compiler.
+
+**Dropping.** No term can be discarded. But `drop = \x. x I I ... I`, with enough
+`I`s, takes each term dropped here to `I`, so `drop x y` goes to `y`. The terms are
+counters, state names and state codes. The two printing combinators cannot be
+dropped without printing, so they are passed along as `e` and `o`.
+
+**Counters.** `zero = \z p. drop p z` and `more n = \z p. drop z (p n)`. So
+`v z p` goes to `z` if `v` is 0, and to `p` applied to `v - 1` if not.
+
+**States.** State `i` is named by the function that takes the codes of all states
+to the `i`-th, dropping the rest. The driver is
+`s = \s e o k a b. k code0 ... codeh s e o a b`, and `s s e o k a b` runs the
+state named `k`. The codes take `s e o a b` to:
+
+| State | Term |
+| --- | --- |
+| increment `a`, go to `j` | `s s e o j (more a) b` |
+| test `a`, go to `j` or `k` | `a empty full s e o b` |
+| print 0, go to `j` | `e (s s e o j a b)` |
+| halt | `\z. z s e o a b` |
+
+Here `empty = \s e o b. s s e o k zero b` and `full = \n s e o b. s s e o j n b`.
+They hold no free `s`, `e` or `o`, so the one not taken can be dropped.
+
+The leftmost reduction follows the machine state by state. The halting term lacks
+an argument and its parts have normal forms, so the run stops iff the machine
+halts. Our interpreter also runs a `0` or `1` left alone in an argument, so each
+halting run ends by printing `01`, for the unused `e` and `o`.
