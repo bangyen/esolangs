@@ -131,20 +131,23 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.inject.generator:inject_request"
+witnesses = "esolangs.languages.inject.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The loop runs eight lines a read, the past-EOF read included, and
 # four to finish; the halving eight a tested input, three an ignored
-# one, plus n reads and ten (9n+5 with one ignored, shipping from n=11);
-# the constant reader n+7.  A tree's jumps are all forward, so its line
-# count bounds it; shared subtrees cost one close a reference on the
-# path, 139 at n=13 where 9n+10 was claimed.
+# one, plus n reads and ten (equal on 2,370 non-constant tables at
+# n=3..10); the constant reader n+7.  A tree reads every input first and
+# tests each at most once a path, with forward jumps only, so its worst
+# row is the longest path of its line DAG (equal on 392 tree tables at
+# n=7..11).  Shared subtrees cost one close a reference on the path:
+# 139 at n=13, where 9n+10 was claimed.
 provider = "esolangs.languages.inject.proof_formulas:execution"
-exact = [5, 6]
-arities = [5, 6]
+exact = [5, 6, 7]
+arities = [5, 6, 7]
 first = 5
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}", formula = "8n+12 looped, 9n+5 halved, the tree's line count" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}", formula = "8n+12 looped, 9n+5 halved, a tree's longest path" }
 
 [resource_evidence.workspace]
 # Span widths cover the constant program's input blocks.  The loop

@@ -39,9 +39,14 @@ def test_five_input_source_maximum() -> None:
                     following.get(key, 0), threshold + inside + boundary
                 )
         states = following
-    # 454 bounds the packed and threshold prices; the tree undercuts the
-    # tables reaching it, and the largest found is the witness's 453.
+    # 454 bounds the packed and threshold prices.  One word sequence reaches
+    # it on both, and the tree ships it at 349, so 453 is the maximum.
     assert max(min(price, v) for (_, price), v in states.items()) == 454
+    reaching = _priced_at_least(454, fixed + 1, base)
+    assert reaching == ["11100100111001001110010011100100"]
+    assert len(container(reaching[0])) == 349
+    # Positive control: 4,589 sequences reach 453.
+    assert len(_priced_at_least(453, fixed + 1, base)) == 4589
     # An ignored input leaves four essential ones: the packed route's eight
     # blocks take at most seven 9-character word changes.
     for at in range(5):
@@ -49,6 +54,49 @@ def test_five_input_source_maximum() -> None:
         lifted.insert(at, 0)
         fixed = len(_packed_program(5, lifted, 1, iter([0])))
         assert fixed + 7 * len("\n-3 b>=15") < 453
+
+
+def _priced_at_least(target: int, packed: int, threshold: int) -> list[str]:
+    """Five-input tables whose packed and threshold prices both reach target."""
+
+    def inside(h: int, word: int) -> int:
+        first, last = divmod(word, 2)
+        return (6 + len(str(2 * h + 1)) + first) if first != last else 0
+
+    def boundary(h: int, prior: int, word: int) -> int:
+        first = word // 2
+        return 6 + len(str(2 * h)) + (1 - first) if prior % 2 != first else 0
+
+    def extra(h: int, prior: int, word: int) -> int:
+        return len(f"\n{word - prior} b>={16 + h}") if word != prior else 0
+
+    # The largest price each route can still add from block h after `prior`.
+    more = {(16, word): (0, 0) for word in range(4)}
+    for h in range(15, 0, -1):
+        for prior in range(4):
+            more[h, prior] = (
+                max(extra(h, prior, w) + more[h + 1, w][0] for w in range(4)),
+                max(
+                    inside(h, w) + boundary(h, prior, w) + more[h + 1, w][1]
+                    for w in range(4)
+                ),
+            )
+    found: list[str] = []
+
+    def walk(words: list[int], price: int, cost: int) -> None:
+        h = len(words)
+        if h == 16:
+            found.append("".join(f"{word:02b}" for word in words))
+            return
+        for word in range(4):
+            p = price + extra(h, words[-1], word)
+            c = cost + inside(h, word) + boundary(h, words[-1], word)
+            if min(p + more[h + 1, word][0], c + more[h + 1, word][1]) >= target:
+                walk([*words, word], p, c)
+
+    for word in range(4):
+        walk([word], packed, threshold + inside(0, word))
+    return found
 
 
 def _letters(count: int) -> int:

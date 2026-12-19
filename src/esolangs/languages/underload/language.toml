@@ -130,10 +130,13 @@ cases = [
     { expression = "3T+n²+5n+5" },
 ]
 exact = [1, 2, 3, 4, 5]
+# n>=6 race: the drop list, always a candidate, reaches 3T+n²+5n+5 on the
+# alternation with its last pair repeated; the tree ships it shorter.
+race = { provider = "esolangs.languages.underload.proof_formulas:route_sizes", arities = [6, 7, 8, 9, 10, 11, 14], routes = { "drop list" = [263, 473, 877, 1667, 3227, 6325, 49423] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

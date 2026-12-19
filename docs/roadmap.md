@@ -5,12 +5,18 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Forty-three ledger cells claim an upper bound, not the attained worst case:
-scaling for /// (from n=5), 1 + i (from n=11), 6-5 (from n=7), 2D-Reverse (from n=10), Back (from n=10), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Container (n=5), Dragon eater 67 loves eating children, kxgxyo,
-LaserFuck (from n=4), Line (from n=6), Markont (from n=4), Minsky Swap (n=5, from n=8), Piet (from n=4), Pilas, REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=8), Smallfuck (from n=7), StackFlow (from n=9) and Underload (from n=6).
-Execution for Boolfuck (n=5, from n=8), Chicken (from n=9), Dimensional (from n=7), Inject (from n=11), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=8), StackFlow (n=9, from n=11) and Taglate (from n=4), and
-workspace for 6-5 (from n=8), A Painter Ant (n=5), artppeice (from n=6), Bifunge (n=4, from n=6), Dimensional (from n=5), LaserFuck (n=3..6, from n=8), Line (n=5), Monotonic Boolfuck (n=5), Piet (from n=4), Super SNUSP (from n=7) and Tubes (from n=6), likewise.
+Thirty-seven ledger cells claim an upper bound, not the attained worst case:
+scaling for 1 + i (from n=12), 6-5 (from n=8), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
+LaserFuck (from n=7), Minsky Swap (from n=8), Piet (from n=4), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12), and Smallfuck (from n=7).
+Execution for ///, Line and Minsky Swap (n=5), Back (n=3..5, from n=7), Backstroke (from n=7), Boolfuck (n=5, from n=8), Dimensional (from n=9), Piet (from n=8), StackFlow (from n=11) and Tubes (from n=5), and
+workspace for /// and Minsky Swap (n=5), artppeice (from n=6), B-tapemark (from n=5), Backstroke (from n=4), Bifunge (from n=6), CreativeScript v2 (from n=8), Dimensional (from n=6), Hot (from n=7), LaserFuck (from n=8), Line (n=5), Piet (from n=4), Super SNUSP (from n=7) and Whitespace (from n=9), likewise.
+SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
+ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
+Race size cells pin a raced route instead: kxgxyo and Pilas at n=6, Shakespeare at
+n=9..11, Markont from n=4, 2D-Reverse from n=10, LaserFuck at n=4..6, Underload
+from n=6, Back, Backstroke at n=4, 5, Line, /// and 6-5 at n=7, StackFlow at
+n=16.
 
 ## Counting-gap size work
 
@@ -20,24 +26,39 @@ generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
 Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
 Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: LaserFuck 19.3,
-Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
-10.9, Quassaunt 5.9.
+Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
+!dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9.
 
-- **SLOW ACV MAMMALIAN 98.2:** 49x at n=16 (2026-12-17), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
+- **COD 918:** 290 cells an entry at n=12 after private first-child
+  corridors (22d3e0a57); leaves are 60% of the widest tree at n=12
+  (26 columns fed along row 4, 35 from a tap), and a split-free `01` leaf is a
+  [wall](limitations.md#optimizations-not-shipped).  Untried: overlapping
+  one node's arms (rows 5..10) with the next node's read (rows 0..4).
+- **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
   slots for the known `leapfrog_resume` reading (to 116,934; n=16
   787,119; 256 rows per 256 slots at I/O 256, 512 per 765 at I/O 255),
-  and merging on equal sums at the earliest address (to 96,489; n=16
-  769,644).  At n=12 the read chain is still 33,265 chars, 91% SEED:
-  a pool level costs 170-480 tokens where its live code is ~150, the rest
-  dead landing slack and arm pad, because the next lead-in `2y mod 255`
-  is fixed by this level's hop; stride levels cost ~810, their raise arms
-  needing stash windows.  Rejected: choosing each pool's hop cell among
-  its ~11 residues mod 23 to shorten the prologue's two SEED solves saves
-  17.5%/13.2% at n=7/8 (n=5 +1.1%), under the 20% declining bar; the rest
-  is forced zero beds and array 22's solves, which step 23 leaves fixed
-  (notes/slow/hop_choice.diff, 2026-12-17).
+  merging on equal sums at the earliest address (to 96,489; n=16
+  769,644), and (m+9)/2 free weights from n=13 (n=16 586,693).  No
+  chain lever (2026-12-18): a level's dead slack and pad are fixed mod 256
+  (a SEED moves address and head together, so filler only trades dead
+  SEEDs for live no-ops), leaving each merge's hop as the one choice.
+  All dead tokens are 18.0% of n=8 and 14.9% of n=12, under the 20% bar
+  even if removed; a searched one-step lookahead over the hop saves
+  1.1%/9.8%/8.7% at n=8/10/12 (notes/sacv-scatter).  Choosing each
+  pool's hop cell saves 17.5%/13.2% at n=7/8, also under it
+  (notes/slow/hop_choice.diff).  Thrifty solves (cheapest byte a cell
+  allows, raced against the forced ones) cut n=8 38,330 to 31,215 and
+  n=12 96,489 to 84,664; the table and the chain's trampoline solves are
+  what remain (notes/sacv-math/report.md surveys the math: no table
+  encoding beats one token a row).  Doubling residue solves (`DIGEST
+  EXCRETE` doubles array 0's sum mod 255: 84 chars against a 635-char
+  unary run) fit only one-path solves, since a merge's two branches would
+  append different cells; on the table jump they move n=5..10 by -16.5,
+  -10.7, -10.0, +5.4, +5.1, -9.3% (notes/sacv-next/binary_solve.diff),
+  the ~4% saved lost in the chain's scatter.  Live array-0 solves are 20%
+  of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
 - **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
   halving decoder and renamed constants; no lever known: 90% of n=16 is
   8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
@@ -93,23 +114,30 @@ Back 12.8, Piet 12.1, !dragon!eater!67!loves!eating!children! 11.7, Lorry
   bury the high index under the low one, and one shared decoder adds the
   same differences on every branch, fitting only tables that are a sum
   of a high part and a low part.
-- **Malbolge 24.4:** a fixed layout, not a per-row cost: one placement
-  of labels, hubs, stubs and readout cells serves every arity, so the
-  source is 13,340 chars for n<=11 and 15,260 at n=12-13; at n=16 it
-  fills the 59,049-cell memory at 5.9x the floor.  The lever is a compact
-  per-arity layout for small n, which re-plans navigation, where
-  loop-less replacements already lost (11,364-12,532 against 5,070).
 
 ## Small-n counting gap
 
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 35.4 / 12.9,
-Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 30.3 / 14.2, SendStuff 27.5 / 16.2 and
-Back 25.9 / 12.8. A ratio that falls toward n=12 is either a large-n
-route racing too late or fixed setup; split each row's n=8 source before
-building.
+Backstroke 39.8 / 14.4, Chicken 39.2 / 18.0, B-tapemark 38.1 / 18.3, artppeice 39.3 / 7.7,
+Bitdeque 32.9 / 17.7, Quassaunt 32.0 / 4.4, LaserFuck 30.7 / 17.2, Taglate 27.1 / 9.6, SendStuff 27.5 / 16.2 and
+Back 25.9 / 12.8. No route races late: artppeice's packed words
+(beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
+shared route are all raced at n=8, and SendStuff is one shared diagram
+throughout (2026-12-18).  The n=2
+program, a proxy for setup, is 50% of n=8 for Quassaunt (729 of 1,450,
+keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
+for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
+is sharing and packing that grow with n (notes/counting/small-n/curve.py).
+Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
+
+Backstroke returned (d0adec43f) and one-instruction blocks cut it 18.6%
+at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
+65-index blocks (708), the J routers' XOR over all 48 region cells
+(850), the c rotations (465), the regions (434) and block routers (88).  A halving J stage
+saves ~5%: both routers of a pair carry its lists.  An exact split is a
+[wall](limitations.md#optimizations-not-shipped).
 
 B-tapemark left the list: it is ranked in characters, but its bar is
 area, now 37.3 at n=8 against the floor after its side walks (3,580 ->
@@ -119,9 +147,11 @@ Combientièm left the list at 22.1 (from 25.4) after its bindings moved
 to the inputs' Comp entries (13.1% at n=8 on 200 tables); its step
 ledger is now exact.
 
-Taglate's eight-row leaves cut 31.3% of characters at n=8 (200 tables,
-46.3% at n=12) but its ratio rose, 27.5 -> 30.3: leaf characters
-192-447 widen A from 33 to 274.
+Taglate's sixteen-row leaves (astral seed characters) cut n=8 from 959
+to 715 chars (25.4%; 43.6% at n=12) after eight-row leaves cut 31.3%;
+the ratio falls only to 27.1 because leaf characters widen A to 831.
+n=8 is a 66-char seed (32 of leaves) and 648 of commands, 424 of them
+the four reduction levels' rotations (76 fixed each).
 
 Container left the list at 24.3 (from 34.1) after held reads replaced its per-input
 windows and latches (26.7% at n=8 on 200 tables).
@@ -140,6 +170,8 @@ the four renames around the low inputs cannot become two (the rename
 back lands on an existing queue in pass 2 and halts); and a one-loop
 reader needs a pass to double a unary counter or halve the table, one
 word a line.  What remains is ~150-250 chars, under the 20% bar.
+Packed words (2^beta entries naming their expansion queue) ship from
+n=10 and lose 15% at n=8: 2^(2^beta) queues cost ~120 chars each.
 
 LaserFuck snakes its lookup to the area-optimal width (34.7% of area at
 n=8; 3,120 -> 2,034 cells, area ratio 48.8 -> 31.8).  Its per-input
@@ -189,16 +221,16 @@ every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 
 ## Scaling-removed languages
 
-Six removed languages can return with an uncapped `O(T)` construction
-([removed languages](limitations.md#removed-languages)): Backstroke
-(`O(T log n)`), Vandevelo (`O(T log n)`), COD (`Theta(T log T)` area),
-WII2D, ZTOALC L and Interprogck8 (40-input cap), plus deferred BitPush.
+Four removed languages can return with an uncapped `O(T)` construction
+([removed languages](limitations.md#removed-languages)): Vandevelo
+(`O(T log n)`), WII2D, ZTOALC L and Interprogck8 (40-input cap), plus
+deferred BitPush.
 
 ## Wiki intake
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-18 17:25 UTC (revision 207663),
+check across every revision. Screened through 2026-12-18 23:08 UTC (revision 207694),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.

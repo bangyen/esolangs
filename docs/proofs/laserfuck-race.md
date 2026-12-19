@@ -5,8 +5,11 @@ and $w=12n+32$. The generator races the pruned tree, weighted lookup and
 shared layout; through three inputs the tree ships every nonconstant
 table, and from four the lookup ships 29,618 of 65,534. Below seven
 inputs the tree maxima below bound the race; from four they are not
-attained, the lookup winning their witnesses. Constants use a separate
-three-row reader.
+attained, the lookup winning their witnesses. At four to six inputs the
+plain lookup's ceiling $3(4T+53n+7)$ (the crossing's lookup area at one
+positive row, exhaustive at four) is lower; the last-row one-hot table
+reaches it, and every table races it, so it is the ledger's bound there.
+Constants use a separate three-row reader.
 
 ## Source area
 
@@ -49,7 +52,7 @@ The prefix costs 10 columns, the stages at most 110, 166, 210, 226
 and 172, and cleanup at most 25. The three-row shared layout thus costs
 at most $3\cdot919=2757$ cells. A parity block of 16 rows followed by
 a parity block of 8 rows and `00010010` loses two bottom tests and
-ships the 2760-cell tree.
+builds the 2760-cell tree.
 
 ### Six inputs
 
@@ -76,7 +79,7 @@ two on the farthest state. Dispatch costs at most $32+2(33)+29+25$,
 giving at most 258 columns including its reader and moves. The prefix
 and cleanup cost at most 10 and 53. Total width is at most 1895,
 giving 5685 shared cells. The witness collapses one pair in each
-quarter, preserving all other tests, and ships the 6240-cell tree.
+quarter, preserving all other tests, and builds the 6240-cell tree.
 
 ### Lookup crossing
 

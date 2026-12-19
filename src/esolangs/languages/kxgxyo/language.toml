@@ -122,10 +122,12 @@ cases = [
     { expression = "61*2^(n-2)-7" },
 ]
 exact = [1, 2, 3, 4, 5]
+# n=6 races: the tree route's exact maximum 969 (parity), so shipped <= 969.
+race = { provider = "esolangs.languages.kxgxyo.tests.formulas:route_sizes", arities = [6], routes = { tree = [969] } }
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 60 }

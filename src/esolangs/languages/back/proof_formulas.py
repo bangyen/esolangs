@@ -1,4 +1,15 @@
-"""Source terms for default pair-tree execution."""
+"""Source terms for default pair-tree execution, and the raced size route."""
+
+from esolangs.generation.grid import grid_area
+from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import input_weights
+from esolangs.languages.back.generator import (
+    _FOLD_BASE,
+    _back_htree,
+    _back_ordered,
+    back,
+)
 
 
 def _constant(n: int, program: str) -> bool:
@@ -62,4 +73,26 @@ def packed_terms(n: int, program: str) -> dict[str, int]:
         "P": sum(max(1, x.bit_length()) for x in (height - 1, width - 1, tape - 1))
         + tape
         + 5
+    }
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """Area of the route setting the size bound: the comb through n=7, then the fold.
+
+    The default races both, so neither is below the shipped area; a table
+    reduced past the fold's base, or constant, gives the shipped program.
+    """
+    n = len(table).bit_length() - 1
+    weights, kept = input_weights(table, n)
+    levels = len(kept).bit_length() - 1
+    if len(kept) == 1 or (n > 7 and levels <= _FOLD_BASE):
+        return {"pinned": grid_area(back(table))}
+    ids = subtree_ids(kept)
+    if n > 7:
+        return {"pinned": grid_area(_back_htree(kept, weights, ids=ids).source)}
+    order = tuple(range(levels))
+    if symmetric_outputs(kept, levels) is not None:
+        order = order[::-1]
+    return {
+        "pinned": grid_area(_back_ordered(kept, order, None, weights, ids=ids).source)
     }

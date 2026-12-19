@@ -9,12 +9,16 @@ from esolangs.languages.malbolge.descriptor import _PACKED_PREFIX, MAX_INPUTS
 from esolangs.languages.malbolge.generator.constant import _constant_program
 from esolangs.languages.malbolge.generator.core import _ENTRY, _hub_layout, _stub_builds
 from esolangs.languages.malbolge.generator.digits import (
+    _COMPACT_HUBS,
     _D_FLOOR,
+    _ELEVEN_HUBS,
     _SHORT_MAX,
     _digits_program,
     _full_layout,
     _hubs,
+    _Layout,
     _longest_stub,
+    _readouts,
 )
 from esolangs.languages.malbolge.generator.packed_layout import _MARKER_SEED_CELL
 from esolangs.languages.malbolge.interpreter import _advance, _initial_memory, _op
@@ -42,6 +46,16 @@ def _full_stub() -> int:
     return longest
 
 
+@cache
+def _low_hubs() -> set[int]:
+    return {
+        v
+        for hubs in (_COMPACT_HUBS, _ELEVEN_HUBS)
+        for vs in _hubs(_Layout(hubs, {})).values()
+        for v in vs
+    }
+
+
 def _main(program: str) -> tuple[int, int, int]:
     """Count prefix steps and data writes through halt or stub dispatch."""
     memory = list(_initial_memory(program))
@@ -54,8 +68,11 @@ def _main(program: str) -> tuple[int, int, int]:
         if op == "v":
             return total, writes, 0
         # The packed prefix dispatches through low register 136 at PC 4242.
+        # A hub below the entry dispatches from its next cell.
         if op == "i" and (
-            d >= _ENTRY or (total == _PACKED_PREFIX and d == _MARKER_SEED_CELL)
+            d >= _ENTRY
+            or d - 1 in _low_hubs()
+            or (total == _PACKED_PREFIX and d == _MARKER_SEED_CELL)
         ):
             return total, writes, 1
         writes += int(op in ("p", "*"))
@@ -77,9 +94,9 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
 @cache
 def _worst_commands(n: int) -> int:
     if n == 1:
-        # Exhaust all four tables: the longest stub belongs to a constant
-        # pair, which takes the separate constant generator at this arity.
-        return 8844
+        # Exhaust all four tables: table 10 attains it.  The longest stub
+        # is the ``n`` stub, which no nonconstant one-input table reaches.
+        return 7886
     if n == MAX_INPUTS:
         # The decoder graph bounds every path; seed 68002 row 84982 attains it.
         return _PACKED_COMMAND_BOUND
@@ -122,3 +139,8 @@ def _constant_workspace(n: int, bit: int) -> int:
 def workspace_terms(n: int, _: str) -> dict[str, int]:
     """Return the larger constant footprint; the nonconstant envelope fits below it."""
     return {"K": max(_constant_workspace(n, bit) for bit in (0, 1))}
+
+
+def scaling_terms(n: int, _: str) -> dict[str, int]:
+    """Return the last readout table cell; compact builds end two past it."""
+    return {"R": max(_readouts(n)) + 1 if 1 <= n <= MAX_INPUTS - 1 else 0}

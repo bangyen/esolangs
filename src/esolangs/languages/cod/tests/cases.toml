@@ -1,0 +1,69 @@
+language = "COD"
+oldid = 195437
+
+[[examples]]
+id = "truth-machine-0"
+source = '''
+ ~.~
+~~.~~~~
+~>.+---
+~~~<~~~
+  ~_~~~
+  ~+---
+  ~ ~~~
+  ~~~'''
+stdin = "0"
+expected = "0"
+
+[[examples]]
+id = "truth-machine-1"
+source = '''
+ ~.~
+~~.~~~~
+~>.+---
+~~~<~~~
+  ~_~~~
+  ~+---
+  ~ ~~~
+  ~~~'''
+stdin = "1"
+expected = "1111"
+stop = "steps"
+max_steps = 60
+
+[[examples]]
+id = "infinite-numeric-cat"
+source = '''
+ ~.~
+~~.~~~~
+~>.+---
+~ ~ ~~~
+~   ~
+~~~~~'''
+stdin = "3 -4 7"
+expected = "3-47"
+stop = "eof"
+
+[[spec_triggers]]
+program = "~~~\n~>x\n~~~"
+stdin = ""
+expect = "ProgramError"
+claim = "an unknown character"
+
+[[spec_triggers]]
+program = " ~.~\n~~.~~~~\n~>.+---\n~ ~ ~~~\n~   ~\n~~~~~"
+stdin = "1"
+expect = "InputExhaustedError"
+claim = "a read with no input left"
+
+[[spec_triggers]]
+program = " ~.~\n~~.~~~~\n~>.+---\n~ ~ ~~~\n~   ~\n~~~~~"
+stdin = "x"
+expect = "ArgumentError"
+claim = "a read given a non-integer token"
+
+[[spec_triggers]]
+program = " ~.~\n ~.~\n~~.~\n~> ~\n~~~~"
+stdin = "1 2 3"
+expect = "HaltError"
+claim = "a cod swims off the grid"

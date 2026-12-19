@@ -275,8 +275,8 @@ _SHARED_BLOCKS = (
 def test_a_shared_tree_outruns_any_linear_step_bound() -> None:
     """Drifting into a shared subtree runs one close per earlier reference.
 
-    Row 8035 runs 139 commands, past the 9n+10 once claimed; the ledger
-    bounds trees by their line count, since every tree jump is forward.
+    Row 8035 runs 139 commands, past the 9n+10 once claimed: the tree's
+    longest path, which the ledger charges.
     """
     blocks = format(int(_SHARED_BLOCKS, 16), "01024b")
     table = "".join("00101010" if b == "1" else "10000110" for b in blocks)
@@ -286,4 +286,4 @@ def test_a_shared_tree_outruns_any_linear_step_bound() -> None:
     stdin = esolangs.encode_inputs("Inject", row_bits(8035, 13), truth_table=table)
     steps = run_to_answer(make_vm("Inject", program, stdin=stdin))
     assert steps == 139 > 9 * 13 + 10
-    assert steps <= execution(13, program)
+    assert steps == execution(13, program)

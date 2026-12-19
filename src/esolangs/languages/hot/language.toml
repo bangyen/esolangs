@@ -111,21 +111,26 @@ witnesses = "esolangs.languages.hot.tests.resource_witnesses:resource_tables"
 # selector a level, the selector dropping the rest of its list, so
 # O(n + Σw) for level widths w: linear. A lookup's K is 8T+24n on every
 # table (walked at n=1..8), its K-chains dropping half the entries.
+# n=4 exhaustive (65,536 tables): 40 rewrites (0011011001101001).
 cases = [
     { through = 3, expression = "max(6n+3,K)" },
+    { through = 4, expression = "40" },
     { expression = "max(16n+7,K)" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.hot.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 6, 7]
+exact = [1, 2, 3, 4, 6, 7]
 arities = [1, 2, 3, 4, 6, 7]
 first = 1
 unit = "rewrites"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
+# n=3, 4 exhaustive over every table: 349 bits (01000110), 718
+# (0001001001101001).
 cases = [
-    { through = 3, expression = "max(48T-21+bl(n),W)" },
-    { through = 4, expression = "max(2494,W)" },
+    { through = 2, expression = "max(48T-21+bl(n),W)" },
+    { through = 3, expression = "349" },
+    { through = 4, expression = "718" },
     { through = 5, expression = "max(3382,W)" },
     { through = 6, expression = "max(4406,W)" },
     { expression = "max(48T-37+bl(n),W)" },
@@ -140,7 +145,7 @@ cases = [
 # (2494/3382) are the unshared parity peaks, unattained because parity
 # ships shared; n=7 stays open (corpus max 5566 vs 6110).
 source_terms = { names = ["W"], provider = "esolangs.languages.hot.proof_formulas:workspace_terms" }
-exact = [1, 2, 6]
+exact = [1, 2, 3, 4, 6]
 arities = [1, 2, 3, 4, 6, 7]
 first = 1
 unit = "bits"

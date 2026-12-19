@@ -9,6 +9,7 @@ arithmetic, so a finished build is correct by construction.
 """
 
 from collections.abc import Iterable, Sequence
+from math import gcd
 
 from esolangs.languages.slow_acv_mammalian.dialect import ARRAYS as _ARRAYS
 from esolangs.languages.slow_acv_mammalian.dialect import MammalianModuli
@@ -46,9 +47,19 @@ def _aim(start: int) -> int:
 def _seeds_onto(
     head: int, step: int, targets: Iterable[int], modulus: int = _MODULUS
 ) -> int:
-    """Fewest ``SEED``s stepping ``head`` by unit ``step`` onto one of ``targets``."""
-    inverse = pow(step, -1, modulus)
-    return min((target - head) * inverse % modulus for target in targets)
+    """Fewest ``SEED``s stepping ``head`` by ``step`` onto one of ``targets``.
+
+    An even ``step`` (an odd array) reaches only the targets ``head``'s
+    multiple of ``gcd(step, modulus)`` away.
+    """
+    common = gcd(step, modulus)
+    modulus //= common
+    inverse = pow(step // common, -1, modulus)
+    return min(
+        (target - head) // common * inverse % modulus
+        for target in targets
+        if (target - head) % common == 0
+    )
 
 
 def _read_seeds(head: int, total: int, modulus: int, *, headroom: int = _J2 + 1) -> int:
@@ -72,17 +83,20 @@ class _Sums:
     and by ``SPRINT``'s ``curr[acc]``, so those carry their cells.
     """
 
-    __slots__ = ("acc", "cells", "heads", "io_modulus", "n0", "nw", "ptr")
+    __slots__ = ("acc", "cells", "heads", "io_modulus", "n0", "nw", "ptr", "thrifty")
 
-    def __init__(self, *, io_modulus: int = _IO_MODULUS) -> None:
+    def __init__(self, *, io_modulus: int = _IO_MODULUS, thrifty: bool = True) -> None:
         self.io_modulus = MammalianModuli(io_modulus=io_modulus).io_modulus
+        # Thrifty solves pick the cheapest byte a cell allows; the forced
+        # ones can merge better downstream, so the two builds race.
+        self.thrifty = thrifty
         self.heads = [0] * _ARRAYS
         self.cells: dict[int, list[int]] = {}
         self.n0 = self.nw = self.acc = self.ptr = 0
 
     def clone(self) -> "_Sums":
         out = _Sums.__new__(_Sums)
-        out.io_modulus = self.io_modulus
+        out.io_modulus, out.thrifty = self.io_modulus, self.thrifty
         out.heads = list(self.heads)
         out.cells = {key: list(val) for key, val in self.cells.items()}
         out.n0, out.nw, out.acc, out.ptr = self.n0, self.nw, self.acc, self.ptr

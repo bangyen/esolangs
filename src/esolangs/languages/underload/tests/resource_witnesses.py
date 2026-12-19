@@ -13,7 +13,8 @@ def _shifted(n: int, j: int) -> str:
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
-    if n == 5:
-        # The size maximum; from n=6 the tree undercuts every such shift.
-        return (_shifted(5, 22),)
-    return (_SIZE[n - 1],) if n <= len(_SIZE) else ()
+    if n >= 5:
+        # The size maximum at n=5; from n=6 the tree undercuts every such
+        # shift, but the drop-list route still reaches 3T+n²+5n+5 on it.
+        return (_shifted(n, 22),) if n == 5 else (_shifted(n, (1 << n) - 1),)
+    return (_SIZE[n - 1],)

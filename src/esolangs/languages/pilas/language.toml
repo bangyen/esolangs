@@ -138,10 +138,13 @@ cases = [
     { expression = "20T-22" },
 ]
 exact = [1, 2, 3, 4]
+# n=6 races: the tree route's exact maximum 20T-22 = 1258 (the joined
+# maximizers); the shared route ships them far shorter.
+race = { provider = "esolangs.languages.pilas.proof_formulas:route_sizes", arities = [6], routes = { tree = [1258] } }
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

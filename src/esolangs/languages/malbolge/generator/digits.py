@@ -55,6 +55,7 @@ from esolangs.languages.malbolge.descriptor import _DIGITS_N as _DIGITS_N
 from esolangs.languages.malbolge.interpreter import _crazy
 
 from .core import (
+    _ENTRY,
     _HUB_LOW_TRITS,
     _IDENTITY_STUB,
     _K_CELL,
@@ -74,6 +75,7 @@ from .core import (
     _build_constants,
     _chain,
     _emit_chain,
+    _hub_landing,
     _hub_layout,
     _main_planner,
     _merge_code,
@@ -89,7 +91,7 @@ from .core import (
     _walker,
     _write_hubs,
 )
-from .emitter import _Page, _Planner, _valid_chars
+from .emitter import _Page, _Planner
 from .isa import (
     _ALL1,
     _ASCII_BIT_TRITS,
@@ -275,6 +277,49 @@ def _short_layout(first_table: int, last_table: int) -> _Layout:
     return _Layout(seeds, {"1": one, "n": negated, "0": zero, "x": identity})
 
 
+#: Up to twelve inputs the tables end below 10,200, so the hubs move below
+#: the code and the stubs into lanes beside the tables.  Twelve's tables
+#: start at 6,562 and its code continues on a page past them.
+_COMPACT_MAX = 12
+#: Hub values hold only 0 and 2 trits (re-swapping a label class under
+#: ``A = all-1`` fixes no other), so none lies in 6561..13121.  ``K2 K0``
+#: takes seed 2·81 + k to 162 plus k's low trits as 0/2, among the walked
+#: cells; a hub uses its next two cells.
+_COMPACT_HUBS = {
+    lab: (g, "K2 K0") for lab, g in zip("n01x", (83, 88, 92, 97), strict=True)
+}
+#: Lane-midpoint stubs past the code and below every table cell.  ``0``'s
+#: builder must sit below the last landing back to the pointers: lane 31's
+#: fails up to five inputs.
+_COMPACT_LANES = {"1": 36, "n": 37, "x": 38, "0": 34}
+#: Eleven inputs' tables start in lane 36, leaving lanes 32-35, whose seeds
+#: 92 and 97 are hub seeds; hubs 216/186 free them.  Of 18,872 layouts
+#: building n=11 at 10,200 chars (1 seed 81..113), this one runs the
+#: fewest worst-case commands, 7,702.  Every one overlaps the longer code
+#: of some n<=10.
+_ELEVEN_HUBS = {**_COMPACT_HUBS, "1": (108, "K2 K0"), "x": (95, "K2 K0")}
+_ELEVEN_LANES = {"1": 33, "n": 35, "x": 34, "0": 32}
+#: Only lanes 33-35 have table-free midpoints at twelve inputs and 42 never
+#: builds; of 1,680 layouts over 33-35 and 42-46 with either hub set, this
+#: one ends lowest.
+_TWELVE_LANES = {"1": 44, "n": 33, "x": 34, "0": 43}
+
+
+def _compact(n: int) -> bool:
+    """Return whether ``n`` inputs build the compact layout."""
+    return n <= _COMPACT_MAX
+
+
+def _compact_layout(n: int) -> _Layout:
+    """Hubs below the code, every stub at a lane midpoint below the tables."""
+    hubs, lanes = {
+        11: (_ELEVEN_HUBS, _ELEVEN_LANES),
+        12: (_ELEVEN_HUBS, _TWELVE_LANES),
+    }.get(n, (_COMPACT_HUBS, _COMPACT_LANES))
+    stubs = {lab: _lane_mid_stub(lane) for lab, lane in lanes.items()}
+    return _Layout(dict(hubs), stubs)
+
+
 def _full_layout() -> _Layout:
     """Pack the operand stubs in the three lanes of the first free block."""
     seeds = {label: (g, _SEED_CHAIN) for label, g in _D_SEEDS.items()}
@@ -300,12 +345,11 @@ def _longest_stub(n: int) -> int:
 
     A ``1`` or ``n`` stub runs every character; ``0`` and ``x`` run three.
     """
-    readouts = _readouts(n)
-    hubs = _hubs(_short_layout(min(readouts) + 1, max(readouts) + 1))
-    cells = _operand_cells()
+    first, last = min(_readouts(n)) + 1, max(_readouts(n)) + 1
+    layout = _compact_layout(n) if _compact(n) else _short_layout(first, last)
+    hubs, cells = _hubs(layout), _operand_cells()
     return max(
-        len(_operand_stub(min(_valid_chars(hubs[lab][0] + 2)) + 1, cells[lab]))
-        for lab in "01n"
+        len(_operand_stub(_hub_landing(hubs[lab][0]) + 1, cells[lab])) for lab in "01n"
     )
 
 
@@ -548,7 +592,11 @@ def _digits(n: int) -> _Digits:
     if len(set(tables)) != len(tables) or last_table >= _WORDS:
         raise AssertionError("readouts collide or wrap")
     short = _short(n)
-    layout = _short_layout(first_table, last_table) if short else _full_layout()
+    compact = _compact(n)
+    if compact:
+        layout = _compact_layout(n)
+    else:
+        layout = _short_layout(first_table, last_table) if short else _full_layout()
     cells = _allocate_cells(layout)
     occupied = set(tables)
     _, pointer = _pointers(_D_LABEL, _seed_values(layout).items(), single=True)
@@ -556,7 +604,7 @@ def _digits(n: int) -> _Digits:
     data, stubs = _hub_layout(
         _hubs(layout),
         occupied,
-        _D_FLOOR,
+        min(v for vs in _hubs(layout).values() for v in vs) if compact else _D_FLOOR,
         cells.builds,
         packed=not short,
         claimed=claimed,
@@ -569,7 +617,10 @@ def _digits(n: int) -> _Digits:
     swap_cell = None if short else walked()
     _emit_digit_jump(main, cells, pointer, layout, swap_cell=swap_cell)
     code = _merge_code(main.code, stubs, main.data, occupied, claimed)
-    words = max(*code, *main.data, last_table) + 1 if short else _WORDS
+    # Compact stubs sit below the tables, which would then end the source;
+    # two more cells keep the recurrence's seed glyphs off the tables.
+    end = last_table + 2 if compact else last_table
+    words = max(*code, *main.data, end) + 1 if short else _WORDS
     return _Digits(code, main.data, tables, words)
 
 
@@ -601,6 +652,10 @@ def _allocate_cells(layout: _Layout) -> _DCells:
     """
     operands = _operand_cells()
     used = {*_T_LOW, *(cell for cells in operands.values() for cell in cells)}
+    # A hub below the code keeps its two cells from the walker.
+    used |= {
+        v + k for vs in _hubs(layout).values() for v in vs if v < _ENTRY for k in (1, 2)
+    }
     helper = _helper_cells(used)
     low, walked = _walker(used, _SOURCE_BYTES.start + 1), _walker(used)
     gadget = [[low(v) for v in init] for init in _d_inits()]

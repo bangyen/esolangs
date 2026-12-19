@@ -169,6 +169,18 @@ class _Planner:
         for width in _LANDING_WIDTHS:
             tier(width, min(_SOURCE_BYTES.stop, target))
 
+        if pos > target and pos < self.ceiling:
+            # No landing reaches the target; hop to any lower landing and
+            # route from there when that beats the reset's walk and data word.
+            hop = self._landings.first(pos, _SOURCE_BYTES.start + 1, pos - 1, exclude)
+            if hop is not None:
+                value = self.mem[hop]
+                assert value is not None
+                rest = self._route(value + 1, target, pending, exclude=exclude)
+                walk = self.ceiling + _RESET_OFFSET - pos + 1
+                if not rest.data and hop - pos + 1 + len(rest.ops) <= walk + len(ops):
+                    ops.append("o" * (hop - pos) + "j")
+                    return _Route("".join(ops) + rest.ops, data)
         if pos > target:
             # The walked region ends on an encoding-period boundary.
             # The first legal site for byte 33 jumps back to 34.

@@ -23,11 +23,14 @@ When the leading essential input's half is constant, that input instead
 prints the constant and halts, weighing 0: the half costs one block.  From
 four essential inputs the k = floor((m-2)/2) lowest instead offset the table
 by their index, and each copy dequeues a group of 2^k entries, so the
-counter shrinks to T/2^k words (:func:`_grouped`).
+counter shrinks to T/2^k words (:func:`_grouped`).  From ten, a table
+word holds 2^beta entries and names the queue that expands it
+(:func:`_packed`), each of the 2^(2^beta) patterns costing about 120
+characters.
 
 Size:
-    2 characters per counter word and per entry, about 110 per input:
-    O(T) characters; n=4 parity: 587 chars, n=10 random 1847: 3,593 chars
+    2/2^beta characters per entry, about 60 per input: O(T) characters;
+    n=4 parity: 587 chars, n=10 random 1847: 3,037 chars
 
 Decisions:
     The screening probe's gate tree, with no executed back-edge, emitted
@@ -200,6 +203,104 @@ def _grouped(lookup: WeightedLookup, k: int) -> str:
     return "\n".join("00:00:00 " + line for line in lines)
 
 
+#: Names for the packed lookup's word queues, clear of every fixed name.
+_WORD_NAMES = "ABCFHIJKLNOQRSWZ"
+
+
+def _packed(lookup: WeightedLookup, beta: int) -> str:
+    """Emit a lookup whose table words each hold ``2^beta`` entries.
+
+    A word names one of the queues its entry patterns get, so ``<T> M``
+    enqueues ``M`` into the indexed word's queue; every queue then gets a
+    ``0``, and dequeuing each sends its own pattern after ``M`` to ``M``
+    or to the sink, so only the indexed word expands into ``M``.  The
+    ``beta`` lowest inputs offset ``M`` as the next ``kw`` offset ``T``,
+    patterns stored reversed; ``kw`` balances counter words against the
+    ``2^kw - 1`` dequeues a copy.  The word queues are joined and quit
+    every pass, as the indexed one keeps its ``0``.
+    """
+    b = 1 << beta
+    kept = sum(map(bool, lookup.weights))
+    kw = max(0, (kept - beta - 2) // 2)
+    words, table = 1 << kw, lookup.table
+    unit = b * words
+    stream = [
+        table[g + w * b : g + (w + 1) * b]
+        for g in range(0, len(table), unit)
+        for w in reversed(range(words))
+    ]
+    used = sorted(set(stream))
+    names = dict(zip(used, _WORD_NAMES, strict=False))
+    queues = [names[pattern] for pattern in used]
+    weighted = [_name(i) for i, w in enumerate(lookup.weights) if w]
+    lines = [
+        "-!- 0 has joined. ()",
+        "-!- 1 has joined. ()",
+        f"-!- E has joined. ({' '.join([*weighted, '1', 'G', *queues, 'D'])} E)",
+        "-!- T has joined. ()",
+        "-!- M has joined. ()",
+    ]
+    aside = "1"
+    for i, weight in enumerate(lookup.weights):
+        if weight:
+            # The bit inputs fill M, the word inputs T, the rest the counter.
+            stand_in = "M" if weight < b else "T" if weight < unit else "1"
+            if stand_in != aside:
+                if aside != "1":
+                    lines += [
+                        f"-!- 1 has changed nick to {aside}.",
+                        "-!- Y has changed nick to 1.",
+                    ]
+                if stand_in != "1":
+                    lines += [
+                        "-!- 1 has changed nick to Y.",
+                        f"-!- {stand_in} has changed nick to 1.",
+                    ]
+                aside = stand_in
+        lines.append(f"-!- {_name(i)} has joined.")
+        if weight:
+            count = (
+                weight
+                if weight < b
+                else weight >> beta
+                if weight < unit
+                else weight >> (beta + kw)
+            )
+            lines += [f"<{_name(i)}> " + " ".join("0" * count), "<E> 0"]
+    if aside != "1":
+        lines += [f"-!- 1 has changed nick to {aside}.", "-!- Y has changed nick to 1."]
+    lines += [
+        "<E> P",
+        "-!- G has joined. (T)",
+        "<G> " + " ".join(names[pattern] for pattern in stream),
+        "<E> 0",
+        "-!- P has joined. ()",
+        "-!- D has joined. ()",
+        *[f"-!- {queue} has joined. ()" for queue in queues],
+        "<1> 0",
+        *["<T>"] * (words - 1),
+        "<T> M",
+        *["<E> 0"] * len(queues),
+        *[
+            f"<{names[pattern]}> "
+            + " ".join("D" if bit == "0" else "0" for bit in reversed(pattern))
+            for pattern in used
+        ],
+        *["<M>"] * (b - 1),
+        "<M> P",
+        "<E> 0 P",
+        "<D> 0",
+        "<D> 1",
+        "<P>",
+        "-!- P has quit.",
+        "-!- D has quit. ()",
+        *[f"-!- {queue} has quit. ()" for queue in queues],
+        f"<E> {' '.join([*weighted, '0', 'G', *queues, 'D'])} E",
+        "-!- 0 has quit. ()",
+    ]
+    return "\n".join("00:00:00 " + line for line in lines)
+
+
 def artppeice(truth_table: str) -> str:
     """Build an artppeice program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
@@ -229,6 +330,7 @@ def artppeice(truth_table: str) -> str:
     # 1..2^(k-1); k balances 2T/2^k counter words against 2^k dequeues a copy.
     if (k := (len(kept) - 2) // 2) >= 1:
         logs.append(_grouped(projected, k))
+        logs += [_packed(projected, beta) for beta in (1, 2)]
     return min(logs, key=len)
 
 

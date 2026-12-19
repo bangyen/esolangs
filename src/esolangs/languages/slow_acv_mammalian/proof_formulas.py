@@ -2,26 +2,22 @@
 
 from functools import cache, lru_cache
 
-from esolangs.languages.slow_acv_mammalian.generator import _toggle_256
+from esolangs.languages.slow_acv_mammalian.generator import _toggles
 from esolangs.languages.slow_acv_mammalian.interpreter import _OPCODE, _advance, _State
 
-#: Exhaustive through n=3; the essential-set maxima at n=4..7.
-_SMALL_MAXIMA = (11688, 14663, 17018, 23003, 25513, 28203, 35353)
+#: Exhaustive through n=3; the essential-set maxima at n=4..8.
+_SMALL_MAXIMA = (8358, 11363, 14001, 19709, 23309, 25804, 28858, 32523)
 
 
 @cache
 def _toggle_full(n: int) -> int:
     # DIGEST and SPRINT are both six letters, so the slot bits change nothing.
-    table, essential = "0" * (1 << n), list(range(n))
-    return min(
-        len(_toggle_256(table, n, 255, essential, packed=packed))
-        for packed in (False, True)
-    )
+    return len(_toggles("0" * (1 << n), n, 255, list(range(n)), "after"))
 
 
 def source_size(n: int, _program: str) -> int:
-    """The shorter all-essential toggle table from n=8; the measured maxima below."""
-    return _SMALL_MAXIMA[n - 1] if n <= 7 else _toggle_full(n)
+    """The shorter all-essential toggle table from n=9; the measured maxima below."""
+    return _SMALL_MAXIMA[n - 1] if n <= 8 else _toggle_full(n)
 
 
 def _width(value: int) -> int:

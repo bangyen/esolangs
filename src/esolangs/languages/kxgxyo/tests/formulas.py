@@ -1,6 +1,12 @@
 """Source terms of a shared-route program; zero for a tree."""
 
+from esolangs.languages.kxgxyo.generator import _tree
 from esolangs.languages.kxgxyo.shared import shared_bounds
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The tree route's length; the shipped program is never longer."""
+    return {"tree": len(_tree(table))}
 
 
 def execution_terms(n: int, program: str) -> dict[str, int]:

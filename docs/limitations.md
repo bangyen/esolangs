@@ -147,8 +147,38 @@ phase. Carrying inputs as phases fails because material derived from an
 earlier queue item always stays ahead of later material, so a copy's length
 drifts every later read by the running sum of the inputs, never by one
 input alone. Tolerating that drift needs about `m^2` productions, and every
-node region is a production long (2026-12-09). See the archived
-measurements for the other trials.
+node region is a production long (2026-12-09).
+
+Malbolge keeps a breadth-first `goto` through sixteen inputs: the cheapest
+closed-form navigation needs 11,364 commands at n = 1 against the search's
+3,539 plus 1,531 slack, the gap in the label phase (2026-10-21). At
+seventeen a per-trit symbolic planner works (8,366 against static taint's
+8,608) but saves no characters. Circuit Diagram's H layout needs a
+`16r + 16` band for its gadget set; narrower bands need per-wire routing
+search, losing `O(T)` (90a02c493). Line's per-operation outline packing
+lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
+per fork (2026-12-12). Clockwise's descent through the countdown cut area
+1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). OwO's 8-character laps
+in index blocks of 256 or more saved nothing through n = 9 and 9.6% at
+n = 16 (e80026012, reverted); Unlambda's last-input echo saved 8.3% and
+8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
+Smallfuck's root band cell and band 4 saved nothing at n = 7..11;
+Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
+REFRACTRAN cannot take FRACTRAN's packed bank: its fractions are decimal
+integer pairs, so the bank's `3^w/5^k` exponents are spelled out, and its
+plain routes need three fractions a node to FRACTRAN's two (5,286 against
+4,397 characters at n = 10, 2026-12-16).  Ranking its label primes by
+use (smallest to the most-referenced keys) saves 3.1%, 5.8%, 5.1% and
+6.7% at n = 8, 12, 14 and 16 (notes/slack-survey/refr.py, 2026-12-18).
+Backstroke's two block regions
+cannot both shrink to L cells: with two bijections every column's parity
+over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
+0 fit (exhaustive at w = 2: 64 of 256).  A COD leaf whose answer is the
+bit it reads (`01`) still needs its split: an eastbound wire cod sends a
+copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
+and a trap's exit valve passes only 0, so one arm cannot carry two
+answers (2026-12-18). See the archived measurements for
+the other trials.
 
 ### Searches
 
@@ -385,7 +415,7 @@ larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 102 languages.
+The collection has 104 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -499,7 +529,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
-| scaling | Vandevelo, %^2^-1, WII2D, COD, ZTOALC L, Backstroke |
+| scaling | Vandevelo, %^2^-1, WII2D, ZTOALC L |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.
@@ -512,16 +542,6 @@ was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
 at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
-Backstroke was admitted with an `O(T log T)` source build
-(`45933659b`). Packed blocks reduced it to `O(T log n)` for `n` inputs.
-An `O(T)` source exists (2026-12-18, executed at n=6): a block stores its
-rows as pi(J) XOR sigma(J), two permutation instructions, which by Hall's
-theorem (1952) covers any block whose rows XOR to zero (one dummy row
-fixes that).  Shared stages pick the row's bit and run the two selected
-cells, the page's Fredkin bools, on two markers.  Routers force blocks of
-about n/log n rows, and the known decompositions take `O(L^2)` a block,
-so generation is `T n/log^2 n`.  It can return with an `O(L log L)`
-decomposition or a layout that avoids one.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
 
@@ -534,8 +554,13 @@ accumulator and the slot can carry a flight's identity, yet a flight
 crossing a stretch of main-program lines is fixed by its landing line, its
 accumulator and its slot, which acts only as a byte-to-byte map.  Finitely
 many flights can cross one stretch distinguishably, and a path of near
-children nests n flights over its deepest stop.  Only `z`'s deletions and a
-body's call stack hold unbounded state. What!? left because its nonconstant generator needs a
+children nests n flights over its deepest stop.  The only unbounded state,
+`z`'s deletions and a body's call stack, holds no counter.  A pass's walk up
+to its first read touches only lines above that read and the pass deletes at
+or below it, so once a pass reads every later pass reads there: `z` leaves at
+most n - 1 input-chosen deletions.  A call restarts the body at its first
+line with only the accumulator, and a frame resumes only a line the walk
+already passed.  What!? left because its nonconstant generator needs a
 string of length n-15, exceeding the runtime limit above 271 inputs. It
 cannot return: the page caps both tapes at 256 slots, integers at 16 bits
 and strings at 256 characters, and every false `[` skips to the next `]` and
@@ -550,6 +575,22 @@ thirteen-input cuts, so no template computes it at any program length;
 ignored inputs extend the witness to every wider arity
 (`30631e3bc^:docs/proofs.md`, executed by that tree's
 `tests/proofs/deep/pct_squared_minus_one.py`).
+
+The other removals' walls: WII2D has no near-optimal fold rule (about 2.3
+characters an entry at D = 12, 30631e3bc).  Each input is embedded once, so
+the accumulator carries all state; every op but `s` is monotone and `s`
+at most doubles the monotone laps, so reading an alternating colouring of
+D values takes at least log2(D/2) squarings (every string of up to 7 ops,
+97,655, notes/wii2d-return/laps.py).
+Every line-local jump rule for ZTOALC L fails
+(Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
+any layout. Vandevelo's source stays near 8 characters an entry through
+n = 15, but no linear construction is known and its cover-based leads
+failed (e22642ded).  Conditional reads add no table state: `==`, `!=` and
+negation bind affine values, `::` ANDs only within a statement whose value
+is dropped, and a read under a guard only shifts later reads, an offset of
+at most n + 1 values seen only through input bits.  A program is a DNF of
+parity guards over shifted inputs, the Cohen–Shinkar gap (ITCS 2016).
 
 ### Notes on individual languages
 

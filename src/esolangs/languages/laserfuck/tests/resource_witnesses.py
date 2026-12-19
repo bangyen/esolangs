@@ -57,13 +57,26 @@ def diverse_spread_table(n: int, ones: int) -> str:
     return "".join(rows)
 
 
+#: Two-one tables shipping the snaked lookup at its workspace maximum
+#: (exhaustive at n=3, 4; n=5, 6 two-one sweeps).
+_SNAKED_PEAK = {
+    3: "00010010",
+    4: "0000000000100001",
+    5: "00000000000000100000000000000001",
+    6: "1" + "0" * 36 + "1" + "0" * 26,
+}
+
+
+def _last_row(n: int) -> str:
+    """One-hot on the last row: the plain lookup's largest area."""
+    return "0" * ((1 << n) - 1) + "1"
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
-    if n == 3:
-        return (*_laserfuck_worst(n), "00000110")
-    if n == 4:
-        return (*_laserfuck_worst(n), "0000000101100100")
-    return _laserfuck_worst(n) if n < 5 else ()
+    peak = (_SNAKED_PEAK[n],) if n in _SNAKED_PEAK else ()
+    base = (*_laserfuck_worst(n), *peak) if n < 5 else peak
+    return (*base, _last_row(n))
 
 
 def resource_corpus(n: int) -> tuple[str, ...] | None:
@@ -72,12 +85,12 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
         return None
     width = 1 << n
     rows = (_parity(n), _dense(n), "0" * width, "1" * width, *_laserfuck_worst(n))
-    if n in (5, 6):
-        # The sparsest lookup: crossing(n) spread ones peak the workspace.
-        rows += (spread_table(n, crossing(n)),)
+    rows += (_last_row(n),)
     if n == 5:
         # Two collapsed pairs under one eight-row subtree. All other tests survive.
         rows += (_parity(4) + _parity(3) + "00010010", _parity(n)[::-1])
+    if n in _SNAKED_PEAK:
+        rows += (_SNAKED_PEAK[n],)
     if n == 6:
         # Replace the first pair of every quarter, keeping their defects distinct.
         clean = _parity(3)

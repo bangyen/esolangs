@@ -1,7 +1,8 @@
 # StackFlow worst-case source size
 
 For every input count $n\ge1$, `size_terms(n, "")["S"]` is an upper bound on
-emitted character count (exact through $n=8$ via the reduced BDD).
+emitted character count, exact through $n=12$: the reduced BDD through
+$n=8$, a packed layout at $n=9$ and $12$.
 A name is local to its continuation stack. Both stacks can use all
 88 one-character names, then all $88^2$ two-character names, and so on.
 
@@ -10,7 +11,29 @@ layouts (`m` in `{2, 3}`, `c` in `2..5`): each leaf at height $m+c$ pushes
 $2^c$ chunks (each an $m$-input subtable) onto $2^c$ column stacks, and a
 column-select tree pops one column into a shared $m$-input decoder on stacks 1
 and 2. `_packed_size(n, m, c)` bounds each layout using the same level-cap and
-balanced-spelling sums.
+balanced-spelling sums, and prices every fixed stack from its emitted text.
+
+The column stacks are priced jointly (`_columns`). With $V=2^{2^m}-2$
+nonconstant chunks, a chunk held by $h$ columns costs the shorter of $h$
+dispatch lines and $h$ one-line redirects plus its own stack, the
+generator's choice. Both are affine in $h$, so the cost is concave and an
+even split of the holders maximises it. Shared stacks are numbered from
+the output stack up by holder count, so pricing rank $r$ at that number
+plus $r$ never undercuts the real one; ranks are split at the two-to-three
+digit boundary, the more held chunks taking the shorter numbers. A column
+holds at most one chunk per leaf, constants included; a constant's answer
+rule is shorter than the dispatch line it displaces, so constants are
+charged only past $V$ leaves. A table with $k<n$ essential inputs has
+$k$ input stacks and the budgets of a $k$-input table, so no larger size.
+
+At $n=12,16,19$ the bound of the cheapest layout
+($(m,c)=(2,4),(3,3),(3,5)$) is attained by a balanced table: leaf $r$ is
+rows $r\bmod P$, $P=2^{n-m-c}$; column 0 gives it the chunk numbered by the
+low $2^m$ bits of $r$, column $j\ge1$ by the high bits of $a_jr+b_j\bmod P$
+($a_1=1$, $b_1=0$, every $a_j$ odd). Every column then holds
+every chunk equally often, the most spelling the even split allows, and
+columns 0 and 1 make the leaves distinct. At $n=9$ a seeded table attains
+it.
 
 ## Upper bound
 

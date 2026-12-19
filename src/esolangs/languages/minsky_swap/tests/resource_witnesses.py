@@ -54,4 +54,12 @@ def resource_tables(n: int) -> tuple[str, ...]:
     }
     if n in _ex_ws:
         tables += (_ex_ws[n],)
+    # Exhaustive execution and workspace maxima at n=1..4.
+    _small = {
+        1: ("01",),
+        2: ("1001", "0100"),
+        3: ("00100001", "00000001"),
+        4: ("0001011001101001", "0000000100100011"),
+    }
+    tables += _small.get(n, ())
     return tables

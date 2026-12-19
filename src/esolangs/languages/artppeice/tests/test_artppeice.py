@@ -209,3 +209,29 @@ def test_a_grouped_lookup_reads_the_offset_entry() -> None:
         program = generator._grouped(lookup, (bits - 2) // 2)
         assert "<G>" in program
         assert _evaluate("artppeice", program, inputs=bits) == table
+
+
+@pytest.mark.medium
+def test_a_packed_lookup_expands_the_indexed_word() -> None:
+    """Every row of packed lookups, both word sizes, one input ignored."""
+    import random
+
+    from esolangs.generation.projection import input_weights
+    from esolangs.languages.artppeice import generator
+    from tests.support.evaluation import _evaluate
+
+    rng = random.Random(31)
+    for bits, ignored in ((5, None), (7, None), (7, 2)):
+        half = "".join(rng.choice("01") for _ in range(1 << (bits - 1)))
+        table = "".join(rng.choice("01") for _ in range(1 << bits))
+        if ignored is not None:
+            low = bits - 1 - ignored
+            table = "".join(
+                half[(row >> (low + 1) << low) | (row & ((1 << low) - 1))]
+                for row in range(1 << bits)
+            )
+        lookup = input_weights(table, bits)
+        for beta in (1, 2):
+            program = generator._packed(lookup, beta)
+            assert "<T> M" in program
+            assert _evaluate("artppeice", program, inputs=bits) == table

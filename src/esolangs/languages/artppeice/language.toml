@@ -38,7 +38,7 @@ construction = "esolangs.languages.artppeice.generator:artppeice_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3593
+size = 3037
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
@@ -86,15 +86,21 @@ witnesses = "esolangs.languages.artppeice.tests.resource_witnesses:resource_tabl
 # From n=6 the grouped lookup ships (k=floor((n-2)/2)): one copy a
 # pass of 3n+23+2^k lines consumes a counter word, and the 2^(n-k)th
 # pass halts 3n+15 lines in, on the empty counter.
+# From n=10 the packed lookup ships: a pass of 3n+4Q+2^kw+2^beta+28
+# lines a counter word, 2^(n-beta-kw) words (measured 5430 at n=10,
+# row 1023).  Which beta ships depends on the patterns a table uses,
+# and fewer patterns mean fewer lines, so the bound is the most of the
+# three routes' full counts.
 cases = [
     { through = 5, expression = "(3n+8)floor(T/ceil(n/4))+6T+3n+8" },
-    { expression = "2^(n-floor((n-2)/2))(3n+23+2^floor((n-2)/2))+3n+15" },
+    { through = 9, expression = "2^(n-floor((n-2)/2))(3n+23+2^floor((n-2)/2))+3n+15" },
+    { expression = "max(2^(n-floor((n-2)/2))(3n+23+2^floor((n-2)/2))+3n+15, 2^(n-1-floor((n-3)/2))(3n+2^floor((n-3)/2)+46)+3n+24, 2^(n-2-floor((n-4)/2))(3n+2^floor((n-4)/2)+96)+3n+36)" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 arities = [1, 2, 3, 5, 6, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; full counter followed by the empty dequeue" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; full counter followed by the empty dequeue" }
 
 [resource_evidence.workspace]
 # The peak is the second refill of E before the sink is emptied.
@@ -130,12 +136,21 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # From n=6 the grouped lookup (k=floor((n-2)/2), one copy) is shorter
 # and table-independent: 2T table words, 2^(n-k+1) counter words, 2^(k+1)
 # fillers, 2^k-1 group dequeues of 13 characters.
+# From n=10 the packed lookup is shorter: 2^beta entries a word, the
+# indexed word expanding through one of Q = 2^(2^beta) queues, each
+# costing a join, a filler, its pattern and a quit every pass:
+# 2T/b+2^(n-beta-kw+1)+15·2^kw+15b+(2b+90)Q+59n+769 with every pattern
+# used, kw = floor((n-beta-2)/2).  beta = 1 is shortest at n = 10, 11,
+# beta = 2 from 12.  A seeded random table uses every pattern, so it
+# attains the minimum of all three.
 cases = [
     { through = 5, expression = "6T+59n+113ceil(n/4)+208" },
-    { expression = "2T+2^(n-floor((n-2)/2)+1)+2^(floor((n-2)/2)+1)+13·2^floor((n-2)/2)+59n+587+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))" },
+    { through = 9, expression = "2T+2^(n-floor((n-2)/2)+1)+2^(floor((n-2)/2)+1)+13·2^floor((n-2)/2)+59n+587+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))" },
+    { through = 11, expression = "T+2^(n-floor((n-3)/2))+15·2^floor((n-3)/2)+59n+1175+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))" },
+    { expression = "T/2+2^(n-1-floor((n-4)/2))+15·2^floor((n-4)/2)+59n+2397+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; full positional lookup" }

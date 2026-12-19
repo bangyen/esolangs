@@ -6,6 +6,8 @@ from functools import cache
 from itertools import pairwise
 from math import comb
 
+from esolangs.generation.projection import essential_inputs
+from esolangs.languages.markont.generator import _interval_parts, _parts, markont
 from esolangs.languages.markont.interpreter import _Block, _Image
 
 
@@ -601,3 +603,29 @@ def size_terms(n: int, _: str) -> dict[str, int]:
     if n <= 6:
         return {"S": _size_bound(n)}
     return {"S": min(_size_bound(n), *(route_bound(n, k) for k in range(1, min(6, n))))}
+
+
+def _pinned(n: int) -> int:
+    """The route setting S at ``n``: 0 for the DAG, else the tail span k."""
+    if n <= 6:
+        return 0
+    bounds = {0: _size_bound(n)} | {k: route_bound(n, k) for k in range(1, 6) if k < n}
+    return min(bounds, key=bounds.__getitem__)
+
+
+def route_sizes(table: str) -> dict[str, int]:
+    """The length of the route that sets S; the shipped program is never longer.
+
+    A table with too few essential inputs for that route gives the shipped
+    program itself.
+    """
+    n = len(table).bit_length() - 1
+    k = _pinned(n)
+    used = essential_inputs(table, n)
+    if k == 0:
+        parts = _parts(table)
+    elif k < len(used):
+        parts = _interval_parts(table, n, used, k, k)
+    else:
+        return {"pinned": len(markont(table))}
+    return {"pinned": sum(len(p) if isinstance(p, str) else 1 for p in parts)}

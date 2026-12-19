@@ -76,6 +76,16 @@ commands + 1, the first register within 1, and each `+` and run runs at
 most once, so the second register stays within the command count:
 W = 2·bl(commands + 1) + 4 bounds its workspace.
 
+## Diagram at n=5: the shipped maximum is 163
+
+A nonconstant table ships at most its diagram's length.  Over all 2^32
+tables that length is at most 163, reached by 772,152 tables, counted by
+[`scripts/minsky_swap/five_diagram.c`](../../scripts/minsky_swap/five_diagram.c),
+a port of `_diagram`'s rendered length (equal to the generator's on
+3,506 tables: 3,000 random, 500 one-heavy, six fixed).  The table
+`00100111100101101110010001011010` ships 163, so 163 is the exact
+maximum at n=5.
+
 ## Diagram at n=6: the shipped maximum is 263
 
 Let p be the number of `10` pairs, m_d the number of distinct

@@ -146,3 +146,34 @@ def _two_clean_targets(children: int, repeats: int, clean: int, double: int) -> 
             first = min(second - 1, 2 * double + 1)
             maximum = max(maximum, low * first + (repeats - low) * second)
     return maximum
+
+
+@pytest.mark.medium
+def test_five_input_flat_ceiling() -> None:
+    # Cells only grow, so a run writes its final cells plus its control and
+    # cursor peaks.  Restoring a single-zero table's odd cell where a row
+    # leaves it unset gives that row's ceiling over all top-63 flat tables:
+    # every table agrees on it, and row 13's zero reaches the maximum.
+    from esolangs.languages.monotonic_boolfuck.proof_formulas import _is_flat
+
+    ceilings: dict[int, set[int]] = {}
+    for zero in range(31):
+        table = "1" * zero + "0" + "1" * (31 - zero)
+        source = monotonic_boolfuck(table)
+        if not _is_flat(source):
+            continue
+        cell = 2 * zero + 1 - 63
+        for row in range(32):
+            stream = ScriptedIO(f"{row:05b}")
+            machine = _Machine(source, stream)
+            written = WrittenState(machine.workspace_snapshot())
+            while not machine.halted:
+                machine.step()
+                written.sample(machine.workspace_snapshot())
+            missing = cell not in machine.ones
+            restored = written.bits + missing * (cell.bit_length() + 1)
+            ceilings.setdefault(row, set()).add(restored)
+            if (zero, row) == (13, 15):
+                assert written.bits == 257
+    assert all(len(values) == 1 for values in ceilings.values())
+    assert max(max(values) for values in ceilings.values()) == 257

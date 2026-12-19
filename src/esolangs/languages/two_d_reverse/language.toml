@@ -170,10 +170,13 @@ cases = [
 ]
 source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+# n=10..16 race: the formula is the lookup route's maximum, which the
+# full-lower-rows witness reaches while its diagram ships.
+race = { provider = "esolangs.languages.two_d_reverse.proof_formulas:route_sizes", arities = [10, 11, 12, 13, 14, 15, 16], routes = { lookup = [3651, 7051, 13419, 26355, 51419, 101859, 201227] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 22, "5" = 22, "6" = 26, "7" = 26 }, source_units = 68 }

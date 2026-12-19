@@ -1,10 +1,10 @@
-"""Taglate Boolean generator: select an eight-row leaf, divide, then keep a bit.
+"""Taglate Boolean generator: select a sixteen-row leaf, divide, then keep a bit.
 
 Size:
-    O(T) characters; n=10 random 1847: 2,337 chars, n=10 parity: 1,041
-    chars, n=9 random 1847: 1,452 chars. Ignored inputs use a smaller table.
-    The shared route takes parity from n=7 and mod3_narrow n=16 (2,808
-    chars against 199,964).
+    O(T) characters; n=10 random 1847: 1,509 chars, n=10 parity: 1,041
+    chars, n=9 random 1847: 1,012 chars. Ignored inputs use a smaller table.
+    The shared route takes parity from n=9 and mod3_narrow from n=10
+    (n=16: 2,808 chars against 50,739).
 """
 
 from itertools import pairwise
@@ -118,46 +118,66 @@ def _full_layout(truth_table: str, n: int) -> str:
     return seed + "\n" + prefix + reductions + prune + divide + parity
 
 
-_OCTET_BASE = 192
+#: Hex leaves are stored as astral characters: the seed reads ``ord % 65536``,
+#: so U+10000 + v carries any 16-bit value past every line break and surrogate.
+_ASTRAL = 0x10000
+#: The last tested input's group: its strides 2..16 land in its own zeros,
+#: and from 32 every stride wraps past the data onto an even (zero) slot.
+_LAST_GAP = 11
 
 
-def _octet_layout(truth_table: str, n: int) -> str:
-    """Select an eight-row leaf, then divide by its three input factors.
+def _hex_layout(truth_table: str, n: int) -> str:
+    """Select a sixteen-row leaf, then divide by its four input factors.
 
-    As :func:`_full_layout`, with the last three inputs A, B, C decoding:
-    every tested stride lands on the zero two past the last tested input or
-    past the data on an even value slot; A's group carries the 1, 3 for B's
-    factor and the front pair is 1, 15 for A's.
+    As :func:`_full_layout`, with the last four inputs A, B, C, D dividing by
+    (1+255A)(1+15B)(1+3C)(1+D).  A 1-branch drops the leading half, which
+    leaves the kept leaves ``cells + 2`` ahead: one rotation lands on the
+    first, a zero slot, because the stored values and their ``base`` are
+    nonzero -- the smallest base no leaf cancels, which exists among the
+    first ``leaves + 1``.
     """
-    leaves = 1 << (n - 3)
+    leaves = 1 << (n - 4)
     packed = [
-        sum(int(bit) << offset for offset, bit in enumerate(truth_table[i : i + 8]))
-        for i in range(0, len(truth_table), 8)
+        sum(int(bit) << offset for offset, bit in enumerate(truth_table[i : i + 16]))
+        for i in range(0, len(truth_table), 16)
     ]
-    gaps = ([2] * n + [8, 4, 2, 4, 3, 1])[1 - n :]
-    starts = [sum(gaps[:i]) for i in range(n)]
-    groups = ["0" + "\0" * (gap - 1) for gap in gaps[:-2]] + ["0\1\3", "0"]
+    cancelled = {-value % 65536 for value in packed}
+    base = next(b for b in range(1, leaves + 2) if b not in cancelled)
+    gaps = [2] * (n - 5) + [_LAST_GAP] * (n > 4) + [3, 3, 1]
+    starts = [sum(gaps[:i]) for i in range(len(gaps) + 1)]
+    groups = ["0" + "\0" * (gap - 1) for gap in gaps[:-3]] + ["0\1\x0f", "0\1\3", "0"]
     seed = "".join(groups) + "0\1\1" + "\u8000\u8000" + "0"
-    # Values sit above 191: 32 + v would reach U+0085, a line break.
-    seed += "".join("\0" + chr(_OCTET_BASE + value) for value in reversed(packed))
-    seed += chr(_OCTET_BASE) + "0\1\x0f"
+    seed += "".join(
+        "\0" + chr(_ASTRAL + (value + base) % 65536) for value in reversed(packed)
+    )
+    seed += chr(_ASTRAL + base) + "0\1\xff"
     prefix = "".join("h" + "e" * gap for gap in gaps) + "h" + "e" * (2 * leaves + 10)
     prefix += "".join("b" + "e" * (gap - 1) for gap in gaps) + "beeeee"
     cells = starts[-1] + 8
     reductions = "".join(
-        _even_reduce(leaves >> level, 2 + starts[level], cells)
-        for level in range(n - 3)
+        "e" * (2 * pairs + 4 + starts[level])
+        + "gy"
+        + "e" * pairs
+        + "gz"
+        + "e" * (cells - 2 - starts[level])
+        + "f" * pairs
+        + "gy"
+        + "e" * (cells + 2)
+        + "gz"
+        for level in range(n - 4)
+        for pairs in [leaves >> level]
     )
-    # Keep [x,base,1,15,A,1,3,B,C,1,1,K,K,48], K = 2^15.
-    prune = "feefee" + "f" * (starts[-1] - 4) + "e" * 10
-    # x-=base; D_A=1+15A; D_B=1+3B; x/=D_A; x/=D_B; D_C=1+C; x/=D_C.
-    divide = "b" + "ec" + "e" * 10 + "a" + "ec" + "e" * 8 + "a" + "e" * 6 + "d"
-    divide += "e" * 7 + "d" + "c" + "e" * 5 + "a" + "eee" + "d" + "eee"
+    # Keep [x,base,1,255,A,1,15,B,1,3,C,D,1,1,K,K,48], K = 2^15.
+    prune = "feefee" + "f" * (starts[-1] - 7) + "e" * 13
+    # x-=base; D_A=1+255A; D_B=1+15B; D_C=1+3C; D_D=1+D; x/=each.
+    divide = "b" + "ec" + "e" * 13 + "a" + "ec" + "e" * 11 + "a" + "ec" + "e" * 9
+    divide += "a" + "c" + "e" * 8 + "a" + "eee" + "d" + "e" * 6 + "d" + "e" * 5
+    divide += "d" + "eeee" + "d" + "eee"
     # x*K wraps to K times its low bit, so x*K/K is the bit: no parity loop.
     return seed + "\n" + prefix + reductions + prune + divide + "ceedai"
 
 
-def _lookup(truth_table: str, n: int, *, octet: bool) -> str:
+def _lookup(truth_table: str, n: int, *, wide: bool) -> str:
     """The seeded lookup over the essential inputs, ignored ones discarded."""
     used = essential_inputs(truth_table, n)
     kept = len(used)
@@ -166,27 +186,27 @@ def _lookup(truth_table: str, n: int, *, octet: bool) -> str:
         program = _affine(table)
     else:
         layouts = [_full_layout(table, kept)]
-        if octet and kept >= 4:
-            layouts.append(_octet_layout(table, kept))
+        if wide and kept >= 4:
+            layouts.append(_hex_layout(table, kept))
         program = min(layouts, key=len)
     return _with_discards(program, used, n) if kept < n else program
 
 
-def _taglate_raw(truth_table: str, *, octet: bool = True) -> str:
+def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     """Build a Taglate program computing the given truth table.
 
     A table that ignores some inputs is emitted as the smaller table over
     the inputs it uses, with the ignored ones read and discarded. Constants
     use one seed character, n reads and a print.  Where shorter, the shared
     route (:mod:`.shared`) replaces the lookup; ties keep the lookup.
-    ``octet=False`` keeps the four-row leaves, whose seed a bootstrap can
+    ``wide=False`` keeps the four-row leaves, whose seed a bootstrap can
     build: URL characters only count down to it.
     """
     n = _validate_truth_table(truth_table)
 
     if (bit := constant_output(truth_table)) is not None:
         return bit + "\n" + "h" * n + "i"
-    lookup = _lookup(truth_table, n, octet=octet)
+    lookup = _lookup(truth_table, n, wide=wide)
     shared = shared_taglate(truth_table, len(lookup))
     return shared if shared is not None and len(shared) < len(lookup) else lookup
 
@@ -243,18 +263,23 @@ def taglate(truth_table: str, width: int | None = None) -> str:
     if width is None:
         return program
     if len(program.partition("\n")[0]) > width:
-        program = _bootstrapped(_taglate_raw(truth_table, octet=False))
+        program = _bootstrapped(_taglate_raw(truth_table, wide=False))
     return wrap_program(program, "taglate", width)
+
+
+def _wide_seed(seed: str) -> bool:
+    """Whether ``seed`` holds hex leaves, which no bootstrap or fold can build."""
+    return any(ord(c) >= _ASTRAL for c in seed)
 
 
 def balance_taglate(default: str, table: str) -> str:
     """Compare literal and bootstrapped folds of one queue construction.
 
-    An eight-row seed cannot wrap or bootstrap (URL characters only count
+    A sixteen-row seed cannot wrap or bootstrap (URL characters only count
     down to a seed), so balance folds the nibble construction instead.
     """
-    if chr(_OCTET_BASE) in default.partition("\n")[0]:
-        default = _taglate_raw(table, octet=False)
+    if _wide_seed(default.partition("\n")[0]):
+        default = _taglate_raw(table, wide=False)
     seed, _, commands = default.partition("\n")
     candidates = [default]
     regimes = [

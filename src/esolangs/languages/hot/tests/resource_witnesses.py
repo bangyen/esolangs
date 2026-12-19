@@ -7,7 +7,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Reach the full list on ones and keep a tree with one folded leaf pair."""
     table = parity(n)
     if n == 3:
-        return table, "01100001"  # the largest of all three-input programs
+        # The largest of all three-input programs; the most written bits.
+        return table, "01100001", "01000110"
     if n < 4:
         return (table,)
     ending_in_one = (
@@ -16,7 +17,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tables = (ending_in_one, table[0] + "0" + table[2:])
     if n == 4:
         # Exhaustive maximum 141 (formula 147).
-        tables += ("0001001001101001",)
+        tables += ("0001001001101001", "0011011001101001")  # 718 bits, 40 rewrites
     if n == 5:
         # Exact maximum 301 (formula 307).
         tables += ("01101001100101100110010001100111",)
