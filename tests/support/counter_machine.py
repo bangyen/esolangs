@@ -119,12 +119,14 @@ def check_short(compiler: Compiler, run: Callable[[str], str], *, count: int) ->
         assert run(compiler(machine, start)) == expected, (machine, start)
 
 
-def check_endless(name: str, compiler: Compiler, *, steps: int = 20_000) -> None:
-    """Require a machine that never halts to exhaust a budget in silence."""
+def check_endless(
+    name: str, compiler: Compiler, *, steps: int = 20_000, output: str = ""
+) -> None:
+    """Require a machine that never halts to exhaust a budget, printing ``output``."""
     machine = reporting(SPIN)
     assert simulate(machine, (2, 0), 5000) is None
     result = Language(name).run(
         compiler(machine, (2, 0)), limits=ExecutionLimits(max_steps=steps)
     )
     assert isinstance(result.error, ExecutionBudgetError), result
-    assert result.observation.output == ""
+    assert result.observation.output == output

@@ -5,7 +5,8 @@ SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
 "Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
 later name, as unknown. Combientièm is "probably Turing-complete or something",
-and whether 2D-Reverse is, is disputed on its talk page. Each runs every
+and whether 2D-Reverse is, is disputed on its talk page. Qrain is known to
+be Turing complete, and its page asks how few cells that takes. Each runs every
 two-counter machine.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
@@ -31,6 +32,7 @@ within 300 steps agree. Swapping a test's two exits is caught on 43 of 45.
 Very logical esolang, !dragon!eater!67!loves!eating!children!, Combientièm and
 2D-Reverse agree on the same 161, and the swap is caught on 40 of 40 for each. The
 last three have no digits to print, so their final counters are compared.
+So does Qrain, with the same control.
 IRC trench, SendStuff and SLOW ACV MAMMALIAN run too slowly for that. They, and
 Monotonic Boolfuck, agree on 150 of 150 that halt within 6 steps, and the swap is
 caught on 25 of 25.
@@ -356,3 +358,45 @@ on blank cells. `@` halts.
 
 This answers the talk page's objection that only a few values can be held: a
 value is unbounded, and one pair of them is enough.
+
+## Qrain
+
+The page asks: "since the queues in Qrain can be infinitely long, how few cells does
+it need for a Turing-completeness proof?" One, which is the least possible, as every
+command but a move acts on the current cell. The program has no `>` or `<`.
+
+**Copying.** With one bit in the output bitstream, `+` enqueues the front bit if that
+bit is 1 and its inverse if it is 0. While the queue holds at least 8 bits, `.` drops 8,
+leaves the last of them as the output's one bit, and prints a byte. The setup uses
+that. After it the bit is 1 and the program has no more `.`.
+
+**The queue** between two operations, with `n` states, in state `s`, is
+
+    1^(s+1) 0 1^(a+1) 0 1^(b+1) 0^(2n+5)
+
+`[+-]` moves a run of 1s to the back, whatever its length. Runs of 0s have lengths the
+program knows, so it can replace them by others. A run of 1s is never empty, so
+each pass can write as many runs as it reads, which is the most that copying allows.
+
+**Setup.** While `+` inverts, `1^9 0^9` can be built from nothing. A `.` on a run of 1s
+switches to copying, and then `+` adds a run of 1s at the end. After the first run has
+moved on, a `.` on 0s switches back, and `+` again adds a run. That makes two more
+each time, so six after two rounds. A pass of copying sets their lengths.
+
+**An operation.**
+
+1. `+` leaves a 1 at the back, to be replaced later. Then nested tests take 1s off the
+   state's run. At depth `s` the run is used up, and the code there belongs to `s`.
+2. The counters move to the back. An increment is an extra `+`. A test of `a` does
+   `+-`, then `[`. If the front is still 1, `a > 0`, and the code there drops a 1.
+   If not, the 1 that was moved is already the empty counter.
+3. The front is now the 0s, then the 1 from step 1. The next state is known from the
+   place in the code, so that 1 becomes the new state's run. The counters move once
+   more, behind it.
+
+**Leaving a bracket.** `]` needs a 0 in front, and the code after it must not run the
+other case. So step 3 puts some of the 0s in front of the new state. Each level
+on the way out moves one to the back and finds another, which skips its other case. The
+number is fixed by the place in the code, so the last level uses up the 0s, and
+the main loop's `]` sees a 1. For the halting state there is one 0 more, and the loop
+ends. The test of `a` or `b` leaves its bracket the same way.

@@ -703,6 +703,8 @@ Where the wiki leaves a question about a language's class open:
   [Turing complete](turing-completeness.md): each runs every two-counter
   machine.
 - IEBEL is a [finite-state machine](iebel-finite.md).
+- Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its
+  page's question.
 - Globe runs Turing machines [with a logarithmic slowdown](globe-turing.md), which
   its page conjectures.
 - Circuit Diagram's halting is [decidable and ignores the
