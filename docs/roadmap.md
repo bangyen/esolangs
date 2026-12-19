@@ -28,7 +28,8 @@ Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
-and BrainIf 8.2 against its grammar floor (30.0 against `T / log2(A)`).
+and against grammar floors StackFlow 9.7 (45.5 against `T / log2(A)`) and
+BrainIf 8.2 (30.0).
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
@@ -36,8 +37,14 @@ and count canonical programs by length.  BrainIf's (lines `if V CMD`, V in
 0..255, goto targets up to the line count) is 3.65x `T / log2(A)` at n=12
 (3,143 characters against 861; `notes/counting/grammar/brainif.py`,
 checked against `_parse`, brute-force counts and 672 canonicalized shipped
-rows, 2026-12-19).  The other strict-parsing rows below have not been
-re-floored.
+rows, 2026-12-19).  StackFlow's is 4.70x (2,982 against 634): a symbol
+must have a rule on its stack, so after renaming each stack's symbols to
+single characters a reference picks one of R rules of >= 12 characters
+each.  Unbounded literals and names keep the rest near `T / log2(A)`:
+kxgxyo's integers 1.30x, Markont's numbers and symbols 1.15x, and Collatz
+Multiverse's identifiers (63 characters a position) fall below it, 0.93x
+(`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
+rows, counts against brute force).
 
 - **COD 647:** 203 cells an entry at n=12 after splitting on the read
   row (10 rows) and 5-column U-traps; leaves are 53% of n=12's columns
@@ -76,12 +83,6 @@ re-floored.
   syntax, and a fresh cell keeps only V, so a line carries one name; width
   10 costs ~1,022 distinct values' constant and decoder lines, ~9,600 lines
   against 9,058.
-- **StackFlow 45.5:** cut from 39.8 to 25.2 at n=16 via packed-column
-  chunks and shared chunk-decode stacks; no lever known: 55% of n=16 is
-  512 distinct leaf rules, 256 a stack, each pushing one 8-row chunk name
-  on each of 16 column stacks at 15.9 chars a push, ~14 of them fixed
-  syntax; 22% is `pop N` column dispatch; 16-row chunks would be mostly
-  distinct, each needing decoder rules.
 - **OwO 40.7:** cut from 46.5 via three answer cells: no loops or
   multi-bit cells, and a test among a group's leaves catches the miss
   path's flag hop, so each pair keeps two 7-cell laps (~15.5 chars/row).
@@ -98,14 +99,14 @@ re-floored.
   climbers pass the `!` that turns each lane north.  A cell sees only
   zero/nonzero and turns only right, so `R` and `?` merge the bottom two
   lanes but every lane above needs a spacer: 13 rows, 7.1%, under the 20% bar.
-- **Markont 31.5:** cut from 43.6 via run blocks activating several 4-row
+- **Markont 27.3** (grammar floor; 31.5 naive): cut from 43.6 via run blocks activating several 4-row
   slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
   trade sets the last price to the crossed order's literal price (BUYs at
   3 and 5 crossed by one SELL leave 5, not 8), so a symbol only takes
   values the source spells.  An index telling T rows apart then needs T
   orders of at least 12 chars (`BUY1I LIMIT5`), over twice the shipped
   23,954 chars at n=12.
-- **kxgxyo 26.1:** no lever known: 93.5% of n=12 is 751 shared-route
+- **kxgxyo 20.1** (grammar floor; 26.1 naive): no lever known: 93.5% of n=12 is 751 shared-route
   merges at ~30.5 chars, 24 fixed (`g k -c x z o k w x k 0 r x`), 424 of
   them collapsing level 9's 220 subtables to 16.  A merge collapses one
   point, since a zero test cannot bound a multi-point loop on unbounded
