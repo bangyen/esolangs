@@ -1,24 +1,26 @@
 # Qrain worst-case source size
 
-The exact maxima from one through six inputs are 53, 97, 136, 194, 308
-and 462 characters. From three inputs put $k=\min(n,\lfloor\log_2(3n)\rfloor)$,
-$w=2^k$ and $B=2^n/w$. The worst case is
+The exact maxima from one through six inputs are 53, 97, 136, 178, 249
+and 364 characters. From four inputs put $k=\min(n-1,\lfloor\log_2(3n)\rfloor+2)$,
+with $n-2$ for $n-1$ from six, $w=2^k$ and $B=2^n/w$. The worst case is
 
 $$
-B(7w/2+6k+10)+2n+4k+3w/2+50.
+B(2w+3k+13)+n+8k+3w+50.
 $$
 
-The first two maxima follow by exhaustion. At ten inputs the formula gives
-5,870, at seventeen 622,744. [Integer price](../../src/esolangs/languages/qrain/proof_formulas.py)
+The first three maxima follow by exhaustion. At ten inputs the formula gives
+2,844, at seventeen 297,467. [Integer price](../../src/esolangs/languages/qrain/proof_formulas.py)
 
 ## Word layout
 
-The first $n-k$ inputs select a word. Each full fork costs 19 characters.
+The first $n-k$ inputs select a word. Each full fork costs 16 characters.
 It reads a byte, raises the neighboring zero-arm guard, and clears that
-guard when the low input bit takes the one arm. Both arms start and finish
-two cells to the right. Equal halves need only one read and a round trip
-to the child. A leaf sets the chosen flags with one enqueue apiece. If
-the farthest mark is at $d$, its head travel costs $2d$ characters.
+guard when the low input bit takes the one arm. Every leaf finishes one
+cell past the farthest flag any word sets, and each level moves one cell
+further: the one arm's loop exits on that empty cell, and the zero arm's
+test one cell on fails there. Equal halves need only a read, two moves to
+the child and one after it. A leaf sets the chosen flags with one enqueue
+apiece and walks the whole word. The word is walked back once, at the end.
 
 Two flags follow each scratch cell. Each of the next $k-1$ inputs advances
 one group unconditionally and skips a power-of-two number of groups on a
@@ -28,35 +30,36 @@ The final byte loses its low bit on either branch. Printing the one-bit
 result followed by this seven-bit tail emits exactly the answer byte.
 
 Cell $i$ of the word is at offset $3(k-1+\lfloor i/2\rfloor)+1+(i\bmod2)$.
-Its last two offsets are $L-1,L$, with $L=3k+3w/2-4$. Compare marking
-ones from an initial zero and marking zeros from an initial one. Together
-they enqueue $w$ marks per word. The sum of their farthest offsets is at
-most $2L-1$, attained when the last two bits differ. The mean leaf price
-is therefore at most $2L-1+w/2$. Unfolding an equal-child prefix adds a
-fork and a nonnegative leaf or subtree price. The full tree has $B-1$
-forks. The two fixed suffixes average $2(n-k)+6(k-1)+3(w/2-1)+78$
-characters. Adding these prices gives the displayed bound, which also
+Its last offset is $L=3k+3w/2-4$, so a leaf walks at most $L+1$ cells
+and the final return at most $L+1+n-k$. Compare marking ones from an
+initial zero, two characters dearer, and marking zeros from an initial
+one. Together they enqueue $2^n$ marks, so the cheaper pays at most
+$2^{n-1}+1$. Unfolding an equal-child prefix adds twelve characters and a
+nonnegative leaf or subtree price. The full tree has $B-1$ forks. The fixed
+suffix costs $6(k-1)+3(w/2-1)+77$ characters. Adding these prices gives the
+displayed bound, which also
 covers direct constants. For a projection retain the $r$ essential inputs.
 An ignored byte costs nine commands in a fresh read queue or one final read
 in the spent guard. Each occurs in at most $B_r$ copies, where $B_r=2^r/w_r$.
-Increasing arity by one adds at least $3.5\cdot2^r$ to the displayed price:
-the word width stays fixed or doubles, and the other terms are nondecreasing
-after doubling the number of rows. This pays $9B_r$ per omitted position from two retained inputs onward.
+Increasing arity by one adds at least $2\cdot2^r\ge16B_r$ to the displayed
+price: the word width stays fixed or doubles, and the other terms are
+nondecreasing. This pays $9B_r$ per omitted position from four retained inputs onward,
+and the prefix-free layouts of two and three retained inputs read it once.
 The one- and two-input layout prices are 82 and 104, a difference of 22
 for one copy of an ignored read.
 [Emitter](../../src/esolangs/languages/qrain/lookup.py)
 
-A path uses at most 15 commands per prefix fork, $2L+w$ at the leaf,
-$2(n-k)$ getting back to the word, $6(k-1)+3(w/2-1)$ selecting the
+A path uses at most 13 commands per prefix fork, $L+1+w$ at the leaf,
+$L+1+n-k$ getting back to the word, $6(k-1)+3(w/2-1)$ selecting the
 pair and 79 for the final read and print. In total this is at most
-$17n-5k+11w/2+62\le36n+60$. The per-program execution and workspace
+$14n-2k+11w/2+64\le80n+64$. The per-program execution and workspace
 formulas include the discarded reads and follow both outcomes of each unresolved input bit.
 
 ## Attainment against the flag tree
 
 The witness uses eight balanced octets ending in 01 and their complements.
-Their nibbles are distinct and nonconstant. Every word ends in opposite
-bits. Half the words end in one and half in zero. Clear one interior set
+Their nibbles are distinct and nonconstant. Some word ends in one and
+some in zero, so either layout walks the full word. Clear one interior set
 bit of the first octet. This gives one fewer mark for the direct layout
 and one more for its complement, exactly offsetting the two-character
 difference between initial results. At three inputs the only word ends
@@ -98,9 +101,9 @@ apply to each admitted form and to the unshared zero-guard tree.
 
 With $M=2^n/8$ octets the old tree thus costs at least
 $(818/16-106\cdot0.081)M-106$, dropping the edited octet entirely.
-This exceeds $42M$ from twenty inputs. The packed price is below $39M$:
-$k\ge5$ gives $(6k+10)/2^k\le40/32$, and the fixed remainder is at most
-$2n+4k+9n/2+50$. The same witness attains the race at every larger arity.
+This exceeds $42M$ from twenty inputs. The packed price is below $20M$:
+$k\ge7$ gives $8(3k+13)/2^k\le17/8$ beside the $16M$ of $2\cdot2^n$, and
+the fixed remainder is at most $9n+36n+50$. The same witness attains the race at every larger arity.
 
 ## Flag-tree bounds
 
