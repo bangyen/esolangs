@@ -28,6 +28,27 @@ def test_every_row_prints_its_answer(monkeypatch) -> None:
             assert_every_row("1-866-025-4037", "00001111")
 
 
+@pytest.mark.medium
+def test_each_code_reads_its_inputs_then_prints_its_row() -> None:
+    """Every leaf of both widths, alone with its arguments."""
+    from esolangs.languages.one_866_025_4037.generator import _CODES
+    from esolangs.languages.one_866_025_4037.interpreter import _Machine
+    from esolangs.runtime.io import ScriptedIO
+
+    for held, (arguments, codes) in _CODES.items():
+        assert len(codes) == 1 << (1 << held)
+        for answers, leaf in codes.items():
+            for row, answer in enumerate(answers):
+                io = ScriptedIO(f"{row:0{held}b}" if held else "")
+                machine = _Machine("`" * len(arguments) + leaf + "".join(arguments), io)
+                while not machine.halted:
+                    before = io.getvalue(), io.progress()
+                    machine.step()
+                    if io.getvalue() and not before[0]:
+                        assert before[1] == held
+                assert io.getvalue() == answer, (leaf, row)
+
+
 def test_list_and_skip_rewrites() -> None:
     from esolangs.languages.one_866_025_4037.generator import one_866_025_4037
     from esolangs.languages.one_866_025_4037.interpreter import _Machine
@@ -100,18 +121,26 @@ def _check_shared_terms() -> None:
         (mod3_narrow(16), (0, 21_845, 43_690, 65_535)),
     ):
         n = len(table).bit_length() - 1
-        source = generator.one_866_025_4037(table)
-        assert source == generator._shared(table, 1 << 30)
+        source = generator._shared(table, 1 << 30)
         k = execution_terms(n, source)["K"]
         w = workspace_terms(n, source)["W"]
         steps, bits = measured_worst(_Machine, "1-866-025-4037", source, table, rows)
         if rows is None:
             assert (steps, bits) == (k, w)
         else:
+            assert source == generator.one_866_025_4037(table)
             assert (len(source), k, w) == (877, 104, 3522)
-            assert len(generator._unshared(table, n)) == 262_141
+            assert len(generator._unshared(table, n)) == 98_337
             assert steps <= k <= 16 * n
             assert bits <= w
+    # Coded leaves on their own, walked alike.
+    for held, n in ((1, 4), (2, 6)):
+        table = f"{0x9E3779B97F4A7C15 >> 64 - (1 << n):0{1 << n}b}"
+        source = generator._tree(table, generator.subtree_ids(table), n - held, held)
+        assert measured_worst(_Machine, "1-866-025-4037", source, table, None) == (
+            execution_terms(n, source)["K"],
+            workspace_terms(n, source)["W"],
+        )
     tree = generator._unshared("0110", 2)
     assert execution_terms(2, tree) == {"K": 0}
     assert workspace_terms(2, tree) == {"W": 0}

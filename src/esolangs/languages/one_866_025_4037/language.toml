@@ -8,25 +8,26 @@ admitted = 2026-12-03T13:34:20+00:00
 [proof_status]
 labels = ["tree"]
 definitions = [
-    "K = a shared-subtable program's worst rewrites, walked over its states between reads",
-    "W = 8 bits an atom of a shared-subtable program's largest expression, plus 2bl(n)",
+    "K = the program's worst rewrites, walked over its states between reads, or 0 for a tree of bare bits",
+    "W = 8 bits an atom of the program's largest expression, plus 2bl(n), or 0 for such a tree",
 ]
-qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints. Symmetric tables from five inputs use a [list indexed by set-bit count](phone-profile.md). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list"
+qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints; or the tree is applied to shared arguments and a leaf is a short combinator that makes them read the last one or two inputs and print. Symmetric tables from five inputs use a [list indexed by set-bit count](phone-profile.md). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list"
 
 [ablations]
 version = 1
 archive_context = {}
 
-[ablations.halves_agree_skip_20261203]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 981, unit = "chars" }
+[ablations.coded_leaves]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 4005, after = 1651, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-03
+audited = 2026-12-19
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
-notes = "With bare leaves, ? k k k X on equal halves above height one emits 981 characters against 1021 for the full tree at n=8 random 1847."
+notes = "A leaf was one row's bare bit, under a three-character read: 4 characters a row. The tree is now applied to fixed arguments, so a leaf can be a combinator that makes them read the last one or two inputs: the letters r o q k answer every pair of rows (2T+11), and sixteen terms of 3.25 characters on average every four (about 1.56T+36). Random tables save 5.8, 27.6, 37.3, 46.3, 53.2, 57.2, 59.1, 59.5, 59.9, 60.0% at n=3..12; bare bits still race. The arguments were found by annealing (notes/leads-20261219b/oe_anneal.cpp); the codes give the same reads and prints under call by name and by need."
 
 [catalogue]
 folding_ignored_read = "a read is itself the branch: ? reads on every path, so an ignored input keeps a read node per path below it, and a K'OQR term cannot name the subtree they share"
@@ -37,7 +38,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 61
+size = 43
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
@@ -46,6 +47,15 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 arity = 10
 rule = "parity"
 size = 111
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
+
+[[evidence.anchors]]
+arity = 10
+rule = "random"
+seed = 1847
+size = 1651
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
@@ -68,9 +78,10 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 witnesses = "esolangs.languages.one_866_025_4037.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# K is a shared program's exact worst (proof_formulas): a read and a
-# selector a level, the selector dropping the rest of its list, so
-# O(n + Σw) for level widths w: linear.
+# K is the program's exact worst (proof_formulas). Coded leaves cost a
+# constant after the tree's at most 2 a level. A shared program takes a
+# read and a selector a level, the selector dropping the rest of its
+# list, so O(n + Σw) for level widths w: linear.
 cases = [
     { through = 4, expression = "max(2n,K)" },
     { expression = "max(7n+5,K)" },
@@ -83,23 +94,33 @@ unit = "rewrites"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# W is a shared program's exact worst (proof_formulas): the expression is
-# the program less what it has dropped, plus at most one copied list item.
-expression = "max(16T-8+2bl(n),W)"
+# W is the program's exact worst (proof_formulas): the expression is the
+# program less what it has dropped, plus copied arguments or list items.
+# A tree never copies, so its (size + 1)/2 atoms at the start are its peak.
+cases = [
+    { through = 2, expression = "max(16T-8+2bl(n),W)" },
+    { expression = "max(8T+48+2bl(n),W)" },
+]
 source_terms = { names = ["W"], provider = "esolangs.languages.one_866_025_4037.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "4T - 3"
+# Two-row leaves cost 3 a read and 1 a leaf, 2T-3, and 14 of arguments.
+# It is attained where every pair of halves differs and every four-row
+# code has 5 characters.
+cases = [
+    { through = 2, expression = "4T - 3" },
+    { expression = "2T + 11" },
+]
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: 3 a node, 1 a leaf; a skip is never longer" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; a skip is never longer" }
 
 [semantic_evidence]
 version = 1
@@ -113,14 +134,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
-"00001100" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
-"00110110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
+"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 27 }
+"00001100" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 6, "5" = 6, "6" = 7, "7" = 7 }, source_units = 27 }
+"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 6, "3" = 6, "4" = 7, "5" = 7, "6" = 6, "7" = 7 }, source_units = 27 }
 "0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 13 }
-"01101001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
-"0110100110010110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 61 }
-"1101001101101101" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 61 }
-"11111110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
+"01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 7, "7" = 7 }, source_units = 27 }
+"0110100110010110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 8, "8" = 7, "9" = 8, "10" = 8, "11" = 8, "12" = 8, "13" = 8, "14" = 7, "15" = 8 }, source_units = 43 }
+"1101001101101101" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 7, "7" = 7, "8" = 8, "9" = 8, "10" = 7, "11" = 8, "12" = 7, "13" = 7, "14" = 8, "15" = 8 }, source_units = 43 }
+"11111110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 7 }, source_units = 27 }
 
 [audits]
 blind_reimplementation = 2026-12-03
