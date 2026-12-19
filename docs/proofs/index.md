@@ -693,6 +693,16 @@ steps from `(n+5)T - 1` characters, so its linear steps buy linear source.
 Thue ships these rules through n = 3. Sonata and /// write rules for
 the minority answer only, then default to the other, through n = 4.
 
+## Computational class
+
+Where the wiki leaves a language's class open:
+
+- Bleh is [Turing complete](bleh-turing-complete.md): a two-counter machine
+  compiles to one function a state.
+- COD's halting problem is [decidable](cod-halting-decidable.md) under this
+  package's reading, in which cods that meet raise: each cod is a one-counter
+  machine.
+
 ## Scaling status
 
 These verdicts describe shipped generators and exemptions from the measured
