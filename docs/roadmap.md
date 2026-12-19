@@ -27,7 +27,17 @@ Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
 Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: LaserFuck 19.3,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
-!dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9.
+!dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
+and BrainIf 8.2 against its grammar floor (30.0 against `T / log2(A)`).
+
+A language that rejects a malformed line only when it reaches it has a
+higher floor: blank every line no row reaches, spell the rest canonically,
+and count canonical programs by length.  BrainIf's (lines `if V CMD`, V in
+0..255, goto targets up to the line count) is 3.65x `T / log2(A)` at n=12
+(3,143 characters against 861; `notes/counting/grammar/brainif.py`,
+checked against `_parse`, brute-force counts and 672 canonicalized shipped
+rows, 2026-12-19).  The other strict-parsing rows below have not been
+re-floored.
 
 - **COD 647:** 203 cells an entry at n=12 after splitting on the read
   row (10 rows) and 5-column U-traps; leaves are 53% of n=12's columns
@@ -95,11 +105,6 @@ Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
   values the source spells.  An index telling T rows apart then needs T
   orders of at least 12 chars (`BUY1I LIMIT5`), over twice the shipped
   23,954 chars at n=12.
-- **BrainIf 30.0:** no lever known: 55% of n=12 is the bank route's
-  dispatch, T/4 guarded `if r goto N` lines at ~13.8 chars, at least 12
-  fixed, one a line since a guard tests one value; 20% is the prefix
-  tree.  The shipped selector/suffix split is the best of all at n=8..14;
-  one-digit word targets save ~4% and chained tree nodes ~5-7%.
 - **kxgxyo 26.1:** no lever known: 93.5% of n=12 is 751 shared-route
   merges at ~30.5 chars, 24 fixed (`g k -c x z o k w x k 0 r x`), 424 of
   them collapsing level 9's 220 subtables to 16.  A merge collapses one
