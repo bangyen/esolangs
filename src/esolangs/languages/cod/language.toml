@@ -8,7 +8,7 @@ bf_derivative = false
 
 [catalogue]
 sharing_exempt = "a tap passes only codes above its own, which pre-order guarantees by giving each block its own subtree; a subtree shared by two parents would sit west of one of them, and a cod bound for it would pass taps of lower codes"
-folding_ignored_read = "a read takes the next number, so an ignored input keeps a reading node on every path below it, whose two arms both target one shared child; merging the arms instead needs a junction the page leaves open. Ignoring the first, a middle or the last input at n=8 dense costs 756, 5,172 or 28,248 cells against 38,196 for a real one"
+folding_ignored_read = "a read takes the next number, so an ignored input keeps a reading node on every path below it, whose two arms both target one shared child; merging the arms instead needs a junction the page leaves open. Ignoring the first, a middle or the last input at n=8 dense costs 430, 4,670 or 16,110 cells against 20,110 for a real one"
 
 [evidence]
 version = 1
@@ -16,7 +16,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 3149
+size = 2509
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cod.generator:cod_request"
@@ -40,13 +40,13 @@ archive_context = {}
 [ablations.private_corridor_20261218]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
-source = { value = 3140, unit = "cells" }
+source = { value = 2500, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-18
+audited = 2026-12-19
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; putting each U-trap's end ops in its corners (5 columns, not 7) cuts 15.5% more; about 214 cells an entry at n=12 (proof_formulas.area).  No U-trap shorter than 5 ops passes exactly 1 and kills every larger value from either side (notes/cod-leaves/trap.py). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
+notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; putting each U-trap's end ops in its corners (5 columns, not 7) cuts 15.5% more; letting the wire's offset rest at or below 0 between a tap's consume and the next guard, riding ops on the risers and reading one column past a tap's column cuts 21.7-21.8% more on random tables at n=6..12 (notes/cod-offset/sizes.py); about 168 cells an entry at n=12 (proof_formulas.area).  No U-trap shorter than 5 ops passes exactly 1 and kills every larger value from either side (notes/cod-leaves/trap.py). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
 
 [proof_status]
 labels = ["tree"]
@@ -75,10 +75,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # One wire cod travels at a time (its westward copy dies in its guard
-# within 2A + 1 <= 4n + 1 ticks) and spawns at most one intruder per
-# junction it passes, junctions at least two columns apart.  An intruder
-# carries at most 2n + 2 <= 4n + 2 (a code plus an arm's add), so it dies within
-# 24n + 30 ticks; at most 12n + 18 cods live at once, each row (4 bits),
+# within n + 4 ticks: it starts at label + offset and the guard's offset is
+# 1 or 2) and spawns at most one intruder per junction it passes, junctions
+# at least two columns apart.  An intruder carries at most n + 4 <= 4n + 2 (a
+# code below its arm's is an answer, and 2 * offset cancels all but 1 or 2 of
+# the arm's label), so it dies within 24n + 30 ticks; at most 12n + 18 cods live at once, each row (4 bits),
 # column bl(C), heading (8) and value bl(4n+4)+1, plus the input cursor.
 # Measured peaks: n + 5 live cods at most through n = 9.
 expression = "(12n+18)(bl(C)+bl(4n+4)+13)+bl(2n)"
@@ -94,20 +95,20 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 # fed (row 2 or the wire); the widest tree is found by keeping the n + 2
 # widest blocks of each kind per height (proof_formulas.worst_table), equal
 # to the exhaustive maximum at n = 1..4 and attained by its own table at
-# every n; about 214 cells an entry at n = 12.
+# every n; about 168 cells an entry at n = 12.
 provider = "esolangs.languages.cod.proof_formulas:area"
 exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}", formula = "10(W+7), W the widest tree's columns" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}", formula = "10(W+3), W the widest tree's columns" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 175, "1" = 175, "2" = 175, "3" = 175, "4" = 175, "5" = 175, "6" = 186, "7" = 202 }, source_units = 1389 }
-"00001100" = { commands_by_row = { "0" = 173, "1" = 173, "2" = 173, "3" = 173, "4" = 183, "5" = 183, "6" = 187, "7" = 193 }, source_units = 1399 }
-"00110110" = { commands_by_row = { "0" = 172, "1" = 172, "2" = 194, "3" = 194, "4" = 192, "5" = 194, "6" = 195, "7" = 212 }, source_units = 1479 }
-"0110" = { commands_by_row = { "0" = 91, "1" = 93, "2" = 94, "3" = 111 }, source_units = 669 }
-"01101001" = { commands_by_row = { "0" = 164, "1" = 171, "2" = 191, "3" = 184, "4" = 191, "5" = 184, "6" = 195, "7" = 211 }, source_units = 1479 }
-"0110100110010110" = { commands_by_row = { "0" = 339, "1" = 341, "2" = 361, "3" = 359, "4" = 361, "5" = 359, "6" = 379, "7" = 381, "8" = 361, "9" = 359, "10" = 379, "11" = 381, "12" = 379, "13" = 381, "14" = 382, "15" = 399 }, source_units = 3149 }
-"1101001101101101" = { commands_by_row = { "0" = 340, "1" = 340, "2" = 353, "3" = 360, "4" = 353, "5" = 353, "6" = 380, "7" = 380, "8" = 353, "9" = 360, "10" = 380, "11" = 373, "12" = 380, "13" = 380, "14" = 384, "15" = 400 }, source_units = 3169 }
-"11111110" = { commands_by_row = { "0" = 189, "1" = 189, "2" = 189, "3" = 189, "4" = 189, "5" = 189, "6" = 190, "7" = 207 }, source_units = 1429 }
+"00000001" = { commands_by_row = { "0" = 147, "1" = 147, "2" = 147, "3" = 147, "4" = 147, "5" = 147, "6" = 160, "7" = 175 }, source_units = 1109 }
+"00001100" = { commands_by_row = { "0" = 145, "1" = 145, "2" = 145, "3" = 145, "4" = 155, "5" = 155, "6" = 160, "7" = 165 }, source_units = 1109 }
+"00110110" = { commands_by_row = { "0" = 143, "1" = 143, "2" = 165, "3" = 165, "4" = 163, "5" = 165, "6" = 167, "7" = 183 }, source_units = 1189 }
+"0110" = { commands_by_row = { "0" = 79, "1" = 81, "2" = 83, "3" = 99 }, source_units = 549 }
+"01101001" = { commands_by_row = { "0" = 135, "1" = 143, "2" = 163, "3" = 155, "4" = 163, "5" = 155, "6" = 168, "7" = 183 }, source_units = 1189 }
+"0110100110010110" = { commands_by_row = { "0" = 275, "1" = 277, "2" = 297, "3" = 295, "4" = 297, "5" = 295, "6" = 315, "7" = 317, "8" = 297, "9" = 295, "10" = 315, "11" = 317, "12" = 315, "13" = 317, "14" = 319, "15" = 335 }, source_units = 2509 }
+"1101001101101101" = { commands_by_row = { "0" = 275, "1" = 275, "2" = 287, "3" = 295, "4" = 287, "5" = 287, "6" = 315, "7" = 315, "8" = 287, "9" = 295, "10" = 315, "11" = 307, "12" = 315, "13" = 315, "14" = 320, "15" = 335 }, source_units = 2509 }
+"11111110" = { commands_by_row = { "0" = 157, "1" = 157, "2" = 157, "3" = 157, "4" = 157, "5" = 157, "6" = 159, "7" = 175 }, source_units = 1109 }

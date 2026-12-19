@@ -47,12 +47,12 @@ Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
 
-- **COD 647:** 203 cells an entry at n=12 after splitting on the read
-  row (10 rows) and 5-column U-traps; leaves are 53% of n=12's columns
-  (a tapped leaf: tap 7, read 4, arms 6.5 and 10.5), no U-trap is shorter
-  than 5 ops (notes/cod-leaves/trap.py), and a split-free `01` leaf is a
-  [wall](limitations.md#optimizations-not-shipped).  The next node's read
-  cannot sit over a node's arms: its tap shares their rows 4..6.
+- **COD 552:** 159 cells an entry at n=12 after resting the wire's offset
+  at or below 0 (from 203; the 647 before it took A as 9, not 11).  A leaf
+  is 24 columns behind a tap and 16 fed along row 2, 63% of n=12's: each
+  arm is a 5-column trap, a wall, its join and a wall.  No U-trap is
+  shorter than 5 ops (notes/cod-leaves/trap.py), and a split-free `01` leaf
+  is a [wall](limitations.md#optimizations-not-shipped).
 - **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
