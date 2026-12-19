@@ -119,15 +119,18 @@ witnesses = "esolangs.languages.collatz_multiverse.tests.resource_witnesses:reso
 # Every unhosted line runs once. The decoder has up to 16 distinct four-row cells.
 # E: a shared program's exact worst, rows run in lockstep and merged at each
 # dispatch (shared.py:shared_bounds); its constants and five lines a level.
+# n = 3, 4: every table run (2026-12-19).
 cases = [
+    { through = 3, expression = "35" },
+    { through = 4, expression = "54" },
     { through = 12, expression = "max(C*(n+10)+(1-C)*(T/4+3n+4min(16,T/4)+2K+10),E)" },
     # From 13 the halving decoder races; Q is its line count, else 0.
     { through = 15, expression = "max(C*(n+10)+(1-C)*(T/4+3n+4min(16,T/4)+2K+10),E,Q)" },
     { expression = "Q" },
 ]
 source_terms = { names = ["C", "K", "E", "Q"], provider = "esolangs.languages.collatz_multiverse.proof_formulas:execution_terms" }
-exact = false
-arities = [3, 5, 6, 8]
+exact = [3, 4]
+arities = [3, 4, 5, 6, 8]
 first = 3
 unit = "lines"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}; E shared worst, Q source lines" }
@@ -135,14 +138,17 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 [resource_evidence.workspace]
 # Constants retain five registers, then the instruction and input cursors.
 # W: a shared program's exact peak: its constants, s, o and the cursors.
+# n = 3, 4: every table run (2026-12-19).
 cases = [
+    { through = 3, expression = "406" },
+    { through = 4, expression = "536" },
     { through = 12, expression = "max(bl(2n-1)+C*(132+bl(n+11))+(1-C)*(R+A+D+bl(T/4+3n+4min(16,T/4)+2K+11)),W)" },
     # From 13 H prices the halving decoder, else 0.
     { through = 15, expression = "max(bl(2n-1)+C*(132+bl(n+11))+(1-C)*(R+A+D+bl(T/4+3n+4min(16,T/4)+2K+11)),W,H)" },
     { expression = "H" },
 ]
 source_terms = { names = ["C", "K", "R", "A", "D", "W", "H"], provider = "esolangs.languages.collatz_multiverse.proof_formulas:workspace_terms" }
-exact = false
+exact = [3, 4]
 arities = [3, 4, 5, 6, 7, 9]
 first = 3
 unit = "bits"

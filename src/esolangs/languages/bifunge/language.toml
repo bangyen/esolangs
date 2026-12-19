@@ -183,23 +183,22 @@ description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula
 # shared-tail tree ships, the stack uses <=n+7 bits (from n=9 at most
 # 2^(floor(n/2)+1)+9 under the chunk route: a 2^m-bit chunk, m <= u//2+1,
 # a leading ignored input's zero and an 8-bit read), the buffers and halt
-# flag use 18, and the input cursor uses bl(n). Directions
-# use <=3. Coordinate widths sum to at most bl(area-1)+1,
-# counting area in commands. This area is below 2^(n+6)
-# and below 2^(n+5) from n=9.
+# flag use 18, and the input cursor uses bl(n).  I is the widest pointer
+# over every cell and heading a path can reach (proof_formulas).  Parity
+# attains the sum at n=1..8; from n=9 the chunk's 2^m is not reached.
 cases = [
     { through = 1, expression = "37" },
     { through = 2, expression = "39" },
     { through = 3, expression = "41" },
     { through = 4, expression = "43" },
-    { through = 8, expression = "2n+35+bl(n)" },
-    { expression = "n+27+bl(n)+max(n+7,2^(⌊n/2⌋+1)+9)" },
+    { expression = "I+18+bl(n)+max(n+7,min(1,max(0,n-8))*(2^(⌊n/2⌋+1)+9))" },
 ]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6, 7, 8]
+source_terms = { names = ["I"], provider = "esolangs.languages.bifunge.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; IP, stack and buffers" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; I the instruction pointer" }
 
 [resource_evidence.scaling]
 # The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)

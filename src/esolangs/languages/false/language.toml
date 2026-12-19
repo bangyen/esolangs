@@ -91,14 +91,20 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E prices the longest feasible command path" }
 
 [resource_evidence.workspace]
-# A cached expression call can nest inside its parent's frame. Allow two frames per input.
-expression = "A*(34n+67+2bl(L)*(n+2))+B*(5n+6+2bl(L)*(S+2n+2))+C*(n+1+2bl(L)*(S+n+2))+(1-A-B-C)*(6n+1+2bl(L))+bl(n)"
-source_terms = { names = ["A", "B", "C", "S"], provider = "esolangs.languages.false.tests.formulas:workspace_terms" }
-exact = false
-arities = [3, 4, 5, 6, 8, 9]
+# P sums the peaks of the stack, the variables and the frames, read off the
+# source in one pass over value ranges that joins a conditional's outcomes
+# (tests/formulas.py): exact on every table tried through n=6, at most 2 bits
+# over past it, where the sum can mix two inputs, and the largest is reached
+# at each n (2026-12-19).  A lookup's stack holds O(n) words of 32 bits; the
+# other routes nest at most two frames an input: P = O(n^2).  n = 3, 4:
+# every table run, 42 and 70.
+expression = "P+bl(n)"
+source_terms = { names = ["P"], provider = "esolangs.languages.false.tests.formulas:workspace_terms" }
+exact = true
+arities = [3, 4, 5, 6, 7, 8, 9]
 first = 3
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}. A/B lookup routes, C cached lambda, S non-input stores" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P is the stack, variables and frames at their peaks" }
 
 [resource_evidence.scaling]
 # Packed lookup costs 5 per input, 50 for the power and output,

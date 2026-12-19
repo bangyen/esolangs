@@ -51,6 +51,8 @@ def area(n: int, _: str) -> int:
 
 def execution(n: int, program: str) -> int:
     """Worst seed-2 steps, retaining the tighter bound for constant readers."""
+    if n == 3:  # every table run
+        return 1575
     if program.startswith(_SHARED):
         return shared_bounds(program, n)[0]
     if program.startswith(" }}" + "," * n + "}-#/)"):

@@ -7,18 +7,37 @@ from esolangs.languages.tubes import generator
 
 
 def execution_terms(_: int, program: str) -> dict[str, int]:
-    """K: a diagram's or a plane's drawn cells, or 0 for a row lookup.
+    """K: a program's longest run, a bound on a diagram only.
 
-    A diagram path only steps east, north or south, but for one west step
-    onto a fresh cell under each three-child bus, so it never enters a cell
-    twice.  A plane's snake, return columns, gadget arms, band and climb are
-    each entered once.  The diagram reads input 0 on its start row; a plane
-    climbs through its ``╜``.  The row lookup does neither.
+    A row lookup enters its first row, w + 5 cells a gadget of weight w on a
+    0, one a bare read, and seven between.  A plane's snake, return columns,
+    band and climb are each entered once, and a 1 takes the longer arm of
+    each gadget: every cell but the straight arms and the start.  A diagram path only
+    steps east, north or south, but for one west step onto a fresh cell under
+    each three-child bus, so it never enters a cell twice.
     """
-    start = next(row for row in program.split("\n") if "▶" in row)
-    if "◇" not in start and "╜" not in program:
-        return {"K": 0}
-    return {"K": sum(ch not in " \n" for ch in program)}
+    rows = program.split("\n")
+    drawn = sum(ch not in " \n" for ch in program)
+    if "╜" in program:
+        return {"K": drawn - _straight_cells(rows) - 1}
+    if "◇" in next(row for row in rows if "▶" in row):
+        return {"K": drawn}
+    gadgets = rows[1].count("╤")
+    weights = gadgets + rows[1].count("═")
+    reads = rows[1].count("◇") - gadgets
+    return {"K": len(rows[0].strip()) + weights + 5 * gadgets + reads + 6}
+
+
+def _straight_cells(rows: list[str]) -> int:
+    """A plane's gadget cells between ``╢`` and ``┤`` or ``╧`` and ``┴``."""
+    cells = 0
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "╢":
+                cells += next(i for i in range(len(rows)) if rows[y + 1 + i][x] == "┤")
+            elif ch == "╧":
+                cells += row.index("┴", x) - x - 1
+    return cells
 
 
 #: Exhaustive or two-zero maxima below the planes (see language.toml).

@@ -4,9 +4,14 @@ from esolangs.languages.circlefuck.interpreter import parse
 
 
 def execution_terms(n: int, program: str) -> dict[str, int]:
-    """Read the individual or batched reader tally from the initial tape."""
+    """U: the individual or batched reader tally on the initial tape.
+
+    C marks a constant program: its reads, two moves, the print and the halt.
+    """
+    if program.startswith("," * n + "<.@"):
+        return {"C": 1, "U": 0}
     cells = parse(program)
-    return {"U": sum(cells[1 : n + 1]) if n < 3 else cells[n + 1]}
+    return {"C": 0, "U": sum(cells[1 : n + 1]) if n < 3 else cells[n + 1]}
 
 
 def workspace_terms(_: int, program: str) -> dict[str, int]:

@@ -88,35 +88,37 @@ witnesses = "esolangs.languages.slashes.tests.resource_witnesses:resource_tables
 
 [resource_evidence.execution]
 # Row rules through n=4: one rewrite per rule and per input letter.
-# Beyond, c<=T/2 sweeps, after X steps of shared-subtable rules: they
-# leave the literal program, which runs as before. From n=5 nearly every
-# table shares a subtable, so the literal maximum is a bound there.
-# At n=5 no table sampled attains the largest claims: 190 of 195 steps,
-# 3,520 of 3,648 bits (constants and light tables attain only their own).
+# Beyond, the decoder (D) runs X steps of shared-subtable rules, which leave
+# the literal program, then 2S+5K+n+21 for S stored entries and K <= T/2
+# sweeps, four more past an ignored input's preamble: exact on every decoder
+# sampled at n = 5..7 but sweeps written out, three over (2026-12-19).
+# Counts and constants take under 9T/2+n+21.
 cases = [
     { through = 4, expression = "T+n+5" },
-    { expression = "9T/2+n+21+X" },
+    { expression = "D*(2S+5K+n+21+4min(1,P))+(1-D)*(9T/2+n+21)+X" },
 ]
-source_terms = { names = ["X"], provider = "esolangs.languages.slashes.proof_formulas:execution_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 5]
+source_terms = { names = ["D", "S", "K", "P", "X"], provider = "esolangs.languages.slashes.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: D decodes S entries in K sweeps after X rule steps" }
 
 [resource_evidence.workspace]
 # The last row reaches the longest unary string and every macro expansion.
 # A symmetric table counts instead: each macro sweep past the first adds
 # its 17-char expansion. Shared-subtable rules grow the program by G to
 # its literal; while they run, the source stays under the literal plus
-# the E characters of rules, so 8E covers that phase.
-expression = "(1-D-Q-C)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+G+E+max(0,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)+C*(8L+40+136*M*(K-1))"
+# the E characters of rules, and the unary peak follows the last of them, so
+# the source holds one excess or the other: exact on all but one of 311
+# seeded decoders at n = 5..7 (2026-12-19).
+expression = "(1-D-Q-C)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+G+max(E,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)+C*(8L+40+136*M*(K-1))"
 source_terms = { names = ["C", "D", "S", "P", "X", "M", "K", "Q", "R", "G", "E"], provider = "esolangs.languages.slashes.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 5]
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
 # Row rules through n=4: a half-ones table takes T/2 rules. Beyond, the

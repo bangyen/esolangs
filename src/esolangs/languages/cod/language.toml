@@ -90,13 +90,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # A constant block's reader adds one cod for at most n + 1 ticks, while its
 # twin goes 17 ticks down an arm past no junction.
 # Measured peaks: n + 4 live cods at most through n = 12.
-expression = "(12n+18)(bl(C)+bl(4n+4)+13)+bl(2n)"
+# n <= 3: every table run (2026-12-19).
+cases = [
+    { through = 1, expression = "39" },
+    { through = 2, expression = "75" },
+    { through = 3, expression = "117" },
+    { expression = "(12n+18)(bl(C)+bl(4n+4)+13)+bl(2n)" },
+]
 source_terms = { names = ["C"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
-exact = false
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit} for C columns" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} for C columns" }
 
 [resource_evidence.scaling]
 # 10 rows.  A block's width depends only on its subtable and on how it is

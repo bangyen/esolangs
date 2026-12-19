@@ -131,13 +131,18 @@ construction = "esolangs.languages.markont.generator:markont_request"
 # slot blocks with P bids in all and a set bit, 9 through the all-ones
 # chunk, 5 through a zero run, 3 below the first.  From n=4 the largest claims
 # are not reached (59 of 73 steps).
-expression = "E"
+# n = 4: every table run (2026-12-19).
+cases = [
+    { through = 3, expression = "E" },
+    { through = 4, expression = "63" },
+    { expression = "E" },
+]
 source_terms = { names = ["E"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
-exact = [1, 2, 3]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: 12n+11+2C on the diagram (C sums child caps), init orders+longest path+3 on intervals" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: 12n+11+2C on the diagram, init orders+longest path+3 on intervals" }
 
 [resource_evidence.workspace]
 # Decision diagram: the book starts with each input's bid at 9. Charge

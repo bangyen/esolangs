@@ -13,9 +13,15 @@ def _other_witnesses(n: int) -> tuple[str, ...]:
     return (_collatz_worst(n), _collatz_chars_worst(n)) if n >= 3 else ()
 
 
+#: The n = 4 workspace maximum over every table.
+_PEAK = "1011011100001110"
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return attaining tables for the resource ledger."""
     other = _other_witnesses(n)
+    if n == 4:
+        other = (*other, _PEAK)
     if n == 3:
         table = "".join(
             str(int(d and (a or b))) for a, b, d in product((False, True), repeat=3)

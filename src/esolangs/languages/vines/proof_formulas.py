@@ -1,6 +1,10 @@
 """Vines size, step and workspace formulas from the generator's layout."""
 
-from esolangs.languages.vines.generator import _pairs, _shifted, _starts
+from functools import cache
+
+from esolangs.languages.vines.descriptor import PAIR
+from esolangs.languages.vines.generator import _layout, _pairs, _shifted, _starts
+from esolangs.languages.vines.interpreter import _advance, _Image, _Vine
 
 
 def _frame(n: int) -> tuple[int, int, int, int]:
@@ -83,21 +87,28 @@ def execution_terms(n: int, _program: str) -> dict[str, int]:
     return {"G": 2 + (climbs > reads - 2), "H": max(reads, climbs) + 1}
 
 
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Bound the written state's peak bits: W.
+def workspace_terms(n: int, _program: str) -> dict[str, int]:
+    """Return OR's peak parts on the all-ones row: H lines, K, V.
 
-    At most one vine per seed lives, plus one per branched pair; each holds
-    its point (at most the last input's column + 1), a 4-bit value, a pointer
-    below T + 2 and its direction (one character, 8 bits).  The plane holds at
-    most ceil((T + 2)/64) chunks of 64 cells, 4 bits each, plus the chunk
-    index, and so does the plane the generation started from.  The generation
-    (at most 2), the row (H - 2 down to -1) and the printed flag add the rest.
+    K is the chunk indices' bits, V the vines': they peak on the ground or a
+    row above it, before the digits and leaves stop.
     """
-    _, last, _, _ = _frame(n)
-    height = execution_terms(n, program)["H"]
-    vines = sum(ch != " " for ch in program.rsplit("\n", 1)[-1]) + _pairs(n) - 1
-    cells = (1 << n) + 2
-    chunks = -(-cells // 64)
-    vine = (last + 1).bit_length() + 4 + (cells - 1).bit_length() + 8
-    plane = chunks * (chunks.bit_length() + 256)
-    return {"W": 2 + max((height - 2).bit_length(), 2) + vines * vine + 2 * plane + 1}
+    chunks = -(-((1 << n) + 2) // 64)
+    return {
+        "H": execution_terms(n, "")["H"],
+        "K": sum(max(i.bit_length(), 1) for i in range(chunks)),
+        "V": _launch_bits(n),
+    }
+
+
+@cache
+def _launch_bits(n: int) -> int:
+    """Bits of OR's vines on the ground or after one row, every input 1."""
+    image = _Image(_layout("0" + "1" * ((1 << n) - 1)).source.replace("$", PAIR[1]))
+    above, _ = _advance(image.seeds, image.rows[-1], image.cells, {})
+    return max(_vine_bits(image.seeds), _vine_bits(above))
+
+
+def _vine_bits(vines: tuple[_Vine, ...]) -> int:
+    """Each vine's point, value and pointer, and 8 bits of direction."""
+    return sum(8 + sum(max(v.bit_length(), 1) for v in vine[:3]) for vine in vines)

@@ -20,7 +20,6 @@ qualification = "complete bytes feed a stored lookup walked by the inputs, a fli
 evidence = "docs/proofs/boolfuck-gates.md"
 definitions = [
     "B = max(0, ⌊(n−3)/2⌋) branched and M = n−B walked inputs of a full [lookup](boolfuck-size.md)",
-    "K = a lookup program's walked inputs (Q = 1)",
 ]
 
 [generator_sizes]
@@ -145,16 +144,18 @@ unit = "commands"
 description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula}: count build, then the lookup's walk" }
 
 [resource_evidence.workspace]
-# A lookup program (Q=1, K walked inputs) holds at most 2^M stored ones
-# below 2^K+b in magnitude plus one read bit, a pointer below 2^(K+1)
-# and at most 12 bits of byte buffers: an upper bound, not attained.
-expression = "(1-Q)*(bl(L-1)+bl(n)+(1-C)*bit_sum(n)+S*(12+bl(n))+13C+(1-S-C)*(max(12,bl(2n-3)+11)+n+bl(2n)))+Q*(bl(L)+bl(n)+2^K*(K+2)+2K+17)"
-source_terms = { names = ["C", "S", "Q", "K"], provider = "esolangs.languages.boolfuck.proof_formulas:workspace_terms" }
-exact = false
+# W: a lookup's control and set cells, exact over its leaves and rows: a 1
+# at cell a is stored as a's bits, so a full leaf of 2^m entries costs under
+# 2^m(m+1) (proof_formulas._lookup_bits; every table n <= 3 and 250 an arity
+# through n = 7, 2026-12-19).  The other routes' terms stay below the widest
+# lookup's from n = 3, and at n = 2 both reach 26.
+expression = "(1-Q)*(bl(L-1)+(1-C)*bit_sum(n)+S*(12+bl(n))+13C+(1-S-C)*(max(12,bl(2n-3)+11)+n+bl(2n)))+W+bl(n)"
+source_terms = { names = ["C", "S", "Q", "W"], provider = "esolangs.languages.boolfuck.proof_formulas:workspace_terms" }
+exact = true
 arities = [2, 3, 4, 6, 7, 8]
 first = 2
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: C drains, S counts symmetrically, Q walks a lookup" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: C drains, S counts symmetrically, W a lookup's leaf" }
 
 [resource_evidence.scaling]
 # The lookup is always a candidate and is the maximum: 22 chars per

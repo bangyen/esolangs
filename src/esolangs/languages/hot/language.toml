@@ -118,8 +118,8 @@ cases = [
     { expression = "max(16n+7,K)" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.hot.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 6, 7]
-arities = [1, 2, 3, 4, 6, 7]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "rewrites"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
@@ -145,8 +145,8 @@ cases = [
 # (2494/3382) are the unshared parity peaks, unattained because parity
 # ships shared; n=7 stays open (corpus max 5566 vs 6110).
 source_terms = { names = ["W"], provider = "esolangs.languages.hot.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 6]
-arities = [1, 2, 3, 4, 6, 7]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

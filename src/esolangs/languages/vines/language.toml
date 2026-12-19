@@ -57,16 +57,22 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: G generations (2 through n=3, then 3) of H lines" }
 
 [resource_evidence.workspace]
-# proof_formulas.workspace_terms: one vine a seed and a branched
-# pair, the chunked plane and the one the generation
-# started from, the row, the generation and a flag.
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.vines.proof_formulas:workspace_terms" }
-exact = false
+# The memory plane and the one its generation started from: 64 cells a
+# chunk at a bit each, 3 more for the at most T cells holding F (a constant
+# table writes none or one, an ignored input halves the rest), and the chunk
+# indices K.  OR fills all T on row 1...1, which costs a vine 3 bits a zero
+# input while a third generation saves one; its first writer stores entry
+# T-1 before the read, so two generations do.  The vines V peak on the
+# ground or a row above it: no row holds more of them, and from the second
+# row n >= 4 loses a vine or more while a pointer gains a bit.  Every table
+# n <= 3 run, and 130 to 240 an arity through n = 8 (2026-12-19).
+expression = "6T+128ceil((T+2)/64)+2K+V+bl(H-2)+2"
+source_terms = { names = ["H", "K", "V"], provider = "esolangs.languages.vines.proof_formulas:workspace_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, W a vine a seed or branch and two planes" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: two planes, K chunk indices, V vine bits" }
 
 [resource_evidence.scaling]
 # proof_formulas.source_size: only the writer columns depend on a table with

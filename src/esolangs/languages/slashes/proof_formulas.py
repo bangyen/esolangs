@@ -44,9 +44,14 @@ def _expand(program: str) -> tuple[str, int, int]:
     return program, rules, steps
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """X: the shared-subtable rules' steps before the literal program runs."""
-    return {"X": _expand(program)[2]}
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """X: the shared-subtable rules' steps before the literal program runs.
+
+    D, S, K and P are that program's decoder, entries, sweeps and preamble.
+    """
+    literal, _, steps = _expand(program)
+    terms = _literal_terms(n, literal)
+    return {**{name: terms[name] for name in "DSKP"}, "X": steps}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:

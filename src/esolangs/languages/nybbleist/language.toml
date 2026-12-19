@@ -89,11 +89,11 @@ cases = [
 ]
 # Random nybbles opening with a 1 attain it at n=9, 10
 # (resource_witnesses.workspace_witness).
-exact = [1, 2, 3, 4, 5, 8, 9]
-arities = [1, 2, 3, 4, 5, 8, 9]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; packed deque, registers and cursors" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; packed deque, registers and cursors" }
 
 [resource_evidence.scaling]
 # Each early selector uses four labels of width d(i), the hex width of

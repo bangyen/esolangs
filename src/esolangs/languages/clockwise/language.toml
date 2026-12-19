@@ -173,14 +173,14 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # columns take <= n + 5 bits; at n = 6 no H <= 19, W with HW <= 1092 takes
 # more than 11.  Flat (m <= 4) and count routes stay below from n = 6.
 cases = [
-    { through = 1, expression = "115" },
+    { through = 1, expression = "113" },
     { through = 2, expression = "174" },
     { through = 4, expression = "57n+53+bl(5T+8n+3)" },
     { through = 5, expression = "58n+55" },
     { expression = "58n+54" },
 ]
-exact = [2, 3, 4, 5, 6, 8]
-arities = [2, 3, 4, 5, 6, 8]
+exact = [1, 2, 3, 4, 5, 6, 8]
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: 7n-character queue" }

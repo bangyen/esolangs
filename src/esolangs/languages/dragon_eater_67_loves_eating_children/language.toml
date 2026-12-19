@@ -87,34 +87,32 @@ witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.reso
 
 [resource_evidence.execution]
 # The 17n-3 load runs once; parity takes a tested branch at every level,
-# then the tail's marked walk and the dump. A counted template (C=1)
-# runs each command once and retests each input's two loops.
-# X: a shared template's exact worst, rows in lockstep (shared.py).
-expression = "max((1-C)*(32n-9) + C*(L+2n),X)"
-source_terms = { names = ["C", "X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 5, 6]
+# then the tail's marked walk and the dump. X: the exact
+# worst of a shared, counted or chunked template, its rows in lockstep
+# (shared.py); parity's count is the largest at n=5, 6 (2026-12-19).
+expression = "max(32n-9,X)"
+source_terms = { names = ["X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} {unit}; X shared or chunked" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared, counted or chunked" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
-# level's flags until its node runs. A counted template (C=1) makes at
-# most E+2 queues, each 16 bits in the current queue's peak, the parents'
-# and the printed dump; the instruction and pending count add bl(L)+8.
-# W: a shared template's exact peak (shared.py:shared_bounds).
+# level's flags until its node runs. W: the exact peak of
+# a shared, counted or chunked template (shared.py:shared_bounds).
 cases = [
     { through = 1, expression = "max(198,W)" },
     { through = 2, expression = "max(328,W)" },
-    { expression = "max((1-C)*(161n+5) + C*(48*(E+2)+bl(L)+8),W)" },
+    { expression = "max(161n+5,W)" },
 ]
-source_terms = { names = ["C", "E", "W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 5, 6]
+source_terms = { names = ["W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}; W shared or chunked" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared, counted or chunked" }
 
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree. A full branch adds 18.

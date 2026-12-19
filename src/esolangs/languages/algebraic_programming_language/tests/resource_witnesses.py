@@ -20,7 +20,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Reach the exhaustive source-size maxima."""
     size = ("10", "1001", "11101001", "1110100101100001")
     if n <= len(size):
-        return (size[n - 1],)
+        return (size[n - 1], *(("00101110",) if n == 3 else ()))
     if n <= 7:
         return (format(Random(1847).getrandbits(1 << n), f"0{1 << n}b"),)
     width = 8

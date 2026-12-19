@@ -127,13 +127,20 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The pair tree (R, from n=6) holds its term three times at the peak.
 # The pair list (F, from n=7) peaks at 144T-192n+bl(n)+3729 on every table
 # and row measured (n=5..11, notes/unl/ws2.py; n=4 differs, never shipped).
-expression = "C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48P-480n-495)+F*(144T-192n+3729)+bl(n)"
+# n <= 3: every table run (2026-12-19).
+cases = [
+    { through = 1, expression = "C*(32n+17+bl(n))+(1-C)*178" },
+    { through = 2, expression = "C*(32n+17+bl(n))+(1-C)*467" },
+    { through = 3, expression = "C*(32n+17+bl(n))+(1-C)*915" },
+    { expression = "C*(32n+17)+(1-C-R-F)*(16(P+n*S)+(3n+9)bl(3n+9)+9)+R*(48P-480n-495)+F*(144T-192n+3729)+bl(n)" },
+]
+# C constant, R pair tree, F pair list, P term weight, S bound share.
 source_terms = { names = ["C", "R", "P", "S", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
-exact = [6]
+exact = [1, 2, 3, 6]
 arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}; C constant, R pair tree, F pair list, P term weight, S bound share" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # _pair_tree encodes the diagram as pure SKI pairs ``s``si`kZ`kO

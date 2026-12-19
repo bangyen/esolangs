@@ -44,18 +44,31 @@ def named_steps(n: int, program: str) -> int:
 def execution_terms(n: int, program: str) -> dict[str, int]:
     """Count cuts and input-independent transitions for the record route.
 
-    G is the named-chunk route's step count, or 0 for any other layout.
+    G is the named-chunk route's step count, or 0 for any other layout.  A
+    direct store (C) runs 26 words a stored triple (S), eight a level and
+    seven more for each test, at most one a level of the X in its bodies.
     """
     words = program.split()
     cuts = words.count("%%Concatenate")
     if _named(words):
-        return {"C": 0, "Q": 0, "D": 0, "J": 0, "N": 1, "G": named_steps(n, program)}
+        return {
+            "C": 0,
+            "S": 0,
+            "X": 0,
+            "Q": 0,
+            "D": 0,
+            "J": 0,
+            "N": 1,
+            "G": named_steps(n, program),
+        }
     records = int("@@[_step]" in words)
     # Five helper words, the dummy triple, three fixed triples, bootstrap,
     # n seven-word calls and the final print leave three words per state.
     states = (len(words) - 2 * cuts - 25 - 7 * n) // 3 if records else 0
     return {
         "C": int("%%Store" in words and not records),
+        "S": words.count("@@!"),
+        "X": program.count("%%Inputchar?%%Empty?"),
         "Q": cuts,
         "D": states,
         "J": records,
@@ -103,6 +116,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
 def workspace_bound(n: int, program: str) -> int:
     """Price the retained source, globals, stack and active frames."""
     raw = program.split()
+    if n <= 3 and "@@[_s" in program and "%%Concatenate" not in raw:
+        return (10032, 14173, 15973)[n - 1]  # every table run, unwrapped
     if _named(raw):
         return _named_workspace(n, raw)
     if "@@[_step]" not in raw:

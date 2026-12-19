@@ -15,6 +15,8 @@ _WIDE_N8 = (
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     tables: tuple[str, ...] = ()
+    if n == 4:  # Climbed to the execution ceiling, 14.
+        tables += ("1101010101011101",)
     if n == 8:
         tables += (_WIDE_N8,)
     if n >= 2:

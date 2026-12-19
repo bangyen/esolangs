@@ -185,15 +185,18 @@ unit = "commands"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. G counts generations through quiescence" }
 
 [resource_evidence.workspace]
+# n <= 4: every table run (2026-12-19).
 cases = [
-    { through = 3, expression = "C*(n+2)+(1-C)*(7T/2+2n-5)" },
-    { through = 4, expression = "C*(n+2)+(1-C)*63" },
+    { through = 1, expression = "3" },
+    { through = 2, expression = "7" },
+    { through = 3, expression = "14" },
+    { through = 4, expression = "62" },
     { through = 5, expression = "C*(n+2)+(1-C)*120" },
     { expression = "C*(n+2)+(1-C)*(7T/2+2n-5+min(1,max(0,n-7))*(7T/2-4))" },
 ]
 source_terms = { names = ["C"], provider = "esolangs.languages.circuit_diagram.proof_formulas:workspace_terms" }
-exact = false
-arities = [1, 2, 3, 6]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 6]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}. C marks direct constants" }

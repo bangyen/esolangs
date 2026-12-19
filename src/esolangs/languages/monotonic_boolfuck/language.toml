@@ -112,43 +112,42 @@ construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfu
 witnesses = "esolangs.languages.monotonic_boolfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Through n=4 the maxima cover every table (the flat tape ships all but
-# tables of the last input alone).  n=5: the counted route (276 chars)
-# never ships, a program is at most 211 chars, and only loop retests, one
-# an input, run a command twice; 239 was the flat tape's worst.  A word
-# program's E is its longest path, exact.
+# Through n=4 the maxima cover every table.  From n=5 a program is priced by
+# its route (proof_formulas.execution_terms): C, the counted route, ships
+# from n=7 and attains its ceiling; E is any other program's longest run,
+# exact on 900 tables at n = 5..8 (2026-12-19).
 cases = [
     { through = 1, expression = "31" },
     { through = 2, expression = "57" },
     { through = 3, expression = "91" },
     { through = 4, expression = "145" },
-    { through = 5, expression = "239" },
-    { expression = "max(5n^2+28n+16,E)" },
+    { expression = "C*(5n^2+28n+16)+E" },
 ]
-source_terms = { names = ["E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6]
+source_terms = { names = ["C", "E"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:execution_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: C counts, E prices the rest" }
 
 [resource_evidence.workspace]
-# Exhaustive through n=4.  n=5: 257 was the flat tape's worst; a word path
-# sets fewer cells, at smaller addresses.
+# Exhaustive through n=4.  From n=5: V, the counted route's, attained from
+# n=7, or W, any other program's set cells at the end of a path, exact on
+# 490 tables at n = 5, 6 (2026-12-19).  W holds at most a cell a 1 and three
+# an input, at address widths.
 cases = [
     { through = 1, expression = "24" },
     { through = 2, expression = "46" },
     { through = 3, expression = "73" },
     { through = 4, expression = "133" },
-    { through = 5, expression = "257" },
-    { expression = "max(V,W)" },
+    { expression = "V+W" },
 ]
 source_terms = { names = ["V", "W"], provider = "esolangs.languages.monotonic_boolfuck.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: V counted, W any other program's last tape" }
 
 [resource_evidence.scaling]
 # Through n=4 the flat tape bounds the source: for m=n with Z zeros and

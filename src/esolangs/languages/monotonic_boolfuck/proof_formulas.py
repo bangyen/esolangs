@@ -3,9 +3,9 @@
 from esolangs.languages.monotonic_boolfuck.generator import (
     _FLAT_PRINT,
     _PRINT_BLOCK,
-    _WORD_PRINT,
     suffix_bits,
 )
+from esolangs.runtime.brackets import match_brackets
 
 
 def _is_shared(source: str) -> bool:
@@ -16,57 +16,99 @@ def _is_flat(source: str) -> bool:
     return source.endswith(_FLAT_PRINT)
 
 
+def _is_counted(n: int, source: str) -> bool:
+    return f",>,,,,,,,<[{'>' * (2 * n + 3)}]" in source
+
+
 def execution_terms(n: int, source: str) -> dict[str, int]:
-    """Bound the run: a word program's longest, else source plus guard retests."""
-    if source.endswith(_WORD_PRINT):
-        return {"E": _word_path(source)[0]}
-    return {"E": len(source) + 2 * n if (_is_shared(source) or _is_flat(source)) else 0}
+    """C: the counted route's ceiling applies.  E: any other program's longest run.
+
+    A tree's or word's is its longest path, a flat tape's all ones: each loop
+    is retested once.  The shared route's guards retest at most two an input.
+    """
+    if _is_counted(n, source):
+        return {"C": 1, "E": 0}
+    if _is_flat(source):
+        return {"C": 0, "E": len(source) + source.count("[")}
+    if _is_shared(source):
+        return {"C": 0, "E": len(source) + 2 * n}
+    if "[,,,,,,,,>]" in source:
+        # A constant's loop drains a byte and retests once an input.
+        return {"C": 0, "E": len(source) + 11 * n - 10}
+    return {"C": 0, "E": _word_path(source)}
 
 
-def _word_path(source: str) -> tuple[int, int]:
-    """Return the most commands, and the most ``1`` commands, on a word program's path.
+def _word_path(source: str) -> int:
+    """Return the most commands on a path of a word program or a tree.
 
     A taken loop costs its body and three: both brackets and the retest.  A
     node is ``[one]>[zero]``, one arm taken; a reader loop stands alone.
     """
-    frames = [(0, 0)]
-    ones: list[tuple[int, int]] = []
+    frames = [0]
+    ones: list[int] = []
     second: list[bool] = []
     for at, command in enumerate(source):
-        steps, marks = frames[-1]
         if command == "[":
             second.append(source[max(at - 2, 0) : at] == "]>")
-            frames.append((0, 0))
+            frames.append(0)
         elif command != "]":
-            frames[-1] = steps + 1, marks + (command == "1")
+            frames[-1] += 1
         else:
-            frames.pop()
+            steps = frames.pop()
             if source[at + 1 : at + 3] == ">[":
-                ones.append((steps, marks))
+                ones.append(steps)
                 second.pop()
                 continue
             if second.pop():
                 # The arm not taken still runs its ``[``.
-                other = ones.pop()
-                steps, marks = max(steps, other[0]) + 1, max(marks, other[1])
-            frames[-1] = frames[-1][0] + steps + 3, frames[-1][1] + marks
+                steps = max(steps, ones.pop()) + 1
+            frames[-1] += steps + 3
     return frames[0]
 
 
-def _word_workspace(n: int, source: str) -> int:
-    """Bound the tape of one path: its ones, one bit an input, all right of 0."""
-    k = suffix_bits(n)
-    address = _bits((2 << k) + 3 * (n - k) + 3)
-    cells = _word_path(source)[1] + n
-    return (cells + 1) * address + _bits(len(source)) + _bits(n) + 11
+def _stride_workspace(n: int, source: str) -> int:
+    """Return an unshared program's exact peak over its rows.
+
+    Nothing is cleared, so the tape peaks at the end: at most a cell a ``1``
+    and three an input, each at its address's width.  Control peaks with
+    24 and 7 of a byte held after its first read, or with 48 and 7 of the
+    answer held before its last print.
+    """
+    jumps = match_brackets(source)
+    peak = 0
+    # A path: next command, cell, set cells, reads, prints and peak control.
+    paths = [(0, 0, frozenset[int](), 0, 0, 0)]
+    while paths:
+        at, cell, ones, reads, prints, control = paths.pop()
+        marks = set(ones)
+        while at < len(source):
+            command = source[at]
+            at += 1
+            if command in "<>":
+                cell += 1 if command == ">" else -1
+            elif command == "1":
+                marks.add(cell)
+            elif command == ";":
+                prints += 1
+            elif command == ",":
+                if reads % 8 == 0:
+                    paths.append((at, cell, frozenset(marks), reads + 1, 0, control))
+                if reads % 8 in (0, 4, 5):
+                    marks.add(cell)
+                reads += 1
+            elif (command == "[") != (cell in marks):
+                at = jumps[at - 1] + 1
+            if reads % 8 == 1 or prints in (6, 7):
+                held = 10 if reads % 8 else 11
+                control = max(control, _bits(at) + _bits(cell) + held)
+        peak = max(peak, control + sum(map(_bits, marks)))
+    return peak + _bits(n)
 
 
 def _shared_workspace(n: int, source: str) -> int:
     """Bound a one-pass layout's tape, pointer, PC, buffers and cursor."""
-    if source.endswith(_WORD_PRINT):
-        return _word_workspace(n, source)
-    if not (_is_shared(source) or _is_flat(source)):
-        return 0
+    if not _is_shared(source):
+        return _stride_workspace(n, source)
     length = len(source)
     setup_ones = source.partition("[")[0].count("1")
     return (setup_ones + 2 * n + 1) * _bits(-length) + _bits(length) + _bits(n) + 11
@@ -90,10 +132,9 @@ def _fixed_cells(n: int, width: int) -> int:
 
 
 def workspace_terms(n: int, source: str) -> dict[str, int]:
-    """Price the counted maximum V and the current shared source's bound W."""
-    shared = _shared_workspace(n, source)
-    if n < 3:
-        return {"V": 0, "W": shared}
+    """V: the counted route's maximum.  W: any other program's bound."""
+    if not _is_counted(n, source):
+        return {"V": 0, "W": _shared_workspace(n, source)}
     width = 2 * n + 3
     top = (n + 1) * width - 1
     length = 5 * n**2 + 27 * n + 16
@@ -112,7 +153,7 @@ def workspace_terms(n: int, source: str) -> dict[str, int]:
             _bits(pc + 1) + _bits(ptr) + 10,
             _bits(pc + 2) + _bits(ptr + 1) + 10,
         )
-    return {"V": tape + control + _bits(n), "W": shared}
+    return {"V": tape + control + _bits(n), "W": 0}
 
 
 def _one_zero_body(height: int) -> int:

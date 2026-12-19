@@ -63,7 +63,7 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
     assert len(source) == 5 * n**2 + 27 * n + 16
     assert _measure(source, n, len(table) - 1, "1") == (
         len(source) + n,
-        workspace_terms(n, "")["V"],
+        workspace_terms(n, source)["V"],
     )
 
 

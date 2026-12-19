@@ -32,7 +32,8 @@ def area_tables(n: int) -> tuple[str, ...]:
     """Return a maximizing default rectangle at each arity."""
     first = ("00", "1000", "01000110", "0001000001000110")
     if n <= len(first):
-        return (first[n - 1],)
+        # The second holds n = 4's workspace maximum.
+        return (first[n - 1], *(("1111111000000001",) if n == 4 else ()))
     if n >= 17:
         return (tagged_pool(n),)
     bits = 1 << n

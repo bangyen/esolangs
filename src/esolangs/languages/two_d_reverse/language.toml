@@ -115,21 +115,24 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 # The exit and dump add at most five. R, B and m are nondecreasing
 # with essential count, so the maximum is at m=n.
 #
-# A diagram's run never revisits a cell, so its area plus the print step
-# D bounds it. Below n=5 the diagram wins on every full-row table, so the
+# D is a diagram's longest run (proof_formulas). Below n=5 the diagram wins on every full-row table, so the
 # lookup's maximum is only a bound there. The exact maxima at n=1, 2 are
 # 14 and 65 (proved by exhaustion over all tables).
+# n = 3, 4: every table run (2026-12-19).
 cases = [
     { through = 1, expression = "14" },
     { through = 2, expression = "65" },
+    { through = 3, expression = "87" },
+    { through = 4, expression = "121" },
     { expression = "max((B+2)*R+13B/2+2n+4,D)" },
 ]
+# B rows turn at column R; D a diagram's longest run.
 source_terms = { names = ["B", "R", "D"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
-exact = [1, 2, 6]
-arities = [1, 2, 3, 5, 6]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. B rows turn at column R; D is a diagram's area" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # W prices the source's stored cells, each charged its coordinate widths,
@@ -142,10 +145,14 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # to one. The program pointer reaches both width maxima on its return.
 # A diagram's W sums component bounds instead; below n=5 every program
 # measured is a diagram.
-expression = "W"
+# n = 1: every table run (2026-12-19).
+cases = [
+    { through = 1, expression = "21" },
+    { expression = "W" },
+]
 source_terms = { names = ["W"], provider = "esolangs.languages.two_d_reverse.proof_formulas:workspace_terms" }
-exact = [2, 3, 5, 6]
-arities = [1, 2, 3, 5, 6]
+exact = true
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula}" }

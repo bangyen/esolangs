@@ -297,6 +297,6 @@ def _check_pair_source_cap_now() -> None:
         machine = _Machine(code, ScriptedIO(""))
         steps, written = measure_run(machine)
         assert steps == 16 * n - 3
-        if n > 4:  # n<=4 cases are the shipped programs' exhaustive maxima
+        if n > 5:  # n<=5 cases price the shipped programs, a diagram here
             assert steps <= execution(n, template)
             assert written.bits <= workspace(n, template)

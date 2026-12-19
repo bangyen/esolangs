@@ -75,8 +75,8 @@ cases = [
     { through = 6, expression = "3n + 1" },
     { expression = "3n + 3" },
 ]
-exact = [1, 2, 3, 5, 6]
-arities = [1, 2, 3, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }

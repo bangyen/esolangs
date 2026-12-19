@@ -76,7 +76,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     peak = (_SNAKED_PEAK[n],) if n in _SNAKED_PEAK else ()
     base = (*_laserfuck_worst(n), *peak) if n < 5 else peak
-    return (*base, _last_row(n))
+    # The first holds n = 3's execution maximum.
+    return (*(("00001001",) if n == 3 else ()), *base, _last_row(n))
 
 
 def resource_corpus(n: int) -> tuple[str, ...] | None:

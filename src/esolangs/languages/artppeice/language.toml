@@ -128,8 +128,8 @@ cases = [
     { through = 6, expression = "8(4T-4ceil(n/4)+3n+7)+bl(3n+7+6ceil(n/4))+bl(2n)" },
     { expression = "8(3T+3n+6)+16(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26))+bl(3n+6+10ceil(n/4))+bl(2n)" },
 ]
-exact = [1, 2, 3, 5]
-arities = [1, 2, 3, 5, 6, 7]
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}; named queues and cursors" }

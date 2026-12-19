@@ -124,8 +124,8 @@ cases = [
     { expression = "max(28n+9,K)" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 6, 8]
-arities = [1, 2, 3, 6, 8]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "rewrites"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
@@ -148,8 +148,8 @@ cases = [
     { expression = "max(24T+17+2bl(n),W)" },
 ]
 source_terms = { names = ["P", "W"], provider = "esolangs.languages.kiss.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 6, 8]
-arities = [1, 2, 3, 6, 8]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "T**2", claim = "worst", template = "{claim} {formula}" }
