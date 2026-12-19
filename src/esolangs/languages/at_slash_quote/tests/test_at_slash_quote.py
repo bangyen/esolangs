@@ -6,7 +6,7 @@ import random
 import pytest
 
 from esolangs.exceptions import InputExhaustedError
-from esolangs.languages.at_slash_quote.generator import at_slash_quote
+from esolangs.languages.at_slash_quote.generator import _blocks, at_slash_quote
 from esolangs.languages.at_slash_quote.interpreter import (
     _Machine,
     _prepare_tile,
@@ -134,8 +134,24 @@ def test_answers_do_not_depend_on_where_a_write_shows() -> None:
     tables.append("".join("011010"[row.bit_count()] for row in range(32)))
     live = "".join(rng.choices("01", k=32))
     tables += ["0" * 32 + live, live + "1" * 32, "1" * 32 + tables[-1]]
+    tables.append("".join(rng.choices("01", k=128)))
     for table in tables:
         assert _shared(table) == table
+
+
+@pytest.mark.parametrize("n", [3, 4, 5, 7])
+def test_the_block_walk_answers_every_row(n: int) -> None:
+    """Every path ends on its own cell, with inputs ignored around the reads."""
+    rng = random.Random(n)
+    table = "".join(rng.choices("01", k=1 << n))
+    used = [1, *range(3, n + 2)]
+    code = _blocks(table, used, n + 3)
+    assert len(code.split("\n")[0]) == (1 << n - 1) + 14 * n - 5 + 3
+    for row in range(1 << n):
+        digits = ["1"] * (n + 3)
+        for stream, digit in zip(used, f"{row:0{n}b}", strict=True):
+            digits[stream] = digit
+        assert _out(code, "".join(digits)) == table[row]
 
 
 def test_a_constant_half_is_folded_from_five_inputs() -> None:
