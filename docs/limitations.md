@@ -592,12 +592,19 @@ is dropped, and a read under a guard only shifts later reads, an offset of
 at most n + 1 values seen only through input bits.  A program is a DNF of
 parity guards over shifted inputs.  An `omega(T)` bound would beat the best
 known DNF-of-parities lower bound (Cohen–Shinkar, ITCS 2016, still open), but
-that gap does not block a linear build: shifts beat covers exponentially.
+it blocks only a build without conditional reads: a pure guard of
+codimension c needs c distinct part texts, about c log c characters, so a
+pure O(T) build for every table would put every f whose 1-flats have
+dimension at most n/2 at O(2^n/(n log n)) parity terms, past their
+O(2^n/n).  Shifts beat covers exponentially.
 On n = 2k + 1 inputs, k selector reads each followed by `s? :: Inp?` and a
 final `Inp? :: L?` hang exactly on x[k + 1 + wt(x_1..x_k)] in 21k + 18
 characters, while every parity cover needs 2^(k/log2(k+1)) terms
 (polynomial-method distance bound; all rows k <= 4, 300 rows at k = 10
-and 20, removed interpreter, 2026-12-19).
+and 20, removed interpreter, 2026-12-19).  No build is known to use them
+for every table; gating fresh-read guards does not: a halting row reads at
+most n bits, so T/n such guards need named gates passing 2^-k of rows with
+k >= n - 2 log n, n log n characters each.
 
 ### Notes on individual languages
 
