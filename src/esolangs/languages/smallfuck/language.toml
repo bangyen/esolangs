@@ -105,12 +105,15 @@ unit = "commands"
 description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible path" }
 
 [resource_evidence.workspace]
-expression = "L + bl(L) + bl(3n) + 1"
+# The word route parks its suffix bits past the inputs and the word, so the
+# pointer passes the input walk's 3n (n=8: cell 32, a bit more than 24).
+expression = "L + bl(L) + bl(R) + 1"
+source_terms = { names = ["R"], provider = "esolangs.languages.smallfuck.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: one tape bit per source character and one native output-phase bit" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: a tape bit per source character, pointer to cell R" }
 
 [resource_evidence.scaling]
 expression = "F"

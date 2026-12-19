@@ -66,3 +66,11 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
     return {
         "F": 3 * rows // 2 + 15 * (rows >> k) + (4 * k + 2) * reach + fixed,
     }
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """R: the last cell reached, a word's suffix bits past its last mark."""
+    if n <= 5:
+        return {"R": 3 * n}
+    k = suffix_bits(n)
+    return {"R": max(3 * n, 3 * (n - k) + (1 << k) + 1) + k - 1}
