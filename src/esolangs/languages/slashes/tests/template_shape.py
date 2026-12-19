@@ -8,9 +8,12 @@ from esolangs.languages.slashes.generator import (
     _DROP_INPUTS,
     _IGNORE,
     _ROW_RULES_TO,
+    _SWEEP_DEF,
     _UNARY,
+    _run,
     _shared,
     _sweep_rules,
+    _sweeps,
 )
 from esolangs.languages.slashes.proof_formulas import _expand
 
@@ -29,8 +32,8 @@ def _is_unfilled_template(code: str) -> bool:
             and n <= _ROW_RULES_TO
             and re.fullmatch(pattern, rules) is not None
         )
-    # Shared-subtable rules lead; check the literal they grow.
-    prefix, delimiter, data = _expand(code)[0].partition(_DECODE)
+    # Run and shared-subtable rules lead; check the literal they grow.
+    _rules, delimiter, data = _expand(code)[0].partition(_DECODE)
     slots, cursor, table = data.partition(">")
     if (
         not delimiter
@@ -41,14 +44,21 @@ def _is_unfilled_template(code: str) -> bool:
         return False
     if not re.fullmatch(r"(?:q[AB])*", table):
         return False
-    ignored = slots.count("X")
-    head = _IGNORE if ignored else ""
-    read = len(slots) - 2 * ignored  # constant tables use the native literal form
+    # Constant tables use the native literal form.
+    read = len(slots) - 2 * slots.count("X")
     if read <= 0 or len(table) != 2 << read:
         return False
     bits = table.replace("qA", "0").replace("qB", "1")
+    # Every bit is the slots' table's, so the whole source is its own rebuild.
+    return code == _rows_source(bits, slots)
+
+
+def _rows_source(bits: str, slots: str) -> str:
+    """Rebuild the program for ``bits`` around ``slots``."""
     rules, root = _shared(bits)
-    return (
-        prefix == head + _UNARY + _sweep_rules(bits)
-        and code == rules + prefix + _DECODE + slots + ">" + root
-    )
+    head = _IGNORE if "X" in slots else ""
+    sweeps = _sweep_rules(bits)
+    if sweeps.startswith(_SWEEP_DEF):
+        lead, run = _run(_sweeps(bits))
+        rules, sweeps = lead + rules, _SWEEP_DEF + run
+    return rules + head + _UNARY + sweeps + _DECODE + slots + ">" + root

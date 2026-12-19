@@ -11,7 +11,7 @@ backlinks = 86
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; fixed macros expand run sweeps before decoding one answer; a symmetric table counts its set inputs and sweeps the profile instead"
+qualification = "one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; nested rules and a fixed macro expand run sweeps before decoding one answer; a symmetric table counts its set inputs and sweeps the profile instead"
 definitions = ["C = counted flag", "D = decoder flag", "S = table size", "P = ignore preamble", "X = ignored inputs", "M = macro flag", "K = macro sweep count"]
 
 [generator_sizes]
@@ -58,7 +58,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 740
+size = 509
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slashes.generator:slashes_request"
@@ -67,7 +67,7 @@ construction = "esolangs.languages.slashes.generator:slashes_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 2254
+size = 1281
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slashes.generator:slashes_request"
@@ -76,7 +76,7 @@ construction = "esolangs.languages.slashes.generator:slashes_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 8293
+size = 3773
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slashes.generator:slashes_request"
@@ -88,7 +88,7 @@ witnesses = "esolangs.languages.slashes.tests.resource_witnesses:resource_tables
 
 [resource_evidence.execution]
 # Row rules through n=4: one rewrite per rule and per input letter.
-# Beyond, the decoder (D) runs X steps of shared-subtable rules, which leave
+# Beyond, the decoder (D) runs X steps of run and subtable rules, which leave
 # the literal program, then 2S+5K+n+21 for S stored entries and K <= T/2
 # sweeps, four more past an ignored input's preamble: exact on every decoder
 # sampled at n = 5..7 but sweeps written out, three over (2026-12-19).
@@ -166,3 +166,15 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.slashes.generator:slashes_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Require an ignored X marker to prefix its own filled or unfilled slot. XX$$ formerly passed the canonical-template recognizer despite having no valid slot ordering. Ordinary emitted bytes, source/command/workspace bounds, size pins and Size anchors remain unchanged (141 since shared-subtable rules, 159 before). The legacy all-ignored recognizer was later retired."
+
+[ablations.nested_runs]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 740, after = 509, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.slashes.generator:slashes_request"
+notes = "The sweeps were one S a run of the table, a third of the program. Rules that each spell a few of the symbol below now grow the run from its digits, in the cheapest radix, and leave the same literal program. Shared subtables also continue past the ASCII symbols. Full random tables save 7.4% at n=7, 13.6% at n=8, 30.8% at n=10, 43.3% at n=12 and 54.8% at n=14."
