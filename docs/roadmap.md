@@ -5,15 +5,15 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Sixty-four ledger cells claim an upper bound, not the attained worst case:
+Sixty-five ledger cells claim an upper bound, not the attained worst case:
 scaling for 1 + i (from n=7), BFStack (from n=5), Caballo, COD, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
-LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
+kxgxyo (from n=5), LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
 Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
 workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
-Race size cells pin a raced route instead: kxgxyo and Pilas at n=6, Shakespeare at
+Race size cells pin a raced route instead: Pilas at n=6, Shakespeare at
 n=9..11, Markont from n=4, 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
 Backstroke at n=4, 5, /// at n=7, StackFlow at n=16.
 
@@ -24,7 +24,8 @@ Worst of three random tables' size over `T / log2(A)` at n=12
 generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
 Excluded: Line (1,953 since 2026-12-19; a stroke keeps two blank pixels and
 20-pixel units) and Shakespeare (48; the table is
-already one packed number). Rows under 20 left the list: LaserFuck 11.6,
+already one packed number). Rows under 20 left the list: kxgxyo 4.2 against its
+grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
 and against grammar floors StackFlow 10.8 (45.5 against `T / log2(A)`) and
@@ -107,13 +108,6 @@ rows, counts against brute force).
   values the source spells.  An index telling T rows apart then needs T
   orders of at least 12 chars (`BUY1I LIMIT5`), over twice the shipped
   23,954 chars at n=12.
-- **kxgxyo 20.1** (grammar floor; 26.1 naive): no lever known: 93.5% of n=12 is 751 shared-route
-  merges at ~30.5 chars, 24 fixed (`g k -c x z o k w x k 0 r x`), 424 of
-  them collapsing level 9's 220 subtables to 16.  A merge collapses one
-  point, since a zero test cannot bound a multi-point loop on unbounded
-  integers; with no swap a stored lookup cannot discard under a counter,
-  and paired entries summing to -1 cost ~6.5 chars a row against 6.
-  Literal widths are ~5%.
 
 ## Small-n counting gap
 

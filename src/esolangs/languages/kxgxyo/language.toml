@@ -12,13 +12,27 @@ archive_context = {}
 [ablations.last_level_answer_20261202]
 kind = "measurement"
 witness = { arity = 7, rule = "random", seed = 1847 }
-source = { value = 1297, unit = "chars" }
+source = { value = 459, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
-notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired.  From 2026-12-04 the shared route takes n=10 random 1847 (7,667 chars), so the witness is n=7 random 1847, where the tree stays shorter (1,297 against 1,542)."
+notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired.  From 2026-12-04 the shared route takes n=10 random 1847 (7,667 chars), and from 2026-12-20 the stored lookup takes random tables from n=5, so the witness pins the shipped lookup (459 against the tree's 1,297)."
+
+[ablations.stored_lookup]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 24327, after = 5079, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
+notes = "The table is pushed first. A group of entries over a closing number sums to -1, so adding a whole group to the counter drops the group and counts one down. An entry is where its bits start in a de Bruijn string, so the last inputs add to it. Random tables: 31.6, 51.1, 66.8, 72.5, 79.2, 79.3 and 78.8% shorter at n=5, 6, 7, 8, 10, 12 and 14."
+
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -31,7 +45,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 237
+size = 150
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -40,7 +54,16 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7667
+size = 1652
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 5079
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -57,7 +80,7 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "each input is a byte 0 or 1; a node `a z <one> r <zero>` enters its one-branch on a nonzero byte and never leaves it, since with no negative literal a nonzero top never returns to zero; each leaf prints its digit and spins in `z r`, so no answer depends on whether `z` pops the zero it skips on; constant subtables are leaves and equal halves read their input untested; where shorter, a shared route holds the subtable id on the stack, adds each input to it, and merges points with equal children by a loop adding w to every id but c (signed literals give the subtraction); each merge leaves its loop past one zero test, and a reservoir of one zero a merge under the id makes the closing add see a zero whether or not z pops it"
+qualification = "each input is a byte 0 or 1; a tree node `a z <one> r <zero>` never leaves its one-branch, since with no negative literal a nonzero top never returns to zero, and each leaf prints its digit and spins in `z r`; a stored lookup pushes the table first, in groups that sum to -1, so adding a group to the counter drops it and counts one down, then each further input drops half a group, and the last ones add to an entry that is a position in a de Bruijn string, read by a nested countdown; a shared route holds the subtable id on the stack and merges points with equal children by a loop adding w to every id but c"
 
 [resource_evidence]
 version = 2
@@ -68,73 +91,51 @@ witnesses = "esolangs.languages.kxgxyo.tests.resource_witnesses:resource_tables"
 # Two steps a level (a, z); a leaf takes three (k g y) to its z, and a
 # 01 last-level node, a k x g y, as many as a z k g y; then z r returns to
 # the same state, the first exact repeat.  AND reads every input.
-# K: a shared program's exact worst, the longest path over its reachable
-# (index, stack) states (shared.py:shared_bounds); a merge takes 5 steps
-# when s is its c, else 11.
+# K: a shared or lookup program's exact worst, the longest path over its
+# reachable (index, stack) states (shared.py:stack_bounds); a merge takes 5
+# steps when s is its c, else 11.  A lookup pushes its T/2^m entries, then
+# passes each group above the one it wants.
 expression = "max(2n+5,K)"
 source_terms = { names = ["K"], provider = "esolangs.languages.kxgxyo.tests.formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, K a shared program's longest path" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, K a shared or lookup program's longest path" }
 
 [resource_evidence.workspace]
 # The stack peaks at n input bytes of one bit and a leaf's two 6-bit
 # values (k 48 g); the instruction index stays below 8T, n + 3 bits; the
 # input cursor reaches n.
-# W: a shared program's widest reachable stack (its reservoir holds one
-# zero a merge), plus the closing r's index and the cursor n.
+# W: a shared or lookup program's widest reachable stack (a reservoir of one
+# zero a merge, or the table) plus the same row's highest index, and the
+# cursor n.
 expression = "max(2n+15+bl(n),W)"
 source_terms = { names = ["W"], provider = "esolangs.languages.kxgxyo.tests.formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, W a shared program's widest stack, index and cursor" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, W a shared or lookup program's widest stack, index and cursor" }
 
 [resource_evidence.scaling]
-# Per token with its separator: a constant leaf 13 (k 48 g y z r) after
-# its reads (2 each), a 01 last-level node 17, a 10 one 32 (a z, two
-# leaves, r), so a level-2 node peaks at 6+32+17 = 55 and the TREE obeys
-# A(k+1) = 6+2A(k): 61*2^(k-2)-6, less the last separator. Parity reaches
-# it through n=4 (237); at n=1 the worst is 10, 31.
-# The shipped program is min(tree, shared), and the recurrence breaks at
-# the 4->5 step: parity's tree is 481 at n=5 but its shared route costs
-# 305, so parity ships 305. The true maximum at n=5 is 477, proved by
-# exhaustive enumeration over the sixteen 2-bit blocks: only parity and
-# its complement reach tree 481 (both ship 305); the 256 one-constant
-# tables reach tree 479 but ship at most 419; no table with two or more
-# constants reaches tree 478 (33.2M tables checked, pruned by the
-# un-pruned size 362+15a-2c where a counts the 10 blocks); and eight or
-# more constants cannot reach tree 478 at all. A 477-table is witnessed.
-# The open branch keeps the tree formula: shipped <= tree at every n.
-# At n=6 the best shipped is 910 (tree 910, shared 913), found by
-# annealing on shipped size (10 restarts converge); the earlier hunt
-# best was 906. Its profile is m = [1, 2, 4, 8, 9, 2, 0]: the tree is
-# near-parity (every position nonconstant through depth 3) while the
-# shared route pays M = 2 + sum m_d - m_n = 27 merges at ~34 chars.
-# The exact n=6 max is the min(tree, shared) profile balance, still open.
-cases = [
-    { through = 1, expression = "31" },
-    { through = 4, expression = "61*2^(n-2)-7" },
-    { through = 5, expression = "477" },
-    { expression = "61*2^(n-2)-7" },
-]
-exact = [1, 2, 3, 4, 5]
-# n=6 races: the tree route's exact maximum 969 (parity), so shipped <= 969.
-race = { provider = "esolangs.languages.kxgxyo.tests.formulas:route_sizes", arities = [6], routes = { tree = [969] } }
+# Exhaustive through n=4.  Above that the shipped program is no longer than
+# the lookup, whose length only depends on the table through its literals:
+# the bound takes every entry at its widest and none a repeat, and the widest
+# closing numbers.  An ignored input costs 4 chars and halves the entries.
+provider = "esolangs.languages.kxgxyo.tests.formulas:scaling_chars"
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "3T/4+O(√T·log T), the stored lookup with its widest entries" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 60 }
 "00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 58 }
 "00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 96 }
 "0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 54 }
-"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 115 }
-"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 237 }
-"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 184 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 98 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 150 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 148 }
 "11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 75 }

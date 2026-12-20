@@ -10,6 +10,12 @@ from esolangs.debugger import make_debugger
 from esolangs.exceptions import HaltError
 from esolangs.languages.kxgxyo.generator import kxgxyo
 from esolangs.languages.kxgxyo.interpreter import _advance, _execute, _Machine, _parse
+from esolangs.languages.kxgxyo.lookup import (
+    _de_bruijn,
+    _entries,
+    _program,
+    lookup_kxgxyo,
+)
 from esolangs.languages.kxgxyo.shared import shared_kxgxyo
 from esolangs.languages.kxgxyo.tests.formulas import execution_terms, workspace_terms
 from esolangs.runtime._lifecycle import Completion
@@ -194,3 +200,32 @@ def test_a_printing_loop_stops_at_its_first_repeat_with_or_without_a_limit() -> 
     bounded = esolangs.run("kxgxyo", code, limits=limits).unwrap()
     assert whole.output == bounded.output == "AA"
     assert whole.completion == bounded.completion
+
+
+@pytest.mark.parametrize("n", [5, 6])
+def test_lookup_answers_every_row_at_each_width(n: int) -> None:
+    """Every entry and group width, an ignored input, and the exact bounds."""
+    core = "".join(random.Random(n).choices("01", k=1 << n))
+    ignored = "".join(core[(row >> 3 << 2) | row & 3] for row in range(2 << n))
+    for table, weights in ((core, (1,) * n), (ignored, (1,) * (n - 2) + (0, 1, 1))):
+        for m in range(4):
+            entries, answer = _entries(core, m)
+            for q in range(n - m + 1):
+                program = _program(entries, answer, weights, q, m)
+                for row in random.Random(q).sample(range(len(table)), 8):
+                    bits = row_bits(row, len(weights))
+                    stdin = esolangs.encode_inputs("kxgxyo", bits, truth_table=table)
+                    result = esolangs.run("kxgxyo", program, stdin=stdin).unwrap()
+                    assert result.output == table[row], (m, q, row)
+                    assert result.completion.kind is Completion.PERIODIC
+    program = kxgxyo(core)
+    assert program == lookup_kxgxyo(core)
+    terms = (execution_terms(n, program)["K"], workspace_terms(n, program)["W"])
+    assert measure("kxgxyo", core, written=True, program=program) == terms
+
+
+@pytest.mark.parametrize("order", [1, 2, 4, 8])
+def test_de_bruijn_string_holds_every_word_once(order: int) -> None:
+    string = _de_bruijn(order)
+    words = {string[i : i + order] for i in range(1 << order)}
+    assert (len(words), len(string)) == (1 << order, (1 << order) + order - 1)

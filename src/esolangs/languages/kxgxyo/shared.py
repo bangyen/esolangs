@@ -111,34 +111,35 @@ def _width(value: int) -> int:
     return 1 if value == 0 else abs(value).bit_length() + (value < 0)
 
 
-def shared_bounds(program: str, n: int) -> tuple[int, int] | None:
-    """Exact worst steps and peak stack bits of a shared program, else None.
+def stack_bounds(program: str, n: int) -> tuple[int, int] | None:
+    """Exact worst steps, and peak stack plus index bits; None for a tree.
 
     Steps every reachable ``(index, stack, reads)`` state with the
-    interpreter's own transition; rows meet again at each merge's exit, so
-    the states stay few.  Each keeps the most steps and the widest stack of
-    the rows reaching it (a longest path: before the closing ``z r`` no
-    state recurs on a row), up to that ``z r``, whose two steps return to a
-    state already seen.
+    interpreter's own transition.  Each keeps the most steps, the widest stack
+    and the highest index of the rows reaching it (a longest path: before the
+    closing ``z r`` no state recurs on a row), up to that ``z r``, whose two
+    steps return to a state already seen.  A shared program's rows meet again
+    at each merge's exit, so its states stay few, and all end at one ``z r``;
+    a lookup's stay apart, so each row's maxima are its own.
     """
     from esolangs.languages.kxgxyo.interpreter import _advance, _Core, _parse
     from esolangs.runtime._linked_stack import values
 
-    if not program.startswith("k 0 "):  # a tree starts with a read
+    if not program.startswith("k "):  # a tree starts with a read
         return None
     image = _parse(program)
-    spin = len(image.ops) - 2
     start: _Core = (0, None, 0)
-    frontier: dict[tuple[_Core, int], tuple[int, int]] = {(start, 0): (0, 0)}
+    frontier: dict[tuple[_Core, int], tuple[int, int, int]] = {(start, 0): (0, 0, 0)}
     worst = widest = 0
     while frontier:
         # Take the fewest reads, then the lowest index: only a merge's own
         # r jumps back, to a z no other waiting state has passed.
         key = min(frontier, key=lambda k: (k[1], k[0][0]))
-        steps, width = frontier.pop(key)
+        steps, width, high = frontier.pop(key)
         core, reads = key
-        if core[0] == spin:
-            worst, widest = max(worst, steps + 2), max(widest, width)
+        if image.ops[core[0]] == "z" and image.ops[core[0] + 1] == "r":
+            worst = max(worst, steps + 2)
+            widest = max(widest, width + max(high, core[0] + 1).bit_length())
             continue
         if image.ops[core[0]] == "a":
             nxt = [
@@ -149,6 +150,10 @@ def shared_bounds(program: str, n: int) -> tuple[int, int] | None:
             nxt = [(_advance(core, image)[0], reads)]
         for state in nxt:
             here = sum(map(_width, values(state[0][1])))
-            old = frontier.get(state, (0, 0))
-            frontier[state] = (max(old[0], steps + 1), max(old[1], width, here))
+            old = frontier.get(state, (0, 0, 0))
+            frontier[state] = (
+                max(old[0], steps + 1),
+                max(old[1], width, here),
+                max(old[2], high, core[0]),
+            )
     return worst, widest
