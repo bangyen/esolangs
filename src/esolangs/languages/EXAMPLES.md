@@ -155,6 +155,7 @@ don't edit by hand.
 - **piet** -- the committed example is drawn at 80 pixels per codel; generate draws 1 unless --scale says otherwise
 - **refractran** -- Inputs are ordered prime exponents in the initial integer; the final binary state ends in the answer bit.
 - **retrograde** -- Inputs are ordered one-instruction setters; the final current tape bit is the whole answer dump.
+- **sendstuff** -- InputNumber reads the whole record as one decimal number
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
 - **smallfuck** -- Smallfuck defines no I/O; this implementation prints final cell 2
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way

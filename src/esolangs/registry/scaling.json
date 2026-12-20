@@ -73,7 +73,7 @@
   "retrograde": "linear: worst 9 (n=1), 29 (n=2), 3T/2+13\u00b72^B+2^(M+1)+11M+4B-16 (n\u22653) characters",
   "rotfuck": "linear: worst 208 (n=2), 3T/2+79n+45 (n=3..6), 3T/2+98+31n+(97\u230a(n-1)/5\u230b+16floor((\u230a(n-1)/5\u230b+((n-1)%5)%2)/2))/3-5min(1,((n-1)%5))+min((48(2^((n-1)%5)-1)%256),256-(48(2^((n-1)%5)-1)%256))+32(T/2-2^((n-1)%5))/93 (n\u22657) characters: balanced row pairs, n=2..10",
   "s_bleq": "linear: worst A characters. Bit table through n=10, then packed chunks",
-  "sendstuff": "linear: worst characters: widest layers at ranked name widths",
+  "sendstuff": "linear: worst characters: the widest diagram, or one constant of 5T/16 digits",
   "shakespeare": "linear: race 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n=3..7), 5434 (n=8), 8667 (n=9), 14811 (n=10), 26833 (n=11), 31T/2+7n^2+147n+284+18ceil(T/64) (n\u226512) characters (exact=1..3,5,7,8) (race=9..11)",
   "six_five": "linear: worst F (n=1..5), 7T/8+M (n=6..29), 4T+15n+11 (n=30..34), 6T+17n+2 (n=35), 7T+4n+12 (n\u226536) characters",
   "slashes": "linear: race (n+5)T/2+n+9 (n=1..4), 5T/2+n+83 (n\u22655) characters (exact\u22644) (race=5..7)",

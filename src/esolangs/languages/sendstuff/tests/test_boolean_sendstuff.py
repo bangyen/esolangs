@@ -1,13 +1,13 @@
 """Tests for the SendStuff Boolean generator."""
 
+from random import Random
+
 import pytest
 
 import esolangs
+from esolangs.languages.sendstuff._constant import constant_table
 from esolangs.languages.sendstuff.generator import sendstuff
-from esolangs.languages.sendstuff.tests.resource_witnesses import (
-    large_size_witness,
-    size_witness,
-)
+from esolangs.languages.sendstuff.tests.resource_witnesses import size_witness
 from tests.proofs.test_scaling_formulas import (
     check_exhaustive_four_input_size,
     check_size_bound,
@@ -80,7 +80,7 @@ def test_exhaustive_four_input_size() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [5, 6, 7, 8, 9, 10, 11])
+@pytest.mark.parametrize("n", [5, 6, 7, 8, 9, 10])
 def test_size_witness_runs(n: int) -> None:
     table = size_witness(n)
     program = esolangs.generate("SendStuff", table)
@@ -89,11 +89,26 @@ def test_size_witness_runs(n: int) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [12, 19, 21])
-def test_saturated_size_witness_runs(n: int) -> None:
-    table = large_size_witness(n)
+@pytest.mark.parametrize("n", [12, 16, 19])
+def test_large_size_witness_runs(n: int) -> None:
+    table = size_witness(n)
     program = esolangs.generate("SendStuff", table)
     check_size_bound("SendStuff", n, table, program)
     row = 1 << (n - 1)
     result = esolangs.run("SendStuff", program.source, stdin=f"{row:0{n}b}").unwrap()
     assert result.output == table[row]
+
+
+@pytest.mark.parametrize("ignored", [(), (0,), (9,), (2, 5), (0, 1, 4, 8, 9)])
+def test_one_constant_answers_with_ignored_inputs(ignored: tuple[int, ...]) -> None:
+    n = 10
+    used = [i for i in range(n) if i not in ignored]
+    inner = f"{Random(7).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+    rows = [f"{row:0{n}b}" for row in range(1 << n)]
+    table = "".join(inner[int("".join(row[i] for i in used), 2)] for row in rows)
+    # A line may break anywhere but inside a number its macros spell.
+    folded = esolangs.generate("SendStuff", table, width=40).source
+    for program in (constant_table(inner, n, used), folded):
+        for row in range(0, 1 << n, 13):
+            result = esolangs.run("SendStuff", program, stdin=rows[row]).unwrap()
+            assert result.output == table[row]

@@ -7,9 +7,9 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 Sixty-five ledger cells claim an upper bound, not the attained worst case:
 scaling for 1 + i (from n=7), BFStack (from n=5), Caballo, COD, Collatz Multiverse (from n=9), Dragon eater 67 loves eating children,
-kxgxyo (from n=5), LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
+kxgxyo (from n=5), LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), Shakespeare (from n=12) and Trml (from n=5).
 Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=15), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
-workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=7), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
+workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BrainIf (from n=10), BFStack (from n=5), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, SendStuff (from n=7), StackFlow (from n=7), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
@@ -108,11 +108,10 @@ rows, counts against brute force).
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Quassaunt 32.0 / 4.4, SendStuff 27.5 / 16.2,
+Quassaunt 32.0 / 4.4,
 Back 25.9 / 12.8 and LaserFuck 25.6 / 11.6. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
-shared route are all raced at n=8, and SendStuff is one shared diagram
-throughout (2026-12-18).  The n=2
+shared route are all raced at n=8.  The n=2
 program, a proxy for setup, is 50% of n=8 for Quassaunt (729 of 1,450,
 keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
@@ -176,15 +175,6 @@ folds each mux leaf under itself (2026-12-20): 14.9% of area at n=8, 18.6% at
 n=12.  A mux leaf still takes two rows, since the dump reads its last cell, so
 each chunk bit is copied there through a branch; chunk widths are raced
 ([ablations.fresh_chunks]).
-SendStuff has no lever (2026-12-18): n=8 averages 1,104 chars (20
-tables), 73 branch nodes at 10 fixed chars each (`|(!y !z )`), 262 of
-names and a 64-char macro prelude.  Node count is the reduced diagram's,
-since every Input discards the value it receives, so no state outlives a
-read.  One InputNumber reads all n bits as a decimal V, and `Divide M`,
-`ModuloBy 2` would answer near the counting floor, but M is a searched
-constant: floor(M/V) parities for 2^n divisors, where nested intervals
-reach only ~3.3n.  A default `0` printed before the reads breaks
-"output follows the last read".
 Quassaunt shipped named chunks (30.6% at n=8; 2,090 -> 1,450 chars).  No
 further lever (2026-12-18): n=8's 1,450 chars are 184 of hex chunk data,
 a 262-char store helper, a 288-char nibble table (`@@[_5] @@0101 @@!` x 16)
