@@ -6,7 +6,7 @@ backlinks = 65
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input exponents select a shared decision diagram or address a bank of packed answers"
+qualification = "input exponents select a shared decision diagram or address a word of packed answers"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 3, "2" = 3, "3" = 4, "4" = 3, "5" = 4, "6" = 4, "7" = 4 }, source_units = 54 }
@@ -63,7 +63,7 @@ construction = "esolangs.languages.fractran.generator:fractran_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1736
+size = 1491
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.fractran.generator:fractran_request"
@@ -80,7 +80,7 @@ exact = true
 arities = [1, 2, 3, 5, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts diagram levels or bank selection and bit clears, including the halt" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts diagram levels or selection, clears and chunk moves, including the halt" }
 
 [resource_evidence.workspace]
 expression = "W"
@@ -120,6 +120,18 @@ tests = [
     "src/esolangs/languages/fractran/tests/test_fractran.py::test_the_pointer_is_the_offset_of_the_fraction_about_to_fire",
     "src/esolangs/languages/fractran/tests/test_fractran.py::test_the_final_print_is_its_own_step",
 ]
+
+[ablations.chunked_words_20261220]
+kind = "measurement"
+audited = 2026-12-20
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 1491 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.fractran.generator:fractran_request"
+notes = "From eight essential inputs a fraction holds n-7 words, two at least, and its decoder moves one four-bit chunk where it tested every bit. Random tables, old to new: 7.2% at n=8 and 6.6% at n=9 (200 tables each), 14.1% at n=10, 20.6% at n=11, 25.8% at n=12, 34.2% at n=14, 37.9% at n=16 and 40.0% at n=18; no random, ignored-input or sparse table grew. Steps rise from 18 to at most 863 at n=10. About sqrt(T)/n words saves one point more at n=16 in sqrt(T) steps; flag primes in place of the restored guard cost 1 to 4 points and cut the steps about tenfold."
 
 [ablations.packed_exponents_20261203]
 kind = "measurement"
