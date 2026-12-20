@@ -1,4 +1,4 @@
-"""Combientièm template: named nodes that rebind the inputs' Comp entries.
+"""Combientièm template: a decision diagram of names, or a stored table.
 
 Every non-constant subtable of the quasi-reduced decision diagram gets a
 character c whose Interp entry is ``Mb<one>oo<zero>``: interpreting c
@@ -14,10 +14,14 @@ pointer rests on a's entry, printed at exit, and a later input runs the
 bit, a no-op.  A constant table is ``R<bit>D`` and the inputs.  Each node
 is defined once, so equal subtables share by name.
 
+The diagram races the stored table of lookup.py, which balanced tables ship
+from six inputs.
+
 Size:
-    7 chars per internal node and 7 per leaf bit used, plus 5 for the
-    macro v, 9 for the opener and R, and n + 1 (8 without the macro);
-    n=4 parity: 82 chars; n=10 random 1847: 1,677 chars.
+    Diagram: 7 chars per internal node and 7 per leaf bit used, plus 5 for
+    the macro v, 9 for the opener and R, and n + 1 (8 without the macro).
+    Table: T/4 + 19n + 203 at most, T/8 + 19n + 2,923 from n=15.
+    n=4 parity: 82 chars; n=10 random 1847: 649 chars.
 """
 
 import unicodedata
@@ -28,12 +32,16 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.combientiem.descriptor import PAIR
+from esolangs.languages.combientiem.lookup import BLOCK_INPUTS, Unit, lookup
 
 _INPUT = InputSlot(1, PAIR)
 #: Characters with a meaning of their own here: commands, the inputs, the
 #: answer values, the template character and the initial pointer.
 _RESERVED = frozenset("NMRDLab01$猫")
 
+
+#: Names a stored table can need: 256 symbols, 18 nodes, three a counting input.
+_TABLE_NAMES = 400
 
 #: Node names found so far, in code-point order, and the next code point.
 _POOL: list[str] = []
@@ -56,18 +64,20 @@ def _names(count: int) -> list[str]:
     return _POOL[:count]
 
 
-def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
-    """Lay the program out on lines of at most ``width`` chars (0: one line).
+def _size(units: list[Unit]) -> int:
+    return sum(len(part) if isinstance(part, str) else 1 for u in units for part in u)
 
-    Between definitions the mode is Interp, where an undefined newline does
-    nothing, so lines break only there.
-    """
+
+def _units(truth_table: str) -> tuple[list[Unit], bool]:
+    """Return the shortest program, and whether it holds a stored table."""
     ids = subtree_ids(truth_table)
     n = len(ids) - 1
     if ids[0][0] < 2:
         # R appends the bit to the initial entry and D stops; in Interp
         # mode the undefined inputs do nothing.
-        return layout_fragments((f"R{ids[0][0]}D", *[_INPUT] * n))
+        constant: list[Unit] = [[f"R{ids[0][0]}D"]]
+        constant += [[_INPUT] for _ in range(n)]
+        return constant, False
     # Name each distinct (depth, id) node and the leaves actually used.
     nodes: dict[tuple[int, int], tuple[int, int]] = {}
     for depth in range(n):
@@ -78,6 +88,15 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     bits: set[int] = set()
     for children in nodes.values():
         bits.update(c for c in children if c < 2)
+    tables = [
+        lookup(truth_table, k, _INPUT, iter(_names(_TABLE_NAMES)))
+        for k in BLOCK_INPUTS
+        if k < n
+    ]
+    stored = min(tables, key=_size, default=None)
+    if stored is not None and 7 * len(nodes) > _size(stored):
+        # The diagram is longer whatever its names, and may run out of them.
+        return stored, True
     # A macro v for ``Mb`` costs 5 chars and saves 1 a definition.
     macro = len(nodes) + len(bits) > 5
     names = iter(_names(len(nodes) + len(bits) + 1 + macro))
@@ -100,12 +119,24 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     defs += [f"M{o}MaD", "MR0D"]
     # The root and the inputs run in Comp mode, where a newline would be
     # appended to a's entry and reach the answer: they share the last line.
-    units: list[list[str | InputSlot]] = [[d] for d in defs]
-    units.append([ref(0, ids[0][0]), *[_INPUT] * n])
-    parts: list[str | InputSlot] = []
-    line = 0
+    diagram: list[Unit] = [[d] for d in defs]
+    diagram.append([ref(0, ids[0][0]), *[_INPUT] * n])
+    if stored is not None and _size(stored) < _size(diagram):
+        return stored, True
+    return diagram, False
+
+
+def _layout(units: list[Unit], *, table: bool, width: int = 0) -> TemplateLayout:
+    """Lay the program out on lines of at most ``width`` chars (0: one line).
+
+    Lines break between units, where the mode is Interp and an undefined
+    newline does nothing.  A stored table breaks in Comp mode too, so there
+    the newline first gets a harmless Comp entry, as ``R`` does.
+    """
+    parts: list[str | InputSlot] = ["M\n0D"] if table and width else []
+    line = 2 * len(parts)
     for unit in units:
-        size = sum(len(u) if isinstance(u, str) else 1 for u in unit)
+        size = _size([unit])
         if width and line and line + size > width:
             parts.append("\n")
             line = 0
@@ -116,14 +147,16 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
 
 def combientiem_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
-    return _layout(request.table)
+    units, table = _units(request.table)
+    return _layout(units, table=table)
 
 
 def combientiem_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest layout over line widths from the longest definition up."""
     best = request.template_source()
+    units, table = _units(request.table)
     for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
-        layout = _layout(request.table, width)
+        layout = _layout(units, table=table, width=width)
         if balance_score(layout.source) < balance_score(best.source):
             best = layout
     return best

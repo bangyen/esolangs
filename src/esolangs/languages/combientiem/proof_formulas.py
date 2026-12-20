@@ -1,23 +1,4 @@
-"""Maximum distinct nonconstant subtables that the generator can name."""
-
-import sys
-import unicodedata
-from functools import cache
-
-from esolangs.languages.combientiem.generator import _RESERVED
-
-
-@cache
-def _name_capacity() -> int:
-    # Printable non-space letters exclude all separator and Other categories.
-    return (
-        sum(
-            c.isprintable() and not c.isspace() and not unicodedata.combining(c)
-            for c in map(chr, range(0x21, sys.maxunicode + 1))
-            if c not in _RESERVED
-        )
-        - 4
-    )  # Both output leaves, the macro and the opener need names.
+"""Sizes behind the resource bounds: a full diagram's nodes, a full table."""
 
 
 def layer_caps(n: int) -> list[int]:
@@ -32,5 +13,17 @@ def layer_caps(n: int) -> list[int]:
 
 
 def node_terms(n: int, _: str) -> dict[str, int]:
-    """Count the most internal nodes in any emitted program of arity n."""
-    return {"C": min(sum(layer_caps(n)), _name_capacity())}
+    """C: the most internal nodes of a diagram."""
+    return {"C": sum(layer_caps(n))}
+
+
+def block_inputs(n: int) -> int:
+    """Inputs a block of the longest stored table takes, from six inputs."""
+    return 1 if n <= 8 else 2 if n <= 14 else 3
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """C, and S, the longest program from six inputs."""
+    k = block_inputs(n)
+    size = (1 << (n - k)) + 19 * n + {1: 75, 2: 203, 3: 2923}[k]
+    return {**node_terms(n, ""), "S": size}
