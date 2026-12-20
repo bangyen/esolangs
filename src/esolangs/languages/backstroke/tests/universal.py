@@ -1,153 +1,209 @@
 """One block of Backstroke instructions that runs any program on its tape.
 
-The program is a list of tokens ``(kind, counter)`` on ``COUNTERS`` counters.  ``inc``
-and ``dec`` change one.  The brackets come in pairs on one counter and can be undone:
+A program is a list of tokens, and token ``t`` works on counter ``t % COUNTERS``.  With
+a switch ``J`` and a direction, a token can do these, in this order:
 
-- ``( )`` runs its body until the counter is 0, which it has to be at the start.
-- ``{ }`` runs its body if the counter is not 0, and then it must not be 0 after it.
-- ``[ ]`` runs its body if the counter is 0, and then it must be 0 after it.
+- ``TEST`` changes ``J`` if the counter is 0.
+- ``ACT`` adds 1 to the counter if ``J`` is on.  With ``DOWN`` it takes 1 off.
+- ``TURN`` changes the direction.  Then the next token that way runs.
+
+The run ends once the counter ``HALT`` is 1 when a token comes to it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from esolangs.languages.backstroke.tests.block_writer import (
     BLANK,
     TRUE,
-    Jump,
-    Writer,
-    spell_block,
+    Moves,
+    spell,
     swap,
 )
 from tests.support.counter_machine import Machine
 
-COUNTERS = 6
-type Token = tuple[str, int | None]
+#: The counters: the machine's two, its history and a spare one, its state, the
+#: transition to the next, what keeps a step from running, whether the run goes
+#: back, one that stays 0, whether the run began, and whether it is over.
+COUNTERS = 11
+_HISTORY, _SPARE, _STATE, _NEXT, _WAIT, _BACK, _NIL, _BEGUN, HALT = range(2, 11)
+#: No counter goes below minus this.
+_LOW = 40
 
-#: The tracks: a flag for each thing a token can say, the counters, the counter in
-#: use, the place in the program and how deep the brackets are.
-_FLAGS = ["halt", "test", "more", "inc", "dec", "open", "close"]
-_PICK = len(_FLAGS)
-_COUNT = _PICK + COUNTERS
-_USED = _COUNT + COUNTERS
-_PLACE, _DEPTH, TRACKS = _USED + 1, _USED + 2, _USED + 3
-#: The flags of each kind.  ``more`` is for a jump on a counter that is not 0.
-_KINDS = {
-    "halt": ["halt"],
-    "nop": [],
-    "inc": ["inc"],
-    "dec": ["dec"],
-    "(": ["test", "more", "open"],
-    ")": ["test", "more", "close"],
-    "{": ["test", "open"],
-    "}": ["test", "close"],
-    "[": ["test", "more", "open"],
-    "]": ["test", "more", "close"],
-}
-CLOSING = {"(": ")", "{": "}", "[": "]"}
-#: The place of the cell that says whether to jump, from the block's end.
-_JUMPS = -3
+#: The tracks.  ``_MARK`` has the place in the program and the counters, ``_ZERO`` is
+#: where a counter is 0, ``_LAST`` where it ends
+#: the run, and ``_FIRST`` where the run starts.
+TEST, ACT, DOWN, TURN, _MARK, _ZERO, _LAST, _FIRST = range(8)
+TRACKS = 8
+type Token = frozenset[int]
+type Start = tuple[int, int, int, Sequence[int]]
+
+#: The last places of the block.  They hold the token's flags, ``J`` and its opposite,
+#: a blank to work with and three that are for instructions, and those instructions.
+_CELLS = ["test", "act", "down", "turn", "J", "not J", "spare", "now"]
+_CELLS += ["end", "up 1", "down 1", "on", "back", "edge"]
+_FLAGS = dict(zip((TEST, ACT, DOWN, TURN), _CELLS, strict=False))
 
 
-class _Writer(Writer):
-    """The block is at the token's group, and ``away`` from it at group 0."""
+class _Writer:
+    """Write the block.  A run of moves that no cell decides is one instruction.
 
-    def away(self, body: Callable[[], None]) -> None:
-        self.seek(_PLACE, -1)
-        body()
-        self.seek(_PLACE, 1)
+    A place is a track of the group beside the block, or a name or number in the block.
+    """
 
-    def when(self, flag: int, body: Callable[[], None]) -> None:
-        blank, true = self.branch(flag)
-        self.land(true)
-        body()
-        done = self.jump()
-        self.land(blank)
-        self.join(flag, self.jump(), done)
+    def __init__(self, size: int, names: dict[str, int]) -> None:
+        self.size, self.names = size, names
+        self.code: list[tuple[int, Moves] | None] = []
+        self.found: dict[str, int] = {}
+        #: The moves for the next instruction, how far they take the block, and
+        #: where it runs if not at home.
+        self.moves: Moves = {}
+        self.shift = 0
+        self.at: int | None = None
 
-    def flip(self, track: int) -> None:
-        """Change whether to jump if the cell is true."""
-        self.choose(track, lambda: (self.here - 4, self.here - 3))
+    def place(self, name: int | str | tuple[int]) -> int:
+        if isinstance(name, tuple):
+            return self.shift + name[0] - TRACKS
+        if isinstance(name, str):
+            # The first layouts do not know all names yet.
+            name = self.names.setdefault(name, self.size + len(self.names))
+        return self.shift + name
 
-    def rename(self, old: int, new: int) -> None:
-        self.seek(old, 1)
-        self.emit(lambda: swap(old - TRACKS, new - TRACKS))
-        self.seek(new, -1)
+    def then(self, moves: Moves) -> None:
+        old = self.moves
+        moved = {
+            new: old.get(moves.get(new, new), moves.get(new, new))
+            for new in {*moves, *old}
+        }
+        self.moves = {new: at for new, at in moved.items() if new != at}
 
-    def test(self) -> None:
-        self.step(1)
-        self.flip(_USED)
-        self.step(-1)
+    def swap(self, one: int | str | tuple[int], other: int | str | tuple[int]) -> None:
+        self.then(swap(self.place(one), self.place(other)))
 
-    def scan(self, way: int) -> None:
-        """Go to the bracket that this one is paired with."""
-        up, down = ("open", "close")[::way]
-        self.seek(_PLACE, -1)
-        self.step(1)
-        again, first = Jump(), self.jump()
-        self.join(_DEPTH, again, first)
-        self.step(-1)
-        self.seek(_PLACE, 1)
-        self.when(_FLAGS.index(up), lambda: self.away(lambda: self.add(_DEPTH, 1)))
-        self.when(_FLAGS.index(down), lambda: self.away(lambda: self.add(_DEPTH, -1)))
-        self.seek(_PLACE, -1)
-        self.step(1)
-        blank, true = self.branch(_DEPTH)
-        self.land(blank)
-        self.step(-1)
-        self.add(_PLACE, way)
-        self.step(1)
-        self.jump(again)
-        self.land(true)
-        self.step(-1)
-        self.seek(_PLACE, 1)
+    def step(self, groups: int) -> None:
+        """Move the block this many groups up the tape, or down if below 0."""
+        size, far = self.size, TRACKS * abs(groups)
+        block, cells = range(size), range(1, far + 1)
+        if groups > 0:
+            moves = {at - far: at for at in block} | {size - k: -k for k in cells}
+        else:
+            moves = {at + far: at for at in block}
+            moves |= {k - 1: size + k - 1 for k in cells}
+        self.then({self.shift + new: self.shift + at for new, at in moves.items()})
+        self.shift += -far if groups > 0 else far
+
+    def carry(self, groups: int) -> None:
+        """Take the mark along on a step."""
+        here = self.place((_MARK,))
+        self.step(groups)
+        now = next((new for new, at in self.moves.items() if at == here), here)
+        self.then(swap(self.place((_MARK,)), now))
+
+    def emit(self, name: str = "") -> None:
+        here = len(self.code)
+        self.found[name] = here
+        self.code.append((here if self.at is None else self.at, self.moves))
+        self.moves, self.shift, self.at = {}, 0, None
+
+    def run(
+        self, cell: str | tuple[int], pair: tuple[int | str | tuple[int], ...] = ()
+    ) -> None:
+        """Run a cell, which swaps the pair if it is true: bring all here and back."""
+        here = len(self.code)
+        places = [here + 1, here + 3, here + 4]
+        new = [self.shift + at for at in places[: 1 + len(pair)]]
+        brought = dict(zip(new, map(self.place, (cell, *pair)), strict=True))
+        left = sorted(brought.keys() - set(brought.values()))
+        free = sorted(set(brought.values()) - brought.keys())
+        brought |= dict(zip(free, left, strict=True))
+        back = {old - self.shift: at - self.shift for at, old in brought.items()}
+        self.then(brought)
+        self.emit()
+        self.found[f"run {cell}"] = here + 1
+        self.code.append(None)
+        self.then(back)
+
+    def seek(self, groups: int) -> None:
+        """Go from a mark to the next.  It first comes from the left, then by a jump."""
+        if self.moves or self.at is not None:
+            self.emit()
+        start, jump = f"start {groups}", f"jump {groups}"
+        self.found[start] = len(self.code)
+        self.code.append(None)
+        self.swap(start, jump)
+        self.run((_MARK,), (start, jump))
+        self.step(groups)
+        self.run((_MARK,))
+        self.code.append(None)
+        # The cell swaps the next two, if it is true.  So either the jump runs, or the
+        # way out, which puts the two back in order and itself behind the jump.
+        here, back = len(self.code), self.moves
+        self.swap(start, jump)
+        self.emit(jump)
+        self.moves, self.at = back, here
+        self.swap(here, here + 1)
+
+
+def _write(size: int, names: dict[str, int]) -> _Writer:
+    w = _Writer(size, names)
+    # The block is at a counter's mark, with the token's flags in its own cells.
+    w.found["again"] = len(w.code)
+    w.code.append(None)
+    w.swap("again", "round")
+    w.run((_FIRST,), ("again", "round"))
+    w.run((_LAST,), ("round", "end"))
+    w.run("test", ("spare", (_ZERO,)))
+    w.run("spare", ("J", "not J"))
+    w.run("test", ("spare", (_ZERO,)))
+    w.run("act", ("spare", "J"))
+    w.run("down", ("up 1", "down 1"))
+    w.run("spare", ("now", "up 1"))
+    w.run("now")
+    w.run("spare", ("now", "up 1"))
+    w.run("down", ("up 1", "down 1"))
+    w.run("act", ("spare", "J"))
+    w.seek(COUNTERS)
+    w.run("turn", ("on", "back"))
+    for track, name in _FLAGS.items():
+        w.swap((track,), name)
+    w.run("on")
+    for track, name in _FLAGS.items():
+        w.swap((track,), name)
+    w.seek(-COUNTERS)
+    w.emit()
+    w.swap("again", "round")
+    w.emit("round")
+    w.found |= {name: len(w.code) + k for k, name in enumerate(_CELLS)}
+    return w
+
+
+def _layout() -> tuple[_Writer, dict[str, int]]:
+    size, names = 0, dict[str, int]()
+    while True:
+        w = _write(size, names)
+        if w.found == names:
+            return w, names
+        size, names = len(w.code) + len(_CELLS), w.found
 
 
 def block() -> list[str]:
     """Return the block, which is the same for every program."""
-    w = _Writer(TRACKS)
-    flag = _FLAGS.index
-    w.emit()
-    w.step(1)
-    again, first = Jump(), w.jump()
-    w.join(_PLACE, again, first)
-    w.step(-1)
-    w.seek(_PLACE, 1)
-    blank, stop = w.branch(flag("halt"))
-    w.land(blank)
-    for k in range(COUNTERS):
-        w.when(_PICK + k, lambda k=k: w.away(lambda: w.rename(_COUNT + k, _USED)))
-    w.when(flag("test"), lambda: w.away(w.test))
-    w.flip(flag("more"))
-    w.when(flag("inc"), lambda: w.away(lambda: w.add(_USED, 1)))
-    w.when(flag("dec"), lambda: w.away(lambda: w.add(_USED, -1)))
-    for k in range(COUNTERS):
-        w.when(_PICK + k, lambda k=k: w.away(lambda: w.rename(_USED, _COUNT + k)))
-    stay, go = w.branch(_JUMPS)
-    w.land(go)
-    right, left = w.branch(flag("close"))
-    w.land(left)
-    w.scan(-1)
-    back = w.jump()
-    w.land(right)
-    w.scan(1)
-    w.join(flag("close"), back, w.jump())
-    gone = w.jump()
-    w.land(stay)
-    w.away(lambda: w.add(_PLACE, 1))
-    w.join(_JUMPS, w.jump(), gone)
-    w.seek(_PLACE, -1)
-    w.step(1)
-    w.jump(again)
-    # Whether to jump, as two cells of which one is true; a bracket's test swaps
-    # them.  Then the cell a test uses, and where a halted run arrives.
-    for _ in range(4):
-        w.emit()
-    stop.to = w.here - 1
-    cells = spell_block(w)
-    cells[-4] = TRUE
-    return cells
+    w, names = _layout()
+    code = w.code + [None] * len(_CELLS)
+    for name, groups in {
+        "up 1": -COUNTERS,
+        "down 1": COUNTERS,
+        "on": 1,
+        "back": -1,
+    }.items():
+        mover = _Writer(w.size, names)
+        mover.carry(groups)
+        at = names["run now" if abs(groups) > 1 else "run on"]
+        code[names[name]] = at, mover.moves
+    # The last jump of the run goes past these cells.
+    code[names["end"]] = names["round"], swap(names["round"], names["edge"])
+    return [spell(*moves) if moves else BLANK for moves in code]
 
 
 def _pass_over(cells: list[str], places: range) -> None:
@@ -157,176 +213,225 @@ def _pass_over(cells: list[str], places: range) -> None:
             cells[at + 2], cells[at + 3] = cells[at + 3], cells[at + 2]
 
 
-def load(tokens: Sequence[Token], counts: Sequence[int], code: list[str]) -> list[str]:
-    """Return the tape with the program and its counters, and the block after it."""
-    size = max(len(tokens), max(counts) + 1) + 2
-    groups = [[BLANK] * TRACKS for _ in range(size)]
-    for track in range(_COUNT, TRACKS):
-        groups[0][track] = TRUE
-    for track, count in enumerate(counts, _COUNT):
-        groups[1 + count][track] = TRUE
-    groups[1][_PLACE] = groups[1][_DEPTH] = TRUE
-    for group, (kind, counter) in zip(groups[1:], tokens, strict=False):
-        for name in _KINDS[kind]:
-            group[_FLAGS.index(name)] = TRUE
-        if counter is not None:
-            group[_PICK + counter] = TRUE
-    tape = [cell for group in reversed(groups) for cell in group]
-    cells = tape + code
-    _pass_over(cells, range(len(tape)))
+def load(tokens: Sequence[Token], start: Start, code: list[str]) -> list[str]:
+    """Return the tape with the program and its counters, and the block within.
+
+    The start is the first token, the direction, ``J`` and the counters.  The first
+    token's counter may never again be what it is then.
+    """
+    first, way, switch, counts = start
+    # Token ``t`` is in group ``t``, and the counters go down from ``_zero()``.
+    groups: dict[int, set[int]] = {at: set(flags) for at, flags in enumerate(tokens)}
+    groups[first] = {_MARK}
+    marks = [
+        (track, _zero(counter) - COUNTERS * count)
+        for counter, count in enumerate(counts)
+        for track, count in ((_MARK, count), (_ZERO, 0))
+    ]
+    marks.append((_LAST, _zero(HALT) - COUNTERS))
+    home = _zero(first) - COUNTERS * counts[first % COUNTERS]
+    marks.append((_FIRST, home))
+    for track, group in marks:
+        groups.setdefault(group, set()).add(track)
+
+    def row(high: int, low: int) -> list[str]:
+        return [
+            TRUE if track in groups.get(group, ()) else BLANK
+            for group in range(high, low - 1, -1)
+            for track in range(TRACKS)
+        ]
+
+    names, middle = _layout()[1], list(code)
+    for flag in tokens[first]:
+        middle[names[_FLAGS[flag]]] = TRUE
+    middle[names["J" if switch else "not J"]] = TRUE
+    if way < 0:
+        on, back = names["on"], names["back"]
+        middle[on], middle[back] = middle[back], middle[on]
+    left = row(len(tokens), home)
+    cells = left + middle + row(home - 1, min(groups))
+    _pass_over(cells, range(len(left)))
     return cells
+
+
+def _zero(counter: int) -> int:
+    """Return the group of a 0."""
+    return counter % COUNTERS - COUNTERS * (_LOW + 1)
 
 
 def unload(cells: list[str], code: list[str]) -> list[int]:
     """Return the counters on the tape of a halted run."""
-
-    def start(row: list[str]) -> int:
-        return next(at for at, cell in enumerate(row) if cell not in (TRUE, BLANK))
-
-    at = start(cells) - start(code)
-    cells = [BLANK] * max(0, -at) + cells + [BLANK] * (3 + TRACKS)
-    at = max(0, at)
+    at = cells.index(code[1]) - 1
+    cells = cells + [BLANK] * 2 * TRACKS
     end = at + len(code)
-    _pass_over(cells, range(end, len(cells) - 3))
-    tape = cells[:at] + cells[end : len(cells) - (len(cells) - end) % TRACKS]
-    tape = [BLANK] * (-len(tape) % TRACKS) + tape
-    counts = []
-    for track in range(_COUNT, _USED):
-        row = tape[track::TRACKS][::-1]
-        home, mark = (group for group, cell in enumerate(row) if cell == TRUE)
-        counts.append(mark - home - 1)
+    _pass_over(cells, range(end, len(cells) - 4))
+    tape = [BLANK] * (-at % TRACKS) + cells[:at] + cells[end:]
+    tape += [BLANK] * (-len(tape) % TRACKS)
+    assert {*tape} <= {BLANK, TRUE}
+    zeros = [k for k, cell in enumerate(tape[_ZERO::TRACKS]) if cell == TRUE]
+    top = zeros[0] + _zero(COUNTERS - 1)
+    counts = [0] * COUNTERS
+    for k, cell in enumerate(tape[_MARK::TRACKS]):
+        if cell == TRUE and top - k < 0:
+            counter = (top - k) % COUNTERS
+            counts[counter] = (_zero(counter) - (top - k)) // COUNTERS
     return counts
 
 
-def simulate(
-    tokens: Sequence[Token], counts: Sequence[int], limit: int
-) -> list[int] | None:
-    """Return the counters at the halt, or None if a bracket or ``dec`` is misused."""
+def simulate(tokens: Sequence[Token], start: Start, limit: int) -> list[int] | None:
+    """Return the counters at the halt, or None if there is none within the limit."""
+    at, way, switch, counts = start
     counts = list(counts)
-    pair: dict[int, int] = {}
-    stack: list[int] = []
-    for at, (kind, _) in enumerate(tokens):
-        if kind in CLOSING:
-            stack.append(at)
-        elif kind in CLOSING.values():
-            pair[at] = stack.pop()
-            pair[pair[at]] = at
-    at = 0
     for _ in range(limit):
-        kind, counter = tokens[at]
-        if kind == "halt":
+        counter, flags = at % COUNTERS, tokens[at]
+        over = counter == HALT and counts[counter] == 1
+        if TEST in flags:
+            switch ^= counts[counter] == 0
+        if ACT in flags and switch:
+            counts[counter] += -1 if DOWN in flags else 1
+        if TURN in flags:
+            way = -way
+        if over:
             return counts
-        if counter is not None:
-            zero = counts[counter] == 0
-            if kind == "inc":
-                counts[counter] += 1
-            elif kind == "dec":
-                if zero:
-                    return None
-                counts[counter] -= 1
-            else:
-                jump = zero == (kind in "{}")
-                # These are only reached by a jump if the counter says so.
-                if jump and kind in "(]}":
-                    return None
-                if jump:
-                    at = pair[at]
-        at += 1
+        at += way
     return None
 
 
-#: What ``compile_tokens`` has on the counters: the machine's two, its state, the
-#: edge to the next one, the history and a counter for the loops.
-_STATE, _EDGE, _HISTORY, _LOOP = 2, 3, 4, 5
+#: A counter, a value, and whether it has to be that or anything else.
+type _Condition = tuple[int, int, bool]
+type _Changes = list[tuple[int, int]]
+type _Transition = tuple[str, list[_Condition], _Changes, str, list[_Condition]]
 
 
-def _change(counter: int, by: int) -> list[Token]:
-    return [("inc" if by > 0 else "dec", counter)] * abs(by)
+def _transitions(machine: Machine) -> list[_Transition]:
+    """Return steps of which at most one fits before each configuration, and after it.
 
-
-def _wrap(bracket: str, counter: int, body: list[Token]) -> list[Token]:
-    return [(bracket, counter), *body, (CLOSING[bracket], counter)]
-
-
-def _cases(counter: int, cases: list[list[Token]]) -> list[Token]:
-    """Run the case that the counter gives, which must not change it."""
-    tokens = _wrap("[", counter, cases[0])
-    if len(cases) > 1:
-        rest = _cases(counter, cases[1:])
-        tokens += _wrap(
-            "{", counter, [*_change(counter, -1), *rest, *_change(counter, 1)]
-        )
-    return tokens
-
-
-def _from(counter: int, least: int, body: list[Token]) -> list[Token]:
-    """Run the body if the counter is ``least`` or more."""
-    for _ in range(least):
-        body = _wrap("{", counter, [*_change(counter, -1), *body, *_change(counter, 1)])
-    return body
-
-
-def _drain(source: int, into: int, by: int, least: int) -> list[Token]:
-    """Add ``by`` to ``into`` for each 1 in ``source``; it starts below ``least``.
-
-    The loop counter is 1 at the end of a round if another one follows.  Its start
-    takes that 1 off again, by whether ``into`` is below ``least``.  One more round
-    sees to it that there is a first one.
+    Each has the state it is from, what holds there, what it adds, the state it goes to
+    and what holds there.  Where ``k`` ways meet, the history ``h`` becomes ``k h + i``.
     """
-    body = [
-        *_from(into, least, _change(_LOOP, -1)),
-        *_change(source, -1),
-        *_change(into, by),
-        *_wrap("{", source, _change(_LOOP, 1)),
-    ]
-    return [*_change(source, 1), *_wrap("(", _LOOP, body), *_change(into, -by)]
-
-
-def compile_tokens(machine: Machine) -> list[Token]:
-    """Return tokens that run the machine on counters 0 and 1.
-
-    The state is 0 before the start and at the halt, and else 1 more than the
-    machine's.  Edges are numbered by where they go.  The history takes a digit for
-    which of the ways into its state each step took.
-    """
-    halt = len(machine)
-
-    def number(state: int) -> int:
-        return 0 if state == halt else state + 1
-
-    #: The state it goes to, the one it is from, the counter and how that changes.
-    edges = [(number(0), 0, 0, 0)]
-    for state, (op, counter, *targets) in enumerate(machine, 1):
-        changes = [1] if op == "inc" else [-1, 0]
-        edges += [
-            (number(to), state, counter, change)
-            for to, change in zip(targets, changes, strict=True)
-        ]
-    edges.sort()
-    states = range(halt + 1)
-    ways = [sum(edge[0] == state for edge in edges) for state in states]
-    first = [sum(ways[:state]) for state in states]
-    choose = []
-    for state in states:
-        mine = {edge[3]: at for at, edge in enumerate(edges) if edge[1] == state}
-        if len(mine) == 1:
-            choose.append(_change(_EDGE, *mine.values()))
+    edges: list[tuple[str, list[_Condition], _Changes, int]] = [("start", [], [], 0)]
+    for state, (op, arg, *to) in enumerate(machine):
+        if op == "inc":
+            edges.append((f"{state}", [], [(arg, 1)], to[0]))
         else:
-            counter = machine[state - 1][1]
-            choose.append(
-                _wrap("{", counter, _change(_EDGE, mine[-1]))
-                + _wrap("[", counter, _change(_EDGE, mine[0]))
-            )
-    follow = [
-        _change(_STATE, to - state) + _change(counter, change)
-        for to, state, counter, change in edges
-    ]
-    step = [
-        *_cases(_STATE, choose),
-        *_cases(_EDGE, follow),
-        *_cases(_STATE, [_change(_EDGE, -at) for at in first]),
-    ]
-    if max(ways) > 1:
-        step += _drain(_HISTORY, _EDGE, max(ways), max(ways))
-        step += _drain(_EDGE, _HISTORY, 1, 1)
-    return [("nop", None), *_wrap("(", _STATE, step), ("halt", None)]
+            edges.append((f"{state}", [(arg, 0, False)], [(arg, -1)], to[0]))
+            edges.append((f"{state}", [(arg, 0, True)], [], to[1]))
+    steps: list[_Transition] = []
+    for state in range(len(machine) + 1):
+        ways = [edge for edge in edges if edge[3] == state]
+        if len(ways) == 1:
+            old, holds, adds, _ = ways[0]
+            steps.append((old, holds, adds, f"{state}", []))
+        if len(ways) < 2:
+            continue
+        times, move = f"times {state}", f"move {state}"
+        steps += [
+            (old, holds, [*adds, (_SPARE, nth)], times, [(_SPARE, nth, True)])
+            for nth, (old, holds, adds, _) in enumerate(ways)
+        ]
+        empty, spent = (_HISTORY, 0, True), (_SPARE, 0, True)
+        more, left = (_HISTORY, 0, False), (_SPARE, 0, False)
+        again = [(_SPARE, nth, False) for nth in range(len(ways))]
+        steps += [
+            (times, [more], [(_HISTORY, -1), (_SPARE, len(ways))], times, again),
+            (times, [empty], [], move, [empty]),
+            (move, [left], [(_SPARE, -1), (_HISTORY, 1)], move, [more]),
+            (move, [spent], [], f"{state}", []),
+        ]
+    return steps
+
+
+class _Program:
+    """Tokens that leave ``J`` as it is, with the counter that each is for."""
+
+    def __init__(self) -> None:
+        self.tokens: list[Token] = [frozenset()] * _BACK
+        self.one(_BACK, TURN, ACT, DOWN)
+
+    def one(self, counter: int, *flags: int) -> None:
+        missing = (counter - len(self.tokens)) % COUNTERS
+        self.tokens += [frozenset()] * missing + [frozenset(flags)]
+
+    def change(self, counter: int, by: int) -> None:
+        for _ in range(abs(by)):
+            self.one(counter, *([ACT] if by > 0 else [ACT, DOWN]))
+
+    def add(self, counter: int, by: int) -> None:
+        if by:
+            self.one(_NIL, TEST)
+            self.change(counter, by)
+            self.one(_NIL, TEST)
+
+    def wait(self, by: int, condition: _Condition) -> None:
+        """Add ``by`` to what keeps a step from running, unless the condition holds."""
+        counter, value, same = condition
+        self.add(counter, -value)
+        tests = [_NIL, counter] if same else [counter]
+        for tested in tests:
+            self.one(tested, TEST)
+        self.change(_WAIT, by)
+        for tested in reversed(tests):
+            self.one(tested, TEST)
+        self.add(counter, value)
+
+    def when(self, conditions: Iterable[_Condition], changes: _Changes) -> None:
+        """Change counters that no condition is on."""
+        conditions = list(conditions)
+        for condition in conditions:
+            self.wait(1, condition)
+        self.one(_WAIT, TEST)
+        for counter, by in changes:
+            self.change(counter, by)
+        self.one(_WAIT, TEST)
+        for condition in conditions:
+            self.wait(-1, condition)
+
+
+def compile_machine(
+    machine: Machine, counts: tuple[int, int]
+) -> tuple[list[Token], Start]:
+    """Return tokens that do one step each time they run forward, and nothing back.
+
+    A step puts its number on ``_NEXT`` by the state, then changes counters and state by
+    the number, and then takes the number off by the new state.
+    """
+    steps = _transitions(machine)
+    states = list(dict.fromkeys(step[end] for step in steps for end in (0, 3)))
+    assert len(states) <= _LOW
+    assert len(steps) <= _LOW
+    program = _Program()
+    program.one(_NIL, TEST)
+    program.wait(1, (_BACK, 0, True))
+    program.when([(_STATE, 0, True)], [(_BEGUN, 1)])
+    first = max(
+        at
+        for at, flags in enumerate(program.tokens)
+        if flags == {ACT} and at % COUNTERS == _BEGUN
+    )
+
+    def by_state(
+        way: int, conditions: Callable[[_Transition], list[_Condition]]
+    ) -> None:
+        for state in states:
+            program.wait(1, (_STATE, 0, True))
+            for nth, step in enumerate(steps, 1):
+                if step[0 if way > 0 else 3] == state:
+                    program.when(conditions(step), [(_NEXT, way * nth)])
+            program.wait(-1, (_STATE, 0, True))
+            program.add(_STATE, -1)
+        program.add(_STATE, len(states))
+
+    by_state(1, lambda step: step[1])
+    for old, _, changes, new, _ in steps:
+        program.add(_NEXT, -1)
+        by = states.index(new) - states.index(old)
+        program.when([(_NEXT, 0, True)], [*changes, (_STATE, by)])
+    program.add(_NEXT, len(steps))
+    by_state(-1, lambda step: step[4])
+    over = f"{len(machine)}"
+    if over in states:
+        program.when([(_STATE, states.index(over), True)], [(HALT, 1)])
+    program.wait(-1, (_BACK, 0, True))
+    program.one(_NIL, TEST)
+    program.one(_BACK, TURN, ACT)
+    return program.tokens, (first, 1, 1, [*counts, *[0] * (COUNTERS - 2)])

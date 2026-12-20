@@ -5,57 +5,67 @@ The wiki page lists two. This settles the first, and one more length of the seco
 ## A finite set of instructions is enough
 
 The page's compiler makes new instructions for each program. A set that does for all of them has to exist,
-but "no such set has been identified yet". Here is one, of 870 instructions: the
-different ones in one fixed *block* ([`universal.py`](../../src/esolangs/languages/backstroke/tests/universal.py)),
+but "no such set has been identified yet". Here is one, of 31 instructions: the
+different ones in one fixed *block* of 61 ([`universal.py`](../../src/esolangs/languages/backstroke/tests/universal.py)),
 `[(0)]` and `T = [(0) 1 3 2]`.
 
-**Claim.** For each two-counter machine and start there is a program of only these 870 that
+**Claim.** For each two-counter machine and start there is a program of only these 31 that
 halts iff the machine does, with its counters on the tape. A halted run goes on over the cells to the
 right of the block, and each `T` there swaps two more. Undoing these swaps gives the tape.
 
-The program is a tape of `[(0)]` and `T` and then the block. So only the tape depends on the machine. The
-block moves along it and works as in the [Turing-completeness
-proof](turing-completeness.md), with 22 tracks instead of 4. They hold a list of tokens and six counters.
+The program is a tape of `[(0)]` and `T` with the block in it. So only the tape depends on the machine. The
+block moves along it, and a cell that is `T` can swap two others, as in the [Turing-completeness
+proof](turing-completeness.md).
 
-**Tokens.** A group of the tape has one token: increment a counter, decrement it, halt, or
-a bracket on a counter. A bracket can be undone, since its counter tells how it was
-reached:
+**The tape.** It has groups of eight cells. Four are the flags of a *token*, and token `t` is in
+group `t`. A fifth is for marks: one at the token that is next, and one for each of 11
+counters, where counter `c` with value `n` is at group `c - 11(n + 41)`. So all marks that
+token `t` can meet by steps of 11 groups are its own and that of counter `t mod 11`, and no
+instruction has to say which counter it is for. The other three cells are always the same. They say where a counter
+is 0, where the run ends, and where it started.
 
-| Bracket | Runs its body | Needs |
-| --- | --- | --- |
-| `( )` | until the counter is 0 | 0 before it |
-| `{ }` | if the counter is not 0 | not 0 after it |
-| `[ ]` | if the counter is 0 | 0 after it |
+**Tokens.** The block has a switch `J` and a direction. A token can do these, in this order:
 
-**A round of the block.** It goes to the token, from group 0, by a mark on a track for the place in the program.
+- `TEST` changes `J` if the counter is 0.
+- `ACT` adds 1 to the counter if `J` is on, or takes 1 off if it has `DOWN` too.
+- `TURN` changes the direction. Then the next token that way is up.
 
-1. For the counter that the token names it swaps that counter's mark with one on a
-   fixed track. This is the same for all tokens, so each later part is there once.
-2. A bracket's test swaps two cells in the block if the counter is 0. A flag that `( )` and `[ ]` have
-   swaps them once more. So they say whether to jump.
-3. It adds or takes off 1, if the token says so, and puts the counter's mark back.
-4. Without a jump the place goes up by 1. With one it moves from bracket to bracket, with a
-   counter for the depth, until that is 0. The place is then that of the other bracket, where the two cells
-   still say that there was a jump. So the two ways meet, and the next step undoes the cells by the same
-   test as in 2.
+**A round of the block.** It starts at the counter's mark, with the token's flags in the block.
 
-**Machines as tokens.** The counters are the machine's two, its state, the number of an *edge*
-from a state to the next, a history and one for loops. One loop on the state runs
-until the halt, which is state 0:
+1. If the cell says that the run is over, the jump at the end of this round goes out instead.
+2. Do `TEST` and `ACT`. For the latter the flags choose whether an instruction
+   runs that takes the mark 11 groups up or down.
+3. Go up by 11 groups until there is a mark. Put the flags back, take the mark to the next token and get its flags.
+4. Go down by 11 groups until there is a mark, and jump to 1.
 
-1. By the state, and by whether its counter is 0, put the edge's number on the edge counter.
-2. By the edge, change the machine's counter, and the state from the old to the new one.
-3. Edges are numbered by the state they go to. So, by the state, take off the number of the first
-   edge there. What is left is which of at most `k` ways was taken.
-4. Multiply the history by `k` and add that number.
+Nothing here branches but the two searches and the last jump. Each place that a jump comes to can
+also be reached from the left, and a cell tells which it was: for a search the mark, and for the round the cell
+where the run started. No later round may start there. What lies between two cells that decide something
+is always the same permutation, so it is one instruction.
 
-Each choice is made by a counter that the choice does not change, so all of it can be undone. ∎
+**Machines as tokens.** The tokens run forward, turn, run back, and turn again. One counter, `back`, is 1
+on the way back. Another, `wait`, gets 1 for each condition of a step that does not hold, and for
+`back`. If it is 0 the step runs. Then the same conditions take all of it off again, so a
+step may not change what its conditions are on. Nothing runs on the way back.
 
-The tests run 600 random machines' tokens against a simulator, and random tokens on the block against another. A
-C stepper, not kept here, ran the two together: 12 random machines of one or two states took 0.8 to 7.1
-million steps each, all with the right counters.
+First make the machine one that can be undone. Where `k` ways meet in a state, the `i`th puts `i` on a spare counter.
+One loop takes 1 off the history and adds `k` to the spare until the history is 0, and a second moves the spare to the history.
+The conditions `spare = i`, `spare >= k`, `history = 0` and `history > 0` tell the ways into each state of this apart.
+Then each pass forward does one step of it:
 
-The set is not small, and neither are its members: the widest has 1,757 entries.
+1. By the state and counters before the step, put the step's number on a counter `next`.
+2. By `next`, change the counters and the state.
+3. By the state and counters after the step, take the number off again.
+
+The state is never again what it was at the start, so a counter that only the first step raises has its
+0 as the cell where the run started. ∎
+
+The tests run 200 random machines' tokens against a simulator, and 30 random programs of tokens on the block
+against another. The block also runs one whole machine, with no states. A C stepper, not kept here, ran 30 more
+of one or two states, in 4 to 139 million steps each, and 1,500 random programs of tokens, all with the right
+counters. In a copy of the block where `DOWN` adds 1 too, 1,001 of the 1,500 went wrong.
+
+The widest of the 31 has 153 entries. Nothing shows that 31 is the least.
 
 ## Dryland Backstroke
 

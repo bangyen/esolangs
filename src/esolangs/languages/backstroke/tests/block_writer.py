@@ -70,17 +70,13 @@ class Writer:
         self.emit(lambda: swap(track - self.tracks, len(self.code) - 2))
 
     def choose(self, track: int, places: Callable[[], tuple[int, int]]) -> None:
-        """Swap two places if the cell is true: bring all three here and back.
-
-        A ``track`` below 0 is a place in the block, counted from its end.
-        """
+        """Swap two places if the cell is true: bring all three here and back."""
         here = self.here
 
         def there() -> Moves:
             one, other = places()
-            cell = track + (len(self.code) if track < 0 else -self.tracks)
             moves = {
-                here + 1: cell,
+                here + 1: track - self.tracks,
                 here + 2: here + 1,
                 here + 3: one,
                 here + 4: other,
