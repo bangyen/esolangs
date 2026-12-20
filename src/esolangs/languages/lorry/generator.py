@@ -13,14 +13,12 @@ the withdrawn units.  Each change adjusts the answer in depot 2 by
 (unless the chain reached the last index) and the answer moved there.
 
 Size:
-    O(n^2) prefix plus at most 12 chars per row (below e = 11), or a
-    chunked lookup in 3-bit depots from e = 11, raced from e = 9: 8-bit
-    chunks below e = 11, 16-bit from it; n=4 parity: 251 chars; n=10
-    random 1847: 6,438 chars; n=12 random
-    1847: 17,362 chars (11.0x, cut from 41,968); n=16 zero first half:
-    132k chars against 260k random.
+    O(n^2) prefix plus at most 12 chars per row below e = 11, or chunks
+    of 16 to 64 rows from e = 11, raced from e = 9, at most 4 a row: a
+    chunk is digits of four rows, each a depot's Gray level; n=4 parity: 251
+    chars; n=10 random 1847: 4,868 chars; n=12 random 1847: 12,880 chars.
     Steps: O(T), about 16 a row for the index trips once the scratch is
-    depot 2.
+    depot 2; the chunks' decoder takes up to 200,000.
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
@@ -40,8 +38,19 @@ from esolangs.runtime._program import Program
 #: From home with an empty tank: add one to depot 1 / depot 2, take one
 #: from depot 2. Each returns home with the tank empty.
 _INC1, _INC2, _DEC2 = "--->+<", "----->>+<<", "---->>-<<+"
+#: Highest digit level: with 0..7 doubled, no move takes more than eight.
+TOP_LEVEL = 23
 #: A loop at home emptying depot 1 one unit per pass.
 _DRAIN = "-[-->-<]"
+
+
+def _gray(level: int) -> int:
+    """Return the digit a level stands for: neighbours differ in one bit."""
+    level %= 16
+    return level ^ level >> 1
+
+
+_LEVEL = {_gray(level): level for level in range(16)}
 
 
 def _test(k: int) -> str:
@@ -197,11 +206,6 @@ def _drain_all(d: int) -> str:
     return t + "[" + t + "]"
 
 
-def _copy_to(src: int, dst: int) -> str:
-    """Overwrite ``dst`` with ``src``, draining ``src`` in the process."""
-    return _drain_all(dst) + _test(src) + "[" + _inc(dst) + _test(src) + "]"
-
-
 def _trip_deltas(deltas: list[int], base_depot: int = 2) -> str:
     """Apply ``deltas[m]`` to ``base_depot + m`` in one round trip from home."""
     last = max((m for m, d in enumerate(deltas) if d != 0), default=-1)
@@ -232,98 +236,125 @@ def _trip_deltas(deltas: list[int], base_depot: int = 2) -> str:
     return "-" * fuel + "".join(ops) + burn
 
 
+def _widths(inputs: int) -> tuple[int, int]:
+    """Return a chunk's index bits and its four-row digits.
+
+    The cap keeps the depots, and so the workspace, polynomial in n.
+    """
+    bits = min(6, (inputs + 5) // 3)
+    return bits, 1 << (bits - 2)
+
+
+def _levels(digits: list[int]) -> list[int]:
+    """Choose a level for each digit, moving least in all.
+
+    A digit is its level's Gray code modulo 16, so it has at most two levels.
+    """
+    states = {0: 0}
+    back = []
+    for digit in digits:
+        following = {}
+        origin = {}
+        for level in range(_LEVEL[digit], TOP_LEVEL + 1, 16):
+            following[level], origin[level] = min(
+                (cost + abs(level - before), before) for before, cost in states.items()
+            )
+        states = following
+        back.append(origin)
+    level = min(states, key=lambda at: (states[at], at))
+    path = []
+    for origin in reversed(back):
+        path.append(level)
+        level = origin[level]
+    return path[::-1]
+
+
+def _load(k: int, d: int, w: int) -> str:
+    """Add ``w`` times input ``k`` to depot ``d``."""
+    inner = "-" * (2 * d + w) + ">" * d + "+" * w + "<" * d
+    return _test(k) + "[" + inner + "]"
+
+
+def _shift(count: int, first: int, last: int) -> str:
+    """Drop the first of the depots ``count`` times, moving the others down."""
+    moves = "".join(
+        _test(k) + "[" + _inc(k - 1) + _test(k) + "]"
+        for k in range(first + 1, last + 1)
+    )
+    return _test(count) + "[" + _drain_all(first) + moves + _test(count) + "]"
+
+
 def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
-    """Pack 2^b-row chunks into 3-bit depots and decode via the low b bits."""
-    # Eight-row chunks below 11 essential inputs, sixteen from 11: n=9 random
-    # 5,395 -> 4,342 chars, n=10 7,277 -> 6,519; at n=11..13 b = 4 is least.
-    kbits = 3
-    b = 3 if len(essential) < 11 else 4
+    """Keep the row's chunk as four-row digits in depots, then pick the bit."""
+    b, digits = _widths(len(essential))
     h = len(essential) - b
-    block = 1 << b
-    digits_per_chunk = (block + kbits - 1) // kbits  # depots 2..4 or 2..7
-    # Depots 2..7 hold only inputs already tested (emptied) or ignored ones.
-    d_low = max(n + 1, digits_per_chunk + 2)
-    d_tmp, d_rem = d_low + 1, d_low + 2
+    # Digits take depots 2 on, which hold inputs tested by then or ignored.
+    last = digits + 1
+    which = max(n + 1, last + 1)
+    offset = which + 1
 
     code = [_prefix(n, essential[:h])]
     for i, k in enumerate(essential[h:]):
-        w = 1 << (b - 1 - i)
         code.append(
-            _test(k)
-            + "["
-            + "-" * (2 * d_low + w)
-            + ">" * d_low
-            + "+" * w
-            + "<" * d_low
-            + "]"
+            _load(k, which, 1 << (b - 3 - i))
+            if i < b - 2
+            else _load(k, offset, 1 << (b - 1 - i))
         )
-
     # An ignored input's depot keeps its 0/1 unless drained: inside the
-    # digit depots it would add to a digit (179/4096 rows wrong at n=12).
-    ignored = set(range(2, 2 + digits_per_chunk)) - set(essential)
+    # digit depots it would add to a digit.  The decoder's bits reach 6.
+    ignored = set(range(2, max(last, 6) + 1)) - set(essential)
     code.extend(_drain_all(k) for k in sorted(ignored) if k <= n)
 
-    num_chunks = 1 << h
-    all_digs = [
-        [
-            sum(
-                t[c * block + m * kbits + bit] << bit
-                for bit in range(kbits)
-                if m * kbits + bit < block
-            )
-            for m in range(digits_per_chunk)
-        ]
-        for c in range(num_chunks)
-    ]
-    code.append(_trip_deltas(all_digs[0]))
-    changes = [c for c in range(1, num_chunks) if all_digs[c] != all_digs[c - 1]]
+    chunks = list(
+        zip(
+            *(
+                _levels(
+                    [
+                        sum(t[at + bit] << bit for bit in range(4))
+                        for at in range(4 * digit, len(t), 4 * digits)
+                    ]
+                )
+                for digit in range(digits)
+            ),
+            strict=True,
+        )
+    )
+    code.append(_trip_deltas(list(chunks[0])))
     limit = 2 * n + 3
-    chunk_guard = _guard_run(limit)
-    prev_c = 0
-    for c in changes:
-        groups, tail = divmod(c - prev_c, limit)
-        if groups:
-            code.append(chunk_guard * groups)
+    previous = 0
+    for c in range(1, len(chunks)):
+        if chunks[c] == chunks[c - 1]:
+            continue
+        groups, tail = divmod(c - previous, limit)
+        code.append(_guard_run(limit) * groups)
         if tail:
             code.append(_guard_run(tail))
         code.append(
             _trip_deltas(
-                [all_digs[c][m] - all_digs[prev_c][m] for m in range(digits_per_chunk)]
+                [
+                    new - old
+                    for old, new in zip(chunks[previous], chunks[c], strict=True)
+                ]
             )
         )
-        prev_c = c
-    code.append("]" * prev_c)
-    if prev_c != num_chunks - 1:
+        previous = c
+    code.append("]" * previous)
+    if previous != len(chunks) - 1:
         code.append(_DRAIN)
 
-    # Select digit d_low // 3 -> d_tmp and bit offset d_low % 3 -> d_rem.
-    code.append(_copy_to(2, d_tmp))
-    for r in range(1, block):
-        code.append(_test(d_low) + "[")
-        if r % kbits == 0:
-            code.append(_copy_to(2 + r // kbits, d_tmp))
-            code.append(_drain_all(d_rem))
-        else:
-            code.append(_inc(d_rem))
-    code.append("]" * (block - 1))
-
-    # Expand 3-bit d_tmp into depots 2..4, then select d_rem into depot 1.
-    code.extend(_drain_all(2 + j) for j in range(kbits))
-    for val in range(1, 1 << kbits):
-        code.append(_test(d_tmp) + "[")
-        code.append(
-            _trip_deltas(
-                [((val >> j) & 1) - (((val - 1) >> j) & 1) for j in range(kbits)]
-            )
-        )
-    code.append("]" * ((1 << kbits) - 1))
-
-    code.append(_test(2) + "[" + _INC1 + "]")
-    code.extend(
-        _test(d_rem) + "[" + _DRAIN + _test(2 + j) + "[" + _INC1 + "]"
-        for j in range(1, kbits)
-    )
-    code.append("]" * (kbits - 1))
+    # The wanted digit's level moves to depot 2; counting it off flips one bit
+    # of depots 3..6 at a time, and the wanted bit moves to depot 3.
+    code.append(_shift(which, 2, last))
+    code.extend(_drain_all(k) for k in range(3, min(last, 6) + 1))
+    top = max(map(max, chunks))
+    for level in range(1, top + 1):
+        flipped = _gray(level) ^ _gray(level - 1)
+        sign = 1 if _gray(level) & flipped else -1
+        code.append(_test(2) + "[")
+        code.append(_trip_deltas([sign * (flipped >> bit & 1) for bit in range(4)], 3))
+    code.append("]" * top)
+    code.append(_shift(offset, 3, 6))
+    code.append(_test(3) + "[" + _INC1 + "]")
     return "".join(code)
 
 

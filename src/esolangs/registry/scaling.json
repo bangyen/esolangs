@@ -51,7 +51,7 @@
   "kxgxyo": "linear: at most 3T/4+O(\u221aT\u00b7log T), the stored lookup with its widest entries characters (exact\u22644)",
   "laserfuck": "linear: race A cells from the tree/lookup race; the shared and snaked routes only lower it (exact\u22643) (race=4..6)",
   "line": "linear: at most 326*(38T+180n+900) pixels",
-  "lorry": "linear: worst 40 (n=1), 12*2^n+11+P (n\u22652) characters: P prefix chars",
+  "lorry": "linear: at most 40 (n=1), 12*2^n+11+P (n=2..8), 4*2^n+11G+F (n\u22659) characters: P prefix chars, G chunks, F fixed chars (exact=1..6,8)",
   "malbolge": "linear: worst R+3 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "linear: race S characters. S prices the DAG (n\u22646) and the smallest split-interval route (exact\u22643) (race=4..23)",
   "minsky_swap": "linear: at most R characters. R races the pair cascade and the diagram (exact\u22648)",

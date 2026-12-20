@@ -6,8 +6,16 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import HaltError
-from esolangs.languages.lorry.generator import _body, _plan, _prefix, _scratch
+from esolangs.languages.lorry.generator import (
+    TOP_LEVEL,
+    _body,
+    _body_chunked,
+    _plan,
+    _prefix,
+    _scratch,
+)
 from esolangs.languages.lorry.interpreter import run
+from esolangs.languages.lorry.tests.resource_witnesses import swinging_levels
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
 
@@ -102,9 +110,56 @@ def _check_constant_runs_top_the_index() -> None:
         assert largest_saving > 0
 
 
+def test_level_moves_stay_under_their_price() -> None:
+    """Levels move at most 8k + 7 over k digits, for every k.
+
+    Digits move alike under any path, so the costs less the least of them
+    are finitely many vectors; relax the excess over 8k to a fixed point.
+    """
+    targets = [range(level, TOP_LEVEL + 1, 16) for level in range(16)]
+    excess = {((0, 0),): 0}
+    changed = set(excess)
+    while changed:
+        pending, changed = changed, set()
+        for vector in pending:
+            for target in targets:
+                costs = [min(c + abs(x - a) for a, c in vector) for x in target]
+                low = min(costs)
+                key = tuple(zip(target, (c - low for c in costs), strict=True))
+                value = excess[vector] + low - 8
+                if value > excess.get(key, value - 1):
+                    excess[key] = value
+                    changed.add(key)
+    assert max(excess.values()) == 7
+
+
+@pytest.mark.parametrize("ignored", [(), (3,), (6,), (1, 9), (4, 10)])
+@pytest.mark.parametrize("live", [9, 10])
+def test_chunks_answer_with_ignored_inputs(live: int, ignored: tuple[int, ...]) -> None:
+    """Inputs in depots 2..6 share them with digits or the decoder's bits."""
+    n = live + len(ignored)
+    essential = [k for k in range(1, n + 1) if k not in ignored]
+    rng = random.Random(live)
+    table = [rng.randrange(2) for _ in range(1 << live)]
+    source = _body_chunked(table, n, essential)
+    for row in [0, (1 << n) - 1, *rng.sample(range(1 << n), 24)]:
+        bits = f"{row:0{n}b}"
+        answer = table[int("".join(bits[k - 1] for k in essential), 2)]
+        assert _run(source, " ".join(bits)).split()[0] == str(answer), row
+
+
+def test_swinging_levels_meet_the_chunk_bounds() -> None:
+    from checks.certification.resource_evidence import resource_bounds
+
+    bounds = resource_bounds("Lorry")
+    for n, shipped in ((10, 6506), (12, 19548)):
+        source = str(esolangs.generate("lorry", swinging_levels(n)).source)
+        assert len(source) == shipped <= bounds["scaling"].formula(n, source)
+
+
 @pytest.mark.parametrize("dropped", [2, 5])
 def test_chunked_lookup_drains_an_ignored_digit_depot(dropped: int) -> None:
-    """An ignored input in depots 2..7 once added to a digit (179/4096 rows)."""
+    """An ignored input in a digit depot once added to a digit (179/4096 rows)."""
     n = 12
     rng = random.Random(7)
     full = format(rng.getrandbits(1 << n), f"0{1 << n}b")

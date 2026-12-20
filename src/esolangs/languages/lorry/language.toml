@@ -26,7 +26,7 @@ notes = "each answer change rides the first guard past its row: the guard carrie
 [ablations.chunks_from_nine_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 7297, unit = "chars" }
+source = { value = 4868, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -44,6 +44,19 @@ scale = 1
 audited = 2026-12-08
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "the row index is built by Horner doubling over the leading inputs and unary weights for the last ones, split at the closed-form cheapest point. The current run guards, doubling through the emptied depot 2, use 3055 chars at n=8 (3227 through depot n+1). Before grouping, 3751 chars against 3847 all-unary and 4183 all-doubling (n=8 random 1847); at n=10 13605 against 14669 and 14157"
+
+[ablations.gray_levels_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 17362, after = 12880, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.lorry.generator:lorry_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "A chunk was 8 or 16 rows in binary three-bit depots. It is now 16, 32 or 64 rows, each depot four rows as a Gray level in 0..23, so a digit moves at most eight and a shortest path picks the level. One loop shifts the wanted digit down, where a test an entry copied it. Random tables: 21.6% n=9, 24.4% n=10, 30.5% n=11, 25.8% n=12, 22.8% n=14, 22.8% n=16. Two loops of strides 4 and 1 take a third of the steps for 0.4% to 4% more characters."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -65,7 +78,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 6438
+size = 4868
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -74,7 +87,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 17362
+size = 12880
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -114,14 +127,15 @@ witnesses = "esolangs.languages.lorry.tests.resource_witnesses:resource_tables"
 # unit costs a constant trip (16 a unit on the return, proof_formulas.py).
 cases = [
     { through = 1, expression = "34" },
-    { expression = "12*2^n+17+Q" },
+    { through = 8, expression = "12*2^n+17+Q" },
+    { expression = "4*2^n+11G+F+Q" },
 ]
-source_terms = { names = ["Q"], provider = "esolangs.languages.lorry.proof_formulas:step_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
+source_terms = { names = ["Q", "G", "F"], provider = "esolangs.languages.lorry.proof_formulas:step_terms" }
+exact = [1, 2, 3, 4, 5, 6, 8]
+arities = [1, 2, 3, 4, 5, 6, 8, 9]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: Q prefix steps" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: Q steps in loops, G chunks, F fixed chars" }
 
 [resource_evidence.workspace]
 # Peaks summed: the instruction index reaches the program length, the
@@ -132,19 +146,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # bit.  At n = 1 the pointer reaches 2, the tank 5 and the tape three
 # one-bit depots. Each guard holds at most K units of fuel: the one
 # carrying a change withdraws fewer to fit its fuel.
-# From n = 11 the chunked body always ships: K is at least 50, a trip
-# setting every digit depot, and V at least 2n+12 (proof_formulas.py);
-# measured 58, 60 and 63 bits at n = 11..13 against 60, 63 and 67.
+# From n = 9 the chunked body may ship: K is a trip setting every digit
+# depot, V a level of five bits in each (proof_formulas.py); measured 55 and
+# 72 bits at n = 9 and 10 against 58 and 77.
 cases = [
     { through = 1, expression = "15" },
-    { expression = "bl(12*2^n+11+P)+bl(R)+bl(K)+V+1" },
+    { expression = "bl(S)+bl(R)+bl(K)+V+1" },
 ]
-source_terms = { names = ["P", "K", "R", "V"], provider = "esolangs.languages.lorry.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+source_terms = { names = ["S", "K", "R", "V"], provider = "esolangs.languages.lorry.proof_formulas:workspace_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: P prefix chars, peak depot R, tank K, tape V" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}: S size bound, peak depot R, tank K, tape V" }
 
 [resource_evidence.scaling]
 # P prefix chars (proof_formulas.py).  With every input read, at most
@@ -152,16 +166,18 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # carrying the change before (13 adding, 11 taking, alternating), so the
 # 8-char drain stays; the last change 10, answer move 17. A guard of d
 # rows costs 2d+9 or 2d+11 with its ``]``. At n = 1, 10 is 40.
+# From n = 9 the chunks bound the race, always shipping from 11.
 cases = [
     { through = 1, expression = "40" },
-    { expression = "12*2^n+11+P" },
+    { through = 8, expression = "12*2^n+11+P" },
+    { expression = "4*2^n+11G+F" },
 ]
-source_terms = { names = ["P"], provider = "esolangs.languages.lorry.proof_formulas:size_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
+source_terms = { names = ["P", "G", "F"], provider = "esolangs.languages.lorry.proof_formulas:size_terms" }
+exact = [1, 2, 3, 4, 5, 6, 8]
+arities = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: P prefix chars" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: P prefix chars, G chunks, F fixed chars" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 54, "1" = 61, "2" = 63, "3" = 70, "4" = 67, "5" = 83, "6" = 85, "7" = 110 }, source_units = 110 }
