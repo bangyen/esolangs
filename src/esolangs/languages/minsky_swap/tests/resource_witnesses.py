@@ -44,10 +44,13 @@ def resource_tables(n: int) -> tuple[str, ...]:
         tables += (f"{int(widest, 16):0256b}",)
     if n in _maxima:
         tables += (_maxima[n],)
-    # Execution + workspace maxima: the n=6 table attains 105 steps and
+    # Execution + workspace maxima: the n=5 table attains 67 steps and 15 bits,
+    # found by climbing on the diagram's length less the pair route's, at most 1
+    # in 160 climbs.  The n=6 table attains 105 steps and
     # 16 bits; the n=8 table attains 309 steps and 20 bits (both formulas'
     # base terms, with K and W below them).
     _ex_ws = {
+        5: "11101001010101101101010001110101",
         6: "1000011011101111011101011101001101101100111001111100110010111101",
         8: (
             "110110100010010101111011001000001011110111000110000001001100011110100000"
