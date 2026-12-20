@@ -49,13 +49,24 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 3677, unit = "chars" }
+source = { before = 7786, after = 3191, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
 notes = "The cell under the index held an answer, and every block read its own last inputs and printed. It now holds a code for 2 or 4 rows: their place in a sequence that holds each such pattern once. The last one or two inputs add their own place after the branches rejoin, and one shared lookup answers. Entries, index weights and branches fall 2 or 4 times, the differences grow from 0.5 to 1.25 or 5.3 an entry. Random tables save 3.9, 9.3, 16.0, 23.4, 32.2% at n=4..8, 46.7% at n=9, 54.2% at n=10 and 55.9% at n=12; none of 1,164 sampled tables grew. One answer an entry never won past eight essential inputs and was dropped there. Worst sampled steps rise, 3,893 against 2,652 at n=10, still poly n."
+
+[ablations.nearest_places_20261220]
+kind = "measurement"
+audited = 2026-12-20
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 3191 }
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.bfstack.generator:bfstack_request"
+notes = "The four-row sequence is cyclic, so repeating it gives a pattern several places and each code takes the one that moves least over its block: 5.3 to about 4.1 notches an entry. A full block also takes its first character as the index, whose offset of 48 only turns the entries round the byte. Random tables save 2.1% at n=8, 4.2% at n=9, 8.0% at n=10, 9.8% at n=11, 10.7% at n=12, 10.4% at n=13, 10.7% at n=14, 11.4% at n=16 and 11.7% at n=18; none of 1,398 sampled tables grew. The seeded ten-input table falls from 3677."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -93,7 +104,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3677
+size = 3191
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -112,6 +123,8 @@ corpus = "esolangs.languages.bfstack.tests.resource_witnesses:resource_corpus"
 # index x costs 2x+2 to enter and at most 3+3 or 3+15 a notch to unwind,
 # and the last reads and shared lookup cost at most 73 or 186. So 2 rows
 # cost 54n+9T/2+66 and 4 cost 54n+21T/4+125 in one block; a branch costs 61.
+# Up to 32 more places add at most 194 to the shared lookup, 32 to the first
+# code and 48 to a cut-short walk, whose total moves one period bounds.
 # n=3 and 4 are exhaustive.
 cases = [
     { through = 1, expression = "117" },
@@ -119,7 +132,7 @@ cases = [
     { through = 3, expression = "269" },
     { through = 4, expression = "372" },
     { through = 8, expression = "55n+8T+43" },
-    { expression = "61n+5431" },
+    { expression = "61n+5705" },
 ]
 exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 8, 9, 10]

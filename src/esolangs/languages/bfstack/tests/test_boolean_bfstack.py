@@ -147,8 +147,8 @@ class TestBfstack:
 @pytest.mark.parametrize("held", [1, 2])
 def test_codes_answer_with_inputs_ignored_anywhere(held: int) -> None:
     """Each code width alone, with skips before, among and after the reads."""
-    sequence = boolean._PATTERNS[held]
     size = 1 << held
+    sequence = boolean._sequence(held, 1 << size)
     places = {sequence[i : i + size] for i in range(1 << size)}
     assert len(places) == 1 << size
     used, n = (1, 2, 4, 6), 8
@@ -160,6 +160,24 @@ def test_codes_answer_with_inputs_ignored_anywhere(held: int) -> None:
     program = boolean._bfstack_coded(weights, projected, held)
     for row in range(1 << n):
         assert run_bfstack(program, list(f"{row:0{n}b}")) == table[row]
+
+
+def test_codes_take_the_nearest_place() -> None:
+    """Each code takes the place moving least; the first counts from 0."""
+    places = {"a": [0, 4, 8], "b": [3, 7], "c": [1, 5]}
+    assert boolean._codes(["a", "b", "a", "b", "c"], places) == [0, 3, 4, 3, 1]
+
+
+@pytest.mark.medium
+def test_a_raw_first_character_indexes_a_full_block() -> None:
+    """Ten inputs, two held: the offset of 48 turns the block's entries."""
+    rng = random.Random(10)
+    table = "".join(rng.choice("01") for _ in range(1024))
+    program = boolean.bfstack(table)
+    assert program.lstrip(">+")[0] == ","
+    assert program.lstrip(">+")[1] != "-"
+    for row in (0, 47, 48, 207, 208, 511, 512, 767, 1023):
+        assert run_bfstack(program, list(f"{row:010b}")) == table[row], row
 
 
 @pytest.mark.medium
