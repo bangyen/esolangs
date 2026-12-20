@@ -42,7 +42,7 @@ construction = "esolangs.languages.tubes.generator:tubes_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1979
+size = 1751
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -85,11 +85,23 @@ audited = 2026-11-27
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "The splitter's double exit saves one column and one command per essential input. All five named tables take 120 to 99 cells at arity 7 and 135 to 111 at arity 8. The scored random tables keep their grid area."
 
+[ablations.paired_cells_20261220]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 7140, after = 6228, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.tubes.generator:tubes_request"
+notes = "Two rows a cell, as 0 to 3: one move and 1.5 increments on average for two rows, where one row took a move and half an increment.  The last input is read beside the climb's end and picks one of two lanes; each splits its value three ways, the answers being neighbours on the cycle 0011.  Six encodings race on the widest row.  Mean area saving: 3.6% n=8, 9.5% n=9, 11.7% n=10, 15.1% n=11, 13.8% n=12, 14.7% n=14; 90% dense 45.6/58.5% at n=9/12.  Needs the last input essential; the worst area is unchanged."
+
 [[evidence.anchors]]
 arity = 13
 rule = "random"
 seed = 1847
-size = 13871
+size = 12009
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
@@ -103,6 +115,7 @@ witnesses = "esolangs.languages.tubes.tests.resource_witnesses:resource_tables"
 # K is a program's longest run, read off its drawing
 # (tests/formulas.execution_terms): exact on a row lookup, every input 0, and
 # on a plane, every input 1 (1,097 tables at n = 2..8, 2026-12-19).  A
+# paired plane adds the decoder's longest of six paths, 16 of 35 cells.  A
 # lookup's is 3T+5n+6 less its stored zeros, at least one through n=4 and two
 # at n=5.  A diagram enters no cell twice, and its cells stay under the
 # other routes' maxima.  n=1 exhaustive (4 tables): at most 9, on 00.
@@ -134,13 +147,14 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # of that width.  The worst table drops the cheapest zeros that still ship
 # the plane: 6 bits at n=6, 7 at n=7, 11 from n=8 (one or two zeros ship
 # the diagram, all 32,896 at n=8), and another width needs a zero in each
-# of its rows.  Measured equal at n=6..10 (formulas.workspace).
+# of its rows.  Measured equal at n=6; from n=7 such tables ship paired
+# cells, half as many of at most one bit more, so the bound is not reached.
 provider = "esolangs.languages.tubes.tests.formulas:workspace"
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula}; table/index cells", formula = "(n-1)T+2(R+C)-11+bl(width-1)+bl(height-1)+2n+6+bl(2n-1) from n=8, an R-by-C plane" }
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula}; table/index cells", formula = "(n-1)T+2(R+C)-11+bl(width-1)+bl(height-1)+2n+6+bl(2n-1) from n=8, an R-by-C plane" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
@@ -171,8 +185,9 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # varies: at most 2C.  The shipped area is therefore at most the full-row
 # plane's at the best C = 2^ceil(n/2), (R+2) rows by 2C+8 (n=6, 7: two
 # more high-gadget columns, 2C+11), and a table with an ignored input
-# draws about the plane one arity down.  Zeros at 0, 5, 10 leave a full
-# row at every C, ship that plane and attain it, n=6..16.
+# draws about the plane one arity down.  Paired cells only race, and a table
+# of an eighth each 11, 01 and 10 pairs, then random, fills a row with ones
+# and one with threes in every encoding: it ships that plane, n=6..16.
 cases = [
     { through = 1, expression = "18" },
     { through = 4, expression = "3max(2T,T+3n+4)" },

@@ -2,6 +2,7 @@
 
 from functools import cache
 
+from esolangs.generation.grid import grid_rank
 from esolangs.generation.projection import input_weights
 from esolangs.languages.tubes import generator
 
@@ -19,7 +20,10 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
     rows = program.split("\n")
     drawn = sum(ch not in " \n" for ch in program)
     if "╜" in program:
-        return {"K": drawn - _straight_cells(rows) - 1}
+        # A paired plane's decoder draws 35 cells right of the climb and
+        # enters at most 16: the last input 0 on a cell of 1.
+        skipped = 19 if "╡" in program else 0
+        return {"K": drawn - _straight_cells(rows) - 1 - skipped}
     if "◇" in next(row for row in rows if "▶" in row):
         return {"K": drawn}
     gadgets = rows[1].count("╤")
@@ -46,16 +50,14 @@ _SMALL_WORKSPACE = {1: 13, 2: 33, 3: 62, 4: 120, 5: 242}
 
 @cache
 def plane_width(n: int) -> int:
-    """The plane width C the generator gives a table with three zeros."""
+    """The width C of the smallest plane, one row a cell, with three zeros."""
     size = 1 << n
     table = "".join(
         "0" if i in (size - 1, size - 6, size - 11) else "1" for i in range(size)
     )
     lookup = input_weights(table, n)
-    program = generator.tubes(table)
-    return next(
-        1 << k for k in range(1, n) if program == generator._plane(lookup, 1 << k)
-    )
+    planes = ((generator._plane(lookup, 1 << k), 1 << k) for k in range(1, n))
+    return min((grid_rank(plane), cols) for plane, cols in planes if plane)[1]
 
 
 def workspace_attainer(n: int) -> str:
@@ -90,7 +92,9 @@ def _workspace(n: int) -> int:
         return _SMALL_WORKSPACE[n]
     size, cols = 1 << n, plane_width(n)
     removed = {6: 6, 7: 7}.get(n, 11)
-    lines = generator.tubes(workspace_attainer(n)).split("\n")
+    drawing = generator._plane(input_weights(workspace_attainer(n), n), cols)
+    assert drawing is not None
+    lines = drawing.split("\n")
     pointer = (max(map(len, lines)) - 1).bit_length() + (len(lines) - 1).bit_length()
     plane = (n - 1) * size + 2 * (size // cols + cols) - removed
     return plane + pointer + 2 * n + 6 + (2 * n - 1).bit_length()
