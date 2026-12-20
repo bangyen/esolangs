@@ -129,8 +129,8 @@ n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
 against their [`sqrt T` floors](proofs/index.md#execution-locality).
 Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
 under a flat lookup of the high k that walks to one: 2,948 worst steps at
-n = 12 against 28,540, but 3.4x the area (195,278 cells against 57,540,
-47.7 an entry against 14.0): each flat band repeats its doubling gadgets
+n = 12 against 28,752, but 4.3x the area (195,278 cells against 45,232,
+47.7 an entry against 11.0): each flat band repeats its doubling gadgets
 and the wires leave an empty column block, and four-lane bands cannot be
 stacked, since their column 0 carries the lane merges
 (notes/clockwise-sqrt, 2026-12-19). Of the jump and random-access

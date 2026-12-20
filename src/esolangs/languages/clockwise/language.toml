@@ -4,7 +4,7 @@
 [construction_boundaries]
 two_column_fallback_arity_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_clockwise.py::test_entry_digit_prefix_executes_every_small_table" }
 
-four_lane_cutoff = { tables = [{ arity = 4, rule = "random", seed = 1847 }, { arity = 5, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_clockwise.py::test_four_lane_cutoff" }
+four_lane_cutoff = { tables = [{ arity = 3, rule = "random", seed = 1847 }, { arity = 4, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_clockwise.py::test_four_lane_cutoff" }
 
 [curation]
 backlinks = 4
@@ -17,13 +17,12 @@ qualification = "the ring is the table: one `!` per entry in a countdown row, an
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 295 }
 "00001100" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 106, "5" = 106, "6" = 110, "7" = 110 }, source_units = 187 }
-"0000110000000111" = { commands_by_row = { "0" = 256, "1" = 260, "8" = 276, "15" = 336 }, source_units = 535 }
-"00001100000001111011011101010010" = { commands_by_row = { "0" = 160, "1" = 160, "16" = 242, "31" = 294 }, source_units = 506 }
+"0000110000000111" = { commands_by_row = { "0" = 128, "1" = 128, "8" = 162, "15" = 182 }, source_units = 342 }
 "00110110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
 "0110" = { commands_by_row = { "0" = 92, "1" = 96, "2" = 106, "3" = 110 }, source_units = 187 }
 "01101001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 190, "3" = 194, "4" = 206, "5" = 210, "6" = 194, "7" = 198 }, source_units = 293 }
 "0110100110010110" = { commands_by_row = { "0" = 234, "1" = 238, "2" = 254, "3" = 258, "4" = 270, "5" = 274, "6" = 258, "7" = 262, "8" = 286, "9" = 290, "10" = 274, "11" = 278, "12" = 258, "13" = 262, "14" = 278, "15" = 282 }, source_units = 393 }
-"1101001101101101" = { commands_by_row = { "0" = 220, "1" = 224, "2" = 234, "3" = 238, "4" = 254, "5" = 258, "6" = 268, "7" = 272, "8" = 294, "9" = 298, "10" = 308, "11" = 312, "12" = 328, "13" = 332, "14" = 342, "15" = 346 }, source_units = 545 }
+"1101001101101101" = { commands_by_row = { "0" = 130, "1" = 130, "2" = 130, "3" = 130, "4" = 142, "5" = 142, "6" = 148, "7" = 148, "8" = 160, "9" = 160, "10" = 170, "11" = 170, "12" = 178, "13" = 178, "14" = 178, "15" = 178 }, source_units = 348 }
 "11111110" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 293 }
 
 [ablations]
@@ -54,6 +53,19 @@ scale = 1
 audited = 2026-12-04
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 notes = "Canonical repeated-subtree rule: one block per level of the quasi-reduced diagram (subtree_ids) holds 2c in the accumulator for subtable rank c, reads the input into the low bit and counts down two entries per subtable; each entry drops to its child's westbound lane, and every lane zeroes with S and climbs to a row where rank c joins 2c increments west of the block's loop. A join needs a zero/nonzero difference, so merging resets rather than tags. Races the flat, count and stacked builds on area then characters, ties to them. Area vs the baseline: narrow n=8 6740 -> 1134..1218 (-82..-83%), n=10 26020 -> 1458..1542 (-94%) (notes/narrow-scan-20261203 samples); parity/and n=8 1370 -> 805, n=10 2000 -> 1005; majority and random keep their builds. Steps exceed 16T + 22n + 2 at n=3 (214) and n=4 (352), so the bound starts at n=5. Added state: none. Scripts: notes/clockwise-shared-20261204/{size,sym,exhaust,formula}.py."
+
+[ablations.adjacent_lanes]
+kind = "replay"
+baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 57540, after = 45232, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "The four lanes stood on alternate rows because a climb past a join must be nonzero, which a row between the joins added. Lanes 00 and 10 now climb column 2 and 01 and 11 column 0, so each one's row is the other's spacer: 14 rows to 11. Column 2 turns round above the countdown to join column 0. Area: 20.8% n=8, 21.3% n=10, 21.4% n=12 and 14; characters, trailing spaces stripped, gain 12. Wins from n=4 (580 -> 484). Steps 7T+4n+38 -> 7T+4n+32. Added state: none."
 
 [ablations.compact_bands]
 kind = "replay"
@@ -89,7 +101,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 2874
+size = 2886
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -98,7 +110,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 10970
+size = 10982
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -107,7 +119,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 43258
+size = 43270
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -134,14 +146,14 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Past n=6, full-support tables ship the 14-row four-lane lookup (area 14T+196
-# vs 25T+40n+20 flat), taking 7T+4n+38 steps on row 1...1 when the last pair is
-# 11 (lane 3).  With m < n essential inputs a lookup spans at most T/2 entries.
+# Past n=6, full-support tables ship the 11-row four-lane lookup (area 11T+176
+# vs 25T+40n+20 flat), taking 7T+4n+32 steps on row 1...10 when the last pair
+# is 10.  With m < n essential inputs a lookup spans at most T/2 entries.
 # A winning diagram of width W = 7S+6m+15+7(n-m), H rows and S subtables (level
-# d holds <= min(2^d, H-3), the last <= 4) satisfies WH <= 14T+196 and takes
-# <= 4W+2S+2H-40 <= 954 < 962 at n=7, 1434 < 1862 at n=8, and O(sqrt(nT)) <
-# 7T+4n+38 for all n>=7 (notes/clockwise-rows). Count routes are O(n^2).
-expression = "7T+4n+38"
+# d holds <= min(2^d, H-3), the last <= 4) satisfies WH <= 11T+176 and takes
+# <= 4W+2S+2H-40 <= 954 < 956 at n=7, 1434 < 1856 at n=8, and O(sqrt(nT)) <
+# 7T+4n+32 for all n>=7 (notes/clockwise-rows). Count routes are O(n^2).
+expression = "7T+4n+32"
 exact = true
 arities = [7, 8]
 first = 7
@@ -165,21 +177,21 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The fold stays within three row bits. Its return clears the accumulator
 # and crosses at most T-1 pluses, so it still fits the positional cap.
 # From n = 5 the four-lane lookup takes 56n + 50 fixed bits (queue, output,
-# heading), 4 row bits (14 rows), n + 1 column bits (width T + 14) and an
+# heading), 4 row bits (11 rows), n + 1 column bits (width T + 16) and an
 # n - 1 bit index: 58n + 54.  Its lane-2 count reaches n bits only when every
-# pair but one is 10, a table the diagram always wins.  At n = 5 the count
-# route (5 rows of 130 columns, accumulator <= 2n) reaches 345 = 58n + 55.  A winning
-# diagram has (H - 1)(W - 1) < 14T + 196 < 16T from n = 7, so its rows and
-# columns take <= n + 5 bits; at n = 6 no H <= 19, W with HW <= 1092 takes
+# pair but one is 10, a table the diagram always wins.  The count route
+# (650 cells) loses at n = 5.  A winning
+# diagram has (H - 1)(W - 1) < 11T + 176 < 16T from n = 7, so its rows and
+# columns take <= n + 5 bits; at n = 6 no H <= 19, W with HW <= 880 takes
 # more than 11.  Flat (m <= 4) and count routes stay below from n = 6.
 cases = [
     { through = 1, expression = "113" },
     { through = 2, expression = "174" },
     { through = 4, expression = "57n+53+bl(5T+8n+3)" },
-    { through = 5, expression = "58n+55" },
     { expression = "58n+54" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 8]
+# n = 4: the lookup's rail takes a sixth column bit, 287 measured of 288.
+exact = [1, 2, 3, 5, 6, 8]
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
@@ -194,12 +206,13 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # that depends on k and t alone.  Never above 5(5T + 8n + 4) for any k, t
 # (k <= n, t <= n - k), reached when every input is essential, where the
 # stacked box (2T + 9n + 2)(2n + 15) is always larger.
-# At n>=6 the four-lane lookup has 14 rows and width T+14 (area 14T+196);
-# at n=5 its bottom band's rail sets the width, 54 (area 756 = 14T+308).
+# At n>=6 the four-lane lookup has 11 rows and width T+16 (area 11T+176); at
+# n=4 and 5 its bottom band's rail sets the width, 44 and 56 (484 and 616).
 cases = [
-    { through = 4, expression = "25T+40n+20" },
-    { through = 5, expression = "14T+308" },
-    { expression = "14T+196" },
+    { through = 3, expression = "25T+40n+20" },
+    { through = 4, expression = "11T+308" },
+    { through = 5, expression = "11T+264" },
+    { expression = "11T+176" },
 ]
 exact = true
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]

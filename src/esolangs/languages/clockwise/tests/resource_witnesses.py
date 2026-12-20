@@ -14,6 +14,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
         # AND alone returns accumulator 2^n to the row of commands.
         return (*asymmetric(n), table, "0001")
     if n >= 7:
-        # Ending in "11" routes the last pair through lane 3, attaining 7T+4n+38.
-        return (*asymmetric(n), table, table[:-2] + "11")
+        # Ending in "10" sends row 1...10 round the longest lane, attaining 7T+4n+32.
+        return (*asymmetric(n), table, table[:-2] + "10")
     return (*asymmetric(n), table)

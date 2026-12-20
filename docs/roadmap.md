@@ -82,13 +82,13 @@ rows, counts against brute force).
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
   The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
   ones would save at most 9.1% (2026-12-20).
-- **Clockwise 42.1 by area** (33.5 in characters): cut from 43.1 via a
-  14-row four-lane layout, area 14T+196, since b-input chunks need
-  2^(2^b) lanes.  No lever (2026-12-18): every row spans ~T columns; only
-  the three spacer rows (one `+` in column 0) are near-empty, and they let
-  climbers pass the `!` that turns each lane north.  A cell sees only
-  zero/nonzero and turns only right, so `R` and `?` merge the bottom two
-  lanes but every lane above needs a spacer: 13 rows, 7.1%, under the 20% bar.
+- **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
+  letting alternate lanes climb a second column, so no lane needs a spacer
+  row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,
+  the countdown and four lanes.  Two inputs a lane needs 16 lanes over half
+  the columns, 22 rows or 11T again.  Merging `00` and `11` into one lane
+  whose accumulator's parity is the answer saves a row but pads one step in
+  eight: 3%, by price.
 - **Markont 27.9** (grammar floor; 31.5 naive): cut from 43.6 via run blocks activating several 4-row
   slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
   trade sets the last price to the crossed order's literal price (BUYs at

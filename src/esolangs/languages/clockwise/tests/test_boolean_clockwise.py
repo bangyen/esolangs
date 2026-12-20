@@ -175,8 +175,8 @@ def test_four_lane_cutoff() -> None:
         n, table = witness.arity, witness.table()
         artifact = language.generate(table)
         assert isinstance(artifact.source, str)
-        assert len(artifact.source.splitlines()) == (6 if n == 4 else 14)
-        assert _area(artifact.source) == (570 if n == 4 else 756)
+        assert len(artifact.source.splitlines()) == (5 if n == 3 else 11)
+        assert _area(artifact.source) == (200 if n == 3 else 484)
         assert_saved_rows(language, artifact, table, range(len(table)))
     # Four-lane layout skips ignored middle (input 3) and trailing (input 6) inputs.
     base = format(random.Random(1847).getrandbits(32), "032b")
@@ -191,7 +191,7 @@ def test_four_lane_cutoff() -> None:
         for r in range(128)
     )
     program = boolean.clockwise(projected)
-    assert len(program.splitlines()) == 14
+    assert len(program.splitlines()) == 11
     for row, expected in enumerate(projected):
         assert run_clockwise(program, row_bits(row, 7)) == expected
 
@@ -202,7 +202,7 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with patch.object(boolean, "_diagram", return_value=None):
             assert _area(boolean.clockwise(table)) == (
-                1370 if table != _narrow(8) else 3780
+                1370 if table != _narrow(8) else 2992
             )
         program = boolean.clockwise(table)
         assert _area(program) == 805
@@ -305,12 +305,12 @@ def test_banded_lookup_selects_a_strip_by_the_first_inputs(split: int) -> None:
 
 
 def test_balance_bands_a_random_table() -> None:
-    table = "".join(str((value * 73 + value // 3) & 1) for value in range(64))
+    table = format(random.Random(1847).getrandbits(256), "0256b")
     balanced = esolangs.generate("Clockwise", table, balance=True).source
-    # 184 columns by default; two selected strips of sixteen entries each.
+    # 272 columns by default; selected strips fit a side of 174.
     assert (
         balance_score(balanced)[0]
-        < 120
+        < 200
         < balance_score(esolangs.generate("Clockwise", table).source)[0]
     )
 
