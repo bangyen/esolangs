@@ -365,6 +365,8 @@ The page asks: "since the queues in Qrain can be infinitely long, how few cells 
 it need for a Turing-completeness proof?" One, which is the least possible, as every
 command but a move acts on the current cell. The program has no `>` or `<`.
 
+On a tape it is [simpler and faster](efficiency.md#efficient), with a bit in each cell.
+
 **Copying.** With one bit in the output bitstream, `+` enqueues the front bit if that
 bit is 1 and its inverse if it is 0. While the queue holds at least 8 bits, `.` drops 8,
 leaves the last of them as the output's one bit, and prints a byte. The setup uses
@@ -550,7 +552,7 @@ Languages that jump use the same cells with a list of steps
 ### Functions
 
 A stack is a function that picks one of three arguments, for a 1, a 0 and the bottom, and gives it the
-rest. A counter is a stack of 1s, or in the last three a function that picks one of two. The states are in a table that is given to itself, so each step ends in a
+rest. A counter is a stack of 1s, or in the last two a function that picks one of two. The states are in a table that is given to itself, so each step ends in a
 call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
 
 - **Bruijndejx** writes the term as it is. **Kiss**, **Hot** and **1-866-025-4037** have
@@ -559,7 +561,7 @@ call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
   an argument, and the translation keeps them waiting.
 - **Yayimhere-like esolang II** has no combinator that drops an argument. What is not used goes into a
   chain that is passed along and ends up behind the end of the output.
-- **Underload** has a counter as a program that takes two others off the stack and runs one.
+- **Underload** has a stack as a program that takes three others off its own and runs one.
 - **Forbin** has a counter as a chain of functions `cell 1, (cell 1, ... (cell 0, 0))`. Each
   returns its flag for a 0 and the rest for a 1.
 

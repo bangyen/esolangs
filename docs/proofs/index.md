@@ -681,7 +681,7 @@ Every language has a proof of its class: 88 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
-Flipscript and Smallfuck. [73 of the 88](efficiency.md) run Turing machines with a polynomial slowdown, and
+Flipscript and Smallfuck. [74 of the 88](efficiency.md) run Turing machines with a polynomial slowdown, and
 [four need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
