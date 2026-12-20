@@ -42,7 +42,7 @@
   "forbin": "linear: worst 88 (n=1), 131 (n=2), 190 (n=3), 256 (n=4), 353 (n=5), P (n\u22656) characters. P prices the mask lookup",
   "fractran": "linear: worst 14 (n=1), 40 (n=2), 74 (n=3), 138 (n=4), S (n\u22655) characters. S prices the packed lookup",
   "globe": "linear: worst S (n=1..15), S (n=16..31), 32T (n\u226532) characters. S counts packed cells, decoder rules and control states (exact\u226422)",
-  "hot": "linear: worst U (n=1..4), 197 (n=5), 234 (n=6), T+11n+89 (n\u22657) characters (exact\u226412)",
+  "hot": "linear: worst U (n=1..4), T/2+11n+98 (n\u22655) characters (exact\u226412)",
   "iebel": "linear: worst 47 (n=1), 74 (n=2), 138 (n=3), 208 (n=4), 342 (n=5), 587 (n=6), F (n\u22657) characters",
   "inject": "linear: worst D characters. D is the least floor(T/r)+(T mod r)+92+expansion over r<=8",
   "intercal": "linear: worst F characters. F prices the packed words and their selectors",

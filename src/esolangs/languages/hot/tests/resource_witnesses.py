@@ -19,16 +19,16 @@ def resource_tables(n: int) -> tuple[str, ...]:
         # Exhaustive maximum 141 (formula 147).
         tables += ("0001001001101001", "0011011001101001")  # 718 bits, 40 rewrites
     if n == 5:
-        # Exact maximum 301 (formula 307); the longest, 197, ignores input 4.
+        # The tree's exact maximum 301 (formula 307).
         tables += (
             "01101001100101100110010001100111",
             on_inputs("1110100110000110", (0, 1, 2, 3), n),
         )
     if n == 6:
-        # Exact maximum 609 (formula 627).
+        # The tree's exact maximum 609 (formula 627).
         tables += (
             "1001011001100010011110010110100110010001011010011001011010010100",
-            on_inputs(dense(5), (0, 1, 2, 3, 5), n),  # the longest, 234
+            on_inputs(dense(5), (0, 1, 2, 3, 5), n),
         )
     if n in _HEX:
         # Exact maxima 1243 .. 40803 at n=7..12: parity with 5, 7, 10,

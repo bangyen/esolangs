@@ -218,3 +218,20 @@ def _check_shared_terms() -> None:
     tree = generator._tree("0110")
     assert execution_terms(2, tree) == {"K": 0}
     assert workspace_terms(2, tree) == {"W": 0}
+
+
+@pytest.mark.medium
+def test_the_lookup_reads_every_entry_code() -> None:
+    """Each code under each reader, with ignored inputs in every position."""
+    from esolangs.languages.hot.generator import _listed
+    from tests.support.evaluation import _evaluate
+
+    table = "0001101111001001"
+    assert _evaluate("Hot", _listed(table, [0, 1, 2, 3], 4), inputs=4) == table
+    for kept in ([0], [2], [0, 2], [1, 3], [0, 1], [2, 3], [0, 3]):
+        small = table[: 1 << len(kept)] if len(kept) > 1 else "10"
+        wide = "".join(
+            small[int("".join(f"{row:04b}"[i] for i in kept), 2)] for row in range(16)
+        )
+        program = _listed(wide, kept, 4)
+        assert _evaluate("Hot", program, inputs=4) == wide, kept

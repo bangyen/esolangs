@@ -2,33 +2,45 @@
 
 `lookup(table)` emits `D N STEP 0 K c E`, where:
 
-- `E` holds the T entries, high index first, `D` for 1 and `C` for 0.
-- `N` is the Church numeral n, spelled `(S B)^n 0`.
+- `E` holds T/2 entries, high index first, one combinator for two rows:
+  `C`, `B`, `0` and `D` for 00, 01, 10 and 11 (last input 0, then 1).
+- `N` is the Church numeral n − 1, spelled `(S B)^(n−1) 0`.
 - `STEP k d s = k (W d) (AA0 s (d s))`, with `W d f = d (d f)`.
-- `c = λx. x C`.
+- `c = AA0 P Q`, with `P = S(SS(CB))0` and `Q = S(S(KB))(CC)`.
 
-The leading `D` prints the frame bit. `N STEP 0` applies STEP n times to
+The leading `D` prints the frame bit. `N STEP 0` applies STEP n − 1 times to
 the pair (dropper, selector), which starts at `(K, c)`. Level k's
 dropper `D_k = W^k K` drops 2^k arguments. Each level reads one framed
 input with `AA0`. On 1 it keeps the selector below. On 0 it first drops
-the 2^k-entry high half. After n reads the chosen entry is `c`'s argument.
-`D C` prints 1 and `C C` prints 0, and the next `C` halts before the
-remaining entries run.
+the 2^k-entry high half. After n − 1 reads the chosen entry is `c`'s
+argument, and `c` reads the last input to apply `P` on 1 or `Q` on 0.
 
-The size is T + 11n + 89 on every table using all inputs:
+Each reader then prints the pair's answer and a 0, which halts. Reducing
+the eight cases with opaque symbols after the entry never brings one to the
+head, so the remaining entries cannot matter:
+
+| Entry | `P e` outputs | `Q e` outputs |
+| --- | --- | --- |
+| `C` | 0, 0 | 0, 0 |
+| `B` | 1, 0 | 0, 0 |
+| `0` | 0, 0 | 1, 0 |
+| `D` | 1, 0 | 1, 0 |
+
+The size is T/2 + 11n + 98 from n = 2:
 
 | Part | Chars |
 | --- | --- |
 | leading `D` | 1 |
-| numeral | 11n − 1 |
+| numeral | 11n − 12 |
 | `(STEP)` | 76 |
 | `0K` | 2 |
-| `(c)` | 11 |
-| entries | T |
+| `(c)` | 31 |
+| entries | T/2 |
 
-Rewrites are 8T + 24n on every row, walked at n = 1..8.
+Rewrites are at most 4T + 24n − 15, walked at n = 3..9.
 
-An ignored input stores nothing, but at n = 5 and 6 its level can cost more
-than the entries it saves. Its level is `IGN k d s = k d (A0A0 s)`,
-which reads the bit and keeps the dropper. The chain becomes `λt.` over
-numerals of t for runs of essential inputs, applied to STEP.
+An ignored input stores nothing, but its level can cost more than the
+entries it saves, so the list over every input races this one. Its level is
+`IGN k d s = k d (A0A0 s)`, which reads the bit and keeps the dropper. The
+chain becomes `λt.` over numerals of t for runs of essential inputs, applied
+to STEP. `c` reads the ignored inputs past the last essential one.

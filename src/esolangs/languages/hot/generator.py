@@ -8,8 +8,8 @@ distinct subtable once, and :func:`lookup`, which stores every entry.
 All routes emit the framed output after the last read.
 
 Size:
-    Worst 13, 29, 67, 141, 197 and 234 chars at n=1..6, then the lookup's
-    T+11n+89.
+    Worst 13, 29, 67 and 141 chars at n=1..4, then the lookup's T/2+11n+98.
+    n=10 random 1847: 720 chars.
     n=8 majority: 228 chars, n=8 zero: 35 chars.  The shared route pays per
     distinct subtable: on a narrow mod-3 counter 305 chars at n=8 (2,301 as
     a tree), 493 at n=12 (36,855) and 681 at n=16 (589,815).
@@ -84,39 +84,67 @@ def _numeral(count: int) -> str:
     return f"{_SUCC}(" * (count - 1) + f"{_SUCC}0" + ")" * (count - 1)
 
 
+#: The two answers of a pair, at last input 0 then 1, as one combinator.
+_PAIRS = {"00": "C", "01": "B", "10": "0", "11": "D"}
+#: Readers for input 1 and 0: each applied to a :data:`_PAIRS` code prints its
+#: answer and halts whatever entries follow.  The shortest with one atom a
+#: code, by exhaustive search over terms of six atoms.
+_PAIR_HIGH = "S(SS(CB))0"
+_PAIR_LOW = "S(S(KB))(CC)"
+
+
 def lookup(truth_table: str) -> str:
     """Print the frame, then select the indexed entry from a stored list.
 
-    ``D N STEP 0 K c`` then every entry over the essential inputs, high
-    index first, ``D`` for 1 and ``C`` for 0: the numeral N = n iterates
-    :data:`_STEP` from the dropper ``K`` and the continuation
-    ``c = λx. x C``, which prints the chosen entry and halts on ``C``
-    before the entries after it run.  T+11n+89 characters with every input
-    essential.  Otherwise the levels, input 0 innermost, are ``λt.`` over
-    numerals of t for runs of essential inputs and :data:`_IGNORE` for
-    the rest, applied to STEP.
+    ``D N STEP 0 K c`` then every entry, high index first: the numeral N
+    iterates :data:`_STEP` from the dropper ``K`` and the continuation
+    ``c``.  An entry is a :data:`_PAIRS` code for two rows, and ``c`` reads
+    the last input to pick the code's reader: T/2+11n+98 characters.  An
+    ignored input's level costs 40 characters, so the list over every input
+    races the one over the essential inputs.
     """
     n = _validate_truth_table(truth_table)
     kept = essential_inputs(truth_table, n)
+    full = _listed(truth_table, list(range(n)), n)
+    return min(full, _listed(truth_table, kept, n), key=len) if kept else full
+
+
+def _listed(truth_table: str, kept: list[int], n: int) -> str:
+    """Return :func:`lookup`'s program over ``kept``, one input at least.
+
+    With ignored inputs the levels, input 0 innermost, are ``λt.`` over
+    numerals of t for runs of kept inputs and :data:`_IGNORE` for the rest,
+    applied to STEP; those past the last kept one are read by ``c``.
+    """
     entries = read_at(truth_table, kept, n)
-    stored = "".join("D" if bit == "1" else "C" for bit in reversed(entries))
-    if len(kept) == n:
-        return f"D{_numeral(n)}({_STEP})0K(S(0K)(KC)){stored}"
+    stored = "".join(
+        _PAIRS[entries[at : at + 2]] for at in range(len(entries) - 2, -1, -2)
+    )
+    *kept, levels = kept
+    skip = "A0A0" * (n - 1 - levels)
+    high, low = (
+        f"{skip}({reader})" if skip else reader for reader in (_PAIR_HIGH, _PAIR_LOW)
+    )
+    stored = f"(AA0({high})({low})){stored}"
+    if not levels:
+        return f"D{stored}"
+    if len(kept) == levels:
+        return f"D{_numeral(levels)}({_STEP})0K{stored}"
     # chain = λt. levels: a run is S N rest, an ignored input S(K IGN) rest,
     # and a t-free innermost tail K(tail).
     tail, i = "0", 0
-    while i < n and i not in kept:
+    while i < levels and i not in kept:
         tail, i = _IGNORE + _group(tail), i + 1
     chain = "K" + _group(tail)
-    while i < n:
+    while i < levels:
         run = i
-        while i < n and i in kept:
+        while i < levels and i in kept:
             i += 1
         if i > run:
             chain = f"S({_numeral(i - run)})({chain})"
-        while i < n and i not in kept:
+        while i < levels and i not in kept:
             chain, i = f"S(K({_IGNORE}))({chain})", i + 1
-    return f"D{chain}({_STEP})K(S(0K)(KC)){stored}"
+    return f"D{chain}({_STEP})K{stored}"
 
 
 def hot(truth_table: str) -> str:
