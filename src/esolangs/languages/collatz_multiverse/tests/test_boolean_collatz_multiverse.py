@@ -508,6 +508,36 @@ def test_horner_cells_answer_every_repeat(n: int) -> None:
             assert written.bits <= workspace_terms(n + 1, program)["W"]
 
 
+@pytest.mark.parametrize("n", [3, 5, 8, 10])
+def test_quotient_cells_answer_and_keep_their_bounds(n: int) -> None:
+    """One cell or several, repeated or not, under an ignored input."""
+    from esolangs.languages.collatz_multiverse.interpreter import _Machine
+    from esolangs.languages.collatz_multiverse.proof_formulas import (
+        execution_terms,
+        workspace_terms,
+    )
+    from esolangs.languages.collatz_multiverse.quotients import quotient_cells
+
+    rng = random.Random(n)
+    half = f"{rng.getrandbits(1 << (n - 1)):0{1 << (n - 1)}b}"
+    tables = (f"{rng.getrandbits(1 << n):0{1 << n}b}", half * 2, "0" * (1 << n))
+    for table in tables:
+        skip = rng.randrange(n + 1)
+        inputs = [i + (i >= skip) for i in range(n)]
+        program = quotient_cells(table, n + 1, inputs)
+        steps = execution_terms(n + 1, program)["E"]
+        last = (1 << n) - 1
+        picked = range(1 << n) if n <= 5 else (0, last, *rng.sample(range(last), 3))
+        for row in picked:
+            bits = f"{row:0{n}b}"
+            io = ReadFirstIO(" ".join(bits[:skip] + "1" + bits[skip:]), expected=n + 1)
+            commands, written = measure_run(_Machine(program, io), limit=steps)
+            assert io.getvalue() == table[row], row
+            assert commands <= steps
+            assert row or commands == steps
+            assert written.bits <= workspace_terms(n + 1, program)["W"]
+
+
 @pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Collatz Multiverse")

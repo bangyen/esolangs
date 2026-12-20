@@ -11,16 +11,17 @@ default build also races a shared route (shared.py): one table of
 subtable blocks a level, entered by a ``lineNumber`` jump on the block's
 index, and taken where strictly shorter.  From nine essential inputs it
 races longer cells (horner.py), built digit by digit in one register and
-shifted to the row by a computed jump into a run of halvings
-(n=16 random: 283,093 -> 187,263 chars).
+shifted to the row by a computed jump into a run of halvings, and from
+five it races cells of plain bits (quotients.py), spelled as ``a q + b``
+from any constants (n=16 random: 187,263 -> 115,939 chars).
 
 Size:
     O(T) for packed tables, O(n) for affine ones; the shared route is
     about six lines a subtable, so poly n on narrow tables (mod3_narrow
     n=16: 10,543 chars against the lookup's 455,708).
     n=10 parity: 1,531 chars, n=10 and: 3,689 chars,
-    n=10 random 1847: 9,949 chars. Constants use 23n+228+20bit chars;
-    n=8 zero: 412 chars. n=16 random 1847: 187,263 chars.
+    n=10 random 1847: 5,412 chars. Constants use 23n+228+20bit chars;
+    n=8 zero: 412 chars. n=16 random 1847: 115,939 chars.
 
 Decisions:
     Below sixteen essential inputs, eight-row cells serve endpoint
@@ -499,6 +500,12 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
             from esolangs.languages.collatz_multiverse.horner import horner_cells
 
             cells = horner_cells(plan.project(plan.essential), n, plan.essential)
+            program = min(program, cells, key=len)
+        # At four inputs the lookup wins every table.
+        if len(plan.essential) >= 5 and plan.constant is None and plan.affine is None:
+            from esolangs.languages.collatz_multiverse.quotients import quotient_cells
+
+            cells = quotient_cells(plan.project(plan.essential), n, plan.essential)
             program = min(program, cells, key=len)
         # The shared route races only the default build; ties keep the lookup.
         from esolangs.languages.collatz_multiverse.shared import (

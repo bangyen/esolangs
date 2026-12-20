@@ -72,7 +72,7 @@ def _repeated(table: str, rows: int) -> list[str]:
 
 def horner_cells(table: str, total: int, inputs: list[int]) -> str:
     """Return the cell program with its shortest names."""
-    return _named("\n".join(horner_lines(table, total, inputs)))
+    return named("\n".join(horner_lines(table, total, inputs)), _TAKEN)
 
 
 def horner_lines(table: str, total: int, inputs: list[int]) -> list[str]:
@@ -195,11 +195,11 @@ def horner_lines(table: str, total: int, inputs: list[int]) -> list[str]:
 RENAMED = r"\b[bkuw]\d+\b"
 
 
-def _named(program: str) -> str:
-    """Give the most used constants and registers the shortest names."""
+def named(program: str, taken: frozenset[str]) -> str:
+    """Give the most used constants and registers the shortest names left."""
     counts = Counter(re.findall(RENAMED, program))
     letters = ascii_letters + "_"
-    first = [name for name in letters if name not in _TAKEN]
+    first = [name for name in letters if name not in taken]
     spare = chain(
         first,
         (

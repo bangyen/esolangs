@@ -19,11 +19,14 @@ from esolangs.languages.collatz_multiverse.interpreter import (
     _advance,
     _prepare_source,
 )
+from esolangs.languages.collatz_multiverse.quotients import loop_steps
 from esolangs.languages.collatz_multiverse.shared import shared_bounds
 
 
 def execution_terms(_: int, program: str) -> dict[str, int]:
     """E: the exact worst line count; a straight program runs every line once."""
+    if "\nP[j]=" in program:
+        return {"E": _quotient_steps(program)}
     if "\nA[i]=" in program:
         return {"E": _cells_steps(program)}
     if "\nlineNumber=" in program:
@@ -33,6 +36,8 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """W: the peak of registers, arrays, instruction and input cursor."""
+    if "\nP[j]=" in program:
+        return {"W": _quotient_workspace(program)}
     if "\nA[i]=" in program:
         return {"W": _cells_workspace(program)}
     if "\nlineNumber=" in program:
@@ -165,6 +170,56 @@ def _cells_workspace(program: str) -> int:
         sum(8 * len(name) + bits for name, bits in peaks.items())
         + 8
         + sum(cells.values())
+        + _bits(len(lines) + 1)
+        + _bits(2 * reads - 1)
+    )
+
+
+def _quotient_steps(program: str) -> int:
+    """Row 0 of a quotient program: every line, and the loop over a whole cell."""
+    lines = program.splitlines()
+    # Two lines of the frame step i; each input within a cell adds to it once.
+    return len(lines) + loop_steps(sum(line.startswith("i=") for line in lines) - 2)
+
+
+def _quotient_workspace(program: str) -> int:
+    """Registers at their own peaks, and the arrays at row 0's.
+
+    Every cell is as wide, and of a step's two values one is 0 and the other as
+    wide as ``t // 2``, so a row's arrays hold what row 0's do after as many
+    steps, under longer indices; row 0 takes the most steps and fills every index.
+    """
+    lines = _prepare_source(program)
+    reads = sum(line.count("input") for line in lines)
+    peaks = {"negativeOne": _bits(-1)}
+    widest = 0
+    for read in (0, 1):
+        registers = {"negativeOne": -1}
+        arrays: dict[str, dict[int, int]] = {}
+        held = 0
+        at = 1
+        while 1 <= at <= len(lines):
+            line = lines[at - 1]
+            name = line[0]
+            given = (read,) * line.count("input")
+            value, index, at = _advance(at, registers, arrays, line, given)
+            if index:
+                cells = arrays.setdefault(name, {})
+                if index in cells:
+                    held -= _bits(cells[index])
+                else:
+                    held += _bits(index)
+                held += _bits(value)
+                cells[index] = value
+                if not read:
+                    widest = max(widest, held)
+            elif name != "lineNumber":
+                registers[name] = value
+                peaks[name] = max(peaks.get(name, 0), _bits(value))
+    return (
+        sum(8 * len(name) + bits for name, bits in peaks.items())
+        + 8 * len("AEPQ")
+        + widest
         + _bits(len(lines) + 1)
         + _bits(2 * reads - 1)
     )
