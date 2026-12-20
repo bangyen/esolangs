@@ -12,8 +12,8 @@ From ten inputs a chunk route races them: a top tree writes each leaf's
 last ``m`` inputs reads one back into cell ``n``.
 
 Size:
-    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,987 chars,
-    n=10 random 1847: 5,505 chars; n=12 random 1847: 15,621 chars.
+    O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
+    n=10 random 1847: 4,175 chars; n=12 random 1847: 12,333 chars.
     Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
     The fold's limit is 15.625T. Rudin-Shapiro variants attain the area caps.
 
@@ -309,7 +309,8 @@ def _packed_back(
     """Write a ``2^m``-bit chunk per top leaf, then read it through a mux.
 
     The chunk goes into fresh zero cells left of the tape (the dump's last
-    cell stays the answer), so any ``m`` below ``u`` fits.
+    cell stays the answer), so any ``m`` below ``u`` fits.  The top tree grows
+    west, so its indent trails each row and is stripped.
     """
     n = len(weights)
     essential = [i for i, weight in enumerate(weights) if weight]
@@ -328,14 +329,9 @@ def _packed_back(
     top_levels = u - m
     tree = subtree_ids(table) if ids is None else ids
     grid: _Grid = {}
-    loader_len = len(units)
-    for k, ch in enumerate(units):
-        grid[0, k] = ch
-    grid[0, loader_len] = "\\"
-    grid[1, loader_len] = "/"
-    grid[1, 0] = "/"
-    grid[2, 0] = "\\"
-    next_row = 3
+    # Drawn growing east from a corner at (1, 0), then reflected.
+    grid[1, 0] = "\\"
+    next_row = 2
     leaf_rows: list[tuple[int, int]] = []
 
     def emit_top(level: int, lo: int, row: int, col: int) -> None:
@@ -373,28 +369,33 @@ def _packed_back(
         grid[nrow, col + 2] = ">"
         emit_top(level + 1, lo + half, nrow, col + 3)
 
-    emit_top(0, 0, 2, 1)
+    emit_top(0, 0, 1, 1)
 
-    walk = chunk_size + 1 + (u - m)
-    bus_col = max(loader_len + 1, walk + 4, *(c for _, c in leaf_rows))
+    bus_col = max(len(units) - 2, *(c for _, c in leaf_rows))
     for r, _ in leaf_rows:
         col = bus_col + 2 * (r & 1)
         grid[r - 1, col] = "+"
         grid[r, col] = "\\"
 
-    bus_row = next_row
-    next_row += 2
-    grid[bus_row, bus_col + 2] = "/"
-    grid[bus_row, bus_col - 2] = "/"
-    grid[bus_row + 1, bus_col] = "/"
-    grid[bus_row + 1, bus_col - 1] = "+"
-    grid[bus_row + 1, bus_col - 2] = "/"
+    # The load runs east above the tree to its corner.
+    last = bus_col + 2
+    drawn = grid
+    grid = {}
+    for (r, c), char in drawn.items():
+        grid[r, last - c] = _MIRROR.get(char, char)
+    grid[0, last] = "\\"
+    for column, unit in enumerate(units):
+        grid[0, column] = unit
 
-    for k in range(1, walk + 1):
-        grid[bus_row + 1, bus_col - 2 - k] = ">"
-    grid[bus_row + 1, 0] = "/"
-    mux_row = next_row
-    next_row += 1
+    # Both exits turn east, the outer one skipping the inner's mirror, walk
+    # back to the inputs and return west under the walk.
+    walk = chunk_size + 1 + (u - m)
+    for k, ch in enumerate("\\+\\" + ">" * walk + "\\"):
+        grid[next_row, k] = ch
+    grid[next_row + 1, walk + 3] = "/"
+    grid[next_row + 1, 0] = "/"
+    mux_row = next_row + 2
+    next_row += 3
     grid[mux_row, 0] = "\\"
 
     def emit_mux(level: int, idx: int, row: int, col: int) -> None:
@@ -404,16 +405,17 @@ def _packed_back(
             for _ in range(u + 1 + idx):
                 grid[row, c] = "<"
                 c += 1
+            # Ignored inputs lengthen the walk back: keep it clear of the falls.
+            c += n - u
             grid[row, c] = "+"
             grid[row, c + 1] = "\\"
             grid[row, c + 2] = "*"
             r1 = next_row
             next_row += 1
-            grid[r1, c + 1] = "\\"
-            for k in range(1, (n + 1 + idx) + 1):
-                grid[r1, c + 1 + k] = ">"
-            grid[r1, c + 1 + (n + 1 + idx) + 1] = "-"
-            grid[r1, c + 1 + (n + 1 + idx) + 2] = "*"
+            # Back west under the walk.
+            grid[r1, c + 1] = "/"
+            for k, ch in enumerate(">" * (n + 1 + idx) + "-*", 1):
+                grid[r1, c + 1 - k] = ch
             return
         grid[row, col] = "+"
         grid[row, col + 1] = "\\"
@@ -427,8 +429,8 @@ def _packed_back(
 
     emit_mux(0, 0, mux_row, 1)
     rows: list[dict[int, TemplateToken]] = [{} for _ in range(next_row)]
-    for (r, c), ch in grid.items():
-        rows[r][c] = ch
+    for (r, c), token in grid.items():
+        rows[r][c] = token
     return _render(rows)
 
 

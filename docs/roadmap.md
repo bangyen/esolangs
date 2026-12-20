@@ -186,13 +186,11 @@ two answers (15.1% of cells at n=8 on random tables, 32.2% at n=12).  Its per-in
 51-cell bias run has no shared form (2026-12-18): `,` overwrites, and the
 lookup reads each input into the table cell the earlier bits chose, so
 the tree's ring that normalizes fixed cells cannot serve it.
-Back has no lever (2026-12-18).  Its bar is area: 29.6 at n=8 (2,392
-cells, 52 x 46) and 16.4 at n=12, ink under half the cells.  The chunk
-route's top tree takes 62% of n=8's area and its mux 31%: 16 rows (64 of
-196 at n=12, 33%), two a leaf, since the dump reads cell n, so each chunk
-bit is copied there through a branch.  The mux is under 40% ink, but a mux
-beside the tree costs 36 x 83 = 2,988 cells at n=8 and saves ~8% at n=12,
-under the 20% bar; chunk widths are already raced ([ablations.fresh_chunks]).
+Back's chunk route now draws its tree reflected, the indent trailing, and
+folds each mux leaf under itself (2026-12-20): 14.9% of area at n=8, 18.6% at
+n=12.  A mux leaf still takes two rows, since the dump reads its last cell, so
+each chunk bit is copied there through a branch; chunk widths are raced
+([ablations.fresh_chunks]).
 SendStuff has no lever (2026-12-18): n=8 averages 1,104 chars (20
 tables), 73 branch nodes at 10 fixed chars each (`|(!y !z )`), 262 of
 names and a 64-char macro prelude.  Node count is the reduced diagram's,

@@ -30,14 +30,15 @@ class TestParameterizedBack:
 
     def run_back(self, prog: str, n: int) -> str:
         # Back has no output instruction: it dumps the whole tape at halt.
-        # The generator puts the answer in cell n, so the dump's (n+1)th
-        # field is the result -- no need to track the head, which the dump
-        # does not report.
+        # The answer is the dump's last cell, cell n; the chunk route adds
+        # cells on the left.
         from esolangs.languages.back.interpreter import run
 
         io = ScriptedIO()
         run(prog.splitlines(), io)
-        return io.getvalue().split()[n]
+        cells = io.getvalue().split()
+        assert len(cells) > n
+        return cells[-1]
 
     def instantiate(self, tpl: str, bits: list[int]) -> str:
         """Bind native source with explicitly declared setters."""
@@ -107,19 +108,17 @@ class TestParameterizedBack:
             assert read_answer("Back", machine.output) == expected
             commands = max(commands, steps)
             bits = max(bits, written.bits)
-        # The chunk route ships it: 139 steps, against the comb's 52.
-        assert (commands, bits) == (139, 28)
+        # The chunk route ships it: 108 steps, against the comb's 52.
+        assert (commands, bits) == (108, 28)
         assert commands <= execution(6, template.source)
         assert bits <= workspace(6, template.source)
         _check_exact_preload_bounds()
 
     def test_a_falling_beam_reuses_the_next_zero_subtree(self) -> None:
         """A one-edge onto an equal zero side draws no rows, and still answers."""
-        from esolangs.languages.back import generator as generators
-
         rng = random.Random(5)
         table = "".join(rng.choice("01") for _ in range(128))
-        program = generators.back(table)
+        program = _back_ordered(table, tuple(range(7))).source
         assert len(program.splitlines()) < 80  # 84 when every one-edge is drawn
         for row in range(128):
             bits = [(row >> (6 - i)) & 1 for i in range(7)]
@@ -239,7 +238,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 45536
+        assert three_input_corpus_size("Back") == 34380
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -265,15 +264,13 @@ class TestParameterizedBack:
         """Symmetric tables keep their tree and shorten the loader walk."""
         from esolangs.languages.back import generator as generators
 
-        # Every input matters in each; an ignored one is indexed past.  The
-        # chunk route ships every asymmetric n=3 table, so the control is n=6.
-        asymmetric = "1100110101100001001111100011000011011000111100010110101011011111"
-        for table in ("01101001", "00010111", "01111110", asymmetric, "10010110"):
-            n = (len(table) - 1).bit_length()
-            order = tuple(range(n))
-            if table != asymmetric:
-                order = tuple(reversed(order))
-            assert generators.back(table) == _back_ordered(table, order).source, table
+        # One answer per popcount, the comb still shipping.
+        for n, counts in ((2, 1), (3, 2), (3, 9), (6, 3), (7, 5)):
+            table = "".join(str(counts >> r.bit_count() & 1) for r in range(1 << n))
+            kept = _back_ordered(table, tuple(range(n))).source
+            reverse = _back_ordered(table, tuple(reversed(range(n)))).source
+            assert generators.back(table) == reverse, table
+            assert len(reverse) < len(kept)
 
     def test_reordering_pays_a_walk_and_keeps_name_order(self) -> None:
         """A permuted load spends rows on the walk, and keeps its runs in name order."""
@@ -428,20 +425,21 @@ def test_parity_accumulator_keeps_public_slots_and_provenance(
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """Borrowed loads preserve all three physical positions around the held bit."""
+    from esolangs.generation.projection import input_weights
     from esolangs.languages.back.descriptor import PAIR
-    from esolangs.languages.back.generator import back
 
     n = 6
     bindings = esolangs.TemplateBindings(setters=(PAIR,) * (n + 1))
     inner = "".join(str(int(row.bit_count() == 1)) for row in range(1 << n))
-    for at, cost in ((0, 132), (3, 117), (6, 117)):
+    for at in (0, 3, 6):
         low = n - at
         table = "".join(
             inner[row >> (low + 1) << low | row & ((1 << low) - 1)]
             for row in range(2 * len(inner))
         )
-        program = back(table)
-        assert len(program) - len(back(inner)) == cost
+        weights, kept = input_weights(table, n + 1)
+        assert kept == inner
+        program = _back_ordered(inner, tuple(range(n)), None, weights).source
         template = esolangs.TemplateArtifact(
             program,
             "Back",
@@ -620,10 +618,10 @@ def _check_exact_preload_bounds() -> None:
     execution = bounds["execution"].formula
     workspace = bounds["workspace"].formula
     scaling = bounds["scaling"].formula
-    # The chunk route ships the comb's other witnesses, so only n=1, 2 and 6
-    # stay exact for size and steps.
+    # The chunk route ships the comb's other witnesses, so only n=1 stays
+    # exact for size and steps.
     for n in (1, 2, 3, 6):
-        if n != 3:
+        if n == 1:
             area_table = witness(n)
             template = esolangs.generate("Back", area_table)
             assert grid_area(template.source) == scaling(n, template.source)
@@ -633,7 +631,7 @@ def _check_exact_preload_bounds() -> None:
         machine = make_vm("Back", source)
         steps = run_to_answer(machine)
         assert steps is not None
-        if n != 3:
+        if n == 1:
             assert steps == execution(n, template.source)
         machine.step()
         assert esolangs.read_answer("Back", machine.output) == table[-1]
@@ -672,6 +670,32 @@ def test_wide_workspace_witness(n: int) -> None:
     assert esolangs.read_answer("Back", machine.output) == table[row]
     bound = resource_bounds("Back")["workspace"].formula(n, template.source)
     assert state.bits <= bound
+
+
+@pytest.mark.parametrize("m", [1, 2, 3])
+def test_packed_back_answers_around_ignored_inputs(m: int) -> None:
+    """The walk back is longer than the walk out by the ignored inputs."""
+    from esolangs.generation.projection import input_weights
+    from esolangs.languages.back.generator import _packed_back
+
+    rng = random.Random(m)
+    core = [rng.choice("01") for _ in range(16)]
+    for kept in ((0, 1, 2, 3), (1, 3, 4, 6), (3, 4, 5, 6)):
+        n = 7
+        table = "".join(
+            core[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)]
+            for row in range(1 << n)
+        )
+        weights, dense = input_weights(table, n)
+        layout = _packed_back(dense, weights, m)
+        assert layout is not None
+        template = esolangs.TemplateArtifact(
+            layout.source,
+            "Back",
+            esolangs.TemplateBindings(setters=layout.setters),
+            spans=layout.spans,
+        )
+        assert _evaluate("Back", template, inputs=n) == table
 
 
 def test_packed_back_with_ignored_trailing_input() -> None:

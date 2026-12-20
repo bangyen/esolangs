@@ -19,14 +19,14 @@ labels = ["parameterized tree"]
 qualification = "last tested bit held in cell n; equal halves pass; pair finishers compute the answer"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 24, "1" = 27, "2" = 24, "3" = 28, "4" = 25, "5" = 28, "6" = 25, "7" = 28 }, source_units = 170 }
-"00001100" = { commands_by_row = { "0" = 62, "1" = 61, "2" = 66, "3" = 65, "4" = 75, "5" = 74, "6" = 72, "7" = 71 }, source_units = 151 }
-"00110110" = { commands_by_row = { "0" = 65, "1" = 69, "2" = 77, "3" = 82, "4" = 67, "5" = 79, "6" = 80, "7" = 77 }, source_units = 196 }
+"00000001" = { commands_by_row = { "0" = 57, "1" = 61, "2" = 57, "3" = 61, "4" = 56, "5" = 60, "6" = 60, "7" = 72 }, source_units = 128 }
+"00001100" = { commands_by_row = { "0" = 49, "1" = 48, "2" = 53, "3" = 52, "4" = 55, "5" = 54, "6" = 52, "7" = 51 }, source_units = 105 }
+"00110110" = { commands_by_row = { "0" = 59, "1" = 63, "2" = 65, "3" = 70, "4" = 61, "5" = 73, "6" = 67, "7" = 64 }, source_units = 145 }
 "0110" = { commands_by_row = { "0" = 18, "1" = 21, "2" = 18, "3" = 21 }, source_units = 82 }
 "01101001" = { commands_by_row = { "0" = 24, "1" = 27, "2" = 27, "3" = 28, "4" = 24, "5" = 27, "6" = 27, "7" = 28 }, source_units = 157 }
 "0110100110010110" = { commands_by_row = { "0" = 30, "1" = 33, "2" = 33, "3" = 34, "4" = 33, "5" = 34, "6" = 34, "7" = 37, "8" = 30, "9" = 33, "10" = 33, "11" = 34, "12" = 33, "13" = 34, "14" = 34, "15" = 37 }, source_units = 256 }
-"1101001101101101" = { commands_by_row = { "0" = 91, "1" = 96, "2" = 88, "3" = 101, "4" = 85, "5" = 89, "6" = 98, "7" = 103, "8" = 86, "9" = 99, "10" = 99, "11" = 95, "12" = 96, "13" = 101, "14" = 94, "15" = 107 }, source_units = 322 }
-"11111110" = { commands_by_row = { "0" = 25, "1" = 28, "2" = 25, "3" = 29, "4" = 26, "5" = 29, "6" = 26, "7" = 29 }, source_units = 183 }
+"1101001101101101" = { commands_by_row = { "0" = 80, "1" = 85, "2" = 79, "3" = 94, "4" = 71, "5" = 75, "6" = 88, "7" = 93, "8" = 74, "9" = 87, "10" = 91, "11" = 85, "12" = 81, "13" = 86, "14" = 80, "15" = 95 }, source_units = 252 }
+"11111110" = { commands_by_row = { "0" = 66, "1" = 71, "2" = 66, "3" = 71, "4" = 65, "5" = 70, "6" = 69, "7" = 66 }, source_units = 132 }
 
 [ablations]
 archive_refs = [
@@ -65,7 +65,7 @@ notes = "Reuse the existing fall-through planner at the six-level frontier. Cach
 kind = "replay"
 baseline_revision = "239d001733fb693560db3e4035acf86671d5a8ea"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 31270, after = 21168, unit = "cells" }
+source = { before = 31270, after = 16965, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -78,7 +78,7 @@ notes = "The chunk route writes each top leaf's 2^m bits into fresh zero cells -
 kind = "replay"
 baseline_revision = "3ea040e0617729cb169cf7bdc830144059191a0b"
 witness = { arity = 9, rule = "random", seed = 1847 }
-source = { before = 5512, after = 3936, unit = "cells" }
+source = { before = 5512, after = 3645, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 511]
@@ -86,6 +86,19 @@ scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.back.generator:back_request"
 notes = "The chunk route raced only from n=10, but it wins below: area summed over random tables (seed 3000+n) at n=3..9 falls 17.5, 26.3, 13.2, 1.1, 0.0, 13.2, 26.8% (200 tables, 40 at n=9), no table larger; chars fall 26.0, 30.1, 18.1, 5.3, -0.1, 2.6, 25.0%. It ships 222 of 256 n=3 tables. Steps rise (n=6 0^63 1: 52 -> 139). Scripts: notes/back2/."
+
+[ablations.reflected_chunks]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 21168, after = 16965, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.back.generator:back_request"
+notes = "The chunk route drew its top tree growing east, so the tree's indent was a quarter of the text. Reflected, it trails and is stripped, and the load row runs straight into the tree. Each mux leaf's second row now runs west under its first, which narrows the mux. Random tables: area falls 14.9, 17.0, 18.6, 14.6 and 16.3% at n=8, 10, 12, 14 and 16, characters 27.4, 24.5, 20.8, 25.4 and 17.6%."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -109,7 +122,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 1987
+size = 1455
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -118,7 +131,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 5505
+size = 4175
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -127,7 +140,7 @@ construction = "esolangs.languages.back.generator:back_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 15621
+size = 12333
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.back.generator:back_request"
@@ -142,8 +155,8 @@ witnesses = "esolangs.languages.back.tests.resource_witnesses:resource_tables"
 # first tests an input's cell.  Ceilings: 3n+3 on a constant; on a comb
 # max(T/2,6n+1)+T/2+3n+6 through n=7; on a fold
 # max(3T/4+1,6n-1)+3T/4+3n+7, 258 and 469 at n=8, 9; on a chunk route
-# 2L+3W+H+3 for a loader of L cells in W columns and H rows, as its beam
-# never climbs.  Equal to the measured worst on 590 tables at n = 3..9
+# 6W+H for W columns and H rows, as its beam never climbs and crosses the
+# grid six times: load, tree, walk, return, and out and back in the mux.  Equal to the measured worst on 590 tables at n = 3..9
 # (2026-12-19).
 expression = "E"
 source_terms = { names = ["E"], provider = "esolangs.languages.back.proof_formulas:execution_terms" }
@@ -207,11 +220,11 @@ cases = [
     { through = 7, expression = "(3n+5)max(6n+1,T/2)" },
     { expression = "((25+15(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-4)((40+10(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-8)" },
 ]
-# The chunk route beats the comb's worst tables at n=3..5 and 7..9.
-exact = [1, 2, 6]
+# The chunk route beats the comb's worst tables at n=2..9.
+exact = [1]
 # Race elsewhere: the comb (n<=7) or fold (n>=8) route reaches the formula
 # on the witnesses while a chunk or shared route ships.
-race = { provider = "esolangs.languages.back.proof_formulas:route_sizes", arities = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], routes = { pinned = [266, 425, 620, 1664, 3312, 6992, 14592, 29952, 61152, 123872, 250272, 503712, 1012512, 2031392] } }
+race = { provider = "esolangs.languages.back.proof_formulas:route_sizes", arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], routes = { pinned = [143, 266, 425, 620, 851, 1664, 3312, 6992, 14592, 29952, 61152, 123872, 250272, 503712, 1012512, 2031392] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 8
 unit = "cells"
