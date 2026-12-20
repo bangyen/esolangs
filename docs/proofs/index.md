@@ -733,7 +733,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   Turing complete, which its page asks for. Its other open problem, the longest run in
   a program without blanks around it, is 33 steps for five instructions.
 - StackFlow is Turing complete with [three stacks](stackflow-stacks.md) and
-  finite-state with two, which its page asks.
+  finite-state with two, which its page asks. If rules may push anywhere, two can
+  grow but cannot compare two numbers.
 
 ## Scaling status
 

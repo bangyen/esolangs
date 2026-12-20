@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import random
 
 from esolangs.languages.stackflow.interpreter import _Machine, run
@@ -132,6 +133,82 @@ def _grows(code: str, steps: int) -> tuple[bool, bool]:
         grown |= now > size
         size = now
     return grown, False
+
+
+#: Rules the syntax does not allow: the symbol for each stack, and the one to pop.
+type _Loose = dict[tuple[int, str], tuple[tuple[str, str], int] | None]
+
+
+def _loose_rules(rng: random.Random) -> _Loose:
+    rules: _Loose = {}
+    for stack, symbol in itertools.product((0, 1), "eabc"):
+        pushes = [rng.choice(["", "", *"abc"]) for _ in range(2)]
+        if symbol == "e":
+            pushes[stack] = "e"
+        halts = symbol != "e" and rng.random() < 0.15
+        rules[stack, symbol] = (
+            None if halts else ((pushes[0], pushes[1]), rng.randrange(2))
+        )
+    return rules
+
+
+def _loose_run(rules: _Loose, words: tuple[str, str]) -> tuple[bool, list[list[str]]]:
+    """Return whether the run halts soon, and what each stack's turns leave on it."""
+    stacks = [[(symbol, n) for symbol in word] for n, word in enumerate(words)]
+    left: list[list[str]] = [[], []]
+    pop = turn = 0
+    for _ in range(300):
+        symbol, colour = stacks[pop].pop()
+        if colour != turn:
+            stacks[pop].append((symbol, colour))
+            # A turn ends, and no symbol is on the other one's stack.
+            assert all(c == n for n in (0, 1) for _, c in stacks[n])
+            left[turn].append("".join(s for s, _ in stacks[turn]))
+            stacks[pop].pop()
+            turn = colour
+        rule = rules[pop, symbol]
+        if rule is None:
+            return True, left
+        pushes, pop = rule
+        for stack, pushed in zip(stacks, pushes, strict=True):
+            if pushed:
+                stack.append((pushed, colour))
+    return False, left
+
+
+def test_two_stacks_with_loose_rules_cannot_compare() -> None:
+    """The control is three stacks, which halt iff two numbers are equal."""
+    rng = random.Random(0)
+    crossed = ([True, False, False, True], [False, True, True, False])
+    mixed = shared = 0
+    for _ in range(3000):
+        rules = _loose_rules(rng)
+        us, vs = (
+            ["e" + "".join(rng.choices("abc", k=rng.randint(0, 5))) for _ in range(2)]
+            for _ in range(2)
+        )
+        runs = [_loose_run(rules, (u, v)) for u in us for v in vs]
+        halts = [halted for halted, _ in runs]
+        assert halts not in crossed
+        mixed += len(set(halts)) > 1
+        # The same first word leaves the same words, whatever the other one is.
+        for stack, one, two in ((0, 0, 1), (0, 2, 3), (1, 0, 2), (1, 1, 3)):
+            pairs = list(zip(runs[one][1][stack], runs[two][1][stack], strict=False))
+            assert all(a == b for a, b in pairs)
+            shared += len(pairs) > 1
+    assert mixed > 200
+    assert shared > 200
+    equal: Machine = [("dec", 0, 1, 2), ("dec", 1, 0, 3), ("dec", 1, 3, 4)]
+    equal.append(("inc", 0, 3))
+    halts = []
+    for start in itertools.product((0, 1), repeat=2):
+        machine = _Machine(compile_machine(equal, start), ScriptedIO())
+        for _ in range(3000):
+            machine.step()
+            if machine.halted:
+                break
+        halts.append(machine.halted)
+    assert halts == crossed[0]
 
 
 def test_two_stacks_never_hold_more_symbols() -> None:

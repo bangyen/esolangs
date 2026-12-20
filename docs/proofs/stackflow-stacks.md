@@ -19,9 +19,6 @@ printed on changes nothing, as no rule pops it. ∎
 
 It can take long to repeat: one with 12 symbols did after 350,203 steps.
 
-If a rule could push on the stack that it pops next, this would fail: `push a on 1; push a on 2; pop 1`
-grows forever. Three stacks would still be enough. What two could do then is open.
-
 With one stack a rule pushes nothing. The symbol at the tail has to halt or push itself back,
 so it halts.
 
@@ -61,3 +58,36 @@ counters need one: `was one` puts `add` on `O` and `restore` on 1, and pops `R`,
 The [test](../../src/esolangs/languages/stackflow/tests/test_stackflow_class.py) compiles 301 machines
 and compares those that halt with a simulator. They print on a fourth stack, which is never popped.
 It also runs 300 random programs with two stacks until they halt or repeat a state.
+
+## If rules may push anywhere
+
+The page's own programs break its rule, so take it away: a rule may push any symbols on any
+stack and then pop any. Three stacks are still enough. Two can now grow forever, by
+`push a on 1; push a on 2; pop 1`, but they cannot compare two numbers.
+
+**Claim.** Let a program with two stacks start with `u` or `u'` on the left one and `v` or `v'` on the
+right one. Then it is not possible that it halts from just `(u, v)` and `(u', v')`, or from just the other two.
+
+Colour each symbol by the stack that it starts on, and give what a rule pushes the colour of the
+symbol that it runs for. A *turn* is a longest run of pops of one colour.
+
+1. When a turn starts, each stack holds its own colour only. This is so at the start. In a turn
+   of the left colour, all that is pushed has that colour, and no symbol of the right colour is
+   popped. So the left stack stays pure, and the right one is pure up to a height and has
+   left-coloured symbols above that. The turn ends when a right-coloured symbol is popped, and by
+   then all above it are gone.
+2. A rule depends only on the symbol and its stack. So what a turn does depends only on the
+   word that its own stack holds, and it leaves the other word as it was. Each stack's words at
+   its turns then follow from its first word alone.
+3. So each first word has at most one turn at which the run ends, by halting or by never ending that turn. The
+   earlier of the two words' turns decides. Two turns of different colours are never at the same time.
+4. Of the four words, take one with the earliest such turn. It decides both of its pairs, so they
+   end alike. But in the claim, each word is in one pair that halts and one that does not. If no
+   word has such a turn, nothing halts. ∎
+
+So with the input on the two stacks no program halts iff two numbers are equal, or iff two bits
+differ. With all of the input on one stack nothing is claimed, and whether halting is decidable for two
+stacks is open.
+
+The test looks for such a four among 3,000 random programs. Its control is three stacks, where
+the compiled machine that compares its counters is one.
