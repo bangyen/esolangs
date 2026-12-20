@@ -14,8 +14,8 @@ bf_derivative = true
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits at the ring's end; `}` deletes the cell under the pointer and slides the digits down into it, so counting the index out against one `}` apiece leaves the entry it names under the pointer"
-definitions = ["U = parsed byte n+1 from n=3, otherwise the sum of parsed bytes 1 through n", "B = sum of initial tape-byte bit widths; h = halt @ offset"]
+qualification = "the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits at the ring's end; `}` deletes the cell under the pointer and slides the digits down into it, so counting the index out against one `}` apiece leaves the entry it names under the pointer; from eight inputs an entry holds four answers, halved out by the last two inputs"
+definitions = ["U = parsed byte n+1 from n=3, otherwise the sum of parsed bytes 1 through n", "B = sum of initial tape-byte bit widths; h = halt @ offset", "D = packed index-digit walks"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
@@ -69,7 +69,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1449
+size = 770
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
@@ -116,20 +116,20 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B is initial tape bits, R its extent and A the data origin" }
 
 [resource_evidence.scaling]
-# Each index cell after the first adds a deleter. The batch uses c=ceil(n/7)
-# cells of b=ceil(n/c) bits.  A carry plants 2^b ones (c(c-1)/2 carries,
-# priced at 128 by the first term), and each low digit's b < 7 bits shorten
-# the walks between digits by 2(7-b) per carry pair.
+# One digit indexes through n=7.  From n=8 an entry holds four answers, so
+# c=ceil((n-2)/7) digits of b=ceil((n-2)/c) bits index T/4 of them; D prices
+# their walks, carries and the unpacking loop (equal at every n=8..58).
 cases = [
     { through = 2, expression = "T+52n+10" },
-    { expression = "T+34n+27+(⌈n/7⌉-1)(149(⌈n/7⌉-2)+4(n-7⌈n/7⌉+79))/2-D" },
+    { through = 7, expression = "T+34n+27" },
+    { expression = "T/4+34n+D" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.circlefuck.proof_formulas:size_terms" }
 exact = true
 arities = [1, 2, 3, 5, 8, 9]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, clamped reads, digit-cell walks; D credits even digits" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, clamped reads, digit-cell walks" }
 
 [semantic_evidence]
 version = 1
@@ -138,3 +138,15 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/circlefuck/tests/oracle_checks.py::check_raw_circlefuck",
 ]
+
+[ablations.packed_entries]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1449, after = 770, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
+notes = "An entry was a character holding one answer. Characters 0 to ? hold four, so the last two inputs leave the index, and as a number k they run k+1 halvings of the entry, whose last parity prints. The loop and its spare cells cost about 80 characters, so one answer an entry still ships through n=7. Random tables save 20.5, 36.4, 57.5, 64.8 and 69.2% at n=8, 9, 11, 12 and 13; none of some 900 sampled tables grew. Steps fall with the entries to delete."

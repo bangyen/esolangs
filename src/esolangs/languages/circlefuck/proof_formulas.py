@@ -25,7 +25,16 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Credit even digits: c(c-1)(57 - 2^(b-1) + b) for c cells of b bits."""
-    cells = -(-n // 7)
-    bits = -(-n // cells)
-    return {"D": cells * (cells - 1) * (57 - (1 << (bits - 1)) + bits)}
+    """Price the packed index: c = ceil((n-2)/7) digits of b = ceil((n-2)/c) bits.
+
+    Each bank walks past two more cells a digit, and each digit plants
+    2^b in every digit below it.
+    """
+    if n < 8:
+        return {"D": 0}
+    cells = -(-(n - 2) // 7)
+    bits = -(-(n - 2) // cells)
+    extra = cells - 3
+    fixed = {1: 121, 2: 126}.get(cells, 134 + extra * (7 * extra + 53) // 2)
+    plants = cells * (cells - 1) * ((1 << (bits - 1)) - bits)
+    return {"D": 2 * cells * n + plants + fixed}

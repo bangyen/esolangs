@@ -64,7 +64,7 @@ class TestCirclefuck:
         """Past 128 entries the index needs a carry, and it is spent right."""
         n = 9
         table = "".join("1" if row % 3 == 0 else "0" for row in range(2**n))
-        program = boolean.circlefuck(table)
+        program = boolean._indexed(n, list(range(n)), table)
         # Nine bits split 5 + 4 over two digits: one carry of 2**5.
         assert program.count("+" * 32) == 1
         assert "+" * 33 not in program
@@ -84,7 +84,7 @@ class TestCirclefuck:
         got = run_program(run, boolean.circlefuck(table), fed)
         assert got in set(table), got
 
-    def test_the_table_is_one_character_an_entry(self) -> None:
+    def test_the_table_is_a_character_for_four_rows(self) -> None:
         """Doubling the arity doubles the program's table and nothing else."""
         rng = random.Random(11)
         sizes = {}
@@ -92,8 +92,8 @@ class TestCirclefuck:
             table = "".join(rng.choice("01") for _ in range(2**n))
             sizes[n] = len(boolean.circlefuck(table))
         grew = sizes[11] - sizes[10]
-        assert abs(grew - 2**10) < 0.1 * 2**10, grew
-        assert abs((sizes[12] - sizes[11]) - 2 * grew) < 0.1 * 2**10
+        assert abs(grew - 2**8) < 0.3 * 2**8, grew
+        assert abs((sizes[12] - sizes[11]) - 2**9) < 0.3 * 2**8
 
     def test_an_inessential_input_is_read_but_not_tabulated(self) -> None:
         """A degenerate table is the smaller table it really is."""
@@ -202,4 +202,21 @@ def test_a_constant_quarter_costs_one_entry() -> None:
             assert _evaluate("Circlefuck", program, inputs=bits) == table
     rng = random.Random(16)
     table = "1" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
-    assert len(boolean.circlefuck(table)) == 50063
+    assert len(boolean.circlefuck(table)) == 13312
+
+
+@pytest.mark.medium
+def test_packed_entries_answer_every_row() -> None:
+    """The unpacker runs one to four passes over every entry value."""
+    table = "".join(f"{value:04b}" for value in range(16))
+    program = boolean._indexed(6, list(range(6)), table, packed=True)
+    assert _evaluate("Circlefuck", program, inputs=6) == table
+    # Ignored inputs among the suffix, and a fold above the packed rows.
+    wide = "".join(bit * 2 for bit in table)
+    program = boolean._indexed(7, list(range(6)), table, packed=True)
+    assert _evaluate("Circlefuck", program, inputs=7) == wide
+    for side, fold in ((0, "0" * 64 + table), (1, table + "0" * 64)):
+        program = boolean._indexed(
+            7, list(range(1, 7)), table, lead=(0, side, "0"), packed=True
+        )
+        assert _evaluate("Circlefuck", program, inputs=7) == fold
