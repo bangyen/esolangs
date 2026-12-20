@@ -10,7 +10,7 @@ labels = ["linear lookup"]
 definitions = [
     "R = 18q+floor((r+2[r>=86]+2[r>=106])/11), digits(2^T-1)-3 = 192q+r: the most lines a shipped fold adds",
 ]
-qualification = "the table read at its essential inputs is one integer literal, and each essential input of the row multiplies a divisor by 1 or by 2^2^m, squared up from 2, so the quotient's low bit is the answer A complemented input uses q minus the same multiplier product."
+qualification = "the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. A complemented input multiplies by 2 - x."
 
 [ablations]
 archive_refs = [
@@ -27,14 +27,14 @@ blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-29
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 251 }
-"00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 188 }
-"00110110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 251 }
-"0110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17 }, source_units = 182 }
-"01101001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 251 }
-"0110100110010110" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 320 }
-"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 320 }
-"11111110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 23, "5" = 23, "6" = 23, "7" = 23 }, source_units = 251 }
+"00000001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 164 }
+"00001100" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 127 }
+"00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 164 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12 }, source_units = 121 }
+"01101001" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 164 }
+"0110100110010110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 20, "13" = 20, "14" = 20, "15" = 20 }, source_units = 207 }
+"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 20, "13" = 20, "14" = 20, "15" = 20 }, source_units = 207 }
+"11111110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 164 }
 
 [interpreter_ablations]
 archive_refs = [
@@ -50,7 +50,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 320
+size = 207
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
@@ -58,7 +58,7 @@ construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 1025
+size = 756
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
@@ -69,7 +69,7 @@ version = 2
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence.execution]
-# Straight-line code runs each line once: 6n + 2 lines past the head, the
+# Straight-line code runs each line once: 4n + 1 lines past the head, the
 # three plain head lines or a folded literal's F lines, shipped only when
 # its text fits D + 29 characters (D the literal's digits). A fold is a
 # start and then zero runs, one runs and stretches of 64-row blocks; each
@@ -81,15 +81,15 @@ construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2
 # D - 3 characters left (pairs insert into and drop out of a long optimum),
 # with DP over the base (notes/cs2/rx.py). Other starts leave fewer
 # characters. The witness has every input essential and no background
-# mask. At n=7, 8 no fold adds lines; at n=9 the two 15-line folds have
-# all ones in one top block, so a mask variant ships shorter (notes/cs2).
+# mask. At n=7, 8 no fold adds lines; at n=9 a fold adds at most 14
+# (notes/cs2/rx.py), and none of the witnesses' folds ships.
 cases = [
-    { through = 8, expression = "6n + 5" },
-    { through = 9, expression = "70" },
-    { expression = "6n + 5 + R" },
+    { through = 8, expression = "4n + 4" },
+    { through = 9, expression = "54" },
+    { expression = "4n + 4 + R" },
 ]
 source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 8, 10, 11]
 arities = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11]
 first = 1
 unit = "commands"
@@ -97,20 +97,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Immediately before division on the last row, N and p take T bits each,
-# q and t take T/2+1 each, one and two take three, and the inputs take n.
-# At n=1 the first add writes p directly and leaves t=1. A projection
-# has at most n input variables (including scratch z), smaller powers
-# and fewer commands. The cursor consumes 2n-1 characters in either case.
-# From n=7 a folded literal holds N, t and p under T+1 bits each, below
-# the later peak, and only lengthens the command counter.
+# t two, and one and two take three.  Smaller powers and fewer commands
+# for a projection. The cursor consumes 2n-1 characters in either case.
+# From n=7 a folded literal may hold N, t and p under T+1 bits each at
+# once, above that peak.
 cases = [
-    { through = 1, expression = "16" },
-    { through = 8, expression = "3T+n+5+bl(6n+5)+bl(2n-1)" },
-    { through = 9, expression = "3T+n+5+bl(70)+bl(2n-1)" },
-    { expression = "3T+n+5+bl(6n+5+R)+bl(2n-1)" },
+    { through = 1, expression = "13" },
+    { through = 6, expression = "2T+5+bl(4n+4)+bl(2n-1)" },
+    { through = 8, expression = "3T+6+bl(4n+4)+bl(2n-1)" },
+    { through = 9, expression = "3T+6+bl(54)+bl(2n-1)" },
+    { expression = "3T+6+bl(4n+4+R)+bl(2n-1)" },
 ]
 source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "bits"
@@ -118,12 +117,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.scaling]
 # Compare nonconstant programs with the same physical inputs. Each
-# essential index k contributes 65+2digits(k) characters including its
-# read; ignoring it takes six. A full-support table with only row zero
-# false attains the largest nonconstant literal (2^T-2) and every index.
-# Constants use 6n+6. The 47 fixed characters include the shorter first
-# multiply stage and the omitted final square.
-expression = "digits(2^T-2)+65n+2digits_sum(n)+47"
+# essential input after the first takes 41 characters including its read,
+# the first 19; ignoring one takes six. A full-support table with only row
+# zero false attains the largest nonconstant literal (2^T-2) and every
+# input. Constants use 6n+6; the head and tail take 60.
+expression = "digits(2^T-2)+41n+38"
 exact = true
 arities = [1, 2, 3, 6, 11]
 first = 1

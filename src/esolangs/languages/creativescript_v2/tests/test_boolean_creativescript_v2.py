@@ -46,7 +46,7 @@ def _check_constants() -> None:
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("CreativeScript v2", 752)
+    assert_interior_prefix_lookup("CreativeScript v2", 487)
     _check_one_run_under_a_zero_top()
 
 

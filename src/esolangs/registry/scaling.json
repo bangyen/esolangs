@@ -27,7 +27,7 @@
   "collatz_multiverse": "linear: at most 864+445(n-3) (n=3..4), P (n=5..9), H (n\u226510) characters (exact\u22644)",
   "combientiem": "linear: worst 8C+n+26 (n=1..2), 7C+n+29 (n=3..5), T/2+19n+75 (n=6..8), T/4+19n+203 (n=9..14), T/8+19n+2923 (n\u226515) characters; C a diagram's nodes",
   "container": "linear: worst 164 (n=1), 239 (n=2), 334 (n=3), 356 (n=4), 453 (n=5), P (n\u22656) characters. P prices the packed lookup (exact=1..10,12,14)",
-  "creativescript_v2": "linear: worst digits(2^T-2)+65n+2digits_sum(n)+47 characters",
+  "creativescript_v2": "linear: worst digits(2^T-2)+41n+38 characters",
   "cyclic_tag": "linear: worst 3T + 2n + 1 (n=1..4), T+2^floor((n+2)/3)*(2^floor((n+2)/3)+1)/2+3*2^floor((n+2)/3)+3*2^(n-floor((n+2)/3))+2n+5 (n\u22655) characters: weighted padding, then blocks",
   "decleq": "linear: worst 108 (n=1), 148 (n=2), 196 (n=3), 269 (n=4), D (n\u22655) characters",
   "dimensional": "linear: worst 2T+20n+42 (n=1..2), 113 (n=3), T/2+20n+33 (n=4..10), T/2+16*2^bl(n-1)+20n-20*bl(n-1)+17 (n=11..12), 3T/8+13*2^bl(n-1)+20n-20*bl(n-1)+979 (n\u226513) characters (exact\u226418)",
