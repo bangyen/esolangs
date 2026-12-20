@@ -8,17 +8,22 @@ shipped is run (every row to six inputs, then boundary rows).
 """
 
 import random
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from itertools import product
 from typing import Any
 
 import pytest
 
 import esolangs
-from esolangs import ExecutionLimits
+from esolangs import ExecutionLimits, GeneratorCapError
 from esolangs.registry import LANGUAGES
-from tests.support.race_force import Site, corpus, forced, hooked, race_outcomes
-from tests.support.witness_tables import boundary_rows, row_bits, structured
+from tests.support.race_force import Site, corpus, forced, hooked, race_outcomes, spread
+from tests.support.witness_tables import (
+    boundary_rows,
+    narrow_automaton,
+    row_bits,
+    structured,
+)
 
 _LIMITS = ExecutionLimits(max_steps=2 * 10**7)
 
@@ -34,16 +39,33 @@ _GUARDS = {
 
 #: Past the corpus: the sites it misses are forced at this arity.
 _LARGE = 11
+#: Tables, and rows of each, a race keyed by more than a length runs: COD's
+#: outcomes at 40 tables of every boundary row pass five minutes, and 4 tables
+#: of 12 rows miss its crash on narrow ones.
+_KEYED = 12
+_KEYED_ROWS = 4
 
 
 def _generators() -> list[str]:
     return sorted(name for name, lang in LANGUAGES.items() if lang.backend)
 
 
+def _narrow(cap: int | None) -> list[str]:
+    """Tables of few subtables a level, which no random table resembles."""
+    return [
+        narrow_automaton(n, states, seed)
+        for n in range(7, min(cap or 9, 9) + 1)
+        for states in (3, 4, 8)
+        for seed in range(5)
+    ]
+
+
 def _requests(name: str) -> Iterator[tuple[dict[str, Any], list[str], int]]:
     """Each request's options, its tables, and how many to run per outcome."""
     cap = LANGUAGES[name].backend.max_inputs
     yield {}, corpus(cap), 40
+    if narrow := _narrow(cap):
+        yield {}, narrow, _KEYED
     if cap is None or cap >= _LARGE:
         yield {}, structured(_LARGE)[3::4], 4
     small = corpus(cap, 6)
@@ -58,11 +80,17 @@ def _requests(name: str) -> Iterator[tuple[dict[str, Any], list[str], int]]:
 
 
 def _wrong_row(
-    name: str, table: str, options: dict[str, Any], rng: random.Random
+    name: str,
+    table: str,
+    options: dict[str, Any],
+    rng: random.Random,
+    most: int | None = None,
 ) -> int | None:
     n = len(table).bit_length() - 1
     artifact = esolangs.generate(name, table, **options)
-    rows = range(len(table)) if n <= 6 else boundary_rows(table, rng)
+    rows: Sequence[int] = range(len(table)) if n <= 6 else boundary_rows(table, rng)
+    if most is not None and len(rows) > most:
+        rows = rng.sample(rows, most)
     for row in rows:
         if artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer != table[row]:
             return row
@@ -92,9 +120,27 @@ def test_forced_race_candidates_answer(name: str) -> None:
             for (site, index), reached in sorted(outcomes.items()):
                 if site[:2] in _GUARDS or site in skipped:
                     continue
+                keyed = site in races.keyed
                 with forced(races, site, index):
-                    for table in reached:
+                    for table in spread(reached, _KEYED) if keyed else reached:
                         races.clear()
-                        row = _wrong_row(name, table, options, rng)
+                        rows = _KEYED_ROWS if keyed else None
+                        row = _wrong_row(name, table, options, rng, rows)
                         assert row is None, (name, options, site, index, row, table)
                     assert races.fired, (name, options, site, index)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "COD's shared blocks crashed on narrow tables from n = 8 after 41,672 "
+    "right rows of random ones (552b842a2)"
+)
+@pytest.mark.parametrize("name", _generators())
+def test_narrow_tables_answer(name: str) -> None:
+    rng = random.Random(name)
+    for table in _narrow(LANGUAGES[name].backend.max_inputs):
+        try:
+            row = _wrong_row(name, table, {}, rng, 16)
+        except GeneratorCapError:
+            continue
+        assert row is None, (name, row, table)
