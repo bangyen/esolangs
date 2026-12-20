@@ -76,6 +76,33 @@ def classify(small: str, cycle: str) -> str:
     return draw(cells)
 
 
+def compare(one: int, other: int, more: int) -> str:
+    """Return a program that prints 12 if ``one * x <= other * y + more``, else 21.
+
+    Each number has an arm for even and one for odd values, which takes 1 off in
+    ``unit * one`` or ``unit * other`` ticks.  The factors are 1 or more.  ``x`` and its
+    print are on the left and ``y`` on the right, so no two cods meet.
+    """
+    unit, wide = 8, 12
+    # How many ticks later than those of ``x`` the arms of ``y`` begin.
+    late = unit * (2 * one - 2 * other + more) + unit // 2
+    cells: Cells = {}
+    for nth, factor, wait in ((0, one, max(-late, 0)), (1, other, max(late, 0))):
+        trip = unit * factor
+        half: Cells = {(2, 1): ">"}
+        down(half, 0, 2, "...")
+        right(half, 2, 3, " +    ")
+        for left, start, top in ((4, ")", 6 + wait + trip), (8, "))", 6 + wait)):
+            down(half, 3, left, start.ljust(top - 3))
+            shuttle(half, top, left, "<(", trip // 2 - 1)
+            out = ")" * (nth + 1) + "---"
+            right(half, top, left + 3, out.rjust(wide + 4 - left))
+        edge = max(col for _, col in half)
+        for (row, col), char in half.items():
+            cells[row, edge + 2 + col if nth else edge - col] = char
+    return draw(cells)
+
+
 def total(low: int = 46) -> str:
     """Return a program that compares an even ``x`` with odd ``y`` and ``z``.
 

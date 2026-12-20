@@ -173,7 +173,8 @@ raises. So the class depends on the numbers read. All programs named here are in
 | --- | --- |
 | numbers from a finite set, then an end mark | exactly the regular languages |
 | one number `v >= 0` | exactly the eventually periodic sets |
-| `k` numbers | only semilinear relations, and not all of them |
+| two numbers `>= 0` | exactly the semilinear relations |
+| `k` numbers | only semilinear relations, and from three on [not all of them](#one-linear-equation) |
 
 A *strand* is the path of one cod, with one copy followed at each `+`. A value is
 *large* if its size is more than the number of states (cell and heading). A strand with
@@ -218,33 +219,58 @@ bounded tuple, kept in order. Take a print as an event as well. There are at mos
 and a given answer has finitely many prints, so the tuples on which the program prints it and
 halts are semilinear too. No program tells whether `a * b = c`.
 
-**Not all of them.** For odd `y` and `z` and even `x`, read in the order
-`x`, `y`, `z`, the program `total` tells whether `x = y + z`. One cod counts off `x`, `y` and
-`z` in turn, and two copies of `x` take twice as long over it. But no program
-tells whether `z = x + y`, not even for such parities.
+**Two numbers: all semilinear.** `compare` tells whether `p x <= q y + c`, for `p` and `q` above 0. Two cods
+read `x` and `y` at the start, and each number has an arm for even and one for odd values. An arm
+of `x` takes 1 off in `8p` ticks and one of `y` in `8q`. Their ways in are as long as it takes to
+make the ends differ by `8(p x - q y - c) - 4` ticks, so the order of the two prints tells. A semilinear relation on two
+numbers is a Boolean combination of such inequalities, of residues, and of inequalities that
+all but finitely many pairs, or values of one number, decide the same way. For the last two
+there are the arms of `classify`. All of it fits on two trees, `x` to the left and `y` to the right, in which each
+arm prints a different tag.
 
-1. Say one does: it has finitely many answers, and for `z = x + y` it halts with one that
-   no other `z` gets. Let `x` and `y` be large and `z = x + y`. In a run that
+<a id="one-linear-equation"></a>
+**One linear equation.** Let no `a_i` be 0 and not all have the same sign. A program tells whether
+`a_1 v_1 + ... + a_k v_k = c`, for numbers `>= 0` read in this order, iff **one of the signs has a single
+term, and that is the first or the second**. So COD can tell `x = y + z` and `y = x + z`, but not `z = x + y`,
+and not `x + w = y + z` in any order.
+
+*If.* Read `v_1` and `v_2` at the start, and each later number when the one before it, without the
+single one, is counted off, at `U |a_i|` ticks for each 1. Let that chain end twice, just before and just after the time that the
+single one would take for equality. Then the order of the prints tells. `total` is this for
+`x = y + z`, with `x` even and the others odd. For all residues the sends of the [other
+proof](cod-emptiness-undecidable.md) do it: they start the next read at a time that is exactly linear.
+
+*Only if.* Say a program tells it.
+
+1. It has finitely many answers, and where the equation holds it halts with one that no other
+   tuple gets. Let all numbers be large and the equation hold. In a run that
    halts no strand stays in a cycle. So one with a large value `v` dies within a fixed
    time, or gets near 0 after `r * v` ticks, up to a constant, with one of finitely many rates
    `r > 0`: a cycle's length over its change. Call that its end.
 2. Let `N` be even and a multiple of `c * l` for each cycle's change `c` and each
-   cycle's length `l`. Adding `N` to `z` puts more rounds into the cycles of `z`'s
+   cycle's length `l`. Adding `N` to `v_k` puts more rounds into the cycles of its
    strands and moves their ends by `r * N`, a multiple of every cycle's length. `N` does not depend
-   on `x` and `y`. If no other strand ends or starts within a constant, larger than every
-   `r * N`, of the end of a strand of `z`, the same cods meet and the same prints
+   on the numbers. If no other strand ends or starts within a constant, larger than every
+   `r * N`, of the end of a strand of `v_k`, the same cods meet and the same prints
    come in the same order: at both ends the others are at the same places in their
    cycles. The answer is the same, and wrong.
-3. So for all large `x` and `y`, some strand of `z` ends within a constant of the end
-   `E` of a strand not of `z`: `Tz + r(x + y) = E`, up to a constant. `Ty` and `Tz` are the times of the
-   reads. A read comes at a constant time or soon after a strand's end, or after another
-   read by a constant. So `Ty` is `ax` or a constant, and
-   `Tz` is `bx`, `Ty + cy` or a constant. `E` is `dx`, `Ty + ey` or a constant.
-4. Which strand comes first may depend on `x` and `y`, but there are finitely many such equations. Each that is not an identity in `x` and `y` holds only near
-   a line, and finitely many lines leave large `x` and `y` uncovered. So one is an identity.
-   The left side has `y` in it, so `E = Ty + ey`. If `Tz = Ty + cy`, then `rx` is
-   left over. Otherwise the `x` in it gives `Tz = Ty - rx`, up to a constant. But
-   `Tz >= Ty`, since the numbers are read in order. Contradiction.
+3. So some strand of `v_k` ends within a constant of the end of a strand of another number, or of a constant time.
+   A read comes at a constant time or soon after a strand's end, or after another
+   read by a constant. So, up to a constant, each end is a sum `r_i v_i + r_j v_j + ...` along a *chain*, in which each number
+   is read when the one before it ends. Two chains then have equal sums. There are finitely many such
+   equations. One that is not a multiple of the given one holds only near a
+   smaller part of the plane. So for almost all large tuples on the plane it is a multiple.
+4. Then each number is in one of the two chains. What is before a number that both share is the same in both and
+   cancels. So only the first of both can be shared, and that is `v_1`, as a chain reads in order. The others are
+   in one chain if their sign is plus and in the other if it is minus. If `v_1` is shared, its rates `r` and `s` in
+   the two differ by `|a_1|`, up to the common factor, and `r` is the one in its own sign's chain.
+5. Let `v_1` and `v_2` have the same sign and `v_b` be the first with the other one. Then `v_2` is read after `r v_1`.
+   But `v_b` is read after `s v_1`, or at the start if `v_1` is not shared. That is earlier, though
+   the numbers are read in order. Contradiction.
+6. Let them have different signs and each sign one more term. Say `v_3` has the sign of `v_1`, and `v_d` is the
+   next with that of `v_2`. Take `|a_1| v_1` much larger than `|a_2| v_2`; the later numbers can make up for it. Then `v_3` is read after
+   `r v_1` and `v_d` after `s v_1` and `v_2`, or after just `v_2`, which is earlier. Contradiction. If `v_3` has the sign
+   of `v_2`, take `|a_2| v_2` much larger. ∎
 
 **More than one stack.** [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
 reads three different odd numbers with three cods and prints which is the least, the
@@ -255,7 +281,9 @@ other, cannot do this: the triples with `i < j < k` would make a context-free la
 and they do not.
 
 So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Which
-semilinear relations it can tell is open.
+semilinear relations on three or more numbers it can tell is open beyond single equations.
+The order of two ends can decide an equation on a part of the plane only: `x + w = y + z`, read as `x`, `y`, `z`, `w`,
+where `y <= x`.
 
 For one-stack machines it is decidable whether some input makes them halt. For COD it
 [is not](cod-emptiness-undecidable.md), though it is for each given input.
@@ -301,7 +329,9 @@ and Minsky Swap (1,500) are compared with a
 [simulator](../../tests/support/stack_machine.py), and wrong exits or a wrong start
 give wrong answers. COD's sorter is right on all 210 triples of odd numbers up to 13, and
 fails on some if its rounds are shorter than its ways out. Its automata are run for 12 random
-ones on all inputs of up to 4 bits, `classify` for four sets up to 39 and `total`
-for 300 triples, each but `classify` with a control. Its upper bounds are not executed. Clockwise's comparison is run for
+ones on all inputs of up to 4 bits, `classify` for four sets up to 39, `total`
+for 300 triples and `compare` for 1,352 pairs with eight sets of factors, 405 of them in the test.
+The automata and `total` have a control. The criterion for an equation agrees with a search over all pairs of chains, not kept here,
+at 400 random points of the plane for each of the 52 patterns of signs on two to five numbers. Its upper bounds are not executed. Clockwise's comparison is run for
 `i, j <= 10`, and its steps are one-to-one on 400 random grids. Its proof
 above is not executed.

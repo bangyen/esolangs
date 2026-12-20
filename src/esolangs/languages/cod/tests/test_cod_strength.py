@@ -13,6 +13,7 @@ from esolangs.languages.cod.tests.cod_compiler import (
     accepts,
     automaton,
     classify,
+    compare,
     total,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -31,6 +32,16 @@ def test_every_eventually_periodic_set_is_decided(small: str, cycle: str) -> Non
     code = classify(small, cycle)
     expected = small + cycle * 40
     assert "".join(_answer(code, v) for v in range(40)) == expected[:40]
+
+
+@pytest.mark.parametrize(
+    ("one", "other", "more"), [(1, 1, 0), (1, 1, 4), (2, 1, -3), (2, 3, 5), (3, 2, -1)]
+)
+def test_two_numbers_are_compared(one: int, other: int, more: int) -> None:
+    code = compare(one, other, more)
+    for x, y in product(range(9), repeat=2):
+        less = one * x <= other * y + more
+        assert _answer(code, x, y) == ("12" if less else "21"), (x, y)
 
 
 def _wrong_totals(code: str) -> int:
