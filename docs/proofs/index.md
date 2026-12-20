@@ -729,6 +729,9 @@ Where that contradicts the wiki or answers a question it leaves open:
 - Clockwise is [weaker than a one-counter machine](weaker-classes.md#clockwise), which
   its page calls it. BFStack, Bifunge and Minsky Swap are as strong as their pages
   say.
+- Backstroke has a [finite set of instructions](backstroke-open-problems.md) that is
+  Turing complete, which its page asks for. Its other open problem, the longest run in
+  a program without blanks around it, is 33 steps for five instructions.
 
 ## Scaling status
 
