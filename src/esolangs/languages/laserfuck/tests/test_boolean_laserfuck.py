@@ -131,15 +131,49 @@ class TestLaserFuck:
                 assert got == table[row]
 
     @pytest.mark.medium
+    @pytest.mark.parametrize("ignored", [(), (0,), (3,), (4, 8), (9,)])
+    def test_a_chunk_a_row_at_every_heading(self, ignored) -> None:
+        """Both splits answer within their bounds, ignored reads included."""
+        from esolangs.languages.laserfuck import _chunks, proof_formulas
+        from esolangs.languages.laserfuck.interpreter import _Machine
+        from esolangs.runtime.randomness import FirstDraw
+
+        used = [i for i in range(10) if i not in ignored]
+        inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+        table = "".join(
+            inner[int("".join(f"{row:010b}"[i] for i in used), 2)]
+            for row in range(1 << 10)
+        )
+        for split in _chunks.chunk_splits(len(used)):
+            program = _chunks.laserfuck_chunks(table, 10, split)
+            assert program.startswith(proof_formulas._CHUNKED)
+            for row in range(0, 1 << 10, 73):
+                for heading in range(4):
+                    machine = _Machine(
+                        program.split("\n"),
+                        ScriptedIO(f"{row:010b}"),
+                        FirstDraw(heading),
+                    )
+                    _, written = measure_run(
+                        machine, limit=proof_formulas.execution(10, program) + 2
+                    )
+                    machine.step()
+                    assert machine.io.getvalue() == table[row]
+                    assert written.bits <= proof_formulas.workspace(10, program)
+
+    def test_a_chunk_a_row_ships_from_nine_inputs(self) -> None:
+        table = f"{random.Random(1847).getrandbits(1 << 10):0{1 << 10}b}"
+        assert grid_area(boolean.laserfuck(table)) == 3040
+
+    @pytest.mark.medium
     def test_a_snaked_arm_near_the_east_edge_starts_a_fresh_row(self) -> None:
         """A snake arm starting past width - 8 drops to a fresh row first."""
         # The weekly deadcode scan found this arm unreached (run
         # 49643099800).  Random 1847 over eight of ten inputs, 3 and 4
-        # ignored, reaches it and ships the snake.
+        # ignored, reaches it.
         base = format(random.Random(1847).getrandbits(256), "0256b")
         table = "".join(base[(r >> 7) << 5 | r & 31] for r in range(1 << 10))
-        program = boolean.laserfuck(table)
-        assert program == boolean._laserfuck_snaked(table)
+        program = boolean._laserfuck_snaked(table)
         for row in range(0, 1 << 10, 7):
             bits = [str((row >> (9 - i)) & 1) for i in range(10)]
             assert run_laserfuck(program, bits, 0) == table[row]
@@ -500,8 +534,8 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow
 
-    # The lookup ships mod3_narrow below n = 11 (n=6: 854 cells to 3,273),
-    # so n = 6 checks the route itself and n = 11 that it ships.
+    # The lookups ship mod3_narrow below n = 12 (n=6: 854 cells to 3,273),
+    # so n = 6 checks the route itself and n = 12 that it ships.
     table = mod3_narrow(6)
     program = shared_laserfuck(table)
     assert program is not None
@@ -512,7 +546,7 @@ def _check_shared_route() -> None:
     assert shared_bounds(program, 6) == measure(
         "LaserFuck", table, written=True, program=program
     )
-    wide = mod3_narrow(11)
+    wide = mod3_narrow(12)
     assert esolangs.generate("LaserFuck", wide).source == shared_laserfuck(wide)
     assert len(esolangs.generate("LaserFuck", mod3_narrow(16)).source) == 6360
     # Positive control: drop the answer's final increment, ones read zero.

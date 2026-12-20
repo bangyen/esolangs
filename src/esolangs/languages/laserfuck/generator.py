@@ -6,16 +6,17 @@ cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared (the default build races :mod:`.shared`, which
 does).  Input order stays the identity (see
 :func:`_laserfuck_pool`).  Without a width the tree races the weighted
-linear-space lookup by area; it is built only
-when its rows times 2n + 1 undercut the lookup, which keeps generation
-O(T) and never skips a winner. Constants without a width
-read into one cell, zero it with a ring, then add their answer bit.
+linear-space lookup by area, and from eight inputs a lookup that rewrites one
+chunk of cells a grid row (:mod:`._chunks`); it is built only when its rows
+times 2n + 1 undercut the lookup, which keeps generation O(T) and never skips
+a winner.  Constants without a width read into one cell, zero it with a ring,
+then add their answer bit.
 
 Size:
     Weighted lookup with two answers a cell, snaked to a width that
-    minimizes area: 2.5T chars at n=14 random 1847; n=4 random 1847: 460
-    chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
-    n=10 random 1847: 3,746 chars. The
+    minimizes area, or a chunk a row: 1.4T chars at n=14 random 1847;
+    n=4 random 1847: 460 chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
+    n=10 random 1847: 2,749 chars. The
     tree wins sparse tables: n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
@@ -46,6 +47,7 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
+from esolangs.languages.laserfuck._chunks import chunk_splits, laserfuck_chunks
 from esolangs.languages.laserfuck._layout import (
     MARGIN,
     _laserfuck_flip,
@@ -119,6 +121,8 @@ _PAIR_PICK = (
 )
 #: The most essential inputs for which one answer a cell still races.
 _SINGLE_ANSWERS = 6
+#: The fewest essential inputs for which a chunk a row (:mod:`._chunks`) races.
+_CHUNKED_FROM = 8
 _PAIR_SPAN = max(map(len, _PAIR_PICK))
 _MIRROR = str.maketrans("{}", "}{")
 
@@ -579,6 +583,10 @@ def _laserfuck_default(
         lookups.append(_laserfuck_snaked(truth_table, paired=False))
     if essential > 1:
         lookups.append(_laserfuck_snaked(truth_table))
+    if essential >= _CHUNKED_FROM:
+        lookups += [
+            laserfuck_chunks(truth_table, n, split) for split in chunk_splits(essential)
+        ]
     weighted = min(lookups, key=grid_rank)
     # Every tree path ends in a full-depth leaf run of at least 2n+1
     # cells, so the tree's area is at least rows*(2n+1).  Building it

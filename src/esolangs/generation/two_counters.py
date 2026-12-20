@@ -20,16 +20,22 @@ TOP_LEVEL = 7
 CHUNK_BITS = 8
 
 
-def levels(pairs: list[str]) -> list[int]:
-    """Choose a level for each pair, moving least in all from level 0."""
+def levels(
+    places: list[int], weights: list[int] | None = None, *, low: int = 0
+) -> list[int]:
+    """Choose a level from ``low`` up for each place modulo four.
+
+    The path moves least in all from level 0, a step's moves weighted.
+    """
     states = {0: 0}
     back = []
-    for pair in pairs:
+    for place, weight in zip(places, weights or [1] * len(places), strict=True):
         following = {}
         origin = {}
-        for level in range(_LEVEL[pair], TOP_LEVEL + 1, 4):
+        for level in range(low + (place - low) % 4, TOP_LEVEL + 1, 4):
             following[level], origin[level] = min(
-                (cost + abs(level - before), before) for before, cost in states.items()
+                (cost + weight * abs(level - before), before)
+                for before, cost in states.items()
             )
         states = following
         back.append(origin)
@@ -56,7 +62,7 @@ def _chain(rows: str, cells: int, lead: int) -> str:
     """
     width = 2 * cells
     paths = [
-        levels([rows[at : at + 2] for at in range(2 * cell, len(rows), width)])
+        levels([_LEVEL[rows[at : at + 2]] for at in range(2 * cell, len(rows), width)])
         for cell in range(cells)
     ]
     out = [">" * lead, *(">" + _change(path[0]) for path in paths), ">"]

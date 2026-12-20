@@ -19,8 +19,8 @@ bf_derivative = true
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "above six inputs the pruned tree races a weighted lookup"
-definitions = ["A = maximum grid area at the [tree/lookup crossing](laserfuck-race.md)", "E = dearest tree leaf (at most 296n+682+rows) or 4T+57n+8", "W = peak written bits"]
+qualification = "above six inputs the pruned tree races a weighted lookup; from eight a lookup rewriting one chunk of cells a grid row races both"
+definitions = ["A = maximum grid area at the [tree/lookup crossing](laserfuck-race.md)", "E = dearest tree leaf (at most 296n+682+rows), 4T+57n+8 or the chunk grid's [crossing](laserfuck-race.md#a-chunk-a-row)", "W = peak written bits"]
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 3020, "1" = 3020, "128" = 3025, "255" = 3059 }, source_units = 1096 }
@@ -70,12 +70,26 @@ audited = 2026-12-03
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 notes = "From n=7 race the existing tree against the weighted lookup by area, building it only when rows*(2n+1) is below the lookup area, so generation stays O(T). No added runtime state. AND at n=8 falls from 9705 to 1152 cells and 3095 to 90 bits; n=16 AND from 984713 to 3568 chars. The tree takes up to T+296n+682 steps (2762 for AND at n=7 against the lookup 1802), so execution, workspace and area are upper bounds from n=7."
 
+[ablations.chunk_rows_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 11916, after = 7290, unit = "cells" }
+rows = [0, 1365, 2730, 4095]
+seed = 2
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "The tape held every pair of rows. It now holds one chunk, and each grid row crosses it once, turning it into the next; the beam goes on to the next row only while the counter at that edge lasts. Random tables: 6.6% n=8, 15.7% n=9, 27.2% n=10, 32.6% n=11, 38.8% n=12, 46.2% n=14, 50.6% n=16. Choosing the depths twice, the second time to even the rows, takes 4 to 6% off the area at n=10..14."
+
 [ablations.paired_answers]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5643, after = 3982, unit = "cells" }
-rows = [0, 1, 341, 1023]
+witness = { arity = 7, rule = "random", seed = 1847 }
+source = { before = 1440, after = 1176, unit = "cells" }
+rows = [0, 1, 43, 127]
 seed = 2
 budget = 30
 band = "fast"
@@ -132,7 +146,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3746
+size = 2749
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -169,21 +183,21 @@ corpus = "esolangs.languages.laserfuck.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 provider = "esolangs.languages.laserfuck.proof_formulas:execution"
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} at seed 2. Other headings add up to two", formula = "E" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} at seed 2. Other headings add up to two", formula = "E" }
 
 [resource_evidence.workspace]
 # The snaked lookup's presets are read off its text: equal on all 112 such
 # programs of 144 sampled at n=3..8, with one and two answers a cell.
 provider = "esolangs.languages.laserfuck.proof_formulas:workspace"
-exact = true
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} including the final dump", formula = "W" }
 
 [resource_evidence.scaling]
 # Through n = 3 the formula is exact.  The plain lookup races every table,

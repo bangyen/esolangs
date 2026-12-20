@@ -119,6 +119,19 @@ lookup, which holds two answers a cell, undercuts
 the plain one, so $\max_s\min(A(s),B(s))$ bounds the area without being
 attained: at $n=7$ the largest witness is 1,260 cells against 2,661.
 
+### A chunk a row
+
+From eight essential inputs a third lookup races both, so $A$ still bounds
+the area. Its tape holds $D$ cells of two answers each between two counters.
+Every grid row crosses them once, turning chunk $i$ of $2^c$ into chunk
+$i+1$, and ends on the far counter: nonzero, it turns the beam back into the
+next row, and zero, it lets the beam past into a lane down the edge. Each
+row takes one off the counter it leaves, so counters $\lceil x/2\rceil$ and
+$\lfloor x/2\rfloor$ run $x$ rows. Two lanes and the last row meet below,
+where both counters drop under zero. Depths stay in $1..7$ below zero, two
+for each pair, and only the picked cell is counted up to its answer.
+[Emitter](../../src/esolangs/languages/laserfuck/_chunks.py)
+
 ## Steps
 
 At seed 2 each taken arm adds at most four steps beyond the lookup's
@@ -128,6 +141,10 @@ the tree term $T+296n+682$ bounds it through eight inputs (998 steps at
 $n=7$ against 2,882) and $4T+57n+8$ where that is larger (10,887 at
 $n=12$ against 17,076). Initial
 down and left headings add two funnel steps.
+
+In the chunk lookup the beam crosses each grid row at most once across,
+with at most four turns and drops a row, but for the ring that adds the
+index to both counters: at most $2^{c-1}-1$ laps of $2D+18$ steps.
 
 For a tree path let $h$ count skipped bits, $q$ count tested ones, $r$ be
 the zero-based leaf row and $b$ be its answer. After the common reader a
@@ -188,3 +205,9 @@ held at $-2$ beside the raw one, giving
 $5S/2+n+2\mathrm{bl}(n)+12+\mathrm{bl}(R-1)+\mathrm{bl}(W-1)$. Through six
 inputs one answer a cell still races, on the tape above with $s\ge2$.
 Neither bound is attained from four inputs.
+
+The chunk lookup's cells take five bits each: a depth of three, the sign
+and the touched flag. Its sum and counters stay below $2^{c-1}+1$, at most
+$c+2$ bits each, and its two spare cells hold at most 16. With the pointer,
+cursors, beam and flags that is
+$5D+3(c+2)+21+\mathrm{bl}(D+4)+2\mathrm{bl}(n)+\mathrm{bl}(R-1)+\mathrm{bl}(W-1)$.
