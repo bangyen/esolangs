@@ -2,25 +2,25 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-triple_strip_essential_arity_cutoff = { tables = [{ arity = 3, rule = "dense" }, { arity = 4, rule = "dense" }], benchmark = false, test = "test_boolean_piet.py::test_every_three_input_function_executes_through_png" }
+pair_lookup_essential_arity = { tables = [{ arity = 1, rule = "dense" }, { arity = 2, rule = "parity" }], benchmark = false, test = "test_boolean_piet.py::test_every_three_input_function_executes_through_png" }
 
 [curation]
 backlinks = 65
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "triple stacks from four essential inputs; smaller lookups, literal products, majority counts"
+qualification = "two-row strips of packed pairs; literal products, majority counts"
 definitions = []
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 24 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 27 }
-"00110110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40 }, source_units = 159 }
-"0110" = { commands_by_row = { "0" = 30, "1" = 30, "2" = 30, "3" = 30 }, source_units = 114 }
-"01101001" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40 }, source_units = 159 }
-"0110100110010110" = { commands_by_row = { "0" = 63, "1" = 63, "2" = 63, "3" = 63, "4" = 63, "5" = 63, "6" = 63, "7" = 63, "8" = 63, "9" = 63, "10" = 63, "11" = 63, "12" = 63, "13" = 63, "14" = 63, "15" = 63 }, source_units = 231 }
-"1101001101101101" = { commands_by_row = { "0" = 62, "1" = 62, "2" = 62, "3" = 62, "4" = 62, "5" = 62, "6" = 62, "7" = 62, "8" = 62, "9" = 62, "10" = 62, "11" = 62, "12" = 62, "13" = 62, "14" = 62, "15" = 62 }, source_units = 231 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 27 }
+"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 14 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
+"00110110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 44 }
+"0110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13 }, source_units = 26 }
+"01101001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 40 }
+"0110100110010110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27, "8" = 27, "9" = 27, "10" = 27, "11" = 27, "12" = 27, "13" = 27, "14" = 27, "15" = 27 }, source_units = 60 }
+"1101001101101101" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27, "8" = 27, "9" = 27, "10" = 27, "11" = 27, "12" = 27, "13" = 27, "14" = 27, "15" = 27 }, source_units = 68 }
+"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
 
 [ablations]
 archive_refs = [
@@ -46,16 +46,17 @@ plain_rewrite = 2026-10-28
 trick_prototype = 2026-11-02
 
 
-[ablations.compact_chunks_20261217]
+[ablations.two_row_strip]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4056, unit = "codels" }
+source = { value = 1492, unit = "codels" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-19
 construction = "esolangs.languages.piet.generator:piet_request"
-notes = "the chunk route lays every arity in two-codel columns (compact_strip), not only from n=11: 7,134 -> 4,056 codels here (2378x3 -> 1352x3).  100 random tables save area 25.2% n=4, 29.2% n=5, 33.7% n=6, 37.6% n=7, 40.4% n=8; 20 save 42.3% n=9, 43.2% n=10.  Steps and stack are unchanged; the ledger's strip-width terms now bound from above (scaling and workspace exact through n=3).  Factored counts below n=11 would save 44.2% at n=7 and 49.1% at n=8 but add push steps; not built."
+notes = "Two rows instead of three, a pair of table rows a push instead of three, and an odd push's spare codel taken by the next: 4,056 -> 1,492 codels here. Entries are pushed last first with their count below the row number, so one roll selects, and the last input is read after it, so no row number is kept. Random tables save 71.9% at n=4, 63.8% n=7, 63.1% n=10, 50.1% n=13. Packed lanes never beat the strip in 400 tables at n=1..10, so the default no longer tries them."
+
 [interpreter_ablations]
 archive_refs = [
     "speedup_prototype_20261103",
@@ -69,8 +70,17 @@ version = 1
 
 [[evidence.anchors]]
 arity = 10
+rule = "random"
+seed = 1847
+size = 1492
+unit = "codels"
+scale = 1
+construction = "esolangs.languages.piet.generator:piet_request"
+
+[[evidence.anchors]]
+arity = 10
 rule = "parity"
-size = 1065
+size = 412
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"
@@ -78,7 +88,7 @@ construction = "esolangs.languages.piet.generator:piet_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 66
+size = 42
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"
@@ -86,7 +96,7 @@ construction = "esolangs.languages.piet.generator:piet_request"
 [[evidence.anchors]]
 arity = 8
 rule = "majority"
-size = 87
+size = 56
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"
@@ -97,34 +107,31 @@ construction = "esolangs.languages.piet.generator:piet_request"
 witnesses = "esolangs.languages.piet.tests.formulas:resource_tables"
 
 [resource_evidence.execution]
-# E: a shared program's worst steps over every row; any other layout takes
-# the same steps on each (proof_formulas).  The full-support triple strip
-# attains two commands per chunk, including the complement instruction:
-# 2ceil(T/3)+4n+40 from n=4, its maximum while it ships, through n=7.
-# See docs/proofs/piet-steps.md.
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
+# Every row crosses the same blocks (docs/proofs/piet-steps.md): T/2 pairs,
+# C commands for their count, four an input and the complement's negation.
+cases = [
+    { through = 1, expression = "5" },
+    { through = 2, expression = "13" },
+    { through = 3, expression = "19" },
+    { expression = "max(T/2+4n+C+3,E)" },
+]
+source_terms = { names = ["C", "E"], provider = "esolangs.languages.piet.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; C count push, E shared" }
 
 [resource_evidence.workspace]
-# W: a shared program's exact peak written bits (shared.py:shared_bounds).
-# From n=4 the stack peaks at its entries plus 3n+1, and the widest strip
-# that keeps full entries takes 7, 7 and 8 coordinate bits at n=4..6, n+1
-# through n=10 and n once depths are factored (docs/proofs/piet-workspace.md).
+# The pairs peak at 5T/4+1 bits and the row number at 2n beside its count
+# (docs/proofs/piet-workspace.md).
 cases = [
-    { through = 1, expression = "max(9,W)" },
-    { through = 2, expression = "max(25,W)" },
-    { through = 3, expression = "max(32,W)" },
-    { through = 5, expression = "max(floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+3n+10+bl(2n-1)+bl(n),W)" },
-    { through = 6, expression = "max(floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+3n+11+bl(2n-1)+bl(n),W)" },
-    { through = 10, expression = "max(floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+4n+4+bl(2n-1)+bl(n),W)" },
-    { expression = "max(floor((11ceil(T/3)-5+2(n-2floor(n/2)))/4)+4n+3+bl(2n-1)+bl(n),W)" },
+    { through = 1, expression = "9" },
+    { through = 2, expression = "16" },
+    { through = 3, expression = "28" },
+    { expression = "max(5T/4+2n+3+bl(7T/8+P+4n+1)+bl(2n-1)+bl(n),W)" },
 ]
-source_terms = { names = ["W"], provider = "esolangs.languages.piet.proof_formulas:workspace_terms" }
+source_terms = { names = ["P", "W"], provider = "esolangs.languages.piet.proof_formulas:workspace_terms" }
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
@@ -132,22 +139,18 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
-# Equal numbers of seven and zero chunks attain the two-codel columns'
-# maximum (docs/proofs/piet-area.md).  F: the columns of the three depth
-# pushes, factored from n=11.
+# Both polarities take 7T/8 columns of pairs at most (docs/proofs/piet-area.md).
 cases = [
-    { through = 1, expression = "18" },
-    { through = 2, expression = "114" },
-    { through = 3, expression = "159" },
-    { through = 10, expression = "3(3T/2+4n+44-(n-2floor(n/2)))" },
-    { expression = "3(T+4n+41-(n-2floor(n/2))+F)" },
+    { through = 1, expression = "10" },
+    { through = 2, expression = "26" },
+    { expression = "7T/4+8n+2P+4" },
 ]
-source_terms = { names = ["F"], provider = "esolangs.languages.piet.proof_formulas:area_terms" }
+source_terms = { names = ["P"], provider = "esolangs.languages.piet.proof_formulas:area_terms" }
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "codels"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; F depth pushes" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; P count push" }
 
 [semantic_evidence]
 version = 1

@@ -5,12 +5,12 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.languages.piet.generator.operations import (
+    _ADD,
+    _DUPLICATE,
     _INITIAL,
-    _MULTIPLY,
     _POINTER,
     _POP,
     Pixel,
-    _area,
     _candidates,
     _next_colour,
     _Operation,
@@ -50,25 +50,25 @@ def _improves(candidate: tuple[int, int, int], ceiling: tuple[int, int, int]) ->
     return candidate[1] <= ceiling[1] and candidate < ceiling
 
 
-def _bounded_operations(
-    table: str, *, candidates: list[list[_Operation]] | None = None
-) -> list[_Operation]:
-    """Replace the depth push by doubling; blocks use at most two cells."""
-    if candidates is None:
-        candidates = _candidates(table, _validate_truth_table(table))
-    options = []
-    for operations in candidates:
-        result = []
-        for operation in operations:
-            if operation.size > 2:
-                result.append(_push(1))
-                for _ in range(operation.size.bit_length() - 1):
-                    result.extend((_push(2), _Operation(_MULTIPLY)))
-            else:
-                result.append(operation)
-        options.append(result)
+def _bounded_operations(table: str) -> list[_Operation]:
+    """Return the fewest codels of commands whose blocks take at most three.
+
+    A left lane of the narrowest fold has room for three, so a pushed 4 is
+    ``2 dup add``, the same four codels.
+    """
+    four = [_push(2), _Operation(_DUPLICATE), _Operation(_ADD)]
+    options = _candidates(table, _validate_truth_table(table), literal=4)
+    bounded = [
+        piece
+        for operation in min(options, key=_area)
+        for piece in (four if operation.size == 4 else [operation])
+    ]
     # Keep the halt block away from the preceding vertical turn.
-    return [*min(options, key=_area), _push(2), _Operation(_POP)]
+    return [*bounded, _push(2), _Operation(_POP)]
+
+
+def _area(operations: list[_Operation]) -> int:
+    return sum(operation.size for operation in operations)
 
 
 def _plan(

@@ -1,7 +1,6 @@
-"""Source terms: a shared route's measured peaks and the strip's depth pushes."""
+"""Source terms: a shared route's measured peaks and the pair count's push."""
 
-from esolangs.generation.reachable import row_bounds
-from esolangs.languages.piet.generator import _push_factored
+from esolangs.languages.piet.generator.operations import _columns, _number
 from esolangs.languages.piet.shared import shared_bounds
 from esolangs.raster import Raster
 
@@ -11,25 +10,16 @@ def _shared(n: int, program: Raster) -> tuple[int, int]:
 
 
 def execution_terms(n: int, program: Raster) -> dict[str, int]:
-    """E: a shared program's worst steps over every row, or any other's on one.
-
-    Outside the shared route every row crosses the same blocks: an input
-    only turns the fixed lane's direction (docs/proofs/piet-steps.md).
-    """
-    steps = _shared(n, program)[0]
-    return {"E": steps or row_bounds("Piet", program, ((0,) * n, (1,) * n))[0]}
+    """E: a shared program's worst steps; C: commands that push T/2."""
+    return {"E": _shared(n, program)[0], "C": len(_number(1 << (n - 1)))}
 
 
 def workspace_terms(n: int, program: Raster) -> dict[str, int]:
-    """W: a shared program's exact peak written bits over every row."""
-    return {"W": _shared(n, program)[1]}
+    """W: a shared program's exact peak written bits; P as in the area."""
+    return {"W": _shared(n, program)[1], **area_terms(n, program)}
 
 
 def area_terms(n: int, program: Raster) -> dict[str, int]:
-    """F: columns of the pushes of C+2, C and C+1, the outer two factored."""
+    """P: columns of the commands that push T/2."""
     del program
-    count = -(-(1 << n) // 3)
-    sizes = [count]
-    for value in (count + 2, count + 1):
-        sizes += [operation.size for operation in _push_factored(value)]
-    return {"F": sum((size + 1) // 2 for size in sizes)}
+    return {"P": _columns(_number(1 << (n - 1)))}
