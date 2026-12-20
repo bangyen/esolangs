@@ -30,7 +30,7 @@ def _setup(program: str) -> int:
 
 
 def _printable(program: str) -> int:
-    """1 for four-row leaves, which only narrow and balanced layouts ship."""
+    """1 for four-row leaves, which only narrow or balanced layouts ship."""
     return int(_commands(program).endswith(_PARITY))
 
 

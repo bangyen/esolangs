@@ -90,7 +90,7 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 [resource_evidence.execution]
 # Every row runs every token but a level's one skipped loop, and its passes
 # shrink by half: the all-zero row is worst, with a base for a leaf of zeros.
-# K: narrow and balanced layouts keep four-row leaves and their parity loop.
+# K: narrow layouts, and some balanced, keep four-row leaves and their parity loop.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
 # The eight-row tail has fewer than three levels to fold on below n = 6.
 cases = [

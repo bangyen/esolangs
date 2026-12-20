@@ -13,7 +13,7 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.registry._backend import BooleanBackend, ConstructedLayout
+    from esolangs.registry._backend import BooleanBackend, ConstructedLayout, Shape
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -25,6 +25,8 @@ def _backend() -> BackendDefinition:
             layout_balance=True,
             no_wrap="blocks and executable commands are delimited by source lines",
         ),
+        # The loop halves the whole table; the tree it races wins few tables.
+        shape=Shape.LOOKUP,
     )
 
 

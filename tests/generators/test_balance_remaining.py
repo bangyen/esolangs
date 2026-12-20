@@ -133,8 +133,28 @@ def _balance_cases():
     return [pytest.param(*case, marks=mark) for case, mark in sorted(cases.items())]
 
 
-@pytest.mark.parametrize(("language", "table"), _balance_cases()[::7])
+#: Every seventh case per push; the weekly sweep takes the rest.
+_CASES = _balance_cases()
+
+
+@pytest.mark.parametrize(("language", "table"), _CASES[::7])
 def test_balance_reaches_the_supported_minimum(language, table) -> None:
+    _check_balance(language, table)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the sample hid Taglate, 33% over its best side after d87dd03d2"
+)
+@pytest.mark.parametrize(
+    ("language", "table"),
+    [case.values for at, case in enumerate(_CASES) if at % 7],
+)
+def test_every_unsampled_balance_reaches_the_minimum(language, table) -> None:
+    _check_balance(language, table)
+
+
+def _check_balance(language, table) -> None:
     default = esolangs.generate(language, table)
     balanced = esolangs.generate(language, table, balance=True)
     widest = max(map(len, default.source.split("\n")))

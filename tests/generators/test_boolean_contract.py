@@ -160,15 +160,30 @@ _ONE_DEPENDENCY = (
 _PARITY = "01101001"
 
 
-@pytest.mark.parametrize(
-    "name",
-    sorted(
-        name
-        for name, lang in LANGUAGES.items()
-        if lang.backend is not None and lang.backend.shape is not Shape.LOOKUP
-    )[::10],
+_FOLDING = sorted(
+    name
+    for name, lang in LANGUAGES.items()
+    if lang.backend is not None and lang.backend.shape is not Shape.LOOKUP
 )
+#: Every tenth generator per push; the weekly sweep takes the rest.
+_SAMPLED = _FOLDING[::10]
+
+
+@pytest.mark.parametrize("name", _SAMPLED)
 def test_generator_shape_is_what_the_catalogue_says(name: str) -> None:
+    _check_shape(name)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the sample hid Inject, declared a tree after 9ed8785d7 made it a lookup"
+)
+@pytest.mark.parametrize("name", sorted(set(_FOLDING) - set(_SAMPLED)))
+def test_every_unsampled_generator_shape(name: str) -> None:
+    _check_shape(name)
+
+
+def _check_shape(name: str) -> None:
     """A tree folds ignored inputs; a reducing sum drops them."""
     fn = generator_for(name)
     assert fn is not None
