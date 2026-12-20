@@ -130,8 +130,25 @@ the second down. Suppose a program does that.
 5. So the program halts on `x^p y x^(p + M!) z` too, for large `p`. Contradiction.
 
 The proof needs characters of equal length. The interpreter gives a character past ASCII 8 bits or
-more, so for `x = \xaa` two runs of `x` can change `k` by different amounts: a program in the test
-halts with `p = q` and no bound on the accumulator. Whether one tells `p = q` there is open.
+more, and then a program can tell. For `x = \xaa`, `y = !` and `z = "` this one halts on `x^p y x^q z` iff `p = q`:
+
+```text
+.S      R
+ R    ..?.......!-?+R
+        -         R R
+        -
+        -
+        .
+        .
+        +
+ R+..+..R
+R               R
+```
+
+A round of the ring has eight reads, so `x` always meets them at the same bits. Each adds 4 in the first run. The `y` has 7 bits, so in the second run the bits
+are one read off, and each `x` takes off 4. The accumulator is 0 at the `?` near the end of the `p`th `x` there. If `q > p` the next character is an `x` and not `z`, and
+a bit tells which. If `q < p` it is never 0. A round of the input has an even number of bits more than a multiple of 8, so after four the ring is where it was, and has gained `16 (p - q) - 4 > 0`. Within
+these the tests see the same numbers for each `p - q`, and 4 more or the same if that is one more. So it is enough that none is 0 for `p - q = 1`, which the test checks.
 
 Both the machine and the program may go on forever when `p` and `q` differ. The
 machine can also be given the input again and again.

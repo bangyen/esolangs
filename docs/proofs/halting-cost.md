@@ -12,15 +12,15 @@ widely: some finite-state ones are the hardest.
 | BFStack, Bifunge | P-complete | one stack |
 | Circuit Diagram, without functions | P-complete | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
 | Minsky Swap | L-complete | one large counter |
-| Clockwise | in L | one counter |
+| Clockwise | L-complete | one counter; `?` joins two ways |
 | IEBEL | in L | 256 registers of a byte |
-| Befunge-93 | in P | one stack; the program has bounded size, so only the input grows |
+| Befunge-93 | [LOGDCFL-complete](#befunge-93) | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same, without a stack |
-| COD | open | decidable; no bound is worked out |
+| COD | [in P^NP](#cod) | at most one cod a cell, and the times have polynomially many digits |
 | CreativeScript v2, Deadfish, HQ9+, Nope. | always | total |
 
 PSPACE is what a polynomial amount of memory decides, EXPSPACE an exponential one, and L
-a logarithmic one. EXPSPACE is strictly larger than PSPACE, and PSPACE than L. So no
+a logarithmic one. LOGDCFL is L with a stack, in polynomial time. It lies between L and P. EXPSPACE is strictly larger than PSPACE, and PSPACE than L. So no
 method decides Decleq or Vines in polynomial memory, and for Flipscript or Smallfuck a
 polynomial-time one would mean P = PSPACE.
 
@@ -106,6 +106,21 @@ settles the gate, or the second input does and is asked for instead. It halts if
 it is 1. The [compilers](weaker-classes.md#one-stack-in-full) turn it into programs of polynomial size, with
 the names in binary where a byte is too small.
 
+## Befunge-93
+
+There are finitely many programs, as a grid has 80x25 bytes. Without `?` each is a deterministic pushdown
+automaton on its input, so the inputs on which it halts are a deterministic context-free language, and those are in
+LOGDCFL.
+
+**One program is LOGDCFL-hard.** Take a machine with logarithmic memory and a stack of bits that runs for `t` steps,
+for a polynomial `t` (Sudborough 1978). On a given input it is a one-stack machine with polynomially many states. Its table lists
+them in order: what each does, and the next states as numbers in unary. Write the table `t + 1` times.
+
+The program has the stack of that machine, then a 0 and the state's number in 1s on top. For each entry of the table it
+takes off a 1. The entry at which it finds the 0 instead is the state's. It does the push or the pop, copies the next state's number
+onto the stack and skips the rest of this table. So each copy is one step. It halts at a halting state, and goes on forever after
+the last copy. ∎
+
 ## One counter
 
 Let the control of a one-counter machine have `K` keys in the sense of [one
@@ -118,9 +133,35 @@ logarithmic number of bits, so halting is in L.
   `L` the other is part of the control, so `K <= 2 L^2`. Following a path in a graph
   with one way out of each place is L-complete, and increments with jumps do it.
 - **Clockwise.** The accumulator starts at 0 and the place in the input is part of the control.
-  A step with it not 0 can be undone, so the L-hardness above does not carry over as it stands.
+  It follows a path as well. Two ways into a node join at a `?`: one comes down with a 1 and turns left there, and the other
+  comes from the right with a 0 and goes straight on. Then `S` makes it 0. Ways cross where the grid is empty. The goal leads back
+  to the first cell, where the run halts, and a path that misses it ends in a cycle.
 
 IEBEL's state is a line number and 256 bytes, and each takes a logarithmic number of bits or fewer.
+
+## COD
+
+P^NP is polynomial time with an oracle for NP. It lies between P and PSPACE.
+
+Take the *events* and the free run of [the proof that halting is decidable](cod-halting-decidable.md). Let the program have `n` cells, and let the phase between two reads
+start with cods whose values are at most `V`.
+
+**An event comes within `2^p(n) (V + 1)` ticks or never**, for a polynomial `p`. A one-counter machine's runs, with a letter for each tick and for each 1 of its value, are a
+context-free language with a grammar of polynomial size. So an existential Presburger formula of polynomial size says which values and
+times go with a state (Verma, Seidl and Schwentick 2005). That some cod fails or reads at time `t` is one such formula. That two meet is another, with the value at the `+` where they last split as one more
+unknown. `V` is a constant in it. If such a formula has a solution, it has one that is at most `2^p(n)` times the largest constant (von zur Gathen and Sieveking 1978).
+
+**Numbers stay short.** A tick changes a value by at most 1. So after `k` reads all values and times are at most `(2^(p(n) + 1))^k` times the largest number in the input and 1. They have
+polynomially many digits, and there are at most as many reads as numbers in the input.
+
+**A phase takes polynomially many questions to NP.**
+
+1. Is there an event by time `t`? Asking this by bisection gives the first one. Two cods that meet or one that fails end the run.
+2. If it is a read, find the cods then. Two in one state would have met, so there are at most `4n`. For each state ask whether a cod is in it, and find its value by bisection.
+3. Cods that read on one tick do so in the order of their starts and splits. Which of two is first is asked as for a meeting: they last split at some `+`, and the heading there decides.
+4. If there is no event, every cod dies iff none is alive after `S (2 (V + S) + 1)` ticks, for `S = 4n`. That is one more question. ∎
+
+No lower bound is known. Like the decision procedure this is proved, not executed.
 
 ## What is run
 
@@ -132,6 +173,8 @@ IEBEL's state is a line number and 256 bytes, and each takes a logarithmic numbe
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
 | Circuit Diagram | 150 circuits |
 | BFStack, Bifunge | 60 circuits each |
+| Clockwise | 300 graphs of 2 to 9 nodes |
+| Befunge-93 | 80 one-stack machines, all on one program |
 
 Each ring machine ends with the cells that a [simulator](../../tests/support/ring_machine.py) gives,
 and an endless one runs on. Each [circuit](../../tests/support/gate_circuit.py) halts iff its value is 0,
