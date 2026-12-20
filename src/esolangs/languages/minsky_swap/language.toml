@@ -130,8 +130,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # See docs/proofs/minsky-swap-resources.md for the four-input crossover.
 # The base term is attained at n=6 (16 bits) and n=8 (20 bits) by the
 # hunt tables in resource_witnesses.py.  n=1..4 exhaustive over every
-# table: 9, 10, 10, 12 bits.  At n=5 the pair route attains its 15; W reads
-# 16 for some diagrams, which take at most 14 on 12,000 random tables.
+# table: 9, 10, 10, 12 bits.  At n=5 the pair route attains its 15.
 cases = [
     { through = 1, expression = "9" },
     { through = 3, expression = "10" },
@@ -139,11 +138,11 @@ cases = [
     { expression = "max(n+3+bl(T+6n+12),W)" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.minsky_swap.tests.formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 6, 7, 8]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. W bounds a diagram" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. W a diagram's peak" }
 
 [resource_evidence.scaling]
 # The 40n+11 bound is very loose below n=6: the exact maxima at n=1..4

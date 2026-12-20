@@ -131,8 +131,8 @@ cases = [
     { expression = "4*2^n+11G+F+Q" },
 ]
 source_terms = { names = ["Q", "G", "F"], provider = "esolangs.languages.lorry.proof_formulas:step_terms" }
-exact = [1, 2, 3, 4, 5, 6, 8]
-arities = [1, 2, 3, 4, 5, 6, 8, 9]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "steps"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}: Q steps in loops, G chunks, F fixed chars" }
@@ -173,8 +173,8 @@ cases = [
     { expression = "4*2^n+11G+F" },
 ]
 source_terms = { names = ["P", "G", "F"], provider = "esolangs.languages.lorry.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 8]
-arities = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}: P prefix chars, G chunks, F fixed chars" }

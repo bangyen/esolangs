@@ -183,7 +183,7 @@ corpus = "esolangs.languages.laserfuck.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 provider = "esolangs.languages.laserfuck.proof_formulas:execution"
-exact = [1, 2, 3, 4, 5, 6, 7]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
@@ -193,7 +193,7 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # The snaked lookup's presets are read off its text: equal on all 112 such
 # programs of 144 sampled at n=3..8, with one and two answers a cell.
 provider = "esolangs.languages.laserfuck.proof_formulas:workspace"
-exact = [1, 2, 3, 4, 5, 6, 7]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"

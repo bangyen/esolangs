@@ -15,4 +15,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     spare = cells // 2 - (n == 5) * 1 - len(tail)
     for i in random.Random(n).sample(range(cells - 6), spare):
         codes[i] = "01"
-    return "".join(codes), "11" * (cells - 1) + "10"
+    # The slowest five-input program over a climb, and the bound's 462.
+    slow = ("11111111111111111101011101010101",) if n == 5 else ()
+    return "".join(codes), "11" * (cells - 1) + "10", *slow

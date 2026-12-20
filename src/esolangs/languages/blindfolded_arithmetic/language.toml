@@ -96,8 +96,8 @@ cases = [
     { through = 5, expression = "2T+6+bl(⌊T/2⌋+⌈T/3⌉+8n+5)" },
     { expression = "2T+6+bl(⌊(7⌈T/5⌉+3)/2⌋+8n+9)" },
 ]
-exact = [3, 4, 5, 6]
-arities = [3, 4, 5, 6]
+exact = [3, 4, 5, 6, 7]
+arities = [3, 4, 5, 6, 7]
 first = 3
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n = {previous}: b and its even copy" }

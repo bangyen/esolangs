@@ -84,20 +84,21 @@ unit = "steps"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# Exhaustive through n=4.  The tree's statements take at most 52 characters,
-# an unnamed tree 2T-1.  Naming each distinct four-row subtable costs eight
-# characters for each of at most 14 and leaves T/2-1; both race.  An ignored
-# input halves T and costs 14 characters.
+# Exhaustive through n=4.  The tree's statements and $ take 39 characters,
+# and 7 more a digit that folds a constant, which saves an unnamed tree, at
+# most 2T-1, two.  Naming each distinct four-row subtable costs eight
+# characters for each of at most 14 and leaves T/2-1, beside 53; both race.
+# An ignored input halves T and costs 13 characters.
 cases = [
     { through = 1, expression = "13" },
     { through = 2, expression = "23" },
     { through = 3, expression = "44" },
     { through = 4, expression = "80" },
     { through = 6, expression = "2T+n+51" },
-    { expression = "T/2+n+163" },
+    { expression = "T/2+n+164" },
 ]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 10]
+exact = [1, 2, 3, 4, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 8, 9, 10]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

@@ -124,8 +124,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the bound takes every entry at its widest and none a repeat, and the widest
 # closing numbers.  An ignored input costs 4 chars and halves the entries.
 provider = "esolangs.languages.kxgxyo.tests.formulas:scaling_chars"
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "3T/4+O(√T·log T), the stored lookup with its widest entries" }

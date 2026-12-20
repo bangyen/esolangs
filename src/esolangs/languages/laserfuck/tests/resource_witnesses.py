@@ -92,6 +92,12 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
         rows += (_parity(4) + _parity(3) + "00010010", _parity(n)[::-1])
     if n in _SNAKED_PEAK:
         rows += (_SNAKED_PEAK[n],)
+    if n == 8:
+        # The slowest and the widest program over a climb, at their bounds.
+        rows += (
+            "0" * 252 + "1001",
+            f"{0x8BFBE09E5B72E6328BFBE09E5B72E632C0DF7A24F4D9ED0AC0DF7A24F4D9ED0A:0256b}",
+        )
     if n == 6:
         # Replace the first pair of every quarter, keeping their defects distinct.
         clean = _parity(3)

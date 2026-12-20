@@ -71,10 +71,10 @@ The generator also builds the quasi-reduced diagram and ships
 it when shorter, which it is on every extremal table above, so these
 maxima are now bounds, not attained. Past line 1 a diagram only jumps
 forward, except for one leaf of at most four commands, so no command runs
-twice outside it: K = commands + 5 bounds its run. The line stays within
-commands + 1, the first register within 1, and each `+` and run runs at
-most once, so the second register stays within the command count:
-W = 2·bl(commands + 1) + 4 bounds its workspace.
+twice outside it: K = commands + 5 bounds its run. Every run ends on the
+command count and the first register stays 0, so with m the largest second
+register over the reachable states its workspace is exactly
+W = bl(commands) + bl(m) + 3.
 
 ## Diagram at n=5: the shipped maximum is 163
 

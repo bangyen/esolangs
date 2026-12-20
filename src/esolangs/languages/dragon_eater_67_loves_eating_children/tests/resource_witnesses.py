@@ -17,4 +17,6 @@ def resource_tables(n: int) -> tuple[str, ...]:
     for _ in range(n - 2):
         a, b = a + b, b + a
     shuffled = f"{random.Random(1847).getrandbits(1 << n):0{1 << n}b}"
-    return (parity, a, b, *((shuffled,) if n >= 4 else ()))
+    # The longest program over every four-input table.
+    longest = ("1110101100010100",) if n == 4 else ()
+    return (parity, a, b, *((shuffled,) if n >= 4 else ()), *longest)

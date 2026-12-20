@@ -122,15 +122,16 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree.  A full branch adds 18.
 # The two height-two maxima pair 10 (6 chars) with 00 (2 chars).
-# From n=4 the chunk lookup races it: R prices its fixed parts exactly and an
+# n=4 is over every table.  From there the chunk lookup races it: R prices its fixed parts exactly and an
 # item's changes at 4 a chunk and 2 over a chain, which no path exceeds.
 cases = [
     { through = 1, expression = "25" },
     { through = 3, expression = "11T+19n-18" },
+    { through = 4, expression = "198" },
     { expression = "R" },
 ]
 source_terms = { names = ["R"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:scaling_terms" }
-exact = [1, 2, 3]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"

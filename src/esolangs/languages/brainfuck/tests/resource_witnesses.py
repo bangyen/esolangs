@@ -49,11 +49,15 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 4:
         # The most workspace over a climb, and the bound's 46 bits.
         return (least, size, "0000000001101001")
-    if n < 6:
-        return (least, size)
+    if n == 5:
+        return (least, size, "00000000000000000110100110010110")
     # A last word of zeros holds w/2 codes of -1.
     word = 1 << suffix_bits(n)
-    return (least, size[:-word] + "0" * word, _step_table(n), size)
+    tables = (least, size[:-word] + "0" * word, _step_table(n), size)
+    if n == 8:
+        # The most workspace over a climb, and the bound's 321 bits.
+        return (*tables, f"{0x69969669966969969669699669969669:0256b}")
+    return tables
 
 
 def large_size_tables(n: int) -> tuple[str, ...] | None:

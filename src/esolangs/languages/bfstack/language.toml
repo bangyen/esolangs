@@ -112,17 +112,17 @@ corpus = "esolangs.languages.bfstack.tests.resource_witnesses:resource_corpus"
 # index x costs 2x+2 to enter and at most 3+3 or 3+15 a notch to unwind,
 # and the last reads and shared lookup cost at most 73 or 186. So 2 rows
 # cost 54n+9T/2+66 and 4 cost 54n+21T/4+125 in one block; a branch costs 61.
-# n=3 is exhaustive.
+# n=3 and 4 are exhaustive.
 cases = [
     { through = 1, expression = "117" },
     { through = 2, expression = "55n+8T+43" },
     { through = 3, expression = "269" },
-    { through = 4, expression = "425" },
+    { through = 4, expression = "372" },
     { through = 8, expression = "55n+8T+43" },
     { expression = "61n+5431" },
 ]
-exact = [1, 2, 3]
-arities = [1, 2, 3, 8, 9, 10]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 8, 9, 10]
 first = 1
 unit = "commands"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
