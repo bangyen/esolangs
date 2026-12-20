@@ -603,6 +603,17 @@ def _escaped(nodes: list[str]) -> list[str]:
     return [node.encode("unicode_escape").decode("ascii") for node in nodes]
 
 
+def _sampled(path: str, test: str, case: str) -> list[str]:
+    """Return ``test``'s id for ``case``, if its sample includes that case.
+
+    An id outside the sample is "not found", and pytest then runs nothing.
+    """
+    module = importlib.import_module(path.removesuffix(".py").replace("/", "."))
+    marks = getattr(module, test).pytestmark
+    cases = [c for mark in marks if mark.name == "parametrize" for c in mark.args[1]]
+    return [f"{path}::{test}[{case}]"] if case in cases else []
+
+
 def quick_tests(name: str) -> list[str]:
     """Return the seconds-long tests that ``finish`` would otherwise fail late.
 
@@ -620,12 +631,14 @@ def quick_tests(name: str) -> list[str]:
         )
     ]
     nodes += [
-        f"tests/generators/test_ablation_evidence.py::test_audit_evidence[{name}]",
         f"tests/interpreters/test_semantic_admission.py::test_semantic_evidence[{name}]",
         "tests/interpreters/test_interpreter_conventions.py"
         "::test_interpreter_docstrings_follow_the_template",
-        "tests/interpreters/test_interpreters_robustness.py"
-        f"::test_empty_program_terminates[{name}]",
+        *_sampled(
+            "tests/interpreters/test_interpreters_robustness.py",
+            "test_empty_program_terminates",
+            name,
+        ),
         # Whole modules or functions: each runs the registry in ~1-4 s, and
         # Kiss/Sonata/SwitchCase first failed all of these inside finish's
         # 250 s gate (2026-10-21).
@@ -665,24 +678,28 @@ def quick_tests(name: str) -> list[str]:
             "tests/generators/test_reads_every_input.py"
             f"::test_every_input_is_read[{name}-{{}}]"
         )
-    catalogue = "tests/generators/test_boolean_canonical_catalogue.py::"
+    catalogue = "tests/generators/test_boolean_canonical_catalogue.py"
     folding = _catalogue_load()["folding"]
-    nodes.append(catalogue + "test_the_catalogue_covers_exactly_the_exceptions")
+    nodes.append(catalogue + "::test_the_catalogue_covers_exactly_the_exceptions")
     if name not in set(folding["constant"]):
-        nodes.append(catalogue + f"test_a_constant_table_folds[{name}]")
+        nodes += _sampled(catalogue, "test_a_constant_table_folds", name)
     if name not in set(folding["ignored"]) | set(folding["ignored_read"]):
-        nodes.append(
-            catalogue + f"test_an_ignored_input_costs_under_half_a_real_one[{name}]"
-        )
+        for test in (
+            "test_an_ignored_input_costs_under_half_a_real_one",
+            "test_every_unsampled_ignored_input_costs_under_half_a_real_one",
+        ):
+            nodes += _sampled(catalogue, test, name)
     if lang.backend.shape is not Shape.LOOKUP:
         # A tree generator must fold an input the table ignores.
-        nodes.append(
-            "tests/generators/test_boolean_contract.py"
-            f"::test_generator_shape_is_what_the_catalogue_says[{name}]"
+        nodes += _sampled(
+            "tests/generators/test_boolean_contract.py",
+            "test_generator_shape_is_what_the_catalogue_says",
+            name,
         )
     stem = example_stems().get(lang.id, "")
     if stem:
-        nodes.append(f"tests/tooling/test_examples.py::test_boolean_example[{stem}]")
+        for test in ("test_boolean_example_matches_generator", "test_boolean_example"):
+            nodes += _sampled("tests/tooling/test_examples.py", test, stem)
     if (
         stem
         in importlib.import_module("tests.support.input_convention").reading_languages()
