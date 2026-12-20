@@ -7,7 +7,9 @@ from itertools import product
 
 import pytest
 
+from esolangs.exceptions import HaltError
 from esolangs.languages.cod.interpreter import _Machine, run
+from esolangs.languages.cod.tests.cod_circuit import circuit
 from esolangs.languages.cod.tests.cod_compiler import (
     Automaton,
     accepts,
@@ -109,3 +111,39 @@ def test_every_finite_automaton_compiles() -> None:
                 caught += machine.halted != accepts(swapped, bits)
     assert min(halted, endless) > 100
     assert caught > 30
+
+
+def _wrong_circuits(*, swap: bool) -> int:
+    """Count runs whose ending differs from the circuit's value, over all inputs."""
+    rng = random.Random(1)
+    wrong = 0
+    for _ in range(8):
+        n, size = rng.randint(2, 3), rng.randint(2, 5)
+        gates = [
+            (rng.choice(("and", "or")), rng.randrange(n + k), rng.randrange(n + k))
+            for k in range(size)
+        ]
+        for bits in product((0, 1), repeat=n):
+            wires = list(bits)
+            for kind, x, y in gates:
+                wires.append(
+                    wires[x] & wires[y] if kind == "and" else wires[x] | wires[y]
+                )
+            code, text = circuit(list(bits), gates)
+            if swap:
+                text = text.translate(str.maketrans("13", "31"))
+            io = ScriptedIO(text)
+            try:
+                run(code, io)
+                failed = False
+            except HaltError:
+                failed = True
+            wrong += failed != wires[-1] or io.getvalue() != ""
+    return wrong
+
+
+@pytest.mark.medium
+def test_halting_evaluates_a_monotone_circuit() -> None:
+    assert _wrong_circuits(swap=False) == 0
+    # Control: the second reader of each race gets the 3.
+    assert _wrong_circuits(swap=True) > 10

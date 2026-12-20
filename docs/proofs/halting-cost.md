@@ -16,7 +16,7 @@ widely: some finite-state ones are the hardest.
 | IEBEL | in L | 256 registers of a byte |
 | Befunge-93 | [LOGDCFL-complete](#befunge-93) | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same, without a stack |
-| COD | [in P^NP](#cod) | at most one cod a cell, and the times have polynomially many digits |
+| COD | [P-hard, in P^NP](#cod) | races to read evaluate a circuit; at most one cod a cell, and the times have polynomially many digits |
 | CreativeScript v2, Deadfish, HQ9+, Nope. | always | total |
 
 PSPACE is what a polynomial amount of memory decides, EXPSPACE an exponential one, and L
@@ -161,7 +161,42 @@ polynomially many digits, and there are at most as many reads as numbers in the 
 3. Cods that read on one tick do so in the order of their starts and splits. Which of two is first is asked as for a meeting: they last split at some `+`, and the heading there decides.
 4. If there is no event, every cod dies iff none is alive after `S (2 (V + S) + 1)` ticks, for `S = 4n`. That is one more question. ∎
 
-No lower bound is known. Like the decision procedure this is proved, not executed.
+This upper bound is proved, not executed.
+
+**Halting is P-hard.** Whether a monotone circuit of ANDs and ORs outputs 1 is
+P-complete (Goldschlager 1977). [`circuit`](../../src/esolangs/languages/cod/tests/cod_circuit.py)
+draws, in logarithmic memory, a program and input that fail iff it does, and halt otherwise.
+
+- *A wire* is one cod, at its next read on tick `e` for a 1 and `e + 2u` for a 0, with
+  `u = 6`. Cods never compare values, so the bit is in the time.
+- *A gate* is a race to read. The input is `3 1` for each race, so the first reader gets 3. Its
+  wires `x` and `y` reach their dots at `R + {0, 2u}` and `R + {u, 3u}`. After the read a
+  shuttle passing odd values holds a cod `u` ticks for each 1 of its value. `x`'s cod reads
+  first unless `x = 0` and `y = 1`, so it leaves at `R + 3u` if `x` or `y` is 1, and else at
+  `R + 5u`. `y`'s cod leaves at `R + 2u` if both are 1, and else at `R + 4u`. These are OR and
+  AND, again `2u` apart. The other cod is removed.
+- *Fan-out*: a row of `+` copies the cod. Each copy passes `v` cells of `)` and a shuttle of
+  period `p`, then turns up and back down at an adjustable height. That delays it by
+  `(v - 1) p` plus any even amount below `2p`, enough to reach its next race on time.
+- *Crossing*: copies run east on tracks, one row each, below the gates. They turn north into
+  a gate. Later sources' tracks are higher, so the only crossings are a cod going north over
+  a track going east. There a track holds value 0 and a wire value 1. Two `+` share one
+  cell between them, and each copy that turns the wrong way is removed by a `<` beside the
+  `+`, after a `(` for a 1.
+- *The end*: the output races a 1. It reads 3 iff it is 1; `(<` removes a 1 and a 3 swims
+  off the grid. Every other cod reaches a `-` or a `<` at 0.
+
+Race `j` reads at `R_0 + jW`, plus 1 if a dot needs the other parity. `W` is a band's width
+and the grid's height with room to spare. So each race's reads come `u` apart in their own
+window, and race `j` (from 0) gets numbers `2j + 1` and `2j + 2`. At a crossing the track's cod is
+bound for a later race, so it passes long after the wire's cod. In one band the two wires
+are far enough apart that the track to the far one passes first. No two cods meet. Every path
+length is a sum of fixed segments (the test measures them by running one cod), so the
+program can be drawn in logarithmic memory. For `g`
+gates it has about `17g` rows and `14g^2` columns (299 by 3,562 at `g = 16`). ∎
+
+The test runs 8 random circuits of 2 to 5 gates on every input and checks each ending.
+The control gives each race's 3 to the second reader. Whether halting is NP-hard is open.
 
 ## What is run
 
@@ -175,6 +210,7 @@ No lower bound is known. Like the decision procedure this is proved, not execute
 | BFStack, Bifunge | 60 circuits each |
 | Clockwise | 300 graphs of 2 to 9 nodes |
 | Befunge-93 | 80 one-stack machines, all on one program |
+| COD | 8 monotone circuits of 2 to 5 gates, every input |
 
 Each ring machine ends with the cells that a [simulator](../../tests/support/ring_machine.py) gives,
 and an endless one runs on. Each [circuit](../../tests/support/gate_circuit.py) halts iff its value is 0,
