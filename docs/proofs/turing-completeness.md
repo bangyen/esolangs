@@ -478,7 +478,7 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Q-BAL | `a` and `b` | the line number is a variable, so `(a != 0)` is added to it |
 | Quassaunt | strings of 1s | `Ifdisjoint` picks a branch by whether the string is empty |
 | S*bleq, Subleq | cells | taking 0 off a counter jumps if it is 0 |
-| StackFlow | the height of two stacks | the symbol that comes off, or the end |
+| StackFlow | the height of two stacks, [three in all](stackflow-stacks.md) | the symbol that comes off, or the end |
 | Suffolk | cells 0 and 1 | `!` adds 1 less the register but stops at 0, which gives complements |
 | Unsquare | the stack | a loop that only a 0 skips |
 | Whitespace | heap cells 0 and 1 | jump if zero |

@@ -1,8 +1,11 @@
-"""Two-counter machines in StackFlow: docs/proofs/turing-completeness.md."""
+"""How many stacks StackFlow needs: docs/proofs/stackflow-stacks.md."""
 
 from __future__ import annotations
 
-from esolangs.languages.stackflow.interpreter import run
+import random
+
+from esolangs.languages.stackflow.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     Machine,
@@ -10,40 +13,75 @@ from tests.support.counter_machine import (
     check_endless,
 )
 
+type _Rules = dict[int, dict[str, str]]
+
+
+def _program(rules: _Rules, held: dict[int, list[str]]) -> str:
+    blocks = []
+    for number, symbols in held.items():
+        row = " ".join(f"`{symbol}`" for symbol in symbols)
+        blocks += [f"Stack {number}\n-------", f"Initial contents: {row}", "Rules:"]
+        blocks.append("\n".join(f"* `{s}`: {r}" for s, r in rules[number].items()))
+    return "\n\n".join(blocks)
+
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the program: stacks 2 and 3 are the counters, and 6 prints.
+    """Return the program: stacks 2 and 3 are the counters, and 4 prints.
 
-    Stacks 1 and 4 hold where a test goes, for a positive counter and for 0.
-    A rule names a stack once, so stack 5 leads back to stack 1.
+    Stack 1 has the state on top of what is left over.  No rule may push onto the
+    stack that it pops, so ``pass`` and ``add`` are there to be popped instead.
     """
-    states = []
+    rules: _Rules = {
+        1: {"end": "halt", f"s{len(machine)}": "halt"},
+        2: {},
+        3: {},
+        4: {"end": "halt", "0": "halt", "1": "halt"},
+    }
+    for read, other in ((2, 3), (3, 2)):
+        rules[read] = {
+            "1": f"push `1 on {read}` on 1; pop {other}",
+            "end": f"push `end` on {read}; push `0 on {read}` on 1; pop {other}",
+            "pass": "pop 1",
+            "add": f"push `1` on {read}; pop 1",
+        }
+        rules[1] |= {f"0 on {read}": f"pop {read}", f"1 on {read}": f"pop {other}"}
     for state, (op, arg, *to) in enumerate(machine):
-        go = f"push `s{to[0]}` on 1; "
-        if op == "out":
-            rule = f"{go}push `{arg}` on 6; pop 5"
-        elif op == "inc":
-            rule = f"{go}push `1` on {2 + arg}; pop 5"
+        # An increment reads the counter that it does not change.
+        read = 3 - arg if op == "inc" else 2 + arg if op == "dec" else 2
+        other = 5 - read
+        prints = f"push `{arg}` on 4; " if op == "out" else ""
+        adds = f"push `1` on {other}; " if op == "inc" else ""
+        rules[1] |= {
+            f"s{state}": f"{prints}push `one {state}` on 1; "
+            f"push `split {state}` on {other}; pop {read}",
+            f"zero {state}": f"{adds}push `s{to[-1]}` on 1; pop {read}",
+            f"one {state}": f"push `was one {state}` on {other}; pop {read}",
+        }
+        rules[read][f"left {state}"] = (
+            f"push `pass` on {read}; push `zero {state}` on 1; pop {other}"
+        )
+        rules[other] |= {
+            f"split {state}": f"push `left {state}` on {read}; "
+            f"push `right` on {other}; pop 1",
+            "right": "pop 1",
+        }
+        if op == "dec":
+            rules[other][f"was one {state}"] = f"push `s{to[0]}` on 1; pop {read}"
         else:
-            rule = f"{go}push `s{to[1]}` on 4; pop {2 + arg}"
-        states.append(f"* `s{state}`: {rule}")
-    states += [f"* `s{len(machine)}`: halt", "* `end`: halt"]
-    counter = ["* `1`: pop 1", "* `end`: push `end` on {}; pop 4"]
-    relay = ["* `end`: push `end` on 5; pop 1"]
-    stacks = [
-        (["s0"], states),
-        (["1"] * start[0], counter),
-        (["1"] * start[1], counter),
-        ([], states),
-        ([], relay),
-        ([], ["* `end`: halt", "* `0`: halt", "* `1`: halt"]),
-    ]
-    blocks = []
-    for number, (held, rules) in enumerate(stacks, 1):
-        row = " ".join(f"`{symbol}`" for symbol in ["end", *held])
-        blocks += [f"Stack {number}\n-------", f"Initial contents: {row}", "Rules:"]
-        blocks.append("\n".join(rules).replace("{}", str(number)))
-    return "\n\n".join(blocks)
+            spare = "add" if op == "inc" else "pass"
+            rules[other][f"was one {state}"] = (
+                f"push `{spare}` on {other}; push `restore {state}` on 1; pop {read}"
+            )
+            rules[1][f"restore {state}"] = (
+                f"push `1` on {read}; push `s{to[0]}` on 1; pop {other}"
+            )
+    held = {
+        1: ["end", "s0"],
+        2: ["end", *["1"] * start[0]],
+        3: ["end", *["1"] * start[1]],
+        4: ["end"],
+    }
+    return _program(rules, held)
 
 
 def _run(code: str) -> str:
@@ -56,3 +94,51 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("StackFlow", compile_machine)
+
+
+def _random_program(rng: random.Random, stacks: int) -> str:
+    """Return a program of rules that the syntax allows, with four symbols a stack."""
+    numbers = range(1, stacks + 1)
+    rules: _Rules = {}
+    for number in numbers:
+        rules[number] = {}
+        for symbol in "eabc":
+            others = [n for n in numbers if symbol != "e" or n != number]
+            target = rng.choice(others)
+            pushes = [
+                f"push `{rng.choice('abc')}` on {n}; "
+                for n in numbers
+                if n != target and rng.random() < 0.7 and (symbol, n) != ("e", number)
+            ]
+            if symbol == "e":
+                pushes.append(f"push `e` on {number}; ")
+            rules[number][symbol] = "".join(pushes) + f"pop {target}"
+        if rng.random() < 0.5:
+            rules[number]["c"] = "halt"
+    return _program(rules, {n: ["e", *rng.choices("abc", k=3)] for n in numbers})
+
+
+def _grows(code: str, steps: int) -> tuple[bool, bool]:
+    """Return whether the stacks ever hold more symbols, and whether the run ended."""
+    machine = _Machine(code, ScriptedIO())
+    grown, size, seen = False, sum(map(len, machine._view()[0])), set()
+    for _ in range(steps):
+        machine.step()
+        view = machine._view()
+        if machine.halted or view in seen:
+            return grown, True
+        seen.add(view)
+        now = sum(map(len, view[0]))
+        grown |= now > size
+        size = now
+    return grown, False
+
+
+def test_two_stacks_never_hold_more_symbols() -> None:
+    """So a state comes back.  The control is three stacks, which do hold more."""
+    rng = random.Random(0)
+    # Up to 6 symbols of 3 kinds above the tails, split in 7 ways, and what to pop.
+    states = 2 * 7 * 3**7
+    for _ in range(300):
+        assert _grows(_random_program(rng, 2), states) == (False, True)
+    assert sum(_grows(_random_program(rng, 3), 200)[0] for _ in range(100)) > 30
