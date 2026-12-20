@@ -298,9 +298,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   `essential_inputs` drops ignored inputs; a constant table prints its bit.
 - Q-BAL: Shifts the projected table integer by the row index or sums the
   selected inputs for parity. Both return the remainder modulo two.
-- Shakespeare: Pushes the table as words of 2 to 9 rows, pops to the row's word
-  and halves it to the row's bit. Small and structured tables pack into one
-  number divided by the power of two its reads build.
+- Shakespeare: Packs the table into one number by Horner's rule and divides it
+  by the power of two its reads build.
 - SLOW ACV MAMMALIAN: Its read chain emits one fixed-width leaf slot per row
   whatever the table says.
 - Sonata: Doubles a unary row index and strips one table entry per unit.
@@ -400,7 +399,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Bitwise Cyclic Tag | parameterized lookup | the table is the program, one seven-bit cell per two rows; each embedded bit above the lowest appends three walk zeros per unit of its pair index, the lowest two, and a cell consumes exactly three whichever of its row bits is a delete or an operand, so the zeros carry the program pointer to the indexed cell and the held-back sentinel arrives there to fire its first or second row; the trailing `00` consumes the answer it just appended, without which a 1 would cascade into the cells below; the Cyclic tag round-per-level diagram, compiled, ships where shorter | linear: worst 13T/2+2n+3 characters: seven per two-row cell, reads six a unit | proved | T log**2 T: worst max(19T/4 + n + 2, K) commands past n = 2: the walk, or K diagram passes | linear: worst max(12T + 17 + bl(13T/2+n), W) bits: walk queue, answer, head, latch; W a diagram |
 | bit~ | linear lookup | the first input partitions planting, then weighted jumps, the first of them runs to marks, and one selector address a three-cell pair | linear: worst 3T+19n+106-D characters past n = 3: minority planting | proved | linear: worst 19T/4+18n+124+M commands past n = 3: planting and two walks | linear: worst 3T/2+6G+50+bl(3T/2+6G+42)+bl(L)+bl(n) bits past n = 3: tape and cursors |
 | Bleh | tree | shared matching functions race named lookup blocks containing four answers per byte. Both validate every input in order | linear: worst 91 (n=1), 147 (n=2), 233 (n=3), 321 (n=4), P (n≥5) characters. P counts the packed lookup | proved | poly n: worst 17n+5-C*(5n-1)+2D steps | poly n: worst 1+bit_sum(2n)+bl(2n)+bl(n)+W bits |
-| Blindfolded Arithmetic | linear lookup | the table read at its essential inputs is one integer built by Horner in radix 8 or 32, and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer; reversing selected inputs changes only their divisors and races the plain build | linear: worst 3T+6⌈T/3⌉+48n+47 (n=1..5), 629 (n=6), 6⌊(7⌈T/5⌉+3)/2⌋+48n+71 (n≥7) characters: six an instruction | proved | linear: worst E commands: each assignment runs once | linear: at most 2T+6+bl(⌊T/2⌋+⌈T/3⌉+8n+5) (n=3..5), 2T+6+bl(⌊(7⌈T/5⌉+3)/2⌋+8n+9) (n≥6) bits past n = 2: b and its even copy (exact≤7) |
+| Blindfolded Arithmetic | linear lookup | the table read at its essential inputs is one integer built from the top by shifts and signed register additions, and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer; reversing selected inputs changes only their divisors and races the plain build | linear: at most 3T+6⌈T/3⌉+48n+47 (n=1..5), 6⌊25T/36⌋+48n+101 (n≥6) characters: six an instruction (exact≤4) | proved | linear: worst E commands: each assignment runs once | linear: at most 2T+6+bl(⌊T/2⌋+⌈T/3⌉+8n+5) (n=3..5), 2T+6+bl(⌊25T/36⌋+8n+14) (n≥6) bits past n = 2: b and its even copy (exact≤7) |
 | Boolfuck | tree | complete bytes feed a stored lookup walked by the inputs, a flip-only tree, normalized AND/XOR gates, an affine accumulator or unary population count; zero subtrees omit dead flags | linear: worst 3T/2+23·2^B+2^(M+1)+11M-9 | proved | sqrt T: worst E commands: count build, then the lookup's walk | linear: worst (1-Q)*(bl(L-1)+(1-C)*bit_sum(n)+S*(12+bl(n))+13C+(1-S-C)*(max(12,bl(2n-3)+11)+n+bl(2n)))+W+bl(n): C drains, S counts symmetrically, W a lookup's leaf |
 | brainfuck | tree | zero-pruned decision tree; residuals defer through level flags; affine tables stream; pair-coded words, walked back once, or updated between two counters, share a decoder | linear: at most F (exact≤7) | proved | poly n: at most 75n + 49 (n=3..6), E (n≥7) commands past n = 2 (exact≤7) | poly n: at most 18 (n=1), 7n+bl(2n)+bl(n)+bl(47n+51) (n=2..3), 9W/2-3K+3n+6+bl(2n-2K+W+max(n-K,4))+bl(n)+bl(L) (n=4..7), V+bl(P)+bl(n)+bl(L) (n≥8) bits (exact≤8) |
 | BrainIf | tree | equal cofactors share a layered DAG; from eight inputs it competes with a selector cell and shared suffix words; width requests retain tree/spatial readers | linear: worst 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), 1755 (n=5), 2548 (n=6), 3357 (n=7), F (n≥8) characters | proved | poly n: worst 55 (n=1), 58 (n=2), 62 (n=3), 4n+49 (n=4..7), E (n≥8) commands for the default layout | poly n: at most 20 (n=1), 22 (n=2..3), 23 (n=4..5), 24 (n=6..7), V (n≥8) bits (exact≤9) |
@@ -669,10 +668,7 @@ Each language's own tests check its generator against its floor.
   length at most `K`, and its queue holds at most `K` bits: `(K+1)**2 >= T`.
 
 Their ledger bounds match these up to a constant factor, except cyclic tag's
-`T**(2/3)` blocks. Its floor is tight as well: the same layout with `D = 2**floor(n/2)`
-blocks of `B = T/D` bits takes `n+3+D+2B` steps, about `3 sqrt T`, in
-`T + D**2/2` characters and lower terms, about `3T/2`. The shipped split has
-`D` near `T**(1/3)`, as that is shorter. Clockwise and Tubes
+`T**(2/3)` blocks, open against `sqrt T`. Clockwise and Tubes
 move one cell a command from one start, a ball of `2K(K+1)+1` cells of at
 most `2**21` symbols: `K >= sqrt(T/42) - 1`. Back's beam wraps and `+` moves
 two cells, halving that. These floors are `sqrt T`; their generators are

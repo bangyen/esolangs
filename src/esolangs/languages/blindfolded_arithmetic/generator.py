@@ -1,16 +1,16 @@
 """Blindfolded Arithmetic Boolean program generator: shift the table by the row.
 
 Straight-line code, run once.  ``b`` is built as the integer whose bit ``r``
-is row ``r``'s answer in the table read at the essential inputs, by Horner's
-rule in base 8 with the digit summed from registers holding 1, 2, 4 and 8, or
-in base 32 from 2, 8, 13 and 32, whichever is shorter.  The
+is row ``r``'s answer in the table read at the essential inputs, from the top
+down: ``b`` shifts left by one (``b=b+b``) or by a register holding a power of
+two, and registers are added or subtracted between shifts.  They hold 1, 2, 4
+and 8, or 5, 16, 25 and 64, whichever is shorter.  The
 input ``i`` is the row plus one, so ``i - 1`` is the row; each essential bit,
 least significant first, divides ``b`` by ``1 + bit * (Q - 1)`` for
 ``Q = 2**2**m``, keeping Q-1 by squaring, and an ignored bit is dropped unused.
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
-prints it.  A constant run of 32 or more rows leaves D digits empty; its D
-shifts become one by the radix to the D, squaring its register and
-restoring it.
+prints it.  A constant run of 32 or more rows is D shifts by the largest
+register, done as one by its D-th power, squaring it and restoring it.
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
@@ -18,17 +18,15 @@ of the packed integer. The shorter program wins.
 Size:
     Theta(T) text, 8 or 9 instructions an essential input and one an
     ignored one; constants use 11 chars and two commands (workspace <= n+8 bits).
-    n=4 parity: 311 chars, n=10 parity: 4,037 chars.  A leading constant
+    n=4 parity: 317 chars, n=10 parity: 3,257 chars.  A leading constant
     half or quarter is free (the mirror puts it on top); a middle one quarter
-    at n=16 takes 163,475 chars against 183,017 unfolded.
+    at n=16 takes 134,609 chars and a dense table 179,099.
 
 Decisions:
-    Base 32 pays four more instructions of setup for 0.55 a row against 0.67
-    ([ablations.radix_32_digits]); it is the shorter from about n = 6.
-
-    Each digit is added as ``v`` or as ``v`` less the radix with a carry up,
-    whichever totals fewer signed registers
-    ([ablations.signed_digits]).
+    Shifting by 1, 4 or 6 rows wherever that is cheapest takes 0.44
+    instructions a row on random tables; fixed radix-32 digits took 0.55
+    ([ablations.free_shifts]).  1, 2, 4 and 8 need five instructions less of
+    setup and restore, and win on small or sparse tables.
 
     The shorter of the table and its complement is built, the complement's
     answer negated by ``i = a - i``: historical or at n=10
@@ -45,7 +43,7 @@ Decisions:
 """
 
 from functools import cache
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import constant_output
@@ -62,63 +60,95 @@ from esolangs.runtime._program import Program
 _INSTRUCTION = r"[^;]*;?"
 
 
-class _Base(NamedTuple):
-    """A radix 2**width and the registers its Horner digits are summed from."""
+type _Name = Literal["octal", "mixed"]
 
-    width: int
+
+class _Base(NamedTuple):
+    """Four registers of constants that the table's integer is built from."""
+
     #: Code setting ``registers``, then code leaving a = 1 and c = 2 again.
     setup: tuple[str, ...]
     finish: tuple[str, ...]
     registers: dict[int, str]
-    #: Code resetting the radix register after it was squared.
+    #: Code resetting the largest register, a power of two, after squaring it.
     restore: tuple[str, ...]
+    #: Largest carry between windows, either sign.
+    carry: int
 
 
 _OCTAL = _Base(
-    3,
     ("a=i/i", "c=a+a", "d=c+c", "e=d+d"),
     (),
     {1: "a", 2: "c", 4: "d", 8: "e"},
     ("e=d+d",),
+    1,
 )
-#: Of every register triple a seven-instruction setup reaches in radix 16, 32
-#: or 64, these sum random digits in the fewest instructions at n=7..10
-#: ([ablations.radix_32_digits]).
-_RADIX_32 = _Base(
-    5,
-    ("a=i/i", "c=a+a", "d=c+c", "a=a+d", "e=c*d", "a=a+e", "d=d*e"),
-    ("a=i/i",),
-    {2: "c", 8: "e", 13: "a", 32: "d"},
-    ("d=c*e", "d=c*d"),
+#: Of the 12,936 register sets a seven-instruction setup reaches below 131,
+#: the one building random tables in the fewest instructions at n=7..12
+#: ([ablations.free_shifts]).
+_MIXED = _Base(
+    ("a=i/i", "c=a+a", "d=c+c", "a=a+d", "e=d*d", "d=d*e", "c=a*a"),
+    ("a=i/i", "c=a+a"),
+    {5: "a", 16: "e", 25: "c", 64: "d"},
+    ("d=a*e", "d=d-e"),
+    2,
 )
+
+
+class _Windows(NamedTuple):
+    """How a base reads bits off the low end of the integer."""
+
+    #: The fewest signed registers summing to each value.
+    sums: dict[int, tuple[str, ...]]
+    #: Per width, the instruction shifting by it.
+    shifts: dict[int, str]
+    #: Per width and value of the low bits plus carry in: (carry out, cost).
+    moves: dict[int, dict[int, list[tuple[int, int]]]]
 
 
 @cache
-def _terms(width: int) -> dict[int, tuple[str, ...]]:
-    """Return the fewest signed registers summing to each digit, carry included.
-
-    Breadth first over sums within twice the radix, so O(1) for a radix.
-    """
-    registers = (_OCTAL if width == _OCTAL.width else _RADIX_32).registers
-    limit = 2 << width
+def _windows(name: _Name) -> _Windows:
+    """Tabulate the base ``name``'s windows, breadth first: O(1) for a base."""
+    base = {"octal": _OCTAL, "mixed": _MIXED}[name]
+    limit = (base.carry + 1) * max(base.registers)
     sums: dict[int, tuple[str, ...]] = {0: ()}
     queue = [0]
     for value in queue:
-        for size, name in registers.items():
-            for total, term in ((value + size, f"+{name}"), (value - size, f"-{name}")):
+        for size, register in base.registers.items():
+            for total, term in (
+                (value + size, f"b=b+{register}"),
+                (value - size, f"b=b-{register}"),
+            ):
                 if abs(total) <= limit and total not in sums:
                     sums[total] = (*sums[value], term)
                     queue.append(total)
-    return sums
+    shifts = {1: "b=b+b"} | {
+        size.bit_length() - 1: f"b=b*{register}"
+        for size, register in base.registers.items()
+        if size > 2 and size & (size - 1) == 0
+    }
+    carries = range(-base.carry, base.carry + 1)
+    moves = {
+        width: {
+            low: [
+                (carry, 1 + len(sums[low - (carry << width)]))
+                for carry in carries
+                if low - (carry << width) in sums
+            ]
+            for low in range(-base.carry, (1 << width) + base.carry)
+        }
+        for width in shifts
+    }
+    return _Windows(sums, shifts, moves)
 
 
-#: Shortest constant run tried as a power: 32 rows are ten ``b=b*e``.
+#: Shortest constant run tried as a power of the largest register.
 _LEAST_RUN = 32
 
 
 def _shift(base: _Base, digits: int) -> list[str]:
-    """Multiply ``b`` by the radix to the ``digits``, squaring its register."""
-    radix = base.registers[1 << base.width]
+    """Multiply ``b`` by the largest register to the ``digits``, by squaring."""
+    radix = base.registers[max(base.registers)]
     code = []
     for place in range(digits.bit_length()):
         if digits >> place & 1:
@@ -128,61 +158,76 @@ def _shift(base: _Base, digits: int) -> list[str]:
     return [*code, *base.restore] if digits > 1 else code
 
 
-def _table_integer(truth_table: str, base: _Base = _OCTAL) -> list[str]:
+def _table_integer(truth_table: str, name: _Name) -> list[str]:
     """Return the code leaving ``b`` = the table, bit ``r`` = row ``r``.
 
-    ``i`` is untouched; ``a`` and ``c`` hold 1 and 2 on exit.  Each digit
-    ``v`` (plus the carry in) is added as ``v`` or as ``v`` less the radix,
-    carrying one up, whichever the cheaper rounds out over the whole table:
-    two states, one pass.
+    ``i`` is untouched; ``a`` and ``c`` hold 1 and 2 on exit.  The bits are
+    cut into windows, each as wide as some shift and holding the bits plus a
+    carry in, less its own carry out, as signed registers.  One pass from
+    the high end keeps the cheapest cut for each carry into a position.
     """
-    width, radix = base.width, 1 << base.width
-    sums = _terms(width)
-    value = int(truth_table[::-1], 2)
-    bits = format(value, "b")[::-1]
-    digits = [int(bits[k : k + width][::-1], 2) for k in range(0, len(bits), width)]
-    # Backpointers preserve the signed-digit tie order without copying every
-    # prefix at each digit: two states per digit, O(T) total construction.
-    best = {0: 0}
-    layers: list[dict[int, tuple[int, tuple[str, ...]]]] = []
-    for digit in [*digits, 0]:
-        costs: dict[int, int] = {}
-        layer: dict[int, tuple[int, tuple[str, ...]]] = {}
-        for carry, cost in best.items():
-            for total, out in ((digit + carry, 0), (digit + carry - radix, 1)):
-                terms = sums[total]
-                if out not in costs or cost + len(terms) < costs[out]:
-                    costs[out] = cost + len(terms)
-                    layer[out] = (carry, terms)
-        best = costs
-        layers.append(layer)
-    plan = []
-    carry = 0
-    for layer in reversed(layers):
-        carry, terms = layer[carry]
-        plan.append(terms)
-    plan.reverse()
-    while plan and not plan[-1]:
-        plan.pop()
-    # A constant run of rows leaves its whole digits empty (a one run by
-    # carrying): their shifts become one shift by a power of the radix.
-    runs = {}
-    for start, stop, _ in constant_spans(truth_table, _LEAST_RUN):
-        low, high = -(-start // width), min(stop // width, len(plan) - 1)
-        if not any(plan[low:high]) and len(_shift(base, high - low)) < high - low:
-            runs[high - 1] = low
-    code = list(base.setup)
-    digit = len(plan) - 1
-    while digit >= 0:
-        if digit in runs:
-            code += _shift(base, digit + 1 - runs[digit])
-            digit = runs[digit] - 1
-            continue
-        if digit < len(plan) - 1:
-            code.append(f"b=b*{base.registers[radix]}")
-        code += [f"b=b{term}" for term in plan[digit]]
-        digit -= 1
-    return [*code, *base.finish]
+    base = {"octal": _OCTAL, "mixed": _MIXED}[name]
+    sums, shifts, moves = _windows(name)
+    widest = max(shifts)
+    rows = truth_table.rstrip("0")
+    size = len(rows)
+    window = 0
+    windows = [0] * (size + widest)
+    for at in range(size - 1, -1, -1):
+        window = (window << 1 | (rows[at] == "1")) & ((1 << widest) - 1)
+        windows[at] = window
+    carries = range(-base.carry, base.carry + 1)
+    # A long constant run carries its own bit up, so it is one shift by a
+    # power of the largest register, entered at any offset within a digit.
+    runs = {
+        start + offset: (int(bit), (stop - start - offset) // widest)
+        for start, stop, bit in constant_spans(truth_table, _LEAST_RUN)
+        if stop <= size
+        for offset in range(widest)
+    }
+    # cost[p][c], and the choice made: a width and carry out, or None where
+    # the rest of the integer is itself a sum of registers.
+    far = 1 << 60
+    cost = [[far] * len(carries) for _ in range(size + widest)]
+    back: list[list[tuple[int, int] | None]] = [[None] * len(carries) for _ in cost]
+    for at in range(size + widest - 1, -1, -1):
+        options = [
+            (cost[at + width], moves[width], width, windows[at] & ((1 << width) - 1))
+            for width in (shifts if at < size else ())
+        ]
+        for carry in carries:
+            best, choice = far, None
+            if size - at <= widest and (rest := windows[at] + carry) in sums:
+                best = len(sums[rest])
+            for above, table, width, value in options:
+                for out, price in table[value + carry]:
+                    if (total := above[out + base.carry] + price) < best:
+                        best, choice = total, (width, out)
+            bit, digits = runs.get(at, (far, 0))
+            if bit == carry:
+                total = cost[at + digits * widest][carry + base.carry]
+                total += len(_shift(base, digits))
+                if total < best:
+                    best, choice = total, (digits * widest, carry)
+            cost[at][carry + base.carry] = best
+            back[at][carry + base.carry] = choice
+    steps: list[tuple[str, ...]] = []
+    at = carry = 0
+    while (step := back[at][carry + base.carry]) is not None:
+        width, out = step
+        if width in shifts:
+            value = (windows[at] & ((1 << width) - 1)) + carry
+            terms = sums[value - (out << width)]
+            steps.append((shifts[width], *terms))
+        else:
+            steps.append(tuple(_shift(base, width // widest)))
+        at, carry = at + width, out
+    steps.append(sums[windows[at] + carry])
+    return [
+        *base.setup,
+        *(code for step in reversed(steps) for code in step),
+        *base.finish,
+    ]
 
 
 def _lookup(n: int, essential: list[int], *, flips: int = 0) -> list[str]:
@@ -248,7 +293,7 @@ def blindfolded_arithmetic(truth_table: str) -> str:
         lookup = _lookup(n, essential, flips=flips)
         for flip in (False, True):
             bits = table.translate(str.maketrans("01", "10")) if flip else table
-            for base in (_OCTAL, _RADIX_32):
+            for base in ("octal", "mixed"):
                 code = _table_integer(bits, base) + lookup
                 if flip:
                     code.insert(-2, "i=a-i")
