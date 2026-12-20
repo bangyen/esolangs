@@ -168,6 +168,7 @@ SAMPLES: dict[str, tuple[Program, str]] = {
     "Taglate": ("abc\ni", ""),
     # One rule that prints and deletes its match, so the state empties.
     "Thue": ("a::=~A\n::=\na", ""),
+    "Trml": ("0;1;0(b):0;$01", ""),
     "Underload": ("(Hi)S", ""),
     "Unlambda": ("`.Ai", ""),
     "Unsquare": ("Io", ""),

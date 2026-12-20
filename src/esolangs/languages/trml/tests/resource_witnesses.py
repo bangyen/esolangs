@@ -1,92 +1,39 @@
-"""Named witnesses for the Trml source and workspace bounds."""
+"""Named witnesses for the Trml resource bounds."""
 
-from itertools import combinations, product
+import random
 
-_LARGE_COUNTER_LOSSES = {
-    22: (32_268,),
-    23: (126_816,),
-    24: (234_942,),
-    25: (534_535, 534_536),
+#: Exhaustive maxima: size, commands and workspace at n = 4, the fold with
+#: a skipped bit at n = 3, and a name on every level at n = 6.
+_SMALL = {
+    3: ("00010111", "00001111"),
+    4: ("0001000101111011", "0001001101010111", "0101011001101010"),
+    6: ("1010011010010010100100101001100110100110100100101001101010010010",),
 }
 
 
-def counter_height(n: int) -> int:
-    """First height with room to name every group using pair orientations."""
-    height = 2
-    while 1 << (height - 1) < n - height:
-        height += 1
-    return height
-
-
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Use a padded binary counter to vary split-pair orientations."""
-    if n < 6:
-        return ()
-    if n in (26, 27, 28, 29):
-        from .weighted_counter import weighted_counter
-
-        return (weighted_counter(n),)
-    if n in _LARGE_COUNTER_LOSSES:
-        return tuple(_large_counter(n, loss) for loss in _LARGE_COUNTER_LOSSES[n])
-    height = counter_height(n)
-    width = 1 << (height - 1)
-    orientations = "".join(f"{group:0{width}b}" for group in range(1 << (n - height)))
-    return ("".join("01" if bit == "0" else "10" for bit in orientations),)
+    """Return the maxima's tables, from n = 8 one that names each level."""
+    return _SMALL.get(n, ()) if n < 8 else (named_path(n),)
 
 
-def _split_codes(count: int) -> list[str]:
-    return ["".join(code) for code in product(("01", "10"), repeat=count)]
+def named_path(n: int) -> str:
+    """Return a table whose first row expands a name at every depth from two.
 
+    ``path[k]`` is one half of ``path[k + 1]``, and the other half repeats
+    ``path[k - 1]`` beside random rows, so each is used twice and is long;
+    the middle quarters repeat the short ones, which need more uses.
+    """
+    rng = random.Random(1847)
 
-def _large_counter(n: int, loss: int) -> str:
-    """Pack all light four- and eight-row states into distinct counter groups."""
-    constants = ("00", "11")
-    clean16 = _split_codes(8)
-    clean8 = _split_codes(4)
-    singles16 = [
-        code[:offset] + constant + code[offset:]
-        for offset in range(0, 16, 2)
-        for constant, code in product(constants, _split_codes(7))
-    ]
-    doubles8 = []
-    for positions in combinations(range(4), 2):
-        for defects, split in product(product(constants, repeat=2), _split_codes(2)):
-            dirty = iter(defects)
-            clean = iter(split[i : i + 2] for i in (0, 2))
-            tiles = [next(dirty) if i in positions else next(clean) for i in range(4)]
-            if tiles[0] == tiles[1] in constants or tiles[2] == tiles[3] in constants:
-                continue
-            doubles8.append("".join(tiles))
+    def rows(height: int) -> str:
+        return "".join(rng.choices("01", k=1 << height))
 
-    # Every group registers a clean height-five state on the left. Give
-    # distinct companions to the dirty states before reusing clean codes.
-    singleton_count = loss - 2 * len(doubles8)
-    capacity = len(singles16) * len(clean16)
-    dirty32 = []
-    for i in range(singleton_count):
-        side, variant = divmod(i, capacity)
-        companion, tile = divmod(variant, len(singles16))
-        left, right = singles16[tile], clean16[companion]
-        dirty32.append(right + left if side else left + right)
-    dirty32.extend(tile + clean8[0] + clean16[0] for tile in doubles8)
-    clean32 = _split_codes(16)
-    groups = 1 << (n - 6)
-    if len(dirty32) > groups:
-        # Keep all right halves distinct. Overflow fits on the left
-        # while the earlier left halves still register every clean code.
-        overflow = len(dirty32) - groups
-        return "".join(
-            (
-                clean32[i % len(clean32)]
-                if i < groups - overflow
-                else dirty32[i + overflow]
-            )
-            + dirty32[i]
-            for i in range(groups)
-        )
-    return "".join(
-        clean32[index]
-        + (dirty32[i] if i < len(dirty32) else clean32[index ^ (bank + 1)])
-        for i in range(groups)
-        for bank, index in (divmod(i, len(clean32)),)
-    )
+    path = ["", "01", "0110"]
+    while len(path) < n - 1:
+        path.append(path[-1] + path[-2] + rows(len(path) - 2))
+    left = path[-2] + path[3] + rows(3) + path[3] + rows(3)
+    right = path[5] + path[4] + path[3] + rows(3)
+    for height in range(5, n - 3):
+        left += rows(height)
+        right += rows(height + 1)
+    return path[-1] + left + right + path[-1]
