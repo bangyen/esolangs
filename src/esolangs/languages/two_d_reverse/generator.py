@@ -1,4 +1,4 @@
-"""2D-Reverse template: a table lookup or a decision diagram, the shorter.
+"""2D-Reverse template: a table lookup or a decision diagram, the shortest.
 
 Lookup: row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
 ``.`` for 0, a ``1`` after each, leaving memory pointer 1 on a zero cell.
@@ -22,6 +22,11 @@ on the row's cell.  ``s`` swaps it to memory 1; ``X`` sends nonzero to a
 are embedded and stepped over but never tested; a constant table is the
 input row and its bit.
 
+Paired: a cell holds two rows, as a horizontal 0, 1 or 2 or a vertical 1.  The
+first essential input is reached last on the line and picks one of two lanes,
+each swapping the pair in and testing its own answer out of it
+(:func:`_decode_pair`).
+
 Diagram: the quasi-reduced diagram (:func:`subtree_ids`) flows east, level d
 testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
 sends 0 north and 1 south; a ``1`` per level steps the pointer on.  The
@@ -30,20 +35,22 @@ apart by the cell: :func:`_merge` tags the input's spent cell first.
 Edges into a constant halt where they branch.
 
 Size:
-    A lookup costs about 2 chars per row of the table read: a ``2`` per
-    cell and ``+s`` per stored 1.
-    n=4 parity: 133 chars; n=10 random 1847: 2,589 chars (both lookups).
-    n=14 random 1847: 34,869 chars.
+    A paired lookup costs at most 1.5 chars per row of the table read, a ``2``
+    and on average at most two commands per cell; one row a cell, a ``2`` and
+    a ``+s`` per 1.
+    n=4 parity: 133 chars; n=10 random 1847: 2,086 chars (both lookups).
+    n=14 random 1847: 26,284 chars.
     A diagram costs a few columns a level and three rows a node.
 
 Decisions:
-    The two race on characters, the lookup winning ties.  The diagram
-    wins on narrow tables: parity at n=8 is 401 chars against 787, at
-    n=10 507 against 2,563 (it loses at n=6, 295 against 291), and it
+    The three race on characters, a lookup winning ties.  The diagram
+    wins on narrow tables: parity at n=8 is 401 chars against 549, at
+    n=10 507 against 1,497 (it loses at n=6, 295 against 273), and it
     loses on random ones.
 """
 
-from itertools import pairwise
+from collections import Counter
+from itertools import pairwise, product
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import essential_inputs
@@ -58,10 +65,8 @@ _INPUT = InputSlot(1, PAIR)
 _TOP = 2
 
 
-def _table(
-    truth_table: str, n: int, used: list[int]
-) -> tuple[list[int], list[int], list[list[bool]]]:
-    """Vertical and horizontal inputs and the stored bit per memory cell.
+def _table(n: int, used: list[int]) -> tuple[list[int], list[int], list[list[int]]]:
+    """Vertical and horizontal inputs and the table row per memory cell.
 
     Cell ``[r][c]`` sits ``c`` west of the table's east column and ``r``
     rows up; a horizontal input j moves pointer 2 west 2^j for a 1, a
@@ -71,16 +76,84 @@ def _table(
     # 447 at n = 6, the best elsewhere).
     b = max(1, (len(used) - 2) // 2)
     vert, horiz = used[:b], used[b:]
-    cells = []
-    for r in range(1 << b):
-        row = []
-        for c in range(1 << len(horiz)):
-            bits = {i: r >> j & 1 for j, i in enumerate(vert)}
-            bits |= {i: c >> j & 1 for j, i in enumerate(horiz)}
-            index = sum(bits.get(i, 0) << (n - 1 - i) for i in range(n))
-            row.append(truth_table[index] == "1")
-        cells.append(row)
+    cells = [
+        [
+            sum((r >> j & 1) << (n - 1 - i) for j, i in enumerate(vert))
+            + sum((c >> j & 1) << (n - 1 - i) for j, i in enumerate(horiz))
+            for c in range(1 << len(horiz))
+        ]
+        for r in range(1 << b)
+    ]
     return vert, horiz, cells
+
+
+#: What writes a cell of no, one or either kind of nonzero value: (0, 0),
+#: (+-1, 0), (0, -1) and (+-2, 0), the sign being the row's heading.
+_CODES = ("", "+s", "+Cs", "++s")
+
+
+def _pairing(pairs: Counter[str]) -> tuple[dict[str, str], dict[str, str], bool]:
+    """Code each pair of answers; return the codes, the six ends and the swap.
+
+    Lane one tells the horizontally zero codes from the rest, lane two each
+    of those in two, so the codes are free up to three polarities and
+    ``swap``, which trades the lanes: the two commonest pairs take the
+    cheapest codes.
+    """
+    choices = []
+    for swap, *polarity in product((False, True), "01", "01", "01"):
+        low, zero, unit = polarity
+        not_low, not_zero, not_unit = ("10"[int(bit)] for bit in polarity)
+        answers = (low + zero, not_low + unit, low + not_zero, not_low + not_unit)
+        ends = dict(
+            zip("ABCDEF", (low, not_low, not_zero, unit, not_unit, zero), strict=True)
+        )
+        codes = {
+            pair[::-1] if swap else pair: code
+            for pair, code in zip(answers, _CODES, strict=True)
+        }
+        choices.append((codes, ends, swap))
+    return min(
+        choices,
+        key=lambda choice: sum(len(choice[0][pair]) * k for pair, k in pairs.items()),
+    )
+
+
+#: The paired decoder, from the row above the index line, left of its blocks.
+#: The last tested input's ``X`` sends 0 down column 3 (lane one) and 1 down
+#: column 1 (lane two); each swaps the pair in on a fresh cell.  Lane two tests
+#: a horizontal value of +-1 by adding 1 eastward, then 2 westward.  A letter
+#: is an end, east onto ``+`` or ``.``; the cell there is (0, 0).
+_DECODER = (
+    " / \\",
+    " 1 X1",
+    " s 1",
+    "   s",
+    "  /x1A@",
+    "  1",
+    "  \\B@",
+    "   /D@",
+    "   x++\\",
+    "  /  +x",
+    "/Xx1  \\D@",
+    "  1\\E@",
+    "  \\C@",
+    "\\F@",
+)
+
+
+def _decode_pair(
+    canvas: _Canvas, line: int, ends: dict[str, str], *, swap: bool
+) -> None:
+    """Draw the paired decoder at the west end of the index line."""
+    for row, text in enumerate(_DECODER, line - 1):
+        for x, ch in enumerate(text):
+            if ch != " ":
+                canvas[(x, row)] = (
+                    ("+" if ends[ch] == "1" else ".") if ch in ends else ch
+                )
+    if swap:  # x turns a zero and a nonzero the opposite ways to X
+        canvas[(3, line)] = "x"
 
 
 def _put(canvas: _Canvas, x: int, y: int, text: str) -> None:
@@ -93,7 +166,7 @@ def _column(canvas: _Canvas, x: int, y: int, text: str, step: int) -> None:
         canvas[(x, y + step * k)] = ch
 
 
-def _write(canvas: _Canvas, stored: list[list[bool]], width: int) -> int:
+def _write(canvas: _Canvas, stored: list[list[str]], width: int) -> int:
     """Write the serpentine (rows 0..2B-2); return the top row's exit column.
 
     Every turn is at column 0: a row running east wraps onto its own ``/``
@@ -102,10 +175,9 @@ def _write(canvas: _Canvas, stored: list[list[bool]], width: int) -> int:
     to the exit column instead, past every other row.
     """
     rows = []
-    for r, bits in enumerate(stored):
+    for r, codes in enumerate(stored):
         # Even memory rows run west from the east column, odd ones back east.
-        order = bits if r % 2 == 0 else bits[::-1]
-        rows.append("2".join("+s" if bit else "" for bit in order))
+        rows.append("2".join(codes if r % 2 == 0 else codes[::-1]))
     count = len(stored)
     right = max(max(map(len, rows)) + 1, width)
     for r, seq in enumerate(rows):
@@ -122,12 +194,10 @@ def _write(canvas: _Canvas, stored: list[list[bool]], width: int) -> int:
 
 
 def _index(
-    canvas: _Canvas, n: int, vert: list[int], horiz: list[int], line: int
+    canvas: _Canvas, inputs: range, vert: list[int], horiz: list[int], x: int, line: int
 ) -> None:
-    """The index line at row ``line``, left to right, and its blocks."""
-    _put(canvas, 0, line, "Xs1")
-    x = 3
-    for i in range(n):
+    """The blocks of ``inputs`` on the index line, left to right from ``x``."""
+    for i in inputs:
         if i in horiz:
             span = 1 << horiz.index(i)
             _put(canvas, x, line, "x" + " " * span + "X")
@@ -156,6 +226,10 @@ def _layout(truth_table: str) -> TemplateLayout:
         return layout_fragments(("$", *inputs, tail), char=TEMPLATE_CHAR)
     best = _lookup(truth_table, n, used)
     size = _chars(best)
+    if len(used) >= 3:
+        pairs = _lookup(truth_table, n, used, paired=True)
+        if _chars(pairs) < size:
+            best, size = pairs, _chars(pairs)
     # Pitch 3 is smaller; 4 leaves a join row where 3 runs out of them.
     for pitch in (3, 4):
         diagram = _diagram(truth_table, n, pitch)
@@ -164,26 +238,52 @@ def _layout(truth_table: str) -> TemplateLayout:
     return _render(best)
 
 
-def _lookup(truth_table: str, n: int, used: list[int]) -> _Canvas:
-    vert, horiz, stored = _table(truth_table, n, used)
+def _lookup(
+    truth_table: str, n: int, used: list[int], *, paired: bool = False
+) -> _Canvas:
+    """The table in memory 2 and its index line.
+
+    ``paired`` cells hold the two rows the first essential input picks from;
+    the line reaches that input last.
+    """
+    first = used[0] if paired else 0
+    vert, horiz, cells = _table(n, used[paired:])
+    if paired:
+        half = 1 << (n - 1 - first)
+        answers = [
+            [truth_table[i] + truth_table[i | half] for i in row] for row in cells
+        ]
+        codes, ends, swap = _pairing(Counter(pair for row in answers for pair in row))
+        start, inputs = 5, range(first + 1, n)
+    else:
+        answers = [[truth_table[i] for i in row] for row in cells]
+        codes = {"0": "", "1": "+s"}
+        start, inputs = 3, range(n)
+    stored = [[codes[answer] for answer in row] for row in answers]
     canvas: _Canvas = {}
-    width = 4 + n + sum(2 if i in vert else (1 << horiz.index(i)) + 2 for i in used)
-    right = _write(canvas, stored, max(width, 2 * n + 5))
-    count = len(stored)
-    line = 2 * count + 1
+    width = start + len(inputs) + 1
+    width += sum(2 if i in vert else (1 << horiz.index(i)) + 2 for i in used[paired:])
+    edge = 1 if paired else 3
+    right = _write(canvas, stored, max(width, 2 * n + 2 + edge))
+    line = 2 * len(stored) + 1
     # The input row, turning north into the serpentine's first row.
-    _put(canvas, 3, line - 2, "$")
+    _put(canvas, edge, line - 2, "$")
     for i in range(n):
-        canvas[(4 + 2 * i, line - 2)] = _INPUT
-        canvas[(5 + 2 * i, line - 2)] = "1"
-    # The input row wraps onto the exits' / at column 0, north into the
+        canvas[(edge + 1 + 2 * i, line - 2)] = _INPUT
+        canvas[(edge + 2 + 2 * i, line - 2)] = "1"
+    # The input row wraps onto the / at column 0, north into the
     # serpentine; its top row's exit wraps north from row 0 to the line.
-    _put(canvas, 3, line, "." * (right - 3) + "\\")
-    _index(canvas, n, vert, horiz, line)
-    # Exits: nonzero north to a + on a fresh cell, zero south to @.
-    _column(canvas, 0, line - 1, "1/", -1)
-    _put(canvas, 1, line - 2, "+@")
-    canvas[(0, line + 1)] = "@"
+    _put(canvas, start, line, "." * (right - start) + "\\")
+    _index(canvas, inputs, vert, horiz, start, line)
+    canvas[(0, line - 2)] = "/"
+    if paired:
+        _decode_pair(canvas, line, ends, swap=swap)
+    else:
+        _put(canvas, 0, line, "Xs1")
+        # Exits: nonzero north to a + on a fresh cell, zero south to @.
+        canvas[(0, line - 1)] = "1"
+        _put(canvas, 1, line - 2, "+@")
+        canvas[(0, line + 1)] = "@"
     return canvas
 
 
