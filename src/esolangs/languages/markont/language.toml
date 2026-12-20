@@ -1,11 +1,9 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-interval_parts_cutoff = { tables = [{ arity = 6, rule = "random", seed = 1847 }, { arity = 7, rule = "random", seed = 1847 }], benchmark = false, test = "test_markont.py::test_the_first_active_block_runs_and_repeats_while_active" }
-
 [catalogue]
-folding_ignored_read = "the interval route spells the top span's inputs as the digits of one LIMIT price in input order, so an interior ignored input either doubles the runs or forces the span split at itself: 1,283 chars at n=8 dense (split at k=4, 3,032 against 1,749 for the n=7 best at k=1) against 1,347 for a real input; one at either end costs 12"
+folding_constant_local = "_parts"  # a run of equal chunks is one block: a constant half costs 24 at n=8
+folding_ignored_read = "the inputs are the digits of three literals in input order: one ignored at an end or between two literals costs 12, one within a literal is read as an essential one"
 
 [curation]
 backlinks = 0
@@ -15,55 +13,29 @@ admitted = 2026-12-02T12:00:00+00:00
 version = 1
 archive_context = {}
 
-[ablations.probe_20261202]
+[ablations.packed_counts]
+kind = "replay"
+baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 23954, after = 9358, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 2047, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. Sixteen rows a count save 19.0% more at n=10 and 37.0% at n=12 but run up to 990,000 steps (16 s), so a count stays below 2^n from n=8 and 16 rows wait for n=16."
+
+[ablations.sixteen_rows]
 kind = "measurement"
-witness = { arity = 4, rule = "parity" }
-source = { value = 1357, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-02
-construction = "esolangs.languages.markont.generator:markont_request"
-notes = "a node probes its input with a SELL then a BUY at 1: 1357 chars with side-specific sweeps (n=4 parity). A BUY at 1 rested under each input made the probe one SELL (1358 chars before the sweep split), saving 6.36% and 7.15% over 200 random tables at n=7, 8 and 8.64% at n=12; it was retired. Dropping the lo sweep's BUY saves 8.85/9.25/9.71/9.85% at n=7/8/10/12 and 10.0-10.1% only from n=14"
-
-[ablations.interval_parts]
-kind = "replay"
-baseline_revision = "624c06e7a63f1309f3b9c7aa151f39e4a5cb597b"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 27690, after = 12370, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 341, 1023]
-scale = 1
-audited = 2026-12-13
-construction = "esolangs.languages.markont.generator:markont_request"
-notes = "Added path: _interval_parts (raced from n=7 for k in {2, 3} plus interior-gap splits) packs top essential inputs into one LIMIT price on A and the last k into B, dispatching descending interval runs to shared k-bit subtable blocks without MARKET orders. Existing DAG emitter stays for n<=6 and narrow/structured tables. Added state: none. Reduces n=10 random 1847 from 27,690 to 12,370 chars (2.24x), n=12 from 85,205 to 45,387 chars (1.88x), and n=16 from 997,724 to 441,192 chars (2.26x)."
-
-[ablations.one_order_runs]
-kind = "replay"
-baseline_revision = "cad61611f73c9413e5f717cb11cbb27183fd3894"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 45387, after = 33468, unit = "chars" }
+source = { value = 9358, unit = "chars" }
 budget = 30
 band = "fast"
-rows = [0, 1, 2047, 4095]
 scale = 1
-audited = 2026-12-15
+audited = 2026-12-20
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "Chunk blocks now precede the run blocks and reset the top-span price themselves, so the first active run block is one BUY on its chunk symbol (was a SELL plus the reset), and the all-ones chunk gets a chunk block; the race widens to k=1..5. Added state: none. n=12 random 1847 45,387 to 33,468 chars (1.36x); n=7..16 random 1847 1.16-1.36x (n=10 12,370 to 9,393; n=16 441,192 to 331,200)."
-
-[ablations.slot_runs]
-kind = "replay"
-baseline_revision = "695e95c1bd3df5da031e54b306c2f1be39fe5564"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 33468, after = 23954, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1, 2047, 4095]
-scale = 1
-audited = 2026-12-15
-construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A run block activates one symbol per nonzero 2^q-row slot of its 2^k-row chunk (q in {1, 2, 3}, k = q+1..q+5, raced with the one-symbol splits; q=3 wins from n=17, q=4 is ~5x larger at n=19..22), so a run's threshold and braces are paid once per 2^k rows while each slot keeps 2^(2^q)-1 patterns; slot symbols are named most-used first, after the top span. Added state: none. n=12 random 1847 33,468 to 23,954 chars (1.40x, k=4 q=2); n=8 3,483 to 3,087, n=10 9,393 to 8,610, n=14 101,126 to 73,525, n=16 331,200 to 247,359; q=3 over q<=2: n=17 468,886 to 439,475, n=18 895,834 to 758,657, n=20 3,431,905 to 2,448,778."
+notes = "With 16 rows a count the same construction is 2,158 characters at n=10 (2,718 shipped), 5,893 at n=12 (9,358) and 20,992 at n=14 (36,239): k=7 tail inputs, 8 slots, at most 899,003, 977,394 and 986,158 steps. With two slots (k=5) it is 7,037 at n=12 and 294,736 steps. Not shipped for the steps (notes/gap-20261220/markont)."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -76,7 +48,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 600
+size = 397
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -85,7 +57,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 8610
+size = 2718
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -94,7 +66,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 23954
+size = 9358
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -112,8 +84,8 @@ tests = [
 ]
 
 [proof_status]
-labels = ["parameterized tree"]
-qualification = "each input is a resting BUY at 9 or none on its symbol, set to 5 above a BUY at 1; a node's SELL at 1 trades at 9 or 1, so exactly one of its level's blocks Xi > 8 and Xi < 2 runs; that block crosses only the pending order the node left on the child it selects, raising that child above 6; one block is active at a time after init, the lo blocks' start-up runs leave the book empty, and no program places a MARKET order; on split intervals the top span's price activates every run block below it and the first in program order runs, its one BUY raising a chunk whose earlier block bids the chunk's set columns and resets that price, then the tail span's dispatch crosses only a bid column, whose block sells O at 1"
+labels = ["parameterized lookup"]
+qualification = "an order's count is a decimal number holding 2^q rows; the inputs are the digits of three prices: B's picks the run of equal chunks whose block bids its slots' counts on A, a SELL's on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt"
 
 [resource_evidence]
 witnesses = "esolangs.languages.markont.tests.resource_witnesses:resource_tables"
@@ -121,94 +93,50 @@ version = 2
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# E (proof_formulas): on a decision diagram init, the dearest path of nodes
-# and sweeps, and two halting steps, at most 12n+11+2C for sweeps of C
-# symbols a side.  On split intervals init's orders (nine, two per chunk,
-# one per column and ignored input), the longest path and three more; a
-# path is 7+4a+P through a run activating a chunk or slot blocks with P
-# bids in all and a set bit, 9 through the all-ones chunk, 5 through a zero
-# run, 3 below the first.  Equal to the measured worst on 840 tables at
-# n = 3..10 (2026-12-19).
+# E (proof_formulas): init, one run's bids, C's activation, then for the v
+# bids the slot leaves and row r, floor(v/2^r)+1 passes of 2^r+2 steps, half
+# as many parity passes of 3, the halt and the print.  v and init's absorbing
+# SELL are at most 8 slots of 2^2^q - 1, and 2^2^q is at most 2^n from n=8.
 expression = "E"
 source_terms = { names = ["E"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the dearest diagram path, or init orders+longest path+3 on intervals" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the dearest run, slot and row" }
 
 [resource_evidence.workspace]
-# Decision diagram: the book starts with each input's bid at 9. Charge
-# every branch's reserved SELL at 9 and BUY at 7, then the probe and its
-# chosen sweep. Unmatched high sweeps add bids; each low-sweep nonmatch
-# self-crosses. Read zeros omit one initial bid, and untested ones
-# maximize storage. The two block-cursor peaks and the initial active set
-# are priced on the same feasible path. The root trade attains the
-# maximum price widths. Split intervals: per (run, column), the two span
-# prices, the book at init's end or after a chunk or slot block's bids,
-# every active run and column plus the run's chunk or slot blocks or the
-# column block, and the deepest pc. Slot blocks after the first rest A
-# resets as one SELL at 0 counting them; a column without a bid rests its
-# SELL.
+# W (proof_formulas): four prices, the book with every order that ever
+# rests, all blocks active and the widest cursor.  Counts and prices have
+# O(n) bits and the blocks are O(T/n), so the active set's O(T) bits lead.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.markont.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6, 7, 8, 9, 10]
+exact = false
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices peak order-book, price and control storage over input rows" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: prices, book, active blocks and cursor at their widest" }
 
 [resource_evidence.scaling]
-# Fill every reachable level. At the first level with shared children,
-# reserve one reference per short name and fill by descending pair cost.
-# Missing parents pay for any earlier leaves (docs/proofs/markont-size.md).
-# Each side sweeps at most one child symbol per parent: on doubling
-# levels each child is swept once, on the side its slot fixes (left child
-# on lo, right child on hi — names run in slot order, so the P widest are
-# NOT all on lo when the widths straddle a boundary), on complete levels
-# the side assignment is bounded by the repeat budget (a both-name needs
-# an extra occurrence: at most 2P-C of them), and a single parent's pair
-# type and sweep side are priced jointly. The DAG ceiling is attained: exhaustive at
-# n<=3 (attainers 10, 0110, 01101011), _size_table at n=4,5 (1627,
-# 2548), the annealed table at n=6 (4234), the resource tables at
-# n=7..11 (6404, 10070, 17289, 31611, 59269), the joint-max table at
-# n=12 (94529), and the resource tables at n=13..23 (155124, 275564,
-# 516324, 997724, 1979627, 4011368, 8074726, 16186928, 25820800,
-# 42073853, 76275797). The old S(6)=4238
-# overcounted the transition sweep by 4: it priced the 8 widest names on
-# both sides, but the slot count allows only one both-name and the scan
-# order forces a narrow name onto the lo side, so the sweep max is 316,
-# not 320. The old S also overcounted the doubling sweep by 1 at
-# n=7,8,10,11 (6405, 10071, 31612, 59270): the widest names are not all
-# on lo — the left children sit on even slots, the right on odd slots.
-# The old S(12)=94655 overcounted the transition pairs+sweep jointly by
-# 126: the distinct-pair deficit counts each short child once, but the
-# sweep maximum needs every child on both sides, i.e. twice; the joint
-# ceiling is 24159, attained by the cycle-plus-chord table (see
-# docs/proofs/markont-size.md).
-# From four essential inputs the generator ships the smallest of the DAG
-# and the interval routes k=1..5 (chunk blocks precede one-order run
-# blocks).  At n=4..6 S is the DAG ceiling alone, whose attainers now ship
-# an interval route; from n=7 S = min(_size_bound(n), route_bound(n, k)). Each route bound is attained
-# on its own worst table (k=1..5, n=7..13), but there another route ships
-# smaller: the largest seen is 3609 of 3641 at n=8, 34291 of 36057 at n=12.
+# The least over the splits of every run distinct and every count as wide as
+# the widest (proof_formulas.size).  Linear: from n=8 the split of q =
+# floor(log2 n) and one slot input has runs of 2^(q+1) > n rows, each O(n)
+# characters.  A table with ignored inputs stays below it, since one more
+# input adds at least 12 (test_an_ignored_input_saves_more_than_it_costs).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2, 3]
-# n=4..23 race: S is the length bound of one route (the DAG through n=6, then
-# the tail span k=1..4 setting the minimum), reached by its own worst table.
-race = { provider = "esolangs.languages.markont.proof_formulas:route_sizes", arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], routes = { pinned = [1627, 2548, 4234, 2407, 3641, 5657, 9817, 18393, 36057, 64615, 101479, 177255, 332903, 652391, 1307751, 2651239, 5403751, 11039847, 22574183, 34650924] } }
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+exact = false
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula} {unit}. S prices the DAG (n≤6) and the smallest split-interval route" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices every run distinct at the best split" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 33, "5" = 34, "6" = 44, "7" = 51 }, source_units = 707 }
-"00001100" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 40, "5" = 41, "6" = 34, "7" = 35 }, source_units = 561 }
-"00110110" = { commands_by_row = { "0" = 36, "1" = 37, "2" = 42, "3" = 43, "4" = 48, "5" = 53, "6" = 54, "7" = 49 }, source_units = 1026 }
-"0110" = { commands_by_row = { "0" = 34, "1" = 39, "2" = 39, "3" = 34 }, source_units = 647 }
-"01101001" = { commands_by_row = { "0" = 50, "1" = 55, "2" = 54, "3" = 49, "4" = 55, "5" = 50, "6" = 49, "7" = 54 }, source_units = 1002 }
-"0110100110010110" = { commands_by_row = { "0" = 27, "1" = 30, "2" = 30, "3" = 27, "4" = 30, "5" = 27, "6" = 27, "7" = 30, "8" = 30, "9" = 27, "10" = 27, "11" = 30, "12" = 27, "13" = 30, "14" = 30, "15" = 27 }, source_units = 600 }
-"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 32, "4" = 25, "5" = 25, "6" = 29, "7" = 29, "8" = 29, "9" = 32, "10" = 32, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 32 }, source_units = 728 }
-"11111110" = { commands_by_row = { "0" = 30, "1" = 31, "2" = 31, "3" = 32, "4" = 42, "5" = 43, "6" = 53, "7" = 47 }, source_units = 915 }
+"00000001" = { commands_by_row = { "0" = 39, "1" = 40, "2" = 39, "3" = 40, "4" = 39, "5" = 40, "6" = 48, "7" = 44 }, source_units = 325 }
+"00001100" = { commands_by_row = { "0" = 32, "1" = 33, "2" = 33, "3" = 34, "4" = 35, "5" = 36, "6" = 33, "7" = 34 }, source_units = 330 }
+"00110110" = { commands_by_row = { "0" = 46, "1" = 47, "2" = 58, "3" = 51, "4" = 73, "5" = 62, "6" = 85, "7" = 69 }, source_units = 350 }
+"0110" = { commands_by_row = { "0" = 45, "1" = 41, "2" = 57, "3" = 48 }, source_units = 330 }
+"01101001" = { commands_by_row = { "0" = 52, "1" = 48, "2" = 64, "3" = 55, "4" = 64, "5" = 55, "6" = 70, "7" = 59 }, source_units = 349 }
+"0110100110010110" = { commands_by_row = { "0" = 71, "1" = 67, "2" = 83, "3" = 74, "4" = 83, "5" = 74, "6" = 89, "7" = 78, "8" = 101, "9" = 85, "10" = 107, "11" = 89, "12" = 107, "13" = 89, "14" = 119, "15" = 96 }, source_units = 397 }
+"1101001101101101" = { commands_by_row = { "0" = 83, "1" = 76, "2" = 98, "3" = 87, "4" = 107, "5" = 94, "6" = 119, "7" = 98, "8" = 134, "9" = 109, "10" = 146, "11" = 116, "12" = 155, "13" = 120, "14" = 170, "15" = 131 }, source_units = 425 }
+"11111110" = { commands_by_row = { "0" = 54, "1" = 47, "2" = 54, "3" = 47, "4" = 54, "5" = 47, "6" = 63, "7" = 54 }, source_units = 337 }

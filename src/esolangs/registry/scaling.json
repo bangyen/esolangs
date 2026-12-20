@@ -54,7 +54,7 @@
   "line": "linear: at most 326*(38T+180n+900) pixels",
   "lorry": "linear: at most 40 (n=1), 12*2^n+11+P (n=2..8), 4*2^n+11G+F (n\u22659) characters: P prefix chars, G chunks, F fixed chars (exact=1..6,8)",
   "malbolge": "linear: worst R+3 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
-  "markont": "linear: race S characters. S prices the DAG (n\u22646) and the smallest split-interval route (exact\u22643) (race=4..23)",
+  "markont": "linear: at most S characters. S prices every run distinct at the best split",
   "minsky_swap": "linear: at most R characters. R races the pair cascade and the diagram (exact\u22648)",
   "moar_cheese_3": "linear: worst 61 (n=1), 150 (n=2), 2T+20n+104 (n=3..8), T+20n+408 (n\u22659) characters, n=1..14",
   "monotonic_boolfuck": "linear: worst 30 (n=1), 5T+13n+10-Z (n=2..4), 3T+H-Z (n\u22655) characters",

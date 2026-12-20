@@ -39,11 +39,6 @@
     "arm: if witness.phases: -> for block in _PHASE_BLOCKS:",
 ]
 
-# itertools.count() never exhausts; consumers close the name generator.
-"markont/generator.py" = [
-    "arm: for size in count(1): -> <exit>",
-]
-
 # Euler's sieve visits primes through least[value], then breaks there or at
 # prime*value > bound. The list contains least[value], so it never exhausts.
 "refractran/generator.py" = [

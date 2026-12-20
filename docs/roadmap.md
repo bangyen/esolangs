@@ -7,14 +7,14 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 These ledger cells claim an upper bound, not the attained worst case:
 scaling for 1 + i (from n=7), BFStack (from n=5), brainfuck (from n=8), Caballo, COD, Collatz Multiverse (from n=5), Dragon eater 67 loves eating children, IEBEL (from n=6),
-kxgxyo (from n=5), LaserFuck (from n=7), Line (from n=6), Lorry (from n=9), Minsky Swap (from n=8), oBrainfuck (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), Shakespeare (from n=12), Suffolk (from n=8) and Trml (from n=5).
-Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), brainfuck (from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), IEBEL (from n=6), LaserFuck (from n=3), Lorry (from n=9), Markont (from n=4), Monotonic Boolfuck (from n=5), oBrainfuck (from n=8), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=15), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
-workspace for 1 + i (n=7), A Painter Ant (from n=7), /// and Minsky Swap (n=5), 2D-Reverse (n=1), oBrainfuck (n=1, from n=8), artppeice (from n=6), Backstroke (from n=4), BrainIf (from n=10), BFStack (from n=5), Boolfuck, brainfuck (from n=8), Circuit Diagram, COD, Collatz Multiverse, Combientièm (from n=6), CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), EGL (from n=5), FALSE, Hot (from n=7), IEBEL (from n=6), LaserFuck (from n=4), Lorry (from n=9), Monotonic Boolfuck (from n=5), Quassaunt, ROTfuck (from n=4), SendStuff (from n=7), StackFlow (from n=7), Super SNUSP (from n=7), Trml (from n=5), Tubes (from n=7), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
+kxgxyo (from n=5), LaserFuck (from n=7), Line (from n=6), Lorry (from n=9), Markont, Minsky Swap (from n=8), oBrainfuck (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), Shakespeare (from n=12), Suffolk (from n=8) and Trml (from n=5).
+Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), brainfuck (from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), IEBEL (from n=6), LaserFuck (from n=3), Lorry (from n=9), Monotonic Boolfuck (from n=5), oBrainfuck (from n=8), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=15), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
+workspace for 1 + i (n=7), A Painter Ant (from n=7), /// and Minsky Swap (n=5), 2D-Reverse (n=1), oBrainfuck (n=1, from n=8), artppeice (from n=6), Backstroke (from n=4), BrainIf (from n=10), BFStack (from n=5), Boolfuck, brainfuck (from n=8), Circuit Diagram, COD, Collatz Multiverse, Combientièm (from n=6), CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), EGL (from n=5), FALSE, Hot (from n=7), IEBEL (from n=6), LaserFuck (from n=4), Lorry (from n=9), Markont, Monotonic Boolfuck (from n=5), Quassaunt, ROTfuck (from n=4), SendStuff (from n=7), StackFlow (from n=7), Super SNUSP (from n=7), Trml (from n=5), Tubes (from n=7), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 Race size cells pin a raced route instead: Shakespeare at
-n=9..11, Markont from n=4, 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
+n=9..11, 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
 Backstroke at n=4, 5, /// at n=7.
 
 ## Counting-gap size work
@@ -28,7 +28,7 @@ already one packed number). Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
-OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20),
+OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 11.8 (2026-12-20),
 and against grammar floors StackFlow 2.9 (12.2 against `T / log2(A)`,
 2026-12-20) and BrainIf 8.2 (30.0).
 
@@ -83,6 +83,15 @@ rows, counts against brute force).
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
   The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
   ones would save at most 9.1% (2026-12-20).
+  Rows cannot share its slots either (2026-12-20): `SEED`s between `DIGEST`s
+  would give one landing several parities, but `DIGEST DIGEST` cancels, so t
+  tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
+  for t = 1, 2, ..., under the 2^(t+1) that t+1 rows need; the count is a sum
+  of Fibonacci numbers, so this holds for every t.
+  Moving array 0's `SEED` solves to odd-index arrays, where a solve can be
+  shorter, saves at most 7.4/3.1/2.7% at n=8/10/12 with routing free
+  (2026-12-20): array 0's live `SEED`s are 26.8/18.9/14.0% of the program, and
+  each new host needs its own stash chunks to follow the address.
 - **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
   letting alternate lanes climb a second column, so no lane needs a spacer
   row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,
@@ -90,15 +99,6 @@ rows, counts against brute force).
   the columns, 22 rows or 11T again.  Merging `00` and `11` into one lane
   whose accumulator's parity is the answer saves a row but pads one step in
   eight: 3%, by price.
-- **Markont 27.9** (grammar floor; 31.5 naive): cut from 43.6 via run blocks activating several 4-row
-  slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
-  trade sets the last price to the crossed order's literal price (BUYs at
-  3 and 5 crossed by one SELL leave 5, not 8), so a symbol only takes
-  values the source spells.  An index telling T rows apart then needs T
-  orders of at least 12 chars (`BUY1I LIMIT5`), over twice the shipped
-  23,954 chars at n=12.  Leaving each slot's pattern as a resting price, so
-  only the picked slot is decoded, needs a reset a run and is longer: by
-  13.7% at n=8 and 0.3% at n=14, by price (2026-12-20).
 
 ## Small-n counting gap
 

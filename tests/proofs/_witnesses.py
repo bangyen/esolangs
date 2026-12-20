@@ -480,8 +480,6 @@ _WITNESS_BAND = {
     ("2D-Reverse", 16): "medium",  # 6.4 s.
     ("Hot", 12): "medium",  # 6.1 s.
     ("Fargo", 16): "medium",  # 1.8-3.2 s on CI, run 48355715181.
-    ("Markont", 22): "slow",  # 11.0 s.
-    ("Markont", 23): "slow",  # 21.5 s.
     ("Globe", 22): "slow",  # 15.5 s.
     ("Circuit Diagram", 11): "medium",
     ("Back", 15): "medium",
