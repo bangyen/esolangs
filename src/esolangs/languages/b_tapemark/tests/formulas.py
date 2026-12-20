@@ -2,7 +2,7 @@
 
 from functools import cache
 
-from esolangs.languages.b_tapemark.in_place import Shape, _draw, shapes
+from esolangs.languages.b_tapemark.in_place import Shape, draw, shapes
 
 _STEP = ((1, 0), (0, 1), (-1, 0), (0, -1))
 _MIRROR = {"\\": (1, 0, 3, 2), "/": (3, 2, 1, 0)}
@@ -19,21 +19,26 @@ def _area(shape: Shape) -> int:
 def _cells(n: int, _: str) -> int:
     """Unary counted area, then the least box with every chain at its longest.
 
-    A column holds at most one ``N`` a row, and a chain only adds rows.
+    A column holds at most one ``N`` a row, and a chain only adds rows.  A
+    table folded twice only undercuts this, and not where eleven letters fill
+    a column each.
     """
     if n == 1:
         return 9 * 14
-    longest = tuple(1 << a for a in range(n)) if n >= 4 else ()
-    return min(map(_area, shapes(_weights(n), longest)))
+    longest = [tuple((1 << a,) for a in range(n))] if n >= 4 else []
+    return min(map(_area, shapes(_weights(n), *longest)))
 
 
 @cache
 def _shippable(n: int) -> tuple[Shape, ...]:
-    """Every box, at any chain, that the worst case's does not beat."""
+    """Every box, at any chain, that the worst case's does not beat.
+
+    For ``n < 10``, where no table folds twice.
+    """
     weights, most = _weights(n), _cells(n, "")
-    found = set(shapes(weights, ()))
+    found = set(shapes(weights))
     for chain in range(1 + (1 << (n - 3)) if n >= 4 else 0):
-        chains = tuple(min(chain, 1 << a) for a in range(n))
+        chains = tuple((min(chain, 1 << a),) for a in range(n))
         found.update(shapes(weights, chains))
     return tuple(shape for shape in found if _area(shape) <= most)
 
@@ -119,9 +124,9 @@ def _worst(n: int) -> tuple[int, int]:
     steps = bits = 0
     for shape in _shippable(n):
         rows = 1 << shape.row_bits
-        size = 1 << (n if shape.chain is None else n - 1)
-        cells = ("N" if shape.chain else "0") + "0" * (size - 1)
-        source = _draw(_weights(n), cells, shape)
+        size = 1 << (n - shape.folds)
+        cells = ("N" if any(shape.chains) else "0") + "0" * (size - 1)
+        source = draw(_weights(n), cells, shape)
         columns = size // rows
         for first in {0, size % (1 << n)}:
             for row in (0, columns - 1):

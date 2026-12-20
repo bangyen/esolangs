@@ -1,7 +1,7 @@
 """B-tapemark Boolean program generator: a table walked by weighted stages.
 
 The default dialect leaves the table in the program, folded over its first
-input, and moves the program grid's marker over it from a program the stages
+one or two inputs, and moves the program grid's marker over it from a program the stages
 write on the second grid (:mod:`.in_place`).  Constant roots read all inputs
 into disposable marks and print a literal answer without that walk.  A
 symmetric table also races a counted layout: unit-weight stages address one of
@@ -19,8 +19,8 @@ Size:
     Constants: 2n + 2 cells in one row.
     n=10 random 1847: 2,203 chars, a 28 x 83 grid (2,324 cells). The counted
     layout wins every symmetric table: n=10 parity: 748 chars.
-    n=14 random 1847: 12,647 chars (12,690 cells);
-    n=16 random 1847: 41,460 chars (41,554 cells).
+    n=14 random 1847: 9,560 chars (10,106 cells);
+    n=16 random 1847: 25,806 chars (25,850 cells).
     ``balance`` picks the layout by the rendered side instead of area:
     n=10 random is 86 on a side.
 """

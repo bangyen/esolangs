@@ -15,12 +15,14 @@ when negative. The input cursor contributes `bl(n)` independently.
 The start arrow occupies no program cell.
 
 A lookup is a box: `R = 2^a` rows of `C` columns of cells, `RC = T`, or
-`T/2` folded over the first input with a chain of `k ≤ R` compares, beside
+`T/2` folded over the first input with a chain of `k ≤ R` compares, or, from
+ten inputs, `T/4` folded over two with a chain for each of 13 letters, beside
 a stack of stages cut into at most four columns. Every chain is at most
 `R`, reached at every `a` by one table with an `N` at each fourth cell, so
-the least area at the longest chains is the worst area, and a box ships only
-within it. [The formula](../../src/esolangs/languages/b_tapemark/tests/formulas.py)
-enumerates those boxes and walks each with no blank cell.
+the least area at the longest chains of one fold is the worst area (the same
+table fills eleven letters' columns, so two folds cost more), and a box ships
+only within it. [The formula](../../src/esolangs/languages/b_tapemark/tests/formulas.py)
+enumerates those boxes below ten inputs and walks each with no blank cell.
 
 The stages write the second grid's marks: a row input's 0 bit writes one
 pipe for each row of its weight, a 1 none, and every other block writes the

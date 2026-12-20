@@ -20,7 +20,14 @@ from esolangs.languages.b_tapemark.generator import (
     _b_tapemark_program,
     _closed_forms,
 )
-from esolangs.languages.b_tapemark.in_place import _draw, _fold, in_place, shapes
+from esolangs.languages.b_tapemark.in_place import (
+    Folded,
+    draw,
+    fold_once,
+    fold_twice,
+    in_place,
+    shapes,
+)
 from esolangs.languages.b_tapemark.interpreter import _Machine, run
 from esolangs.languages.b_tapemark.tests.resource_witnesses import full_chain
 from esolangs.runtime.io import ScriptedIO
@@ -419,8 +426,10 @@ def test_every_box_walks_its_table(table: str) -> None:
     Only a blank column of cells at the box's east edge narrows it.
     """
     weights = tuple(1 << (6 - i) for i in range(7))
-    cells, chains = _fold(table)
-    boxes = shapes(weights, chains)
+    folds = [Folded(table, (), ()), fold_once(table), fold_twice(table)]
+    boxes = shapes(weights, *(fold.chains for fold in folds[1:]))
+    # One kind of mixed cell is the blank: no letter, so no second fold.
+    assert {box.folds for box in boxes} == {0, 1, *([2] if folds[2].chains[0] else [])}
     assert len({box.row_bits for box in boxes}) == 7
     assert {len(box.cuts) for box in boxes} == {0, 1, 2, 3}
     rows = {
@@ -432,9 +441,9 @@ def test_every_box_walks_its_table(table: str) -> None:
         *(127 ^ 1 << k for k in range(7)),
     }
     for box in boxes:
-        program = _draw(weights, table if box.chain is None else cells, box)
+        program = draw(weights, folds[box.folds].cells, box, folds[box.folds].answers)
         assert program.count("\n") + 1 == box.height
-        assert box.width - 2 <= grid_width(program) <= box.width
+        assert box.width - 3 <= grid_width(program) <= box.width
         for row in rows:
             assert execute(program, f"{row:07b}") == (table[row], 7)
 

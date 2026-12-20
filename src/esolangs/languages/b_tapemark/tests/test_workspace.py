@@ -70,8 +70,8 @@ def test_fewer_inputs_stay_below_the_full_box() -> None:
             kept = [1 << k for k in reversed(range(used))]
             for before in range(n - used + 1):
                 weights = (0,) * before + tuple(kept) + (0,) * (n - used - before)
-                chains = tuple(1 << a for a in range(used))
-                boxes = shapes(weights, () if before or used < 4 else chains)
+                chains = tuple((1 << a,) for a in range(used))
+                boxes = shapes(weights, *([] if before or used < 4 else [chains]))
                 assert min(map(_area, boxes)) < _cells(n, "")
 
 

@@ -20,7 +20,7 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the table stays on the program grid, a cell for two rows; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
+qualification = "the table stays on the program grid, a cell for two rows or, from ten inputs, four; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
 definitions = ["W = program grid, marks on the second grid, positions and input cursor"]
 
 [generator_sizes]
@@ -111,7 +111,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 12647
+size = 9560
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -120,7 +120,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 41460
+size = 25806
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -135,8 +135,8 @@ witnesses = "esolangs.languages.b_tapemark.tests.resource_witnesses:resource_tab
 # Symmetric tables race a counted layout of at most 50n + 24 commands.
 # A box has R = 2^a rows of C columns, RC <= T, and 4 stack columns at most:
 # area / RC >= 1 + 9/C and the stack's height is at least C/4, against
-# 1 + O(1/sqrt T) at R = 2C, so a shipped box has R and C in O(sqrt T), and
-# every block's path is linear in them.
+# 1 + O(1/sqrt T) at R = 2C, so a shipped box has R, C and its chains in
+# O(sqrt T), and every block's path is linear in them.
 provider = "esolangs.languages.b_tapemark.tests.formulas:_steps"
 exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -179,15 +179,26 @@ band = "fast"
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Remove the discarded default-dialect build before the requested build. No generated source changes; both dialects match the previous bytes through n=3 at default and width=1, with every default row executed. A regression refuses any default-dialect call when old is requested. Existing bounds, pins and Size anchors stay unchanged. The earlier area_default derivation predates area_copy; current tests/formulas.py traces arbitrary run lengths, and proof_formulas.py bounds the area fold using c>=5 and r>=3. Corrected default-new-dialect execution derivation: Execution bound for the default new dialect: Te=2^m projected entries, S=ceil(Te/c), and stage weights sum to Te-1. The uncompacted folded count is Te+6Sc+8S-3c+44n-2+sum(4ceil(w/r)-6 for ceil(w/r)>=2), by the copy/stage accounting in tests/formulas.py; deleting blank rows or columns can only shorten it. For n>=2 all three copy candidates have c>=5 and r>=3. The area candidate is at most best: floor(sqrt(104T/(63n))) <= floor(sqrt(4T/3)) <= best, and best>=6n-3>=9 covers its floor5. Thus 3c<=18n-9+4T/3. With Sc<=Te+c, S<=Te/c+1, and turn sum<=4(Te-1)/r, the count is at most149Te/15+3c+44n+6 <=169T/15+62n-3, below15T+62n+9. At n=1 the folded copy choices2/3/5 have weight1 and no multi-run penalty; the same count is at most67, below101. The narrow bound remains13N+2Te+37n+9<=15T+37n+9 since N=max(Te,n+1)<=T. Wide remains4T+42n+5; constants take2n+2. This covers the area candidate's run3 without the former invalid run>=9 assumption. "
 
-[ablations.table_in_place_20261220]
-kind = "replay"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 14410, after = 4860, unit = "cells" }
+[ablations.second_fold_20261220]
+kind = "measurement"
+witness = { arity = 14, rule = "random", seed = 1847 }
+source = { value = 10106, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "The table was copied to the second grid, three cells an entry and a command or two each.  After a swap the second grid's | moves the program grid's marker, so the table stays put at one cell an entry, and the stages write about sqrt T pipes instead.  Folding the table over the first input halves it again: 0, 1, blank (filled by copying the input in) and N, whose compare flies north out of the table through a chain one compare longer than the N above it.  The stack of stages is cut into up to four columns.  Random tables, seed 1847, cells: 1,846 to 1,392 at n=8, 4,978 to 2,324 at n=10, 14,410 to 4,860 at n=12, 53,354 to 12,690 at n=14, 204,970 to 41,554 at n=16.  Unfolded alone: 2,880 at n=10, 6,681 at n=12, 74,752 at n=16 on one other random table each.  No larger on every table of n=2 and 3 and 81 of n=4..12, area or balanced side.  Steps fall from linear to sqrt T (n=8 bound 1,233 to 879) but rise at n=2..5 (235 to 281 at n=4); so do the bits (3,548 to 3,941 at n=4, 25,970 to 13,734 at n=8)."
+notes = "A cell holds four rows: a digit, blank or one of 13 letters, each letter with its own chain of compares.  The way back passes a pipe for each chain above it, then one for each step of the first two inputs, so the marker stands on the answer in a small table.  Against one fold, random tables seed 1847: 4,860 to 4,816 cells at n=12, 7,384 to 6,768 at n=13, 12,690 to 10,106 at n=14, 22,092 to 15,288 at n=15, 41,554 to 25,850 at n=16; tables of three or four subtable kinds 17-34% at n=12..14.  Below n=10 it won 2 of 600 tables by 0.1% at most, so it races from ten inputs.  Row 0 at n=16 takes 6,092 commands against 4,935."
+
+[ablations.table_in_place_20261220]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 14410, after = 4816, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "The table was copied to the second grid, three cells an entry and a command or two each.  After a swap the second grid's | moves the program grid's marker, so the table stays put at one cell an entry, and the stages write about sqrt T pipes instead.  Folding the table over the first input halves it again: 0, 1, blank (filled by copying the input in) and N, whose compare flies north out of the table through a chain one compare longer than the N above it.  The stack of stages is cut into up to four columns.  Random tables, seed 1847, cells: 1,846 to 1,392 at n=8, 4,978 to 2,324 at n=10, 14,410 to 4,860 at n=12, 53,354 to 12,690 at n=14, 204,970 to 41,554 at n=16, before the second fold.  Unfolded alone: 2,880 at n=10, 6,681 at n=12, 74,752 at n=16 on one other random table each.  No larger on every table of n=2 and 3 and 81 of n=4..12, area or balanced side.  Steps fall from linear to sqrt T (n=8 bound 1,233 to 879) but rise at n=2..5 (235 to 281 at n=4); so do the bits (3,548 to 3,941 at n=4, 25,970 to 13,734 at n=8)."
 
