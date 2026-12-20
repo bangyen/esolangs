@@ -12,7 +12,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 1682
+size = 1484
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.cod.generator:cod_request"
@@ -45,6 +45,19 @@ audited = 2026-12-19
 construction = "esolangs.languages.cod.generator:cod_request"
 notes = "The pre-order one-wire tree is the only COD tree found that avoids every case the page leaves open (cod meetings, crossings, non-T +); the read-mode tree (Theta(T log T)) and a two-wire O(T) tree both cross corridors.  Feeding each unfolded node's first child along row 4 (no tap, no second arm), addressing by height + 2, 12 rows and a gauntlet trimmed to the codes it must guard cut 9,422 to 4,488 cells at n=4 parity and 52.8% at n=7 and 8 (notes/cod-scaling/planar4.py, check2.py); splitting each node on its read row (bit 0 along row 2 through the first child's read dot) drops two rows, 12 to 10, 16.7% at every n; putting each U-trap's end ops in its corners (5 columns, not 7) cuts 15.5% more; letting the wire's offset rest at or below 0 between a tap's consume and the next guard, riding ops on the risers and reading one column past a tap's column cuts 21.7-21.8% more on random tables at n=6..12 (notes/cod-offset/sizes.py); reading an ignored input in passing (no arms) and giving a constant subtable one arm, its reads done by a copy that dies on `-`, cuts 20.8-20.9% more on random tables at n=7, 8, 11 and 12, the bare reads alone about 10%, and nothing on parity (notes/cod-const/check.py, ignored.py); about 168 cells an entry at n=12 (proof_formulas.area), 126 on random tables.  No U-trap shorter than 5 ops passes exactly 1 and kills every larger value from either side (notes/cod-leaves/trap.py). No 1D U-trap of length <= 9 kills both signs (proof: a round trip adds a fixed sum)."
 
+[ablations.short_codes]
+kind = "replay"
+baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 71748, after = 57395, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 341, 1023]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.cod.generator:cod_request"
+notes = "Labels are unary and the 16 shared codes, two an eight-entry subtable, stood above every tree code and the answers: 12..27 at n=12. A cut tree now sends no answer (its constants address a shared block), the tree's lowest levels keep the smallest codes, the shared blocks come next and the few nodes of the levels above go last, their taps killing the shared codes: 6..21. The tree's taps stand as far below 0 as there are low levels, nearer its joins. The U-trap folds into 3 columns for 5, at one more row. Random 1847: 16.4% n=8, 20.0% n=10, 23.7% n=12. Added state: a block's two offsets, the labels its tap kills and the least its joins pass."
+
 [ablations.shared_blocks]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
@@ -72,14 +85,14 @@ witnesses = "esolangs.languages.cod.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The answering cod's lineage goes east from column 1 to the `---`.  Four
-# columns hold at most one fold of the wire, 2(H - 10) cells more, so that
-# takes C(H - 8)/2 ticks.  It spends at most 2H a level on rows: up the tap
+# columns hold at most one fold of the wire, 2(H - 11) cells more, so that
+# takes C(H - 9)/2 ticks.  It spends at most 2H a level on rows: up the tap
 # and through its trap, down an arm and its.  A copy left in a trap dies one
 # lap in 5 ticks for each 1 it carries; that is at most its code plus 2, and
 # codes end at n + 64 (generator._SHARED).  The rest is the way to the trap.
 # Every row run of the default programs at n <= 8: without the last two terms
-# it is short by at most 8 ticks.
-expression = "C*(H-8)/2+2H*n+5n+360"
+# it is short by at most 9 ticks.
+expression = "C*(H-9)/2+2H*n+5n+360"
 source_terms = { names = ["C", "H"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
 exact = false
 arities = [1, 2, 3, 4, 5, 6]
@@ -105,7 +118,7 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # The full tree over a cut of 0, 1 or 2, every arm sending the largest label
 # there is, then all functions of that many inputs (proof_formulas.area).
-# Random tables take 80 to 92% of it.
+# Random tables take 76 to 90% of it.
 provider = "esolangs.languages.cod.proof_formulas:area"
 exact = false
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -114,11 +127,11 @@ unit = "cells"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "H(W+3), W the full tree's columns over 16 shared blocks" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 87, "1" = 87, "2" = 87, "3" = 87, "4" = 107, "5" = 107, "6" = 120, "7" = 135 }, source_units = 709 }
-"00001100" = { commands_by_row = { "0" = 77, "1" = 77, "2" = 77, "3" = 77, "4" = 107, "5" = 107, "6" = 108, "7" = 108 }, source_units = 629 }
-"00110110" = { commands_by_row = { "0" = 127, "1" = 127, "2" = 145, "3" = 145, "4" = 147, "5" = 149, "6" = 151, "7" = 167 }, source_units = 1029 }
-"0110" = { commands_by_row = { "0" = 79, "1" = 81, "2" = 83, "3" = 99 }, source_units = 549 }
-"01101001" = { commands_by_row = { "0" = 148, "1" = 150, "2" = 132, "3" = 148, "4" = 152, "5" = 168, "6" = 168, "7" = 170 }, source_units = 1039 }
-"0110100110010110" = { commands_by_row = { "0" = 233, "1" = 235, "2" = 218, "3" = 235, "4" = 216, "5" = 233, "6" = 235, "7" = 237, "8" = 238, "9" = 255, "10" = 257, "11" = 259, "12" = 257, "13" = 259, "14" = 242, "15" = 259 }, source_units = 1682 }
-"1101001101101101" = { commands_by_row = { "0" = 251, "1" = 251, "2" = 269, "3" = 271, "4" = 249, "5" = 249, "6" = 267, "7" = 267, "8" = 269, "9" = 271, "10" = 273, "11" = 289, "12" = 271, "13" = 271, "14" = 289, "15" = 291 }, source_units = 2049 }
-"11111110" = { commands_by_row = { "0" = 97, "1" = 97, "2" = 97, "3" = 97, "4" = 117, "5" = 117, "6" = 119, "7" = 135 }, source_units = 709 }
+"00000001" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 109, "5" = 109, "6" = 122, "7" = 141 }, source_units = 659 }
+"00001100" = { commands_by_row = { "0" = 71, "1" = 71, "2" = 71, "3" = 71, "4" = 107, "5" = 107, "6" = 109, "7" = 109 }, source_units = 582 }
+"00110110" = { commands_by_row = { "0" = 113, "1" = 113, "2" = 137, "3" = 137, "4" = 139, "5" = 141, "6" = 146, "7" = 165 }, source_units = 934 }
+"0110" = { commands_by_row = { "0" = 72, "1" = 74, "2" = 79, "3" = 98 }, source_units = 483 }
+"01101001" = { commands_by_row = { "0" = 137, "1" = 139, "2" = 118, "3" = 137, "4" = 144, "5" = 163, "6" = 163, "7" = 165 }, source_units = 912 }
+"0110100110010110" = { commands_by_row = { "0" = 189, "1" = 191, "2" = 170, "3" = 189, "4" = 196, "5" = 215, "6" = 215, "7" = 217, "8" = 196, "9" = 215, "10" = 215, "11" = 217, "12" = 241, "13" = 243, "14" = 222, "15" = 241 }, source_units = 1484 }
+"1101001101101101" = { commands_by_row = { "0" = 231, "1" = 231, "2" = 231, "3" = 233, "4" = 255, "5" = 255, "6" = 261, "7" = 261, "8" = 257, "9" = 259, "10" = 239, "11" = 259, "12" = 287, "13" = 287, "14" = 289, "15" = 291 }, source_units = 1859 }
+"11111110" = { commands_by_row = { "0" = 93, "1" = 93, "2" = 93, "3" = 93, "4" = 117, "5" = 117, "6" = 125, "7" = 145 }, source_units = 659 }

@@ -10,6 +10,7 @@ from esolangs.languages.cod.interpreter import _Machine, run
 from esolangs.languages.cod.tests.cod_model import check, ponds
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.oracle_support import after_step, reject_faults
+from tests.support.witness_tables import narrow_automaton
 
 CAT = " ~.~\n~~.~~~~\n~>.+---\n~ ~ ~~~\n~   ~\n~~~~~"
 TRUTH = " ~.~\n~~.~~~~\n~>.+---\n~~~<~~~\n  ~_~~~\n  ~+---\n  ~ ~~~\n  ~~~"
@@ -128,14 +129,30 @@ def test_every_cut_answers_every_row(*, cut: int, deep: bool, rise: int) -> None
     """Random, folded and constant subtables, whether or not the layout wins."""
     dense = format(random.Random(cut).getrandbits(32), "032b")
     for table in ("0110" * 4 + "1" * 8 + "00010001", dense):
-        drawn = _Tree(table, 5).blocks(cut, deep=deep)
-        assert drawn is not None
-        assert _wrong(_draw(drawn, rise), table) == []
+        for answers in (True, False):
+            drawn = _Tree(table, 5).blocks(cut, deep=deep, answers=answers)
+            assert drawn is not None
+            assert _wrong(_draw(drawn, rise), table) == []
     # Positive control: one shared label off by one lands on another block.
     if cut == 2 and not deep:
         at = next(i for i, b in enumerate(drawn) if b.east and b.east != b.south)
         drawn[at] = drawn[at]._replace(east=drawn[at].south)
         assert _wrong(_draw(drawn, rise), table)
+
+
+def test_a_low_label_under_an_upper_block_keeps_its_arm_nonnegative() -> None:
+    # A join below minus its label once left the arm one high, and two cods met.
+    n = 8
+    table = narrow_automaton(n, 4, 1)
+    drawn = _Tree(table, n).blocks(4)
+    assert drawn is not None
+    assert any(b.south + b.rest(b.south) == 0 for b in drawn)
+    for rise in (0, 2):
+        program = _draw(drawn, rise)
+        for row in (0, 68, 100, 137, 255):
+            io = ScriptedIO(" ".join(format(row, f"0{n}b")))
+            run(program, io)
+            assert io.getvalue() == table[row], (rise, row)
 
 
 def test_constants_are_narrower_than_the_nodes_they_replace() -> None:
@@ -148,3 +165,29 @@ def test_constants_are_narrower_than_the_nodes_they_replace() -> None:
                 node = _layout(_Block(code, "wire", *arms), rise).width
                 # Each node below adds at least its read and an arm.
                 assert constant.width <= node + 8 * ((1 << height) - 2)
+                # One over shared blocks sends the label of its own.
+                for label in (code + 1, code + 20):
+                    block = _Block(
+                        code,
+                        "wire",
+                        label,
+                        None,
+                        reads=height,
+                        enter=-5,
+                        leave=-5,
+                        kills=(),
+                        least=code + 1,
+                    )
+                    arms = (label, label) if height == 1 else (code - 1, None)
+                    node = block._replace(south=arms[0], east=arms[1], reads=0)
+                    # Below are its two children, with two arms or a tap each.
+                    below = (
+                        0
+                        if height == 1
+                        else _layout(
+                            block._replace(code=code - 1, east=label, reads=0), rise
+                        ).width
+                    )
+                    assert (
+                        _layout(block, rise).width <= _layout(node, rise).width + below
+                    )

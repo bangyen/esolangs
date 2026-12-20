@@ -48,8 +48,9 @@ Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
 
-- **COD 237:** 68 cells an entry at n=12 (from 127) since subtables of two
-  inputs stand once, at most 16 blocks, and the wire folds under the traps
+- **COD 180:** 52 cells an entry at n=12 (from 68) since the shared blocks'
+  codes fell from 12..27 to 6..21 and the traps fold (2026-12-20), and from
+  127 since subtables of two inputs stand once, at most 16 blocks
   (2026-12-19).  Each three-input node is a tap, a read, two arms and two
   labels.  Sharing three inputs needs up to 256 blocks and loses through
   n=16 (10.2M cells to 4.8M).  No U-trap is shorter than 5 ops
