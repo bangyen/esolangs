@@ -34,7 +34,7 @@
   "dragon_eater_67_loves_eating_children": "linear: at most 25 (n=1), 11T+19n-18 (n=2..3), 198 (n=4), R (n\u22655) characters. R the shorter of tree and chunk lookup (exact\u22644)",
   "egl": "linear: worst 3T+25n+digits(T)+8 (n=1..3), 152 (n=4), 204 (n=5), T+2^\u230a(n+2)/2\u230b+5\u00b72^(n-1-\u230a(n+2)/2\u230b)+25n+digits(2^\u230a(n+2)/2\u230b)+digits(3\u00b72^(n-1-\u230a(n+2)/2\u230b))+28 (n\u22656) characters",
   "emblema": "linear: worst 36 (n=1), 2T+5n+29+min(T/2,3n-2) (n=2..6), 5T/4+8n+76 (n=7..8), 23T/32+8n+276 (n=9..13), 3T/8-2\u2308T/2048\u2309+8n+4516 (n\u226514) characters: 1-8 rows a test",
-  "eval": "linear: worst T+7n+D+1, unwrapped",
+  "eval": "linear: worst T+7n+D+1 (n=2..3), 3T/4+7n+D+12 (n\u22654) characters, unwrapped",
   "false": "linear: worst 68 (n=4), 84 (n=5), 10n+21+11T/32 (n=6..9), 5n+61+11T/32+5T/512 (n\u226510) characters through n=15",
   "fargo": "linear: worst F. F prices the packed lookup from eight inputs",
   "fish": "linear: worst 18n+18 (n=2), 15\u2308(4n+43)/15\u2309+6+\u2308T/6\u2309 (n=3..45), 2^bl(4n+39+4bl(4n+43))+6+\u2308T/6\u2309 (n=46..55), 2T (n\u226556) cells",

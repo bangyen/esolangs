@@ -58,7 +58,7 @@ class TestEvalBoolean:
         # diagram, which shares its two subtables a level, is off.
         with _without_diagram():
             assert_analysis_complement("Eval", "read_at", _parity_flipped(6))
-        assert_analysis_complement("Eval", "subtree_ids", _parity_flipped(6))
+        assert_analysis_complement("Eval", "subtree_ids", _parity_flipped(7))
         _check_constants()
         full = boolean.eval("10010110")
         folded = boolean.eval("11111111")
@@ -202,8 +202,8 @@ class TestEvalBoolean:
         table = _parity_flipped(n)
         template = esolangs.generate("Eval", table)
         # The template is the exact shape of every program it fills to; the
-        # diagram ships here (the lookup is 156).
-        assert len(template.source) == len(self.instantiate(template, [0] * n)) == 147
+        # paired lookup ships here (the diagram is 147).
+        assert len(template.source) == len(self.instantiate(template, [0] * n)) == 131
         for combo in range(2**n):
             bits = row_bits(combo, n)
             got = self.run_eval(self.instantiate(template, bits))
@@ -224,7 +224,7 @@ class TestEvalBoolean:
                     assert self.run_eval("0+0" + "0" * rows + plan.text + ".") == "0"
 
     def test_lookup_computes_its_table(self) -> None:
-        """The lookup answers on both sides of the first string drop, at n=5."""
+        """The lookup answers on both sides of the first string drop, at n=6."""
         from esolangs.languages.eval.tests.resource_witnesses import _parity_flipped
 
         # Symmetric tables count, so these are one row off parity and AND.
@@ -238,7 +238,7 @@ class TestEvalBoolean:
             n = len(table).bit_length() - 1
             with _without_diagram():
                 template = esolangs.generate("Eval", table)
-            assert ('"' in template.source) == (n >= 5)
+            assert ('"' in template.source) == (n >= 6)
             for combo in range(2**n):
                 program = self.instantiate(template, row_bits(combo, n))
                 assert self.run_eval(program) == table[combo], (table, combo)
