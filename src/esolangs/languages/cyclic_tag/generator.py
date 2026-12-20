@@ -13,7 +13,7 @@ tables count the row in zeros.  The queue is the inputs, then a marker:
 ``0110`` on row 2 is ``00;0;1;0;;;0,101``.  A constant table is one empty
 production: the inputs are deleted unread, then the literal answer.
 
-From five essential inputs the shorter of that and :func:`_blocks` ships:
+From five essential inputs the shorter of that and :func:`tag_blocks` ships:
 the a = floor((m + 2)/3) high inputs pad to one of D = 2^a blocks, and the
 low ones delay its read so one of its B payload bits meets the only
 appending production.  The pointer passes one production a row, so neither
@@ -36,6 +36,7 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tag_blocks import tag_blocks
 from esolangs.generation.tag_diagram import TagDiagram
 from esolangs.generation.template import (
     InputSlot,
@@ -52,48 +53,6 @@ def cyclic_tag(truth_table: str) -> str:
     return _layout(truth_table).source
 
 
-def _blocks(n: int, used: list[int], table: str) -> TemplateLayout:
-    """Select a block by the high inputs, then a bit in it by the low ones.
-
-    The queue is the inputs with a marker ``1`` after the a high ones.  A
-    high 1 appends its weight in zeros, so the marker's copy meets block Y
-    (production Q + Y, Q = n + 1) and appends it; a low 1 appends its weight
-    after that copy, delaying the block by Z.  Block Y opens with D - Y
-    zeros, so its payload bit k is always read at phase Q + 1 + D + Z + k,
-    in a run of empty productions save one at Q + D + B, which appends ``1``.
-    Only payload bit B - 1 - Z meets it; the payload stores the row's B
-    answers reversed, and a trailing 0 is deleted last otherwise.
-    """
-    m = len(used)
-    # D near (3T)**(1/3) minimizes DB + D**2/2 + 3B: this split matches the
-    # size argmin for every m from 5 to 40, where the blocks can win.
-    a = (m + 2) // 3
-    b = m - a
-    d, w = 1 << a, 1 << b
-    rank = {slot: k for k, slot in enumerate(used)}
-    rules: list[str] = []
-    queue: list[str | InputSlot] = []
-    for slot in range(n):
-        k = rank.get(slot)
-        if k is None:
-            rules.append("")  # deleted unread
-        elif k < a:
-            rules.append("0" * (1 << (a - 1 - k)))
-        else:
-            rules.append("0" * (1 << (m - 1 - k)))
-        queue.append(_INPUT)
-        if k == a - 1:
-            rules.append("1")
-            queue.append("1")
-    q = n + 1
-    for y in range(d):
-        payload = "".join(table[y * w + w - 1 - k] for k in range(w))
-        rules.append("0" * (d - y) + payload + "0")
-    fire = q + d + w
-    rules.extend("1" if p == fire else "" for p in range(q + d, q + d + 2 * w + 3))
-    return layout_fragments((";".join(rules) + ",", *queue))
-
-
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
@@ -105,14 +64,13 @@ def _layout(truth_table: str) -> TemplateLayout:
     if len(used) < 2:
         return direct
     projected = read_at(truth_table, used, n)
-    best = min(
-        direct, _blocks(n, used, projected), key=lambda layout: len(layout.source)
-    )
+    rules, queue = tag_blocks(n, used, projected, _INPUT)
+    blocks = layout_fragments([";".join(rules) + ",", *queue])
+    best = min(direct, blocks, key=lambda layout: len(layout.source))
     plan = TagDiagram(n, used, projected, _INPUT)
     # Productions, one separator fewer, the comma and the queue.
     if plan.rule_bits() + plan.period + plan.queue_bits() < len(best.source):
-        rules = ";".join(plan.productions())
-        return layout_fragments((rules + ",", *plan.queue()))
+        return layout_fragments((";".join(plan.productions()) + ",", *plan.queue()))
     return best
 
 

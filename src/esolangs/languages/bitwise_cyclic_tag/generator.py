@@ -1,36 +1,41 @@
-"""Bitwise Cyclic Tag Boolean program generator: the table as a forward walk.
+"""Bitwise Cyclic Tag Boolean program generator: compiled tag productions.
 
-BCT has no branch, so all an input can change is how much data is appended, and
-so how far the pointer has moved when a later bit is read.  Input ``i`` appends
-three zeros per unit of its place value over pairs of rows, the lowest input two,
-and a sentinel ``1`` lands behind them.  A cell ``1 a 0 b 1 0 0`` holds two rows
+Cyclic tag's block layout (:func:`tag_blocks`), one ``1c`` a production bit
+and a ``0`` a production, ships from three inputs.  The shared tag diagram
+(:class:`TagDiagram`), compiled alike, races it.
+
+Below that the table is a forward walk.  Input ``i`` appends three zeros per
+unit of its place value over pairs of rows, the lowest input two, and a
+sentinel ``1`` lands behind them.  A cell ``1 a 0 b 1 0 0`` holds two rows
 and eats three zeros whatever ``b`` is (``b`` is a delete when 0, the operand of
 the next ``1`` when 1), so the walk arrives at cell ``index // 2``; the sentinel
 fires ``a`` or, two zeros later, ``b``, and the trailing ``00`` eats a 1 answer
 so no indexed row cascades; a 0 answer is inert and the next delete eats it.
+Symmetric tables walk to their count of set bits.
 Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
-Emission is ``program,data``; the count and why a cell needs seven characters:
-``docs/proofs/index.md``.  The walk reaches a row by eating every cell
-before it, so it folds no constant or repeated span; the shared tag
-diagram (:class:`TagDiagram`), compiled one ``1c`` a bit and a ``0`` a
-production, races it.
+Emission is ``program,data``.
 
 Size:
-    Theta(T) chars, 13/2 per row, independent of the table's values;
-    n=10 random 1847: 6,679 chars, n=12 random 1847: 26,651 chars.
+    2T + D^2 + 6D + 4B + 2n + 6 chars from three inputs, D = 2^((n+2)//3)
+    blocks of B rows ([ablations.compiled_blocks]), independent of the
+    table's values; n=10 random 1847: 2,682 chars, n=12 random 1847:
+    9,598 chars.
     Symmetric tables count set bits from three inputs: n=8 parity: 132 chars,
     n=8 and: 132 chars.
     The compiled diagram is twice the tag productions plus P, under
-    13T/2 on narrow tables from n=12; every tag step runs its production's
-    commands, so it takes up to ceil(S/P) passes over the program.
+    the blocks on narrow tables from n=14; every tag step runs its
+    production's commands, so it takes up to ceil(S/P) passes over the program.
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterable
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.tag_blocks import tag_blocks
 from esolangs.generation.tag_diagram import TagDiagram
 from esolangs.generation.template import (
     InputSlot,
@@ -83,20 +88,23 @@ def _layout(truth_table: str) -> TemplateLayout:
     used = essential_inputs(truth_table, n)
     if len(used) < 2:
         return best
-    plan = TagDiagram(n, used, read_at(truth_table, used, n), _INPUT)
+    projected = read_at(truth_table, used, n)
+    blocks = _compiled(*tag_blocks(n, used, projected, _INPUT))
+    best = min(best, blocks, key=lambda layout: len(layout.source))
+    plan = TagDiagram(n, used, projected, _INPUT)
     # A ``1`` per production bit, a closing ``0`` each, the comma and queue.
     size = 2 * plan.rule_bits() + plan.period + 1 + plan.queue_bits()
     if size < len(best.source):
-        return _compiled(plan)
+        return _compiled(plan.productions(), plan.queue())
     return best
 
 
-def _compiled(plan: TagDiagram) -> TemplateLayout:
-    """Compile the tag diagram: ``1c`` a production bit, then ``0``."""
-    rules = "".join(
-        "".join("1" + bit for bit in rule) + "0" for rule in plan.productions()
-    )
-    return layout_fragments((rules + ",", *plan.queue()))
+def _compiled(
+    productions: Iterable[str], queue: list[str | InputSlot]
+) -> TemplateLayout:
+    """Compile a cyclic tag system: ``1c`` a production bit, then ``0``."""
+    rules = "".join("".join("1" + bit for bit in rule) + "0" for rule in productions)
+    return layout_fragments((rules + ",", *queue))
 
 
 def bitwise_cyclic_tag_request(request: GenerationRequest) -> TemplateLayout:

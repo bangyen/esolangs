@@ -6,7 +6,7 @@ backlinks = 179
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the table is the program, one seven-bit cell per two rows; each embedded bit above the lowest appends three walk zeros per unit of its pair index, the lowest two, and a cell consumes exactly three whichever of its row bits is a delete or an operand, so the zeros carry the program pointer to the indexed cell and the held-back sentinel arrives there to fire its first or second row; the trailing `00` consumes the answer it just appended, without which a 1 would cascade into the cells below; the Cyclic tag round-per-level diagram, compiled, ships where shorter"
+qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; below three inputs, and by the count of set inputs on symmetric tables, zeros carry the program pointer to a seven-bit cell of two rows; the Cyclic tag round-per-level diagram, compiled, ships where shorter"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 17, "1" = 22, "2" = 22, "3" = 27, "4" = 22, "5" = 27, "6" = 27, "7" = 32 }, source_units = 57 }
@@ -35,6 +35,17 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
+[ablations.compiled_blocks]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2682, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
+notes = "Cyclic tag's block layout, compiled one 1c a production bit and a 0 a production, costs two characters a row against the walk's six and a half. Random tables, old to new: 11.2% at n=4, 31.2%, 42.0%, 46.8% and 54.0% at n=5 to 8 (200 tables each), 59.8% at n=10, 64.0% at n=12 and 67.2% at n=16; exhaustively through n=3 no table grew. Worst steps fall from 1,226 to 423 at n=8."
+
 [audits]
 trick_prototype = 2026-11-02
 plain_rewrite = 2026-10-29
@@ -54,7 +65,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 6679
+size = 2682
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
@@ -63,7 +74,7 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 arity = 12
 rule = "random"
 seed = 1847
-size = 26651
+size = 9598
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
@@ -90,36 +101,44 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 witnesses = "esolangs.languages.bitwise_cyclic_tag.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Each set bit banks three zeros. With n+1 cells the walk takes at most
-# 9n+5 commands and the stream holds at most 3n+1 bits; the walk's queue
-# is 3T/2 + 1 bits.  A compiled shared diagram runs every production's
+# The blocks are read in one pass: n+3+D+2B deletions and an append a
+# production bit. A compiled shared diagram runs every production's
 # commands each tag step: K is
 # ceil(S/P) passes for S its worst tag steps, about m^2 T near the size
 # crossover, hence T log**2 T.
-expression = "max(19T/4 + n + 2, K)"
-source_terms = { names = ["K"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:execution_terms" }
+expression = "max(T+D*(D+1)/2+3D+3B+n+3, K)"
+source_terms = { names = ["B", "D", "K"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:execution_terms" }
 exact = true
-arities = [3, 4, 5, 6]
+arities = [3, 4, 5, 6, 7, 8]
 first = 3
 unit = "commands"
-description = { growth = "T log**2 T", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: the walk, or K diagram passes" }
+description = { growth = "T log**2 T", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: D blocks of B rows, or K diagram passes" }
 
 [resource_evidence.workspace]
-expression = "max(12T + 17 + bl(13T/2+n), W)"
-source_terms = { names = ["W"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:workspace_terms" }
+# The queue peaks at D+2B bits of the blocks; at n=4 a counted walk's 3n+1
+# zeros are more, which W prices.
+cases = [
+    { through = 2, expression = "12T+17+bl(13T/2+n)" },
+    { expression = "max(8D+16B+17+bl(2T+D^2+6D+4B+n+4), W)" },
+]
+source_terms = { names = ["B", "D", "W"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: walk queue, answer, head, latch; W a diagram" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: queue, answer, head, latch; W another route" }
 
 [resource_evidence.scaling]
-expression = "13T/2+2n+3"
+cases = [
+    { through = 2, expression = "13T/2+2n+3" },
+    { expression = "2T+D^2+6D+4B+2n+6" },
+]
+source_terms = { names = ["B", "D"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:block_terms" }
 exact = true
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 4, 5, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: seven per two-row cell, reads six a unit" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: two a row, then D blocks of B rows" }
 
 [semantic_evidence]
 version = 1
