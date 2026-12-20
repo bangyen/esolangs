@@ -62,7 +62,7 @@
   "obrainfuck": "linear: at most 4T + 52n + 47 (n=1..4), 429 (n=5), 9T/4 + 52n + 99 (n=6..7), F (n\u22658) characters (exact\u22647)",
   "one_866_025_4037": "linear: worst 4T - 3 (n=1..2), 2T + 11 (n\u22653) characters; a skip is never longer",
   "one_i": "linear: at most 9T/2 - 6 (n=2..6), 7T/2 + 4B + 6K + 44 (n\u22657) characters past n = 1 (exact\u22646)",
-  "owo": "linear: worst 512 (n=1), 63T/4+51n+430 (n\u22652) characters",
+  "owo": "linear: worst 394 (n=1), 447 (n=2), 524 (n=3), 7T/2+63n+319 (n=4..7), 13T/2+63n-281 (n=8..9), 11T/2+63n+381 (n\u226510) characters",
   "painfuck": "linear: worst 5 (n=1), 7T/2-4 (n=2..4), T+5n+30 (n\u22655) characters (exact\u22644)",
   "piet": "linear: worst 10 (n=1), 26 (n=2), 7T/4+8n+2P+4 (n\u22653) codels; P count push (exact\u226412)",
   "pilas": "linear: worst 3T/8+O(\u221aT), the stored lookup's length (n\u22653; 20, 53 below) characters",

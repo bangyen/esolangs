@@ -10,10 +10,10 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "reads each essential ASCII bit into c5, subtracts 48, and skips 2^(m-2-i) laps that add one to c0 via unnested / when 0; the last bit moves the b and 1-b answer cells; pair dispatch decrements c0 per pair and jumps over each print+halt leaf via a zero flag until c0=0"
+qualification = "four cells hold one chunk's answers and c0 the chunk index; laps joined by / each take one off c0 and add V[j+1] - V[j-1], and once c0 is 0 a / skips one lap and lands inside the next, so index i runs laps 1..i, i+2, i+4, ... and leaves V[i] plus a constant; the last two inputs then walk to the answer"
 
 [catalogue]
-folding_constant = "linear index lookup builds s from all essential inputs before a flat 2^m dispatch rather than branching on partial prefixes"
+folding_constant = "linear index lookup counts every essential index input into one cell before the laps rather than branching on partial prefixes"
 
 [evidence]
 version = 1
@@ -21,7 +21,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 886
+size = 614
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.owo.generator:owo_request"
@@ -30,7 +30,7 @@ construction = "esolangs.languages.owo.generator:owo_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 255014
+size = 91360
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.owo.generator:owo_request"
@@ -39,17 +39,18 @@ construction = "esolangs.languages.owo.generator:owo_request"
 version = 1
 archive_context = {}
 
-[ablations.three_answer_cells]
-kind = "measurement"
-witness = { arity = 14, rule = "random", seed = 1847 }
-source = { value = 255014, unit = "chars" }
-rows = [0, 1, 2, 16383]
+[ablations.chunk_laps_20261220]
+kind = "replay"
+baseline_revision = "b8f2f9802cb7dade0aabe6bbf7ecb651c527f584"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 64504, after = 23650, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 1, 2730, 4095]
 scale = 1
-audited = 2026-12-15
+audited = 2026-12-20
 construction = "esolangs.languages.owo.generator:owo_request"
-notes = "One pair route for every nonconstant table: K prints both constants (one - for 0), two answer cells carry b and 1-b, the read and spare cells go uncompensated. Two laps per pair (index build plus dispatch) stay; a wider group needs a / test among its leaves, where the miss path's flag hop lands. n=14 random 1847 drops from 291,783 (46.03x floor) to 255,014 chars, n=4 parity from 903 to 886; every nonconstant table through n=4 is smaller."
+notes = "Each pair of rows had its own leaf and cost two laps. Four cells now hold one chunk's answers and one lap turns them into the next chunk's. When the index runs out a / skips one lap and lands inside the next, so every other lap still runs, and lap j adds V[j+1] - V[j-1]. Random 1847: 24.7% n=3, 28.7% n=4, 37.9% n=5, 47.3% n=6, 56.4% n=7, 60.9% n=8, 60.5% n=10, 63.3% n=12, 64.2% n=14. Needs - to keep a 0, as the page's INCA does."
 
 [semantic_evidence]
 version = 1
@@ -67,13 +68,18 @@ construction = "esolangs.languages.owo.generator:owo_request"
 witnesses = "esolangs.languages.owo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.scaling]
-# Setup 442, n reads 51n - 1 + 11(G - 1) + 13 with G = T/2 pairs, ">>-" 3,
-# G - 1 dispatch frames of 16, leaves of 3-5: 63T/4 + 51n + 430 with 01 and
-# 10 pairs tied (each 4.5 on average), every input essential.  n=1 has one
-# pair, never tied: 512.
+# Laps telescope, so the first two and the last chunk in index order decide
+# the size: worst when a cell answers 1, 1 and 0 there.  An index input costs
+# 63 and its weight, a lap 14.  Through n = 9 c0 starts from the first digit
+# (from n = 8 with 11-character laps for the rest); from n = 10 every cell is
+# raised by T/4 + 48.
 cases = [
-    { through = 1, expression = "512" },
-    { expression = "63T/4+51n+430" },
+    { through = 1, expression = "394" },
+    { through = 2, expression = "447" },
+    { through = 3, expression = "524" },
+    { through = 7, expression = "7T/2+63n+319" },
+    { through = 9, expression = "13T/2+63n-281" },
+    { expression = "11T/2+63n+381" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
@@ -82,12 +88,17 @@ unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.execution]
-# Row 1...1 runs every lap and skips G - 1 pairs at 15 steps into the last
-# leaf: 431 + n + 50m + 26G + 5 = 13T + 51n + 436 when the last pair takes
-# the far answer cell.  n=1: 512.
+# The worst row stops one or two laps short, where the lap it lands in costs
+# more than the index inputs it ran.  Measured at every index through n = 13
+# and at the deciding ones through n = 16.
 cases = [
-    { through = 1, expression = "512" },
-    { expression = "13T+51n+436" },
+    { through = 1, expression = "394" },
+    { through = 2, expression = "447" },
+    { through = 3, expression = "512" },
+    { through = 4, expression = "600" },
+    { through = 7, expression = "13T/4+50n+349" },
+    { through = 9, expression = "25T/4+50n-251" },
+    { expression = "21T/4+50n+408" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
@@ -96,16 +107,17 @@ unit = "steps"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# pc (bl(L-1)) + ptr (3) + stopped (1) + input_cursor (bl(n)) + cells.  Row
-# 1...1 dominates (larger index and b raise every cell).  Cells peak at 42
-# bits in setup (seven 48s) through n=8; from n=9 mid-dispatch, where c0, the
-# read cell and the spare cell each carry about n bits: 3n + 17
-# (notes/owo-size/cells.py, n=9..16; a trailing ignored input stays below).
-# n=1: a constant table's read leaves 97 in c0 (43 bits) against pc bl(339).
+# pc + ptr (3) + stopped (1) + input_cursor + cells.  A constant table's cells
+# near 48 and 96 lead through n = 6.  From n = 10 the answers hold n-1 bits
+# each and c0 and c6 n-2 each halfway down the laps; the position there is a
+# bit short of the program's length from n = 13.
 cases = [
-    { through = 1, expression = "57" },
-    { through = 8, expression = "46+bl(63T/4+51n+429)+bl(n)" },
-    { expression = "3n+21+bl(63T/4+51n+429)+bl(n)" },
+    { through = 6, expression = "56+bl(n)" },
+    { through = 7, expression = "61" },
+    { through = 8, expression = "63" },
+    { through = 9, expression = "66" },
+    { through = 12, expression = "8n-2+bl(n-2)" },
+    { expression = "8n-3+bl(n-2)" },
 ]
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
@@ -114,11 +126,11 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 600, "1" = 613, "2" = 627, "3" = 640, "4" = 653, "5" = 666, "6" = 679, "7" = 692 }, source_units = 707 }
-"00001100" = { commands_by_row = { "0" = 551, "1" = 551, "2" = 564, "3" = 564, "4" = 577, "5" = 577, "6" = 590, "7" = 590 }, source_units = 595 }
-"00110110" = { commands_by_row = { "0" = 600, "1" = 613, "2" = 626, "3" = 639, "4" = 653, "5" = 666, "6" = 680, "7" = 693 }, source_units = 707 }
-"0110" = { commands_by_row = { "0" = 550, "1" = 563, "2" = 577, "3" = 590 }, source_units = 595 }
-"01101001" = { commands_by_row = { "0" = 600, "1" = 613, "2" = 628, "3" = 641, "4" = 654, "5" = 667, "6" = 679, "7" = 692 }, source_units = 709 }
-"0110100110010110" = { commands_by_row = { "0" = 650, "1" = 663, "2" = 678, "3" = 691, "4" = 704, "5" = 717, "6" = 730, "7" = 743, "8" = 756, "9" = 769, "10" = 782, "11" = 795, "12" = 808, "13" = 821, "14" = 835, "15" = 848 }, source_units = 886 }
-"1101001101101101" = { commands_by_row = { "0" = 649, "1" = 662, "2" = 677, "3" = 690, "4" = 703, "5" = 716, "6" = 729, "7" = 742, "8" = 755, "9" = 768, "10" = 783, "11" = 796, "12" = 807, "13" = 820, "14" = 834, "15" = 847 }, source_units = 880 }
-"11111110" = { commands_by_row = { "0" = 599, "1" = 612, "2" = 626, "3" = 639, "4" = 652, "5" = 665, "6" = 679, "7" = 692 }, source_units = 704 }
+"00000001" = { commands_by_row = { "0" = 494, "1" = 496, "2" = 497, "3" = 499, "4" = 495, "5" = 497, "6" = 498, "7" = 500 }, source_units = 512 }
+"00001100" = { commands_by_row = { "0" = 443, "1" = 443, "2" = 445, "3" = 445, "4" = 446, "5" = 446, "6" = 448, "7" = 448 }, source_units = 448 }
+"00110110" = { commands_by_row = { "0" = 503, "1" = 505, "2" = 506, "3" = 508, "4" = 505, "5" = 507, "6" = 508, "7" = 510 }, source_units = 522 }
+"0110" = { commands_by_row = { "0" = 441, "1" = 443, "2" = 444, "3" = 446 }, source_units = 446 }
+"01101001" = { commands_by_row = { "0" = 503, "1" = 505, "2" = 506, "3" = 508, "4" = 505, "5" = 507, "6" = 508, "7" = 510 }, source_units = 522 }
+"0110100110010110" = { commands_by_row = { "0" = 580, "1" = 582, "2" = 583, "3" = 585, "4" = 581, "5" = 583, "6" = 584, "7" = 586, "8" = 582, "9" = 584, "10" = 585, "11" = 587, "12" = 583, "13" = 585, "14" = 586, "15" = 588 }, source_units = 614 }
+"1101001101101101" = { commands_by_row = { "0" = 590, "1" = 592, "2" = 593, "3" = 595, "4" = 592, "5" = 594, "6" = 595, "7" = 597, "8" = 593, "9" = 595, "10" = 596, "11" = 598, "12" = 593, "13" = 595, "14" = 596, "15" = 598 }, source_units = 625 }
+"11111110" = { commands_by_row = { "0" = 501, "1" = 503, "2" = 504, "3" = 506, "4" = 504, "5" = 506, "6" = 507, "7" = 509 }, source_units = 521 }

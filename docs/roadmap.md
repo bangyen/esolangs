@@ -21,13 +21,14 @@ Backstroke at n=4, 5, /// at n=7.
 
 Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
-generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
+generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
 Excluded: Line (1,953 since 2026-12-19; a stroke keeps two blank pixels and
 20-pixel units) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
+OwO 14.9 (2026-12-20),
 and against grammar floors StackFlow 2.9 (12.2 against `T / log2(A)`,
 2026-12-20) and BrainIf 8.2 (30.0).
 
@@ -79,15 +80,8 @@ rows, counts against brute force).
   -10.7, -10.0, +5.4, +5.1, -9.3% (notes/sacv-next/binary_solve.diff),
   the ~4% saved lost in the chain's scatter.  Live array-0 solves are 20%
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
-- **OwO 40.7:** cut from 46.5 via three answer cells: no loops or
-  multi-bit cells, and a test among a group's leaves catches the miss
-  path's flag hop, so each pair keeps two 7-cell laps (~15.5 chars/row).
-  No lever (2026-12-18): a pair is 4 `/`, 13 of laps and a 3-5 leaf
-  (20.0 chars at n=8); 13 is the floor, since every `>` increments, so a
-  lap passes all seven cells and undoes the four live ones plus c0's
-  arrival and decrement.  The index is T/2 11-char laps (no doubling).
-  Setup and the 48-step reads are 841 of n=8's 4,803 chars, under the
-  20% bar even if they vanished.
+  The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
+  ones would save at most 9.1% (2026-12-20).
 - **Clockwise 42.1 by area** (33.5 in characters): cut from 43.1 via a
   14-row four-lane layout, area 14T+196, since b-input chunks need
   2^(2^b) lanes.  No lever (2026-12-18): every row spans ~T columns; only
@@ -95,21 +89,25 @@ rows, counts against brute force).
   climbers pass the `!` that turns each lane north.  A cell sees only
   zero/nonzero and turns only right, so `R` and `?` merge the bottom two
   lanes but every lane above needs a spacer: 13 rows, 7.1%, under the 20% bar.
+- **Collatz Multiverse 35.9** (122.3 at n=8): cut 34% on 2026-12-20
+  (231b29d68); no verdict yet on what remains.
 - **Markont 27.9** (grammar floor; 31.5 naive): cut from 43.6 via run blocks activating several 4-row
   slot patterns, ~5.9 chars/row; no lever known: a stored lookup loses.  A
   trade sets the last price to the crossed order's literal price (BUYs at
   3 and 5 crossed by one SELL leave 5, not 8), so a symbol only takes
   values the source spells.  An index telling T rows apart then needs T
   orders of at least 12 chars (`BUY1I LIMIT5`), over twice the shipped
-  23,954 chars at n=12.
+  23,954 chars at n=12.  Leaving each slot's pattern as a resting price, so
+  only the picked slot is decoded, needs a reset a run and is longer: by
+  13.7% at n=8 and 0.3% at n=14, by price (2026-12-20).
 
 ## Small-n counting gap
 
-The same ratio at n=8 (median 13.0 over 98 generators), re-measured
-2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
+The same ratio at n=8 (median 10.6 over 101 generators), re-measured
+2026-12-20 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Quassaunt 32.0 / 4.4,
-Back 25.9 / 12.8 and LaserFuck 25.6 / 11.6. No route races late: artppeice's packed words
+Malbolge 248.7 / 19.2,
+StackFlow 66.4 / 10.5 and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8.  The n=2
 program, a proxy for setup, is 50% of n=8 for Quassaunt (729 of 1,450,

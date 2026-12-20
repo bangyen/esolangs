@@ -24,8 +24,9 @@ Errors:
 
 Decisions:
     * ``-`` on 0 clamps at 0: the page states "unbounded nonnegative integer
-      cells" without naming an error on underflow. Generated programs never
-      decrement 0.
+      cells" and names no error, and its own ``INCA`` decrements a 0 and
+      counts three runs as 3 only with the clamp.  Generated programs rely on
+      it.
     * An unpaired ``/`` wraps around the implicit infinite loop to after
       itself (i.e. advances by one). Generated programs pair every ``/``
       strictly forward.

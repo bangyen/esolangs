@@ -162,9 +162,7 @@ seventeen a per-trit symbolic planner works (8,366 against static taint's
 8,608) but saves no characters. Line's per-operation outline packing
 lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
-1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). OwO's 8-character laps
-in index blocks of 256 or more saved nothing through n = 9 and 9.6% at
-n = 16 (e80026012, reverted); Unlambda's last-input echo saved 8.3% and
+1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). Unlambda's last-input echo saved 8.3% and
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
 Smallfuck's root band cell and band 4 saved nothing at n = 7..11;
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
