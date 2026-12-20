@@ -477,7 +477,7 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Pilas | one on each stack, kept in step | loops while 0 |
 | Q-BAL | `a` and `b` | the line number is a variable, so `(a != 0)` is added to it |
 | Quassaunt | strings of 1s | `Ifdisjoint` picks a branch by whether the string is empty |
-| S*bleq, Subleq | cells | taking 0 off a counter jumps if it is 0 |
+| S*bleq, Subleq | cells | taking 0 off a counter jumps if it is 0. The five variants work too. Where `b` takes the result, a counter `c` becomes `1 - c` or `-c`, and two of these change it by 1 |
 | StackFlow | the height of two stacks, [three in all](stackflow-stacks.md) | the symbol that comes off, or the end |
 | Suffolk | cells 0 and 1 | `!` adds 1 less the register but stops at 0, which gives complements |
 | Unsquare | the stack | a loop that only a 0 skips |
@@ -531,7 +531,8 @@ loop on each flag.
   spell this directly. Dimensional only uses one dimension.
 - **Circlefuck**'s tape is its own source, which is a circle. Moving right at the end puts two cells in.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
-  character is always read at the same turn of the eight.
+  character is always read at the same turn of the eight. Both directions work. In the forward one
+  eight moves and changes never add up to a single one, so a bracket that does not jump is one of them.
 - **Back**, **LaserFuck**, **Super SNUSP** and **Tubes** are grids.
   Loops nest, with a way back below each body. In the first three a mirror joins two ways:
   the cell tells them apart ([`mirror_loops.py`](../../tests/support/mirror_loops.py)).
@@ -617,5 +618,7 @@ left.
 - *Joining.* The same `%` leaves to the right whether it was reached going down on the mark's first
   cell, or going right on its second. So it joins two ways, which wires with mirrors lead to.
 
-This is for the default reading of which marker moves after a swap. The other one is not
-compiled for.
+This is for the default reading of which marker moves after a swap. In the other one it is the
+marker of the grid that ran the swap. Then a swap back runs the next command, on the far side of
+the mark. So a mark has two more rows, steps are six rows apart, and a swap at the end of a join
+leads both ways to the same cell.

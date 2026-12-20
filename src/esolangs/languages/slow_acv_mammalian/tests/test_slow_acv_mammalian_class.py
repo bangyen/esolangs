@@ -8,7 +8,7 @@ from collections.abc import Callable
 import pytest
 
 from esolangs.languages.slow_acv_mammalian.interpreter import run
-from tests.interpreters.runner import native_runner
+from tests.interpreters.runner import run_program
 from tests.support.counter_machine import Machine, check_endless, check_short
 
 _ARRAYS = 23
@@ -266,8 +266,14 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 
 
 @pytest.mark.medium
-def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
-    check_short(compile_machine, native_runner(run), count=5)
+@pytest.mark.parametrize("resume", ["after", "at"])
+def test_compiled_two_counter_machines_agree_with_a_simulator(resume: str) -> None:
+    """A target's first command may run or not, so one program does for both."""
+    check_short(
+        compile_machine,
+        lambda code: run_program(run, code, leapfrog_resume=resume),
+        count=5,
+    )
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
