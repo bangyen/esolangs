@@ -10,7 +10,7 @@ be Turing complete, and its page asks how few cells that takes. kxgxyo's
 page says its instructions are "not established to be Turing-complete".
 
 [The other languages](#the-other-languages) are the rest of the registry, apart from
-Globe, whose [own proof](globe-turing.md) runs Turing machines, and the
+Globe and Lorry, whose own proofs ([1](globe-turing.md), [2](lorry-turing.md)) run Turing machines, and the
 [weaker ones](weaker-classes.md).
 Each language here runs every two-counter machine.
 
@@ -465,7 +465,6 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | FALSE | `a` is how many 1s lie on the stack, `b` how deep a function has called itself | reaching a 0, and returning |
 | Fish | the stack | `?` skips an arrow down; `.` jumps |
 | INTERCAL | how often a variable is stashed | the variable is 1 on the first copy and 2 on the others, and `RESUME` by it returns to one of two places |
-| Lorry | fuel in depots | taking 1 from an empty depot leaves the tank empty |
 | Markont | how many orders buy a symbol at 2 | one more buys at 1, so a sale sets the price to 2 or 1 |
 | OwO | cells 0 and 1 of seven | a flag is set by a loop that a 0 skips |
 | Piet | the stack, under the state | `not`; each state's work is multiplied by whether it is the state, in one loop |

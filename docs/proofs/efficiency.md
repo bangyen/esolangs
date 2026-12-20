@@ -7,8 +7,8 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 88 Turing complete languages 74 are efficient, 12 are not unless two complexity classes
-are equal, and 2 are not worked out.
+Of the 88 Turing complete languages 75 are efficient, 12 are not unless two complexity classes
+are equal, and kxgxyo is not worked out.
 
 ## Efficient
 
@@ -52,7 +52,7 @@ pushes the other bit.
 - *Unary*'s source is a count of zeros, exponential in what it spells. So its program is fixed
   and reads the input.
 
-The other eight:
+The other nine:
 
 - **Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** are cyclic tag systems, and these run Turing machines in
   polynomial time, [as below](#cyclic-tag-systems). **Monotonic Boolfuck** runs them too: [the word](turing-completeness.md#monotonic-boolfuck) only
@@ -60,6 +60,7 @@ The other eight:
   random systems.
 - **SLOW ACV MAMMALIAN** runs [a ring in two arrays](#arrays-that-lose-their-middle).
 - **Globe** takes [a logarithmic factor](globe-turing.md).
+- **Lorry** [brings its fuel](lorry-turing.md) in loads that grow with the way.
 - **SendStuff** runs any [one-dimensional cellular automaton](turing-completeness.md#sendstuff) with a blank
   background, a fixed number of commands for each generation.
 - **Line** [draws Brainfuck programs](turing-completeness.md#bits-on-a-tape), and follows a constant number of lines for each
@@ -228,9 +229,37 @@ within `T` steps takes memory polynomial in `n` and `log T`. Now take a problem 
 
 On random programs the sums over `T` rounds agree with the interpreter.
 
+### How hard these are
+
+Ask if a program halts within `T` steps, with `T` in binary. For an efficient language this is EXP-hard, by the argument above. It is easier
+for the twelve here.
+
+**Claim.** For all of them but EGL the question is in PSPACE, and for all but IRC trench it is PSPACE-hard.
+
+So it is PSPACE-complete for Backstroke, Caballo, Container, Emblema, FRACTRAN, Markont, OwO, REFRACTRAN, Suffolk and Unsquare.
+
+**In PSPACE.** The proofs above run `T` steps in memory polynomial in the program and `log T`. EGL's grid can be too large for that.
+
+**PSPACE-hard.** Take a machine with `n` bits of memory, that halts iff the answer is yes. Its program tests and flips bits, and has polynomially
+many states. If it halts then within `2^q(n)` steps, so `T` has polynomially many digits. Hold bits `x_1, ..., x_n` as
+
+    N = p_1^x_1 ... p_n^x_n
+
+with the first `n` primes. Then `N` is at most `2^O(n log n)`. A bit is tested by dividing by `p_i`, and flipped by dividing or multiplying.
+
+- *Two counters* do that in `O(N)` steps, with `O(p_i)` states. [The compilers](turing-completeness.md) for Caballo, Container, EGL, FRACTRAN, Markont, OwO,
+  Suffolk and Unsquare give programs of polynomial size, and a step of the two-counter machine takes polynomially many in the counters' size.
+- **Emblema** holds one number, and multiplies and divides it by 2 and 3. It can do so by `n` primes.
+- **Backstroke** and **REFRACTRAN** only take steps that can be undone. The compilers keep a history as a number, which grows exponentially
+  with each step. But polynomial memory is as strong if each step can be undone (Lange, McKenzie and Tapp 2000). Then one bit tells the two ways into a state apart, so
+  no history is needed. Each bit has a track in Backstroke and a prime in REFRACTRAN. ∎
+
+[Two](../../src/esolangs/languages/backstroke/tests/test_backstroke_class.py) [tests](../../src/esolangs/languages/refractran/tests/test_refractran_class.py)
+run such a program, which counts through all values of `n` bits in about `2^n` rounds.
+
+IRC trench's compiler takes 30 times as long for each three steps, so it does not show this.
+
 ## Not worked out
 
-- **kxgxyo** adds the top of its one stack to the number below, so it can compare numbers that have as many bits as the run
-  has steps. The argument for Unsquare does not allow that.
-- **Lorry** has a number at each place of a tape, but needs fuel to get there. Whether enough of it can be brought in
-  polynomial time is open.
+**kxgxyo** adds the top of its one stack to the number below, so it can compare numbers that have as many bits as the run
+has steps. The argument for Unsquare does not allow that.

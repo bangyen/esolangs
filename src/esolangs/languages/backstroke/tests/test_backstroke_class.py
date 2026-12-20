@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pytest
 
+from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.backstroke.interpreter import run
 from esolangs.languages.backstroke.tests.block_writer import (
     BLANK,
@@ -86,8 +87,22 @@ class _Writer(Writer):
         self.step(-1)
 
 
+def _lay(w: Writer, values: tuple[int, ...]) -> str:
+    """Return the program: an instruction that goes to the block, the tape and it."""
+    tape = [
+        TRUE if group in (0, 1 + value) else BLANK
+        for group in reversed(range(max(values) + 2))
+        for value in values
+    ]
+    size = len(tape)
+    block = spell_block(w)
+    block[0] = ""
+    begin = spell(0, {size: 0} | {k: k + 1 for k in range(size)})
+    return " ".join([begin, *tape, *block])
+
+
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the tape and the block, after an instruction that goes between them."""
+    """Return the program."""
     machine = machine[:-REPORTING]
     halt = len(machine)
     reached, queue = [0], [0]
@@ -131,17 +146,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     # A halted run goes to the last place, and on over the blanks behind it.
     for jump in into.get(halt, []):
         jump.to = w.here - 1
-    groups = [{0, 1 + value} for value in (*start, 0, 0)]
-    tape = [
-        TRUE if group in groups[track] else BLANK
-        for group in reversed(range(max(start) + 2))
-        for track in range(_TRACKS)
-    ]
-    size = len(tape)
-    block = spell_block(w)
-    block[0] = ""
-    begin = spell(0, {size: 0} | {k: k + 1 for k in range(size)})
-    return " ".join([begin, *tape, *block])
+    return _lay(w, (*start, 0, 0))
 
 
 def _run(code: str) -> str:
@@ -166,3 +171,42 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 @pytest.mark.medium
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Backstroke", compile_machine, steps=2_000)
+
+
+@pytest.mark.parametrize("size", range(1, 6))
+def test_bits_need_no_history(size: int) -> None:
+    """Count up until all bits are 0 again: docs/proofs/efficiency.md.
+
+    The ways into ``down[i]``, from a bit that is now 1 and from the next one's, are
+    told apart by the bit.
+    """
+    w = Writer(size)
+    w.emit()
+    w.step(1)
+    stop, carry = ([Jump() for _ in range(size)] for _ in range(2))
+    down = [Jump() for _ in range(size + 1)]
+    w.jump(down[size])
+    for bit in reversed(range(size)):
+        w.join(bit, stop[bit], down[bit + 1])
+        w.jump(down[bit])
+    for bit in range(size):
+        w.land(carry[bit - 1] if bit else down[0])
+        one, zero = w.branch(bit)
+        for jump, change, to in ((one, -1, carry[bit]), (zero, 1, stop[bit])):
+            w.land(jump)
+            w.step(-1)
+            w.add(bit, change)
+            if to is not carry[-1]:
+                w.step(1)
+            w.jump(to)
+    w.emit()
+    w.emit()
+    carry[-1].to = w.here - 1
+    code = _lay(w, (0,) * size)
+    limits = ExecutionLimits(max_steps=130 * 2**size)
+    result = Language("Backstroke").run(code, limits=limits)
+    assert result.error is None
+    if size > 2:
+        limits = ExecutionLimits(max_steps=90 * 2**size)
+        short = Language("Backstroke").run(code, limits=limits)
+        assert isinstance(short.error, ExecutionBudgetError)

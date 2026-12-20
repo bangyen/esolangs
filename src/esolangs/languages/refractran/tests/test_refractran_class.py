@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from functools import partial
 from math import isqrt, prod
 
+import pytest
+
+from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.refractran.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
@@ -26,6 +30,10 @@ def _primes() -> Iterator[int]:
         value += 2
 
 
+def _move(turn: int, old: int, new: int) -> list[str]:
+    return [f"{turn}/{new}", f"{turn}/{old}"]
+
+
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     """Return the program, a list that each step goes down and up once.
 
@@ -39,8 +47,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     down = [next(primes) for _ in range(halt + 1)]
     up = [next(primes) for _ in range(halt)]
 
-    def move(old: int, new: int) -> list[str]:
-        return [f"{turn}/{new}", f"{turn}/{old}"]
+    move = partial(_move, turn)
 
     # Going down a state becomes the edge that the machine takes from it.
     step: list[str] = []
@@ -88,3 +95,40 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("REFRACTRAN", compile_machine)
+
+
+@pytest.mark.parametrize("size", range(1, 6))
+def test_bits_need_no_history(size: int) -> None:
+    """Count up until all bits are 0 again: docs/proofs/efficiency.md.
+
+    The ways into ``down[i]``, from a bit that is now 1 and from the next one's, are
+    told apart by the bit.
+    """
+    primes = _primes()
+    turn, first = next(primes), next(primes)
+    move = partial(_move, turn)
+    bits, up, down = ([next(primes) for _ in range(size)] for _ in range(3))
+    up.append(next(primes))
+    step: list[str] = []
+    undo: list[str] = []
+    into = first
+    for at in reversed(range(size)):
+        carry, stop, later = next(primes), next(primes), next(primes)
+        step += move(up[at] * bits[at], carry) + move(up[at], stop * bits[at])
+        step += move(down[at], later)
+        undo += move(up[at + 1], carry)
+        undo += move(down[at] * bits[at], stop * bits[at]) + move(down[at], into)
+        into = later
+    undo += move(up[0], into)
+    ends = [f"{next(primes)}/{state}" for state in (*up[:-1], *down)]
+    code = " ".join([str(first), *ends, *step, *reversed(undo), *ends])
+    result = Language("REFRACTRAN").run(
+        code, limits=ExecutionLimits(max_steps=130 * size * 2**size)
+    )
+    assert result.error is None
+    assert int(result.observation.output, 2) == up[-1]
+    if size > 2:
+        short = Language("REFRACTRAN").run(
+            code, limits=ExecutionLimits(max_steps=40 * size * 2**size)
+        )
+        assert isinstance(short.error, ExecutionBudgetError)
