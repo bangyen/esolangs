@@ -304,14 +304,14 @@ def test_paired_mask_lower_bound_covers_the_finite_bridge() -> None:
 
 
 @pytest.mark.medium
-def test_latin1_dictionary_selects_relative_complements() -> None:
+def test_mask_dictionary_selects_relative_complements() -> None:
     from esolangs.languages.fargo._lookup import lookup, lookup_size
     from esolangs.languages.fargo.interpreter import _Machine, _prepare_source
     from esolangs.runtime.io import ScriptedIO
 
     table = f"{random.Random(420).getrandbits(512):0512b}"
     source = lookup(table, 9, 16)
-    assert source.encode("latin-1").decode("latin-1") == source
+    assert max(source) == chr(0x1FF)
     assert len(source) == lookup_size(9, 16)
     image = _prepare_source(source)
     for row in (0, 1, 16, 31, 128, 255, 256, 511):
