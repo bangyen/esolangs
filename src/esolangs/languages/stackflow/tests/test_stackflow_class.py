@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 import random
 
 from esolangs.languages.stackflow.interpreter import _Machine, run
@@ -225,6 +226,201 @@ def test_two_stacks_with_loose_rules_cannot_compare() -> None:
                 break
         halts.append(machine.halted)
     assert halts == crossed[0]
+
+
+#: What to push on each stack, bottom first, and the one to pop; None halts.
+type _Free = dict[tuple[int, str], tuple[str, str, int] | None]
+#: "dies", "halts", or the most times the token leaves on each side.
+type _Fate = str | tuple[float, float]
+
+
+def _free_rules(rng: random.Random, most: int) -> _Free:
+    rules: _Free = {}
+    for side, symbol in itertools.product((0, 1), "eabcd"):
+        words = ["".join(rng.choices("abcd", k=rng.randint(0, most))) for _ in "lr"]
+        if symbol == "e":
+            words[side] = "e" + words[side]
+        halts = symbol != "e" and rng.random() < 0.12
+        rules[side, symbol] = None if halts else (words[0], words[1], rng.randrange(2))
+    return rules
+
+
+def _free_run(rules: _Free, words: tuple[str, str], steps: int) -> bool:
+    """Return whether the program halts within ``steps``."""
+    stacks, pop = [list(word) for word in words], 0
+    for _ in range(steps):
+        rule = rules[pop, stacks[pop].pop()]
+        if rule is None:
+            return True
+        stacks[0] += rule[0]
+        stacks[1] += rule[1]
+        pop = rule[2]
+    return False
+
+
+class _Line:
+    """A row of boxes, the token sent back wherever it leaves the row."""
+
+    def __init__(self, rules: _Free, rule: tuple[str, str, int]) -> None:
+        left, right, self.side = rule
+        self.rules = rules
+        self.boxes = [(0, s) for s in left] + [(1, s) for s in reversed(right)]
+        last = len(self.boxes) - 1
+        self.stacks = [
+            [(symbol, nth) for nth, symbol in enumerate(left)],
+            [(symbol, last - nth) for nth, symbol in enumerate(right)],
+        ]
+        self.left_box = [[0, 0] for _ in self.boxes]
+        self.left_row = [0, 0]
+        #: The box that the token is in, or a half if it is between two.
+        self.at = len(left) - 0.5
+        self.end = ""
+
+    def step(self) -> None:
+        """Pop one symbol."""
+        if not any(self.stacks):
+            self.end = "dies"
+            return
+        side = self.side
+        box = self.stacks[side][-1][1] if self.stacks[side] else None
+        if box != self.at and self.at % 1 == 0:
+            self.left_box[int(self.at)][side] += 1
+        if box is None:
+            self.left_row[side] += 1
+            self.at = len(self.boxes) - 0.5 if side else -0.5
+            self.side = 1 - side
+            return
+        symbol, _ = self.stacks[side].pop()
+        self.at = box
+        rule = self.rules[side, symbol]
+        if rule is None:
+            self.end = "halts"
+            return
+        for stack, word in zip(self.stacks, rule[:2], strict=True):
+            stack += [(pushed, box) for pushed in word]
+        self.side = rule[2]
+
+
+def _guess(rules: _Free, steps: int) -> dict[tuple[int, str], _Fate]:
+    """Return a table from short runs: a count that still grows has no bound."""
+    table: dict[tuple[int, str], _Fate] = {}
+    for key, rule in rules.items():
+        if rule is None:
+            table[key] = "halts"
+            continue
+        line = _Line(rules, rule)
+        half = [0, 0]
+        for step in range(steps):
+            if step == steps // 2:
+                half = list(line.left_row)
+            line.step()
+            if line.end:
+                break
+        left, right = (
+            now if now == then else math.inf
+            for now, then in zip(line.left_row, half, strict=True)
+        )
+        table[key] = line.end or (left, right)
+    return table
+
+
+def _passes(
+    line: _Line,
+    table: dict[tuple[int, str], _Fate],
+    bounds: tuple[float, float],
+    steps: int,
+    *,
+    walled: bool = True,
+) -> bool:
+    """Return whether the row comes to every wall it needs.
+
+    ``walled`` False is the control: a box that halts goes without one.
+    """
+    fates = [table[key] for key in line.boxes]
+    lasting = [
+        (nth, fate) for nth, fate in enumerate(fates) if not isinstance(fate, str)
+    ]
+    if not lasting:
+        return False
+    sides = {side for side in (0, 1) if bounds[side] < math.inf}
+    halting = {nth for nth, fate in enumerate(fates) if fate == "halts" and walled}
+    for _ in range(steps):
+        if not sides and not halting:
+            return True
+        if line.end or any(n > b for n, b in zip(line.left_row, bounds, strict=True)):
+            return False
+        left = [n for n, f in lasting if n <= line.at and line.left_box[n][0] >= f[0]]
+        right = [n for n, f in lasting if n >= line.at and line.left_box[n][1] >= f[1]]
+        if left:
+            sides.discard(0)
+            halting = {nth for nth in halting if nth > left[-1]}
+        if right:
+            sides.discard(1)
+            halting = {nth for nth in halting if nth < right[0]}
+        line.step()
+    return False
+
+
+def _decide(
+    rules: _Free, words: tuple[str, str], steps: int, *, walled: bool = True
+) -> bool | None:
+    """Return whether the program halts, or None if ``steps`` do not settle it."""
+    if _free_run(rules, words, steps):
+        return True
+    table = _guess(rules, steps)
+    used: set[tuple[int, str]] = set()
+    todo = [(side, symbol) for side in (0, 1) for symbol in words[side]]
+    while todo:
+        key = todo.pop()
+        rule = rules[key]
+        if key not in used and rule and not isinstance(table[key], str):
+            used.add(key)
+            todo += [(side, symbol) for side in (0, 1) for symbol in str(rule[side])]
+
+    def holds(key: tuple[int, str], bounds: tuple[float, float]) -> bool:
+        rule = rules[key]
+        assert rule
+        return _passes(_Line(rules, rule), table, bounds, 4 * steps, walled=walled)
+
+    loosened = True
+    while loosened:
+        loosened = False
+        for key, side in itertools.product(used, (0, 1)):
+            fate = table[key]
+            assert not isinstance(fate, str)
+            alone = (fate[0], math.inf) if side == 0 else (math.inf, fate[1])
+            if fate[side] < math.inf and not holds(key, alone):
+                table[key] = (math.inf, fate[1]) if side == 0 else (fate[0], math.inf)
+                loosened = True
+    for key in used:
+        fate = table[key]
+        assert not isinstance(fate, str)
+        if not holds(key, fate):
+            return None
+    start = _Line(rules, (*words, 0))
+    return False if _passes(start, table, (0, 0), 4 * steps, walled=walled) else None
+
+
+def test_two_stacks_with_free_pushes_have_decidable_halting() -> None:
+    """The control needs no wall before a box that halts."""
+    rng = random.Random(0)
+    halted = certified = fooled = 0
+    for nth in range(1200):
+        rules = _free_rules(rng, 1 + nth % 3)
+        first, second = (
+            "e" + "".join(rng.choices("abcd", k=rng.randint(0, 5))) for _ in "lr"
+        )
+        words = (first, second)
+        answers = (_decide(rules, words, steps) for steps in (60, 400, 3000))
+        answer = next((found for found in answers if found is not None), None)
+        assert answer is _free_run(rules, words, 3000), (rules, words)
+        halted += answer
+        certified += not answer
+        if answer:
+            fooled += _decide(rules, words, 3, walled=False) is False
+    assert halted > 300
+    assert certified > 300
+    assert fooled > 20
 
 
 def test_two_stacks_never_hold_more_symbols() -> None:

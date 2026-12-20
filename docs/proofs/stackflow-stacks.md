@@ -63,7 +63,8 @@ It also runs 300 random programs with two stacks until they halt or repeat a sta
 
 The page's own programs break its rule, so take it away: a rule may push any symbols on any
 stack and then pop any. Three stacks are still enough. Two can now grow forever, by
-`push a on 1; push a on 2; pop 1`, but they cannot compare two numbers.
+`push a on 1; push a on 2; pop 1`, but [halting is still decidable](#halting-is-decidable), so they
+are not Turing complete. Nor can they compare two numbers.
 
 **Claim.** Let a program with two stacks start with `u` or `u'` on the left one and `v` or `v'` on the
 right one. Then it is not possible that it halts from just `(u, v)` and `(u', v')`, or from just the other two.
@@ -86,8 +87,54 @@ symbol that it runs for. A *turn* is a longest run of pops of one colour.
    word has such a turn, nothing halts. ∎
 
 So with the input on the two stacks no program halts iff two numbers are equal, or iff two bits
-differ. With all of the input on one stack nothing is claimed, and whether halting is decidable for two
-stacks is open.
+differ. With all of the input on one stack this says nothing.
 
 The test looks for such a four among 3,000 random programs. Its control is three stacks, where
 the compiled machine that compares its counters is one.
+
+### Halting is decidable
+
+**Claim.** It is decidable whether a program with two stacks halts, if its rules may push any words on both.
+
+**Boxes.** Put the stacks end to end: the left one from the bottom up, a token, the right one from the top
+down. To pop a stack is to move the token over the next symbol on that side. That symbol gives way to
+the words that its rule pushes, with the token between them, and the token moves again. The token carries
+nothing. So call a symbol and all that comes from it a *box*. A box is always one piece of the line. When the token
+leaves it on one side, what is left of it is all on the other, where the token next enters it. So the
+sides where the token leaves a box, in order, depend on the box's symbol and stack alone, not on what is around it.
+
+Run each symbol's box alone, sending the token straight back whenever it leaves. The box *dies* if nothing is
+left of it, *halts* if it meets a halt rule, or else it is *lasting*. A lasting box leaves to the left `l` times in all and to the
+right `r` times, each a number or ∞. It may also keep the token forever.
+
+**Certificates.** Take a table which says of each symbol that it dies, that it halts, or that it is lasting with bounds on `l` and `r`.
+The first two are checked by running the box. For a lasting symbol, its rule gives a line of boxes, its children. Run it
+for some number of steps, the token sent back at both ends. In that time it must not halt, die or pass a
+bound. One child at least must be lasting. A *wall* to the left is a lasting child which the token is in or to the right of,
+and which has left to the left as often as its bound allows. The run must come to
+
+- a wall to the left if `l` is bounded, and one to the right if `r` is, and
+- for each child that halts, a wall between it and the token.
+
+The start is checked like a rule, with both bounds 0, as a pop from an empty stack would end the run.
+
+*A table that passes is right.* Suppose that each lasting box keeps to the table for fewer than `t` steps inside it.
+The first step in a box pops its symbol, so in `t` steps of a box each child has fewer than `t`. Then no wall is passed, so the bounds hold,
+and no child that halts is entered after its wall. A lasting child does not die, so the box does not. So it keeps to the table for `t` steps,
+and by induction forever. The start then never halts.
+
+*If the program never halts, a table passes.* Take the true one, with the true `l` and `r`. A lasting box has a
+lasting child: otherwise no child has steps without end, and the box dies or halts. Let `l` be finite, and
+look at the box after it last leaves to the left. Of the children that have the token infinitely often, or forever, take the
+leftmost. It neither dies nor halts, so it is lasting. It leaves to the left finitely often, since each time
+the token then enters a child further left, or leaves the box. After the last time it is a wall. The right is alike. A child
+that halts has the token finitely often, else it would have halted the box. After the last time the token stays on
+one side of it, and the child nearest to it on that side that has the token infinitely often is a wall in the same way.
+
+So run the program, and at the same time try every table with every number of steps. One of the two ends. ∎
+
+The number of steps before that has no bound here. A start of any length is covered, so no program with
+two stacks is universal.
+
+The test decides 1,200 random programs this way, with tables guessed from runs. A plain simulation agrees on each that halts, and runs 3,000 steps
+of each that is certified. The control lets a child that halts go without a wall. It certifies programs that halt.
