@@ -6,16 +6,21 @@ Three are Turing complete. Two are finite-state, and one always halts.
 This takes the syntax as the page gives it: "all mentioned stack numbers in a set of rules must be
 different". So a rule pushes at most one symbol on each stack, and none on the one that it pops
 next. The page's construction for four does not keep to that: it pushes the next state on
-stack 1 and then pops stack 1.
+stack 1 and then pops stack 1. Nor does its sketch for The Waterfall Model, which pushes several
+symbols on a stack in one rule.
 
 ## Two stacks or one
 
 With two stacks a rule pushes at most one symbol, on the stack that it does not pop. So
 it takes one symbol off and puts at most one back, and the stacks together never hold more
 symbols than at the start. There are finitely many such states. A program
-halts or repeats one, and which of these is decidable. ∎
+halts or repeats one, and which of these is decidable. A further stack that is only
+printed on changes nothing, as no rule pops it. ∎
 
 It can take long to repeat: one with 12 symbols did after 350,203 steps.
+
+If a rule could push on the stack that it pops next, this would fail: `push a on 1; push a on 2; pop 1`
+grows forever. Three stacks would still be enough. What two could do then is open.
 
 With one stack a rule pushes nothing. The symbol at the tail has to halt or push itself back,
 so it halts.
@@ -45,7 +50,7 @@ Now one of `left` and `right` runs first, and all of these but the value and `ri
   the same as before and pops `O`, but now `was one` runs. It puts the next state on 1
   and pops `R`, where `pass` pops 1. `zero` stays under the state.
 
-Either way stacks 2 and 3 are as they were, less the symbol read. That is a decrement with a test. `pass` is there
+Either way stacks 2 and 3 are as they were, less the `1` if one was read. That is a decrement with a test. `pass` is there
 since no rule may push a state and then pop it.
 
 **Increment.** Read the other counter. On 0, `zero` also puts a `1` on `O`. On 1, both
