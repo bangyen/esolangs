@@ -59,7 +59,7 @@
   "monotonic_boolfuck": "linear: worst 30 (n=1), 5T+13n+10-Z (n=2..4), 3T+H-Z (n\u22655) characters",
   "nandypants": "linear: worst 50 (n=1), 74 (n=2), 120 (n=3), 176 (n=4), F (n\u22655) characters",
   "nybbleist": "linear: worst 14 (n=1), T/4+2H+K (n\u22652) characters",
-  "obrainfuck": "linear: worst 4T + 52n + 47 (n=1..4), 429 (n=5), 9T/4 + 52n + 99 (n\u22656) characters",
+  "obrainfuck": "linear: at most 4T + 52n + 47 (n=1..4), 429 (n=5), 9T/4 + 52n + 99 (n=6..7), F (n\u22658) characters (exact\u22647)",
   "one_866_025_4037": "linear: worst 4T - 3 (n=1..2), 2T + 11 (n\u22653) characters; a skip is never longer",
   "one_i": "linear: at most 9T/2 - 6 (n=2..6), 7T/2 + 4B + 6K + 44 (n\u22657) characters past n = 1 (exact\u22646)",
   "owo": "linear: worst 512 (n=1), 63T/4+51n+430 (n\u22652) characters",

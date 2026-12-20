@@ -12,7 +12,9 @@ folds_without_tree = true
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "table laid on the tape loop-free; each input bit moves the head 2^(n-1-i) cells across a zero block inside one flat loop; the head steps back T and prints; from six inputs mostly two rows a cell, the last input picking one"
+qualification = "table laid on the tape loop-free; each input bit moves the head 2^(n-1-i) cells across a zero block inside one flat loop; the head steps back T and prints; from six inputs mostly two rows a cell, the last input picking one; from eight a chunk updated between two counters"
+
+definitions = ["F = the shorter [lookup size bound](brainfuck-size.md#two-counters)", "E = the [two-counter step bound](brainfuck-size.md#execution-and-workspace)"]
 
 [ablations]
 version = 1
@@ -21,7 +23,7 @@ archive_context = {}
 [ablations.interleaved_scratch_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2668, unit = "chars" }
+source = { value = 2033, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -32,13 +34,26 @@ notes = "Historical, one row a cell: the shipped zero-block layout took 4,152 ch
 [ablations.packed_pairs]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2668, unit = "chars" }
+source = { value = 2033, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 notes = "Two rows a cell halve the layout, strides and step back; the last input picks the row for 51 fixed characters more. Random tables, one row a cell to the shorter: 0.1% at n=5, 8.1%, 16.8%, 24.7% at n=6 to 8 (200 each), 36.0% at n=10, 40.8% at n=12, 42.2% at n=14; none grew (notes/five-20261219/walks_measure.py). Runs shorten from n=8, 4,126 to 2,692 commands at n=10; a code below zero holds 8 bits, so the worst tape rises from 2T to 9T/2 bits."
+
+[ablations.two_counters_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 8896, after = 5572, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "brainfuck's lookup with no forks: at most 256 chunks, and as many cells a chunk as that leaves. Its nests close together on an empty cell, so the k-th opener meeting the k-th closer runs the same. Random tables: 5.2% n=8, 13.6% n=9, 23.8% n=10, 31.2% n=11, 37.4% n=12, 44.1% n=14, 47.3% n=16."
 
 [evidence]
 version = 1
@@ -55,7 +70,7 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2668
+size = 2033
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -75,13 +90,15 @@ witnesses = "esolangs.languages.obrainfuck.tests.resource_witnesses:resource_tab
 cases = [
     { through = 4, expression = "4T + 52n + 47" },
     { through = 5, expression = "462" },
-    { expression = "9T/4 + 52n + 132" },
+    { through = 7, expression = "9T/4 + 52n + 132" },
+    { expression = "E" },
 ]
-exact = true
-arities = [1, 2, 3, 6]
+source_terms = { names = ["E"], provider = "esolangs.languages.obrainfuck.proof_formulas:step_terms" }
+exact = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # One row a cell: 2T one-bit cells, one widened to an ASCII byte; the head
@@ -89,17 +106,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # cells.  Two rows a cell: T/2 - 1 codes of -1 at 8 bits, the selected cell
 # 1, its two tests 8 each, the printed byte 6 and T/2 - 3 zeros, the head
 # reaching T - 1: 9T/2 + 12 and n.
-# n = 1: every table run (2026-12-19).
+# n = 1: every table run (2026-12-19).  The two-counter lookup's tape of
+# 4D+c+8 cells, D <= T/16 of them 3 bits and the byte cells 6, is shorter.
 cases = [
     { through = 1, expression = "20" },
     { through = 4, expression = "max(2T+n+6,13)+bl(L)+bl(n)" },
     { expression = "9T/2+n+12+bl(L)+bl(n)" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # One row a cell: 3T + ones + 52n + 48 with ones <= T - 1; constants
@@ -110,13 +128,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 4, expression = "4T + 52n + 47" },
     { through = 5, expression = "429" },
-    { expression = "9T/4 + 52n + 99" },
+    { through = 7, expression = "9T/4 + 52n + 99" },
+    { expression = "F" },
 ]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+source_terms = { names = ["F"], provider = "esolangs.languages.obrainfuck.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

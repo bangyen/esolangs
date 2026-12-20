@@ -10,13 +10,16 @@ and left for the next read to overwrite.  While a leading input has a
 constant-zero side, only the rest is laid out and that side moves the head
 into the zero block, when shorter; a constant-zero quarter under the next
 two inputs is skipped the same way, each moving on matching its side.
-Every loop is flat, so ordinal and nested pairing agree.
+Every loop is flat, so ordinal and nested pairing agree.  From eight essential
+inputs a chunk of rows is kept in cells instead and updated between two
+counters (:mod:`esolangs.generation.two_counters`), in nests that close
+together on an empty cell, where pairing does not matter.
 
 Size:
     O(T): 3t + ones + 52m + (n - m) + 48 chars for t = 2^m rows of the
     projected table, ``ones`` its count of 1, or at most
     9t/4 + 52m + (n - m) + 99 with two rows a cell ([ablations.packed_pairs]);
-    n=4 parity: 312 chars, n=10 random 1847: 2,668 chars.
+    n=4 parity: 312 chars, n=10 random 1847: 2,033 chars.
     Constant tables: n + 50 + b chars, b the answer.
     Through n=5 a zero half or quarter folds away (:func:`_folded`).
 
@@ -36,6 +39,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.two_counters import CHUNK_BITS, two_counter_lookup
 from esolangs.runtime._program import Program
 
 __all__ = ["obrainfuck"]
@@ -201,11 +205,22 @@ def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] |
     return None
 
 
+def counter_widths(inputs: int) -> tuple[int, int, int]:
+    """Split the inputs but the last for the two-counter lookup, with no forks."""
+    cell = max((inputs - 2) // 2, inputs - 1 - CHUNK_BITS)
+    return 0, inputs - 1 - cell, cell
+
+
 def obrainfuck_request(request: GenerationRequest) -> Program:
     """Emit source through a typed backend request."""
     folds = (_folded(request.table, quarter=q) for q in (False, True))
     packed = (_packed(request.table, shift) for shift in (1, 2))
-    return min(
-        [obrainfuck(request.table), *filter(None, folds), *filter(None, packed)],
-        key=len,
-    )
+    programs = [
+        obrainfuck(request.table),
+        *filter(None, folds),
+        *filter(None, packed),
+    ]
+    n = _validate_truth_table(request.table)
+    if len(essential_inputs(request.table, n)) >= 8:
+        programs.append(two_counter_lookup(request.table, n, counter_widths))
+    return min(programs, key=len)

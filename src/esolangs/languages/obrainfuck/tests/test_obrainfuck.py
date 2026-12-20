@@ -79,3 +79,33 @@ def test_two_rows_a_cell_at_either_shift() -> None:
             program = _packed(table, shift)
             assert program is not None
             assert _evaluate("oBrainfuck", program, inputs=bits) == table
+
+
+@pytest.mark.parametrize("ignored", [(), (0,), (9,), (2, 8)])
+def test_two_counters_answer_under_ordinal_pairing(ignored) -> None:
+    """The shipped program answers with crossed brackets, within its bounds."""
+    import random
+
+    import esolangs
+    from esolangs.debugger import make_vm
+    from esolangs.languages.brainfuck.proof_formulas import counter_bounds
+    from esolangs.languages.obrainfuck.generator import counter_widths
+    from tests.support.generator_support import measure_run
+
+    used = [i for i in range(10) if i not in ignored]
+    inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+    table = "".join(
+        inner[int("".join(f"{row:010b}"[i] for i in used), 2)] for row in range(1024)
+    )
+    program = esolangs.generate("oBrainfuck", table).source
+    assert "]]]" in program  # only this route closes a nest
+    bound = counter_bounds(10, counter_widths(10))
+    assert len(program) <= bound.chars
+    for row in range(0, 1024, 93):
+        vm = make_vm("oBrainfuck", program, stdin=f"{row:010b}")
+        _, written = measure_run(vm, limit=bound.steps)
+        assert vm.halted
+        assert vm.output == table[row]
+        assert written.bits <= bound.tape + sum(
+            value.bit_length() for value in (bound.pointer, 10, len(program))
+        )
