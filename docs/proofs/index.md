@@ -725,7 +725,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   package's reading, in which cods that meet raise: each cod is a one-counter
   machine. [Its class](weaker-classes.md#cod) depends on the input: exactly
   finite-state on bits, and more than a one-stack machine in part on large numbers.
-  It tells any semilinear relation of two numbers, but of three not `z = x + y`.
+  It tells any semilinear relation of two numbers. Of three it tells those whose
+  boundaries, for each residue of the first, fit one of three families: not `z = x + y` or `z = |x - y|`.
   Whether some input makes a program halt is [undecidable](cod-emptiness-undecidable.md).
 - Clockwise is [weaker than a one-counter machine](weaker-classes.md#clockwise), which
   its page calls it. BFStack, Bifunge and Minsky Swap are as strong as their pages

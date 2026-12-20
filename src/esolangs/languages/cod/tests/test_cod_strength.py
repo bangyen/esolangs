@@ -14,6 +14,7 @@ from esolangs.languages.cod.tests.cod_compiler import (
     automaton,
     classify,
     compare,
+    parity,
     total,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -57,6 +58,27 @@ def test_a_first_number_is_compared_with_the_sum_of_two_later_ones() -> None:
     assert _wrong_totals(total()) == 0
     # Control: shorter ways out for the two copies of the first number.
     assert _wrong_totals(total(14)) > 10
+
+
+def _wrong_parities(code: str) -> int:
+    wrong = 0
+    for x, y, z in product(range(4, 20), range(1, 24, 2), range(1, 16, 2)):
+        form = y - x - z if x % 2 == 0 else x - y - z
+        if abs(form) > 3:
+            continue  # Far from the boundary.
+        inside = form >= 0 if x % 2 == 0 else form > 0
+        expected = (
+            ("43" if inside else "34") if x % 2 == 0 else "21" if inside else "12"
+        )
+        wrong += _answer(code, x, y, z) != expected
+    return wrong
+
+
+@pytest.mark.medium
+def test_the_parity_of_the_first_number_picks_how_the_third_is_read() -> None:
+    assert _wrong_parities(parity()) == 0
+    # Control: a shorter way for the copy that reads ``y``.
+    assert _wrong_parities(parity(12)) > 10
 
 
 @pytest.mark.medium

@@ -192,7 +192,8 @@ raises. So the class depends on the numbers read. All programs named here are in
 | numbers from a finite set, then an end mark | exactly the regular languages |
 | one number `v >= 0` | exactly the eventually periodic sets |
 | two numbers `>= 0` | exactly the semilinear relations |
-| `k` numbers | only semilinear relations, and from three on [not all of them](#one-linear-equation) |
+| three numbers | the semilinear relations [whose boundaries fit one of three families](#three-numbers) for each residue of the first |
+| `k` numbers | only semilinear relations |
 
 A *strand* is the path of one cod, with one copy followed at each `+`. A value is
 *large* if its size is more than the number of states (cell and heading). A strand with
@@ -290,6 +291,39 @@ proof](cod-emptiness-undecidable.md) do it: they start the next read at a time t
    `r v_1` and `v_d` after `s v_1` and `v_2`, or after just `v_2`, which is earlier. Contradiction. If `v_3` has the sign
    of `v_2`, take `|a_2| v_2` much larger. ∎
 
+<a id="three-numbers"></a>
+**Three numbers.** Read `x`, `y` and `z` in that order. Fix the residue of `x` modulo some `M` and that of `y`, and cut the plane of `x`
+and `y` into finitely many sectors by rays. Then whether a tuple is in the relation, for large `x` and `y`, changes with `z`
+only near finitely many points `z = p x + q y + c`, besides residues of `z`. Call such a point of type `x` if `q = 0`, `y` if `p = 0`,
+`y - x` if `p < 0 < q`, `x - y` if `q < 0 < p`, and `x + y` if both are positive.
+
+A program tells the relation **iff for each residue of `x` all its points, over every residue of `y` and every sector,
+are of types `x` and `y`, or `x` and `y - x`, or `y` and `x - y`.**
+
+*Only if.* A cod knows of a large number only the residue, once a strand of it has ended, and only of
+the numbers it descends from. There are three reads, and the reader of `z` has to know when to read.
+
+1. The cod that reads `x` decides, from its residue, how `y` and `z` are read. Either the reader of `y` reads `z` just after,
+   at once, which leaves it no time to learn anything of `y`. Or a strand of `x` reads `z`, at `b x` up to a constant. Or the
+   reader of `y` does, at `t + s y` if it read `y` at `t`. The rates may depend on the residue of `y` in the last case only.
+2. Let `y` be read at `a x`, or at a constant time with `a = 0`. A strand of `z` ends at `t_z + r z`, and other strands at
+   `r' x` or `a x + r' y`, with any rates. By step 2 of the equation proof a point where the relation changes is one where
+   two of them meet, so `z` is a fixed multiple of the difference of their starts. With `z` read just after `y` that gives
+   types `x` and `y`. With `t_z = b x`, `b > a`, it gives `x` and `y - x`, and with `t_z = a x + s y` it gives
+   `y` and `x - y`. Two linear functions that are not the same agree within a constant only near a line. ∎
+
+*If.* The reader of `x` reads `y` when a strand of `x` ends, `a x` with `a` small, and so knows its
+residue. Then it takes the way that the residue needs. In each the relation is a combination of comparisons
+of a strand of `z` with one of `x` or `y`, of `y` with `x`, of residues and of thresholds, each a strand that prints a tag.
+A small number is known exactly to its reader, and the rest is a relation of two numbers.
+[`parity`](../../src/esolangs/languages/cod/tests/cod_compiler.py) reads `x >= 4` and odd `y` and `z`, and tells
+`y >= x + z` for even `x` and `x > y + z` for odd `x`. For an even `x` one strand of `x` reads `y` at the bottom, and
+another, twice as slow, reads `z`. For an odd one a cod reads all three in turn, as in `total`. It is right on the 328 tuples
+up to 23 within 3 of the boundary, and on all 14,400 up to 39.
+
+So `z = |x - y|` cannot be told, since every residue has points of types `y - x` and `x - y`, though `y = x + z` and `x = y + z`
+can. The union of two relations that COD tells need not be one. Nor can it tell `y >= x + z` for even `y` and `x > y + z` for odd `y`.
+
 **More than one stack.** [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
 reads three different odd numbers with three cods and prints which is the least, the
 middle and the greatest, in that order. Each loses 2 in a round of 44 ticks. All three
@@ -299,7 +333,8 @@ other, cannot do this: the triples with `i < j < k` would make a context-free la
 and they do not.
 
 So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Which
-semilinear relations on three or more numbers it can tell is open beyond single equations.
+semilinear relations on four or more numbers it can tell is open beyond single equations.
+There the order of reads also decides which cod gets which number.
 The order of two ends can decide an equation on a part of the plane only: `x + w = y + z`, read as `x`, `y`, `z`, `w`,
 where `y <= x`.
 
