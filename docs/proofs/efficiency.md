@@ -7,8 +7,8 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 89 Turing complete languages 76 are efficient, 12 are not unless two complexity classes
-are equal, and kxgxyo is not worked out.
+Of the 89 Turing complete languages 76 are efficient, and 13 are not unless two complexity classes
+are equal.
 
 ## Efficient
 
@@ -194,6 +194,25 @@ it is 0 or 1. If `m` steps are left and a number is more than `2m + 1` from 0, t
 `O(log t)` bits. So a run of `t` steps is that of a machine with one stack and `O(n log n + log t)` bits besides, as
 [above](#irc-trench). Output changes nothing. ∎
 
+<a id="kxgxyo"></a>
+### kxgxyo
+
+**Claim.** If kxgxyo is efficient then EXP = PSPACE.
+
+It has one stack of integers. `x` adds the top to the number below, so two numbers with as many bits as the run has steps can be
+compared, and the argument for Unsquare does not do. But they are only compared for being equal: `z` asks if the top is 0, and nothing else looks
+at a number but `y`, which fails if it is not a character.
+
+Let a program of length `n` run for `T` steps. Each number is below `10^n 2^T`. Take a random prime `p` with a fixed multiple of `n + log T` bits, and keep
+all numbers modulo `p`. At a `z` the run goes wrong only if `p` divides a number that is not 0, and at a `y` only if it divides the number's difference to one of
+1,114,112 characters. Each of these has at most `O(n + T)` prime factors, and there are at most `1,114,113 T` of them. So for enough bits nearly all `p` make no mistake.
+
+Modulo `p` this is a machine with one stack and `O(n + log T)` bits besides, two numbers and the place in the program and the input. Its stack has a symbol for each number, which
+is part of the surface. So [as above](#irc-trench) a run takes polynomial memory, and a majority over all `p` gives the answer. ∎
+
+The prime has to be random. Modulo `2^61 - 1` a number that is doubled comes back after 61 times, and [some of the test's](../../src/esolangs/languages/kxgxyo/tests/test_kxgxyo_class.py)
+400 random programs go wrong. Modulo a random prime of 128 bits none do.
+
 ### Caballo
 
 **Claim.** If Caballo is efficient then EXP = PSPACE.
@@ -234,13 +253,18 @@ On random programs the sums over `T` rounds agree with the interpreter.
 ### How hard these are
 
 Ask if a program halts within `T` steps, with `T` in binary. For an efficient language this is EXP-hard, by the argument above. It is easier
-for the twelve here.
+for twelve of the thirteen here, unless EXP = PSPACE.
 
-**Claim.** For all of them but EGL the question is in PSPACE, and for all but IRC trench it is PSPACE-hard.
+**Claim.** It is EXP-complete for EGL, and PSPACE-complete for the others.
 
-So it is PSPACE-complete for Backstroke, Caballo, Container, Emblema, FRACTRAN, Markont, OwO, REFRACTRAN, Suffolk and Unsquare.
+**EGL.** `T` steps can be run one by one in time exponential in the length of `T`, and they reach at most `T` cells. The other way, take a
+[ring machine](halting-cost.md#the-hard-machine) with `m` bits, for `m` in digits. It runs a Turing machine for exponentially many steps, if `m` is
+at least as large. EGL has a block of cells for each bit, and the head's block also holds the state. A loop tests the cell on which it was opened, wherever the
+pointer is by then. So `(->>>)` moves on if that cell is 1, and the main loop goes on while a cell in the first block is 1.
+A mark on the last block tells the head to go around, and `|` gets there from the first block and back. So only the declared width depends on `m`.
+[The test](../../src/esolangs/languages/egl/tests/test_egl_class.py) runs rings of 1, 5 and 40 bits. This does not make EGL efficient, as one grid has to do for every `t`.
 
-**In PSPACE.** The proofs above run `T` steps in memory polynomial in the program and `log T`. EGL's grid can be too large for that.
+**In PSPACE.** The proofs above run `T` steps in memory polynomial in the program and `log T`.
 
 **PSPACE-hard.** Take a machine with `n` bits of memory, that halts iff the answer is yes. Its program tests and flips bits, and has polynomially
 many states. If it halts then within `2^q(n)` steps, so `T` has polynomially many digits. Hold bits `x_1, ..., x_n` as
@@ -252,16 +276,14 @@ with the first `n` primes. Then `N` is at most `2^O(n log n)`. A bit is tested b
 - *Two counters* do that in `O(N)` steps, with `O(p_i)` states. [The compilers](turing-completeness.md) for Caballo, Container, EGL, FRACTRAN, Markont, OwO,
   Suffolk and Unsquare give programs of polynomial size, and a step of the two-counter machine takes polynomially many in the counters' size.
 - **Emblema** holds one number, and multiplies and divides it by 2 and 3. It can do so by `n` primes.
+- **kxgxyo** holds one number too, and [divides](turing-completeness.md#kxgxyo) by `D` with a number of states polynomial in `D`.
 - **Backstroke** and **REFRACTRAN** only take steps that can be undone. The compilers keep a history as a number, which grows exponentially
   with each step. But polynomial memory is as strong if each step can be undone (Lange, McKenzie and Tapp 2000). Then one bit tells the two ways into a state apart, so
-  no history is needed. Each bit has a track in Backstroke and a prime in REFRACTRAN. ∎
-
-[Two](../../src/esolangs/languages/backstroke/tests/test_backstroke_class.py) [tests](../../src/esolangs/languages/refractran/tests/test_refractran_class.py)
-run such a program, which counts through all values of `n` bits in about `2^n` rounds.
-
-IRC trench's compiler takes 30 times as long for each three steps, so it does not show this.
-
-## Not worked out
-
-**kxgxyo** adds the top of its one stack to the number below, so it can compare numbers that have as many bits as the run
-has steps. The argument for Unsquare does not allow that.
+  no history is needed. Each bit has a track in Backstroke and a prime in REFRACTRAN.
+  [Two](../../src/esolangs/languages/backstroke/tests/test_backstroke_class.py) [tests](../../src/esolangs/languages/refractran/tests/test_refractran_class.py)
+  run such a program, which counts through all values of `n` bits in about `2^n` rounds.
+- **IRC trench**'s [compiler](turing-completeness.md#irc-trench) holds one number and multiplies and divides it by 2 and 3, or by `n` primes. But it needs a new layer for each three
+  operations, which takes 30 times as long. If the number stays below `30^k`, then `k` layers on the ring are enough, with one more on a ring of its own. That one's has `1`s on it
+  too, so layer 0 finds the next stretch of `30^k` ticks again and again. From the ramp the last layer goes down the left side of the common ring, whose
+  corner turns it away to the left. There it passes a `1`, and a wide tick takes it over a corner onto its ring. `N` needs `k` polynomial in `n`, and an operation takes `2^O(k)` steps.
+  [The test](../../src/esolangs/languages/irc_trench/tests/test_irc_trench_class.py) counts through all values of two and three bits. ∎

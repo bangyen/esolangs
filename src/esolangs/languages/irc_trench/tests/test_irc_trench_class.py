@@ -9,13 +9,18 @@ import pytest
 
 from esolangs.languages.irc_trench.interpreter import run
 from tests.interpreters.runner import native_runner
-from tests.support.counter_machine import Machine, check_endless, check_short
+from tests.support.counter_machine import (
+    Machine,
+    check_endless,
+    check_short,
+    simulate,
+)
 
 #: Operations in a round, each two stretches of the ramp.
 _SLOTS = 3
 #: A ring's length, and the corner, column and row it is drawn from.
 _RING, _CORNER, _WIDE, _HIGH = 30, 2 * _SLOTS + 5, 10, 5
-_PRIMES = (2, 3)
+_PRIMES = (2, 3, 5)
 
 
 def _track() -> dict[tuple[int, int], str]:
@@ -25,6 +30,10 @@ def _track() -> dict[tuple[int, int], str]:
     cells |= {(row, col): "`" for row in (0, _HIGH) for col in (left, right)}
     cells |= {(0, left - 1): "@", (0, right - 1): "@"}
     cells |= {(0, left + 1): "0", (0, left + 2): ",", (0, middle): "^"}
+    # Down the ring's left side, and from the 1 in a jump onto a ring of its own.
+    cells |= {(_HIGH, left - 2): "1", (_HIGH, 4): "0"}
+    cells |= {(row, col): "`" for row in (2, _HIGH) for col in (1, 6)}
+    cells |= {(2, col): "1" for col in (3, 4, 5)}
     return cells | {(_HIGH, middle): "!", (_HIGH, middle - 1): "."}
 
 
@@ -181,6 +190,37 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     return w.draw(then)
 
 
+def compile_bounded(machine: Machine, layers: int) -> str:
+    """Return the program for counters that start at 0 and keep ``a`` small.
+
+    ``layers`` layers are on the ring, and one more goes round its own forever.  So
+    ``a`` has to stay below ``30 ** layers``, and an operation always takes as long.
+    """
+    w = _Writer()
+    heads = [w.row("_") for _ in range(len(machine) + 1)]
+    starts = [w.until_ramp(head) for head in heads]
+    for head, (op, arg, *to) in zip(heads, machine, strict=False):
+        if op == "out":
+            w.rows[head] = (f"{arg}~`", False, [heads[to[0]]])
+            continue
+        prime = _PRIMES[arg]
+        if op == "inc":
+            then = w.operate([prime], [starts[to[0]]])
+        else:
+            whole = w.operate([0] * (prime - 1) + [1], [starts[to[0]]] * prime)
+            rest = [starts[to[1]]] * (prime - 1)
+            then = w.operate([1] * prime, [w.until_ramp(whole), *rest])
+        w.rows[head] = ("`", False, [then])
+    then = w.join(heads[0])
+    for _ in range(2 * _SLOTS + 1):
+        then = w.until_ramp(then)
+    for _ in range(layers):
+        then = w.join(then)
+        for _ in range(2 * _SLOTS):
+            then = w.until_ramp(then)
+    return w.draw(w.row("1`", then))
+
+
 @pytest.mark.medium
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_short(compile_machine, native_runner(run), count=4)
@@ -224,3 +264,22 @@ def test_a_layer_takes_twice_the_steps_of_the_one_below() -> None:
             front = after
         assert least[1] == 2
         assert all(least[k + 1] >= 2 * least[k] for k in range(1, deepest))
+
+
+def _counting(bits: int) -> Machine:
+    """Return a machine that prints a 1 for each value of some bits but 0."""
+    machine: Machine = []
+    for bit in range(bits):
+        at = len(machine)
+        machine += [("dec", bit, at + 3, at + 1), ("inc", bit, at + 2), ("out", 1, 0)]
+    return machine
+
+
+@pytest.mark.parametrize(
+    ("bits", "layers"), [(2, 1), pytest.param(3, 2, marks=pytest.mark.medium)]
+)
+def test_a_fixed_number_of_layers_runs_on(bits: int, layers: int) -> None:
+    machine = _counting(bits)
+    expected = "1" * (2**bits - 1)
+    assert simulate(machine, (0,) * bits, 1000) == expected  # type: ignore[arg-type]
+    assert native_runner(run)(compile_bounded(machine, layers)) == expected

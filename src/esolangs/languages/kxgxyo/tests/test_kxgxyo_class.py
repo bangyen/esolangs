@@ -1,9 +1,15 @@
-"""Two-counter machines in kxgxyo: docs/proofs/turing-completeness.md#kxgxyo."""
+"""Two-counter machines in kxgxyo: docs/proofs/turing-completeness.md#kxgxyo.
+
+Numbers modulo a prime are enough: docs/proofs/efficiency.md#kxgxyo.
+"""
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
+from esolangs.exceptions import HaltError
 from esolangs.languages.kxgxyo.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
@@ -117,3 +123,57 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("kxgxyo", compile_machine)
+
+
+#: A random prime of 128 bits.
+_PRIME = 331986716167800290115520046568143566753
+
+
+def _path(code: str, steps: int, prime: int = 0) -> list[int]:
+    """Return the places of a run, whose numbers are kept modulo ``prime`` if given."""
+    machine = _Machine(code, ScriptedIO(""))
+    places = []
+    for _ in range(steps):
+        if machine.halted:
+            break
+        at, stack, depth = machine._core
+        places.append(at)
+        if prime and stack:
+            machine._core = at, (stack[0] % prime, stack[1]), depth
+        try:
+            machine.step()
+        except HaltError:
+            break
+    return places
+
+
+def test_a_run_modulo_a_prime_is_the_same() -> None:
+    """Random loops whose numbers grow to hundreds of bits.
+
+    The controls are a small prime, and a large one that is not random: modulo
+    ``2^61 - 1`` doubling comes back after 61 times.
+    """
+    rng = random.Random(0)
+    small = cyclic = large = 0
+    for _ in range(400):
+        words = rng.choices(["k 1", "k -1", "k 2", "k -3", "g", "g x", "x"], k=14)
+        for at in sorted(rng.sample(range(15), 4), reverse=True):
+            words.insert(at, "")
+        for word, at in zip(
+            ("z", "z", "r", "r"),
+            [at for at, word in enumerate(words) if not word],
+            strict=True,
+        ):
+            words[at] = word
+        code = "k 1 k 1 k 1 " + " ".join(words)
+        places = _path(code, 2000)
+        assert _path(code, 2000, _PRIME) == places, code
+        small += _path(code, 2000, 5) != places
+        cyclic += _path(code, 2000, 2**61 - 1) != places
+        machine = _Machine(code, ScriptedIO(""))
+        for _ in places[1:]:
+            machine.step()
+        large += max(map(abs, machine.stack), default=0) > 2**100
+    assert small > 20
+    assert cyclic
+    assert large > 20
