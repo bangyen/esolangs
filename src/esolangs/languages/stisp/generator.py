@@ -16,16 +16,17 @@ a variable, then a variable default. For AND:
 
 A bottom-up cost rule inlines cheap private nodes and names shared ones.
 Each literal head carries at most 2n atom bytes, matching the input frames'
-16n-bit payload. Written workspace is at most 32n bits before the halt dump.
-From six inputs the diagram races a fixed-length lookup. At six through
-nine inputs a nested list selects a unary map. Larger tables decode a
-fixed-width mask. The mask list and pending frames fit in 4n atom bytes.
+16n-bit payload. The diagram writes at most 32n bits before the halt dump.
+From six inputs the diagram races a fixed-length lookup. At six and seven
+inputs a nested list selects a unary map. Larger tables are one nested list
+a prefix, of atoms for 4, 8 or 16 answers, under shared selectors
+([ablations.nested_lists_20261220]).
 
 Size:
     Through n = 4, equations for the k <= T/2 minority rows race the
     diagram at (2n + 9)k + 2n + 15 chars (9k + 15 at n = 1).
     From six inputs the fixed lookup length is the attained worst case;
-    n=4 parity: 139 chars, n=10 random 1847: 1,766 chars.
+    n=4 parity: 139 chars, n=10 random 1847: 1,015 chars.
     Constants match the input list once: 2n+15 chars (15 at n=1), one rewrite
     plus the halt dump, and at most 8n+8 written bits before the dump.
 
@@ -49,7 +50,7 @@ from esolangs.generation.template import (
     TemplateToken,
     layout_fragments,
 )
-from esolangs.languages.stisp._packed import PackedLookup, small_lookup
+from esolangs.languages.stisp._packed import NestedLookup, small_lookup
 from esolangs.languages.stisp.descriptor import PAIR
 
 #: Each input is one atom, ``0`` or ``1``, inside its frame.
@@ -151,12 +152,12 @@ def _layout(truth_table: str) -> TemplateLayout:
     walk = layout_fragments(
         (prefix + equations + _DRAIN + heads[diagram.root], *("->s[", _INPUT, "]") * n)
     )
-    if 6 <= n <= 9:
+    if 6 <= n <= 7:
         return min(
             walk, small_lookup(truth_table, n), key=lambda layout: len(layout.source)
         )
-    if n >= 10:
-        packed = PackedLookup.tail(n)
+    if n >= 8:
+        packed = NestedLookup.plan(n)
         if packed.size() < len(walk.source):
             return packed.emit(truth_table)
     if n > _ROW_RULES_TO:
