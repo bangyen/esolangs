@@ -20,8 +20,8 @@ each as a count; the lower inputs but the last drop half the items, and the
 last adds to the one left (:func:`_chunked`).
 
 Size:
-    11T + 19n - 18 chars at most for n>=2, 25 at n=1;
-    n=4 parity: 218 chars, worst at n=8: 2,929, n=9: 5,746 chars.
+    11T + 19n - 18 chars at most for 2<=n<=5, 25 at n=1, about 3T from n=6
+    (the chunked tree); n=4 parity: 218 chars, worst at n=8: 1,297 chars.
     n=10 random 1847: 3,341 chars; n=12 random 1847: 11,415 chars (9.3x
     over log2(10)).
     Where shorter, a shared route (:mod:`.shared`) replaces both:
