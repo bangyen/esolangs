@@ -16,7 +16,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | Algebraic Programming Language | functions of one argument | no data |
 | Q-BAL | one variable | finite-state, but for the line number |
 | Shakespeare | one character with a value | no data |
-| Whitespace | one number on the stack, without the heap | no data |
+| Whitespace | one number on the stack and one item above it, without the heap | [no data](#whitespace) |
 
 - **INTERCAL.** A variable has 16 or 32 bits and at most 79 `NEXT`s are open. So only what is stashed
   grows, a stack for each variable.
@@ -34,6 +34,47 @@ next.
 
 Each has a second compiler in its class test that does this. They run the 161 machines of
 [the others](turing-completeness.md) that halt within 300 steps, and print or return the same counters.
-In Shakespeare Romeo only speaks, and Hamlet holds a digit while it is printed.
 
-How many *bounded* cells or variables are needed besides is not worked out.
+**Nothing bounded is needed besides,** but in Whitespace.
+
+- **Algebraic Programming Language.** Each function has the number as its one argument.
+- **Q-BAL.** The number is the one variable. The remainder is added to the line number at once.
+- **Shakespeare.** Two characters, and only Juliet's value matters. Romeo speaks, and his value is only set to be
+  printed. With one character nothing has a value but 0, since a sentence sets the other one on stage.
+
+### Whitespace
+
+A constant has to be pushed before it is used. So the question is how high the stack gets.
+
+| Stack | With calls | Without |
+| --- | --- | --- |
+| three items | Turing complete | Turing complete |
+| two | Turing complete | halting is decidable |
+| one | halting is decidable | finite-state |
+
+**Three, without calls.** Copy `N`, push 2 or 3 and take the remainder, then jump on it.
+
+**Two, with calls.** The copy and the 2 do not both fit. So a subroutine takes 2 off `N` and calls itself, until `N` is 0 or negative.
+It puts 0 or 1 above `N` to say which. After each call it jumps on that, adds the 2 again, and puts the same answer back.
+So `N` is as it was, with the answer above it, and the calls that are open have counted.
+
+**Two, without calls.** Take a program that never goes above two items and runs no call. If the stack
+holds nothing but constants that the program pushes there are finitely many cases. Else it holds a computed number `N`, and the other
+item is such a constant or a copy of `N`, since to change it with a constant takes a third. So `N` can only
+become `N + c`, `c - N`, `c N`, `N / c` rounded down, `N^2`, or a number that is bounded or
+`N + c`: `N % c`, `c / N` and `c % N`. A jump only tells whether a constant or `N` is 0 or
+negative.
+
+So while `|N|` is above some bound `T` that the program gives, the next place and sign depend only on the place and
+the sign. They then go around one loop. If that squares `N`, or multiplies it by more than it divides, then `|N|`
+grows forever from some point on. If it divides by more, `|N|` falls below `T`. If the two are equal, a lap adds to `N` an amount
+that depends only on `N mod M`, with `M` the product of the divisors, and `N mod M` after the lap depends only on
+that too. So the amounts repeat, and their sum over a period tells whether `N` grows, stays or falls below `T`. Each case is
+decidable. Below `T` there are finitely many states. So the run halts, repeats one, or stays above. ∎
+
+**One.** No arithmetic is possible, so the stack holds one of the program's constants or nothing. What grows is
+only the stack of calls.
+
+The tests run 150 machines with two items, and measure the height, which is three for the compiler without calls. They
+also run 300 random programs with two items and no calls from two numbers of 81 digits. Both go through the same places
+while both numbers are large. The control, with three items, tells odd from even.

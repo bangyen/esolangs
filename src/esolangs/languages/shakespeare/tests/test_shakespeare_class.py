@@ -28,7 +28,7 @@ def _roman(number: int) -> str:
 
 
 def compile_number(machine: Machine, start: tuple[int, int]) -> str:
-    """Return one scene a state; Juliet is ``2^a 3^b`` and Romeo has no value."""
+    """Return one scene a state; Juliet is ``2^a 3^b``, and Romeo the digit printed."""
     primes = ("a fine joy", "the sum of a fine joy and a joy")
 
     def proceed(state: int) -> str:
@@ -41,7 +41,6 @@ def compile_number(machine: Machine, start: tuple[int, int]) -> str:
         "A Counting Play.",
         "Romeo, a voice.",
         "Juliet, a number.",
-        "Hamlet, a digit.",
         "Act I: The Machine.",
         "Scene I: The Start.",
         "[Enter Romeo and Juliet]",
@@ -59,9 +58,8 @@ def compile_number(machine: Machine, start: tuple[int, int]) -> str:
             lines.append(f"You are {rest}. L{proceed(to[0])}")
         else:
             digit = "a joy" if arg else "nothing"
-            lines.append("[Exit Romeo] [Enter Hamlet]")
             lines.append(f"Juliet: You are {digit}. Open your heart.")
-            lines.append(f"[Exit Hamlet] [Enter Romeo] Juliet: L{proceed(to[0])}")
+            lines.append(f"L{proceed(to[0])}")
     lines.append(f"Scene {_roman(len(machine) + 2)}: The End.")
     return "\n".join([*lines, "[Exeunt]"])
 
