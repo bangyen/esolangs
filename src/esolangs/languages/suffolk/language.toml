@@ -7,7 +7,7 @@ admitted = 2020-07-13T01:25:59-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "workspace-limited NOR cofactors share computed values; fallback counts down from the row, summed in two halves as it is read; a flag from the last byte suppresses incomplete records"
+qualification = "workspace-limited NOR cofactors share computed values; fallbacks count down from the row, in half or a quarter of the rows; a flag from the last byte suppresses incomplete records"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 735, "1" = 735, "2" = 735, "3" = 735, "4" = 735, "5" = 735, "6" = 735, "7" = 735 }, source_units = 680 }
@@ -64,7 +64,7 @@ construction = "esolangs.languages.suffolk.generator:suffolk_request"
 [[evidence.anchors]]
 arity = 10
 rule = "majority"
-size = 4650
+size = 3710
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
@@ -73,7 +73,7 @@ construction = "esolangs.languages.suffolk.generator:suffolk_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 6122
+size = 4934
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
@@ -110,27 +110,40 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # step, and events of 4, 5, 6 and 7 on every round.  Call the total L*.
 # At most j blocks per level contain a skip. Alternating blocks contribute
 # only two last-input muxes, so the DAG has at most j(n-2)+3 nodes. The ledger
-# admits one skip from n=7, and two skips from n=13. The latter rules out
-# L*-1 (one per half) and L*-8 (both in the first). The DAG is shorter:
+# admits one skip from n=7. The DAG is shorter:
 # with m nodes and s=n+m+5, count n^2+69n+9 for the reader, at most
 # m(6n+50)+2m(m-1) for the muxes, and 16s+252 for EOF and the tail; at n=7
 # that ceiling is too loose, and all 128 one-skip tables ship <= L*-3.
-# The two-skip and three-skip witnesses have 2n-1 and 3n-5 nodes and
-# exceed the ledger in their respective regimes, shipping L*-1 and L*-9.
-# At widths 8 through T/4, the three-skip witness has three distinct
-# one-skip blocks (different offsets); width 4 contributes two, width 2
-# two, width T/2 two, and the root one.
+# The two-skip witness has 2n-1 nodes and exceeds the ledger, shipping L*-1.
+# From n=8 the quarter sweep bounds the race.  Its fixed text, with the T/4
+# writes of the countdown, is T/4 + 3*2^floor(n/2) + 3*2^floor((n-1)/2) +
+# 51n + 816.  Each of its T/4-1 steps costs 3.  The cheapest level path costs
+# at most (35k+9)/2 over k rows: a finite check over every reachable vector
+# of path costs (test_level_paths_stay_under_their_price).
 cases = [
     { through = 5, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+489" },
     { through = 6, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+485" },
-    { through = 12, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+484" },
-    { expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+476" },
+    { through = 7, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+484" },
+    { expression = "43T/8+3·2^⌊n/2⌋+3·2^⌊(n-1)/2⌋+51n+817" },
 ]
-exact = true
+exact = [4, 5, 6, 7]
 arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 4
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+
+[ablations.quarter_sweep_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 20827, after = 15668, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.suffolk.generator:suffolk_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "The sweep took half the rows and wrote each column's steps to its own two counters. It now takes a quarter, and each pair of columns is one level modulo four in Gray code, so five counters, two of them moving both levels, hold four columns. Each level has one counter against the others, since a clamped subtraction has one positive term. Random tables: 13.3% n=9, 19.4% n=10, 22.8% n=11, 24.8% n=12, 26.8% n=14, 27.0% n=16."
 
 [semantic_evidence]
 version = 1
@@ -144,7 +157,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-19
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 6122 }
+source = { unit = "chars", value = 4934 }
 scale = 1
 budget = 30
 band = "fast"

@@ -1,14 +1,15 @@
 """Suffolk Boolean program generator: shared NOR cofactors or a countdown sweep.
 
-Returns the shorter of two programs over the essential inputs: a mux DAG of
+Returns the shortest program over the essential inputs: a mux DAG of
 NOR gates sharing equal cofactors (admitted only when it fits the workspace
-ledger), and a countdown sweep that counts the table's steps up and down.
+ledger), a countdown sweep that counts the table's steps up and down, and from eight
+inputs one over a quarter of the rows (:func:`quarter_sweep`).
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
     DAG route O(T) (nodes limited to O(n), rendering O(n**2)); sweep route
-    O(T).  n=10 and: 2,476 chars, n=10 majority: 4,650 chars, n=10 random
-    1847: 6,122 chars. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
+    O(T).  n=10 and: 2,476 chars, n=10 majority: 3,710 chars, n=10 random
+    1847: 4,934 chars. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
     15+bl(L-1)+bl(n) written bits, b the answer.
 """
 
@@ -23,6 +24,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
 from esolangs.runtime._program import Program
 
 #: The cell plan.  Cost here is a cell's *index* -- every read spends one
@@ -90,6 +92,8 @@ def _checked_output(check_at: int, mask_cell: int, *parts: tuple[int, int]) -> s
     return copy + "".join(mask) + "".join(_read(cell) for cell, _ in parts) + "."
 
 
+#: The cells each leading input fills.
+type _Tops = tuple[tuple[int, ...], ...]
 type _Projection = tuple[list[int], str]
 
 
@@ -100,7 +104,7 @@ def _project(table: str, inputs: int) -> _Projection:
 
 
 def suffolk(truth_table: str) -> str:
-    """Return the smaller of the countdown-sweep and shared-NOR-DAG programs.
+    """Return the smallest of the countdown-sweep and shared-NOR-DAG programs.
 
     The DAG route is only admitted when it fits the workspace ledger;
     otherwise -- or when it is longer -- the countdown sweep wins.
@@ -108,25 +112,34 @@ def suffolk(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     projection = _project(truth_table, n)
     lookup = _lookup(truth_table, n, projection=projection)
+    used, reduced = projection
+    if len(used) >= 8:
+        lookup = min(lookup, quarter_sweep(reduced, n, used), key=len)
     shared = shared_dag(truth_table, n, projection=projection)
     return lookup if shared is None or len(shared) >= len(lookup) else shared
 
 
-def _load_countdown(n: int, used: list[int], half: int) -> str:
-    """Read a record: cell 0 <- ``half - x``, the top bit and its negation.
+def _load_countdown(
+    n: int, used: list[int], rounds: int, tops: _Tops, check_at: int
+) -> str:
+    """Read a record: cell 0 <- ``rounds - x``, and the top bits.
 
-    Only ``!`` raises a cell, by one, so the countdown costs ``half`` writes;
+    Each top bit fills its cells with itself, its negation and so on.
+    Only ``!`` raises a cell, by one, so the countdown costs ``rounds`` writes;
     everything subtracted from it is reads.  Each byte becomes its negated bit
     in cell 0, where a read is one character, and is summed at once into the
     cell holding the row's high or low half.  Splitting the row makes the
     weights Theta(sqrt(T)) instead of Theta(T) ([ablations.split_row_sums]).
     """
-    lower = len(used) - 1
+    lower = len(used) - len(tops)
     high = min(lower, lower // 2 + 1)
     out = [_write(_DOWN)]  # Clear the accumulator left by a previous print.
     sums = {}
     offset = 0
-    for cell, inputs in ((_HIGH, used[1 : high + 1]), (_LOW, used[high + 1 :])):
+    for cell, inputs in (
+        (_HIGH, used[len(tops) :][:high]),
+        (_LOW, used[len(tops) + high :]),
+    ):
         if not inputs:
             continue
         # Each input adds one and subtracts its weight if clear, so starting
@@ -134,12 +147,12 @@ def _load_countdown(n: int, used: list[int], half: int) -> str:
         # zero, which takes longer to write than the one it starts at.
         size = len(inputs)
         out.append(_set(cell, max(1, (1 << size) - 1 - size)))
-        unit = half >> high if cell == _HIGH else 1
+        unit = rounds >> high if cell == _HIGH else 1
         offset += unit * (size == 1)
         sums.update({i: (cell, 1 << size - 1 - j) for j, i in enumerate(inputs)})
 
     for i in range(n):
-        check = _CHECK if i == n - 1 else None
+        check = check_at if i == n - 1 else None
         if i not in used:
             out.append(_read_byte(_DOWN, check_at=check, used=False))
             continue
@@ -148,17 +161,20 @@ def _load_countdown(n: int, used: list[int], half: int) -> str:
             cell, weight = sums[i]
             out.append(_read(_DOWN) * weight + _write(cell))
         else:
-            # The top bit steers the halves instead of the countdown.
-            out.append(_nor(_RAW, _DOWN) + _nor(_NEGATED, _RAW))
+            # The top bits steer the columns instead of the countdown.
+            source = _DOWN
+            for cell in tops[used.index(i)]:
+                out.append(_nor(cell, source))
+                source = cell
 
     out.append(_one(_DOWN))
     if lower:
-        out.append(_write(_DOWN) * (half - 2 + offset))
-        out.append(_read(_HIGH) * (half >> high))
+        out.append(_write(_DOWN) * (rounds - 2 + offset))
+        out.append(_read(_HIGH) * (rounds >> high))
         out.append((_read(_LOW) if lower > high else "") + _write(_DOWN))
     out.append(_one(_TWO) + _write(_TWO))  # cell 1 <- 2
     # Stale counters and the low sum cancel against themselves.
-    out.extend(_nor(cell, _TWO) for pair in _COUNTS for cell in pair)
+    out.extend(_nor(cell, _TWO) for cell in range(_TWO + 1, tops[0][0]))
     return "".join(out)
 
 
@@ -188,7 +204,7 @@ def _lookup(truth_table: str, n: int, *, projection: _Projection | None = None) 
     # Each half's (falling, rising) step counters, in table order.
     (falls0, rises0), (falls1, rises1) = _COUNTS
 
-    out = [_load_countdown(n, used, half)]
+    out = [_load_countdown(n, used, half, ((_RAW, _NEGATED),), _CHECK)]
 
     step = _read(_TWO) + _write(_DOWN)
     for round_ in range(half):
@@ -218,6 +234,41 @@ def _lookup(truth_table: str, n: int, *, projection: _Projection | None = None) 
     return "".join(out) + _checked_output(
         _CHECK, _DOWN, (_TWO, _ASCII_ZERO), (falls0, 2)
     )
+
+
+def quarter_sweep(table: str, n: int, used: list[int]) -> str:
+    """Sweep a quarter of the rows, two columns to each of two levels.
+
+    Needs four used inputs.  Cell 0 admits exactly the events between rows up to
+    the one read, as in :func:`_lookup`, so the counts give that row's levels.
+    """
+    raw, negated, column, check = 7, 8, 9, 10
+    both, down, one, two, cross = range(FIRST, raw)
+    rounds = len(table) // 4
+    out = [_load_countdown(n, used, rounds, ((raw, negated), (column,)), check)]
+    step = _read(_TWO) + _write(_DOWN)
+    event = [_read(_DOWN) + _write(cell) for cell in range(FIRST, raw)]
+    start, *later = moves(table)
+    for counts in reversed(later):
+        out.append(step)
+        out += [text * count for text, count in zip(event, counts, strict=True)]
+    out += [_write(FIRST + i) * count for i, count in enumerate(start)]
+
+    # Cell ``down`` <- TOP + 1 - second level, cell ``both`` <- first level + 1.
+    out.append(_write(down) * TOP + _read(both) + _read(cross) + _write(down))
+    out.append(_read(one) + (_read(two) + _read(cross)) * 2 + _write(both))
+    # Keep TOP + 1 - level for the level the top input picks, else zero.
+    out.append(_set(one, TOP + 1) + _read(both) + _read(raw) * (TOP + 1) + _write(one))
+    out.append(_read(raw) + _read(negated) * (TOP + 2) + _write(down))
+    # Cell 0 <- t + 1 for t = level - column, then less four from four up.
+    out.append(_set(_DOWN, TOP + 1) + _read(one) + _read(down) + _read(column))
+    out.append(_write(_DOWN))
+    out.append(_set(both, 3) + _read(_DOWN) + _write(both) + _nor(down, both))
+    out.append(_read(down) * 4 + _write(_DOWN))
+    # The answer is whether three or more is left.
+    out.append(_set(both, 2) + _read(_DOWN) + _write(both) + _nor(down, both))
+    out.append(_write(down) + _write(_TWO) * (_ASCII_ZERO - 2))
+    return "".join(out) + _checked_output(check, _DOWN, (_TWO, _ASCII_ZERO), (down, 2))
 
 
 #: The DAG route's cells: 0-2 are scratch, then the shared zero and one

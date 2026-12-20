@@ -22,7 +22,7 @@ class TestSuffolk:
         for n in (8, 9, 10):
             table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(2**n))
             sizes.append(len(boolean.suffolk(table)))
-        assert sizes == [1641, 2443, 3570]
+        assert sizes == [1641, 2087, 2951]
         assert sizes[2] < 2 * sizes[1]
 
     @pytest.mark.medium

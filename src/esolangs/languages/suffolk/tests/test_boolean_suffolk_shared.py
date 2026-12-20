@@ -7,6 +7,7 @@ import pytest
 from esolangs import generate, run
 from esolangs.generation.lookup import constant_output
 from esolangs.languages.suffolk import generator as boolean
+from esolangs.languages.suffolk._quarters import TOP, move_cost
 from esolangs.languages.suffolk.interpreter import _Machine
 from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
 from esolangs.runtime.io import ScriptedIO
@@ -61,8 +62,10 @@ def test_changed_scaling_controls_execute_witness_rows(n) -> None:
     table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(1 << n))
     sweep, shared = _suffolk_lookup(table), boolean.shared_dag(table, n)
     assert shared is not None
-    assert boolean.suffolk(table) == min(sweep, shared, key=len)
-    for program in (sweep, shared):
+    used, reduced = boolean._project(table, n)
+    quarter = boolean.quarter_sweep(reduced, n, used)
+    assert boolean.suffolk(table) == min(sweep, quarter, shared, key=len)
+    for program in (sweep, quarter, shared):
         _execute(table, program, _witness_rows(n))
 
 
@@ -83,7 +86,8 @@ def test_shared_parity_executes_both_ignored_input_fills(start) -> None:
 def test_workspace_refusal_preserves_lookup() -> None:
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     assert boolean.shared_dag(table, 8) is None
-    assert boolean.suffolk(table) == _suffolk_lookup(table)
+    quarter = boolean.quarter_sweep(table, 8, list(range(8)))
+    assert boolean.suffolk(table) == min(_suffolk_lookup(table), quarter, key=len)
 
 
 @pytest.mark.parametrize("table", ["00", "11"])
@@ -118,3 +122,61 @@ def test_dag_at_the_pointer_bit_boundary_stays_shared() -> None:
     program = boolean.suffolk(table)
     assert len(program) == 3731
     _execute(table, program, _witness_rows(10)[:8])
+
+
+def test_level_paths_stay_under_their_price() -> None:
+    """The cheapest path over k rows costs at most (35k + 9) / 2, for every k.
+
+    A path's future depends only on its levels' costs less the least of them.
+    Finitely many such vectors occur, so relaxing the excess over 35k to a
+    fixed point covers every row count.
+    """
+    levels = [range(level, TOP + 1, 4) for level in range(4)]
+    targets = [[(x, y) for x in a for y in b] for a in levels for b in levels]
+    excess = {(((0, 0), 0),): 0}
+    edges: dict = {}
+    changed = set(excess)
+    while changed:
+        pending, changed = changed, set()
+        for vector in pending:
+            if vector not in edges:
+                edges[vector] = []
+                for target in targets:
+                    costs = [
+                        min(c + move_cost(x - a, y - b) for (a, b), c in vector)
+                        for x, y in target
+                    ]
+                    low = min(costs)
+                    key = tuple(zip(target, (c - low for c in costs), strict=True))
+                    edges[vector].append((key, 2 * low - 35))
+            for key, gain in edges[vector]:
+                value = excess[vector] + gain
+                if value > excess.get(key, value - 1):
+                    excess[key] = value
+                    changed.add(key)
+    assert max(excess.values()) == 9
+
+
+def test_expensive_table_nearly_attains_the_scaling_bound() -> None:
+    from checks.certification.resource_evidence import resource_bounds
+
+    table = "".join(column * 16 for column in ("0011", "1001", "0101", "0101"))
+    program = boolean.quarter_sweep(table, 8, list(range(8)))
+    assert boolean.suffolk(table) == min(_suffolk_lookup(table), program, key=len)
+    cap = resource_bounds("Suffolk")["scaling"].formula(8, program)
+    assert cap - 10 <= len(program) <= cap
+    _execute(table, program, _witness_rows(8)[:6])
+
+
+@pytest.mark.parametrize("ignored", [(), (0,), (1,), (8,), (2, 7)])
+def test_quarter_sweep_answers_with_ignored_inputs(ignored) -> None:
+    used = [i for i in range(9) if i not in ignored]
+    inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+    program = boolean.quarter_sweep(inner, 9, used)
+    for row in range(0, 512, 23):
+        bits = f"{row:09b}"
+        machine = _Machine(program, ScriptedIO(bits * 2))
+        while not machine.halted:
+            machine.step()
+        answer = inner[int("".join(bits[i] for i in used), 2)]
+        assert machine.io.getvalue() == answer * 2

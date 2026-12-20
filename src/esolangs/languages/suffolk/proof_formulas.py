@@ -21,18 +21,22 @@ def _write(cell: int) -> str:
 
 def _split_sweep(program: str) -> tuple[str, list[str], str]:
     """Find the rounds between the counter reset and the two output folds."""
-    after = _read(5) + _write(4) + _read(3) + _write(3) + _read(2)
-    first = _read(3) + _write(2)
-    end = max(program.rfind(first + extra + after) for extra in ("", _write(4)))
-    if program[:end].endswith("!" + _write(2)):
-        end -= len(_write(2))
-    reset = "".join(_read(i) + _read(1) + _write(i) for i in (3, 4, 5))
+    cells: tuple[int, ...] = (3, 4, 5, 6)
+    end = program.rfind(_write(3) * 6 + _read(2) + _read(6) + _write(3))
+    if end < 0:
+        cells = (3, 4, 5)
+        after = _read(5) + _write(4) + _read(3) + _write(3) + _read(2)
+        first = _read(3) + _write(2)
+        end = max(program.rfind(first + extra + after) for extra in ("", _write(4)))
+    reset = "".join(_read(i) + _read(1) + _write(i) for i in cells)
     start = program.rindex(reset, 0, end) + len(reset)
-    return (
-        program[:start],
-        program[start:end].split(_read(1) + _write(0)),
-        program[end:],
-    )
+    rounds = program[start:end].split(_read(1) + _write(0))
+    # Writes without a guard set row 0's counts after the last round.
+    events = re.match(r"(?:<>{2,6}!)*", rounds[-1])
+    assert events
+    tail = rounds[-1][events.end() :]
+    rounds[-1] = events[0]
+    return program[:start], rounds, tail + program[end:]
 
 
 class _Op(NamedTuple):
@@ -99,18 +103,19 @@ class _SweepState:
             self.acc_peak, _bits(max(countdown - first_event, 2 * (height > 1)))
         )
         self.tape[0] = max(0, countdown + 1 - height)
-        self.tape[2:6] = counts[countdown]
+        self.tape[2 : 2 + len(counts[0])] = counts[countdown]
         # The initial tape covers the positive-countdown phase. After
-        # zero, the four counters grow monotonically to this final tape.
+        # zero, the counters grow monotonically to this final tape.
         self.tape_peak = max(self.tape_peak, _tape_bits(self.tape))
 
 
 def _sweep_peaks(program: str) -> int:
     reader, rounds, fold = _split_sweep(program)
-    tallies = [0, 0, 0, 0]
+    # Cell 6 is the quarter sweep's fifth counter, and else a top bit.
+    tallies = [0] * (5 if reader.endswith(_write(6)) else 4)
     counts = [tuple(tallies)]
     for text in reversed(rounds):
-        for update in re.finditer(r"<>{2,5}!", text):
+        for update in re.finditer(r"<>{2,6}!", text):
             tallies[len(update[0]) - 4] += 1
         counts.append(tuple(tallies))
     counts.reverse()
