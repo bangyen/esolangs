@@ -36,7 +36,7 @@ def test_ignored_input_in_packed_lookup() -> None:
     witness = _size_witness(8)
     table = "".join(witness[((i >> 4) << 3) + (i % 8)] for i in range(512))
     source = decleq(table)
-    assert source.startswith("0 0 268 0 0 ")
+    assert source.startswith(("0 0 50 0 0 ", "0 0 268 0 0 "))
     peak = 0
     for row in range(0, len(table), 8):
         io = ScriptedIO(f"{row:09b}Q")

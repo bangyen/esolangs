@@ -58,7 +58,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1745
+size = 1597
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.decleq.generator:decleq_request"
@@ -115,7 +115,8 @@ cases = [
     { expression = "D" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
-exact = true
+# Four-row words undercut the n=5..10 witnesses; eight-row words still ship from n=11.
+exact = [1, 2, 3, 4, 11, 12, 13, 14, 15, 16, 18, 21]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21]
 first = 1
 unit = "characters"
@@ -133,10 +134,10 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1745 }
+source = { unit = "chars", value = 1597 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.decleq.generator:decleq_request"
-notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements. Four random seeds per arity save 0% at seven inputs, 10.5% at eight, peak at 75.0% at seventeen and save 70.6% and 69.7% at twenty-two and twenty-three. At twenty-one inputs the diagram retains parity at 1046 characters against 932343 packed. The three-input totals stay at 44532 characters and 479796 commands. Seed 1847 at ten inputs drops from 3507 to 1745 characters, 591 to 102 peak commands and 5914 to 2359 peak written bits across all 1024 rows."
+notes = "One shared dictionary decodes word pointers. A page directory bounds the number of pointer decrements. Four random seeds per arity save 0% at seven inputs, 10.5% at eight, peak at 75.0% at seventeen and save 70.6% and 69.7% at twenty-two and twenty-three. At twenty-one inputs the diagram retains parity at 1046 characters against 932343 packed. The three-input totals stay at 44532 characters and 479796 commands. Seed 1847 at ten inputs drops from 3507 to 1745 characters, 591 to 102 peak commands and 5914 to 2359 peak written bits across all 1024 rows. Four-row words (a 19-cell cycle tiled to 45 cells so ASCII 48/49 still address 1/2) race from three essential inputs: 200 seeded tables save 21.2% at n=7 (790.6 -> 623.0) and 32.7% at n=8 (1131.8 -> 762.0); 30 tables save 10.1% at n=6 and 20.3% at n=9; seed 1847 at ten inputs falls to 1597."
