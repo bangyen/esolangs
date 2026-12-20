@@ -4,18 +4,18 @@ admitted = 2026-11-01T16:02:12-05:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "three fractions select each child in a reduced decision DAG. Parity counts input exponents in pairs"
+qualification = "the high inputs select a fraction whose numerator holds a chunk of rows, or three fractions select each child in a reduced decision DAG. Parity counts input exponents in pairs"
 
-definitions = ["S = [exact decision-path character count](refractran-size.md)"]
+definitions = ["S = [priced bank or diagram](refractran-size.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 18, "7" = 16 }, source_units = 59 }
 "00001100" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 13, "5" = 13, "6" = 11, "7" = 11 }, source_units = 43 }
-"00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 22, "3" = 22, "4" = 26, "5" = 24, "6" = 24, "7" = 22 }, source_units = 91 }
+"00110110" = { commands_by_row = { "0" = 29, "1" = 27, "2" = 23, "3" = 19, "4" = 29, "5" = 25, "6" = 23, "7" = 21 }, source_units = 73 }
 "0110" = { commands_by_row = { "0" = 3, "1" = 5, "2" = 5, "3" = 5 }, source_units = 17 }
 "01101001" = { commands_by_row = { "0" = 3, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 7 }, source_units = 21 }
 "0110100110010110" = { commands_by_row = { "0" = 3, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 7, "8" = 5, "9" = 5, "10" = 5, "11" = 7, "12" = 5, "13" = 7, "14" = 7, "15" = 7 }, source_units = 25 }
-"1101001101101101" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 39, "3" = 37, "4" = 35, "5" = 35, "6" = 33, "7" = 33, "8" = 39, "9" = 37, "10" = 37, "11" = 35, "12" = 33, "13" = 33, "14" = 35, "15" = 33 }, source_units = 152 }
+"1101001101101101" = { commands_by_row = { "0" = 39, "1" = 37, "2" = 33, "3" = 29, "4" = 41, "5" = 35, "6" = 31, "7" = 29, "8" = 39, "9" = 35, "10" = 29, "11" = 25, "12" = 35, "13" = 33, "14" = 29, "15" = 25 }, source_units = 108 }
 "11111110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 18, "7" = 16 }, source_units = 59 }
 
 [ablations]
@@ -66,6 +66,19 @@ audited = 2026-12-16
 construction = "esolangs.languages.refractran.generator:refractran_request"
 notes = "Two rules, each over the 10% bar on 200 seeded random tables (notes/refr/bar.py): small labels alone save 15.8%/12.6% at n=7/8, bare edges then 12.6%/11.3% more, 26.4%/22.5% together; n=12 random 1847 falls from 27,238 to 18,095 chars and n=16 from 356,726 to 248,664. Bare edges: a child's first parent in emission order has no earlier parent whose fraction a release could fire, so only later parents' edges carry the marker. Smallest labels: counters and markers take the smallest primes past the inputs in reading order instead of one band [10^k, 3*10^k), which only made the worst case exact. The scaling claim becomes an upper bound from n=5 (exhaustive maxima 13/38/93/171 through n=4). Executed: all 65,812 tables through n=4 on every row, plus sampled rows to n=12, 1,071,176 runs, 0 wrong."
 
+[ablations.packed_bank_20261220]
+kind = "replay"
+baseline_revision = "c1667dbdf5c9fd036dd24380fb68892bafa588c8"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 5286, after = 1593, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.refractran.generator:refractran_request"
+notes = "One fraction holds a chunk of 4 to 64 rows: its numerator is the product of the marked columns' primes and its denominator that of the high inputs set, so supersets first, the first match is the address itself. A decoder of two fractions a column reads the low inputs the same way. Random tables: 11.0% n=3, 27.4% n=4, 42.3% n=5, 52.7% n=6, 60.3% n=7, 64.6% n=8, 70.8% n=10, 70.6% n=12, 67.6% n=14, 67.2% n=16. The diagram stays raced, so nothing grows. Mean commands fall from 731 to 209 at n=10. Scripts: notes/refr-bank/."
+
 [interpreter_ablations]
 archive_refs = [
     "blind_reimplementation",
@@ -83,7 +96,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 5286
+size = 1593
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.refractran.generator:refractran_request"
@@ -112,22 +125,22 @@ unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts the peak integer, cursor and flags on a feasible row" }
 
 [resource_evidence.scaling]
-# S prices the widest diagram's labels in reading order, each reference and
-# marker product by its digits: 324, 570, 937, 1667, 3190, 6385 at n=5..10.
-# Tables attain it but at n=6 and 9, where climbs reach 569 and 3187.
+# Exhaustive through four inputs.  S is the lesser of the widest diagram's and
+# the fullest bank's price: 198, 1246, 2107 and 6758 at n=5, 9, 10 and 12,
+# where random tables reach 154, 952, 1617 and 5496.
 cases = [
     { through = 1, expression = "13" },
     { through = 2, expression = "38" },
-    { through = 3, expression = "93" },
-    { through = 4, expression = "171" },
+    { through = 3, expression = "75" },
+    { through = 4, expression = "111" },
     { expression = "S" },
 ]
 source_terms = { names = ["S"], provider = "esolangs.languages.refractran.tests.source_size:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 7, 8, 10]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S prices the widest diagram's labels" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S prices full banks or diagrams" }
 
 [semantic_evidence]
 version = 1

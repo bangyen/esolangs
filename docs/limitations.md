@@ -167,11 +167,8 @@ per fork (2026-12-12). Clockwise's descent through the countdown cut area
 Smallfuck's root band cell and band 4 saved nothing at n = 7..11;
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
 REFRACTRAN cannot take FRACTRAN's packed bank: its fractions are decimal
-integer pairs, so the bank's `3^w/5^k` exponents are spelled out, and its
-plain routes need three fractions a node to FRACTRAN's two (5,286 against
-4,397 characters at n = 10, 2026-12-16).  Ranking its label primes by
-use (smallest to the most-referenced keys) saves 3.1%, 5.8%, 5.1% and
-6.7% at n = 8, 12, 14 and 16 (notes/slack-survey/refr.py, 2026-12-18).
+integer pairs, so the bank's `3^w/5^k` exponents are spelled out
+(2026-12-16).  Its own bank spells an address as a product of input primes.
 Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to

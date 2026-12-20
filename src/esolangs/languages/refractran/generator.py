@@ -1,53 +1,39 @@
-"""REFRACTRAN Boolean generator: three fractions per decision node.
+"""REFRACTRAN Boolean generator: a bank of packed chunks or a decision diagram.
 
-The integer carries one counter, and an odd marker per visited node whose
-child had an earlier parent.  Reverse search tests the selected input and
-releases the child counter.  Labels are the smallest primes past the
-inputs, in reading order.
+The shortest wins.  A bank (``bank.py``) holds a chunk of rows a fraction.
+The diagram takes three fractions a node: the integer carries one counter,
+and an odd marker per visited node whose child had an earlier parent.
+Reverse search tests the selected input and releases the child counter.
+Labels are the smallest primes past the inputs, in reading order.
 Constants omit fractions. Parity exchanges pairs of factors of two for
 threes, leaving the result in the low bit. Inputs are ordered exponents.
 
 Size:
-    O(T) characters; n=10 random 1847: 5,286 chars. Constants: 4n + 1 chars.
+    O(T) characters; n=10 random 1847: 1,593 chars. Constants: 4n + 1 chars.
 """
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.decision import DecisionNode, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import balance_score
-
-
-def _primes_through(bound: int) -> list[int]:
-    """Sieve each composite once, at its least prime factor."""
-    composite = bytearray(bound + 1)
-    primes: list[int] = []
-    for value in range(2, bound + 1):
-        if not composite[value]:
-            primes.append(value)
-        for prime in primes:
-            multiple = prime * value
-            if multiple > bound:
-                break
-            composite[multiple] = 1
-            if value % prime == 0:
-                break
-    return primes
+from esolangs.languages.refractran.bank import bank, primes_through
 
 
 def input_primes(n: int) -> list[int]:
     """Reserve 2 and 3 for the terminal counters."""
     rank = n + 2
-    return _primes_through(2 * rank * (rank.bit_length() + 1))[2:rank]
+    return primes_through(2 * rank * (rank.bit_length() + 1))[2:rank]
 
 
 def label_primes(inputs: list[int], count: int) -> list[int]:
     """Return the ``count`` smallest primes past the input primes."""
     rank = len(inputs) + 2 + count
-    return _primes_through(2 * rank * (rank.bit_length() + 1))[len(inputs) + 2 : rank]
+    return primes_through(2 * rank * (rank.bit_length() + 1))[len(inputs) + 2 : rank]
 
 
 def edge_marks(
@@ -68,16 +54,32 @@ def edge_marks(
     return marks
 
 
-def _layout(table: str) -> TemplateLayout:
+def bank_widths(n: int) -> range:
+    """Low inputs a chunk: near ``log2(n)``, where columns cost as much as chunks."""
+    middle = n.bit_length()
+    # From 16 inputs the narrowest never wins and its guards take seconds.
+    return range(max(1, middle - (n < 16)), min(n, middle + 1) + 1)
+
+
+def _layouts(table: str) -> list[TemplateLayout]:
+    """The constant or parity form alone, else the diagram and every bank."""
     n = _validate_truth_table(table)
     if (bias := parity_bias(table)) is not None:
         # The first forward 1/3 misses. Each subsequent reflection at 1/4
         # consumes two powers of two and returns through 1/3, adding a three.
-        return fraction_template([2] * n, ["1/3", "1/4"], root=str(2 - bias))
+        return [fraction_template([2] * n, ["1/3", "1/4"], root=str(2 - bias))]
     diagram, root = reduced_diagram(table, n)
     if root < 2:
-        return fraction_template([3] * n, [], root="1" if root else "2")
+        return [fraction_template([3] * n, [], root="1" if root else "2")]
+    used = essential_inputs(table, n)
+    banks = [bank(table, n, used, low) for low in bank_widths(len(used))]
+    return [_diagram_layout(diagram, root, n), *banks]
 
+
+def _diagram_layout(
+    diagram: tuple[DecisionNode, ...], root: int, n: int
+) -> TemplateLayout:
+    """Emit three fractions a node, parents first."""
     # Every created node is reachable: folding equal children retains their
     # common reference. The indices already put children before parents.
     nodes = range(len(diagram) - 1, 1, -1)
@@ -108,17 +110,28 @@ def _layout(table: str) -> TemplateLayout:
     return fraction_template(inputs, fractions, root=str(label[root]))
 
 
+def _layout(table: str) -> TemplateLayout:
+    """The shortest layout, the diagram on ties."""
+    return min(_layouts(table), key=lambda layout: len(layout.source))
+
+
 def refractran(truth_table: str, width: int | None = None) -> str:
     """Return a template whose final integer is odd exactly for answer one."""
     return wrap_fractions(_layout(truth_table), width).source
 
 
+def _balanced(layout: TemplateLayout) -> TemplateLayout:
+    tokens = layout.source.split()
+    width = balanced_token_width(tokens, " ", minimum=max(map(len, tokens)))
+    return wrap_fractions(layout, width)
+
+
 def refractran_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
-    layout = _layout(request.table)
     if request.balance:
-        tokens = layout.source.split()
-        width = balanced_token_width(tokens, " ", minimum=max(map(len, tokens)))
-        fitted = wrap_fractions(layout, width)
-        return min(layout, fitted, key=lambda item: balance_score(item.source))
-    return wrap_fractions(layout, request.width)
+        layouts = _layouts(request.table)
+        return min(
+            (*layouts, *map(_balanced, layouts)),
+            key=lambda item: balance_score(item.source),
+        )
+    return wrap_fractions(_layout(request.table), request.width)

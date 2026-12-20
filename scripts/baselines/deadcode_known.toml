@@ -41,7 +41,7 @@
 
 # Euler's sieve visits primes through least[value], then breaks there or at
 # prime*value > bound. The list contains least[value], so it never exhausts.
-"refractran/generator.py" = [
+"refractran/bank.py" = [
     "arm: for prime in primes: -> for value in range(2, bound + 1):",
 ]
 

@@ -1,7 +1,69 @@
 # REFRACTRAN worst-case source and path bounds
 
-The default template's worst length is 13, 38, 93 and 171 characters at
-one through four inputs. From five inputs the formula below bounds it.
+The default template's worst length is 13, 38, 75 and 111 characters at
+one through four inputs, by generating all 65,812 tables. From five inputs
+$S(n)$ below bounds it. The generator emits the shortest of a decision
+diagram and up to four banks, so the least of their bounds holds for every
+table.
+
+## The bank
+
+Let $c$ low inputs index $w=2^c$ columns and the other $h=n-c$ index
+$R=2^h$ chunks. Every name below is a distinct odd prime. $A_s$ is the
+product of the primes of the high inputs set in $s$, $L_j$ that of the low
+inputs set in $j$, and $N_s$ that of the columns $d_j$ chunk $s$ marks: the
+rows whose answer is not column $j$'s more common one. With $A_0$ replaced
+by $t$, emit
+
+```text
+t*inputs   1/(k*z) ... L_j/(k*z)  L_j*d_j/(k'*z) ...   y/q  y/(t*z)   ... N_s*g_s/A_s ... N_0*g_0/t
+```
+
+with $j$ ascending and $s$ descending. Tags $k$ use 2, the low input primes
+outside $L_j$ and primes of their own; $k$ is odd exactly when its answer
+is one. Guards $g_s$ use $N_s$'s primes and primes naming nothing else.
+
+**Forward.** Decoder denominators need $z$, the turn's need $q$ or $z$, and
+the integer has neither. The bank's first firing denominator is the first
+$A_i\mid A_s$, so $i\subseteq s$; supersets of $i$ precede it, hence $i=s$.
+
+**Back.** The integer is now $N_sg_sL_j$, times $t$ if $s\ne0$. A chunk
+$i>s$ fires only if $N_ig_i\mid N_sg_s$. The $N$ are squarefree and guards
+add no column prime outside $N_i$, so then $N_i\mid N_s$ and $g_i\mid g_s$,
+but $g_i>g_s$ for every such $s$. The turn's numerator $y$ is absent. In the
+decoder, the same superset argument selects column $j$, its marked fraction
+first, which fires exactly when $d_j\mid N_s$.
+
+**Out.** The integer gains $kz$. A decoder fraction passed on the way holds a
+tag dividing neither an earlier $k$ nor, sharing no prime with it, the rest.
+If $t$ is present, the last turn fraction takes $tz$ for $y$ and the one
+before it $y$ for $q$. No high input prime or $t$ is left, so the bank is
+passed and the integer dumped. It is even exactly when $k$ is.
+
+## The bank's characters
+
+There are $F=2w+2+R$ fractions at most. A number takes at most one digit
+more than its logarithm, so separators and first digits cost at most $4F$,
+the root 1 and each input `*p^$` 4. The rest is $\sum\log_{10}$ over the
+factors. A column prime is used at most $R/2+1$ times, a high input's
+$R/2+1$, a low input's and $z$ at most $2w+1$, $t$ three times, $y$ twice
+and $q$ once. The generator gives smaller primes to names used more, which is
+the least sum for a table's uses, so no more than any fixed order gives for
+these maxima. The $i$-th tag's odd part is at most the $i$-th integer $u_i$
+over the tags' own primes: the next such integer above every earlier odd
+part divides no earlier tag, with or without a factor of two. Likewise $g_s$
+is at most the $(s+1)$-th integer $v_{s+1}$ prime to every other name. Thus
+
+$$
+B_c(n)=1+4n+4F+\Big\lfloor\sum_i U_i\log_{10}p_i
++\sum_{i\le2w}\log_{10}2u_i+\sum_{i\le R}\log_{10}v_i\Big\rfloor,
+$$
+
+$U_i$ the maxima in descending order and $p_i$ the odd primes. An ignored
+input costs 4 characters, less than an input of either form. $S(n)$ is the
+least of the diagram's bound below and $B_c(n)$ over the raced $c$; the
+diagram's is $O(2^n)$, so $S$ is. It is 198, 749, 2,107 and 6,758 at five,
+eight, ten and twelve inputs.
 
 ## Three fractions per node
 
@@ -49,7 +111,7 @@ w+\sum_d(3+D_d)+\sum_d C_d(8+D_d)+wC+w(C-1)+2w(V-C+1)+(w+1)(2C-V).
 $$
 
 The coefficient of $V$ is $w-1\ge0$, and every term grows with $C$, so
-the maxima below bound it. The sieve limit is $O((C+n)\log(C+n))=O(2^n)$.
+these maxima bound it. The sieve limit is $O((C+n)\log(C+n))=O(2^n)$.
 
 All terms are monotone in the counts. With $r=n-d$ inputs left, each
 node must occupy a distinct position and have distinct child functions.
@@ -58,32 +120,18 @@ $C_d\le\min(2^d,B(B-1))$. Among the first $C_d$ pairs, at most
 $A=\min(C_d,u(u-1))$ can have two nonterminal children. At most
 $4u$ more can have one. Thus $V_d\le2A+\min(C_d-A,4u)$.
 
-## Count witness
-
-Let $h$ be the largest height with $h+2^h\le n$. Put $c=2^{2^h}$,
-$m=c-2$ and $q=2^{n-h-1}$. For $n\ge6$, $c\ge16$ and
-$c/2\le q\le c^2/2\le m(m-1)$. Use $q$ distinct unequal pairs covering
-the $m$ nonconstant words of width $2^h$. If $q=c/2$, pair consecutive
-words and append the last pair reversed. Otherwise take cyclic offsets
-1 through $\lfloor q/m\rfloor$ from each word and the next offset from
-the first $q\bmod m$ words. All selected pairs and their ancestors are
-distinct at their height and have two nonterminal children. Every
-smaller word occurs as a half of a nonconstant word, so every unequal
-child pair appears at each saturated height. This attains $C_d$ and $V$
-together and costs more than either special form; it stays within the
-bound, which assumes every label at full width.
-
-At five inputs take the two unequal ordered pairs of nonconstant two-bit
-words and six distinct pairs with exactly one literal. At four inputs
-`1110110110010110` attains the maximum. Exhaustive generation of all
-65,812 tables through four inputs gives 13, 38, 93 and 171.
-
 ## Execution and written workspace
 
 On a decision path every fraction is scanned once, with four extra
 inspections per selected zero edge and two per one edge. A final command
 dumps the integer. The longest weighted path therefore gives the exact
-command maximum for each template.
+command maximum for each diagram.
+
+In a bank, let the chunk's fraction be at $a$, the decoder's at $i$ and the
+last at $e$. The run inspects $a+1$, then $a-i$, then $e-i$ fractions, two
+more if $s\ne0$, and dumps. The written integer takes at most six values,
+each a product of the primes above. Maximizing both over every chunk and
+column is exact, since every row is feasible.
 
 At each reachable counter retain the largest feasible product $F$ of
 markers and unused input factors with every unconstrained bit set.
