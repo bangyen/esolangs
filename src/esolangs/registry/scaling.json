@@ -1,5 +1,5 @@
 {
-  "a_painter_ant": "linear: worst 13T/2 + 3n - 2 (n=1..4), 3T + 11n + 37 (n\u22655) characters",
+  "a_painter_ant": "linear: worst 13T/2 + 3n - 2 (n=1..4), 3T + 11n + 37 (n=5..6), 3T/2 + B (n\u22657) characters; B overhead",
   "algebraic_programming_language": "linear: worst F. F prices the fixed-length lookup from five inputs",
   "artppeice": "linear: worst 6T+59n+113ceil(n/4)+208 (n=1..5), 2T+2^(n-floor((n-2)/2)+1)+2^(floor((n-2)/2)+1)+13\u00b72^floor((n-2)/2)+59n+587+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26)) (n=6..9), T+2^(n-floor((n-3)/2))+15\u00b72^floor((n-3)/2)+59n+1175+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26)) (n=10..11), T/2+2^(n-1-floor((n-4)/2))+15\u00b72^floor((n-4)/2)+59n+2397+4(26digits_sum(floor(n/26))+(n-26floor(n/26))digits(floor(n/26))-min(n,26)) (n\u226512) characters; full positional lookup",
   "at_slash_quote": "linear: worst 12 (n=1), 4T+40n-16 (n=2..5), 2T+56n-20 (n\u22656) cells",

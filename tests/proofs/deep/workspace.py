@@ -25,6 +25,7 @@ from tests.proofs.deep.execution import (
     MAX_GROWTH,
     MIN_RUNGS,
     POLY_GROWTH,
+    SQRT_GROWTH,
     STEP_CAP,
     STEP_GROWTH,
     WINDOW,
@@ -48,6 +49,7 @@ QUADRATIC_GROWTH = 4.5
 
 BOUND = {
     "poly n": POLY_GROWTH,
+    "sqrt T": SQRT_GROWTH,
     "linear": MAX_GROWTH,
     "T log T": LOG_GROWTH,
     "T**2": QUADRATIC_GROWTH,

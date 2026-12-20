@@ -1,7 +1,7 @@
 # A Painter Ant workspace
 
 The generator races the source scan against the corridors from five
-inputs, and against eligible painted corridors from six. Write $T=2^n$
+inputs, and the folded scan as well from six. Write $T=2^n$
 for the full table and $M$ for the table after dropping inessential
 inputs.
 
@@ -35,23 +35,35 @@ same cells, so the first completed pass is already a fixed point.
 ## Bounds
 
 The scan emits $S=3M+11n+37$ commands and keeps its at most $2n+7$
-paint cells whatever the row: 170, 202, 239 bits at $n=6,7,8$.
+paint cells whatever the row: 170, 202, 239 bits at $n=6,7,8$. The
+folded scan keeps about $2\sqrt T+2n$ cells: at most 203, 289, 315 bits, set by the row alone.
 
-An eligible corridor has $F=\lfloor 2T/n\rfloor$ paints at most:
-$L$ lane cells and $a$ answers, $L+a\le F$. A cell at $x$ costs
-$\operatorname{ib}(x)+2$ bits, where $\operatorname{ib}$ adds a sign bit
-to the bit length (1 for zero). The ant's $x$, the extent and the
-instruction cursor add $\operatorname{bl}(L-1)+1$, $\operatorname{bl}(L-1)+5$
-and $\operatorname{bl}(\ell-1)$ for source length $\ell=4L+3a+3n+T-2$;
-$y$ adds 2. One answer is forced to $x\in\{0,-1\}$; any other costs at
-most $\operatorname{bl}(L-1)+3$, and a lane cell in its place never costs
-less, so $a=2$, $L=F-2$ is largest. With $a=1$ the answer is the
-threshold's $x=0$, one bit cheaper since $F-2$ is never a power of two
-from $n=6$. Mirrors sit at $x\ge0$ and save a sign bit a cell; a
-reindexed corridor has the east geometry. Hence, from $n=7$, the maximum is
+From $n=7$ the east corridor, with $L$ lane cells and $a$ painted
+answers, has $4L+3a+3n+M-2$ characters. The folded scans have
+$B+M+z$ and $B+1+M+o$ for $z$ zeros and $o$ ones, where $B$ is
+`folded_overhead` (inessential inputs only lower it). Let $a_1$ count
+the lane's answers that differ from the trailing run's and
+$a_2=L-a_1\ge1$ the others. Every row of the first kind is in the lane,
+so $\min(o,z)\le a_1$. A shipped corridor paints $a=\min(a_1,a_2)$
+answers and is no longer than either fold, so
 
-$$(F+1)\operatorname{bl}(F-3)-2^{\operatorname{bl}(F-3)}+3F+10+\operatorname{bl}(4F+3n+T-5)$$
+$$4L+3a+3n-2\le B+1+a_1.$$
 
-bits, attained by ones at $0$ (or $1$ when $F-4$ is a power of two) and
-$F-4$: 285, 538, 1029, 2017, 3983 at $n=7..11$. At $n=6$ the corridor
-reaches 159 and the scan's 170 is the maximum.
+If $a=a_2$ then $3L+4a\le B+3-3n$ and $L+a\le(B+2)/3-n$, the worst case
+being $a=1$. If $a=a_1\le L/2$ then $4L+2a\le B+3-3n$ and
+$L+a\le\tfrac3{10}(B+3-3n)$, which is smaller. The flipped mirror spends
+five characters a cell. The paint filter adds $L+a\le 2T/n$, so
+
+$$F=\min\left(\lfloor 2T/n\rfloor,\ \lfloor (B+2)/3\rfloor-n\right).$$
+
+A cell at $x$ costs $\operatorname{ib}(x)+2$ bits, where
+$\operatorname{ib}$ adds a sign bit to the bit length (1 for zero); an
+answer costs no more than the lane cell that could replace it. With
+$b=\operatorname{bl}(F-1)$, $F$ lane cells cost $Fb-2^b+3F+1$. The ant's
+$x$, the extent and the instruction cursor add $b+1$, $b+5$ and
+$\operatorname{bl}(4F+3n+T-3)$; $y$ adds 2. Mirrors sit at $x\ge0$ and
+save a sign bit a cell. Hence the workspace is at most
+
+$$(F+2)b-2^b+3F+9+\operatorname{bl}(4F+3n+T-3)$$
+
+bits, $O(\sqrt T\log T)$.

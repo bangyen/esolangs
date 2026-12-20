@@ -1,5 +1,7 @@
 """Named witnesses for the generated resource bounds."""
 
+from esolangs.languages.a_painter_ant.proof_formulas import corridor_cells
+
 
 def corridor_workspace_attainer(n: int) -> str:
     """Ones at j and L-2 for L = floor(2T/n)-2: the paint budget, all essential.
@@ -20,7 +22,14 @@ def corridor_workspace_attainer(n: int) -> str:
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     half = 1 << (n - 1)
-    corridor = (corridor_workspace_attainer(n),) if n >= 7 else ()
+    corridor: tuple[str, ...] = ()
+    if n >= 7:
+        # The second is the longest lane that beats the folded scan.
+        lane = corridor_cells(n) - 1
+        corridor = (
+            corridor_workspace_attainer(n),
+            ("1" * lane).ljust(1 << n, "0"),
+        )
     if n == 5:
         # A 26-cell east lane with its answers on the costliest cells.
         corridor = ("11111111111000000100000001111111",)

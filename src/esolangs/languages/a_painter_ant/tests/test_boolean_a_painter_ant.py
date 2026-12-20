@@ -10,11 +10,14 @@ import pytest
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, runs
+from esolangs.generation.template import layout_fragments
 from esolangs.languages.a_painter_ant import generator as boolean
 from esolangs.languages.a_painter_ant.descriptor import PAIR
+from esolangs.languages.a_painter_ant.folded import folded
 from esolangs.languages.a_painter_ant.generator import a_painter_ant
 from esolangs.languages.a_painter_ant.interpreter import _Machine
 from esolangs.languages.a_painter_ant.interpreter import run as run_a_painter_ant
+from esolangs.languages.a_painter_ant.proof_formulas import folded_overhead
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -315,6 +318,37 @@ def _check_near_unanimity() -> None:
                     )
                     assert io.reads == 0
                     assert io.input_char() == ord("Q")
+
+
+@pytest.mark.parametrize("marked", ["0", "1"])
+def test_folded_scan_rests_on_every_answer(marked: str) -> None:
+    """Every row lands in one pass and stays; flipped tables must fail."""
+    rng = Random(1847)
+    for n in (3, 4, 5, 6):
+        table = "".join(rng.choice("01") for _ in range(1 << n))
+        for idle in (None, 0, n - 1):
+            weights = [1 << i for i in reversed(range(n))]
+            if idle is not None:
+                weights.insert(idle, 0)
+            parts = folded(table, weights, boolean._INPUT, marked=marked)
+            source = layout_fragments(parts).source
+            assert source.count(TEMPLATE_CHAR) == len(weights)
+            for row in range(1 << n):
+                bits = list(map(int, f"{row:0{n}b}"))
+                if idle is not None:
+                    bits.insert(idle, row & 1)
+                program = _instantiate_apa(source, bits)
+                landings = {_landing_after(program, cycles) for cycles in (1, 2, 5)}
+                assert landings == {int(table[row])}, (n, idle, row)
+
+
+def test_folded_scan_ships_from_seven_inputs() -> None:
+    """Its length is the proof's overhead, the steps and the rarer bit."""
+    for n in (6, 7, 8, 9):
+        size = len(a_painter_ant(_parity(n)))
+        fold = folded_overhead(n) + 3 * (1 << n) // 2
+        assert size == min(fold, 3 * (1 << n) + 11 * n + 37)
+        assert (size == fold) == (n >= 7)
 
 
 # n=8 measures 12 tables x 256 rows of VM execution (6.8s serial here,
