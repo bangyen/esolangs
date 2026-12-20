@@ -12,7 +12,7 @@ archive_context = {}
 [ablations.last_level_forms_20261201]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3341, unit = "chars" }
+source = { value = 2283, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -21,17 +21,17 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `,`, 00: `..`, 10: `[,,!],`): 8965 chars against 12404 for full nodes whose one-leaf marks L (n=10 random 1847); 653 against 860 at n=6"
 
 
-[ablations.paired_items]
+[ablations.rewritten_chunks]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4527, after = 3341, unit = "chars" }
+source = { before = 4527, after = 2283, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-20
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "A chunk item held one answer: two characters a row and three more a one. An item of 0 to 3 empty queues holds two, and the last input adds one. `[E]` put in front and rotated ten places is back in front iff c+1 divides ten, so c = 0..4 reads 1, 1, 0, 0, 1, whose neighbours are the four pairs. Random tables save 14.7% at n=6, 19.4% at n=7, 21.3% at n=8, 24.3% at n=9, 27.6% at n=10 and 28.3% at n=12. Storing the complement under a negated tail races it: 32.3% on tables a tenth ones at n=10, which grew 16% without it. Chunks read u//2+1 or u//2+2 of the u essential inputs; counted over raw inputs, tables ignoring their last ones got no chunk and grew up to 34%."
+notes = "A chunked tree built each chunk's items afresh, one answer each, then two (3,341). One chunk's items now turn into the next's, a level moved by a character and an item changed by two more; a nest counts the index down at the queue's front. Against two answers an item, random tables save 7.6% at n=4, 31.6% at n=5, 33.1% at n=8, 30.9% at n=10, 29.8% at n=12 and 29.7% at n=16. The tree of chunks won on none of 17 table families at n=6 to 13, so it is gone."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -44,7 +44,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 218
+size = 196
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -53,7 +53,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 10
 rule = "random"
 seed = 1847
-size = 3341
+size = 2283
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -62,7 +62,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 12
 rule = "random"
 seed = 1847
-size = 11415
+size = 8018
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -80,7 +80,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue"
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue; from four inputs a chunk's items turn into the next's while a count at the queue's front lasts"
 
 [resource_evidence]
 version = 2
@@ -89,54 +89,52 @@ witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.reso
 
 [resource_evidence.execution]
 # The 17n-3 load runs once; parity takes a tested branch at every level,
-# then the tail's marked walk and the dump. X: the exact
-# worst of a shared, counted or chunked template, its rows in lockstep
-# (shared.py); parity's count is the largest at n=5, 6 (2026-12-19).
-expression = "max(32n-9,X)"
+# then the tail's marked walk and the dump.  X: the exact worst of a shared,
+# counted or chunk template, its rows in lockstep (shared.py).
+cases = [
+    { through = 3, expression = "max(32n-9,X)" },
+    { expression = "X" },
+]
 source_terms = { names = ["X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared, counted or chunked" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; X shared, counted or chunk lookup" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
 # level's flags until its node runs. W: the exact peak of
-# a shared, counted or chunked template (shared.py:shared_bounds).
+# a shared, counted or chunk template (shared.py:shared_bounds).
 cases = [
     { through = 1, expression = "max(198,W)" },
     { through = 2, expression = "max(328,W)" },
-    { expression = "max(161n+5,W)" },
+    { through = 3, expression = "max(161n+5,W)" },
+    { expression = "W" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared, counted or chunked" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared, counted or chunk lookup" }
 
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree.  A full branch adds 18.
 # The two height-two maxima pair 10 (6 chars) with 00 (2 chars).
-# Through n=5 the tree ships: the only trees losing nothing are the two
-# alternating orientations of the maximal motifs, which share to 418 at n=5,
-# so one loss caps it at 428.
-# From n=6 the chunked tree races it, storing the table or its complement:
-# the two programs' items cost 8 or 12 characters a pair of rows, so R is
-# parity's average over both. Shuffled 01 and 10 pairs attain it.
+# From n=4 the chunk lookup races it: R prices its fixed parts exactly and an
+# item's changes at 4 a chunk and 2 over a chain, which no path exceeds.
 cases = [
     { through = 1, expression = "25" },
-    { through = 4, expression = "11T+19n-18" },
-    { through = 5, expression = "428" },
+    { through = 3, expression = "11T+19n-18" },
     { expression = "R" },
 ]
 source_terms = { names = ["R"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:scaling_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. R is the dearest table's shorter tree" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. R the shorter of tree and chunk lookup" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }
@@ -144,6 +142,6 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 "00110110" = { commands_by_row = { "0" = 76, "1" = 76, "2" = 84, "3" = 84, "4" = 74, "5" = 81, "6" = 87, "7" = 85 }, source_units = 118 }
 "0110" = { commands_by_row = { "0" = 43, "1" = 49, "2" = 55, "3" = 54 }, source_units = 60 }
 "01101001" = { commands_by_row = { "0" = 72, "1" = 79, "2" = 85, "3" = 83, "4" = 85, "5" = 83, "6" = 76, "7" = 83 }, source_units = 119 }
-"0110100110010110" = { commands_by_row = { "0" = 101, "1" = 109, "2" = 115, "3" = 112, "4" = 115, "5" = 112, "6" = 105, "7" = 113, "8" = 115, "9" = 112, "10" = 105, "11" = 113, "12" = 105, "13" = 113, "14" = 119, "15" = 116 }, source_units = 218 }
-"1101001101101101" = { commands_by_row = { "0" = 112, "1" = 112, "2" = 103, "3" = 111, "4" = 107, "5" = 107, "6" = 116, "7" = 116, "8" = 103, "9" = 111, "10" = 117, "11" = 114, "12" = 116, "13" = 116, "14" = 107, "15" = 115 }, source_units = 207 }
+"0110100110010110" = { commands_by_row = { "0" = 111, "1" = 129, "2" = 127, "3" = 129, "4" = 128, "5" = 130, "6" = 128, "7" = 146, "8" = 155, "9" = 157, "10" = 155, "11" = 173, "12" = 156, "13" = 174, "14" = 172, "15" = 174 }, source_units = 196 }
+"1101001101101101" = { commands_by_row = { "0" = 114, "1" = 124, "2" = 114, "3" = 132, "4" = 115, "5" = 125, "6" = 131, "7" = 141, "8" = 140, "9" = 158, "10" = 156, "11" = 158, "12" = 157, "13" = 167, "14" = 157, "15" = 175 }, source_units = 189 }
 "11111110" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 84, "5" = 84, "6" = 87, "7" = 85 }, source_units = 105 }

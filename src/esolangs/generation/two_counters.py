@@ -21,11 +21,16 @@ CHUNK_BITS = 8
 
 
 def levels(
-    places: list[int], weights: list[int] | None = None, *, low: int = 0
+    places: list[int],
+    weights: list[int] | None = None,
+    *,
+    low: int = 0,
+    change: int = 0,
 ) -> list[int]:
     """Choose a level from ``low`` up for each place modulo four.
 
-    The path moves least in all from level 0, a step's moves weighted.
+    The path costs least in all from level 0: a step costs its weight for each
+    level moved, and ``change`` more if it moves.
     """
     states = {0: 0}
     back = []
@@ -34,7 +39,10 @@ def levels(
         origin = {}
         for level in range(low + (place - low) % 4, TOP_LEVEL + 1, 4):
             following[level], origin[level] = min(
-                (cost + weight * abs(level - before), before)
+                (
+                    cost + weight * abs(level - before) + change * (level != before),
+                    before,
+                )
                 for before, cost in states.items()
             )
         states = following

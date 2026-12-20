@@ -31,7 +31,7 @@
   "cyclic_tag": "linear: worst 3T + 2n + 1 (n=1..4), T+2^floor((n+2)/3)*(2^floor((n+2)/3)+1)/2+3*2^floor((n+2)/3)+3*2^(n-floor((n+2)/3))+2n+5 (n\u22655) characters: weighted padding, then blocks",
   "decleq": "linear: worst 108 (n=1), 148 (n=2), 196 (n=3), 269 (n=4), D (n\u22655) characters",
   "dimensional": "linear: worst 2T+20n+42 (n=1..2), 113 (n=3), T/2+20n+33 (n=4..10), T/2+16*2^bl(n-1)+20n-20*bl(n-1)+17 (n\u226511) characters (exact\u226418)",
-  "dragon_eater_67_loves_eating_children": "linear: worst 25 (n=1), 11T+19n-18 (n=2..4), 428 (n=5), R (n\u22656) characters. R is the dearest table's shorter tree",
+  "dragon_eater_67_loves_eating_children": "linear: at most 25 (n=1), 11T+19n-18 (n=2..3), R (n\u22654) characters. R the shorter of tree and chunk lookup (exact\u22643)",
   "egl": "linear: worst 3T+25n+digits(T)+8 (n=1..3), 152 (n=4), 204 (n=5), T+2^\u230a(n+2)/2\u230b+5\u00b72^(n-1-\u230a(n+2)/2\u230b)+25n+digits(2^\u230a(n+2)/2\u230b)+digits(3\u00b72^(n-1-\u230a(n+2)/2\u230b))+28 (n\u22656) characters",
   "emblema": "linear: worst 36 (n=1), 2T+5n+29+min(T/2,3n-2) (n\u22652) characters: 5 an input, then the rows",
   "eval": "linear: worst T+7n+D+1, unwrapped",

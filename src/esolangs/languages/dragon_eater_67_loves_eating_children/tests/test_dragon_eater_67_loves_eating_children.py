@@ -7,7 +7,8 @@ import pytest
 
 import esolangs
 from esolangs.exceptions import HaltError
-from esolangs.languages.dragon_eater_67_loves_eating_children import generator
+from esolangs.generation.two_counters import TOP_LEVEL
+from esolangs.languages.dragon_eater_67_loves_eating_children import chunks, generator
 from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import (
     _Machine,
     run,
@@ -108,30 +109,53 @@ def test_generated_programs_answer_every_table(n: int) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(
-    ("used", "small"),
-    [
-        ((1,), "01"),
-        ((0, 3), "0111"),
-        ((1, 2, 4), "01101011"),
-        ((0, 1, 2, 3), "0110100110010111"),
-    ],
-)
+@pytest.mark.parametrize("cap", [2, 7])
+@pytest.mark.parametrize("ignored", [(), (0,), (7,), (1, 4)])
 def test_the_chunks_answer_at_every_width(
-    used: tuple[int, ...], small: str, monkeypatch: pytest.MonkeyPatch
+    ignored: tuple[int, ...], cap: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Both polarities hold the table, with inputs ignored around the reads."""
-    n = max(4, used[-1] + 2)
+    """Every row answers, with inputs ignored; a cap of 2 forks into chains."""
+    monkeypatch.setattr(chunks, "_CAP", cap)
+    used = [i for i in range(8) if i not in ignored]
+    inner = f"{random.Random(7).getrandbits(1 << len(used)):0{1 << len(used)}b}"
     table = "".join(
-        small[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
+        inner[int("".join(f"{row:08b}"[i] for i in used), 2)] for row in range(256)
     )
-    language = esolangs.Language(NAME)
-    for first, inverted in product(used, (False, True)):
-        layout = generator._chunked(table, n - first, inverted=inverted)
-        monkeypatch.setattr(generator, "_layout", lambda _t, chosen=layout: chosen)
-        template = language.generate(table)
-        for row, bits in enumerate(product((0, 1), repeat=n)):
-            assert str(template.evaluate(bits).answer) == table[row]
+    template = esolangs.Language(NAME).generate(table)
+    assert template.source == chunks.chunk_dragon(table, 8).source
+    for row, bits in enumerate(product((0, 1), repeat=8)):
+        assert str(template.evaluate(bits).answer) == table[row]
+
+
+def test_item_changes_stay_under_their_price() -> None:
+    """No run of chunks costs an item more than 4 a chunk and 2 over a chain.
+
+    Relaxes over every reachable vector of costs by level, less 4 a chunk.
+    """
+    start = ((0, 0),)
+    dearest = {start: 0}
+    changed = {start}
+    while changed:
+        before, changed = changed, set()
+        for vector in before:
+            for residue in range(4):
+                costs = [
+                    (
+                        level,
+                        min(
+                            cost + abs(level - last) + 2 * (level != last)
+                            for last, cost in vector
+                        ),
+                    )
+                    for level in range(residue, TOP_LEVEL + 1, 4)
+                ]
+                low = min(cost for _, cost in costs)
+                after = tuple((level, cost - low) for level, cost in costs)
+                total = dearest[vector] + low - 4
+                if total > dearest.get(after, total - 1):
+                    dearest[after] = total
+                    changed.add(after)
+    assert max(dearest.values()) <= 2
 
 
 @pytest.mark.medium
@@ -162,11 +186,9 @@ def _check_shared_route() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     language = esolangs.Language(NAME)
-    # The chunked tree now beats the shared route here; check the shared one.
+    # The chunk lookup beats the shared route here; check the shared one.
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            f"{generator.__name__}._chunked", lambda t, _b, **_: generator._tree(t)
-        )
+        patch.setattr(generator, "CHUNKED_FROM", 99)
         for table in (mod3_narrow(6), mod3_narrow(7)):
             template = language.generate(table)
             layout = shared_dragon(table)
@@ -190,25 +212,15 @@ def _check_shared_route() -> None:
     assert answers != table
 
 
-@pytest.mark.slow
-def test_chunked_tree_bounds_are_its_exact_worst() -> None:
-    """At n=11 the chunked tree ships; X and W follow it, not the tree.
-
-    The tree formulas give 343 steps and 1,776 bits here; every row run
-    (2026-12-19) peaks at 915 steps (row 647) and 6,862 bits.
-    """
+@pytest.mark.medium
+def test_chunk_lookup_bounds_are_its_exact_worst() -> None:
+    """X and W follow the chunk lookup, not the tree (215 steps, 1,132 bits)."""
     from esolangs.languages.dragon_eater_67_loves_eating_children import (
         proof_formulas,
     )
-    from esolangs.vm import make_vm
-    from tests.proofs.deep.execution import run_to_answer
-    from tests.support.witness_tables import row_bits
+    from tests.proofs.measurement import measure
 
-    n, name = 11, "!dragon!eater!67!loves!eating!children!"
-    table = format(random.Random(1847).getrandbits(1 << n), f"0{1 << n}b")
-    program = esolangs.generate(name, table)
-    source = str(program.source)
-    assert proof_formulas.execution_terms(n, source)["X"] == 915
-    assert proof_formulas.workspace_terms(n, source)["W"] == 6862
-    instance = esolangs.Language(name).instantiate(program, row_bits(647, n))
-    assert run_to_answer(make_vm(name, instance, stdin="")) == 915
+    table = f"{random.Random(1847).getrandbits(128):0128b}"
+    source = esolangs.Language(NAME).generate(table).source
+    exact = proof_formulas._shared(7, source)
+    assert exact == (474, 1114) == measure(NAME, table, written=True)
