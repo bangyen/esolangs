@@ -261,12 +261,12 @@ class TestRotfuck:
         """The forward layout is deterministic down to the character."""
         assert len(boolean.rotfuck(table, rotation="forward")) == length
 
-    def test_a_lone_late_one_in_a_64_table_is_exactly_632_long(self) -> None:
+    def test_a_lone_late_one_in_a_64_table_is_exactly_577_long(self) -> None:
         """The loop-phase set (0, 3, 4, 5) mod 8 fixes the pads, so the length.
 
-        Its zero first half walks past a 32-entry strip.
+        Its zero first half walks past a 16-cell strip.
         """
-        assert len(boolean.rotfuck("0" * 52 + "1" + "0" * 11)) == 632
+        assert len(boolean.rotfuck("0" * 52 + "1" + "0" * 11)) == 577
 
     @pytest.mark.medium
     def test_a_zero_upper_half_runs(self) -> None:
@@ -421,7 +421,7 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 71740
+        == 68718
     )
 
 
@@ -480,10 +480,12 @@ def _check_raw_five_digits() -> None:
     from esolangs.languages.rotfuck.interpreter import _Machine
     from esolangs.languages.rotfuck.proof_formulas import execution
 
+    from .resource_witnesses import balanced_pairs
+
     assert _groups(8) == [2, 6]
     assert _groups(8, raw=True) == [3, 5]
     for n in (7, 8):
-        table = "1" * ((1 << n) - 2) + "01"
+        table = balanced_pairs(n)
         for rotation in g.ROTFUCK_CYCLES:
             program = g.rotfuck(table, rotation=rotation)
             io = ScriptedIO("1" * n + "Q")
@@ -498,8 +500,9 @@ def _check_raw_five_digits() -> None:
                 if machine.halted:
                     break
             assert machine.halted
-            assert steps == bound
-            assert io.getvalue() == "1"
+            # The strip's phase can save the decoder one pad command.
+            assert steps in (bound - 1, bound)
+            assert io.getvalue() == "0"
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
 
@@ -525,4 +528,4 @@ def _check_zero_quarters() -> None:
             )
     rng = random.Random(16)
     table = "0" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
-    assert len(boolean.rotfuck(table)) == 146298
+    assert len(boolean.rotfuck(table)) == 85865

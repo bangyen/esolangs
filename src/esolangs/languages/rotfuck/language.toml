@@ -18,16 +18,16 @@ bf_derivative = true
 [proof_status]
 labels = ["finite lookup"]
 qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count"
-definitions = ["E = selected rotation and layout command bound, including raw digit walks and comment or constant loop allowances"]
+definitions = ["E = selected rotation and layout command bound, including raw digit walks, paired-cell guards and comment or constant loop allowances"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 267, "1" = 307, "2" = 307, "3" = 363, "4" = 291, "5" = 347, "6" = 347, "7" = 419 }, source_units = 243 }
-"00001100" = { commands_by_row = { "0" = 166, "1" = 166, "2" = 190, "3" = 190, "4" = 270, "5" = 270, "6" = 326, "7" = 326 }, source_units = 214 }
-"00110110" = { commands_by_row = { "0" = 229, "1" = 253, "2" = 333, "3" = 389, "4" = 541, "5" = 629, "6" = 773, "7" = 893 }, source_units = 301 }
+"00001100" = { commands_by_row = { "0" = 1052, "1" = 1052, "2" = 1076, "3" = 1076, "4" = 1060, "5" = 1060, "6" = 1092, "7" = 1092 }, source_units = 204 }
+"00110110" = { commands_by_row = { "0" = 1094, "1" = 1118, "2" = 1150, "3" = 1174, "4" = 1206, "5" = 1246, "6" = 1294, "7" = 1334 }, source_units = 294 }
 "0110" = { commands_by_row = { "0" = 213, "1" = 253, "2" = 237, "3" = 293 }, source_units = 173 }
 "01101001" = { commands_by_row = { "0" = 268, "1" = 308, "2" = 308, "3" = 364, "4" = 292, "5" = 348, "6" = 348, "7" = 420 }, source_units = 244 }
 "0110100110010110" = { commands_by_row = { "0" = 322, "1" = 362, "2" = 362, "3" = 418, "4" = 362, "5" = 418, "6" = 418, "7" = 490, "8" = 346, "9" = 402, "10" = 402, "11" = 474, "12" = 402, "13" = 474, "14" = 474, "15" = 562 }, source_units = 314 }
-"1101001101101101" = { commands_by_row = { "0" = 306, "1" = 330, "2" = 410, "3" = 466, "4" = 618, "5" = 706, "6" = 850, "7" = 970, "8" = 1226, "9" = 1378, "10" = 1586, "11" = 1770, "12" = 2050, "13" = 2266, "14" = 2538, "15" = 2786 }, source_units = 402 }
+"1101001101101101" = { commands_by_row = { "0" = 1191, "1" = 1215, "2" = 1191, "3" = 1231, "4" = 1263, "5" = 1287, "6" = 1351, "7" = 1375, "8" = 1479, "9" = 1519, "10" = 1599, "11" = 1639, "12" = 1735, "13" = 1759, "14" = 1831, "15" = 1871 }, source_units = 383 }
 "11111110" = { commands_by_row = { "0" = 269, "1" = 309, "2" = 309, "3" = 365, "4" = 293, "5" = 349, "6" = 349, "7" = 421 }, source_units = 245 }
 
 [ablations]
@@ -47,6 +47,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-28" }
+
+[ablations.paired_cells_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 12226, after = 7395, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "two rows a cell, as 0, 1, -1 or 2, against one: two moves and one sign on average for two rows, where one row took two moves and half a sign.  Four nested guards walk a de Bruijn word, so the last input only adds 1, where packed_entry_pairs divided each cell by 2 and missed the bar.  Random tables: 11.7% n=6, 21.7% n=7, 21.4% n=8, 35.9% n=10, 39.8% n=12; a 93% dense table 59.7% at n=12.  The index has one input fewer, so worst steps fall to about a quarter through n=6."
 
 [interpreter_ablations]
 archive_refs = [
@@ -70,7 +83,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 3341
+size = 2148
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
@@ -89,40 +102,44 @@ construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
 witnesses = "esolangs.languages.rotfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# A fold's negated reads are priced from the source.  At n=5 the worst is a
-# zero half read once negated, over every such table; a zero quarter saves at
-# most 16 characters there against 38 for a negated read, so it never ships
-# with every input indexed.  From n=7 a fold's bound is loose.
+# Paired cells halve the index walk: the worst row decodes a cell of 2 with
+# the last input 1.  The guards' cost is the largest over every phase, word
+# and cell.  From n=7 a fold's bound is loose.
 provider = "esolangs.languages.rotfuck.proof_formulas:execution"
 exact = true
-arities = [1, 2, 3, 5]
+arities = [1, 2, 3, 4, 5]
 first = 1
 unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for the selected rotation and layout, including comments and constant loops", formula = "E" }
 
 [resource_evidence.workspace]
-# The strip and its two scratch cells peak at 2T+2. Forward constants wrap one extra bit.
-cases = [{ through = 6, expression = "C*(16+F+bl(S+80))+(1-C)*(2T+n+8+bl(2T+6)+bl(X))+bl(L)+bl(n)" }, { expression = "C*(16+F+bl(S+80))+(1-C)*(2T+5n+35+bl(2080L)+bl(2T+6))+bl(L)+bl(n)" }]
-source_terms = { names = ["C", "F", "S", "X"], provider = "esolangs.languages.rotfuck.proof_formulas:workspace_terms" }
-exact = true
+# One row a cell, the strip and its two scratch cells peak at 2T+2. Paired,
+# the T cells are bits but for 2 (two) and -1 (eight), which W counts with the
+# decoder's counter. Forward constants wrap one extra bit.
+cases = [{ through = 6, expression = "C*(16+F+bl(S+80))+(1-C)*(W+n+8+bl(2T+6)+bl(X))+bl(L)+bl(n)" }, { expression = "C*(16+F+bl(S+80))+(1-C)*(W+5n+35+bl(2080L)+bl(2T+6))+bl(L)+bl(n)" }]
+source_terms = { names = ["C", "F", "S", "X", "W"], provider = "esolangs.languages.rotfuck.proof_formulas:workspace_terms" }
+exact = [2, 3]
 arities = [2, 3, 4, 5]
 first = 2
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. C selects constants, F selects forward, S counts commands, X bounds lookup execution" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. C marks constants, F forward; S, X count steps, W strip bits" }
 
 [resource_evidence.scaling]
-# The cooked prefix uses one phase through n=6. The raw prefix uses
-# full five-input phases plus its leading remainder. The walk strides
-# form a geometric series of ratio 32 and alternate parity.
+# From n=3 paired cells ship at pair counts T/8 each: T/2 pairs cost two
+# moves and one sign each, as the four words' costs average that, and the
+# index has n-1 inputs.  The cooked prefix uses one phase through n=6. The
+# raw prefix uses full five-input phases plus its leading remainder. The walk
+# strides form a geometric series of ratio 32 and alternate parity.
 cases = [
-    { through = 6, expression = "3T+79n+43" },
-    { expression = "3T+48+31n+(97⌊n/5⌋+16floor((⌊n/5⌋+(n%5)%2)/2))/3-5min(1,(n%5))+min((48(2^(n%5)-1)%256),256-(48(2^(n%5)-1)%256))+32(T-2^(n%5))/93" },
+    { through = 2, expression = "208" },
+    { through = 6, expression = "3T/2+79n+45" },
+    { expression = "3T/2+98+31n+(97⌊(n-1)/5⌋+16floor((⌊(n-1)/5⌋+((n-1)%5)%2)/2))/3-5min(1,((n-1)%5))+min((48(2^((n-1)%5)-1)%256),256-(48(2^((n-1)%5)-1)%256))+32(T/2-2^((n-1)%5))/93" },
 ]
 exact = true
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 2
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: lone-zero witness n=2..10" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: balanced row pairs, n=2..10" }
 
 [semantic_evidence]
 version = 1

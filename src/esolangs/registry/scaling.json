@@ -71,7 +71,7 @@
   "quassaunt": "linear: worst characters: maximal layers with balanced references",
   "refractran": "linear: at most 13 (n=1), 38 (n=2), 93 (n=3), 171 (n=4), S (n\u22655) characters. S prices the widest diagram's labels (exact=1..5,7,8,10)",
   "retrograde": "linear: worst 9 (n=1), 29 (n=2), 3T/2+13\u00b72^B+2^(M+1)+11M+4B-16 (n\u22653) characters",
-  "rotfuck": "linear: worst 3T+79n+43 (n=2..6), 3T+48+31n+(97\u230an/5\u230b+16floor((\u230an/5\u230b+(n%5)%2)/2))/3-5min(1,(n%5))+min((48(2^(n%5)-1)%256),256-(48(2^(n%5)-1)%256))+32(T-2^(n%5))/93 (n\u22657) characters: lone-zero witness n=2..10",
+  "rotfuck": "linear: worst 208 (n=2), 3T/2+79n+45 (n=3..6), 3T/2+98+31n+(97\u230a(n-1)/5\u230b+16floor((\u230a(n-1)/5\u230b+((n-1)%5)%2)/2))/3-5min(1,((n-1)%5))+min((48(2^((n-1)%5)-1)%256),256-(48(2^((n-1)%5)-1)%256))+32(T/2-2^((n-1)%5))/93 (n\u22657) characters: balanced row pairs, n=2..10",
   "s_bleq": "linear: worst A characters. Bit table through n=10, then packed chunks",
   "sendstuff": "linear: worst characters: widest layers at ranked name widths",
   "shakespeare": "linear: race 336 (n=1), 680 (n=2), 31T/2+7n^2+147n+284+18ceil(T/64) (n=3..7), 5434 (n=8), 8667 (n=9), 14811 (n=10), 26833 (n=11), 31T/2+7n^2+147n+284+18ceil(T/64) (n\u226512) characters (exact=1..3,5,7,8) (race=9..11)",
