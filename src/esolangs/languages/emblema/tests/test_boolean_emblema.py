@@ -28,7 +28,7 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow, parity
 
-    for table in (mod3_narrow(9), mod3_narrow(10), parity(10)):
+    for table in (mod3_narrow(11), parity(10)):
         template = esolangs.generate("Emblema", table)
         layout = shared_emblema(table)
         assert layout is not None
