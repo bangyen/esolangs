@@ -54,6 +54,19 @@ audited = 2026-12-04
 construction = "esolangs.languages.brainif.generator:brainif_request"
 notes = "One selector cell shares suffix words across prefix groups; the DAG keeps short sparse and parity programs. Across seeds 1847–1854 source falls 5.92% at eight inputs, 53.60% at eighteen, 52.34% at nineteen and 47.75% at twenty. The 23-input cycle emits 20,763,874 characters and its all-one row executes 150 commands in 46 written bits."
 
+[ablations.bank_widths_20261220]
+kind = "replay"
+witness = { arity = 13, rule = "random", seed = 1847 }
+source = { before = 54844, after = 44564, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 2730, 5461, 8191]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.brainif.generator:brainif_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "The bank kept an eight-way selector and took its wider suffix one input early. Widths now follow the groups: a wider suffix once each word may stand for eight, and a selector up to 32 wide as groups outnumber words. Random tables: 6.8% n=9, 18.7% n=13, 0.4% n=16, 7.0% n=17, 10.8% n=18; worst-case price 15.8% n=19, 18.9% n=20. The old widths still race, and win by up to 13% at n=13 on products."
+
 [audits]
 blind_reimplementation = 2026-10-30
 plain_rewrite = 2026-10-27
@@ -138,11 +151,12 @@ cases = [
     { expression = "V" },
 ]
 source_terms = { names = ["V"], provider = "esolangs.languages.brainif.proof_formulas:workspace_terms" }
-exact = true
+# From ten inputs the second bank may have more lines when full.
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Legacy DAG price before the bank race. N counts layered nodes, A counts goto-address digits. Each node

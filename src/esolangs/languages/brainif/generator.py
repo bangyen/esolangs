@@ -33,7 +33,7 @@ from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.brainif._assembly import _climb, _Lines, _resolve
-from esolangs.languages.brainif._banks import bank_program
+from esolangs.languages.brainif._banks import bank_program, bank_widths
 from esolangs.languages.brainif._linear import _brainif_linear
 from esolangs.runtime._program import Program
 
@@ -75,10 +75,15 @@ def brainif(truth_table: str, width: int | None = None) -> str:
         return plain
     dag = _brainif_dag(truth_table)
     if n >= 8:
-        selector, suffix = bank_bits(n)
+        # The shared widths still win where few of their wider words occur.
+        widths = {bank_widths(n), bank_bits(n)} if n > 9 else {bank_widths(n)}
         # Each top-word reference alone takes at least twelve characters.
-        if len(dag) > 12 * (len(truth_table) >> suffix):
-            return min(dag, bank_program(truth_table, selector, suffix), key=len)
+        banks = (
+            bank_program(truth_table, selector, suffix)
+            for selector, suffix in sorted(widths)
+            if len(dag) > 12 * (len(truth_table) >> suffix)
+        )
+        return min((dag, *banks), key=len)
     return dag
 
 

@@ -6,7 +6,8 @@ DAG and a suffix-word program has exactly $F$ characters in the worst case.
 
 ## Pricing the word program
 
-Let $k=\min(3,n-6)$ and take the largest $s$ with $2^s+2s\le n+1$.
+Take the largest $s$ with $2^s+2s\le n$ and let
+$k=\min(5,\min(3,s)+\lfloor(n-2^s-2s+1)/3\rfloor)$, so $q\le32$ ranks stay below 48.
 Put $q=2^k$, $w=2^s$, $h=n-k-s$, $G=2^h$, $M=qG=T/w$, $c=2^w$.
 The first $k$ inputs set cell 1 to a selector $i<q$. A tree on the
 next $h$ inputs selects one of $G$ groups. Its $q$ guarded gotos dispatch
@@ -36,6 +37,9 @@ the prefix start is $(q+1)p+3u$. In the selector it is
 $3p+p(p-1)/2+3u-1$ because leaf $i$ has $i$ increments and the root
 needs only one read. Summing decimal widths at powers of ten gives
 [$F$](../../src/esolangs/languages/brainif/proof_formulas.py).
+From ten inputs a second bank races, with $k=3$ and the largest $s$ with
+$2^s+2s\le n+1$. $F$ is the smaller of the two full prices, as the witness below
+holds the words of both equally often.
 A whole constant costs at most $28n+770<F$ (directly at eight and nine,
 then even the dispatch costs at least $12T/n$).
 
@@ -69,14 +73,14 @@ bank price at $64\ldots1024$. In that relaxation each tree goto pays the
 landing's digit width, every word target the selector's width, and all
 word entries the cost of a top entry.
 
-For $n\ge1025$, $w\ge512$, $q=8$, $n/w\le2+2s/w<2.036$,
-and $c\le2T/w^2$. There are fewer than $1.01c$ word blocks; even all
-blocks together place the selector below $11c$. The landing is below
+For $n\ge1025$, $w\ge512$, $8\le q\le32$, $n/w\le2+(2s+1)/w<2.038$,
+and $c\le T/w^2$. There are fewer than $1.01c$ word blocks; even all
+blocks together place the selector below $36c$. The landing is below
 $2T$. Hence their decimal widths are at most $.302w+3$ and $.302n+2$.
 Including newlines, charge the prefix at most
 $G(59+.302n)+M(14+.302w)$, and the library at most
-$1.01c(118+.604w)$. The fixed outputs and selector cost less than
-$3000+20(.302n+2)$. Substitution gives a total below $.43T$.
+$1.01c(382+.604w)$. The fixed outputs and selector cost less than
+$12000+70(.302n+2)$. Substitution gives a total below $.43T$.
 
 Write $\log$ for the decimal logarithm. The digit sum on $y$ distinct
 targets is at least $y(\log y-1)$ by integrating $\log x$.
@@ -96,20 +100,20 @@ instructions at selector leaf $i$, $3h$ prefix tests and at most $i+2$
 instructions at its leaf. The suffix needs at most $q+2+4(s-1)$, and
 the zero tail including landing takes 52. All ones on the cycle witness
 attains their sum, $3n+s+3q+53$. The DAG takes at most $4n+49$.
-Where the latter can dominate ($n\ge32$, also a tie at 32),
+Where the latter can dominate (first at $n=42$, always from 106),
 its [longest path](../../src/esolangs/languages/brainif/tests/resource_witnesses.py)
 uses at most four distinct blocks per layer. Its size is at most
 $4n(52+2\operatorname{digits}(16n+54))+900+2\operatorname{digits}(16n+54)$,
 less than $12T/n$ from 32 onward (the polynomial bound obtained by
 replacing each digit width by $n$ already suffices). Thus the DAG still
 wins there. The native test emits this four-block recurrence directly at
-32 and 64 inputs and compares it byte for byte to ordinary generation
+32 to 128 inputs and compares it byte for byte to ordinary generation
 at eight and sixteen. The larger of the two path bounds is exact.
 
 On its all-one row the bank leaves 49 in the first two cells and builds
 48 in cell 2. The three six-bit cells and two-bit pointer are maximal.
 The input cursor reaches $n$ and the instruction cursor reaches the
-full layout's line count $R$ at halt, giving $V=20+\operatorname{bl}(n)
+longer full layout's line count $R$ at halt, giving $V=20+\operatorname{bl}(n)
 +\operatorname{bl}(R)$. Every other bank has at most $R$ lines.
 
 The DAG's two ASCII cells and pointer cost at most 13 bits. At each
