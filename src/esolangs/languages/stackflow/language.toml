@@ -6,7 +6,7 @@ backlinks = 0
 admitted = 2026-12-01T18:00:00+00:00
 
 [catalogue]
-folding_constant_local = "_leaf"  # a constant subtable is a leaf at any depth
+folding_constant_local = "collapse"  # a constant subtable is a leaf at any depth
 
 [ablations]
 version = 1
@@ -58,6 +58,19 @@ audited = 2026-12-15
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 notes = "Packed columns repeat one ~45-char decode rule per chunk value on every column stack. A chunk value now gets its own stack (one self-pushing symbol whose rule decodes it), each column popping it in ~15 chars, where that is shorter than the inline copies. Added state: one stack per shared chunk; one more pop per answer (2n+5 steps from n=10). Random 1847 chars: n=10 12,054 -> 11,508, n=12 31,139 -> 28,851, n=14 93,957 -> 87,911, n=16 284,789 -> 251,080 (1.13x); n<=9 unchanged. Scripts: notes/stackflow-shared/verify.py."
 
+[ablations.stored_table_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 28851, after = 7713, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "The table is one stack's initial contents, 4 characters a block of four rows, where a diagram node or a column chunk took a rule of 15 to 45. The high inputs push weights on a counter, each spending itself as two of the next on a pair of counters, and every unit pops a block, whose halves land on stacks 1 and 2's successors. Random tables: 19.7% n=7, 39.7% n=8, 53.6% n=9, 63.2% n=10, 73.3% n=12, 76.8% n=14, 78.3% n=16. Steps go from 2n+5 to 5T/4-n+5. The columns still win on 8 to 16 repeated subtables, by up to 24.5% at n=16, and stay raced."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -78,7 +91,7 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 11508
+size = 4236
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
@@ -96,7 +109,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed"
+qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from seven essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, the last block's halves then picked by the low ones"
 
 [resource_evidence]
 witnesses = "esolangs.languages.stackflow.tests.resource_witnesses:resource_tables"
@@ -105,46 +118,43 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
 [resource_evidence.execution]
 # The root's pop, then two pops per read input (the input, the child), then
-# the leaf's halting pop: a table reading every input is worst.  From n=9
-# packed columns add the select stack's and the column's pops, and a chunk
-# decoded on a shared stack one more: 2n+5, reached at n=10 and 11.  At
-# n=9 random tables keep their chunks inline (2n+4); one chunk in all four
-# columns of a leaf gets its own stack and reaches 2n+5.
+# the leaf's halting pop.  From n=7 the stored table's last row pops all 2^h
+# blocks, h = n-2: one pop an input, 5*2^h - 2h - 2 between the first block
+# and the last one's counters, then two a low input and the answer's halt.
+# Three-input blocks and the packed columns' 2n+5 stay below.
 cases = [
-    { through = 8, expression = "2n + 2" },
-    { expression = "2n + 5" },
+    { through = 6, expression = "2n + 2" },
+    { expression = "5T/4 - n + 5" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 5, 6, 9, 10]
+exact = [1, 2, 3, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Each decision pops its own symbol, pushes both children, then pops one
 # input. Until consumed, every input can take its wider ID independently.
-# From n=9 packed columns ship, priced over every row: parity reached the
-# former ceiling there and random tables sat 1-4 bits under it.
+# From n=7 a stored table is priced by its walk, every other stack at its
+# fullest: 322 against 282 at n=8, 588 against 537 at n=9.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.stackflow.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} per generated diagram. W maximizes the stack payload over both branches" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} per generated program. W maximizes the stack payload over every path" }
 
 [resource_evidence.scaling]
-# Exact BDD worst case through n=8; from n=9 min(_bdd_size, min_{m,c}
-# _packed_size), the least packed bound attained (stackflow-size.md).  At n=16 the
-# m=3, c=3 layout's longest table ships another, shorter layout: race.
+# The diagram's worst case through n=6, then the stored table's, whose
+# witness holds every block kind equally often (stackflow-size.md).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 19]
-race = { provider = "esolangs.languages.stackflow.proof_formulas:route_sizes", arities = [16], routes = { "m=3 c=3" = [257145] } }
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula} {unit}. S prices the symbol references on each stack" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices every stack's text" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }

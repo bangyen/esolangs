@@ -14,69 +14,37 @@ ignored input is never read: those below every read input sit under stack
 between two read ones under the next read input's stack.  A leaf halts by
 popping an added stack holding only a halt symbol.
 
+From seven read inputs, where shorter, the table is the contents of one stack,
+popped down to the row (``stored.py``).
+
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
 column stacks, and a tree over the remaining inputs pops one column.
 
 Size:
     One rule per node per continuation stack it is pushed onto, about 45
-    chars each, and one stack definition per read input; from n=9, raced
+    chars each, and one stack definition per read input; raced from
+    n=7 against 4 chars per 4 or 8 rows and a rule a kind, and from n=9
     against m-input chunk packing onto 2^c column stacks.
-    n=4 parity: 1,207 chars; n=10 random 1847: 11,508 chars.
+    n=4 parity: 1,207 chars; n=10 random 1847: 4,236 chars.
 """
 
 from collections import Counter
-from collections.abc import Iterator
-from itertools import count, product
 
-from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.stackflow.descriptor import PAIR
-
-_INPUT = InputSlot(1, PAIR)
-#: Printable names other than the leaves `0`/`1`, the halt symbol `h` and
-#: the template's slot character; backquotes and backslashes cannot appear
-#: in a symbol.
-_POOL = [c for c in map(chr, range(33, 127)) if c not in f"`\\01h{TEMPLATE_CHAR}"]
-
-
-def _names() -> Iterator[str]:
-    yield from _POOL
-    for width in count(2):
-        for chars in product(_POOL, repeat=width):
-            yield "".join(chars)
-
-
-def _stack(
-    number: int, contents: list[str | InputSlot], rules: list[str]
-) -> list[str | InputSlot]:
-    head = f"Stack {number}"
-    parts: list[str | InputSlot] = [f"{head}\n{'-' * len(head)}\n\nInitial contents:"]
-    for item in contents:
-        parts += [" `", item, "`"] if isinstance(item, InputSlot) else [f" `{item}`"]
-    return [*parts, "\n\nRules:\n\n" + "\n".join(f"* {rule}" for rule in rules)]
-
-
-def _leaf(sub: str) -> str:
-    """A constant subtable as its one bit, its leaf's name."""
-    return sub[0] if sub.count(sub[0]) == len(sub) else sub
-
-
-def _runs(used: list[int]) -> list[list[int]]:
-    """One run per read input, with the ignored inputs just below it."""
-    runs: list[list[int]] = []
-    below: list[int] = []
-    for i in range(used[0], used[-1] + 1) if used else ():
-        if i in used:
-            runs.append([*below, i])
-            below = []
-        else:
-            below.append(i)
-    return runs
+from esolangs.languages.stackflow._text import (
+    INPUT,
+    POOL,
+    collapse,
+    define,
+    input_runs,
+    symbols,
+)
+from esolangs.languages.stackflow.stored import stored_table
 
 
 def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]]]:
@@ -92,7 +60,7 @@ def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]]]:
         for sub in frontier:
             if sub in kids:
                 continue
-            kids[sub] = lo, hi = _leaf(sub[0::2]), _leaf(sub[1::2])
+            kids[sub] = lo, hi = collapse(sub[0::2]), collapse(sub[1::2])
             order.append(sub)
             nxt += [child for child in (lo, hi) if len(child) > 1]
         frontier = nxt
@@ -107,8 +75,8 @@ def _stack_names(
 ) -> dict[int, dict[str, str]]:
     """Assign the shortest spellings to the most frequent symbols on each stack."""
     leaves = {bit: bit for bit in "01"}
-    if len(order) <= len(_POOL):
-        shared = dict(zip(order, _POOL, strict=False)) | leaves
+    if len(order) <= len(POOL):
+        shared = dict(zip(order, POOL, strict=False)) | leaves
         return {1: shared, 2: shared}
     # Each target stack resolves its own symbols. [ablations.stack_local_names_20261203]
     counts = {s: {node: 1 for node in order if s in on[node]} for s in (1, 2)}
@@ -120,7 +88,9 @@ def _stack_names(
     return {
         stack: dict(
             zip(
-                sorted(uses, key=uses.__getitem__, reverse=True), _names(), strict=False
+                sorted(uses, key=uses.__getitem__, reverse=True),
+                symbols(),
+                strict=False,
             )
         )
         | leaves
@@ -132,8 +102,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     _validate_truth_table(truth_table)
     n = len(truth_table).bit_length() - 1
     used = essential_inputs(truth_table, n)
-    table = _leaf(read_at(truth_table, used, n) if used else truth_table[:1])
-    runs = _runs(used)
+    table = collapse(read_at(truth_table, used, n) if used else truth_table[:1])
+    runs = input_runs(used)
     stack_of = {i: 3 + k for k, run in enumerate(runs) for i in run}
     order, kids = _diagram(table)
     out = 4 + len(runs) if runs else 2
@@ -163,16 +133,16 @@ def _layout(truth_table: str) -> TemplateLayout:
     if low and runs:  # stack 2's ignored inputs need rules, never run
         defined = {rule[1] for rule in rules[2]}
         rules[2] += [f"`{bit}`: halt" for bit in "01" if bit not in defined]
-    parts = _stack(1, ["h", names[1][table]], rules[1])
+    parts = define(1, ["h", names[1][table]], rules[1])
     if runs:
-        parts += ["\n\n", *_stack(2, ["h", *[_INPUT] * low], rules[2])]
+        parts += ["\n\n", *define(2, ["h", *[INPUT] * low], rules[2])]
         for k, run in enumerate(runs):
             reads = ["`h`: halt", "`0`: pop 1", "`1`: pop 2"]
-            parts += ["\n\n", *_stack(3 + k, ["h", *[_INPUT] * len(run)], reads)]
-        parts += ["\n\n", *_stack(halt, ["h"], ["`h`: halt"])]
+            parts += ["\n\n", *define(3 + k, ["h", *[INPUT] * len(run)], reads)]
+        parts += ["\n\n", *define(halt, ["h"], ["`h`: halt"])]
     rest = n - (used[-1] + 1 if used else 0)
-    tail: list[str | InputSlot] = [_INPUT] * rest or ["0"]
-    parts += ["\n\n", *_stack(out, tail, ["`0`: halt", "`1`: halt"])]
+    tail: list[str | InputSlot] = [INPUT] * rest or ["0"]
+    parts += ["\n\n", *define(out, tail, ["`0`: halt", "`1`: halt"])]
     return layout_fragments(tuple(parts))
 
 
@@ -187,7 +157,7 @@ def _chunk_decoder(
     for names in col_names:
         for ck in names:
             if len(ck) > 1 and ck not in dec_kids:
-                lo, hi = _leaf(ck[0::2]), _leaf(ck[1::2])
+                lo, hi = collapse(ck[0::2]), collapse(ck[1::2])
                 dec_kids[ck] = (lo, hi)
                 for st, child in zip((1, 2), (lo, hi), strict=True):
                     sub_on.setdefault(child, set()).add(st)
@@ -199,7 +169,7 @@ def _chunk_decoder(
             if sub in dec_order:
                 continue
             dec_order.append(sub)
-            lo, hi = _leaf(sub[0::2]), _leaf(sub[1::2])
+            lo, hi = collapse(sub[0::2]), collapse(sub[1::2])
             dec_kids[sub] = (lo, hi)
             for st, child in zip((1, 2), (lo, hi), strict=True):
                 sub_on.setdefault(child, set()).add(st)
@@ -256,7 +226,7 @@ def _packed_s12_names(
             counts[2][(2 * stride, at + stride)] += 1
     return {
         st: {"0": "0", "1": "1"}
-        | dict(zip([s for s, _ in counts[st].most_common()], _names(), strict=False))
+        | dict(zip([s for s, _ in counts[st].most_common()], symbols(), strict=False))
         for st in (1, 2)
     }
 
@@ -291,7 +261,7 @@ def _packed_column_stacks(
         stack = shared_first + len(shared)
         names = [mapping[ck] for mapping in col_names if ck in mapping]
         inline = sum(len(f"* `{nm}`: {body}\n") for nm in names)
-        own = ["\n\n", *_stack(stack, ["r"], [f"`r`: push `r` on {stack}; {body}"])]
+        own = ["\n\n", *define(stack, ["r"], [f"`r`: push `r` on {stack}; {body}"])]
         redirect = sum(len(f"* `{nm}`: pop {stack}\n") for nm in names)
         if redirect + sum(map(len, own)) < inline:
             shared[ck] = stack
@@ -314,7 +284,7 @@ def _packed_column_stacks(
                 )
         if "0" not in col_chunks[j]:
             col_rules.insert(0, "`0`: halt")
-        parts += ["\n\n", *_stack(col_first + j, ["0"], col_rules)]
+        parts += ["\n\n", *define(col_first + j, ["0"], col_rules)]
     return parts, shared_parts
 
 
@@ -341,7 +311,7 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
     n = len(truth_table).bit_length() - 1
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
-    runs = _runs(used)
+    runs = input_runs(used)
     col_count = 1 << c
     col_first = 3
     in_first = col_first + col_count
@@ -353,7 +323,7 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
     col_chunks: list[Counter[str]] = [Counter() for _ in range(col_count)]
     leaf_chunks: dict[str, list[str]] = {}
     for ch in leaves:
-        chunks = [_leaf(ch[j::col_count]) for j in range(col_count)]
+        chunks = [collapse(ch[j::col_count]) for j in range(col_count)]
         leaf_chunks[ch] = chunks
         for j, ck in enumerate(chunks):
             col_chunks[j][ck] += 1
@@ -362,7 +332,7 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
     for j in range(col_count):
         mapping = {"0": "0", "1": "1"}
         nonconst = [ck for ck, _ in col_chunks[j].most_common() if ck not in ("0", "1")]
-        mapping.update(zip(nonconst, _names(), strict=False))
+        mapping.update(zip(nonconst, symbols(), strict=False))
         col_names.append(mapping)
 
     dec_order, dec_kids, sub_on = _chunk_decoder(col_names)
@@ -421,8 +391,8 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
         st = 1 + (at >= stride // 2)
         rules[st].append(f"`{s12_name[st][stride, at]}`: {body}")
 
-    parts = _stack(1, ["h", s12_name[1][table]], rules[1])
-    parts += ["\n\n", *_stack(2, ["h", *[_INPUT] * used[0]], rules[2])]
+    parts = define(1, ["h", s12_name[1][table]], rules[1])
+    parts += ["\n\n", *define(2, ["h", *[INPUT] * used[0]], rules[2])]
     columns, shared = _packed_column_stacks(
         col_names,
         col_chunks,
@@ -436,16 +406,16 @@ def _packed_columns(truth_table: str, m: int, c: int) -> TemplateLayout:
     parts += columns
     for k, run in enumerate(runs):
         reads = ["`h`: halt", "`0`: pop 1", "`1`: pop 2"]
-        parts += ["\n\n", *_stack(in_first + k, ["h", *[_INPUT] * len(run)], reads)]
+        parts += ["\n\n", *define(in_first + k, ["h", *[INPUT] * len(run)], reads)]
     tree_read = stack_of[used[m + c - 1]]
     tree_rule = (
         f"`r`: push `r` on {tree_start}; push `{s12_name[1][2, 0]}` on 1; "
         f"push `{s12_name[2][2, 1]}` on 2; pop {tree_read}"
     )
-    parts += ["\n\n", *_stack(tree_start, ["r"], [tree_rule])]
-    parts += ["\n\n", *_stack(halt, ["h"], ["`h`: halt"])]
-    tail: list[str | InputSlot] = [_INPUT] * (n - used[-1] - 1) or ["0"]
-    parts += ["\n\n", *_stack(out, tail, ["`0`: halt", "`1`: halt"]), *shared]
+    parts += ["\n\n", *define(tree_start, ["r"], [tree_rule])]
+    parts += ["\n\n", *define(halt, ["h"], ["`h`: halt"])]
+    tail: list[str | InputSlot] = [INPUT] * (n - used[-1] - 1) or ["0"]
+    parts += ["\n\n", *define(out, tail, ["`0`: halt", "`1`: halt"]), *shared]
     return layout_fragments(tuple(parts))
 
 
@@ -454,14 +424,17 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     default = _layout(request.table)
     n = len(request.table).bit_length() - 1
     used = essential_inputs(request.table, n)
-    if len(used) < 9:
+    if len(used) < 7:
         return default
+    table = read_at(request.table, used, n)
     candidates = [default]
-    candidates += (
-        _packed_columns(request.table, m, c)
-        for m in (2, 3)
-        for c in range(2, min(6, len(used) - m))
-    )
+    candidates += (stored_table(table, n, used, low) for low in (2, 3, 4))
+    if len(used) >= 9:
+        candidates += (
+            _packed_columns(request.table, m, c)
+            for m in (2, 3)
+            for c in range(2, min(6, len(used) - m))
+        )
     return min(candidates, key=lambda layout: len(layout.source))
 
 
@@ -476,7 +449,7 @@ def _columns(truth_table: str) -> TemplateLayout | None:
         return None
     low = (len(used) - 2) // 2
     width = 1 << low
-    runs = _runs(used)
+    runs = input_runs(used)
     stack_of = {i: 3 + k for k, run in enumerate(runs) for i in run}
     halt = 3 + len(runs)
     first = halt + 1
@@ -489,7 +462,7 @@ def _columns(truth_table: str) -> TemplateLayout | None:
     top = [sub for sub in order if len(sub) >= width]
     nodes = [(1 << k, at) for k in range(1, low + 1) for at in range(1 << k)]
     name: dict[object, str] = {"0": "0", "1": "1"}
-    name.update(zip([*top, *nodes], _names(), strict=False))
+    name.update(zip([*top, *nodes], symbols(), strict=False))
 
     def branch(zero: object, one: object, level: int) -> str:
         read = stack_of[used[level]]
@@ -526,25 +499,26 @@ def _columns(truth_table: str) -> TemplateLayout | None:
         )
         rules[1 + (at >= stride // 2)].append(f"`{name[stride, at]}`: {body}")
 
-    parts = _stack(1, ["h", name[table]], rules[1])
-    parts += ["\n\n", *_stack(2, ["h", *[_INPUT] * used[0]], rules[2])]
+    parts = define(1, ["h", name[table]], rules[1])
+    parts += ["\n\n", *define(2, ["h", *[INPUT] * used[0]], rules[2])]
     for k, run in enumerate(runs):
         reads = ["`h`: halt", "`0`: pop 1", "`1`: pop 2"]
-        parts += ["\n\n", *_stack(3 + k, ["h", *[_INPUT] * len(run)], reads)]
-    parts += ["\n\n", *_stack(halt, ["h"], ["`h`: halt"])]
+        parts += ["\n\n", *define(3 + k, ["h", *[INPUT] * len(run)], reads)]
+    parts += ["\n\n", *define(halt, ["h"], ["`h`: halt"])]
     for column in range(first, out):
         # The tail `0` pushes itself back, so a column needs no halt rule.
         entry = [f"`0`: push `0` on {column}; push `0` {answer}"]
-        parts += ["\n\n", *_stack(column, ["0"], [*entry, f"`1`: push `1` {answer}"])]
-    tail: list[str | InputSlot] = [_INPUT] * (n - used[-1] - 1) or ["0"]
-    parts += ["\n\n", *_stack(out, tail, ["`0`: halt", "`1`: halt"])]
+        parts += ["\n\n", *define(column, ["0"], [*entry, f"`1`: push `1` {answer}"])]
+    tail: list[str | InputSlot] = [INPUT] * (n - used[-1] - 1) or ["0"]
+    parts += ["\n\n", *define(out, tail, ["`0`: halt", "`1`: halt"])]
     return layout_fragments(tuple(parts))
 
 
 def stackflow_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarer of the emitted diagram and its column grid."""
+    """The squarest of the emitted program, its diagram and its column grid."""
     default = request.template_source()
     grid = _columns(request.table)
     if grid is None:
         return default
-    return min(default, grid, key=lambda layout: balance_score(layout.source))
+    layouts = (default, _layout(request.table), grid)
+    return min(layouts, key=lambda layout: balance_score(layout.source))

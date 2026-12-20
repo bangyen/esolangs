@@ -81,7 +81,7 @@
   "smallfuck": "linear: worst F characters",
   "smu": "linear: worst 138+13T/2 (n=1..2), 183 (n=3), 2T+180 (n=4..5), 304 (n=6), min(2T+156,T+288) (n=7..9), D (n\u226510) characters; D prices the four-row dictionary",
   "sonata": "linear: worst T+4n+80 (n=1), (n+5)T-1 (n=2), (n+5)T/2+2n+5 (n=3..4), T+4n+80 (n=5..6), T/2+4n+115 (n=7..9), T/4+4n+321 (n=10..15), T/8+4n+4705 (n=16..55040), T+n+161 (n\u226555041) characters",
-  "stackflow": "linear: race S characters. S prices the symbol references on each stack (exact=1..9,12,19) (race=16)",
+  "stackflow": "linear: at most S characters. S prices every stack's text (exact=1..9,12,16,19)",
   "stisp": "linear: worst F. F gives the finite maxima through five inputs and the packed lookup length thereafter",
   "subleq": "linear: worst A characters. Bit table through n=9, then packed chunks",
   "suffolk": "linear: worst 15T/2+3\u00b72^\u230a(n+1)/2\u230b+3\u00b72^\u230an/2\u230b+51n+489 (n=4..5), 15T/2+3\u00b72^\u230a(n+1)/2\u230b+3\u00b72^\u230an/2\u230b+51n+485 (n=6), 15T/2+3\u00b72^\u230a(n+1)/2\u230b+3\u00b72^\u230an/2\u230b+51n+484 (n=7..12), 15T/2+3\u00b72^\u230a(n+1)/2\u230b+3\u00b72^\u230an/2\u230b+51n+476 (n\u226513) characters",
