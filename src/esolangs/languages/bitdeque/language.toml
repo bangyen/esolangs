@@ -96,6 +96,19 @@ audited = 2026-12-04
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 notes = "A unary selector uses one POP and one conditional GOTO per bank entry. On the 16-input cycle table the source falls from 209,032 to 132,488 characters."
 
+[ablations.selector_width_20261220]
+kind = "replay"
+witness = { arity = 16, rule = "random", seed = 1847 }
+source = { before = 132167, after = 122980, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 21845, 43690, 65535]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "The selector stayed eight wide at every size. It now takes a third of the inputs above the suffix, up to 64 ways, halving the prefix forks at each step. Random tables: 1.1% n=12, 3.1% n=14, 7.0% n=16, 8.7% n=17, 11.1% n=19, 12.0% n=20."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
@@ -105,8 +118,10 @@ witnesses = "esolangs.languages.bitdeque.tests.resource_witnesses:resource_table
 cases = [
     { through = 1, expression = "16" },
     { through = 2, expression = "20" },
-    { expression = "7n + 10" },
+    { through = 11, expression = "7n + 10" },
+    { expression = "E" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.bitdeque.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
