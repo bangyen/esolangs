@@ -88,7 +88,7 @@ cases = [
     { through = 5, expression = "2T+6+bl(⌊T/2⌋+⌈T/3⌉+8n+5)" },
     { expression = "2T+6+bl(⌊25T/36⌋+8n+14)" },
 ]
-exact = [3, 4, 5, 6, 7]
+exact = [3, 4, 5, 6]
 arities = [3, 4, 5, 6, 7]
 first = 3
 unit = "bits"
