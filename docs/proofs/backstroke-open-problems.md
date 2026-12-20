@@ -10,7 +10,8 @@ different ones in one fixed *block* ([`universal.py`](../../src/esolangs/languag
 `[(0)]` and `T = [(0) 1 3 2]`.
 
 **Claim.** For each two-counter machine and start there is a program of only these 870 that
-halts iff the machine does, with its counters on the tape.
+halts iff the machine does, with its counters on the tape. A halted run goes on over the cells to the
+right of the block, and each `T` there swaps two more. Undoing these swaps gives the tape.
 
 The program is a tape of `[(0)]` and `T` and then the block. So only the tape depends on the machine. The
 block moves along it and works as in the [Turing-completeness
@@ -30,8 +31,8 @@ reached:
 
 1. For the counter that the token names it swaps that counter's mark with one on a
    fixed track. This is the same for all tokens, so each later part is there once.
-2. A bracket's test swaps two cells in the block if the counter is not 0, and one flag of the token swaps
-   them back or not. So they say whether to jump.
+2. A bracket's test swaps two cells in the block if the counter is 0. A flag that `( )` and `[ ]` have
+   swaps them once more. So they say whether to jump.
 3. It adds or takes off 1, if the token says so, and puts the counter's mark back.
 4. Without a jump the place goes up by 1. With one it moves from bracket to bracket, with a
    counter for the depth, until that is 0. The place is then that of the other bracket, where the two cells
@@ -51,7 +52,7 @@ until the halt, which is state 0:
 Each choice is made by a counter that the choice does not change, so all of it can be undone. ∎
 
 The tests run 600 random machines' tokens against a simulator, and random tokens on the block against another. A
-C program ran the two together: 12 random machines of one or two states took 0.8 to 7.1
+C stepper, not kept here, ran the two together: 12 random machines of one or two states took 0.8 to 7.1
 million steps each, all with the right counters.
 
 The set is not small, and neither are its members: the widest has 1,757 entries.
@@ -78,7 +79,7 @@ add errors, so leaving it out loses no run. For 1 to 4 it gives the page's numbe
 
 **6 to 8.** These come from simulated annealing, which also finds 33 for `N = 5`, and each is run
 by a test. Nothing shows that they are the longest. They do show that the page's family, with `2^N - 1` steps, is
-not the best for 5 to 8.
+not the best for 6 to 8 either. For 5 the page has a better one itself.
 
 ```text
 [(0)] [(1) 0] [1 (2) 0] [3 (2) 0 1] [5 2 (3) 1 0 4] [4 (2) 1 0 3]

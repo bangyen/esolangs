@@ -295,7 +295,7 @@ def compile_tokens(machine: Machine) -> list[Token]:
         return 0 if state == halt else state + 1
 
     #: The state it goes to, the one it is from, the counter and how that changes.
-    edges = [(1, 0, 0, 0)]
+    edges = [(number(0), 0, 0, 0)]
     for state, (op, counter, *targets) in enumerate(machine, 1):
         changes = [1] if op == "inc" else [-1, 0]
         edges += [

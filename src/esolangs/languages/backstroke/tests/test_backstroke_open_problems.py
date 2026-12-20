@@ -109,6 +109,11 @@ def test_the_interpreter_runs_the_block() -> None:
     assert final in " ".join(_step_through(cells))
 
 
+def test_a_machine_with_no_states_halts() -> None:
+    start = [1, 2, 0, 0, 0, 0]
+    assert simulate(compile_tokens([]), start, 100) == start
+
+
 def test_tokens_run_two_counter_machines() -> None:
     rng = random.Random(0)
     halted = 0
