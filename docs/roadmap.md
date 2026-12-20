@@ -5,10 +5,10 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Sixty-four ledger cells claim an upper bound, not the attained worst case:
-scaling for 1 + i (from n=7), BFStack (from n=5), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
+Sixty-six ledger cells claim an upper bound, not the attained worst case:
+scaling for 1 + i (from n=7), BFStack (from n=5), Bifunge (from n=9), Caballo, COD, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
 LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
-Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
+Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
 workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
@@ -46,14 +46,13 @@ Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
 
-- **COD 439:** 127 cells an entry at n=12 after reading ignored inputs in
-  passing and giving a constant subtable one arm (from 159).  Two-armed
-  leaves are 24 columns behind a tap and 18 fed along row 2, 35% of n=12's;
-  constant blocks are 16 and 10, 22%: each arm is a 5-column trap, a wall,
-  its join and a wall.  Merging a node over two unlike constants into one
-  leaf saves 3.1%, under the bar (notes/cod-const).  No U-trap is
-  shorter than 5 ops (notes/cod-leaves/trap.py), and a split-free `01` leaf
-  is a [wall](limitations.md#optimizations-not-shipped).
+- **COD 237:** 68 cells an entry at n=12 (from 127) since subtables of two
+  inputs stand once, at most 16 blocks, and the wire folds under the traps
+  (2026-12-19).  Each three-input node is a tap, a read, two arms and two
+  labels.  Sharing three inputs needs up to 256 blocks and loses through
+  n=16 (10.2M cells to 4.8M).  No U-trap is shorter than 5 ops
+  (notes/cod-leaves/trap.py), and a split-free `01` leaf is a
+  [wall](limitations.md#optimizations-not-shipped).
 - **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
