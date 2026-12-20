@@ -110,8 +110,8 @@ cases = [
     { expression = "3T+n+5+bl(6n+5+R)+bl(2n-1)" },
 ]
 source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 6]
-arities = [1, 2, 3, 6, 8, 9, 10, 11]
+exact = [1, 2, 3, 4, 6]
+arities = [1, 2, 3, 4, 6, 8, 9, 10, 11]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }

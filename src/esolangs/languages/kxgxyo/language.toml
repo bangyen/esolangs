@@ -124,7 +124,7 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the bound takes every entry at its widest and none a repeat, and the widest
 # closing numbers.  An ignored input costs 4 chars and halves the entries.
 provider = "esolangs.languages.kxgxyo.tests.formulas:scaling_chars"
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "characters"

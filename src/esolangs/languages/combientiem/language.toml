@@ -155,8 +155,8 @@ cases = [
     { expression = "8S+8⌊4S/7⌋+bl(2S)+2" },
 ]
 source_terms = { names = ["C", "S"], provider = "esolangs.languages.combientiem.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 5]
-arities = [1, 2, 3, 5, 6, 7, 8, 9]
+exact = [1, 2, 3, 4, 5]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}; S the longest program" }

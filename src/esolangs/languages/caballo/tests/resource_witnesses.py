@@ -13,9 +13,14 @@ def resource_tables(n: int) -> tuple[str, ...]:
     # boundary at nearly every row, the lookup's most entries and runs.
     alternating = ("10" * (1 << n))[: (1 << n) - 1] + "1"
     witnesses = (parity, inverse, _caballo_chain(n), alternating)
-    # The exhaustive size maxima: 31, 59 and 105.
-    longest = {2: "1001", 3: "01110110", 4: "1001110010010010"}
-    if n in longest:
+    # The exhaustive size maxima: 31, 59 and 105.  At n=5 the bound's 174.
+    longest = {
+        2: "1001",
+        3: "01110110",
+        4: "1001110010010010",
+        5: "01001001110010110010011100010010",
+    }
+    if n in longest and n != 5:
         return (*witnesses, longest[n])
     if n not in (5, 6):
         return witnesses
@@ -23,7 +28,7 @@ def resource_tables(n: int) -> tuple[str, ...]:
     tiles = [parity[offset : offset + 4] for offset in range(0, len(parity), 4)]
     tiles[0] = "1000"
     if n == 5:
-        return (*witnesses, "".join(tiles).translate(flip))
+        return (*witnesses, "".join(tiles).translate(flip), longest[n])
     # Separate the sparse tiles at the root, then offset one lost one.
     tiles[len(tiles) // 2] = "1000"
     tiles[len(tiles) // 4] = "1011"

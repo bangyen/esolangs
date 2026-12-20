@@ -46,6 +46,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n < 3:
         return (size,)
     least = "0" + "1" * ((1 << n) - 1)
+    if n == 4:
+        # The most workspace over a climb, and the bound's 46 bits.
+        return (least, size, "0000000001101001")
     if n < 6:
         return (least, size)
     # A last word of zeros holds w/2 codes of -1.

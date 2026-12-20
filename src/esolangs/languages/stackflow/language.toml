@@ -126,8 +126,8 @@ cases = [
     { through = 6, expression = "2n + 2" },
     { expression = "5T/4 - n + 5" },
 ]
-exact = [1, 2, 3, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 5, 6, 7, 8, 9, 10]
+exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "steps"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }

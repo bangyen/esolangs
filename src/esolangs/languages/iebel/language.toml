@@ -98,8 +98,8 @@ cases = [
     { expression = "E" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.iebel.tests.bank_formulas:execution_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6, 7, 8, 10]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 6, 7, 8, 10]
 first = 1
 unit = "commands"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
@@ -111,8 +111,8 @@ cases = [
     { expression = "V" },
 ]
 source_terms = { names = ["V"], provider = "esolangs.languages.iebel.tests.bank_formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6, 7, 10]
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 6, 7, 10]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
