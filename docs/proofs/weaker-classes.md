@@ -1,7 +1,7 @@
 # Languages below Turing completeness
 
 Whether a program on a given finite input halts is decidable for each language
-here. Readings are the ones in each interpreter's docstring.
+here, at a [very different cost](halting-cost.md). Readings are the ones in each interpreter's docstring.
 
 | Language | Class | Why |
 | --- | --- | --- |

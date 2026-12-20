@@ -27,9 +27,17 @@ A run halts when no wiring has a value and no gate fires, which is a fact about
 presence. So two runs of one diagram, on any inputs and at any times, halt in the
 same generation or both run forever.
 
-**The bound.** A remembered input is never forgotten, so the `S` of them change
-at most `S` times, and between changes there are `2^W` presences. A run longer
-than `2^W (S + 1)` generations repeats one and never halts. ∎
+**The bound.** A run halts within `W + 1` generations or never. If a wiring has a value in generation `W`, follow it
+back: a gate that fired drove it, and one of that gate's inputs had a value the
+generation before, and so on to generation zero. That chain has `W + 1` wirings, so one comes
+twice. The gates between the two fired, so all their inputs are remembered for good, and each fires again whenever
+one input arrives. So the value goes around this loop forever. ∎
+
+So for a diagram without functions halting is decided in polynomial time. It is
+P-complete. Say that a wiring is 1 if it ever has a value. Then a gate with two inputs is an AND of
+them and a wiring that two gates drive is an OR, whatever the gates compute. Let the last
+wiring drive a loop of two `~`. The diagram halts iff the value of the circuit is 0. With functions the widths of nested calls can differ in
+exponentially many ways, and no bound is claimed.
 
 The full state, with bits for presence, is finite too. So without `t` a diagram is
 a finite-state machine on a fixed number of input bits, and an endless run
@@ -38,4 +46,5 @@ prints an eventually periodic sequence.
 [`test_circuit_diagram_class.py`](../../src/esolangs/languages/circuit_diagram/tests/test_circuit_diagram_class.py)
 mutates the page's circuits and runs each on all its inputs. A wider run of
 6,487 valid ones found no presence that moved with the input, while values did in
-6,307; 2,451 never halt.
+6,307; 2,451 never halt. The bound held for all valid ones of another 40,000
+mutants, and the test compiles 150 circuits.

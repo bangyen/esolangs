@@ -10,6 +10,7 @@ import pytest
 from esolangs.exceptions import HaltError
 from esolangs.languages.bfstack.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
+from tests.support.gate_circuit import check_stack_circuits
 from tests.support.lasso import Lasso
 from tests.support.stack_machine import StackState, check_stack_compiler
 
@@ -103,3 +104,8 @@ def compile_stack(states: list[StackState], _symbols: int, *, base: int = 255) -
 @pytest.mark.parametrize("base", [2, 255])
 def test_every_one_stack_machine_compiles(base: int) -> None:
     check_stack_compiler(partial(compile_stack, base=base), _Machine)
+
+
+@pytest.mark.medium
+def test_it_evaluates_circuits() -> None:
+    check_stack_circuits(compile_stack, _Machine)

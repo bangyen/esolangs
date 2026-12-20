@@ -695,7 +695,9 @@ the minority answer only, then default to the other, through n = 4.
 
 Every language has a proof of its class: 89 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 16 are
-[weaker](weaker-classes.md).
+[weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
+exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
+Smallfuck.
 
 Where that contradicts the wiki or answers a question it leaves open:
 
@@ -720,7 +722,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   its page conjectures.
 - Circuit Diagram's halting is [decidable and ignores the
   input](circuit-diagram-halting.md) under this package's reading, in which
-  functions do not recurse.
+  functions do not recurse. Without functions a run halts within one generation more than it has
+  wirings, or never.
 - COD's halting problem is [decidable](cod-halting-decidable.md) under this
   package's reading, in which cods that meet raise: each cod is a one-counter
   machine. [Its class](weaker-classes.md#cod) depends on the input: exactly

@@ -9,6 +9,7 @@ import pytest
 from esolangs.languages.bifunge._commands import Command
 from esolangs.languages.bifunge.interpreter import _Machine, _parse
 from esolangs.runtime.io import ScriptedIO
+from tests.support.gate_circuit import check_stack_circuits
 from tests.support.lasso import Lasso
 from tests.support.stack_machine import StackState, check_stack_compiler
 
@@ -143,3 +144,8 @@ def test_every_one_stack_machine_compiles() -> None:
     check_stack_compiler(
         compile_stack, lambda rows, io: _Machine(_parse(rows), io), count=300
     )
+
+
+@pytest.mark.medium
+def test_it_evaluates_circuits() -> None:
+    check_stack_circuits(compile_stack, lambda rows, io: _Machine(_parse(rows), io))
