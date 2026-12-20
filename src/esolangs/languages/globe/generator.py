@@ -24,7 +24,7 @@ Size:
     while that shrinks the program: O(T);
     from sixteen inputs the first candidate packs a power of two near n/2
     rows per cell, keeping the live symbol string linear in bits;
-    n=4 parity: 208 chars, n=10 random 1847: 769 chars; n=16 random 1847: 19,692 chars
+    n=4 parity: 208 chars, n=10 random 1847: 769 chars; n=16 random 1847: 12,280 chars
 
 Decisions:
     One state per level filters in one step: the screen's read, then
@@ -45,8 +45,13 @@ from esolangs.languages.globe.descriptor import PAIR, TEMPLATE_CHAR
 
 _INPUT = InputSlot(1, PAIR)
 _SUBSCRIPTS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
-#: Letters for blocks: ``A`` and ``B`` are inputs, ``X`` and ``Y`` rows.
-_FRESH = [c for c in ascii_letters if c not in "ABXY"]
+#: One-character names for blocks, at most one a byte: ``A`` and ``B`` are
+#: inputs, ``X`` and ``Y`` rows.  Past ASCII come the accented Latin letters.
+_FRESH: list[str] = [
+    c
+    for c in (*ascii_letters, *map(chr, range(0xC0, 0x250)))
+    if (c.islower() or c.isupper()) and c not in "ABXY"
+][:256]
 #: The state change printing ``'0'``; ``'1'`` takes one ``+`` more.
 _ZERO = "+" * ord("0")
 
