@@ -249,6 +249,33 @@ def test_fourteen_input_lookup_stays_within_step_cap(kind: str) -> None:
         assert (io.getvalue(), io.reads) == (table[row], n)
 
 
+@pytest.mark.parametrize("kind", ["random", "ignored", "small bytes"])
+def test_a_chain_of_bytes_answers_from_fourteen_inputs(kind: str) -> None:
+    """Bytes 0 and 1 link along the dimensions the guards test again."""
+    # With an input ignored, the unguarded lookup fits through sixteen.
+    n, rng = 17 if kind == "ignored" else 14, random.Random(14)
+    size = 1 << n
+    if kind == "small bytes":
+        # Bit a+2b+4c of a byte holds entry abc: bytes 0..3 set only bits 0, 1.
+        blocks = ("00000000", "10000000", "00001000", "10001000")
+        table = "".join(rng.choices(blocks, k=size // 8))
+    else:
+        table = f"{rng.getrandbits(size):0{size}b}"
+    if kind == "ignored":
+        table = "".join(table[row & ~4] for row in range(size))
+    program = dimensional(table)
+    assert "!!1" in program
+    for row in (0, 5, size // 2 - 1, size // 2, size - 1, *rng.sample(range(size), 8)):
+        io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)
+        machine = _Machine(program, io)
+        for _ in range(50_000):
+            if machine.halted:
+                break
+            machine.step()
+        assert machine.halted
+        assert (io.getvalue(), io.past_end, io.input_num()) == (table[row], 0, 7)
+
+
 def _check_constants() -> None:
     for n, bit, options, program in constant_programs("Dimensional", range(1, 13)):
         if not options:
