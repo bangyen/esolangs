@@ -11,7 +11,7 @@ admitted = 2026-10-21T23:43:42-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one rule a minority row answers through four inputs, a constant the rest; beyond, the essential input bits double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them. At the Unicode name boundary, a fixed-name mask reads the same bits"
+qualification = "one rule a minority row answers through four inputs, a constant the rest; beyond, the essential input bits double a unary row index in one rewrite each, and each index unit strips one entry of the table read at them; an entry may be a symbol that a rule rewrites to its four or eight rows, indexed the same way. At the Unicode name boundary, a fixed-name mask reads the same bits"
 
 [ablations]
 archive_refs = [
@@ -28,6 +28,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-11-02" }
+
+[ablations.block_table]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 2211, after = 1393, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.sonata.generator:sonata_request"
+notes = "A symbol holds four or eight rows and one rule a distinct block writes them out, c_I->_I@#rows, so the index loop that found the symbol also finds the row. Judged at n=7 and 8 in 2026-11 the rules outweighed the table; random tables save 7.5, 25.9, 37.0 and 43.2% at n=10 to 13 and 60.7% at n=16, where eight rows take over. A table with a constant half saves 25.2% at n=12 and 48.1% at n=16; no sampled table grew. Strips fall from one a row pair to one a block."
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 19 }
@@ -72,7 +85,7 @@ construction = "esolangs.languages.sonata.generator:sonata_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 667
+size = 617
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sonata.generator:sonata_request"
@@ -117,6 +130,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # ones only at indices 1 and 2 has full support, is asymmetric and uses
 # both pair rules. Counting costs at most m+1 table chars plus the
 # doubling overhead; plain lookup with m<=6 is shorter as well.
+# All 16 quads cost 14 characters a rule and all 256 octets 18, plus 15
+# for the rule that frees the head symbol: 321 and 4705 with the index rules.
 # A mask costs 2**m+n+161, plus 1563 if n-m>=512. In that case
 # T-2**m>1563. Full support therefore attains the unaugmented price.
 cases = [
@@ -124,11 +139,13 @@ cases = [
     { through = 2, expression = "(n+5)T-1" },
     { through = 4, expression = "(n+5)T/2+2n+5" },
     { through = 6, expression = "T+4n+80" },
-    { through = 55040, expression = "T/2+4n+115" },
+    { through = 9, expression = "T/2+4n+115" },
+    { through = 15, expression = "T/4+4n+321" },
+    { through = 55040, expression = "T/8+4n+4705" },
     { expression = "T+n+161" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 10, 16]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
