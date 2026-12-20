@@ -41,15 +41,14 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Distinguish the constant chain, pair tree and pair list; price the rest.
 
     W is any other tree's bits over every row.
-    R marks the pair tree (n>=6), whose n selectors end the program.  Its
-    peak is the task plus two continuation copies of the weighted term, less
-    480 bits per selector: exact on all 19 pair-tree corpus and random
-    programs at n=6..8 (2026-12-15).
+    R marks the pair tree, whose n selectors end the program.  Its peak is
+    the task plus two continuation copies of the weighted term, less 96 bits
+    per selector: exact on 24 programs at n=3..8 (2026-12-19).
     """
     flat = program.replace("\n", "")
     if flat in ("`@`d" * n + ".0", "`@`d" * n + ".1"):
         return {"C": 1, "R": 0, "P": 0, "W": 0, "F": 0}
-    if _PAIR_SELECT in flat and n > 4:
+    if _PAIR_SELECT in flat:
         return {"C": 0, "R": 0, "P": 0, "W": 0, "F": 1}
     term = _parse(program)
     pair = int(flat.endswith(_READ_SEL * n + "v"))

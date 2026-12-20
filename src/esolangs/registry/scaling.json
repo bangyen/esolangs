@@ -95,7 +95,7 @@
   "two_d_reverse": "linear: race 25 (n=1), 69 (n=2), 2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2 (n\u22653) characters (exact\u22649) (race=10..16)",
   "unary": "2**T, lower bound: worst U characters among admitted tables at n=1..9. Covering every table requires at least 2**T - 1 characters in the worst case",
   "underload": "linear: worst 19 (n=1), 31 (n=2), 53 (n=3), 89 (n=4), 129 (n=5), 5T/4+n\u00b2+2n+56 (n\u22656) characters",
-  "unlambda": "linear: at most 246 (n=4), 3T/2+6n\u00b2+21n+47 (n\u22655) characters from n=4 (exact=4..10,13)",
+  "unlambda": "linear: worst 24 (n=1), 62 (n=2), T+35n-2 (n\u22653) characters",
   "unsquare": "linear: worst T+T/2^max(0,\u230a(n-3)/2\u230b)+16\u00b72^max(0,\u230a(n-3)/2\u230b)+10(n-max(0,\u230a(n-3)/2\u230b))+10 characters",
   "very_logical_esolang": "linear: worst 4T-1 (n=1..7), 699 (n=8), T+N+283 (n\u22659) characters: the plain tree, then the lookup",
   "vines": "linear: worst characters: OR's layout",
