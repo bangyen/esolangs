@@ -1,42 +1,27 @@
-"""Two-counter machines in Bitwise Cyclic Tag: docs/proofs/turing-completeness.md."""
+"""Cyclic tag systems in Bitwise Cyclic Tag: docs/proofs/efficiency.md."""
 
 from __future__ import annotations
 
-import re
+from collections.abc import Sequence
 
 from esolangs.languages.bitwise_cyclic_tag.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
-from tests.support import tag_system
-from tests.support.counter_machine import (
-    REPORTING,
-    Machine,
-    check_short,
-)
+from tests.support.cyclic_words import check_cyclic
 
 
-def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the program for a cyclic tag system: ``1x`` for each bit, then ``0``."""
-    rules, word = tag_system.lower(machine[:-REPORTING], start)
-    productions, queue, _ = tag_system.cyclic(rules, word)
+def _read(productions: Sequence[str], word: str) -> str:
+    """Return the bits that are deleted by a program of ``1x`` for a bit, then ``0``."""
     program = "".join(
         "".join("1" + bit for bit in production) + "0" for production in productions
     )
-    return f"{program},{queue}"
-
-
-def _run(code: str) -> str:
-    """Return the counters, from the deleted bits that stand for a unit left."""
-    machine = _Machine(code, ScriptedIO())
-    # One ``0`` to a production, and six productions to a symbol.
-    program = re.sub("1.", "", code.partition(",")[0])
-    size = len(program) // 6
-    count = 0
+    machine = _Machine(f"{program},{word}", ScriptedIO())
+    bits = ""
     while not machine.halted:
-        steps, bit = machine.read, machine.data[0]
+        read, bit = machine.read, machine.data[0]
         machine.step()
-        count += machine.read != steps and steps % size == 0 and bit == "1"
-    return tag_system.shown(count)
+        bits += bit if machine.read != read else ""
+    return bits
 
 
-def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
-    check_short(compile_machine, _run, count=4, printing=False)
+def test_cyclic_tag_systems_run() -> None:
+    check_cyclic(_read)

@@ -7,20 +7,17 @@ import pytest
 from esolangs.languages.back.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support import bit_tape
-from tests.support.counter_machine import (
-    REPORTING,
-    Machine,
-    check_compiler,
-)
+from tests.support.counter_machine import REPORTING, Machine, check_compiler
 from tests.support.mirror_loops import Glyphs, draw
+from tests.support.two_stacks import as_stacks
 
 _TAPE = bit_tape.Tape(">", "<", "-", "-", "[", "]", str)
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     """Return the program as a grid, which ends with a 1 left of the counters."""
-    machine = machine[:-REPORTING]
-    code = bit_tape.lower(machine, start, _TAPE)
+    machine = as_stacks(machine[:-REPORTING], start)
+    code = bit_tape.lower(machine, (0, 0), _TAPE)
     code += ">" * (len(machine) + 2) + "-*"
     return "\n".join(draw(code, Glyphs("+\\", 1, "+", "-")))
 
@@ -29,7 +26,8 @@ def _run(code: str) -> str:
     """Return the counters as the simulator prints them."""
     bits = native_runner(run)(code.splitlines()).replace(" ", "")
     bits = bits[bits.index("1") + 2 :]
-    return "1" * bits[::2].count("1") + "0" + "1" * bits[1::2].count("1")
+    # Each is twice a 1 for 1.
+    return "0".join("1" * (bits[at::2].count("1") // 2) for at in (0, 1))
 
 
 @pytest.mark.medium

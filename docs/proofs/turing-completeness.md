@@ -34,7 +34,8 @@ like any other.
 runs seeded machines against a
 [simulator](../../tests/support/counter_machine.py). At most 300 are tried, and 161 of
 those halt within 300 steps. Slow languages try fewer, or only machines that halt
-within 6 steps. States are added to print the halting counters. A language with no
+within 6 steps. Some compilers take machines with [two stacks](efficiency.md), where a counter is
+a stack of 1s. States are added to print the halting counters. A language with no
 digits to print has its final counters read off and compared. A machine that never
 halts must use up its budget. Where languages share a way to write the machine and only
 spell its steps, one of them does this for all.
@@ -161,24 +162,15 @@ idle rounds see to it.
 
 ## Monotonic Boolfuck
 
-Bits are never cleared, so each step writes a new *record* right of the last.
-A record is a live bit, a bit that stays 0, for each counter an *up* and a *down*
-bit, and a bit for each state. Live records are consecutive from the first, and
-the newest has one state bit set. A counter's ups fill records from the first on
-and so do its downs; its value is the number of ups less the number of downs.
+Bits are never cleared, but a [cyclic tag system](#tag-systems) runs on a word that is only added to.
+Each of its bits has six cells: whether it is there, whether it is a 1, whether it is a 0, whether it is read, and two
+that stay 0.
 
-`[>...>]`, moving one record at a time, ends just past the last live record, and
-its mirror image just before the first. From there a like loop finds the first
-record whose up, or down, is 0.
-
-- Increment: set the first 0 among the ups.
-- Test: go to the first record with no down. Its up is 1 iff the counter is
-  positive. If so, set its down.
-
-Either way, then go to the new record and set its live and next-state bits; to
-halt, leave it 0. Each `]` is reached on a cell that is 0 if its loop should end,
-because the pointer has moved on to a record nothing has written to. There are
-never more ups than records, so the first 0 is at most the new one.
+`[>...>]`, moving one bit at a time, ends just past the last one, and a like loop over the cells that are
+set once read finds the first that is not. The program is one loop, with code for each production in turn. If the bit there
+is a 1 it is set as read, the production is written past the end, and the pointer goes to the next bit. If it is
+a 0 it is only set as read. With no bit left, the pointer is on cells that nothing has written, so nothing more
+runs and the loop ends.
 
 ## SendStuff
 
@@ -304,20 +296,22 @@ halting run ends by printing `01`, for the unused `e` and `o`.
 
 ## !dragon!eater!67!loves!eating!children!
 
-The start queue holds a fixed row of queues: the two counters, as many empty
-queues as their value, then a flag for each state and a run flag, nonempty if set.
-`.` turns the row, so the program always knows which item is in front. `v!^` adds 1
-to the front item and `v,^` takes 1 off. The cursor never goes above the start
-queue.
+The start queue holds a fixed row of queues: two stacks, a flag for each state and a run flag, nonempty
+if set. `.` turns the row, so the program always knows which item is in front. `v!^` sets a flag and
+`v,^` clears it. The cursor never goes above the start queue. A counter is a stack of 1s.
+
+A stack is an empty item and then its bits from the top, each `[[]]` for a 0 or `[[][]]` for a 1. Inside it `[.]`
+turns it until the empty item is in front.
+
+- *Push.* `.!` adds another empty item at the end. After `[.]` the first one is in front and the new one is next, so `.`
+  and then `v!^` or `v!!^` makes that the top bit, and `[.]` goes back.
+- *Pop.* After `.` a loop runs its body iff there is a bit. `v,^` makes that bit `[]` or `[[]]`, and a loop inside runs
+  its body iff it was a 1. Each body goes up, changes flags, comes back and leaves an empty item in front, so it
+  runs once. `,` then drops the bit.
 
 The program is one loop on the run flag around a loop on each state's flag, which
 clears the flag, does the state's work and sets the next one. Each loop turns the
 row back to its item before its `]`.
-
-A test of `a` sets flag `k`, then uses `:` to put a copy of `a` next to it, and loops
-on the copy. The body replaces the copy by an empty queue, so it runs once if
-`a > 0` and never if `a = 0`. It takes 1 off `a`, clears flag `k` and sets flag `j`.
-Then `,` drops the copy. The halting flag's loop clears the run flag.
 
 ## Combientièm
 
@@ -344,27 +338,26 @@ characters that would act while a definition is compiled.
 
 ## 2D-Reverse
 
-Both counters are one value, `(a, b)`, under memory pointer 2, which never moves. The
-cell under pointer 1 is fresh, `(0, 0)`.
+The second memory is a tape of bits, `(1, 0)` or `(0, 0)`, and memory pointer 2 is its head. It moves up and
+down, where the program pointer crosses a `2` going north or south. The cell under pointer 1 is fresh, `(0, 0)`. A
+tape of bits holds both counters, or two stacks ([`bit_steps.py`](../../tests/support/bit_steps.py)).
 
-**A state's code** runs east. `s` brings the counters under pointer 1. There `+` adds 1
-to `a`. `C` turns the pair by a quarter, so with the right number before and after,
-the same `+` changes `b`, or subtracts. `x` sends the program pointer south if the
-horizontal value is 0 and north if not, which is the test. `s` then puts the
-counters back and leaves pointer 1 a zero cell again.
+**A step's code** runs east. `s` brings the tape's cell under pointer 1. There `+` makes a 0 a 1, and `CC+CC` makes a 1 a
+0. `x` sends the program pointer south if the horizontal value is 0 and north if not, which is the test. `s` then
+puts the cell back and leaves pointer 1 a zero cell again.
 
 **Joining paths.** Every command can be undone, so two paths cannot simply meet.
 But `x` is a `\` on a zero and a `/` on a nonzero value: a path from the north with a
 zero leaves it east, and so does one from the south with a nonzero value. So each
-way into a state but the first does `+` on the fresh cell, and an `x` joins it to
+way into a step but the first does `+` on the fresh cell, and an `x` joins it to
 those before. `1` then moves pointer 1 to the next cell. The cells behind it record
 which way was taken each time; the memory for that is the infinite plane.
 
 Mirrors lead each path along columns and rows of its own, which cross others only
 on blank cells. `@` halts.
 
-This answers the talk page's objection that only a few values can be held: a
-value is unbounded, and one pair of them is enough.
+This answers the talk page's objection that only a few values can be held: two
+values are enough, as there is a whole plane of them.
 
 ## Qrain
 
@@ -460,7 +453,6 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Language | Counters | Test and jump |
 | --- | --- | --- |
 | 1 + i | under the state on the stack, which rolls | `(` `)` hold a value at the bottom while `?` picks one of two functions by it |
-| 3x | variables; an unset one reads as 3 | loops on a variable |
 | 6-5 | cells 0 and 1 | `70` skips a jump if the cell is 0. Markers past `Z` go on through the character codes, without the small letters, as `a` means `A` |
 | Algebraic Programming Language | a function's arguments | `(a & s(a - 1, b)) \| t(a, b)`, as `s` never returns 0 |
 | Blindfolded Arithmetic | `a` and `b`, with the state in `e` | `1 / x` is 1 for `x = 1` and 0 above, so each state's work is multiplied by whether it is the state |
@@ -496,7 +488,7 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Smu | strings of `+` ending in `\|` | the symbol that comes off ends the name of the next code |
 | Sonata | `state\|1^a\|1^b` | two rules |
 | Stisp | two lists of 1s | two rules |
-| Taglate | a queue with a 0 before each variable's items | loops on the front item |
+| Taglate | a queue with a 0 before and after each stack's bits | loops on the front item |
 | Thue | `[1^a (state) 1^b]` | two rules, one with the bracket |
 | Trml | `[1^a q 1^b]` | two rules, one with the bracket |
 
@@ -504,8 +496,11 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 replaces the queue by the text of a URL that holds it. With each item below 10, this
 has a group of three characters for each item, 47 characters before them and 13 after.
 Two of the 47 and the 13 make five more groups. Adding up each group and taking off
-what a 0 gives leaves every item as it was and five more at the end. So a counter `n`
-is `5n` items. The rest of the 47 go.
+what a 0 gives leaves every item as it was and five more at the end. The rest of the 47 go.
+A stack has its top first, as 1s and 2s, and a counter is a stack of 1s. To push, the queue is turned until the 0 before
+the stack is in front. So the five come just before that: 128, 158, 189, 188 and 188. They become
+`128 // 158 = 0`, which is the new 0, and `189 - 188 = 1`, and the old 0 becomes a 1. Adding these two gives a
+2, or the first is dropped. A flag for each state follows the stacks, and `j` turns a 0 into a 1 and back.
 
 ### Counters as exponents
 
@@ -523,13 +518,14 @@ One number holds `2^a 3^b`. An increment multiplies, and a test divides.
 ### Bits on a tape
 
 The loop "while this bit is 1" is enough with a tape that can grow. From a home cell that stays
-0, flags for the states lie to the left, `a` is a row of 1s on cells 2, 4, 6, ..., and `b` one
-on cells 3, 5, 7, .... A row ends at its first 0, so a loop that moves two cells finds
+0, flags for the states lie to the left. A stack has items on cells 4, 8, 12, ..., the other on 5, 9, 13, ..., each
+a 1 and the bit two cells on, and a counter is a stack of 1s. A stack ends at its first 0, so a loop that moves four cells finds
 either end ([`bit_tape.py`](../../tests/support/bit_tape.py)). The program is one loop around a
 loop on each flag.
 
 - **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants**, **Painfuck** and **Dimensional**
   spell this directly. Dimensional only uses one dimension.
+- **3x** has the cells as variables, and the head's place as one more.
 - **Circlefuck**'s tape is its own source, which is a circle. Moving right at the end puts two cells in.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
   character is always read at the same turn of the eight. Both directions work. In the forward one
@@ -543,7 +539,7 @@ loop on each flag.
   machine takes about `8^1000`, so the test runs what the zeros spell and checks the
   spelling for every program of up to four commands.
 
-Languages that jump use the same rows with a list of steps
+Languages that jump use the same cells with a list of steps
 ([`bit_steps.py`](../../tests/support/bit_steps.py)):
 
 - **Turing Code** has a state for each step, and **BrainIf** a line for each value of a cell.
@@ -553,8 +549,8 @@ Languages that jump use the same rows with a list of steps
 
 ### Functions
 
-A counter is a Scott numeral, a function that picks one of two arguments and gives it the
-number less 1. The states are in a table that is given to itself, so each step ends in a
+A stack is a function that picks one of three arguments, for a 1, a 0 and the bottom, and gives it the
+rest. A counter is a stack of 1s, or in the last three a function that picks one of two. The states are in a table that is given to itself, so each step ends in a
 call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
 
 - **Bruijndejx** writes the term as it is. **Kiss**, **Hot** and **1-866-025-4037** have
@@ -569,16 +565,13 @@ call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
 
 ### Tag systems
 
-**Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** go through a 6-tag system
-([`tag_system.py`](../../tests/support/tag_system.py)), whose word is `2^a 3^b` units and a
-head. To test for a factor 2 or 3 a unit has nine or eight symbols. Each step takes six, so the
-place where it meets the head gives the remainder. Cook's encoding makes this a cyclic tag
-system, and the units left at the halt are counted as they come off.
+**Cyclic tag**, **Bitwise Cyclic Tag**, **artppeice** and **Monotonic Boolfuck** run cyclic tag systems as they are,
+which the tests check on random ones. These systems run [two stacks of bits](efficiency.md#cyclic-tag-systems).
 
 ### Steps that can be undone
 
 **Retrograde** only has steps with an inverse, as its page shows with a reversible
-Bitfuck. Counters are the distance from a post to a mark on a tape. What a step
+Bitfuck. A stack's height is the distance from a post to a mark on a tape, with a track for its bits. What a step
 forgets, which way it came, is written on one more track at the place of a clock, which moves by 1
 each round ([`reversible_tape.py`](../../tests/support/reversible_tape.py)).
 
@@ -608,18 +601,21 @@ The first is tested by whether the ant ends where it began, the second by swappi
 
 ### B-tapemark
 
-A cell of the second grid is written once and then stays. So each step writes the counters anew, in rows
-further down: a mark in the middle, one `3(a + 1)` columns to its right and one `3(b + 1)` to its
-left.
+A cell of the second grid is written once and then stays. So a tape of bits is the columns of that grid, nine apart, and
+the last mark in a column tells what its cell is now: a 1 has another mark three columns to its right. The head
+is one more mark, below all others in its column.
 
-- *Finding.* `?` on a blank swaps the grids, and the second one's blanks run until the next mark.
+- *Finding.* `?` on a blank swaps the grids, and the second one's blanks run until the next mark. So it goes up from the head
+  to the cell's value, and then down to the head again.
 - *Testing.* A mark is `%`, with `\` below and `%` right of that. A `%` that runs on it going down
-  comes back going right, and goes on down where there is no mark. A counter is 0 iff there is a mark three
-  columns from the middle one.
+  comes back going right, and goes on down where there is no mark.
+- *Writing.* The new value goes below the head, and the head is marked again below that. Before it moves, the value is
+  written once more, so that it is the next mark above when the head comes back.
+- *The tape's end.* The last cell has a mark on its left. When the head gets there, it makes that a 0 and the next one the last.
 - *Joining.* The same `%` leaves to the right whether it was reached going down on the mark's first
   cell, or going right on its second. So it joins two ways, which wires with mirrors lead to.
 
 This is for the default reading of which marker moves after a swap. In the other one it is the
 marker of the grid that ran the swap. Then a swap back runs the next command, on the far side of
-the mark. So a mark has two more rows, steps are six rows apart, and a swap at the end of a join
+the mark. So a mark has two more rows, marks in a column are six rows apart, and a swap at the end of a join
 leads both ways to the same cell.

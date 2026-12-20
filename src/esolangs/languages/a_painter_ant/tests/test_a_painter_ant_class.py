@@ -1,4 +1,4 @@
-"""Two-counter machines in A Painter Ant: docs/proofs/turing-completeness.md."""
+"""Machines with two stacks in A Painter Ant: docs/proofs/turing-completeness.md."""
 
 from __future__ import annotations
 
@@ -6,13 +6,8 @@ import pytest
 
 from esolangs.languages.a_painter_ant.interpreter import _Machine
 from tests.support import displacement
-from tests.support.counter_machine import (
-    REPORTING,
-    Machine,
-    check_endless,
-    check_short,
-)
-from tests.support.two_stacks import check_stacks, has_stacks
+from tests.support.counter_machine import REPORTING, Machine, check_endless
+from tests.support.two_stacks import as_stacks, check_stacks
 
 #: The bits are the cells north of the row where the ant walks, which is black at
 #: every move.  ``enNws`` ends where it began if the bit is black, else one east.
@@ -22,16 +17,12 @@ _WALK = str.maketrans(
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    return displacement.lower(machine[:-REPORTING], start).translate(_WALK)
-
-
-@pytest.mark.medium
-def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
-    check_short(_decoded, lambda shown: shown, count=8, printing=False)
+    stacks = as_stacks(machine[:-REPORTING], start)
+    return displacement.lower(stacks).translate(_WALK)
 
 
 def _decoded(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the counters as the simulator prints them, once a pass changes nothing."""
+    """Return the stacks, once a pass changes nothing."""
     ant = _Machine(compile_machine(machine, start))
     before = None
     while (state := (ant.x, ant.y, {k for k, v in ant.grid.items() if v})) != before:
@@ -39,10 +30,7 @@ def _decoded(machine: Machine, start: tuple[int, int]) -> str:
         for _ in range(ant.commands_per_pass):
             ant.step()
     ones = {x for x, _ in state[2]}
-    if has_stacks(machine):
-        return " ".join(displacement.stacks(machine[:-REPORTING], ones))
-    first, second = displacement.counters(machine[:-REPORTING], ones)
-    return "1" * first + "0" + "1" * second
+    return " ".join(displacement.stacks(machine[:-REPORTING], ones))
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:

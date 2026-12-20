@@ -7,23 +7,23 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 88 Turing complete languages 68 are efficient, 7 are not unless two complexity classes
-are equal, and 13 are not worked out.
+Of the 88 Turing complete languages 73 are efficient, 8 are not unless two complexity classes
+are equal, and 7 are not worked out.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 61 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 65 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
-`///`, 1 + i, 1-866-025-4037, 3x, 6-5, `_@/"`, A Painter Ant, Algebraic Programming Language,
-Back, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx,
+`///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5,
+`_@/"`, A Painter Ant, Algebraic Programming Language, B-tapemark, Back, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx,
 Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE, Fargo, Fish,
 Forbin, Hot, Inject, INTERCAL, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
 oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
-Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Thue, Trml, Tubes, Turing Code, Unary,
+Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
 Underload, Unlambda, Very logical esolang, Whitespace, Yayimhere-like esolang II.
 
-Of these, 43 are tested with two stacks. The other 18 only spell the steps of a program that one of the 43
+Of these, 47 are tested with two stacks. The other 18 only spell the steps of a program that one of the 47
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
@@ -36,7 +36,7 @@ runs, and their tests with counters check the spelling:
 The tests run up to 60 random machines each and compare both stacks with a
 [simulator](../../tests/support/two_stacks.py). One more turns 24 bits around, which with
 [counters](../../tests/support/counter_machine.py) would
-take about `2^24` steps. Slow languages run fewer machines and 4 to 12 bits. The control
+take about `2^24` steps. Slow languages run fewer machines and 3 to 12 bits. The control
 pushes the other bit.
 
 - *Numbers.* Where a language divides, a stack is a number `n`. A bit `b` on top makes it `2n + 1 + b`,
@@ -50,17 +50,60 @@ pushes the other bit.
 - *Unary*'s source is a count of zeros, exponential in what it spells. So its program is fixed
   and reads the input.
 
-The other seven:
+The other eight:
 
 - **Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** are cyclic tag systems, and these run Turing machines in
-  polynomial time (Neary and Woods 2006). **Monotonic Boolfuck** runs them too: the word is a row of
-  cells that only grows, and one bit of each is set once it is read. Its test compares every bit read by 40
+  polynomial time, [as below](#cyclic-tag-systems). **Monotonic Boolfuck** runs them too: [the word](turing-completeness.md#monotonic-boolfuck) only
+  grows. Each one's test compares every bit read by 40
   random systems.
+- **SLOW ACV MAMMALIAN** runs [a ring in two arrays](#arrays-that-lose-their-middle).
 - **Globe** takes [a logarithmic factor](globe-turing.md).
 - **SendStuff** runs any [one-dimensional cellular automaton](turing-completeness.md#sendstuff) with a blank
   background, a fixed number of commands for each generation.
 - **Line** [draws Brainfuck programs](turing-completeness.md#bits-on-a-tape), and follows a constant number of lines for each
   command.
+
+### Cyclic tag systems
+
+Neary and Woods (2006) prove this. Here is a construction that is run.
+
+**A ring.** The tape is a ring of cells. Each step reads a cell, writes it and moves right. Two
+stacks are the ring `$`, first stack, `#`, second stack from its top, with blanks anywhere.
+
+- *Pop.* The second stack's top is the first bit after `#`. For the first stack's, each bit moves on to the
+  place of the next, so the last one is in hand at `#`.
+- *Push.* The bit is put in with a mark, and each cell moves on by one up to a blank. If the mark
+  comes round first there is none, and the step puts a blank after every other cell. So the ring only
+  doubles if it is full, and has less than twice the most cells ever in use.
+
+**A ring of `2^k + 1` cells as a word.** A symbol is one 1 among 0s. Its place names the symbol, and its length adds a fixed
+amount to the *phase*, the place in the list of productions. So the phase can hold a parity and a state,
+and what a symbol appends may depend on both.
+
+The cell just written leads the word and has the state. The `2^k` others are candidates, and each changes the
+parity. On a pass those read at parity 1 drop out, so the first stays and the number halves. Once it is 1 the leader
+finds the parity odd. The last candidate, which is the next cell, drops out on the pass after, and is the only one
+to do so then. The leader now puts the state in the phase for one pass, and the next cell acts on it, becoming the leader.
+All others become candidates again, each with a blank after it if the ring doubles. That gives `2^(k+1)`.
+In the halting state they append nothing, so the word empties.
+
+A step takes `k + 3` passes over `2^k + 1` symbols, whose length is fixed by the machine. So `t` steps
+of the stacks take `O(t^3 log t)`. [The tests](../../tests/proofs/test_turning_ring.py) compare the stacks of 61 machines, one of
+which turns 24 bits around, and require that twice the bits take less than `2^6` times the steps. They skip
+the 0s of a word, and check on a small system that this reads what the definition does.
+
+### Arrays that lose their middle
+
+In SLOW ACV MAMMALIAN `EXCRETE` adds to the end of an array and `CONSUME` takes the item at `(n - 1) // 2`. If
+each `CONSUME` is followed by an `EXCRETE`, the items from the middle on are a queue, and those before stay. The
+ring above is in this queue, three bits to a cell. An array that grows would lose its front item to the other half.
+So to double, the ring goes round twice: first a second array gets an item of padding for each bit, then the new ring.
+
+A 2 or 3 stands for a bit. After `CONSUME`, `SPRINT` reads item 2 or 3 of the array, which is padding and can hold any
+value. So it goes to one of two arrays, where `EXCRETE` counts up, and the test of a counter does the rest.
+
+This is tested in two parts. [61 machines](../../tests/support/middle_queues.py) run on lists that lose their middle, and
+random programs for such lists run in the language. A whole machine's program is too large.
 
 ## Not efficient
 
@@ -86,8 +129,47 @@ EGL's grid is declared in digits, so it can have exponentially many cells. The s
 
 These run a Turing machine with an exponential slowdown, as two-counter machines do.
 
+### IRC trench
+
+**Claim.** If IRC trench is efficient then EXP = PSPACE.
+
+It has one stack, and layers without end that could be another. But deep ones are slow to reach.
+
+**Lemma.** If layer `k` ever moves, at least `2^(k-1)` steps have passed.
+
+Layer `k` is *executed* if layers 1 to `k - 1` are all on `!`, as layer 0 executes `!`. Let `f(k)` be the least number of steps
+between two times at which layer `k` is executed on different cells. Then `f(1) >= 2`, as layer 0 has to execute a
+`^` and a `!`. For `k > 1` layer `k` moves in between, so layer `k - 1` is executed on `!`, then on `^`, and then on `!`.
+So `f(k) >= 2 f(k - 1)`, and `f(k) >= 2^k`.
+
+Layer `k` starts halted, and only moves once layer `k - 1` was executed on `,` and later on `^`. That takes `f(k - 1)`
+steps, and for `k = 1` at least one. ∎
+
+[A search](../../src/esolangs/languages/irc_trench/tests/test_irc_trench_class.py) over all layers that could be, in which a layer that moves lands on any cell
+it likes, finds `2^k` steps or more up to `k = 7`.
+
+So after `t` steps only `log2 t + 1` layers have moved. The others are all on the first cell. If that is `!`, executing
+one never ends. If not, only the first of them is ever executed. So a run of `t` steps is that of a machine with one
+stack and `O(log n log t)` bits besides.
+
+**One stack and `s` bits, for `2^s` steps, take memory polynomial in `s`.** Let the machine empty its
+stack at the end. Call the bits with the top of the stack a *surface*. An alternating machine checks
+these claims, for surfaces `P`, `Q`, `R`, `S` and `h` steps:
+
+- from `P` to `Q` in `h` steps, with the stack at the end as it was and never below that,
+- the same with a gap: from `P` to `R` and from `S` to `Q`, where the stack is as high at `R` as at `S` and
+  nothing below that is touched between.
+
+A run is a tree of pushes with their pops and of runs one after the other. A claim of the first kind is split at the
+deepest node with more than `h / 2` steps, into one with a gap and two without, each of at most `h / 2`. One with a gap
+is split at the deepest node that holds the gap and has more than `h / 2` steps. Both parts with gaps then have at most
+`h / 2`, and a part without one is split next. The machine guesses the surfaces and checks every part, so it takes
+`O(s)` rounds of `O(s)` steps. Alternating polynomial time is PSPACE (Chandra, Kozen and Stockmeyer 1981).
+
+Now take a problem in EXP, as above. The compiled program runs for `2^p(n)` steps, for a polynomial `p`. So `s` is
+polynomial in `n`, and the problem is in PSPACE. ∎
+
 ## Not worked out
 
-2D-Reverse, B-tapemark, Backstroke, Caballo, !dragon!eater!67!loves!eating!children!,
-IRC trench, kxgxyo, Lorry, Qrain, SLOW ACV MAMMALIAN, Suffolk, Taglate and Unsquare. Their
-data can grow in more ways than the claim allows, and no fast compiler is known here.
+Backstroke, Caballo, kxgxyo, Lorry, Qrain, Suffolk and Unsquare. Their
+data can grow in more ways than the claims allow, and no fast compiler is known here.

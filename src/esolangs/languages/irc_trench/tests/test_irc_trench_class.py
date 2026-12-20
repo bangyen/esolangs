@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import cache
+from itertools import product
 
 import pytest
 
@@ -187,3 +188,39 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("IRC trench", compile_machine)
+
+
+def test_a_layer_takes_twice_the_steps_of_the_one_below() -> None:
+    """Layer 0 does what it likes, and a layer that moves is on any cell it likes.
+
+    So no program moves a layer sooner than the least number of steps found here.
+    Halting or turning a layer only takes time.  The first cell is one that acts or not.
+    """
+    deepest = 7
+    for corner in ",^! ":
+        start = ((corner, False),) * (deepest + 1)
+        seen, front, steps = {start}, [start], 0
+        least: dict[int, int] = {}
+        while len(least) < deepest:
+            steps += 1
+            after = []
+            for layers, command in product(front, ",^!"):
+                depth, cell = 0, command
+                while cell == "!" and depth <= deepest:
+                    cell, depth = layers[depth][0], depth + 1
+                if depth > deepest or cell not in ",^":
+                    continue
+                at, running = layers[depth]
+                then = [(at, True)]
+                if cell == "^":
+                    then = [(to, True) for to in ",^!"] if running else []
+                    if running:
+                        least.setdefault(depth + 1, steps)
+                for layer in then:
+                    new = (*layers[:depth], layer, *layers[depth + 1 :])
+                    if new not in seen:
+                        seen.add(new)
+                        after.append(new)
+            front = after
+        assert least[1] == 2
+        assert all(least[k + 1] >= 2 * least[k] for k in range(1, deepest))

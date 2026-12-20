@@ -77,6 +77,18 @@ def _random(rng: random.Random) -> Machine:
     ]
 
 
+def random_machines(count: int, cap: int = 60, least: int = 6) -> list[Machine]:
+    """Return machines that halt within ``cap`` steps, not ``least``, with two bits."""
+    rng = random.Random(0)
+    machines: list[Machine] = []
+    while len(machines) < count:
+        machine = _random(rng)
+        ran = simulate(machine, cap)
+        if ran and sum(map(len, ran[1])) >= 2 and simulate(machine, least) is None:
+            machines.append(machine)
+    return machines
+
+
 def _reporting(machine: Machine) -> Machine:
     """Return ``machine`` printing both stacks, from the top."""
     for which in (0, 1):
@@ -106,14 +118,8 @@ def check_stacks(
     a program shows for two stacks, if its compiler does not print: such a compiler
     drops the states that report.
     """
-    rng = random.Random(0)
-    bits = "".join(rng.choices("01", k=long))
-    machines = [reversal(bits)]
-    while len(machines) <= count:
-        machine = _random(rng)
-        ran = simulate(machine, cap)
-        if ran and sum(map(len, ran[1])) >= 2 and simulate(machine, least) is None:
-            machines.append(machine)
+    bits = "".join(random.Random(0).choices("01", k=long))
+    machines = [reversal(bits), *random_machines(count, cap, least)]
 
     def expected(machine: Machine) -> str:
         ran = simulate(machine, 10 * long + cap)
@@ -132,3 +138,20 @@ def check_stacks(
         ]
         caught += expected(swapped) != shown if simulate(swapped, 10 * cap) else 1
     assert caught > count // 2
+
+
+def as_stacks(machine: Machine, start: tuple[int, int]) -> Machine:
+    """Return the same machine with stacks of 1s for its counters, and no start."""
+    first = sum(start)
+    stacks: Machine = [("push", int(at >= start[0]), at + 1, 1) for at in range(first)]
+    for op, arg, *to in machine:
+        go = [first + state for state in to]
+        if op == "inc":
+            stacks.append(("push", arg, go[0], 1))
+        elif op == "dec":
+            stacks.append(("pop", arg, go[0], go[0], go[1]))
+        elif op == "push":
+            stacks.append((op, arg, go[0], to[1]))
+        else:
+            stacks.append((op, arg, *go))  # type: ignore[arg-type]
+    return stacks

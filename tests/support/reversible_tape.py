@@ -5,18 +5,16 @@ A program is made of ``*``, which flips the bit at the head, ``>``, ``<`` and
 long as the bit at the head is 0.  The tape starts all 0.
 
 The cells form groups of equal size, and each cell of a group belongs to a track.
-A counter's track holds a post, a 1 in group 0, and a mark in group ``1 + value``.
+A stack's track holds a post, a 1 in group 0, and a mark one group past its bits.
 Tracks with one cell each, in group 0, hold the state.  What a step forgets is
 written on a track for that kind of step, in the group where the clock's mark is.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 from tests.support.counter_machine import Machine
 
-#: The tracks: the counters, the clock, the loop's bit, whether to take 1 off.
+#: The tracks: the stacks, the clock, the loop's bit, whether to take 1 off.
 _CLOCK, _LOOP, _MORE, _STATES = 2, 3, 4, 7
 #: The bits of a stack, up to the group of its mark.
 _BITS = 5, 6
@@ -67,8 +65,8 @@ class _Writer:
         self.at = track
 
 
-def lower(machine: Machine, start: Sequence[int]) -> str:
-    """Return the program, which ends at cell 0 with the counters' marks set."""
+def lower(machine: Machine) -> str:
+    """Return the program, which ends at cell 0 with the stacks' marks set."""
     halt = len(machine)
     nexts = _STATES + halt + 1
     edges = nexts + halt + 1
@@ -84,9 +82,9 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
         w.at = track + w.size
         w.to_post(track)
 
-    for track, value in ((0, start[0]), (1, start[1]), (_CLOCK, 0)):
+    for track in (0, 1, _CLOCK):
         w.flip(track)
-        w.flip(track, 1 + value)
+        w.flip(track, 1)
     w.flip(_STATES)
     w.flip(_LOOP)
     main = w.begin()
@@ -100,17 +98,14 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
     for state, (op, arg, *to) in enumerate(machine):
         w.go(_STATES + state)
         active = w.begin()
-        if op == "inc":
-            shift(arg, 1)
-            w.flip(edge)
-        elif op == "push":
+        if op == "push":
             shift(arg, 1)
             if to[1]:
                 w.to_mark(arg)
                 w.flip(_BITS[arg], 1)
                 w.to_post(arg)
             w.flip(edge)
-        elif op == "pop":
+        else:
             # The edge tells which bit it was, so the bit can go.
             w.flip(_MORE)
             w.go(arg, 1)
@@ -143,23 +138,6 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
                 inner = w.begin()
                 w.flip(_MORE)
                 w.end(inner)
-        else:
-            # The counter is 0 iff its mark is in group 1.
-            w.flip(_MORE)
-            w.go(arg, 1)
-            inner = w.begin()
-            w.flip(_MORE)
-            w.flip(edge + 1)
-            w.end(inner)
-            w.go(_MORE)
-            inner = w.begin()
-            shift(arg, -1)
-            w.flip(edge)
-            w.end(inner)
-            w.go(edge)
-            inner = w.begin()
-            w.flip(_MORE)
-            w.end(inner)
         w.end(active)
         targets = _targets(op, to)
         sources += [(edge + nth, state, target) for nth, target in enumerate(targets)]
@@ -207,8 +185,8 @@ def _size(machine: Machine) -> int:
     return _STATES + 2 * (halt + 1) + 2 * count
 
 
-def counters(machine: Machine, ones: set[int]) -> tuple[int, int]:
-    """Return the counters, from the cells that hold a 1 at the end."""
+def heights(machine: Machine, ones: set[int]) -> tuple[int, int]:
+    """Return how many bits each stack has, from the cells that hold a 1 at the end."""
     size = _size(machine)
     first, second = (
         max(cell for cell in ones if cell % size == track) // size - 1
@@ -224,6 +202,6 @@ def stacks(machine: Machine, ones: set[int]) -> tuple[str, str]:
         "".join(
             str(int(_BITS[arg] + size * (nth + 2) in ones)) for nth in range(height)
         )
-        for arg, height in enumerate(counters(machine, ones))
+        for arg, height in enumerate(heights(machine, ones))
     )
     return first, second

@@ -9,11 +9,8 @@ import pytest
 from esolangs.languages.at_slash_quote.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support import displacement
-from tests.support.counter_machine import (
-    REPORTING,
-    Machine,
-    check_short,
-)
+from tests.support.counter_machine import REPORTING, Machine, check_short
+from tests.support.two_stacks import as_stacks
 
 #: A bit is three cells, ``^`` then blanks for a 1 and ``^`` in the middle for a 0.
 #: Running the first cell moves one on from a 1, and the row below makes it three.
@@ -34,9 +31,8 @@ def _commands(match: re.Match[str]) -> str:
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     """Return the tile: the program, the bits, and the two rows with the blanks."""
-    code = re.sub(
-        r"<+|>+|.", _commands, displacement.lower(machine[:-REPORTING], start)
-    )
+    stacks = as_stacks(machine[:-REPORTING], start)
+    code = re.sub(r"<+|>+|.", _commands, displacement.lower(stacks))
     # The data pointer walks along the bits from the start to the end of a pass.
     code = f"~~^~~~~~~{code}~~~~~~^~~"
     code = re.sub("~{8}", "", code)
@@ -55,5 +51,5 @@ def _decoded(machine: Machine, start: tuple[int, int]) -> str:
     while not vm.halted:
         vm.step()
     ones = {x // 3 for (x, _), cell in vm.cells.items() if x % 3 == 0 and cell == "^"}
-    first, second = displacement.counters(machine[:-REPORTING], ones)
+    first, second = displacement.heights(as_stacks(machine[:-REPORTING], start), ones)
     return "1" * first + "0" + "1" * second

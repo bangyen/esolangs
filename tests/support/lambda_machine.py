@@ -1,23 +1,22 @@
 """Two-counter machines as one closed lambda term, for functional languages.
 
-A counter is a Scott numeral: applied to ``s`` and ``z``, 0 is ``z i`` with ``i``
-the identity, and ``n + 1`` is ``s n``.  A stack of :mod:`tests.support.two_stacks`
-is applied to ``s``, ``t`` and ``z`` for a 1, a 0 and the bottom.  Each test hands
-over a function, so the term also runs under call by value.
+A stack of :mod:`tests.support.two_stacks` is applied to ``s``, ``t`` and ``z``.  It is
+``s`` of the rest for a 1, ``t`` of it for a 0, and ``z i`` at the bottom, with ``i``
+the identity.  Each test hands over a function, so the term also runs under call by
+value.  A counter is a stack of 1s.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 from tests.support.counter_machine import Machine
-from tests.support.two_stacks import has_stacks
+from tests.support.two_stacks import as_stacks
 
 #: A name, ``(name, body)`` for an abstraction, or ``[function, argument]``.
 type Term = str | tuple[str, Term] | list[Term]
 
 _I: Term = ("x", "x")
-ZERO: Term = ("s", ("z", ["z", _I]))
 EMPTY: Term = ("s", ("t", ("z", ["z", _I])))
 
 
@@ -27,26 +26,23 @@ def apply(function: Term, *arguments: Term) -> Term:
     return function
 
 
-def _successor(term: Term) -> Term:
-    return ("s", ("z", ["s", term]))
-
-
 def _pushed(term: Term, bit: int) -> Term:
     return ("s", ("t", ("z", ["s" if bit else "t", term])))
 
 
 def lower(
     machine: Machine,
-    start: Sequence[int],
+    start: tuple[int, int],
     halt: Term,
     write: Callable[[str, Term], Term] | None = None,
 ) -> Term:
     """Return the term, whose free names are those in ``halt`` and the digits.
 
-    A state is a function of the counters ``a`` and ``b``.  ``write(digit, go)``
-    prints and goes on; without it a digit is applied to a counter, which it
+    A state is a function of the stacks ``a`` and ``b``.  ``write(digit, go)``
+    prints and goes on; without it a digit is applied to a stack, which it
     prints for and returns.
     """
+    machine = as_stacks(machine, start)
     count = len(machine) + 1
 
     def go(state: int, first: Term, second: Term) -> Term:
@@ -58,7 +54,7 @@ def lower(
 
     states: list[Term] = []
     for op, arg, *to in machine:
-        counters: list[Term] = ["a", "b"]
+        stacks: list[Term] = ["a", "b"]
 
         def then(state: int, value: Term, arg: int = arg) -> Term:
             return go(state, value, "b") if arg == 0 else go(state, "a", value)
@@ -68,26 +64,15 @@ def lower(
             body = write(str(arg), go(to[0], "a", "b"))
         elif op == "out":
             body = go(to[0], [str(arg), "a"], "b")
-        elif op == "inc":
-            body = then(to[0], _successor(counters[arg]))
         elif op == "push":
-            body = then(to[0], _pushed(counters[arg], to[1]))
-        elif op == "pop":
-            some: list[Term] = [("n", then(state, "n")) for state in to[:2]]
-            body = apply(counters[arg], *some, ("n", then(to[2], EMPTY)))
+            body = then(to[0], _pushed(stacks[arg], to[1]))
         else:
-            more = ("n", then(to[0], "n"))
-            body = apply(counters[arg], more, ("n", then(to[1], ZERO)))
+            some: list[Term] = [("n", then(state, "n")) for state in to[:2]]
+            body = apply(stacks[arg], *some, ("n", then(to[2], EMPTY)))
         states.append(("a", ("b", body)))
     states.append(("a", ("b", halt)))
     table: Term = ("u", ("p", apply("p", *states)))
-    values: list[Term] = []
-    for value in start:
-        counter = EMPTY if has_stacks(machine) else ZERO
-        for _ in range(value):
-            counter = _successor(counter)
-        values.append(counter)
-    first = go(0, *values)
+    first = go(0, EMPTY, EMPTY)
     return [("u", first), table]
 
 

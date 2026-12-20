@@ -1,40 +1,23 @@
-"""Two-counter machines in Cyclic tag: docs/proofs/turing-completeness.md."""
+"""Cyclic tag systems in Cyclic tag: docs/proofs/efficiency.md."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from esolangs.languages.cyclic_tag.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
-from tests.support import tag_system
-from tests.support.counter_machine import (
-    REPORTING,
-    Machine,
-    check_endless,
-    check_short,
-)
+from tests.support.cyclic_words import check_cyclic
 
 
-def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the system, which deletes the final counters' units last."""
-    rules, word = tag_system.lower(machine[:-REPORTING], start)
-    productions, queue, _ = tag_system.cyclic(rules, word)
-    return f"{';'.join(productions)},{queue}"
-
-
-def _run(code: str) -> str:
-    """Return the counters, from the deleted bits that stand for a unit left."""
-    size = (code.count(";") + 1) // 6
-    machine = _Machine(code, ScriptedIO())
-    count = steps = 0
+def _read(productions: Sequence[str], word: str) -> str:
+    """Return the bits that are deleted."""
+    machine = _Machine(f"{';'.join(productions)},{word}", ScriptedIO())
+    bits = ""
     while not machine.halted:
-        count += steps % size == 0 and machine.data[0] == "1"
-        steps += 1
+        bits += machine.data[0]
         machine.step()
-    return tag_system.shown(count)
+    return bits
 
 
-def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
-    check_short(compile_machine, _run, count=8, printing=False)
-
-
-def test_a_machine_that_never_halts_runs_forever() -> None:
-    check_endless("Cyclic tag", compile_machine)
+def test_cyclic_tag_systems_run() -> None:
+    check_cyclic(_read)

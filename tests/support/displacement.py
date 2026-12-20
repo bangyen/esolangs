@@ -11,8 +11,6 @@ heads together.  To follow the machine's head the shift grows to a whole block.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 from tests.support.counter_machine import Machine
 
 #: A block is stretches of this many cells: a 1, then three variables of three
@@ -31,8 +29,8 @@ type _Rule = tuple[int, _Action, _Action]
 def _rules(machine: Machine) -> list[_Rule]:
     """Return a machine of one head on tracks: what is read, then for 1 and for 0.
 
-    Counter tracks hold a 1 at home and then as many as the value, or as a stack of
-    :mod:`tests.support.two_stacks` has bits.  State ``j`` goes
+    A stack of :mod:`tests.support.two_stacks` has a track with a 1 at home and then one
+    for each bit.  State ``j`` goes
     home to begin instruction ``j``.  The state after these has halted.
     """
     halt = len(machine)
@@ -40,15 +38,13 @@ def _rules(machine: Machine) -> list[_Rule]:
     for state, (op, arg, *to) in enumerate(machine):
         here = len(rules)
         rules[state] = (_HOME, (None, 0, here), (None, -1, state))
-        if op == "inc":
-            rules.append((arg, (None, 1, here), (1, 0, to[0])))
-        elif op == "push":
+        if op == "push":
             put = (to[1], 0, to[0])
             rules += [
                 (arg, (None, 1, here), (1, 0, here + 1)),
                 (_BITS[arg], put, put),
             ]
-        elif op == "pop":
+        else:
             take = [(0, 0, target) for target in to]
             rules += [
                 (arg, (None, 1, here), (None, -1, here + 1)),
@@ -56,14 +52,6 @@ def _rules(machine: Machine) -> list[_Rule]:
                 (_BITS[arg], (0, 0, here + 3), (None, 0, here + 4)),
                 (arg, take[0], take[0]),
                 (arg, take[1], take[1]),
-            ]
-        else:
-            # Past the 1 at home, then past the others, and back by one.
-            rules += [
-                (_HOME, (None, 1, here + 1), (None, 1, here + 1)),
-                (arg, (None, 1, here + 2), (None, 0, to[1])),
-                (arg, (None, 1, here + 2), (None, -1, here + 3)),
-                (arg, (0, 0, to[0]), (0, 0, to[0])),
             ]
     return rules
 
@@ -122,7 +110,7 @@ class _Writer:
             self.code.append("/")
 
 
-def lower(machine: Machine, start: Sequence[int]) -> str:
+def lower(machine: Machine) -> str:
     """Return the program, which changes nothing once the machine has halted."""
     rules = _rules(machine)
     halt = len(machine)
@@ -136,9 +124,8 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
     w.split(w.cell(_STARTED))
     w.write(w.cell(_STATES), 1)
     w.write(w.cell(_HOME), 1)
-    for track, value in enumerate(start):
-        for block in range(value + 1):
-            w.write(w.cell(track, block), 1)
+    for track in (_A, _B):
+        w.write(w.cell(track), 1)
     w.merge()
     for block in (-1, 0, 1):
         w.write(w.cell(_STARTED, block), 1)
@@ -172,8 +159,8 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
     return "".join(w.code)
 
 
-def counters(machine: Machine, ones: set[int]) -> tuple[int, int]:
-    """Return the counters from the places of the 1s after the halt."""
+def heights(machine: Machine, ones: set[int]) -> tuple[int, int]:
+    """Return how many bits each stack has, from the places of the 1s after the halt."""
     w = _Writer(_STATES + len(_rules(machine)) + 1)
     first, second = (
         sum((one - w.cell(track)) % w.block == 0 for one in ones) - 1
@@ -187,6 +174,6 @@ def stacks(machine: Machine, ones: set[int]) -> tuple[str, str]:
     w = _Writer(_STATES + len(_rules(machine)) + 1)
     first, second = (
         "".join(str(int(w.cell(_BITS[arg], nth + 1) in ones)) for nth in range(height))
-        for arg, height in enumerate(counters(machine, ones))
+        for arg, height in enumerate(heights(machine, ones))
     )
     return first, second

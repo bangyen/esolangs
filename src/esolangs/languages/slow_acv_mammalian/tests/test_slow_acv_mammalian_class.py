@@ -2,23 +2,33 @@
 
 from __future__ import annotations
 
+import random
 from collections import defaultdict
 from collections.abc import Callable
 
 import pytest
 
-from esolangs.languages.slow_acv_mammalian.interpreter import run
+from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import run_program
+from tests.support import middle_queues
 from tests.support.counter_machine import Machine, check_endless, check_short
 
 _ARRAYS = 23
 #: The home array of counters a and b and of t, the blocks to skip.  A home is
 #: followed by its counter, and that array plus 2 takes what must be forgotten.
-_HOMES = (0, 4, 8)
-_TIME = 2
+#: The last two are for the lists, which have a home as well.
+_HOMES = (0, 4, 8, 12, 16)
+_TIME, _LISTS = 2, 3
+#: The array that takes a 3 from a list, as counter a's takes a 2.  The pointer goes on
+#: to the same array from both.
+_THREES, _NEXT = 14, 4
 #: The array whose cells after the first add up to an address.
 _WHERE = 2
-_USED = {_WHERE, 15, *(home + k for home in _HOMES for k in (0, 1, 3))}
+_USED = {_WHERE, 15, _THREES, *(home + k for home in _HOMES for k in (0, 1, 3))}
+
+
+type Lists = tuple[list[int], list[int]]
 
 
 class _Writer:
@@ -103,6 +113,35 @@ class _Writer:
         self.out += ["CONSUME"] * 4 + ["EXCRETE"]
         self.add(counter, 2)
 
+    def put(self, which: int, bit: int) -> None:
+        """Add a bit to a list, as a 2 for a 1 and a 3 for a 0."""
+        self.load(_LISTS + which, 3 - bit)
+        self.out.append("EXCRETE")
+
+    def get(self, which: int) -> None:
+        """Take a list's middle item, and add 1 to counter a if it is a 2."""
+        self.go(_HOMES[_LISTS + which] + 1)
+        self.out += ["CONSUME", "SPRINT", "EXCRETE"]
+        self.settle()
+        self.out.append("SPRINT")
+        self.at = _NEXT
+
+    def lay(self, which: int, items: list[int]) -> None:
+        """Make a list, whose items 2 and 3 say where to go with a 2 and a 3."""
+        # A 3, as the array's first cell is always even.
+        self.put(which, 0)
+        self.go(array := _HOMES[_LISTS + which] + 1)
+        total = 3
+        for target in (_HOMES[0] + 1, _THREES):
+            away = (target - array) % _ARRAYS
+            self.seed_until(
+                lambda k: (self.cell(array, k) + total) % 255 == away  # noqa: B023
+            )
+            self.out += ["DIGEST", "EXCRETE"]
+            total += away
+        for bit in items[4:]:
+            self.put(which, bit)
+
     def _push(self, value: int) -> None:
         """Push ``value`` onto the address array, by its own sum."""
         self.seed_until(lambda k: (self.cell(_WHERE, k) + self.total) % 255 == value)
@@ -177,26 +216,32 @@ class _Writer:
         self.total = self.count = 0
 
 
-def _write(machine: Machine, start: tuple[int, int], w: _Writer) -> None:
+def _write(
+    machine: Machine, start: tuple[int, int], lists: Lists | None, w: _Writer
+) -> None:
     blocks = len(machine) + 1
-    for counter, home in enumerate(_HOMES):
+    for counter, home in enumerate(_HOMES if lists else _HOMES[:_LISTS]):
         w.go(home)
         w.out.append("EXCRETE")
         for first in (1, 0):
             w.set_first(home, first)
             w.out += ["DIGEST", "EXCRETE"]
+        if counter >= _LISTS and lists:
+            w.lay(counter - _LISTS, lists[counter - _LISTS])
+            continue
         w.load(counter, 3)
         w.out.append("EXCRETE")
         w.settle()
         w.out.append("CONSUME")
         w.first[home + 1] = 3
         w.add(counter, 2 + (*start, 0)[counter])
-    w.go(_WHERE)
-    w.set_first(_WHERE, 1)
-    w.out += ["DIGEST", "EXCRETE"]
-    w.settle()
-    w.out.append("CONSUME")
-    w.first[_WHERE] = 1
+    for array, value in ((_THREES, _NEXT - _THREES + _ARRAYS), (_WHERE, 1)):
+        w.go(array)
+        w.set_first(array, value)
+        w.out += ["DIGEST", "EXCRETE"]
+        w.settle()
+        w.out.append("CONSUME")
+        w.first[array] = value
 
     w.aim("loop", level=True)
     w.jump()
@@ -223,6 +268,8 @@ def _write(machine: Machine, start: tuple[int, int], w: _Writer) -> None:
         op, arg, *to = machine[state]
         if op == "inc":
             w.add(arg)
+        elif op == "put":
+            w.put(arg, to[1])
         elif op == "out":
             w.go(_WHERE)
             w.seed_until(
@@ -230,6 +277,9 @@ def _write(machine: Machine, start: tuple[int, int], w: _Writer) -> None:
             )
             w.out += ["DIGEST", "PRONOUNCE", "DIGEST"]
         else:
+            if op == "get":
+                w.get(arg)
+                arg = 0
             w.aim(("zero", state))
             count = w.count
             w.branch(arg)
@@ -253,13 +303,19 @@ def _write(machine: Machine, start: tuple[int, int], w: _Writer) -> None:
     w.name("halt")
 
 
-def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the program, laid out again until its addresses hold still."""
+def compile_machine(
+    machine: Machine, start: tuple[int, int], lists: Lists | None = None
+) -> str:
+    """Return the program, laid out again until its addresses hold still.
+
+    With ``lists`` the machine is one of :mod:`tests.support.middle_queues`.  They have
+    five items or more, and the first four count as padding.
+    """
     sizes: dict[object, int] = {}
     labels: dict[object, int] = {}
     while True:
         w = _Writer(sizes, labels)
-        _write(machine, start, w)
+        _write(machine, start, lists, w)
         labels = w.labels
         if not w.grew:
             return " ".join(w.out)
@@ -274,6 +330,48 @@ def test_compiled_two_counter_machines_agree_with_a_simulator(resume: str) -> No
         lambda code: run_program(run, code, leapfrog_resume=resume),
         count=5,
     )
+
+
+def _arrays(code: str) -> Lists:
+    """Return the lists at the halt, past their first four items."""
+    machine = _Machine(code, ScriptedIO(""))
+    while not machine.halted:
+        machine.step()
+    first, second = (
+        [3 - item for item in machine.lst[home + 1][4:]] for home in _HOMES[_LISTS:]
+    )
+    return first, second
+
+
+@pytest.mark.medium
+def test_compiled_machines_on_lists_agree_with_a_simulator() -> None:
+    """The control exchanges the two kinds of bit that are put."""
+    rng = random.Random(0)
+    checked = caught = 0
+    while checked < 5:
+        size = rng.randint(3, 5)
+        go = [(rng.randint(0, size), rng.randint(0, size)) for _ in range(size)]
+        machine: Machine = [
+            ("get", rng.randrange(2), *to)
+            if rng.random() < 0.5
+            else ("put", rng.randrange(2), to[0], rng.randrange(2))
+            for to in go
+        ]
+        swapped: Machine = [
+            ("put", arg, to[0], 1 - to[1]) if op == "put" else (op, arg, *to)
+            for op, arg, *to in machine
+        ]
+        start = [[0] * 4 + rng.choices((0, 1), k=12) for _ in range(2)]
+        lists, other = ((start[0][:], start[1][:]) for _ in range(2))
+        steps = middle_queues.simulate(machine, lists, 12)
+        if steps is None or steps < 5 or {op for op, *_ in machine} != {"get", "put"}:
+            continue
+        code = compile_machine(machine, (0, 0), (start[0], start[1]))
+        assert _arrays(code) == (lists[0][4:], lists[1][4:]), machine
+        ended = middle_queues.simulate(swapped, other, 12)
+        caught += ended is None or other != lists
+        checked += 1
+    assert caught > checked // 2
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
