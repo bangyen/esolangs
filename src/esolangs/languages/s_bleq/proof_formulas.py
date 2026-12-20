@@ -40,11 +40,29 @@ def _packed_steps(n: int, cells: list[int]) -> int | None:
     return 2 * n + 9 * m + 14 * p + 10
 
 
+def _pair(cells: list[int]) -> tuple[int, list[int]] | None:
+    """The essential count and cell values of a two-rows-a-cell lookup."""
+    if cells[:3] != [0, 0, 3] or cells[4:6] != [48, 51]:
+        return None
+    m = next(m for m in range(2, 64) if 14 + 3 * (m - 1) + (1 << (m - 1)) == cells[3])
+    start = 14 + 3 * (m - 1)
+    return m, cells[start : start + (1 << (m - 1))]
+
+
 def execution_terms(n: int, program: str) -> dict[str, int]:
     """Identify the packed route and count its worst row."""
     cells = [int(word) for word in program.split()]
     if cells[0] == -2:
         return {"K": 1, "E": n + 1}
+    if (pair := _pair(cells)) is not None:
+        # The jump in, the reads, a 0's pointer subtraction, load and branch,
+        # then the longer route: five instructions to print a 3 when the last
+        # input is 0.
+        m, values = pair
+        worst = max(
+            m - 1 - j.bit_count() + 2 * (value == 3) for j, value in enumerate(values)
+        )
+        return {"K": 1, "E": n + 6 + worst}
     if cells[:3] == [0, 0, 3] and cells[4] == 49:
         reads = cells[3]
         # Every retained zero executes its pointer subtraction. Ignored
@@ -133,7 +151,8 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
         memory = _packed_peak(n, cells, base)
     elif cells[0] == -2:
         memory = 0
-    elif cells[:3] == [0, 0, 3] and cells[4] == 49:
+    elif (cells[:3] == [0, 0, 3] and cells[4] == 49) or _pair(cells) is not None:
+        # Every write narrows its cell: reads leave 0 or 1 where 49 stood.
         memory = sum(map(_width, cells))
     else:
         # The complete read block adds six bits per input. The following

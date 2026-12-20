@@ -17,10 +17,31 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
     return {"E": _small_steps(n, program), "W": 0}
 
 
+def _pair(cells: list[int]) -> tuple[int, list[int]] | None:
+    """The essential count and cell values of a two-rows-a-cell lookup."""
+    if cells[:2] != [0, 0] or cells[3:7] != [48, 0, 0, 2]:
+        return None
+    m = cells[2] - 8
+    return m, cells[len(cells) - (1 << (m - 1)) :]
+
+
+def _pair_steps(n: int, m: int, values: list[int]) -> int:
+    """The jump in, the reads, load and branch, the longer route, print and halt.
+
+    A 1 adds its weight; the interval route takes four instructions to a 3.
+    """
+    return max(
+        m + n + 4 + j.bit_count() + (4 if value == 3 else 2)
+        for j, value in enumerate(values)
+    )
+
+
 def _small_steps(n: int, program: str) -> int:
     cells = list(map(int, program.split()))
     if cells[0] == -1:
         return n + 1
+    if (pair := _pair(cells)) is not None:
+        return _pair_steps(n, *pair)
     if cells[3] == 48:
         return n + 2 * (cells[2] - 6) + 4
     return tree_steps(cells, n, direct=True)
@@ -31,6 +52,25 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     cells = [int(word) for word in program.split()]
     image = sum(bl(v) + (v == 0) + (v < 0) for v in cells)
     size = len(cells)
+    if (pair := _pair(cells)) is not None:
+        m, values = pair
+        data = size - len(values)
+        # After the load: the last input's byte (+5), the loaded value's
+        # negation and the load address, and TMP's byte (+5) if an ignored
+        # read follows the last tested one; every later write narrows.
+        at, trailing = cells[2], 0
+        for _ in range(n):
+            tested = cells[at : at + 5] == [-1, 4, 0, 3, 4]
+            ignored = cells[at : at + 3] == [-1, 4, 0] and not tested
+            trailing = 0 if tested else trailing or ignored
+            at += 9 if tested else 3
+        growth = (
+            5
+            + 5 * trailing
+            + max(bl(data + j) - bl(data) + bl(value) for j, value in enumerate(values))
+        )
+        terms = {"B": image, "P": data - 3, "G": growth}
+        return terms | dict.fromkeys("KMIAD", 0)
     if cells[0] == 0:
         if cells[3] == 48:
             m = cells[2] - 6

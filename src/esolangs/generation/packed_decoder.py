@@ -7,7 +7,7 @@ from decimal import Decimal
 from functools import cache
 from typing import NamedTuple
 
-from esolangs.generation.bit_lookup import bit_lookup
+from esolangs.generation.bit_lookup import bit_lookup, pair_lookup
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.projection import input_weights
 
@@ -112,14 +112,17 @@ def _packed_nonconstant(
     else:
         weights = tuple(1 << i for i in reversed(range(total)))
     n = sum(map(bool, weights))
+    lookups = []
+    if race_bits:
+        lookups.append(bit_lookup(weights, truth_table, direct=direct))
+        if n >= 2:
+            lookups.append(pair_lookup(weights, truth_table, direct=direct))
     if race_bits and total <= (9 if direct else 10):
         # Even the shortest packed payload exceeds the projected bit image
         # throughout this range (see the packed source-size proof).
-        return bit_lookup(weights, truth_table, direct=direct)
+        return min(lookups, key=len)
     packed = _packed_image(truth_table, weights, n, direct=direct)
-    if race_bits and 2 * len(truth_table) < len(packed):
-        return min(packed, bit_lookup(weights, truth_table, direct=direct), key=len)
-    return packed
+    return min([packed, *lookups], key=len)
 
 
 def _packed_image(

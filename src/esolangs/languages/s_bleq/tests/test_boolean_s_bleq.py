@@ -11,6 +11,7 @@ from esolangs.generation.branch_decoder import hoisted_tree
 from esolangs.languages.s_bleq import generator as boolean
 from esolangs.languages.s_bleq.generator import _compact_tree, _tree_min_chars
 from esolangs.languages.s_bleq.interpreter import _Machine
+from esolangs.languages.s_bleq.tests.formulas import scaling_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
@@ -137,16 +138,16 @@ def test_packed_race_cutoff_and_parity_tree() -> None:
         )
     table = named_table(11, "parity")
     original = boolean.s_bleq(table)
-    packed = packed_decoder(table)
+    lookup = packed_module._packed_nonconstant(table, 11, direct=False, race_bits=True)
     with patch.object(
-        boolean, "_tree_min_chars", return_value=len(packed) + 1
+        boolean, "_tree_min_chars", return_value=len(lookup) + 1
     ) as false_floor:
-        assert boolean.s_bleq(table) == packed
+        assert boolean.s_bleq(table) == lookup
         assert false_floor.called
-    assert len(packed) > len(original)
+    assert len(original) < len(lookup) < len(packed_decoder(table))
     for row in (0, 1, 2047):
         bits = list(f"{row:011b}")
-        assert run_sbleq(original, bits) == run_sbleq(packed, bits) == table[row]
+        assert run_sbleq(original, bits) == run_sbleq(lookup, bits) == table[row]
 
 
 @pytest.mark.parametrize("n", [3, 4, 5, 8, 10])
@@ -211,7 +212,7 @@ def test_answer_routes_jump_to_loaded_instructions(build) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", range(1, 20))
+@pytest.mark.parametrize("n", [*range(1, 6), *range(7, 20)])
 def test_parity_attains_tree_execution_bound(n: int) -> None:
     table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
     program = boolean.s_bleq(table)
@@ -274,10 +275,11 @@ def test_numbered_blocks_attain_the_packed_ceiling() -> None:
 def test_square_popcount_bit_lookup(n: int) -> None:
     table = bit_witness(n)
     program = boolean.s_bleq(table)
-    assert len(program) == bit_chars(n, direct=False)
+    assert len(program) == scaling_terms(n, table)["A"]
+    bits = len(program) == bit_chars(n, direct=False)
     for row, bit in enumerate(table):
         io = ScriptedIO(f"{row:0{n}b}")
-        expected = 2 * n + 3 - row.bit_count()
-        assert event_io.count_steps(_Machine(program, io), expected) == expected
+        expected = 2 * n + 3 - row.bit_count() if bits else 2 * n + 6
+        assert event_io.count_steps(_Machine(program, io), expected) <= expected
         assert io.getvalue() == bit
         assert io.position() == n

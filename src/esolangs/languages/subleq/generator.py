@@ -2,11 +2,12 @@
 
 Hoisted reads normalize bytes before direct branches. Equal residuals share
 one entry; constant subtrees and ignored tests disappear. O(T/n) distinct
-residuals have O(n)-digit addresses. Large tables use packed chunks.
+residuals have O(n)-digit addresses. A lookup stores a bit a row or a digit
+a row pair; large tables use packed chunks.
 Unused byte-I/O branch operands are zero; literal-bearing constant cells stay.
 
 Size:
-    O(T) text, the shortest lookup or tree; n=10 random 1847: 1,779
+    O(T) text, the shortest lookup or tree; n=10 random 1847: 1,356
     chars, n=10 parity: 537 chars. Constants use 7n+7 chars and n+1 commands;
     written bits are loaded-image bits + 4 + bl(3n+3) + bl(n).
 """
