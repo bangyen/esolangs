@@ -88,7 +88,7 @@
   "super_snusp": "linear: worst 27 (n=1), digits(2^(T-1))+8n+19 (n\u22652) cells: one row",
   "taglate": "linear: worst 45 (n=3), 53 (n=4), 105 (n=5), 136 (n=6), T/16+n\u00b2+22n-40 (n\u22657) characters: sixteen-row leaves",
   "three_x": "linear: worst 24 (n=1), 40 (n=2), 2T+11n+11 (n=3..6), 5T/4+K (n\u22657) characters",
-  "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T + 187 (n=4..6), T/2 + 223 (n\u22657) characters; pairs pack from n = 7",
+  "thue": "linear: worst 36 (n=1), (n+7)T+18n-4 (n=2..3), T+187 (n=4..6), T/2+223 (n=7..9), T/4+367 (n=10..14), T/8+2671 (n\u226515) characters",
   "trml": "linear: worst 13 (n=1), 23 (n=2), 44 (n=3), 80 (n=4), 2T+n+51 (n=5..6), T/2+n+163 (n\u22657) characters (exact\u22644)",
   "tubes": "linear: worst 18 (n=1), 3max(2T,T+3n+4) (n=2..4), 189 (n=5), 270 (n=6), 430 (n=7), (2^\u230an/2\u230b+2)(2^(\u230a(n+1)/2\u230b+1)+8) (n\u22658) cells",
   "turing_code": "linear: worst S. S prices the best packed depth on a uniform block alphabet (exact\u226419)",

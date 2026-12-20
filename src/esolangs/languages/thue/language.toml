@@ -12,6 +12,7 @@ backlinks = 158
 [proof_status]
 labels = ["linear lookup"]
 qualification = "one rule a row matches the read inputs through three; beyond, the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose"
+definitions = ["E = rewrites that expand the stored table's packed symbols"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 74 }
@@ -50,6 +51,20 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = {  }
 
+[ablations.deep_packing]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 735, after = 623, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-19
+seed = 0
+construction = "esolangs.languages.thue.generator:thue_request"
+notes = "Pair symbols pair again, gR::=cdR, so R expands d and then c as it sweeps left: nine characters a distinct pair for half the state, repeated while the program shrinks. Judged at n=7 and 8 in 2026-10 a fixed second level saved nothing. Random tables save 29.5 and 38.7% at n=11 and 12, tables of repeated blocks 22.2% at n=9 and 59.4% at n=12; no sampled table through n=12 grew. Rewrites rise by at most T/2 (2,589 to 2,845 at n=10), and the state never passes its unpacked length."
+
 [evidence]
 version = 1
 
@@ -66,7 +81,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 735
+size = 623
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -113,12 +128,14 @@ witnesses = "esolangs.languages.thue.tests.resource_witnesses:resource_tables"
 # read costs three, including a fold's first read, and the fold's
 # discard costs one per stored entry plus a restore instead of
 # further sweeps. The shared route is admitted only below
-# 2T+2n-1 rewrites. Flipping parity at row zero keeps the packed witness full.
+# 2T+2n-1 rewrites. Deeper pairs expand through one more symbol each,
+# so E < T, and a dense table stores T/2 pair symbols at every level.
 cases = [
     { through = 3, expression = "2n+1" },
     { through = 6, expression = "2T+3n-2" },
-    { expression = "5T/2+3n-1" },
+    { expression = "2T+3n-1+E" },
 ]
+source_terms = { names = ["E"], provider = "esolangs.languages.thue.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6, 7]
 first = 1
@@ -144,14 +161,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 1, expression = "36" },
     { through = 3, expression = "(n+7)T+18n-4" },
-    { through = 6, expression = "T + 187" },
-    { expression = "T/2 + 223" },
+    { through = 6, expression = "T+187" },
+    { through = 9, expression = "T/2+223" },
+    # A level of k distinct pairs costs 9k and halves the state, so all 16
+    # quads pay once 144 < T/4 and all 256 octets once 2,304 < T/8; a
+    # level names at most 256, 8 bits a symbol, so none goes deeper here.
+    { through = 14, expression = "T/4+367" },
+    { expression = "T/8+2671" },
 ]
 exact = true
-arities = [1, 2, 3, 5, 7, 8]
+arities = [1, 2, 3, 5, 7, 8, 10, 12, 15]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; pairs pack from n = 7" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
