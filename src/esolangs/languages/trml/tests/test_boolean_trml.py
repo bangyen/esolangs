@@ -1,6 +1,7 @@
 """Table semantics through the public source-binding path."""
 
 from itertools import product
+from random import Random
 
 import pytest
 
@@ -75,3 +76,18 @@ def test_a_fold_keeps_only_the_rows_it_meets() -> None:
         ("01101000", None),
     ]:
         assert _fold(table, bare=True) == rules, table
+
+
+@pytest.mark.parametrize(("n", "kind"), [(9, "Q"), (12, "R"), (16, "S")])
+def test_a_wide_node_spends_one_character_on_its_forks(n: int, kind: str) -> None:
+    """A bit leaves the node over one bit less, down to ``P``."""
+    table = f"{Random(n).getrandbits(1 << n):0{1 << n}b}"
+    template = generate("Trml", table)
+    rules, _, tree = template.source.partition("$")
+    assert f"{kind}(a)(b)(c)(d)" in rules
+    # One node character a name at most, where a fork each took as many.
+    assert sum(map(tree.count, "PQRS")) < len(tree) // 2 - 16
+    if n == 9:
+        for row in (0, 170, 511):
+            program = instantiate("Trml", template, [int(bit) for bit in f"{row:09b}"])
+            assert run("Trml", program).unwrap().output == table[row]
