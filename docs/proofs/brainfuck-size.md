@@ -1,70 +1,52 @@
 # brainfuck source size
 
-The worst program has 109, 186, 286 and 374 characters at one through four
-inputs, by exhaustion. For $n\ge5$, let $T=2^n$,
-$k=\min(n-2,\lfloor\log_2(3n)\rfloor+2)$, $w=2^k$, $h=n-k$ and $B=T/w$.
-The word lookup costs at most
-
-$$
-W(n)=7T/4+15B+54n-3k+2w+71.
-$$
-
-This is the exact maximum $F(n)$ from five through seven inputs, 464
-characters at five. From eight, $F(n)$ is the smaller of $W(n)$ and the
-[second lookup's bound](#two-counters): 2,545 characters at ten.
+The worst program has 37, 83, 144 and 154 characters at one through four
+inputs, by exhaustion. For $n\ge5$ the bound $F(n)$ is the smallest of the
+bounds below: 519 characters at eight inputs, 1,462 at ten and 69,139 at
+sixteen.
 [Integer formula](../../src/esolangs/languages/brainfuck/proof_formulas.py)
 
-## Upper bound
+## Walk over the table
 
-Read the $h$ prefix bits into even cells. Each full fork uses the odd
-guard between successive bits. The reader ends on the root guard, saving
-the first move of the root. A leaf ends on the empty cell past the last
-code of any word, and each level one cell further: the one arm's loop
-exits there, and the zero arm's test one cell on fails. Equal sibling
-tables use three moves and one child. Expanding such a fold can only
-increase the price.
+Let $T=2^n$, $g=2^h\le32$ and $s=g+1$. The table is laid
+out last row first, two rows a cell, with an empty cell after every $g$. A
+cell holds a pair of rows as a level $q$ modulo four: the answer for last
+input $b$ is whether $q-b$ is 1 or 2. The four pairs take four neighbouring
+values round zero, in any of four rotations. With the values $-1..2$ a pair
+costs four units over the rotations, so one rotation costs the $T/2$ pairs at
+most one unit each, and the layout has at most
 
-Each leaf writes the selected word. Its odd cell $2i+1$ holds code
-$c=2f(2i)+f(2i+1)$, or $3-c$ for the inverse layout, less one. The
-walk across the word costs $w$ moves. A pair 00 or 11 costs three
-units in the two layouts together, 01 or 10 one. Some pair is mixed,
-or the last input would be ignored, so the two sum to at most $3T/2-2$.
+$$
+T+\frac{T}{2g}-1
+$$
 
-The next $k-1$ bits move past a power-of-two number of cells on a one.
-Each jump ends on a fresh even cell. At the selected cell, one more unit
-restores the code, then three nested single-pass loops consume it and
-unpack its bits onto two even cells four apart. The inverse decoder
-initializes both bits to one and reverses their updates. The last input
-chooses the bit to print.
+characters. The first $n-1-h$ inputs, at most eight, are summed as raw bytes into the last
+empty cell, doubling between them. The excess $48(2^{n-1-h}-1)$ comes off
+modulo 256, before the doubling or after. The sum then moves itself $s$ cells
+left and drops by one until it is spent, $2^ms$ cells at a time when $m$ more inputs
+follow before the halving ones; each of those moves $2^{m-1}s, \dots, s$ cells
+on a one. Each of the next $h$ inputs moves the
+far half of the group over the near half on a one, at
+$9j+4j^2+3$ characters and a read for $j$ pairs. The last input comes off the
+cell left, and a nest counts down what remains, flipping the answer at every
+second unit.
 
-Reading and reaching the root costs $53h-5$, for $h\ge2$. The full tree
-has $15(B-1)-1$ framing characters and $Bw$ moves in its leaves. The one
-walk back costs $w+h$, addressing the pair $51(k-1)+w-2$, and unpacking,
-reading and printing 142 or 150. The shorter layout costs at most the
-mean of the two, $W(n)$. The generator also races the old generators. On a
-projection to $r$ essential inputs, each discarded byte costs one comma,
-outside the tree. For $r=1,2,3$ the same counts with the actual root
-moves stay below 374. From four inputs, adding a bit increases $W$ by
-at least one, including when $w$ doubles. Constants use at most $n+23$
-characters.
+Groups of empty cells at the far end of the layout are left out, and taking
+the digits off instead of adding them lays the groups out in reverse. A third
+form leaves out both ends: the index is lowered by the groups missing at the
+near one, and one below zero wraps round to cells past the far one. These race
+the plain form, which the bound counts.
+
+Ignored inputs between the essential ones split the summing loop, and filling
+the gaps with ignored inputs races that. Filled, the program is the lookup of
+at most $n$ inputs with a comma for each ignored input before or after.
 [Emitter](../../src/esolangs/languages/brainfuck/lookup.py)
-
-## Attainment
-
-The witness doubles each row of a balanced $(n-1)$-input table, so its
-pairs are 00 and 11 in equal number. One 00 becomes 10, which keeps the
-last input essential, and three more become 11. The direct units then
-sum to $3T/4+3$ and the inverse ones to eight fewer less two, so both
-layouts cost $W(n)$. The public generator attains the formula from five
-through seven inputs.
-[Witnesses](../../src/esolangs/languages/brainfuck/tests/resource_witnesses.py)
 
 ## Two counters
 
-From eight essential inputs a second lookup races the word. Its
-$n-1-m-c$ first inputs fork, with $m=\min(6,\lfloor(n-2)/2\rfloor)$ and
-$c=\min(8,n-1-m)$, and each leaf is a chain that writes $2^c$ chunks of
-$D=2^m$ cells. A cell holds two rows as a level $h\le7$: the answer for
+From eight essential inputs a second lookup races, the shorter where chunks
+of the table resemble their neighbours. Its first $c=\min(8,\lceil n/2\rceil)$
+inputs count $2^c$ chunks of $D=2^{n-1-c}$ cells. A cell holds two rows as a level $h\le7$: the answer for
 last input $b$ is whether $h-b$ is 1 or 2 modulo four.
 
 The $c$ chunk inputs form an index $x$, split between two counters either
@@ -78,37 +60,48 @@ A level has two values for each pair, and a shortest path over them moves
 at most $2k+1$ in writing $k$ chunks, for every $k$: the excess is relaxed
 to a fixed point over the finitely many reachable cost vectors.
 [Path check](../../src/esolangs/languages/brainfuck/tests/test_boolean_brainfuck.py)
-A chain is thus at most
+The chunks are thus at most
 $$(2^c-1)(D+5)+D(2^{c+1}+1)+3D+10$$
-characters. Adding the reader, forks and decoder gives the bound in the
-integer formula. A table whose pairs all swing by two comes within 3% of
+characters. Adding the reader and decoder gives the bound in the
+integer formula. A table whose pairs all swing by two comes within 4% of
 it at eight through ten inputs.
 [Emitter](../../src/esolangs/generation/two_counters.py)
 
 ## Execution and workspace
 
-For a projected table use $r$ in place of $n$ when computing $h,k,w$.
-Discarded bytes add $n-r$ commands. Reading the prefix and reaching the
-root costs $53h-5$ commands, and a fork at most eleven on a path, one
-fewer at the root. A leaf costs $w$ moves and at most $w$ units, the walk
-back $w+h$, addressing at most $51(k-1)+w-2$, and decoding 142, or 150
-for the inverse. Their sum is at most $65n-14k+4w+91$. It is attained by
-the all-ones row when the inverse ships and the last word holds only
-threes. From seven inputs it exceeds the $75n+49$ of OR and the other
-trees; through six it is below.
+In the walk a sum is at most 255, so doubling and adding take at most eleven
+commands a unit and input, and moving it takes $(2s+3)v+s+3$ with $v$
+units left: 1.3 million commands at most with $s=17$, more with later inputs. A halving clears or
+moves cells of at most 255 units. All else runs at most once, but for the
+six or eight passes of a read, print or fix. The head reaches at most $255s$
+cells left of the index, or the end of the layout, whose cells take eight
+bits.
 
-The head reaches cell $\max(3h+w,2h+w+4)$. At most $w/2$ cells hold a
-code of $-1$, eight bits each; the rest of the word is empty. A suffix byte adds
-five bits and the prefix, the far cells and the empty ones one each. Thus the
-tape costs at most $9w/2+3h+6$ bits. Add the bit lengths of the head's
-reach, $n$ and the source length for the pointer, input cursor and
-instruction counter. From four inputs this exceeds OR's
-$7n+\mathrm{bl}(2n)+\mathrm{bl}(n)+\mathrm{bl}(47n+51)$, which is the
-maximum through three.
-
-In the two-counter lookup a fork runs one chain, and everything else runs
-at most once but three loops: adding up $i$ inputs, six commands a unit;
-copying the sum to both counters, $2D+8$ a unit for at most $2^{c-1}-1$
+In the two-counter lookup everything runs at most once but four loops: reads and prints, 60 commands past their
+characters; adding up raw inputs, six commands a unit for at most 255 units
+each; copying the sum to both counters, $2D+8$ a unit for at most $2^{c-1}-1$
 units; and moving the level out, $2D+7$ for at most seven units. Its tape
-gives a cell three bits, bytes read or printed six and others one. The
-caps on $c$ and $m$ keep both polynomial in $n$.
+gives a cell three bits, bytes read or printed eight with their loop's count
+and others one.
+
+Counting ones, toggling a bit and the trees take fewer commands and cells from
+three inputs. One and two inputs are exhaustive.
+
+## oBrainfuck
+
+The $k$-th `[` pairs with the $k$-th `]`. In `[A[B]C]` a nonzero cell runs
+`A` and `B` in turn, a zero after `B` runs `C`, and a nonzero after `C` goes
+back to `B`. So `[<s+>s[-]<s]` walks the count plus one strides of $s$, and
+the table is laid out as above with $g=1$, its index summed by flat loops, at
+most seven inputs, each later one moving to another gap. That costs at most
+
+$$
+3T/2+O(n)
+$$
+
+characters; the bound counts the chain, fix, walk, moves and decoder exactly,
+and a walk carries up to 256 units. The worst programs have 37, 82, 135 and
+152 characters at one through four inputs. From eight inputs the two-counter
+lookup above races it; its nests close together on an empty cell, where
+ordinal and nested pairing agree.
+[Emitter](../../src/esolangs/languages/obrainfuck/generator.py)

@@ -10,11 +10,14 @@ bf_derivative = true
 [schemes]
 folds_without_tree = true
 
+[catalogue]
+folding_constant = "a constant span is blank cells the walk steps over, trimmed at the far end; n=10 zero half 1,381 chars against 1,758 with a fold, sparse 1,203 against 1,580"
+
 [proof_status]
 labels = ["linear lookup"]
-qualification = "table laid on the tape loop-free; each input bit moves the head 2^(n-1-i) cells across a zero block inside one flat loop; the head steps back T and prints; from six inputs mostly two rows a cell, the last input picking one; from eight a chunk updated between two counters"
+qualification = "pairs of rows laid on the tape; a raw input sum walks to one under ordinal pairing, or over counts of ones, or tests parity; from eight a chunk updated between two counters races"
 
-definitions = ["F = the shorter [lookup size bound](brainfuck-size.md#two-counters)", "E = the [two-counter step bound](brainfuck-size.md#execution-and-workspace)"]
+definitions = ["F = the shorter [lookup size bound](brainfuck-size.md#obrainfuck)", "E = the slower [lookup step bound](brainfuck-size.md#execution-and-workspace)", "V = the larger lookup tape bound in bits", "P = the larger lookup reach in cells"]
 
 [ablations]
 version = 1
@@ -42,18 +45,19 @@ audited = 2026-12-19
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 notes = "Two rows a cell halve the layout, strides and step back; the last input picks the row for 51 fixed characters more. Random tables, one row a cell to the shorter: 0.1% at n=5, 8.1%, 16.8%, 24.7% at n=6 to 8 (200 each), 36.0% at n=10, 40.8% at n=12, 42.2% at n=14; none grew (notes/five-20261219/walks_measure.py). Runs shorten from n=8, 4,126 to 2,692 commands at n=10; a code below zero holds 8 bits, so the worst tape rises from 2T to 9T/2 bits."
 
-[ablations.two_counters_20261220]
+
+[ablations.raw_walk_20261220]
 kind = "replay"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 8896, after = 5572, unit = "chars" }
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 686, after = 535, unit = "chars" }
 budget = 30
 band = "fast"
-rows = [0, 1365, 2730, 4095]
+rows = [0, 85, 170, 255]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "brainfuck's lookup with no forks: at most 256 chunks, and as many cells a chunk as that leaves. Its nests close together on an empty cell, so the k-th opener meeting the k-th closer runs the same. Random tables: 5.2% n=8, 13.6% n=9, 23.8% n=10, 31.2% n=11, 37.4% n=12, 44.1% n=14, 47.3% n=16."
+baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
+notes = "Every input cost 49 characters to read. Raw digits now fold into one index, and in [A[B]C] a nonzero cell runs A and B in turn and a zero after B runs C, so [<s+>s[-]<s] walks the index plus one strides. The same shape reads a run of inputs in one loop and tests parity in nine characters. Random tables (12 each): 54.9% n=3, 57.0% n=4, 62.5% n=5, 63.1% n=6, 62.9% n=7, 57.9% n=8, 48.5% n=9, 38.4% n=10, 33.0% n=11, 25.2% n=12. Parity 2,205 to 67 at n=10. Worst n=4 309 to 152."
 
 [evidence]
 version = 1
@@ -61,7 +65,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 312
+size = 61
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -70,7 +74,7 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2033
+size = 1656
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
@@ -81,58 +85,37 @@ construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 witnesses = "esolangs.languages.obrainfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# One row a cell: layout 2(T - 1), one step onto the block, 52 per one-bit
-# read plus its 2^(n-1-i) moves (T - 1 in all), T back and 49 to print: the
-# all-ones row of a table with T - 1 ones.  Two rows a cell run their text
-# once, but for 8 more commands per unit past the first copied (at most 4
-# units), 2 more per unit past the first cleared (4 cells of at most 3) and 2
-# in the walk; stopping 5 cells early to have 4 to clear skips 9: 33 in all.
+# A walk takes up to 256 strides, carrying its count (docs/proofs/brainfuck-size.md).
 cases = [
-    { through = 4, expression = "4T + 52n + 47" },
-    { through = 5, expression = "462" },
-    { through = 7, expression = "9T/4 + 52n + 132" },
+    { through = 1, expression = "389" },
+    { through = 2, expression = "780" },
     { expression = "E" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.obrainfuck.proof_formulas:step_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = [1, 2]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "commands"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# One row a cell: 2T one-bit cells, one widened to an ASCII byte; the head
-# reaches 2T - 1.  A constant holds two ASCII bytes at the head's first two
-# cells.  Two rows a cell: T/2 - 1 codes of -1 at 8 bits, the selected cell
-# 1, its two tests 8 each, the printed byte 6 and T/2 - 3 zeros, the head
-# reaching T - 1: 9T/2 + 12 and n.
-# n = 1: every table run (2026-12-19).  The two-counter lookup's tape of
-# 4D+c+8 cells, D <= T/16 of them 3 bits and the byte cells 6, is shorter.
+# Every cell the head can reach, layout cells as bytes.
 cases = [
-    { through = 1, expression = "20" },
-    { through = 4, expression = "max(2T+n+6,13)+bl(L)+bl(n)" },
-    { expression = "9T/2+n+12+bl(L)+bl(n)" },
+    { through = 1, expression = "23" },
+    { through = 2, expression = "31" },
+    { expression = "V+bl(P)+bl(n)+bl(L)" },
 ]
-exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+source_terms = { names = ["V", "P"], provider = "esolangs.languages.obrainfuck.proof_formulas:tape_terms" }
+exact = [1, 2]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-# One row a cell: 3T + ones + 52n + 48 with ones <= T - 1; constants
-# n + 50 + b.  Two: 3T/2 + S + 52n + 99, S the codes' sizes.  A pair 11, 10,
-# 00, 01 costs 1, 0, 1, 2 at shift 1 and 2, 1, 0, 1 (plus one fixed) at
-# shift 2, so the shorter has S <= 3T/4, met by half 11 and half 01.  At n=5
-# the two layouts cross at nine 11 and seven 01.
-cases = [
-    { through = 4, expression = "4T + 52n + 47" },
-    { through = 5, expression = "429" },
-    { through = 7, expression = "9T/4 + 52n + 99" },
-    { expression = "F" },
-]
+expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.obrainfuck.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
@@ -147,14 +130,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 216, "1" = 219, "2" = 220, "3" = 223, "4" = 222, "5" = 225, "6" = 226, "7" = 229 }, source_units = 229 }
-"00001100" = { commands_by_row = { "0" = 159, "1" = 159, "2" = 162, "3" = 162, "4" = 163, "5" = 163, "6" = 166, "7" = 166 }, source_units = 166 }
-"00110110" = { commands_by_row = { "0" = 219, "1" = 222, "2" = 223, "3" = 226, "4" = 225, "5" = 228, "6" = 229, "7" = 232 }, source_units = 232 }
-"0110" = { commands_by_row = { "0" = 159, "1" = 162, "2" = 163, "3" = 166 }, source_units = 166 }
-"01101001" = { commands_by_row = { "0" = 219, "1" = 222, "2" = 223, "3" = 226, "4" = 225, "5" = 228, "6" = 229, "7" = 232 }, source_units = 232 }
-"0110100110010110" = { commands_by_row = { "0" = 289, "1" = 292, "2" = 293, "3" = 296, "4" = 295, "5" = 298, "6" = 299, "7" = 302, "8" = 299, "9" = 302, "10" = 303, "11" = 306, "12" = 305, "13" = 308, "14" = 309, "15" = 312 }, source_units = 312 }
-"1101001101101101" = { commands_by_row = { "0" = 291, "1" = 294, "2" = 295, "3" = 298, "4" = 297, "5" = 300, "6" = 301, "7" = 304, "8" = 301, "9" = 304, "10" = 305, "11" = 308, "12" = 307, "13" = 310, "14" = 311, "15" = 314 }, source_units = 314 }
-"11111110" = { commands_by_row = { "0" = 222, "1" = 225, "2" = 226, "3" = 229, "4" = 228, "5" = 231, "6" = 232, "7" = 235 }, source_units = 235 }
+"00000001" = { commands_by_row = { "0" = 1337, "1" = 1313, "2" = 1316, "3" = 1300, "4" = 1316, "5" = 1300, "6" = 1303, "7" = 1295 }, source_units = 93 }
+"00001100" = { commands_by_row = { "0" = 592, "1" = 592, "2" = 618, "3" = 618, "4" = 584, "5" = 584, "6" = 602, "7" = 602 }, source_units = 57 }
+"00110110" = { commands_by_row = { "0" = 938, "1" = 942, "2" = 956, "3" = 960, "4" = 991, "5" = 988, "6" = 1011, "7" = 1012 }, source_units = 134 }
+"0110" = { commands_by_row = { "0" = 765, "1" = 776, "2" = 776, "3" = 779 }, source_units = 49 }
+"01101001" = { commands_by_row = { "0" = 1403, "1" = 1414, "2" = 1417, "3" = 1420, "4" = 1417, "5" = 1420, "6" = 1423, "7" = 1434 }, source_units = 60 }
+"0110100110010110" = { commands_by_row = { "0" = 1890, "1" = 1901, "2" = 1904, "3" = 1907, "4" = 1904, "5" = 1907, "6" = 1910, "7" = 1921, "8" = 1904, "9" = 1907, "10" = 1910, "11" = 1921, "12" = 1910, "13" = 1921, "14" = 1924, "15" = 1927 }, source_units = 61 }
+"1101001101101101" = { commands_by_row = { "0" = 1074, "1" = 1078, "2" = 1091, "3" = 1092, "4" = 1123, "5" = 1123, "6" = 1143, "7" = 1147, "8" = 1196, "9" = 1197, "10" = 1236, "11" = 1237, "12" = 1296, "13" = 1300, "14" = 1361, "15" = 1362 }, source_units = 149 }
+"11111110" = { commands_by_row = { "0" = 1276, "1" = 1294, "2" = 1297, "3" = 1323, "4" = 1297, "5" = 1323, "6" = 1326, "7" = 1360 }, source_units = 97 }
 
 [audits]
 trick_prototype = 2026-11-27

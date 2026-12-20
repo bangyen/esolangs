@@ -1,28 +1,24 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-constant_ascii_counter_cutoff = { tables = [{ arity = 1, rule = "one" }, { arity = 2, rule = "one" }], benchmark = false, test = "test_boolean_brainfuck.py::test_affine_stream_all_small_coefficients_within_ledger" }
-literal_counter_arity_cutoff = { tables = [{ arity = 1, rule = "and" }, { arity = 2, rule = "and" }], benchmark = false, test = "test_boolean_brainfuck.py::test_literal_counter_consumes_inputs_within_revised_bounds[2]" }
-
 [curation]
 backlinks = 2031
 
 [proof_status]
 labels = ["tree"]
-qualification = "zero-pruned decision tree; residuals defer through level flags; affine tables stream; pair-coded words, walked back once, or updated between two counters, share a decoder"
+qualification = "a raw input sum walks over pairs of rows or counts, or tests parity; a zero-pruned tree and a chunk updated between two counters race"
 
-definitions = ["F = the [longest lookup or small tree](brainfuck-size.md)", "W = 2^K-cell answer words, K = min(n-2,bl(3n)+1)", "E = the larger [lookup step bound](brainfuck-size.md#execution-and-workspace)", "V = the larger lookup tape bound in bits", "P = the larger lookup reach in cells"]
+definitions = ["F = the [longest lookup or small program](brainfuck-size.md)", "E = the slowest [lookup step bound](brainfuck-size.md#execution-and-workspace)", "V = the larger lookup tape bound in bits", "P = the larger lookup reach in cells"]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 240, "1" = 240, "2" = 240, "3" = 240, "4" = 247, "5" = 247, "6" = 254, "7" = 261 }, source_units = 179 }
-"00001100" = { commands_by_row = { "0" = 171, "1" = 171, "2" = 176, "3" = 176, "4" = 195, "5" = 195, "6" = 200, "7" = 200 }, source_units = 216 }
-"00110110" = { commands_by_row = { "0" = 218, "1" = 218, "2" = 229, "3" = 229, "4" = 232, "5" = 239, "6" = 243, "7" = 236 }, source_units = 271 }
-"0110" = { commands_by_row = { "0" = 163, "1" = 170, "2" = 174, "3" = 167 }, source_units = 186 }
-"01101001" = { commands_by_row = { "0" = 200, "1" = 216, "2" = 216, "3" = 232, "4" = 216, "5" = 232, "6" = 232, "7" = 248 }, source_units = 263 }
-"0110100110010110" = { commands_by_row = { "0" = 250, "1" = 266, "2" = 266, "3" = 282, "4" = 266, "5" = 282, "6" = 282, "7" = 298, "8" = 266, "9" = 282, "10" = 282, "11" = 298, "12" = 282, "13" = 298, "14" = 298, "15" = 314 }, source_units = 334 }
-"1101001101101101" = { commands_by_row = { "0" = 319, "1" = 324, "2" = 300, "3" = 305, "4" = 289, "5" = 294, "6" = 324, "7" = 329, "8" = 297, "9" = 302, "10" = 313, "11" = 318, "12" = 321, "13" = 326, "14" = 302, "15" = 307 }, source_units = 370 }
-"11111110" = { commands_by_row = { "0" = 245, "1" = 245, "2" = 245, "3" = 245, "4" = 252, "5" = 252, "6" = 259, "7" = 271 }, source_units = 189 }
+"00000001" = { commands_by_row = { "0" = 1023, "1" = 1009, "2" = 1009, "3" = 1002, "4" = 1009, "5" = 1002, "6" = 1002, "7" = 1002 }, source_units = 84 }
+"00001100" = { commands_by_row = { "0" = 579, "1" = 579, "2" = 596, "3" = 596, "4" = 579, "5" = 579, "6" = 589, "7" = 589 }, source_units = 56 }
+"00110110" = { commands_by_row = { "0" = 410, "1" = 410, "2" = 421, "3" = 421, "4" = 424, "5" = 431, "6" = 435, "7" = 428 }, source_units = 139 }
+"0110" = { commands_by_row = { "0" = 920, "1" = 929, "2" = 929, "3" = 937 }, source_units = 50 }
+"01101001" = { commands_by_row = { "0" = 1335, "1" = 1344, "2" = 1344, "3" = 1352, "4" = 1344, "5" = 1352, "6" = 1352, "7" = 1361 }, source_units = 51 }
+"0110100110010110" = { commands_by_row = { "0" = 1750, "1" = 1759, "2" = 1759, "3" = 1767, "4" = 1759, "5" = 1767, "6" = 1767, "7" = 1776, "8" = 1759, "9" = 1767, "10" = 1767, "11" = 1776, "12" = 1767, "13" = 1776, "14" = 1776, "15" = 1784 }, source_units = 52 }
+"1101001101101101" = { commands_by_row = { "0" = 3201, "1" = 3203, "2" = 3217, "3" = 3216, "4" = 3247, "5" = 3250, "6" = 3263, "7" = 3265, "8" = 3322, "9" = 3321, "10" = 3351, "11" = 3350, "12" = 3410, "13" = 3412, "14" = 3468, "15" = 3467 }, source_units = 151 }
+"11111110" = { commands_by_row = { "0" = 989, "1" = 999, "2" = 999, "3" = 1016, "4" = 999, "5" = 1016, "6" = 1016, "7" = 1040 }, source_units = 88 }
 
 [ablations]
 archive_refs = [
@@ -64,7 +60,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 760
+size = 58
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -72,7 +68,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 [[evidence.anchors]]
 arity = 12
 rule = "parity"
-size = 902
+size = 60
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -80,7 +76,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 501
+size = 80
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -89,7 +85,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2033
+size = 1414
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -101,33 +97,29 @@ witnesses = "esolangs.languages.brainfuck.tests.resource_witnesses:resource_tabl
 corpus = "esolangs.languages.brainfuck.tests.resource_witnesses:large_size_tables"
 
 [resource_evidence.execution]
-# OR's two-pass counter, then a word of threes selected by the all-ones row.
+# A walk takes up to 255 strides, carrying its count (docs/proofs/brainfuck-size.md).
 cases = [
-    { through = 6, expression = "75n + 49" },
+    { through = 1, expression = "389" },
+    { through = 2, expression = "942" },
     { expression = "E" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.brainfuck.proof_formulas:step_terms" }
-exact = [3, 4, 5, 6, 7]
-arities = [3, 4, 5, 6, 7, 8]
-first = 3
+exact = [1, 2]
+arities = [1, 2, 3, 6, 7, 8]
+first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula} past n = {previous}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# The singleton counter holds n raw bytes and a two-bit counter.
-# Its longest winning source is OR: 35n-7 reader, 12n-1 singleton
-# body and 59 inverted print. Other trees hold at most one wide
-# cell among 2n+1 bits, or one ASCII byte among 2n+2 bits.
-# From n=4 a word of w/2 codes of -1, 8 bits each, outgrows it.
+# Every cell the head can reach, layout cells as bytes.
 cases = [
-    { through = 1, expression = "18" },
-    { through = 3, expression = "7n+bl(2n)+bl(n)+bl(47n+51)" },
-    { through = 7, expression = "9W/2-3K+3n+6+bl(2n-2K+W+max(n-K,4))+bl(n)+bl(L)" },
+    { through = 1, expression = "23" },
+    { through = 2, expression = "30" },
     { expression = "V+bl(P)+bl(n)+bl(L)" },
 ]
-source_terms = { names = ["K", "W", "V", "P"], provider = "esolangs.languages.brainfuck.proof_formulas:tape_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+source_terms = { names = ["V", "P"], provider = "esolangs.languages.brainfuck.proof_formulas:tape_terms" }
+exact = [1, 2]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
 description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
@@ -135,24 +127,11 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 [resource_evidence.scaling]
 expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.brainfuck.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7]
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
-
-[ablations.two_counters_20261220]
-kind = "replay"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 7565, after = 5572, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 1365, 2730, 4095]
-scale = 1
-audited = 2026-12-20
-construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "The tree wrote a whole word per leaf. One word now stays in cells, each a pair of rows as a level modulo four in Gray code, and walks between two counters rewrite it, one chunk a walk, until the count runs out. Random tables: 7.8% n=8, 11.2% n=9, 17.7% n=10, 21.8% n=11, 26.3% n=12, 32.1% n=14, 34.6% n=16, 35.0% n=18. Commands rise: 7,797 against 1,285 at n=12, 27,388 against 1,415 at n=14, 53,651 at n=17."
 
 [semantic_evidence]
 version = 1
@@ -162,36 +141,15 @@ tests = [
     "src/esolangs/languages/brainfuck/tests/test_semantic_oracle.py::test_raw_programs_match_independent_oracle",
 ]
 
-[ablations.word_pairs_20261203]
-kind = "measurement"
-audited = 2026-12-03
+[ablations.raw_walk_20261220]
+kind = "replay"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2033 }
-scale = 1
+source = { before = 2033, after = 1414, unit = "chars" }
+budget = 30
+band = "fast"
 rows = [0, 341, 682, 1023]
-budget = 10
-band = "fast"
-construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-notes = "A prefix writes two answers per cell. Suffix bits address one cell and select its decoded bit. Both output polarities compete. The two-input lookup for 0011 costs 30 workspace bits against the proved 27. Four random seeds per arity save 57.9% at seventeen inputs and 57.1% at eighteen. Sixteen-input parity retains the affine stream at 1186 characters against 246702 packed. Three-input tables total 63525 characters and 455168 commands, down from 64098 and 462650. At ten inputs seed 1847 drops from 9648 to 5234 characters across all 1024 correct outputs. Peak commands rise from 724 to 744 and peak written bits from 49 to 57."
-
-[ablations.one_way_words]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2033, unit = "chars" }
-budget = 30
-band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-20
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-notes = "Both arms of a prefix fork finish past the word's last code, so the word is walked back once; codes are laid out less one, -1 to 2, and lifted before decoding; suffix bits bl(3n)+1, not bl(n). Random tables, old to new: 2.0% at n=4, 4.8%, 16.0%, 26.9%, 26.4% at n=5 to 8 (200 each), 42.7% at n=10, 51.6% at n=12, 54.7% at n=14; 5 of 400 grew at n=4 and 5, none from n=6 (notes/five-20261219/walks_measure.py). All n=3 tables total 63,555 characters, 63,525 before. One suffix bit fewer saves 38.6% at n=10. Worst commands rise from 75n+49 at n=7 (604 against 574), worst tape from n=4."
-
-[ablations.wider_suffix_20261217]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2033, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-17
-construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-notes = "suffix bits min(m-2, bl(m)) instead of bl(m)-1: a leaf holds twice the rows, halving the 18-char prefix nodes for 2 more moves a pair: 5,234 -> 4,367 here.  200 random tables save 14.1% n=6, 17.8% n=7, 13.7% n=8; 20 save 15.9% n=9, 17.4% n=10.  n<=4 keep k (two prefix bits), so the n=3/4 worst sizes stay.  bl(m)+1 saves 19.9% at n=8 but broke the worst execution then claimed (666 > 75n+49 = 649) at n=8; [ablations.one_way_words] takes it."
+baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
+notes = "Every input cost 49 characters to read. One loop now sums the raw digits and one fix takes off their excess modulo 256; the sum walks over the whole table, two rows a cell with an empty cell every 1 to 16, or counts ones, or toggles a bit. Lone reads subtract in six passes. Random tables (12 each): 55.7% n=3, 58.6% n=4, 63.0% n=5, 59.7% n=6, 56.3% n=7, 47.8% n=8, 39.5% n=9, 29.1% n=10, 21.0% n=11, 13.2% n=12. Parity 760 to 58 and majority 1,754 to 107 at n=10. Worst n=4 374 to 154. Past 13 inputs further inputs each move the head to a gap, and that walk beats the two counters by 0.7 to 2.0% at n=13..18; the counters still win where chunks resemble their neighbours. Commands rise to 1.3 million at most, from 1,285 at n=12."

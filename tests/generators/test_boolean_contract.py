@@ -108,19 +108,19 @@ def test_the_tree_program_spends_its_permutation_on_the_tested_cell() -> None:
         perm: len(_bf_ordered("00010111", perm)) for perm in permutations(range(3))
     }
     assert lengths == {
-        (0, 1, 2): 270,
-        (0, 2, 1): 286,
-        (1, 0, 2): 280,
-        (1, 2, 0): 290,
-        (2, 0, 1): 286,
-        (2, 1, 0): 286,
+        (0, 1, 2): 138,
+        (0, 2, 1): 154,
+        (1, 0, 2): 148,
+        (1, 2, 0): 158,
+        (2, 0, 1): 154,
+        (2, 1, 0): 154,
     }
 
     # One and two inputs, where the tape is short enough that an off-by-one
     # in the move would still land inside it.
-    assert len(_bf_ordered("01", (0,))) == 108
-    assert len(_bf_ordered("0110", (0, 1))) == 186
-    assert len(_bf_ordered("0110", (1, 0))) == 198
+    assert len(_bf_ordered("01", (0,))) == 54
+    assert len(_bf_ordered("0110", (0, 1))) == 94
+    assert len(_bf_ordered("0110", (1, 0))) == 106
 
     # Include an asymmetric table: majority and parity alone hide wrong maps.
     for table in ("01", "0110", "00010111", "00110110"):

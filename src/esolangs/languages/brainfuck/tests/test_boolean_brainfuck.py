@@ -1,82 +1,21 @@
 """brainfuck generator tests."""
 
 import random
-from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs.debugger import make_vm
-from esolangs.runtime.io import ScriptedIO
+from esolangs.languages.brainfuck.interpreter import run
 from scripts.benchmark import WrittenState
-from scripts.docs.evidence import construction_boundaries
 from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
-from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
-    assert_saved_rows,
-    assert_shared_program,
     constant_programs,
-    evaluate_generated,
     measure_run,
     three_input_corpus_size,
 )
 from tests.support.reference import REFERENCE
-
-
-@pytest.mark.medium
-def test_affine_stream_all_small_coefficients_within_ledger() -> None:
-    from esolangs.languages.brainfuck.generator import _affine_stream
-
-    assert_analysis_complement("brainfuck", "affine_form", "0110100110010110")
-    _check_constants()
-    _check_zero_guards()
-    admitted = 0
-    for n in range(1, 6):
-        for mask in range(1 << n):
-            for bias in (0, 1):
-                table = "".join(
-                    str((row & mask).bit_count() % 2 ^ bias) for row in range(1 << n)
-                )
-                source = _affine_stream(table)
-                if source is None:
-                    continue
-                admitted += 1
-                for row, expected in enumerate(table):
-                    vm = make_vm(REFERENCE, source, stdin=f"{row:0{n}b}")
-                    commands, written = measure_run(vm, limit=69 * n + 44)
-                    assert vm.halted
-                    assert vm.output == expected
-                    assert commands <= 69 * n + 44
-                    assert (
-                        written.bits
-                        <= 2 * n
-                        + 6
-                        + (2 * n).bit_length()
-                        + n.bit_length()
-                        + len(source).bit_length()
-                    )
-    assert admitted > 0
-    assert _affine_stream("0001") is None
-
-
-@pytest.mark.medium
-def test_affine_stream_reduces_cap_parity_within_ledger() -> None:
-    from esolangs.languages.brainfuck.generator import _bf_ordered
-
-    n = 16
-    table = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-    previous = _bf_ordered(table, tuple(range(n)))
-    assert_shared_program(
-        REFERENCE,
-        table,
-        previous,
-        69 * n + 44,
-        lambda p: (
-            2 * n + 6 + (2 * n).bit_length() + n.bit_length() + len(p).bit_length()
-        ),
-        rows=[0, 1, 2, 3, 32767, 32768, 65534, 65535],
-    )
 
 
 @pytest.mark.parametrize("blocks", [((1, 0), (1, 4)), ((2, 0), (1, 0)), ((3, 0),)])
@@ -87,104 +26,113 @@ def test_deferred_flags_require_ordered_distinct_levels(blocks) -> None:
         flag_tree_body("01101001", (0, 1, 2), 4, 6, shared_blocks=blocks)
 
 
-@pytest.mark.medium
-def test_multiple_residuals_reduce_guarded_parity_within_ledger() -> None:
-    assert_analysis_complement("brainfuck", "flag_tree_body", "0001")
-    with pytest.MonkeyPatch.context() as patch:
-        _check_shared_body_must_be_strictly_shorter(patch)
-    from esolangs.generation.shared_block import repeated_block
-    from esolangs.generation.shared_flag import flag_tree_body
+def _tables(n: int) -> list[str]:
+    """Return tables for each route: dense, blank at an end, counted, affine."""
+    rows = range(1 << n)
+    rng = random.Random(n)
+    dense = f"{rng.getrandbits(1 << n):0{1 << n}b}"
+    odd = rng.randrange(1 << n)
+    mask = rng.randrange(1, 1 << n)
+    return [
+        dense,
+        "0" * (3 << n - 2) + dense[: 1 << n - 2],
+        dense[: 1 << n - 2] + "1" * (3 << n - 2),
+        "".join(dense[row & ~mask] for row in rows),
+        "".join("01"[row == odd] for row in rows),
+        "".join("01"[row != odd] for row in rows),
+        "".join(dense[row.bit_count()] for row in rows),
+        "".join(str((row & mask).bit_count() & 1) for row in rows),
+        "".join(str(1 - (row & mask).bit_count() % 2) for row in rows),
+    ]
 
-    n = 10
-    residual = "".join(str(row.bit_count() & 1) for row in range(1 << (n - 4)))
-    table = "0" * (15 * len(residual)) + residual
-    body, _ = flag_tree_body(
-        table, tuple(range(n)), 2 * (n - 1), 2 * n, shared=repeated_block(table)
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [2, 3, 4, 5, 6, 8, 10])
+def test_every_lookup_answers_within_its_bounds(n: int) -> None:
+    from esolangs.generation.algebraic import affine_form
+    from esolangs.generation.projection import essential_inputs, read_at
+    from esolangs.generation.raw_index import filled_gaps
+    from esolangs.languages.brainfuck.lookup import counted as spell
+    from esolangs.languages.brainfuck.lookup import (
+        counted_lookup,
+        lookups,
+        parity_lookup,
     )
-    previous = ">>".join("," + "-" * 48 for _ in range(n)) + body + "+" * 48 + "."
-    # The word lookup now wins this table on wider tape; check the tree.
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            "esolangs.languages.brainfuck.generator.shorter_lookup",
-            lambda _table, _n, incumbent: incumbent,
-        )
-        assert len(esolangs.generate(REFERENCE, table).source) < len(previous)
-        assert_shared_program(
-            REFERENCE,
-            table,
-            previous,
-            69 * n + 44,
-            lambda p: (
-                2 * n + 6 + (2 * n).bit_length() + n.bit_length() + len(p).bit_length()
-            ),
-            rows=[
-                *range(15 * len(residual), len(table)),
-                *[prefix * len(residual) + len(residual) - 1 for prefix in range(15)],
-            ],
-        )
+    from esolangs.languages.brainfuck.proof_formulas import scaling_terms
+
+    used = set()
+    for table in _tables(n):
+        kept = essential_inputs(table, n)
+        if not kept:
+            continue
+        programs = [("shipped", esolangs.generate(REFERENCE, table).source)]
+        assert len(programs[0][1]) <= scaling_terms(n, "")["F"]
+        if (form := affine_form(table, n)) is not None:
+            programs.append(("parity", parity_lookup(kept, n, form.bias)))
+        counted = counted_lookup(read_at(table, kept, n), kept, n, spell)
+        if counted is not None:
+            programs.append(("counted", counted))
+        for places in filled_gaps(kept):
+            programs += [
+                ("walk", code) for code in lookups(read_at(table, places, n), places, n)
+            ]
+        used.update(name for name, _ in programs)
+        size = 1 << n
+        rows = range(size) if n < 6 else (0, 1, size // 3, size - 2, size - 1)
+        for _, program in programs:
+            for row in rows:
+                io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
+                run(program, io)
+                assert io.getvalue() == table[row]
+                assert io.input_char() == ord("Q")
+    assert used == {"shipped", "parity", "counted", "walk"}
+
+
+@pytest.mark.parametrize("n", range(3, 14))
+def test_gapped_lookup_stays_within_its_size_bound(n: int) -> None:
+    """A pair costs at most one unit whichever of the four codings wins."""
+    from esolangs.languages.brainfuck.lookup import WIDEST, gapped_lookup
+    from esolangs.languages.brainfuck.proof_formulas import gapped_bounds
+
+    pairs = 1 << (n - 1)
+    rng = random.Random(n)
+    for halvings in range(WIDEST.bit_length()):
+        if not 1 <= n - 1 - halvings <= 8:
+            continue
+        bound = gapped_bounds(n, halvings).chars
+        for weights in ((1, 1, 1, 1), (1, 0, 1, 0), (0, 1, 0, 1)):
+            codes = rng.choices(("00", "01", "11", "10"), weights, k=pairs)
+            table = "".join(codes)
+            program = gapped_lookup(table, list(range(n)), n, 1 << halvings)
+            assert 0.75 * bound <= len(program) <= bound
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [2, 3, 6])
-def test_literal_counter_consumes_inputs_within_revised_bounds(n: int) -> None:
-    from esolangs.languages.brainfuck.generator import brainfuck
+def test_a_wrapped_walk_stays_within_the_step_and_tape_bounds() -> None:
+    """Leaving leading rows out walks 255 strides for the row before them."""
+    from esolangs.languages.brainfuck.lookup import gapped_lookup
+    from esolangs.languages.brainfuck.proof_formulas import gapped_bounds
 
-    if n == 2:
-        _check_literal_counter_cutoff()
-
-    size = 1 << n
-    for exceptional in (0, size // 3, size - 1):
-        product = "0" * exceptional + "1" + "0" * (size - exceptional - 1)
-        for table in (product, product.translate(str.maketrans("01", "10"))):
-            source = brainfuck(table)
-            for row, expected in enumerate(table):
-                vm = make_vm(REFERENCE, source, stdin=f"{row:0{n}b}")
-                commands, written = measure_run(vm, limit=75 * n + 49)
-                assert vm.halted
-                assert vm.output == expected
-                assert vm.snapshot()[-1] == n
-                assert commands <= 75 * n + 49
-                assert written.bits <= (
-                    max(7 * n, 2 * n + 7)
-                    + (2 * n).bit_length()
-                    + n.bit_length()
-                    + len(source).bit_length()
-                )
+    table = "00" * 8 + "1000" * 11 + "0111"
+    for halvings in (0, 2):
+        bound = gapped_bounds(6, halvings)
+        program = gapped_lookup(table, list(range(6)), 6, 1 << halvings, wrap=True)
+        most = 0
+        for row in (0, 16):
+            vm = make_vm(REFERENCE, program, stdin=f"{row:06b}")
+            commands, written = measure_run(vm, limit=bound.steps)
+            assert vm.output == table[row]
+            most = max(most, commands)
+            assert written.bits <= bound.tape + sum(
+                value.bit_length() for value in (bound.pointer, 6, len(program))
+            )
+        assert most > bound.steps // 3
 
 
-def _check_literal_counter_cutoff() -> None:
-    from esolangs.languages.brainfuck import generator
-
-    language = esolangs.Language(REFERENCE)
-    witnesses = construction_boundaries(language.name)["literal_counter_arity_cutoff"]
-    for witness in witnesses:
-        n, table = witness.arity, witness.table()
-        with patch.object(
-            generator, "_counter_reads", wraps=generator._counter_reads
-        ) as counter:
-            artifact = language.generate(table)
-        assert counter.call_count == 2 * int(n == 2)
-        restored = language.from_json(language.to_json(artifact))
-        prepared = language.prepare(restored)
-        for row, expected in enumerate(table):
-            result = prepared.evaluate([int(bit) for bit in f"{row:0{n}b}"])
-            assert result.answer == expected
-            assert result.observation.input_reads == n
-
-
-def _check_constants() -> None:
+def test_constants() -> None:
     from esolangs.languages.brainfuck.interpreter import _Machine
 
-    language = esolangs.Language(REFERENCE)
-    for witness in construction_boundaries(language.name)[
-        "constant_ascii_counter_cutoff"
-    ]:
-        table = witness.table()
-        artifact = language.generate(table)
-        assert (">++++++[>++++++++<-]>" in artifact.source) == (witness.arity == 2)
-        assert_saved_rows(language, artifact, table, range(len(table)))
-
-    for n, bit, _options, program in constant_programs("brainfuck", range(2, 13)):
+    for n, bit, _options, program in constant_programs("brainfuck", range(1, 13)):
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             stdin = esolangs.encode_inputs("brainfuck", list(map(int, f"{row:0{n}b}")))
             io = ReadFirstIO(stdin + "Q", expected=n)
@@ -201,95 +149,7 @@ def _check_constants() -> None:
             assert io.getvalue() == bit
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("brainfuck") == 63555
-
-
-def _check_zero_guards() -> None:
-    from esolangs.languages.brainfuck.interpreter import _Machine
-
-    inverted = False
-    for n, used in ((3, (0, 1, 2)), (5, (1, 3)), (7, (0, 4, 6))):
-        table = "".join(
-            str(int(any((row >> (n - i - 1)) & 1 for i in used)))
-            for row in range(1 << n)
-        )
-        for options in ({}, {"width": 1}, {"balance": True}):
-            source = esolangs.generate("brainfuck", table, **options).source
-            inverted |= "-[+" in "".join(source.split())
-            for row in (0, 1, (1 << n) - 1):
-                io = ReadFirstIO(f"{row:0{n}b}Q", expected=0)
-                io.expected = n
-                machine = _Machine(source, io)
-                written = WrittenState(machine.workspace_snapshot())
-                commands = 0
-                while not machine.halted:
-                    command = machine.code[machine.ind]
-                    machine.step()
-                    written.sample(machine.workspace_snapshot())
-                    commands += int(command in "+-<>[],.")
-                    assert commands <= 75 * n + 49
-                assert io.getvalue() == table[row]
-                assert io.reads == n
-                assert io.past_end == 0
-                assert io.input_char() == ord("Q")
-                assert written.bits <= (
-                    max(7 * n, 2 * n + 7)
-                    + (2 * n).bit_length()
-                    + n.bit_length()
-                    + len(source).bit_length()
-                )
-    assert inverted
-
-
-def _check_shared_body_must_be_strictly_shorter(monkeypatch) -> None:
-    import importlib
-
-    from esolangs.generation.helpers import move_text
-    from esolangs.generation.shared_flag import shared_flag_tree
-    from esolangs.languages.brainfuck.interpreter import _Machine
-
-    module = importlib.import_module("esolangs.languages.brainfuck.generator")
-    assert module.shared_flag_tree is shared_flag_tree
-    monkeypatch.setattr(
-        module,
-        "shared_flag_tree",
-        lambda _table, _perm, start, result, **_kw: (
-            move_text(start, result, ">", "<") + "+",
-            abs(result - start) + 1,
-        ),
-    )
-    assert evaluate_generated("brainfuck", "0001") == "1111"
-    table, order, tail = "0011", (0, 1), "+" * 48 + "."
-    monkeypatch.setattr(module, "shared_flag_tree", lambda *_a, **_k: None)
-    plain = module._tree_for(table, order, tail)
-    header = ">>".join("," + "-" * 48 for _ in order)
-    body = plain[len(header) : -len(tail)] + "><"
-    # An admitted alternative may be equivalent while its text is longer.
-    monkeypatch.setattr(
-        module, "shared_flag_tree", lambda *_a, **kw: (body, kw["command_budget"])
-    )
-    assert module._tree_for(table, order, tail) == plain
-    for source in (plain, header + body + tail):
-        for row in range(4):
-            io = ScriptedIO(f"{row:02b}")
-            machine = _Machine(source, io)
-            count_steps(machine, 69 * 2 + 44)
-            assert io.getvalue() == table[row]
-
-
-@pytest.mark.parametrize("position", [0, 3, 5, 6])
-def test_pair_lookup_reads_discarded_bytes_in_order(position: int) -> None:
-    from esolangs.languages.brainfuck.tests.resource_witnesses import resource_tables
-
-    word = resource_tables(6)[-1]
-    stride = 1 << (6 - position)
-    table = "".join(
-        word[(row // (2 * stride)) * stride + row % stride] for row in range(128)
-    )
-    language = esolangs.Language(REFERENCE)
-    program = language.generate(table)
-    assert len(program.source) == len(language.generate(word).source) + 1
-    assert_saved_rows(language, program, table, range(len(table)))
+    assert three_input_corpus_size("brainfuck") == 29368
 
 
 @pytest.mark.slow
@@ -325,9 +185,9 @@ def test_level_moves_stay_under_their_price() -> None:
 
 def _swinging_table(n: int) -> str:
     """Every pair swings two levels a chunk; one change keeps inputs essential."""
-    from esolangs.languages.brainfuck.lookup import counter_widths
+    from esolangs.generation.two_counters import chunk_inputs
 
-    cells = 1 << counter_widths(n)[2]
+    cells = 1 << (n - 1 - chunk_inputs(n))
     chunks = (1 << n) // (2 * cells)
     pairs = ("00", "10", "11", "01")
     return "".join(
@@ -340,13 +200,12 @@ def _swinging_table(n: int) -> str:
 @pytest.mark.parametrize("n", [8, 9, 10])
 def test_two_counters_stay_within_their_bounds(n: int) -> None:
     from esolangs.generation.two_counters import two_counter_lookup
-    from esolangs.languages.brainfuck.lookup import counter_widths
     from esolangs.languages.brainfuck.proof_formulas import counter_bounds
 
-    bound = counter_bounds(n, counter_widths(n))
+    bound = counter_bounds(n)
     table = _swinging_table(n)
-    program = two_counter_lookup(table, n, counter_widths)
-    assert 0.97 * bound.chars <= len(program) <= bound.chars
+    program = two_counter_lookup(table, n)
+    assert 0.96 * bound.chars <= len(program) <= bound.chars
     size = 1 << n
     for row in (0, 1, size // 3, size - 2, size - 1):
         vm = make_vm(REFERENCE, program, stdin=f"{row:0{n}b}")
@@ -359,35 +218,14 @@ def test_two_counters_stay_within_their_bounds(n: int) -> None:
         )
 
 
-def test_two_counters_answer_with_ignored_inputs() -> None:
-    from esolangs.generation.two_counters import two_counter_lookup
-    from esolangs.languages.brainfuck.lookup import counter_widths
-
-    for ignored in [(), (0,), (1,), (9,), (2, 8)]:
-        used = [i for i in range(10) if i not in ignored]
-        inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
-        table = "".join(
-            inner[int("".join(f"{row:010b}"[i] for i in used), 2)]
-            for row in range(1024)
-        )
-        program = two_counter_lookup(table, 10, counter_widths)
-        assert len(esolangs.generate(REFERENCE, table).source) == len(program)
-        for row in range(0, 1024, 41):
-            vm = make_vm(REFERENCE, program, stdin=f"{row:010b}")
-            measure_run(vm, limit=6000)
-            assert vm.halted
-            assert vm.output == table[row]
-
-
 @pytest.mark.medium
-def test_two_counters_fork_into_chains_from_sixteen_inputs() -> None:
-    from esolangs.languages.brainfuck.lookup import counter_widths
-    from esolangs.languages.brainfuck.proof_formulas import counter_bounds
+def test_later_inputs_move_the_walk_from_fourteen_inputs() -> None:
+    from esolangs.languages.brainfuck.proof_formulas import step_terms
 
-    table = f"{random.Random(1847).getrandbits(1 << 16):0{1 << 16}b}"
+    table = f"{random.Random(1847).getrandbits(1 << 14):0{1 << 14}b}"
     program = esolangs.generate(REFERENCE, table).source
-    assert len(program) == 70147
-    for row in (0, 32767, 32768, 65535):
-        vm = make_vm(REFERENCE, program, stdin=f"{row:016b}")
-        count_steps(vm, counter_bounds(16, counter_widths(16)).steps)
+    assert len(program) == 17868
+    for row in (0, 8191, 8192, 16383):
+        vm = make_vm(REFERENCE, program, stdin=f"{row:014b}")
+        count_steps(vm, step_terms(14, "")["E"])
         assert vm.output == table[row]

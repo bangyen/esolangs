@@ -34,61 +34,75 @@ def test_kth_opener_pairs_with_kth_closer() -> None:
 
 
 @pytest.mark.medium
-def test_a_zero_quarter_indexes_into_the_scratch() -> None:
-    """Every zero quarter's fold runs every row, inside a zero half too."""
-    import random
-    from itertools import product
-
-    from esolangs.languages.obrainfuck.generator import _folded
-    from tests.support.evaluation import _evaluate
-
-    for bits, index, nested in product((3, 4, 6), range(4), (False, True)):
-        rng = random.Random(bits * 8 + index * 2 + nested)
-        quarter = 1 << (bits - 2 - nested)
-        cells = [rng.choice("01") for _ in range(1 << bits)]
-        cells[index * quarter : (index + 1) * quarter] = "0" * quarter
-        if nested:
-            cells[1 << (bits - 1) :] = "0" * (1 << (bits - 1))
-        table = "".join(cells)
-        program = _folded(table, quarter=True)
-        if program is not None:
-            assert _evaluate("oBrainfuck", program, inputs=bits) == table
+def test_every_lookup_answers_under_ordinal_pairing() -> None:
+    """Each route answers its rows within the bounds, ignored inputs included."""
+    for n in (1, 2, 3, 4, 5, 8, 9, 10):
+        _check_lookups(n)
 
 
-@pytest.mark.medium
-def test_two_rows_a_cell_at_either_shift() -> None:
-    """Both layouts answer every row, ignored inputs in each place included."""
-    import random
+def _check_lookups(n: int) -> None:
+    import esolangs
+    from esolangs.debugger import make_vm
+    from esolangs.languages.brainfuck.tests.test_boolean_brainfuck import _tables
+    from esolangs.languages.obrainfuck.generator import walk_lookup
+    from esolangs.languages.obrainfuck.proof_formulas import (
+        scaling_terms,
+        step_terms,
+        tape_terms,
+    )
+    from tests.support.event_io import count_steps
+    from tests.support.generator_support import measure_run
 
-    from esolangs.languages.obrainfuck.generator import _packed
-    from tests.support.evaluation import _evaluate
-
-    rng = random.Random(2)
-    core = [rng.choice("01") for _ in range(16)]
-    for ignored in (None, 0, 2, 3, 4):
-        bits = 4 + (ignored is not None)
-        table = "".join(
-            core[
-                int(
-                    "".join(c for i, c in enumerate(f"{r:0{bits}b}") if i != ignored), 2
-                )
+    size = 1 << n
+    steps = step_terms(n, "")["E"]
+    tape = tape_terms(n, "")
+    for table in _tables(n) if n > 1 else ("01", "10"):
+        program = esolangs.generate("oBrainfuck", table).source
+        assert len(program) <= scaling_terms(n, "")["F"]
+        programs = [program]
+        if n > 1 and "1" in table and "0" in table:
+            programs += [
+                walk_lookup(table, list(range(n)), n, wrap=wrap)
+                for wrap in (False, True)
             ]
-            for r in range(1 << bits)
-        )
-        for shift in (1, 2):
-            program = _packed(table, shift)
-            assert program is not None
-            assert _evaluate("oBrainfuck", program, inputs=bits) == table
+        rows = range(size) if n < 5 else (0, 1, size // 3, size - 2, size - 1)
+        for source in programs:
+            for row in rows:
+                vm = make_vm("oBrainfuck", source, stdin=f"{row:0{n}b}")
+                if n > 2:
+                    # Sampling the tape every step of a long walk takes minutes.
+                    count_steps(vm, steps)
+                    assert vm.output == table[row]
+                    continue
+                _, written = measure_run(vm, limit=steps)
+                assert vm.output == table[row]
+                assert written.bits <= tape["V"] + sum(
+                    value.bit_length() for value in (tape["P"], n, len(program))
+                )
+
+
+def test_walk_stays_within_its_size_bound() -> None:
+    import random
+
+    from esolangs.languages.obrainfuck.generator import walk_lookup
+    from esolangs.languages.obrainfuck.proof_formulas import walk_bounds
+
+    for n in range(2, 13):
+        bound = walk_bounds(n).chars
+        rng = random.Random(n)
+        for weights in ((1, 1, 1, 1), (1, 0, 1, 0), (0, 1, 0, 1)):
+            rows = rng.choices(("00", "01", "11", "10"), weights, k=1 << n - 1)
+            program = walk_lookup("".join(rows), list(range(n)), n, wrap=False)
+            assert 0.8 * bound <= len(program) <= bound
 
 
 def test_two_counters_answer_under_ordinal_pairing() -> None:
-    """The shipped program answers with crossed brackets, within its bounds."""
+    """The two-counter route answers with crossed brackets, within its bounds."""
     import random
 
-    import esolangs
     from esolangs.debugger import make_vm
+    from esolangs.generation.two_counters import two_counter_lookup
     from esolangs.languages.brainfuck.proof_formulas import counter_bounds
-    from esolangs.languages.obrainfuck.generator import counter_widths
     from tests.support.generator_support import measure_run
 
     for ignored in [(), (0,), (9,), (2, 8)]:
@@ -98,9 +112,9 @@ def test_two_counters_answer_under_ordinal_pairing() -> None:
             inner[int("".join(f"{row:010b}"[i] for i in used), 2)]
             for row in range(1024)
         )
-        program = esolangs.generate("oBrainfuck", table).source
-        assert "]]]" in program  # only this route closes a nest
-        bound = counter_bounds(10, counter_widths(10))
+        program = two_counter_lookup(table, 10)
+        assert "]]]" in program
+        bound = counter_bounds(10)
         assert len(program) <= bound.chars
         for row in range(0, 1024, 93):
             vm = make_vm("oBrainfuck", program, stdin=f"{row:010b}")

@@ -1,15 +1,7 @@
 """Brainfuck lookup: a chunk of rows in cells, updated between two counters."""
 
-from collections.abc import Callable
-
-from esolangs.generation.helpers import _ASCII_ZERO
-from esolangs.generation.one_way import one_way_tree
 from esolangs.generation.projection import essential_inputs, read_at
-
-#: Brainfuck text reading a digit, and the arms of a fork in a one-way tree.
-READ = "," + "-" * _ASCII_ZERO
-ONE = ">+<[->->"
-ZERO = "]>[->"
+from esolangs.generation.raw_index import PRINT, chain_inputs, read
 
 #: A pair of rows as a level modulo four: level ``h`` answers input ``b`` as
 #: whether ``h - b`` is 1 or 2 modulo four.
@@ -59,7 +51,7 @@ def _change(amount: int) -> str:
     return "+" * amount if amount > 0 else "-" * -amount
 
 
-def _chain(rows: str, cells: int, lead: int) -> str:
+def _chain(rows: str, cells: int) -> str:
     """Write the counted chunk and finish on the empty cell past its marker.
 
     The left counter is one before the base cell, the cells follow it, then
@@ -73,7 +65,7 @@ def _chain(rows: str, cells: int, lead: int) -> str:
         levels([_LEVEL[rows[at : at + 2]] for at in range(2 * cell, len(rows), width)])
         for cell in range(cells)
     ]
-    out = [">" * lead, *(">" + _change(path[0]) for path in paths), ">"]
+    out = [*(">" + _change(path[0]) for path in paths), ">"]
     chunks = len(rows) // width
     for chunk in range(1, chunks):
         moves = [_change(path[chunk] - path[chunk - 1]) for path in paths]
@@ -85,47 +77,36 @@ def _chain(rows: str, cells: int, lead: int) -> str:
     return "".join(out)
 
 
-def two_counter_lookup(
-    table: str, n: int, widths: Callable[[int], tuple[int, int, int]]
-) -> str:
+def chunk_inputs(inputs: int) -> int:
+    """Return how many of the essential inputs count chunks."""
+    return min(CHUNK_BITS, (inputs + 1) // 2)
+
+
+def two_counter_lookup(table: str, n: int) -> str:
     """Look the row up; needs eight essential inputs.
 
-    ``widths`` splits all the essential inputs but the last, which picks a
-    cell's row: they fork, count chunks and pick a chunk's cell.  Without
-    forks every loop is flat or in a run that closes together on an empty
-    cell, so pairing brackets in order of occurrence agrees.
+    The first of them count chunks, the rest but the last
+    pick a chunk's cell and the last its row.  Every loop is flat or in a run
+    that closes together on an empty cell, so pairing brackets in order of
+    occurrence agrees.
     """
     kept = essential_inputs(table, n)
     gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
     table = read_at(table, kept, n)
-    forks, chunk, cell = widths(len(kept))
-    cells = 1 << cell
-    reads = ["," * gap + READ for gap in gaps[:-1]]
+    chunk = chunk_inputs(len(kept))
+    cells = 1 << (len(kept) - 1 - chunk)
+    reads = ["," * gap + read() for gap in gaps[:-1]]
 
-    out = [read + ">>" for read in reads[:forks]]
     # Fold all but the last of the chunk's inputs into a count y, a cell right
     # an input, then add y to the left counter and to that input on the right.
-    count = reads[forks : forks + chunk]
-    out += [count[0], *(">" + read + "<[->++<]>" for read in count[1:-1])]
-    out += [">" * (cells + 1), count[-1], ">+", "<" * (cells + 2)]
+    out = [chain_inputs(gaps[: chunk - 1])]
+    out += [">" * (cells + 1), reads[chunk - 1], ">+", "<" * (cells + 2)]
     out += ["[-<+", ">" * (cells + 2), "+", "<" * (cells + 1), "]"]
-    lead = chunk - 2
-    if forks:
-        out.append("<" * (lead + 1 + 2 * (forks - 1)))
-    size = len(table) >> forks
-    chains = one_way_tree(
-        table,
-        forks,
-        lambda index: _chain(table[index * size :][:size], cells, lead if forks else 0),
-        one=ONE,
-        zero=ZERO,
-        fold=">>",
-    )
-    out += [chains[forks > 0 :], "<" * forks]
+    out.append(_chain(table, cells))
 
     # Reads walk the head over empty cells to the one this far past the pair's.
-    for rank, read in enumerate(reads[forks + chunk : -1]):
-        out += [read, "[", ">" * (cells >> rank + 1), "]"]
+    for rank, text in enumerate(reads[chunk:-1]):
+        out += [text, "[", ">" * (cells >> rank + 1), "]"]
     away = cells + 2
     out += ["<" * away, "[-", ">" * away, "+", "<" * away, "]", ">" * away]
     # One over the level less the last input: each even count flips the answer.
@@ -133,5 +114,5 @@ def two_counter_lookup(
     for count_ in range(1, TOP_LEVEL + 2):
         flip = ">+<" if count_ % 4 == 2 else ">-<" if count_ % 4 == 0 else ""
         out.append("[-" + flip)
-    out += ["]" * (TOP_LEVEL + 1), ">", "+" * _ASCII_ZERO, "."]
+    out += ["]" * (TOP_LEVEL + 1), ">", PRINT]
     return "".join(out)

@@ -1,116 +1,222 @@
-"""Write a word of two-answer codes, then select a pair with the suffix inputs."""
+"""Lay the table out two rows a cell and walk it with the raw input index."""
 
-from esolangs.generation.helpers import _ASCII_ZERO, move_text
-from esolangs.generation.one_way import one_way_tree
-from esolangs.generation.projection import essential_inputs, read_at
-from esolangs.generation.two_counters import CHUNK_BITS, ONE, READ, ZERO
+from collections import Counter
+from collections.abc import Callable
+from itertools import pairwise
+
+from esolangs.generation.helpers import _ASCII_ZERO
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.raw_index import PRINT, add, raw_bias, read, sum_inputs
+
+#: A pair of rows as a level modulo four: level ``h`` answers input ``b`` as
+#: whether ``h - b`` is 1 or 2 modulo four.
+_LEVEL = {"00": 0, "10": 1, "11": 2, "01": 3}
+#: Most pairs between two empty cells.
+WIDEST = 32
+#: Most inputs summed at once, so that the index fits a byte.
+SUMMED = 8
 
 
-def suffix_bits(inputs: int) -> int:
-    """Fit a power-of-two word of at most 12n cells under two prefix bits.
+def _ladder(offset: int, top: int) -> str:
+    """Flip the cell right of a count to whether count plus ``offset`` is 1 or 2.
 
-    Two prefix bits keep the n=3/4 worst sizes
-    ([ablations.wider_suffix_20261217]).
+    Modulo four, for counts up to ``top``.  It ends on the count.
     """
-    return max(1, min(inputs - 2, (3 * inputs).bit_length() + 1))
+    answers = [(count + offset) % 4 in (1, 2) for count in range(top + 1)]
+    code = ">+<" if answers[0] else ""
+    for before, after in pairwise(answers):
+        code += "[-" + (f">{'+' if after else '-'}<" if before != after else "")
+    return code + "]" * top
 
 
-def counter_widths(inputs: int) -> tuple[int, int, int]:
-    """Return the inputs that fork, count chunks and pick a chunk's cell.
+def layout(groups: list[str], *, wrap: bool) -> tuple[str, int, str]:
+    """Lay pairs out last first, an empty cell between groups; end past the last.
 
-    The last input picks a row of the cell.  The cap keeps the tape, and so
-    the workspace, polynomial in n.
+    Also return how many leading groups it leaves out and the decoder, which
+    starts on a cell less the last input and ends there, its answer one cell
+    right.  Cells are four neighbouring values round zero.  Groups of zero
+    cells at the far end are cells the tape has anyway.  With ``wrap`` so are
+    those at the near one: an index below it wraps round past the far end.
     """
-    cell = min(6, (inputs - 2) // 2)
-    chunk = min(CHUNK_BITS, inputs - 1 - cell)
-    return inputs - 1 - cell - chunk, chunk, cell
-
-
-def _reader(gaps: list[int], high: int) -> str:
-    # The first test starts on its guard at cell 1.
-    if not high:
-        return ""
-    reads = ">>".join("," * gap + READ for gap in gaps[:high])
-    return reads + move_text(2 * (high - 1), 1, ">", "<")
-
-
-def _decoder(gaps: list[int], high: int, k: int, *, inverted: bool) -> str:
-    code: list[str] = []
-    for rank in range(k - 1):
-        distance = 1 << (k - 1 - rank)
-        code.extend(("," * gaps[high + rank], READ, "[", ">" * distance, "]"))
-    # The selected code, less one, is at S+1. Consume its three units,
-    # writing its high and low bits at S and S+4. Inverting the initial
-    # bits and the updates keeps both cells in {0,1} on both polarities.
-    toggle, undo = ("-", "+") if inverted else ("+", "-")
-    code.extend(
-        (
-            "+>>>>+<<<+" if inverted else ">+",
-            "[->>>",
-            toggle,
-            "<<<[-<",
-            toggle,
-            ">>>>",
-            undo,
-            "<<<[->>>",
-            toggle,
-            "<<<]]]",
-            ">",
-            "," * gaps[-2],
-            READ,
-            "[>>>>]",
-            "," * gaps[-1],
-            "<<",
-            "+" * _ASCII_ZERO,
-            ".",
+    width = len(groups[0])
+    best = None
+    for blank in _LEVEL:
+        skip, stop = 0, len(groups)
+        while skip < stop - 1 and groups[stop - 1] == blank * (width // 2):
+            stop -= 1
+        while wrap and skip < stop - 1 and groups[skip] == blank * (width // 2):
+            skip += 1
+        counts = Counter(
+            block[at : at + 2]
+            for block in groups[skip:stop]
+            for at in range(0, width, 2)
         )
+        counts[blank] += 0
+        for low in range(-3, 1):
+            offset = (_LEVEL[blank] + low - 1) % 4
+            cells = {
+                pair: low + (level - offset - 1) % 4 for pair, level in _LEVEL.items()
+            }
+            lift = 1 - low
+            decoder = "+" * lift + _ladder(offset, lift + max(cells[p] for p in counts))
+            size = len(decoder) + stop - skip
+            size += sum((abs(cells[p]) + 1) * count for p, count in counts.items())
+            if best is None or size < best[0]:
+                best = size, skip, stop, cells, decoder
+    assert best is not None
+    _, skip, stop, cells, decoder = best
+    codes = {p: ("+" if v > 0 else "-") * abs(v) + ">" for p, v in cells.items()}
+    text = ">".join(
+        "".join(codes[block[at : at + 2]] for at in range(width - 2, -1, -2))
+        for block in reversed(groups[skip:stop])
     )
-    return "".join(code)
+    return text, skip, decoder
 
 
-def _tour(table: str, n: int, k: int, *, inverted: bool) -> str:
-    """Write the prefix's word as pair codes from cell 1 and return to its base.
+def _halve(half: int, stride: int) -> str:
+    """Read a bit; on a one, move the group's far ``half`` pairs over its near."""
+    code, left, right = read(stride) + "[-", "<" * half, ">" * half
+    for _ in range(half):
+        code += f"<[-]{left}[-{right}+{left}]{right}"
+    return code + right + "]"
 
-    A code is the pair's two rows as a number (three less it, ``inverted``)
-    less one, which the decoder adds back.  The word is walked back once, not
-    once a word ([ablations.one_way_words]).
+
+def _walk(stride: int) -> str:
+    """Spend the cell's count moving that many strides left."""
+    return f"[-[-{'<' * stride}+{'>' * stride}]{'<' * stride}]"
+
+
+def gapped_lookup(
+    table: str,
+    places: list[int],
+    n: int,
+    group: int,
+    *,
+    flip: bool = False,
+    wrap: bool = False,
+) -> str:
+    """Look up ``table`` over the inputs ``places``, ``group`` pairs to a gap.
+
+    The first inputs walk to a gap, any past a byte's worth each move to
+    another, the next halve its pairs, and the last picks a row of the one
+    left.  ``flip`` lays the groups out in reverse.
     """
-    forks, width = n - k, 1 << k
-    words = []
-    for start in range(0, len(table), width):
-        pairs = (int(table[i : i + 2], 2) for i in range(start, start + width, 2))
-        words.append([(2 - v if inverted else v - 1) for v in pairs])
-    span = 2 + 2 * max(i for word in words for i, v in enumerate(word) if v or not i)
+    halvings = group.bit_length() - 1
+    moves = max(0, len(places) - 1 - halvings - SUMMED)
+    stride = group + 1
+    lead = places[: len(places) - 1 - halvings - moves]
+    groups = [table[at : at + 2 * group] for at in range(0, len(table), 2 * group)]
+    if flip:
+        # Within a block that the later moves pick from, the order stays.
+        block = 1 << moves
+        blocks = [groups[at : at + block] for at in range(0, len(groups), block)]
+        groups = [each for block_ in reversed(blocks) for each in block_]
+    cells, skip, decoder = layout(groups, wrap=wrap)
+    before, after = raw_bias(len(lead), skip, flip=flip)
+    code = cells + before
+    code += sum_inputs(lead, double=True, flip=flip) + after
+    code += _walk(stride << moves)
+    steps = [
+        f"{read(stride)}[-{'<' * (stride << rank)}]" for rank in reversed(range(moves))
+    ]
+    steps += [_halve(group >> rank + 1, stride) for rank in range(halvings)]
+    steps.append(read(stride) + "[-<->]")
+    at = lead[-1]
+    for step, place in zip(steps, places[len(lead) :], strict=True):
+        code += "," * (place - at - 1) + step
+        at = place
+    code += ("," * (n - 1 - at) + "[-]") * (at < n - 1)
+    return f"{code}<{decoder}>{add(_ASCII_ZERO, stride)}."
 
-    def leaf(index: int) -> str:
-        pos = 0
-        out: list[str] = []
-        for i, value in enumerate(words[index]):
-            if value:
-                dest = 2 * i + 1
-                out.append(">" * (dest - pos))
-                out.append("+" * value if value > 0 else "-")
-                pos = dest
-        out.append(">" * (span - pos))
-        return "".join(out)
 
-    tree = one_way_tree(table, forks, leaf, one=ONE, zero=ZERO, fold=">>")
-    # The reader ends on the root guard, not on the root bit.
-    return tree[forks > 0 :] + "<" * (span + forks)
+def lookups(table: str, places: list[int], n: int) -> list[str]:
+    """Return the lookups with each width of group and order.
+
+    Those that wrap round, for up to 255 strides, go last.
+    """
+    return [
+        gapped_lookup(table, places, n, 1 << halvings, flip=flip, wrap=wrap)
+        for wrap in (False, True)
+        for flip in (False, True)
+        for halvings in range(min(WIDEST.bit_length(), len(places) - 1))
+        if not wrap or len(places) - 1 - halvings <= SUMMED
+    ]
 
 
-def shorter_lookup(table: str, n: int, incumbent: str) -> str:
-    """Race the word of codes, in both polarities, against ``incumbent``."""
-    kept = essential_inputs(table, n)
-    gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
-    k = suffix_bits(len(kept))
-    high = len(kept) - k
-    reader = _reader(gaps, high)
-    table = read_at(table, kept, n)
-    best = incumbent
-    for inverted in (False, True):
-        decoder = _decoder(gaps, high, k, inverted=inverted)
-        if len(reader) + len(decoder) < len(best):
-            word = _tour(table, len(kept), k, inverted=inverted)
-            best = min(best, reader + word + decoder, key=len)
-    return best
+def counted_lookup(
+    table: str,
+    places: list[int],
+    n: int,
+    spell: Callable[[str, list[bool], list[int], int], str],
+) -> str | None:
+    """Walk one answer for each number of inputs matching a row.
+
+    The row is all ones for a symmetric table and the odd one out where all
+    other rows agree.  ``spell`` takes the answers by count, whether each of
+    ``places`` counts ones or zeros, the places and ``n``.
+    """
+    width = len(places)
+    row = (1 << width) - 1
+    outputs = symmetric_outputs(table, width)
+    if outputs is None:
+        ones = table.count("1")
+        if ones not in (1, len(table) - 1):
+            return None
+        odd = "01"[ones == 1]
+        row = table.index(odd)
+        outputs = "10"[ones == 1] * width + odd
+    matches = [bool(row >> i & 1) for i in reversed(range(width))]
+    return min(
+        spell(outputs, matches, places, n),
+        spell(outputs[::-1], [not match for match in matches], places, n),
+        key=len,
+    )
+
+
+def match_offset(matches: list[bool]) -> int:
+    """Return what turns the signed sum of raw inputs into how many match."""
+    return sum(-_ASCII_ZERO if match else _ASCII_ZERO + 1 for match in matches)
+
+
+def add_each(places: list[int], matches: list[bool]) -> str:
+    """Add each raw input to the cell, or take it off, one flat loop each."""
+    code, at = ">", 0
+    for match, place in zip(matches, places, strict=True):
+        code += "," * (place - at + 1) + ("[-<+>]" if match else "[-<->]")
+        at = place + 1
+    return code + "<"
+
+
+def counted(outputs: str, matches: list[bool], places: list[int], n: int) -> str:
+    """Walk to the answer for how many inputs equal their bit of ``matches``."""
+    if len(set(matches)) == 1:
+        total = sum_inputs(places, double=False, flip=not matches[0])
+    else:
+        total = add_each(places, matches)
+    # Empty cells at the far end are on the tape anyway.
+    code = "".join("+" * int(bit) + ">>" for bit in reversed(outputs)).lstrip(">")
+    code = code[:-1] + add(match_offset(matches)) + total
+    return f"{code}{rest(places, n)}{_walk(2)}<{PRINT}"
+
+
+def copy_input(place: int, n: int, bias: int) -> str:
+    """Print the raw input at ``place``, or 97 less it."""
+    trailing = n - 1 - place
+    code = "," * (place + 1) + ("<" + "," * trailing + ">") * (trailing > 0)
+    flip = "[->-<]>" + add(2 * _ASCII_ZERO + 1)
+    return code + flip * bias + "."
+
+
+def parity_lookup(places: list[int], n: int, bias: int) -> str:
+    """Spend the raw inputs' sum by two, stepping off a cell left if it is odd.
+
+    The head then reaches the preset 1 or the 0 beside it.
+    """
+    code = "+>>" + sum_inputs(places, double=False) + "+" * bias
+    return f"{code}{rest(places, n)}[-[->]<]<{PRINT}"
+
+
+def rest(places: list[int], n: int) -> str:
+    """Read the inputs past the last of ``places`` two cells right."""
+    trailing = n - 1 - places[-1]
+    return (">>" + "," * trailing + "<<") * (trailing > 0)

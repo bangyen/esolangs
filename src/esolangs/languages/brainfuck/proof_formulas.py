@@ -2,12 +2,16 @@
 
 from typing import NamedTuple
 
-from esolangs.generation.two_counters import TOP_LEVEL
-from esolangs.languages.brainfuck.lookup import counter_widths, suffix_bits
+from esolangs.generation.raw_index import PRINT, add, raw_bias, read
+from esolangs.generation.two_counters import TOP_LEVEL, chunk_inputs
+from esolangs.languages.brainfuck.lookup import SUMMED, WIDEST
+
+#: Steps in a read or print past its characters: its loop's other five passes.
+_LOOPED = 60
 
 
-class CounterBounds(NamedTuple):
-    """Upper bounds for the two-counter lookup."""
+class LookupBounds(NamedTuple):
+    """Upper bounds for a lookup."""
 
     chars: int
     steps: int
@@ -15,65 +19,97 @@ class CounterBounds(NamedTuple):
     pointer: int
 
 
-def counter_bounds(n: int, split: tuple[int, int, int]) -> CounterBounds:
+def counter_bounds(n: int) -> LookupBounds:
     """Price the two-counter lookup with every input essential.
 
-    ``split`` is its inputs that fork, count chunks and pick a cell.
-
-    A cell's level moves at most 2 a chunk and 1 over all of a chain's
-    chunks (test_level_moves_stay_under_their_price).
+    A cell's level moves at most 2 a chunk and 1 over all of the chunks
+    (test_level_moves_stay_under_their_price).
     """
-    forks, chunk, cell = split
-    chains, chunks, cells = 1 << forks, 1 << chunk, 1 << cell
+    chunk = chunk_inputs(n)
+    chunks, cells = 1 << chunk, 1 << (n - 1 - chunk)
     away = cells + 2
-    chain = cells + 1 + (chunks - 1) * (cells + 5) + 2 * cells + 9
-    chain += cells * (2 * chunks + 1)
-    chars = 49 * n + 10 * (chunk - 2) + 4 * cells + 13
-    chars += 2 * cell + cells - 1 + 4 * away + 4 + 100
-    if forks:
-        # A fork is 15 characters, less the first one's leading move.
-        chars += 2 * forks + (chunk - 3 + 2 * forks) + forks - 1
-        chain += chunk - 2
-    # One chain runs.  All else runs at most once but the loops adding up the
+    # Every input but the count's is reduced at once, and those share one fix.
+    chars = len(read()) * (n - chunk + 1) + 10 * (chunk - 2) + 26
+    chars += len(PRINT) + 2 * (n - 1 - chunk) + 5 * cells + 4 * away + 68
+    chars += cells + 1 + (chunks - 1) * (cells + 5) + 2 * cells + 9
+    chars += cells * (2 * chunks + 1)
+    # All runs at most once but the reads and print and the loops adding up the
     # count, copying it to the counters and moving the level out.
-    steps = chars + 15 * forks + chain
-    chars += 15 * (chains - 1) + chains * chain
     count = (1 << (chunk - 1)) - 1
-    loops = sum(6 * ((1 << i) - 1) for i in range(1, chunk - 1))
+    loops = _LOOPED * (n - chunk + 3) + 6 * 255 * (chunk - 2)
     loops += count * (2 * cells + 8) + TOP_LEVEL * (2 * away + 3)
-    # A level takes three bits, a byte read or printed six and others one.
-    length = 2 * forks + chunk - 2 + 2 * cells + 5
-    return CounterBounds(chars, steps + loops, length + 2 * cells + 5, length)
+    # A level takes three bits and others one, but for a byte read or printed
+    # and its loop's count; the raw bytes are gone before the levels.
+    length = chunk - 2 + 2 * cells + 5
+    return LookupBounds(chars, chars + loops, length + 2 * cells + 7, length)
+
+
+def _walk_steps(stride: int) -> int:
+    """Return the most steps moving up to 255 strides."""
+    return 1 + 255 * (stride + 3) + (2 * stride + 3) * 255 * 127
+
+
+def gapped_bounds(n: int, halvings: int) -> LookupBounds:
+    """Price the lookup over ``n`` inputs, ``2^halvings`` pairs to a gap.
+
+    The four ways to turn the levels round -1..2 cost a pair four units
+    between them, so one costs its pairs at most one each.
+    """
+    group = 1 << halvings
+    stride = group + 1
+    moves = max(0, n - 1 - halvings - SUMMED)
+    lead = n - 1 - halvings - moves
+    far = stride << moves
+    pairs = 1 << (n - 1)
+    layout = 2 * pairs + pairs // group - 1
+    fix = sum(map(len, raw_bias(lead, 0)))
+    halves = sum(
+        len(read(stride)) + 3 + 9 * half + 4 * half * half
+        for half in (group >> rank + 1 for rank in range(halvings))
+    )
+    decoder = 2 + 3 + 4 * 2 + 4 + 2 * 3
+    chars = layout + fix + (lead + 25) + (3 * far + 7) + halves
+    chars += len(read(stride)) + 6 + 2 + decoder + len(add(48, stride)) + 1
+    chars += moves * (len(read(stride)) + 3) + far - stride
+    # Each cell and sum stays in a byte; the fix and ignored last bytes loop too.
+    steps = chars + _walk_steps(far) + lead * 11 * 255 + 600
+    steps += (moves + halvings + 2) * 6 * (2 * stride + 11)
+    steps += sum(
+        half * 255 * (2 * half + 5)
+        for half in (group >> i + 1 for i in range(halvings))
+    )
+    # A cell of the layout may be negative, and the walk may wrap round.
+    away = 256 * far
+    right = pairs + pairs // group + stride + 2
+    tape = 8 * pairs + pairs // group + stride + 2 + away + 3 * 7
+    return LookupBounds(chars, steps, tape, max(away, right))
+
+
+def lookup_bounds(n: int) -> list[LookupBounds]:
+    """Return every lookup's bounds from two inputs."""
+    found = [
+        gapped_bounds(n, halvings)
+        for halvings in range(min(WIDEST.bit_length(), n - 1))
+    ]
+    return [*found, counter_bounds(n)] if n >= 8 else found
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price the full prefix, pair codes of both polarities and the decoder."""
-    if n <= 3:
-        return {"F": (109, 186, 286)[n - 1]}
-    if n == 4:  # Too few pairs to balance the polarities: 3 under the formula.
-        return {"F": 374}
-    k = suffix_bits(n)
-    rows = 1 << n
-    word = 7 * rows // 4 + 15 * (rows >> k) + 54 * n - 3 * k + (2 << k) + 71
-    return {
-        "F": min(word, counter_bounds(n, counter_widths(n)).chars) if n >= 8 else word
-    }
+    """Return the shortest lookup's bound, or the exhaustive maximum."""
+    if n <= 4:
+        return {"F": (37, 83, 144, 154)[n - 1]}
+    return {"F": min(lookup.chars for lookup in lookup_bounds(n))}
 
 
 def step_terms(n: int, _: str) -> dict[str, int]:
-    """Return the larger step bound of the word and two-counter lookups."""
-    k = suffix_bits(n)
-    word = 65 * n - 14 * k + 4 * (1 << k) + 91
-    steps = max(word, counter_bounds(n, counter_widths(n)).steps) if n >= 8 else word
-    return {"E": steps}
+    """Return the slowest lookup's bound."""
+    return {"E": max(lookup.steps for lookup in lookup_bounds(max(n, 3)))}
 
 
 def tape_terms(n: int, _: str) -> dict[str, int]:
-    """Return the larger tape and pointer bounds of the two lookups."""
-    k = suffix_bits(n)
-    w = 1 << k
-    tape, pointer = 9 * w // 2 - 3 * k + 3 * n + 6, 2 * n - 2 * k + w + max(n - k, 4)
-    if n >= 8:
-        counted = counter_bounds(n, counter_widths(n))
-        tape, pointer = max(tape, counted.tape), max(pointer, counted.pointer)
-    return {"K": k, "W": w, "V": tape, "P": pointer}
+    """Return the lookups' largest tape and reach."""
+    lookups = lookup_bounds(max(n, 3))
+    return {
+        "V": max(lookup.tape for lookup in lookups),
+        "P": max(lookup.pointer for lookup in lookups),
+    }
