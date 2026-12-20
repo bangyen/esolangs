@@ -12,7 +12,7 @@ backlinks = 90
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared trees and formulas split in input order; a conditional packet tree uses a signed 32-bit multiplication to extract the answer"
+qualification = "shared trees and formulas split in input order; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer"
 
 # Formula xor uses a literal mask, costing one character and one command.
 [generator_sizes]
@@ -71,7 +71,7 @@ construction = "esolangs.languages.false.generator:false_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 604
+size = 458
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.false.generator:false_request"
@@ -107,15 +107,16 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P is the stack, variables and frames at their peaks" }
 
 [resource_evidence.scaling]
-# Packed lookup costs 5 per input, 50 for the power and output,
-# 11 per 32-row literal and 6 per branch. Projection costs two
+# Packed lookup costs 5 per input, 42 for the factors and 6 for the output,
+# 11 per 32-row literal: ten digits and a ~ or a space. A pick by k <= 4
+# bits costs 5k-2 and a branch above it 5. Projection costs two
 # characters for a discarded read and can only shrink the selection.
-# Up to four essential inputs need at most 53 chars after reads:
-# ten for the initial power, 31 for the factors, five for one
-# literal and seven for output. Constant trees drain and print.
+# Up to four essential inputs: exhaustive. Constant trees drain and print.
 cases = [
     { through = 4, expression = "68" },
-    { expression = "5n+44+17T/32" },
+    { through = 5, expression = "84" },
+    { through = 9, expression = "10n+21+11T/32" },
+    { expression = "5n+61+11T/32+5T/512" },
 ]
 exact = true
 arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
@@ -138,6 +139,19 @@ tests = [
     "src/esolangs/languages/false/tests/test_false.py::test_a_finished_loop_has_consumed_its_flag",
     "src/esolangs/languages/false/tests/test_false.py::test_advancing_a_finished_state_is_a_no_op",
 ]
+
+[ablations.picked_chunks]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 604, after = 458, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.false.generator:false_request"
+notes = "Every 32-row packet sat in its own conditional, d;[%packet]?, six characters beside about eleven. Up to sixteen now sit side by side, a ~ or a space apart, and O copies the one its four bits count to; a group above lands on top, so nothing is dropped and the product needs no seed. Random tables save 13.4, 19.4, 24.7, 28.4 and 30.3% at n=8 to 12; no sampled table grew. Pushing every packet would save up to 2% more but take T/32 steps, where the conditionals keep them O(n)."
 
 [ablations.ordered_formula_20261127]
 kind = "replay"

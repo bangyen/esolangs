@@ -20,15 +20,16 @@ def packed_size_witness(n: int) -> str:
     )
 
 
-#: The n = 4 workspace maximum over every table.
+#: The n = 4 workspace maximum over every table, and the size maximum.
 _PEAK = "1110110100011001"
+_LONGEST = "1011111011100111"
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return attaining tables for the resource ledger."""
     other = _other_witnesses(n)
     if n == 4:
-        other = (*other, _PEAK)
+        other = (*other, _PEAK, _LONGEST)
         table = "".join(
             str(
                 int(

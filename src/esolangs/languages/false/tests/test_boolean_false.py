@@ -239,7 +239,13 @@ def test_exhaustive_four_input_size() -> None:
 def test_packed_size_witness_runs(n: int) -> None:
     table = packed_size_witness(n)
     program = esolangs.generate("FALSE", table)
-    assert len(program.source) == 5 * n + 44 + 17 * (1 << (n - 5))
+    picked = min(n - 5, 4)
+    branches = (1 << (n - 5 - picked)) - 1
+    size = 5 * n + 48 + 11 * (1 << (n - 5)) + (5 * picked - 2) * (n > 5) + 5 * branches
+    assert len(program.source) == size
+    # At most four of the bits are picked; equal sizes may branch more.
+    assert program.source.count("O") == (n > 5)
+    assert branches <= program.source.count("]?") < 1 << (n - 5)
     for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
         assert (
             execute("FALSE", program.source, stdin=f"{row:0{n}b}").unwrap().output

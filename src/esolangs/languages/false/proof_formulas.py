@@ -5,7 +5,8 @@ import re
 
 def execution_terms(_: int, program: str) -> dict[str, int]:
     """Price a longest decision path or the all-one stored input."""
-    tokens = re.findall(r"[0-9]+|[^\s]", program)
+    # The space between two literals is a command of its own.
+    tokens = re.findall(r"[0-9]+|[^\n]", program)
     definitions: dict[str, int] = {}
     closers: dict[int, int] = {}
     opens: list[int] = []

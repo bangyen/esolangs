@@ -106,6 +106,13 @@ class _Pricer:
             stack.append((False, -1 - high, -1 - low))
         elif command in "%.":
             stack.pop()
+        elif command == "O":
+            # The lookup's pick: any of the entries its bits can name.
+            _, low, high = stack.pop()
+            entries = stack[len(stack) - 1 - high : len(stack) - low]
+            stack.append(
+                (False, min(x[1] for x in entries), max(x[2] for x in entries))
+            )
         elif command in "&|>=+-*":
             y, x = stack.pop(), stack.pop()
             stack.append((False, *_combine(command, x[1:], y[1:])))
@@ -134,11 +141,13 @@ class _Pricer:
             return 0, here
         out, held, frames = self.run(start, stop, tuple(stack))
         if low <= 0 <= high:
-            # Skipped or run, a generated body leaves the same heights.
-            assert len(out) == len(stack)
-            out = tuple(
+            # Skipped or run, a body leaves the same height, but for the
+            # lookup's, which pushes a whole group over the one it replaces.
+            spare = len(out) - len(stack)
+            assert spare >= 0
+            out = out[:spare] + tuple(
                 x if x == y else (False, min(x[1], y[1]), max(x[2], y[2]))
-                for x, y in zip(out, stack, strict=True)
+                for x, y in zip(out[spare:], stack, strict=True)
             )
         stack[:] = out
         return held, here + frames
