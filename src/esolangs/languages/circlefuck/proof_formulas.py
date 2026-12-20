@@ -1,40 +1,34 @@
-"""Executed command and written-state bounds."""
+"""Written-state and size terms."""
 
+from esolangs.languages.circlefuck.generator import _plan, _splits
 from esolangs.languages.circlefuck.interpreter import parse
 
 
-def execution_terms(n: int, program: str) -> dict[str, int]:
-    """U: the individual or batched reader tally on the initial tape.
-
-    C marks a constant program: its reads, two moves, the print and the halt.
-    """
-    if program.startswith("," * n + "<.@"):
-        return {"C": 1, "U": 0}
-    cells = parse(program)
-    return {"C": 0, "U": sum(cells[1 : n + 1]) if n < 3 else cells[n + 1]}
-
-
 def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Measure the initial tape, its extent and the data origin."""
+    """Measure the initial tape and its extent."""
     cells = parse(program)
     return {
         "B": sum(max(1, cell.bit_length()) for cell in cells),
         "R": len(cells),
-        "A": cells.index(ord("@")),
     }
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
-    """Price the packed index: c = ceil((n-2)/7) digits of b = ceil((n-2)/c) bits.
+    """Return D, a full packed program's characters past T/4.
 
-    Each bank walks past two more cells a digit, and each digit plants
-    2^b in every digit below it.
+    An entry is a character, or two for a backslash.  Complementing the table
+    turns a backslash into an ``a``, so at most half the entries are doubled;
+    a block's last entry holds under six rows and is neither.
     """
-    if n < 8:
+    if n < 7:
         return {"D": 0}
-    cells = -(-(n - 2) // 7)
-    bits = -(-(n - 2) // cells)
-    extra = cells - 3
-    fixed = {1: 121, 2: 126}.get(cells, 134 + extra * (7 * extra + 53) // 2)
-    plants = cells * (cells - 1) * ((1 << (bits - 1)) - bits)
-    return {"D": 2 * cells * n + plants + fixed}
+    total = 1 << n
+    plan = min(
+        (
+            _plan(n, [], list(range(n)), "0" * total, low, count, None)
+            for low, count in _splits(n, quarter=False)
+        ),
+        key=lambda plan: plan.size,
+    )
+    doubled = total // plan.block * (plan.block // 6) // 2
+    return {"D": plan.size + doubled - total // 4}

@@ -1,26 +1,30 @@
-"""Circlefuck Boolean program generator: the table is deleted down to the answer.
+r"""Circlefuck Boolean program generator: the table is deleted down to the answer.
 
-Horner's rule folds the essential bits into base-128 index cells that delete
-the entries before the named one; ``.`` prints the rest, or a constant's tail.
-When the leading essential input's half is constant, that input instead
-clears the digits on the constant side, landing on one leading entry, or
-adds one past it: the half costs one entry.  A constant quarter under the
-two leading inputs costs one entry too: they bank whether they match its
-sides, add their places above the rest's index, and clear it when both do.
-One character an entry, holding four answers from eight inputs
-([ablations.packed_entries]); a symmetric table counts its bits into one digit
-over m + 1 entries for m essential inputs ([ablations.symmetric_count]).
+The tape is the program, so the table is its tail, backwards past the ``@``,
+and entry 0 abuts the index digits.  ``{`` inserts the cells a step needs and
+``}`` deletes them.  One loop reads every input, keeps each byte's low bit and
+doubles the digit under it ([ablations.input_loop]); whatever is read, the
+index stays inside the table.
+
+Short tables delete one entry a row and print the next.  Longer ones hold six
+rows a character: the high digits delete whole blocks, and each unit of the
+low digit halves the front character, which is deleted when it is spent.  A
+constant half or quarter under the leading inputs is left out of the table,
+and a match with it skips the looked-up bit ([ablations.packed_entries]).  A
+symmetric table counts its set bits over m + 1 entries for m essential inputs.
 
 Size:
-    O(T) chars; n=10 random 1847: 770 chars, n=10 parity: 423 chars,
-    n=16 and: 753 chars, n=16 constant first quarter: 13,312 chars.
+    T/6 chars plus a few per digit: n=10 random 1847: 315 chars, n=10 parity:
+    58 chars, n=16 and: 66 chars, n=16 constant first quarter: 8,663 chars.
 
 Decisions:
-    No entry can drop without clamping the index, and a literal deleted into
-    by index has no subtrees to share.
+    Splits are priced with one character an entry; a backslash takes two, and
+    the table is complemented when that leaves fewer.
 """
 
-from itertools import pairwise
+from collections.abc import Iterator
+from itertools import pairwise, product
+from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
@@ -28,63 +32,34 @@ from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
-#: Bits an index digit carries at most: seven is the widest power of two a
-#: byte can also count out (:func:`_deleter` plants that many in the digit
-#: below).
-_DIGIT_BITS = 7
+#: From a counter: bank the parity of one byte left of it.  Each pass drops two
+#: units or stops one cell over, and deleting that cell evens the pointer.
+_PARITY = "{{,{>[-<+>[-<-]>]}[<]"
+#: Double the digit into the bit, or add the bit to a count.
+_HORNER = f"[{_PARITY}<<[->++<]}}>}}-]"
+_COUNT = f"[{_PARITY}<[-<+>]}}}}-]"
+#: Eight doublings clear whatever the digit held and leave its inputs' sum
+#: 48 past the index, modulo 256: the bytes need no reduction.
+_RAW = "[-<{,>[-<++>]}]"
 
-#: One input: read, subtract ``"0"``, clamp to 0 or 1, bank.  The clamp is
-#: load-bearing: an underfed ``,`` is a no-op, so the cell keeps the source
-#: character and the index would delete past the table.
-#:
-#: The 48 is not spelled out: a 6-count loop subtracts 8 from the read cell
-#: per pass (the scratch cell is cleared first -- the tape holds program
-#: text, not zeros).  This ends exactly where the straight version did
-#: (bit banked, scratch zero, pointer one right), at 40 source characters a read
-#: instead of 69.
-_READ = ",>[-]++++++[<-------->-]<[[-]>+<]>[-<+>]"
+#: Subtract ``"0"``: any other byte, or none at all, leaves the cell nonzero.
+_LESS_ZERO = "{++++++[->--------<]}"
 
-#: Inputs a packed entry answers for: ``"0"`` plus four answers is printable,
-#: no bracket or backslash, and keeps its low bit through three halvings.
-_PACKED_BITS = 2
+#: Rows a character holds.  63 plus them in binary is their bijective base-2
+#: numeral, one digit a row, so a character is spent exactly when it is zero.
+_ROWS = 6
+_SPENT = (1 << _ROWS) - 1
+_FLIP = {_SPENT + row: 2 * _SPENT - row for row in range(_SPENT + 1)}
 
-
-def _unpack(cells: int) -> str:
-    """Return code from cell -1, a number k, printing bit k of the entry.
-
-    The entry is ``cells`` cells left of it, then come a parity, a flag and a
-    half.  k + 1 passes each count the entry out, toggling the parity and
-    carrying into the half, which becomes the next entry.
-    """
-    toggle = "[->>+<[->->+<<]>[-<+>]<<]"
-    halve = f">[-]<{toggle}>>>[-<<<+>>>]"
-    loop = "+[-" + "<" * cells + halve + ">" * (cells - 3) + "]"
-    return loop + "<" * (cells - 2) + "++++++[-<++++++++>]<"
+#: One unit of the low digit, from it and back: drop the last answer, delete
+#: the front entry if it is spent, then halve what is at the front.  The next
+#: answer, the quotient and the digit end up side by side.
+_UNIT = "{<<}[>]}[{]{<{>-[->+<[->->+<]<]}<[>]}>>-"
 
 
-def _reads(n: int, flips: frozenset[int] = frozenset()) -> str:
-    """Normalize together, then slide clamped bits left into their bank cells.
-
-    An input in ``flips`` banks its complement: the bank cell starts at 1.
-    """
-    # Batch setup loses 25..30 commands at n=1 and 5..15 at n=2.
-    if n < 3:
-        flipped = _READ.replace("[[-]>+<]", ">+<[[-]>-<]")
-        return "".join(flipped if i in flips else _READ for i in range(n))
-    # Raw inputs occupy 1..n; one six-pass counter subtracts 48 from each.
-    # Each clamp banks into the cleared preceding cell, freeing its own
-    # cell for the next clamp. Only already executed source is overwritten.
-    return (
-        ">"
-        + ",>" * n
-        + "[-]++++++["
-        + "<--------" * n
-        + ">" * n
-        + "-]"
-        + "<" * (n + 1)
-        + "[-]"
-        + "".join("+>[[-]<->]" if i in flips else ">[[-]<+>]" for i in range(n))
-    )
+def _byte(value: int) -> str:
+    """Return the escape for a control character."""
+    return f"\\{value:X}" if value < 16 else f"\\{value:03d}"
 
 
 def circlefuck(truth_table: str) -> str:
@@ -94,248 +69,222 @@ def circlefuck(truth_table: str) -> str:
         # Reads rewrite cell zero; the final < wraps to the literal after @.
         return "," * n + "<.@" + bit
     essential = essential_inputs(truth_table, n)
-    width = len(essential)
-    table = read_at(truth_table, essential, n)
-    if (
-        2 <= width < 1 << _DIGIT_BITS
-        and (symmetric := symmetric_outputs(table, width)) is not None
-    ):
-        # Every symmetric table n=2..11 (8,184) counts shorter than the
-        # indexed lookup, by 4 chars at n=2 growing to 1,135 at n=11.
-        return _counted(n, set(essential), symmetric)
-    plain = _indexed(n, essential, table)
-    if width > _PACKED_BITS:
-        plain = min(plain, _indexed(n, essential, table, packed=True), key=len)
-    half = len(table) // 2
+    if len(essential) == 1:
+        place = essential[0]
+        read = "{" + "," * (place + 1) + _LESS_ZERO + _skip(n - 1 - place)
+        return f"{read}[[-]<}}]<.@{read_at(truth_table, essential, n)[::-1]}"
+    best: str | _Plan | None = None
+    size = 0
+    for places in _kept(essential):
+        table = read_at(truth_table, places, n)
+        choices: list[str | _Plan] = []
+        if places == essential:
+            symmetric = symmetric_outputs(table, len(places))
+            if symmetric is not None:
+                choices.append(_short(n, places, symmetric, _COUNT))
+        if len(places) < 8:
+            choices.append(_short(n, places, table, _HORNER))
+        choices.extend(_plans(n, places, table))
+        for choice in choices:
+            length = choice.size if isinstance(choice, _Plan) else len(choice)
+            if best is None or length < size:
+                best, size = choice, length
+    assert best is not None
+    return _packed(best) if isinstance(best, _Plan) else best
+
+
+def _kept(essential: list[int]) -> Iterator[list[int]]:
+    """Yield the inputs to index: the essential ones, then gaps filled too.
+
+    A gap costs a loop of its own, and filling it doubles the table an input;
+    the shortest go first.
+    """
+    places = set(essential)
+    yield essential
+    gaps = [(b - a, a) for a, b in pairwise(essential) if b - a > 1]
+    for length, at in sorted(gaps):
+        places.update(range(at, at + length))
+        yield sorted(places)
+
+
+def _skip(count: int) -> str:
+    """Read ``count`` ignored inputs into a cell and delete it."""
+    return f"{{{',' * count}}}" if count else ""
+
+
+def _reader(n: int, start: int, digits: list[list[int]], body: str) -> tuple[str, str]:
+    """Return code reading inputs ``start`` to ``n - 1``, and its counter cells.
+
+    It runs from the cell right of the counters to the last counter.  Each
+    run of adjacent inputs has a counter; the first digit is left of them and
+    each later one takes the counter before its own.
+    """
+    runs: list[tuple[int, int, bool]] = []
+    for places in digits:
+        for i, place in enumerate(places):
+            if i and place == places[i - 1] + 1:
+                runs[-1] = (runs[-1][0], place, runs[-1][2])
+            else:
+                runs.append((place, place, i == 0))
+    counters = "".join(_byte(last - first + 1) for first, last, _ in runs)
+    code = _skip(runs[0][0] - start)
+    after = "," * (n - 1 - runs[-1][1])
+    gaps = [there[0] - here[1] - 1 for here, there in pairwise(runs)]
+    if len(runs) == len(digits) > 1 and not any(gaps):
+        return f"{code}{{{'<' * len(runs)}[{body}>]{after}}}<", counters
+    code += "<" * len(runs) + body
+    for gap, (_, _, fresh) in zip(gaps, runs[1:], strict=True):
+        # A counter that took ignored bytes is no digit: insert an empty one.
+        step = ("}{>" if gap else ">") if fresh else "}"
+        code += "," * gap + step + body
+    return code + after, counters
+
+
+def _short(n: int, essential: list[int], entries: str, body: str) -> str:
+    """Delete one entry a unit of a single digit, then print the next."""
+    code, counters = _reader(n, 0, [essential], body)
+    return f"{code}<[-<}}]<.@{entries[::-1]}\\0{counters}"
+
+
+class _Plan(NamedTuple):
+    """A packed program: ``code`` lies between the printed cell and the print."""
+
+    size: int
+    code: str
+    tail: str
+    rows: str
+    #: Rows one unit of the last high digit deletes, and the first one read.
+    block: int
+    first: int
+    #: A folded span's answer, or None.
+    fold: str | None
+
+
+def _folds(
+    essential: list[int], table: str
+) -> Iterator[tuple[list[tuple[int, int]], str, str | None]]:
+    """Yield leading inputs with the sides they fold on, the other rows and the answer.
+
+    A quarter's rows are ordered by how many digits :func:`_match` adds.
+    """
+    yield [], table, None
     constant = constant_span_test(table)
-    for side in range(2 if width >= 2 else 0):
+    half, quarter = len(table) // 2, len(table) // 4
+    for side in range(2):
         if constant(side * half, (side + 1) * half):
             rest = table[(1 - side) * half : (2 - side) * half]
-            lead = (essential[0], side, table[side * half])
-            for packed in range(1 + (width > _PACKED_BITS + 1)):
-                code = _indexed(n, essential[1:], rest, lead=lead, packed=packed > 0)
-                plain = min(plain, code, key=len)
-    if width >= 3 and not any(
-        constant(side * half, (side + 1) * half) for side in range(2)
-    ):
-        for rows, quarter in _quarters(essential, table):
-            for packed in range(1 + (width > _PACKED_BITS + 2)):
-                code = _indexed(
-                    n, essential[2:], rows, quarter=quarter, packed=packed > 0
-                )
-                plain = min(plain, code, key=len)
-    return plain
-
-
-def _quarters(
-    essential: list[int], table: str
-) -> list[tuple[str, tuple[int, int, int, int, str]]]:
-    """Each constant quarter under the two leading essential inputs.
-
-    Returns the other quarters' rows, ordered by whether each input matches
-    the constant quarter's side, and ``(a, b, s, t, bit)`` for
-    :func:`_quarter_lead`: the matching quarter would index last.
-    """
-    size = len(table) // 4
-    constant = constant_span_test(table)
-    found: list[tuple[str, tuple[int, int, int, int, str]]] = []
-    for q in range(4):
-        if constant(q * size, (q + 1) * size):
-            s, t = divmod(q, 2)
-            order = sorted(range(4), key=lambda k: (k >> 1 == s, k & 1 == t))
-            rows = "".join(table[k * size : (k + 1) * size] for k in order[:3])
-            found.append((rows, (essential[0], essential[1], s, t, table[q * size])))
-    return found
-
-
-def _indexed(
-    n: int,
-    essential: list[int],
-    table: str,
-    lead: tuple[int, int, str] | None = None,
-    quarter: tuple[int, int, int, int, str] | None = None,
-    *,
-    packed: bool = False,
-) -> str:
-    """Delete up to the entry the essential bits index, then print it.
-
-    ``packed`` stores four rows an entry and leaves the last two bits, as a
-    number, in cell -1 for :func:`_unpack`.
-
-    With ``lead = (place, side, bit)``, the bit at ``place`` is not indexed:
-    on ``side`` it clears the digits, landing on a leading ``bit`` entry, and
-    otherwise it adds one, skipping that entry.  A constant half costs one
-    entry, not 2**(width - 1).
-    """
-    suffix = essential[-_PACKED_BITS:] if packed else []
-    essential = essential[: len(essential) - len(suffix)]
-    width = len(essential)
-    full = width + 2 * (quarter is not None)
-    cells = max(1, -(-full // _DIGIT_BITS))
-    # Unpacking needs three cells between the entry and the suffix's.
-    spare = max(cells, 3) + 1 - cells if packed else 0
-    # Even digits: a carry plants 2**bits, so the narrowest digits that keep
-    # the cell count win (n=8 random 701 chars to 595).
-    bits = -(-full // cells)
-    # The index cells are the last cells, before the spare ones.
-    prog = ["<[-]" * (cells + spare) + ">" * (cells + spare)]
-    flips: frozenset[int] = frozenset()
-    if quarter is not None:
-        a, b, s, t, _ = quarter
-        flips = frozenset(place for place, side in ((a, s), (b, t)) if side == 0)
-    prog.append(_reads(n, flips))
-    at = n
-    groups = [(suffix, 1)]
-    for digit in range(cells):
-        top = max(0, width - bits * (digit + 1))
-        # The quarter's own bits may fill the top digit alone.
-        places = essential[top : width - bits * digit]
-        groups.append((places, cells + spare - digit))
-    for places, cell in groups:
-        if not places:
-            continue
-        prog.append("<" * (at - places[0]))
-        for below, here in pairwise(places):
-            gap = here - below
-            prog.append(f"[-{'>' * gap}++{'<' * gap}]{'>' * gap}")
-        at = places[-1]
-        reach = at + cell
-        prog.append(f"[-{'<' * reach}+{'>' * reach}]")
-    if lead is not None:
-        prog.append(_lead(at, cells, spare, *lead[:2], flag=essential[0]))
-    if quarter is not None:
-        prog.append(
-            _quarter_lead(
-                at, cells, spare, *quarter[:2], width, bits, flag=essential[0]
+            yield [(essential[0], side)], rest, table[side * half]
+            return
+    for a, b in product(range(2), repeat=2) if len(essential) > 2 else ():
+        at = 2 * a + b
+        if constant(at * quarter, (at + 1) * quarter):
+            rest = "".join(
+                table[k * quarter :][:quarter] for k in (at ^ 2, at ^ 1, at ^ 3)
             )
-        )
-    prog.append("<" * (at + cells + spare))
-    prog.append(">".join(_deleter(digit, bits) for digit in range(cells)))
-    if packed:
-        prog.append(">" * spare + _unpack(cells + spare) + ".@")
+            yield [(essential[0], a), (essential[1], b)], rest, table[at * quarter]
+
+
+def _match(lead: list[tuple[int, int]], reach: int) -> str:
+    """Read the leading inputs into a cell that is zero when all match.
+
+    Two also set the first digit, ``reach`` cells left of the second, to one
+    less than the number of the three other quarters they name.
+    """
+    code, at = "{" * len(lead), 0
+    for place, side in lead:
+        code += ("{" if at else "") + "," * (place + 1 - at)
+        code += _LESS_ZERO + "-" * side
+        at = place + 1
+    if len(lead) < 2:
+        return code
+    left, right = "<" * reach, ">" * reach
+    both = f">[[-]<{left}+{right}>>+<]"
+    return f"{code}[[-]{left}+{right}{both}>+<<]>[[-]>+<]}}<}}"
+
+
+def _plans(n: int, essential: list[int], table: str) -> Iterator[_Plan]:
+    """Price every fold and every low digit, at one character an entry."""
+    for lead, rows, fold in _folds(essential, table):
+        places = essential[len(lead) :]
+        for low, count in _splits(len(places), quarter=len(lead) == 2):
+            yield _plan(n, lead, places, rows, low, count, fold)
+
+
+def _splits(width: int, *, quarter: bool) -> Iterator[tuple[int, int]]:
+    """Yield the low digit's bits and the number of digits above it.
+
+    A quarter makes the first digit up to three times as large, and a digit
+    below the first is planted: 2**8 would wrap to nothing.
+    """
+    first, rest = (6, 6) if quarter else (8, 7)
+    for low in range(1, min(8, width) + 1):
+        high = width - low
+        if high or low <= first:
+            yield low, 1 if high == first else -(-high // rest)
+
+
+def _plan(
+    n: int,
+    lead: list[tuple[int, int]],
+    places: list[int],
+    rows: str,
+    low: int,
+    count: int,
+    fold: str | None,
+) -> _Plan:
+    """Split the index into ``count`` high digits and a low one."""
+    high = len(places) - low
+    cuts = [high * i // count for i in range(count)] if count else []
+    digits = (
+        [places[a:b] for a, b in pairwise([*cuts, high, len(places)])]
+        if count
+        else [places]
+    )
+    raw = len(lead) < 2 and all(len(digit) == 8 for digit in digits)
+    start = lead[-1][0] + 1 if lead else 0
+    code, counters = _reader(n, start, digits, _RAW if raw else _HORNER)
+    block = 1 << low if count else len(rows)
+    entries = -(-block // _ROWS)
+    deletes = []
+    for i in range(count):
+        step = "[-<}]"
+        for plant in [entries, *(1 << len(digit) for digit in digits[i + 1 : -1])]:
+            step = f"[-{{{'+' * plant}{step}}}]"
+        deletes.append(step)
+    # The digits end up beside the front entry, an empty cell between them.
+    code = _match(lead, len(counters) // 2 + 1) + code + "}" + "<" * len(digits)
+    code += "}".join(deletes) + ("{>>" if count else "")
+    # A full byte counts 256 units from zero; a shorter digit is one behind.
+    code += ("#" if low == 8 else "+") + f"[{_UNIT}]"
+    tail = ("" if count else "x\\0") + ("x" if raw else "\\0") + counters
+    size = len(code) + len(tail) + len(rows) // block * entries + 18
+    return _Plan(size + 10 * bool(lead), code, tail, rows, block, 48 * raw, fold)
+
+
+def _packed(plan: _Plan) -> str:
+    """Render the entries and the print, a match printing the fold's answer."""
+    rows, block, first = plan.rows, plan.block, plan.first
+    # Only a full low digit starts its units at one.
+    skip = first + (plan.code.endswith(f"#[{_UNIT}]"))
+    starts = [at * block for at in range(len(rows) // block)]
+    entries = "".join(
+        chr(_SPENT + int(span[at : at + _ROWS][::-1], 2))
+        for start in starts[first % len(starts) :] + starts[: first % len(starts)]
+        for span in [rows[start + skip : start + block] + rows[start : start + skip]]
+        for at in range(0, block, _ROWS)
+    )
+    flip = plan.fold == "1"
+    if plan.fold is None:
+        flip = entries.count("\\") > entries.count(chr(_FLIP[ord("\\")]))
+    if flip:
+        entries = entries.translate(_FLIP)
+    sign = "+-"[flip]
+    if plan.fold is None:
+        answer = f"<<[->>>{sign}<<<]>>>.@"
     else:
-        prog.append("<" * cells + ".@")
-    # The tape is the program: the table is its tail, backwards past the
-    # ``@``, so entry 0 abuts the index cells, which ``<`` reaches from cell 0
-    # (the tape is a ring).  Only the table grows.
-    fold = lead[2] if lead else quarter[4] if quarter else ""
-    if packed:
-        # Row r of an entry is bit r, so reading backwards spells it in binary.
-        size = 1 << _PACKED_BITS
-        rows = [table[at : at + size][::-1] for at in range(0, len(table), size)]
-        table = "".join(
-            chr(48 + int(row, 2)) for row in [fold * size] * bool(fold) + rows
-        )
-        fold = ""
-    prog.append((fold + table)[::-1])
-    prog.append("0" * (cells + spare))
-    return "".join(prog)
-
-
-def _lead(at: int, cells: int, spare: int, place: int, side: int, *, flag: int) -> str:
-    """Return code from ``at`` back to ``at``: clear the digits or add one.
-
-    ``flag`` is an indexed input's cell, empty once its bit is banked; the
-    lead bit's own cell is consumed.
-    """
-
-    def go(src: int, dst: int) -> str:
-        return ">" * (dst - src) if dst > src else "<" * (src - dst)
-
-    digits = [d - cells - spare for d in range(cells)]  # digit 0 is the lowest
-    clear = "".join(go(flag, d) + "[-]" + go(d, flag) for d in digits)
-    bump = go(flag, digits[0]) + "+" + go(digits[0], flag)
-    # The lead bit selects ``1 - side`` when set.
-    on_set, on_clear = (bump, clear) if side == 0 else (clear, bump)
-    return (
-        go(at, flag)
-        + "+"
-        + go(flag, place)
-        + "[-"
-        + go(place, flag)
-        + "-"
-        + on_set
-        + go(flag, place)
-        + "]"
-        + go(place, flag)
-        + "[-"
-        + on_clear
-        + "]"
-        + go(flag, at)
-    )
-
-
-def _quarter_lead(
-    at: int, cells: int, spare: int, a: int, b: int, rest: int, bits: int, *, flag: int
-) -> str:
-    """Return code from ``at`` back to ``at`` placing banked bits ``a``, ``b``.
-
-    They sit above the ``rest`` indexed bits, so ``a`` adds ``2**(rest+1)``
-    and ``b`` adds ``2**rest``; both set clears the digits instead, landing
-    on the leading constant entry, and otherwise ``flag`` adds one past it.
-    """
-
-    def go(src: int, dst: int) -> str:
-        return ">" * (dst - src) if dst > src else "<" * (src - dst)
-
-    digits = [d - cells - spare for d in range(cells)]  # digit 0 is the lowest
-
-    def add(bit: int) -> str:
-        digit, power = divmod(bit, bits)
-        return go(flag, digits[digit]) + "+" * (1 << power) + go(digits[digit], flag)
-
-    clear = "".join(go(flag, d) + "[-]" + go(d, flag) for d in digits)
-    both = go(flag, b) + "[-" + go(b, flag) + "-" + clear + go(flag, b) + "]"
-    return (
-        go(at, flag)
-        + "+"
-        + go(flag, a)
-        + "[-"
-        + go(a, flag)
-        + add(rest + 1)
-        + both
-        + go(b, a)
-        + "]"
-        + go(a, b)
-        + "[-"
-        + go(b, flag)
-        + add(rest)
-        + go(flag, b)
-        + "]"
-        + go(b, flag)
-        + "[-"
-        + go(flag, digits[0])
-        + "+"
-        + go(digits[0], flag)
-        + "]"
-        + go(flag, at)
-    )
-
-
-def _counted(n: int, essential: set[int], table: str) -> str:
-    """Count the essential bits into one digit and delete that many entries.
-
-    A symmetric table has m + 1 count entries for m essential inputs
-    ([ablations.symmetric_count]); each bit walks to the trailing cell -1.
-    """
-    prog = ["<[-]>", _reads(n)]
-    prog.extend(
-        "<" + (f"[-{'<' * (i + 1)}+{'>' * (i + 1)}]" if i in essential else "")
-        for i in reversed(range(n))
-    )
-    return "".join([*prog, "<", _deleter(0, _DIGIT_BITS), "<.@", table[::-1], "0"])
-
-
-def _deleter(digit: int, bits: int) -> str:
-    """Spend digit ``digit``, deleting ``2**(bits*digit)`` entries per unit.
-
-    ``<}`` deletes the entry ahead of the digits and puts the digit back
-    under the pointer, so one loop counts down and walks.  A higher digit
-    plants a full low digit underneath and spends that.
-    """
-    if digit == 0:
-        return "[-<}]"
-    return f"[-<{'+' * (1 << bits)}{_deleter(digit - 1, bits)}>]"
+        answer = f">[[-]<<<[->>>>{sign}<<<<]>>>]>.@"
+    entries = entries[::-1].replace("\\", "\\\\")
+    return f"{int(flip)}{plan.code}{answer}{entries}{plan.tail}"
 
 
 def circlefuck_request(request: GenerationRequest) -> Program:
