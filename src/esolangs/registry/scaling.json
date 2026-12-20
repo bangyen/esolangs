@@ -51,7 +51,7 @@
   "kiss": "linear: worst 7T-5 (n=1..5), 359 (n=6), 429 (n=7), T+11n+175 (n\u22658) characters: the tree, then the lookup",
   "kxgxyo": "linear: at most 3T/4+O(\u221aT\u00b7log T), the stored lookup with its widest entries characters (exact\u22648)",
   "laserfuck": "linear: race A cells from the tree/lookup race; the shared and snaked routes only lower it (exact\u22643) (race=4..6)",
-  "line": "linear: at most 326*(38T+180n+900) pixels",
+  "line": "linear: at most 122*(71T+90n+300) (n=6..7), 300*(37T+90n+800) (n\u22658) pixels",
   "lorry": "linear: at most 40 (n=1), 12*2^n+11+P (n=2..8), 4*2^n+11G+F (n\u22659) characters: P prefix chars, G chunks, F fixed chars (exact\u22648)",
   "malbolge": "linear: worst R+3 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "linear: at most S characters. S prices every run distinct at the best split",

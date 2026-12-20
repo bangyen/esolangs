@@ -120,6 +120,11 @@ class Canvas:
         png.write_grey_file(path, self.pixels)
 
 
+def _tip(unit: int) -> int:
+    """Pixels the arrowhead reaches from its centre."""
+    return round(unit * 0.35)
+
+
 def _arrowhead(
     draw: Canvas,
     y: float,

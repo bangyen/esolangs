@@ -20,6 +20,7 @@ from esolangs.languages.line.generator.render import (
     Canvas,
     _arrowhead,
     _check_unit,
+    _tip,
 )
 
 from .shared import CanvasPlan
@@ -95,7 +96,7 @@ def small_tree_plan(
     strokes, _, _ = _draw(root, stem, gap, unit)
     ys = [y for s in strokes for y, _ in s]
     xs = [x for s in strokes for _, x in s]
-    tip = round(unit * 0.35)
+    tip = _tip(unit)
     top, left = min(ys) - 2 * tip, min(xs)
     width, height = max(xs) - left + 2 * _MARGIN + 1, max(ys) - top + 2 * _MARGIN + 1
 

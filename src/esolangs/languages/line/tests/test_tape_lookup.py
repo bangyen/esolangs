@@ -25,7 +25,7 @@ from esolangs.languages.line.interpreter.simulate import (
 
 
 def _pixels(core: str, n: int, kept: tuple[int, ...], unit: int) -> tuple[_Frame, ...]:
-    canvas = tape_plan(core, n, kept, least_height(unit), unit)()
+    canvas = tape_plan(core, n, kept, least_height(len(kept), unit), unit)()
     mask = from_grey(canvas.pixels)
     return _freeze_program(compile_program(extract_mask(mask, scale=1, unit=unit)))
 
@@ -74,7 +74,40 @@ def test_a_dense_table_answers_every_row() -> None:
     )
 
 
-@pytest.mark.parametrize(("balance", "side"), [(False, 2706), (True, 1707)])
+def test_counted_strides_answer_past_ignored_inputs() -> None:
+    """Eight kept inputs of ten: four are counted, and the last names a pair."""
+    kept = (0, 1, 2, 4, 5, 6, 7, 8)
+    core = format(random.Random(10).getrandbits(256), "0256b")
+    plan = tape_plan(core, 10, kept, least_height(8, 20), 20, counted=True)
+    mask = from_grey(plan().pixels)
+    programs = (
+        _freeze_program(compile_program(extract_mask(mask, scale=1, unit=20))),
+        _freeze_node(tape_graph(core, 10, kept, counted=True)),
+    )
+    for row in (0, 3, 64, 127, 511, 512, 900, 960, 1020, 1023):
+        bits = f"{row:010b}"
+        expected = core[int("".join(bits[i] for i in kept), 2)]
+        for frames in programs:
+            assert _answer(frames, bits) == expected, bits
+
+
+@pytest.mark.parametrize(
+    ("core", "extra", "unit"),
+    [
+        # A corner three columns from its neighbour's tip was read as a branch.
+        ("1111", 25, 20),
+        # Three lines three rows apart carried a probe past the corner.
+        (format(random.Random(16).getrandbits(256), "0256b"), 0, 8),
+    ],
+)
+def test_facing_corners_keep_clear(core: str, extra: int, unit: int) -> None:
+    n = len(core).bit_length() - 1
+    height = least_height(n, unit) + extra
+    mask = from_grey(tape_plan(core, n, tuple(range(n)), height, unit)().pixels)
+    assert extract_mask(mask, scale=1, unit=unit)
+
+
+@pytest.mark.parametrize(("balance", "side"), [(False, 2674), (True, 1675)])
 def test_random_tables_ship_the_lookup(*, balance: bool, side: int) -> None:
     table = format(random.Random(108).getrandbits(256), "0256b")
     image = esolangs.generate("Line", table, balance=balance).source

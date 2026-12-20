@@ -275,7 +275,7 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-1,860 (n=14, area over 2 colours, 2026-12-19), SLOW ACV MAMMALIAN 65;
+1,461 (n=14, area over 2 colours, 2026-12-20), SLOW ACV MAMMALIAN 65;
 Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
 1.35, Q-BAL 1.39.
 
@@ -306,8 +306,8 @@ outgrow the table must stop at the size it has to beat.
 A row's time should grow as its steps do, about 4x from 14 to 16 inputs;
 on random tables only Line grows faster:
 
-- Line's time is loading, 5.5x from 14 to 16 inputs. A 16-input drawing is
-  325,861 by 366 pixels, loads and runs a row in 25 s and takes 2.3 GB.
+- Line's time is loading, 5.1x from 14 to 16 inputs. A 16-input drawing is
+  313,668 by 300 pixels, loads and runs a row in 28 s and takes 2.1 GB.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
   Its area per entry tends to at most 0.41 cells, two per five-bit letter.

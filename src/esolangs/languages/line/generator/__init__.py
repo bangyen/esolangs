@@ -1,8 +1,9 @@
 """Line Boolean program generator: a drawn table, raced against ``?`` trees.
 
-Line's ``i`` reads a number and ``o`` prints one.  From five inputs the tape
+Line's ``i`` reads a number and ``o`` prints one.  From three inputs the tape
 lookup (:mod:`.tape`) mostly wins: the inputs move the pointer, one strand
-writes the table two rows a cell, and a loop scans back to the marked cell.
+writes the table, a row or from eight inputs two a cell, and a loop scans back
+to the marked cell.
 
 The inline tree reads every essential input into one cell on its test stem;
 ignored reads land there first and are overwritten, and trailing ignores
@@ -17,7 +18,7 @@ their remaining reads.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    829,344 pixels, n=10 parity: 1,691,396 pixels, n=10 and: 1,691,200 pixels.
+    754,800 pixels, n=10 parity: 1,393,800 pixels, n=10 and: 1,691,200 pixels.
 """
 
 from __future__ import annotations
@@ -47,7 +48,7 @@ from esolangs.languages.line.generator.packed import packed_plan
 from esolangs.languages.line.generator.render import _UNIT, Canvas, _check_unit
 from esolangs.languages.line.generator.shared import CanvasPlan
 from esolangs.languages.line.generator.small_tree import small_tree_plan
-from esolangs.languages.line.generator.tape import tape_graph, tape_plans
+from esolangs.languages.line.generator.tape import is_counted, tape_graph, tape_plans
 from esolangs.languages.line.generator.tree_layout import tree_extents
 from esolangs.raster import Raster, lazy_raster
 from esolangs.raster._grey import GreyImage, GreyRows
@@ -203,9 +204,9 @@ def _tree_plan(
     )
 
 
-def _lookup_graph(projection: InputProjection) -> Node:
+def _lookup_graph(projection: InputProjection, *, counted: bool = False) -> Node:
     n, kept, core = projection
-    return tape_graph(core, n, kept)
+    return tape_graph(core, n, kept, counted=counted)
 
 
 def _raster(node: Node, plan: CanvasPlan) -> Raster:
@@ -213,6 +214,14 @@ def _raster(node: Node, plan: CanvasPlan) -> Raster:
         return tuple(map(bytes, plan().pixels))
 
     return lazy_raster(GreyImage((plan.width, plan.height), scanlines), node)
+
+
+def _stemmed(projection: InputProjection, tree: Node) -> Node:
+    """The inline ``tree`` with its trailing ignored inputs on the last stems."""
+    kept = projection.kept
+    if kept and kept[-1] < projection.arity - 1:
+        return _inline_boolean(projection, stem_drains=True)
+    return tree
 
 
 @lru_cache(maxsize=8)
@@ -227,13 +236,7 @@ def _smallest_tree(table: TruthTable, unit: int) -> tuple[Node, CanvasPlan]:
     best = _tree_plan(tree, small=False, unit=unit)
     shorter = _tree_plan(tree, small=False, unit=unit, short_runs=True)
     best = min(best, shorter, key=lambda plan: plan.area)
-    _, kept, _ = projection
-    # Only a trailing ignore makes the stem-drained tree differ.
-    stemmed = (
-        _inline_boolean(projection, stem_drains=True)
-        if kept and kept[-1] < n - 1
-        else tree
-    )
+    stemmed = _stemmed(projection, tree)
     packed = packed_plan(stemmed, unit)
     if packed.area < best.area:
         tree, best = stemmed, packed
@@ -266,7 +269,8 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     projection = project_inputs(table)
     for lookup in tape_plans(projection, unit):
         if lookup.area < best.area:
-            tree, best = _lookup_graph(projection), lookup
+            counted = is_counted(projection.kept)
+            tree, best = _lookup_graph(projection, counted=counted), lookup
     return _raster(tree, best)
 
 
@@ -350,12 +354,16 @@ def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
     tree, plan = _smallest_tree(table, unit)
     score = _Score(max(plan.width, plan.height), plan.area, plan.width)
     if (
-        (not small or _has_goto(tree))
-        and score <= (*choice.score[:2], choice.plan.width)
+        score <= (*choice.score[:2], choice.plan.width)
         and score.area <= choice.score.area
     ):
         choice = _Choice(score, tree, plan)
     projection = project_inputs(table)
+    stemmed = _stemmed(projection, _inline_boolean(projection))
+    packed = packed_plan(stemmed, unit, square=True)
+    score = _Score(max(packed.width, packed.height), packed.area, packed.width)
+    if score[:2] < choice.score[:2]:
+        choice = _Choice(score, stemmed, packed)
     for lookup in tape_plans(projection, unit, square=True):
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:

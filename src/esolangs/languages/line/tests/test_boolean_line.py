@@ -364,7 +364,7 @@ def test_shorter_stems_balance_keeps_the_area_ceiling(table: str) -> None:
     if table == "00010111":
         witness = "00011100"
         image = esolangs.generate("Line", witness, balance=True).source
-        assert len(image.rows) * len(image.rows[0]) == 126852
+        assert len(image.rows) * len(image.rows[0]) == 339 * 315
         assert _evaluate("Line", image.to_png(), inputs=3) == witness
 
 
@@ -402,11 +402,11 @@ def test_tighter_lattice_balance_keeps_the_area_ceiling() -> None:
     [
         (
             "1000011001001001101000011011100100110111011111110100011111011101",
-            (1160, 848),
+            (1000, 624),
         ),
         (
             "0010000000000001001000000000000100100000000000010010000000000001",
-            (750, 344),
+            (645, 319),
         ),
     ],
 )

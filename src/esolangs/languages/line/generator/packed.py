@@ -19,8 +19,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .layout import Node, _op_segments, _turn_left, _turn_right
-from .render import Canvas, _arrowhead
+from .render import Canvas, _arrowhead, _tip
 from .shared import CanvasPlan
+from .small_tree import _MARGIN
 
 _GAP = 2
 _KEEP = 2
@@ -264,24 +265,34 @@ def _fork(
     return tuple(lays)
 
 
-def packed_plan(root: Node, unit: int) -> CanvasPlan:
-    """Plan ``root`` packed; raises ValueError for trees it cannot draw."""
+def packed_plan(root: Node, unit: int, *, square: bool = False) -> CanvasPlan:
+    """Plan ``root`` packed by area, or ``square`` by its longer side first.
 
-    def area(lay: _Lay) -> int:
-        top, bottom, left, right = lay.box
-        return (bottom - top + 2 * unit) * (right - left + 2 * unit)
+    Raises ValueError for trees it cannot draw.
+    """
+    tip = _tip(unit)
 
-    lay = min(_layout(root, unit), key=area)
-    top, bottom, left, right = lay.box
-    width, height = right - left + 2 * unit, bottom - top + 2 * unit
+    def frame(lay: _Lay) -> Box:
+        """The box with the arrowhead at the entry, inside the margin."""
+        top, bottom, left, right = _union2(lay.box, (-tip, tip, -tip, tip))
+        return top - _MARGIN, bottom + _MARGIN, left - _MARGIN, right + _MARGIN
+
+    def score(lay: _Lay) -> tuple[int, int]:
+        top, bottom, left, right = frame(lay)
+        sides = bottom - top + 1, right - left + 1
+        return max(sides) if square else 0, sides[0] * sides[1]
+
+    lay = min(_layout(root, unit), key=score)
+    top, bottom, left, right = frame(lay)
+    width, height = right - left + 1, bottom - top + 1
 
     def rasterize() -> Canvas:
         strokes: list[list[Point]] = []
-        lay.flatten(_DOWN, (unit - top, unit - left), strokes)
+        lay.flatten(_DOWN, (-top, -left), strokes)
         canvas = Canvas(width, height)
         for stroke in strokes:
             canvas.line([(x, y) for y, x in stroke])
-        _arrowhead(canvas, unit - top, unit - left, _DOWN, unit)
+        _arrowhead(canvas, -top, -left, _DOWN, unit)
         return canvas
 
     return CanvasPlan(rasterize, width, height)

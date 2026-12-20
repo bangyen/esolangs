@@ -21,7 +21,7 @@ Backstroke at n=4, 5, /// at n=7.
 Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
-Excluded: Line (1,953 since 2026-12-19; a stroke keeps two blank pixels and
+Excluded: Line (1,543 since 2026-12-20; a stroke keeps two blank pixels and
 20-pixel units). Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,

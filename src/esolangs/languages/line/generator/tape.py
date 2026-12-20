@@ -1,11 +1,16 @@
 """Tape lookup: the inputs move the pointer, one drawn strand holds the table.
 
 Cell 0 is set to 1.  Each address bit of weight ``w`` moves ``w`` cells left
-if it is 1, in a loop that clears it.  The last input ``x`` stays in the cell
-reached, which gains 4, and a loop returns to cell 0.  The table then runs
-left, a cell for each two rows: 0 to 3, added to what is there.  Scanning
-back right, a cell of 0 to 3 runs out within three decrements; the marked one
-does not and holds ``x`` plus its entry, whose answer is ``_ANSWERS`` there.
+if it is 1, in a loop that clears it.  A loop then returns to cell 0, the table
+runs left from it, added to what is there, and a scan back right finds the
+marked cell, the only one too large to run out.
+
+Through :data:`_BIT_INPUTS` inputs a cell holds one row and the marked one 2
+more: two decrements leave the answer.  Past that a cell holds two, 0 to 3.
+The last input ``x`` stays in the cell reached, which gains 4, so after its
+decrements it holds ``x`` plus its entry, whose answer is ``_ANSWERS`` there.
+From nine inputs the first four address bits are counted into one cell, which
+hops a sixteenth of the table a pass: five strides drawn instead of fifteen.
 
 The drawing is one path folded into vertical strands between two lines.  A
 ``<`` ends on a sideways leg and a ``+`` run on a diagonal, so table cells
@@ -13,7 +18,7 @@ need no straight between them: ``u(1+v)`` pixels down, ``u*v`` across.  Every
 strand leans the same way and is placed as far left as its rows allow.
 
 Size:
-    about 1,900 pixels per row of a random table at unit 20, and 330,000.
+    about 1,500 pixels per row of a random table at unit 20, and 300,000.
 """
 
 from __future__ import annotations
@@ -25,23 +30,43 @@ from math import isqrt
 from esolangs.generation.projection import InputProjection
 
 from .layout import Node, _op_segments, _rotate, chain
-from .render import Canvas, _arrowhead
+from .render import _UNIT, Canvas, _arrowhead, _tip
 from .shared import CanvasPlan
+from .small_tree import _MARGIN
 
 type Point = tuple[int, int]
 type Stroke = list[Point]
 type Token = tuple[str, int]
 
 _DOWN, _UP, _WEST = (1, 0), (-1, 0), (0, -1)
-#: Rows or columns from one stroke's ink to the next: two blank pixels.
+#: Columns from one stroke's ink to the next: two blank pixels at the shipped
+#: unit.  Below it a leg is near the probe's length, and needs ``_CLEAR``.
 _GAP = 3
+#: The same between two corners, and rows between two lines.  The extractor's
+#: band is three pixels wide: a line three from a corner carries the corner's
+#: own ink on and reads as one more branch.
+_CLEAR = 4
 #: The answer for the last input plus the entry: each pair of answers is two
 #: neighbours here, so both values of the input read one entry.
 _ANSWERS = "01100"
 _ENTRIES = {_ANSWERS[v : v + 2]: v for v in range(4)}
+#: Most kept inputs whose rows take a cell each; two rows a cell need a scan of
+#: 286 rows against 110, and win from eight (seed 1847: 753,000 px to 821,508).
+_BIT_INPUTS = 7
+#: Address bits counted into one cell: 4 beats 0, 2, 3 and 5 from n=9 to 12.
+#: The counter's loops take their columns at any height, so plain moves win at
+#: eight inputs and in every balanced drawing.
+_COUNTED = 4
+_PLAIN_INPUTS = 8
+_LEFT, _RIGHT = ("<", 1), (">", 1)
 #: Pairs that share a corner: the second kink's first leg bends off the first's
 #: last.  Any other two need a straight between them.
 _JOINED = {"<<", "<+", "+<", ">>"}
+
+
+def _gap(unit: int) -> int:
+    """Columns from one stroke's ink to the next."""
+    return _GAP if unit >= _UNIT else _CLEAR
 
 
 def _straight(unit: int) -> int:
@@ -49,9 +74,12 @@ def _straight(unit: int) -> int:
     return 3 * unit // 4 + 1
 
 
-def least_height(unit: int) -> int:
-    """Rows between the two lines that the scan's staircase needs."""
-    return 9 * _straight(unit) + 7 * unit + 2
+def least_height(inputs: int, unit: int) -> int:
+    """Rows between the two lines that the scan for ``inputs`` kept needs."""
+    straight = _straight(unit)
+    if inputs <= _BIT_INPUTS:
+        return max(3 * straight + 3 * unit, 4 * straight + 2 * unit + 2)
+    return 9 * straight + 7 * unit + 2
 
 
 def _rows(token: Token, unit: int) -> int:
@@ -124,6 +152,8 @@ class _Band:
         self.strokes: list[Stroke] = []
         # The arrowhead faces down from (0, 0).
         self.edge = [unit // 2 if row < unit else -height for row in range(height + 1)]
+        #: The rightmost corner in each row.
+        self.corners = [-height] * (height + 1)
         #: The path's end, on one of the two lines.
         self.end: Point | None = None
 
@@ -138,19 +168,35 @@ class _Band:
         self.strokes.append(stroke)
         for row, column in _extents([stroke])[1].items():
             self.edge[row] = max(self.edge[row], column)
+        self._corner(stroke, 0)
+
+    def _corner(self, stroke: Stroke, shift: int) -> None:
+        for y, x in stroke:
+            self.corners[y] = max(self.corners[y], x + shift)
 
     def place(self, strokes: list[Stroke], after: int | None = None) -> int:
         """Shift ``strokes`` to the first clear columns, column 0 past ``after``."""
         left, right = _extents(strokes)
-        edge = self.edge
+        edge, gap = self.edge, _gap(self.unit)
         shift = max(
-            max(edge[max(0, row - _GAP + 1) : row + _GAP]) + _GAP - column
+            max(edge[max(0, row - gap + 1) : row + gap]) + gap - column
             for row, column in left.items()
+        )
+        corners = self.corners
+        shift = max(
+            shift,
+            *(
+                max(corners[max(0, y - 2) : y + 3]) + _CLEAR - x
+                for stroke in strokes
+                for y, x in stroke
+            ),
         )
         if after is not None:
             shift = max(shift, after + self.straight)
         for row, column in right.items():
             edge[row] = max(edge[row], column + shift)
+        for stroke in strokes:
+            self._corner(stroke, shift)
         self.strokes += [[(y, x + shift) for y, x in stroke] for stroke in strokes]
         return shift
 
@@ -182,25 +228,44 @@ class _Band:
             down = not down
 
     def move(self, weight: int) -> None:
-        """Loop ``-`` and ``weight`` moves while the cell is nonzero.
+        """Loop ``-`` and ``weight`` moves while the cell is nonzero."""
+        self.loop([("-", 1), *[_LEFT] * weight], 0, self.height)
+
+    def hop(self, stride: int) -> None:
+        """Loop ``-`` and carry what is left of the cell ``stride`` cells left."""
+        self.loop([("-", 1)], 0, self.height, [_LEFT] * stride)
+
+    def loop(
+        self, body: list[Token], top: int, foot: int, stride: list[Token] | None = None
+    ) -> None:
+        """Loop ``body``, then the carry of ``stride`` if any, while nonzero.
 
         The test is at the top of a rising stem.  Its left arm runs back over
         the body, which rejoins the stem near the foot; zero leaves right.
         """
-        column, height = self.column, self.height
-        low = height - self.straight - _GAP
-        parts = _cut([("-", 1), *[("<", 1)] * weight], low - _GAP, self.unit)
+        column = self.column
+        low, high = foot - self.straight - _CLEAR, top + _CLEAR
+        self.end = None
+        first = self._fold(body, top, high, low)
+        if stride is not None:
+            back = [(">", times) for _, times in stride]
+            self.loop([("-", 1), *stride, ("+", 1), *back], high, low)
+            self._fold(stride, high, high, low)
+        stem = self.place([[(foot, 0), (top, 0)]], max(self.column, column))
+        self.ink([(foot, column), (foot, stem)])
+        self.ink([(low, self.column), (low, stem)])
+        self.ink([(top, first), (top, stem)])
+        self.end = top, stem
+
+    def _fold(self, tokens: list[Token], top: int, high: int, low: int) -> int:
+        """Fold ``tokens`` down to ``low``, the first from ``top``; its column."""
+        parts = _cut(tokens, low - high, self.unit)
         if not len(parts) % 2:
             parts.append([])
-        self.end = None
-        first = self.strand(parts[0], 0, low, down=True)
+        first = self.strand(parts[0], top, low, down=True)
         for at, part in enumerate(parts[1:]):
-            self.strand(part, _GAP, low, down=bool(at % 2))
-        stem = self.place([[(height, 0), (0, 0)]], max(self.column, column))
-        self.ink([(height, column), (height, stem)])
-        self.ink([(low, self.column), (low, stem)])
-        self.ink([(0, first), (0, stem)])
-        self.end = 0, stem
+            self.strand(part, high, low, down=bool(at % 2))
+        return first
 
     def mark(self, tokens: list[Token]) -> None:
         """Draw ``tokens``, the last ``>``, then ``>`` again while on a zero."""
@@ -224,8 +289,8 @@ class _Band:
             self.ink([(0, column), (0, shift)])
         self.end = height, foot[1] + shift
 
-    def scan(self) -> None:
-        """Draw the scan and the three tests that print: a rising staircase."""
+    def scan(self, *, bit: bool) -> None:
+        """Draw the scan and what prints: a rising staircase of tests."""
         unit, straight, height = self.unit, self.straight, self.height
         rise = straight + unit
         step = rise + straight
@@ -233,7 +298,7 @@ class _Band:
         strokes: list[Stroke] = [[(height, 0), (row, 0), (row, column)]]
         # A zero moves right and rejoins the approach.
         corner = row + step, column
-        back = _draw([(">", 1)], corner, _WEST, unit)
+        back = _draw([_RIGHT], corner, _WEST, unit)
         strokes += [[(row, column), corner], back, [back[-1], (row, back[-1][1])]]
 
         def climb(extra: int = 0) -> tuple[Point, Point]:
@@ -259,34 +324,44 @@ class _Band:
             meet = below[0] + straight
             strokes.append([test, (meet, test[1]), (meet, below[1])])
 
-        for _ in range(3):
+        def finish(tokens: list[Token], top: int) -> None:
+            """Draw what nonzero does after the last test, over ``top`` and down."""
+            side = column + unit + _GAP + straight
+            strokes.append([(row, column), (top, column), (top, side)])
+            strokes.append(_draw(tokens, (top, side), _DOWN, unit))
+
+        if bit:
             join()
-        _, test = climb()
-        strokes.append(_draw([("o", 1)], test, _DOWN, unit))
-        _, test = climb(unit + _GAP)
-        landing = test[0] + straight, test[1]
-        strokes += [
-            [test, landing],
-            _draw([("+", 1), ("o", 1)], landing, _DOWN, unit),
-        ]
-        join()
-        # Neither one nor two left: the cell behind was scanned to zero.
-        top, side = row - straight, column + unit + _GAP + straight
-        strokes += [
-            [(row, column), (top, column), (top, side)],
-            _draw([("<", 1), ("o", 1)], (top, side), _DOWN, unit),
-        ]
+            last = [("-", 1), ("o", 1)]
+            rows = sum(_rows(token, unit) + straight for token in last) + straight
+            finish(last, min(row - straight, height - rows))
+        else:
+            for _ in range(3):
+                join()
+            _, test = climb()
+            strokes.append(_draw([("o", 1)], test, _DOWN, unit))
+            _, test = climb(unit + _GAP)
+            landing = test[0] + straight, test[1]
+            strokes += [
+                [test, landing],
+                _draw([("+", 1), ("o", 1)], landing, _DOWN, unit),
+            ]
+            join()
+            # Neither one nor two left: the cell behind was scanned to zero.
+            finish([_LEFT, ("o", 1)], row - straight)
         column = self.column
         shift = self.place(strokes, column)
         self.ink([(height, column), (height, shift)])
 
     def plan(self) -> CanvasPlan:
-        """Plan the canvas: the strokes inside a margin of one unit."""
-        unit = self.unit
+        """Plan the canvas: the strokes and the arrowhead inside ``_MARGIN``."""
+        unit, tip = self.unit, _tip(self.unit)
         rows = [y for stroke in self.strokes for y, _ in stroke]
         columns = [x for stroke in self.strokes for _, x in stroke]
-        top, left = unit - min(rows), unit - min(columns)
-        width, height = max(columns) + left + unit, max(rows) + top + unit
+        top = _MARGIN - min(-tip, *rows)
+        left = _MARGIN - min(-tip, *columns)
+        width = max(columns) + left + _MARGIN + 1
+        height = max(rows) + top + _MARGIN + 1
 
         def rasterize() -> Canvas:
             canvas = Canvas(width, height)
@@ -306,66 +381,118 @@ def _reads(kept: tuple[int, ...]) -> Iterator[int]:
 
 def _table(core: str) -> list[Token]:
     """The table's cells, an entry of 0 as a bare move."""
+    size = 1 if len(core) <= 1 << _BIT_INPUTS else 2
     tokens = []
-    for at in range(0, len(core), 2):
-        tokens.append(("<", 1))
-        if entry := _ENTRIES[core[at : at + 2]]:
+    for at in range(0, len(core), size):
+        tokens.append(_LEFT)
+        cell = core[at : at + size]
+        if entry := int(cell) if size == 1 else _ENTRIES[cell]:
             tokens.append(("+", entry))
     return tokens
 
 
 def tape_plan(
-    core: str, n: int, kept: tuple[int, ...], height: int, unit: int
+    core: str,
+    n: int,
+    kept: tuple[int, ...],
+    height: int,
+    unit: int,
+    *,
+    counted: bool = False,
 ) -> CanvasPlan:
     """Plan the lookup of ``core`` over at least two ``kept`` inputs of ``n``."""
     band = _Band(height, unit)
-    tokens: list[Token] = [("+", 1), ("<", 1)]
-    *address, last = _reads(kept)
-    for level, reads in enumerate(address):
-        tokens += [("i", 1)] * reads
-        band.flow(tokens, down=True, end_down=True)
-        band.move(1 << len(address) - 1 - level)
+    bit = len(kept) <= _BIT_INPUTS
+    reads = [[("i", 1)] * times for times in _reads(kept)]
+    last = [] if bit else reads.pop()
+    tokens: list[Token] = [("+", 1), _LEFT]
+    if counted:
+        # The counter is the first address cell; its bits land left of it.
+        high, reads = reads[:_COUNTED], reads[_COUNTED:]
+        tokens.append(_LEFT)
+        for level, read in enumerate(high):
+            band.flow([*tokens, *read], down=True, end_down=True)
+            weight = 1 << _COUNTED - 1 - level
+            band.loop([("-", 1), _RIGHT, ("+", weight), _LEFT], 0, height)
+            tokens = []
+        band.flow([_RIGHT], down=True, end_down=True)
+        band.hop(1 << len(reads))
+    for level, read in enumerate(reads):
+        band.flow([*tokens, *read], down=True, end_down=True)
+        band.move(1 << len(reads) - 1 - level)
         tokens = []
-    band.mark([*[("i", 1)] * last, ("+", 4), (">", 1)])
+    band.mark([*last, ("+", 2 if bit else 4), _RIGHT])
     # Cell 0 has done its work, so the trailing ignored inputs land there.
     trailing = [("i", 1)] * (n - 1 - kept[-1])
     band.flow([*trailing, *_table(core)], down=False, end_down=True)
-    band.scan()
+    band.scan(bit=bit)
     return band.plan()
 
 
-def tape_graph(core: str, n: int, kept: tuple[int, ...]) -> Node:
+def tape_graph(
+    core: str, n: int, kept: tuple[int, ...], *, counted: bool = False
+) -> Node:
     """The drawn program's nodes."""
 
     def follow(ops: str, rest: Node) -> Node:
-        head = node = chain(*ops)
-        while node.next is not None:
-            node = node.next
-        node.next = rest
+        head = chain(*ops)
+        _last(head).next = rest
         return head
 
-    one = chain("+", "o")
-    test = Node("?", zero=one, nonzero=chain("<", "o"))
-    test = Node("?", zero=one, nonzero=Node("-", next=test))
-    test = Node("?", zero=Node("o"), nonzero=Node("-", next=test))
+    def loop(rest: Node, ops: str, carry: int = 0) -> Node:
+        """Run ``ops``, then carry the cell ``carry`` left, while nonzero."""
+        test = Node("?", zero=rest)
+        test.nonzero = body = chain(*ops)
+        if carry:
+            moved = chain(*"<" * carry)
+            _last(moved).goto = test
+            _last(body).next = loop(moved, "-" + "<" * carry + "+" + ">" * carry)
+        else:
+            _last(body).goto = test
+        return test
+
+    bit = len(kept) <= _BIT_INPUTS
     back = Node(">")
-    for _ in range(4):
-        test = Node("?", zero=back, nonzero=Node("-", next=test))
+    if bit:
+        test = chain("-", "o")
+    else:
+        one = chain("+", "o")
+        test = Node("?", zero=one, nonzero=chain("<", "o"))
+        test = Node("?", zero=one, nonzero=Node("-", next=test))
+        test = Node("-", next=Node("?", zero=Node("o"), nonzero=Node("-", next=test)))
+    for at in range(2 if bit else 4):
+        test = Node("?", zero=back, nonzero=test)
+        if at < (1 if bit else 3):
+            test = Node("-", next=test)
     back.goto = test
     cells = "".join(op * times for op, times in _table(core))
     rest = follow("i" * (n - 1 - kept[-1]) + cells, test)
     home = Node("?", nonzero=rest)
     home.zero = Node(">", goto=home)
-    *address, last = _reads(kept)
-    rest = follow("i" * last + "++++>", home)
-    for level, reads in enumerate(reversed(address)):
-        loop = Node("?", zero=rest)
-        loop.nonzero = body = chain("-", *"<" * (1 << level))
-        while body.next is not None:
-            body = body.next
-        body.goto = loop
-        rest = follow("i" * reads, loop)
-    return follow("+<", rest)
+    reads = list(_reads(kept))
+    last = 0 if bit else reads.pop()
+    rest = follow("i" * last + "+" * (2 if bit else 4) + ">", home)
+    high = reads[:_COUNTED] if counted else []
+    reads = reads[len(high) :]
+    for level, times in enumerate(reversed(reads)):
+        rest = follow("i" * times, loop(rest, "-" + "<" * (1 << level)))
+    if high:
+        rest = follow(">", loop(rest, "-", 1 << len(reads)))
+    for level, times in enumerate(reversed(high)):
+        rest = follow("i" * times, loop(rest, "->" + "+" * (1 << level) + "<"))
+    return follow("+<<" if high else "+<", rest)
+
+
+def is_counted(kept: tuple[int, ...]) -> bool:
+    """Whether the default lookup counts its first address bits."""
+    return len(kept) > _PLAIN_INPUTS
+
+
+def _last(node: Node) -> Node:
+    """The end of a straight chain."""
+    while node.next is not None:
+        node = node.next
+    return node
 
 
 def tape_plans(
@@ -373,16 +500,17 @@ def tape_plans(
 ) -> Iterator[CanvasPlan]:
     """Plan the lookup at a few heights; ``square`` goes on until one is taller.
 
-    Heights past the least trade shorter turns for more lean: the three here
-    come within 2% of the best of 18 on random tables at n=5..13.
+    Heights past the least trade shorter turns for more lean: at most 4 units
+    more is best through seven inputs, and 1 past that.
     """
     n, kept, core = projection
     if len(kept) < 2:
         return
-    least = least_height(unit)
+    least = least_height(len(kept), unit)
     if not square:
-        for extra in (0, 2, 4):
-            yield tape_plan(core, n, kept, least + extra * unit, unit)
+        for extra in range(5 if len(kept) <= _BIT_INPUTS else 3):
+            height = least + extra * unit
+            yield tape_plan(core, n, kept, height, unit, counted=is_counted(kept))
         return
     for half in count():
         plan = tape_plan(core, n, kept, isqrt(least * least << half), unit)
