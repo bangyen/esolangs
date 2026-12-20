@@ -197,10 +197,20 @@ every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 
 ## Scaling-removed languages
 
-Four removed languages can return with an uncapped `O(T)` construction
-([removed languages](limitations.md#removed-languages)): Vandevelo
-(`O(T log n)`), WII2D, ZTOALC L and Interprogck8 (40-input cap), plus
-deferred BitPush.
+Vandevelo, WII2D, ZTOALC L and Interprogck8 could each return with an uncapped
+`O(T)` construction, but none has a lead: every approach tried so far failed,
+and [removed languages](limitations.md#removed-languages) records why. Start
+only from an idea those walls do not cover.
+
+- **Vandevelo:** its generator took `O(T log n)`. Whether `O(T)` is possible is
+  open, and ruling it out would beat the best known DNF-of-parities bound.
+- **WII2D:** no near-optimal fold rule.
+- **ZTOALC L:** every line-local jump rule fails.
+- **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
+  lift that cap.
+
+BitPush is [deferred](limitations.md#rejected-and-deferred-candidates): its XOR
+gadget does not compose, and half-selection costs about `6^n`.
 
 ## Wiki intake
 
