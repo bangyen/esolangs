@@ -40,7 +40,12 @@ at seven through nine inputs.
 
 ## Packed price
 
-If $H$ counts the header and, for S*bleq, its terminal triple, the price is
+A chunk holds $P=2^k$ rows: the least power of two at least $n$, doubled up to
+twice where the chunks saved outweigh the longer power table
+(`_chunk_shift`). Every check below prices the width the decoder uses, and the
+choice only lowers the price of the least width.
+
+For chunks of $n$ rows, if $H$ counts the header and, for S*bleq, its terminal triple, the price is
 
 $$
 H+\lfloor T/n\rfloor (2+d(2^n-1))

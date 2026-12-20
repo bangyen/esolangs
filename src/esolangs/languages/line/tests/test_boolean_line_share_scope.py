@@ -6,9 +6,11 @@ import random
 
 import pytest
 
-import esolangs
 from esolangs.languages.line.generator.layout import _has_goto
-from esolangs.languages.line.tests.test_boolean_line_projection import _execute
+from esolangs.languages.line.tests.test_boolean_line_projection import (
+    _execute,
+    tree_line,
+)
 from tests.support.witness_tables import parity
 
 
@@ -34,7 +36,7 @@ class TestLineReturnScope:
         """
         for build, wins in ((parity, {7, 8}), (_majority, {8})):
             for n in range(5, 9):
-                payload = esolangs.generate("Line", build(n)).source._payload
+                payload = tree_line(build(n))._payload
                 assert _has_goto(payload) == (n in wins), (build.__name__, n)
 
     @pytest.mark.medium
@@ -58,7 +60,7 @@ class TestLineReturnScope:
         tables = _sample(n, 200, seed=11 + n)[start : start + 50]
         gotos = 0
         for table in tables:
-            generated = esolangs.generate("Line", table).source
+            generated = tree_line(table)
             if _has_goto(generated._payload):
                 _execute(table, generated, range(1 << n))
                 gotos += 1

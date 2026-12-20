@@ -18,10 +18,10 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
         return {"P": 1 + int(code.endswith("zpso"))}
 
     initial: _State = (((), ()), (), 0, 0, 1, (0, 0))
-    pending = [(initial, (0, 0, 0))]
+    pending = [(initial, (0, 0, 0, 0))]
     longest = 0
     while pending:
-        state, (tape, stack, pointer) = pending.pop()
+        state, (tape, stack, pointer, origin) = pending.pop()
         (positions, values), loops, position, index, repeat, (low, high) = state
         # An untouched initial tape and pointer are read-only.
         if positions or low != high:
@@ -29,7 +29,10 @@ def workspace_terms(_: int, program: str) -> dict[str, int]:
         stack = max(stack, sum(map(_width, loops)))
         if position != low:
             pointer = max(pointer, _width(position - low))
-        peaks = tape, stack, pointer
+        if low:
+            # The start's index counts once the tape has grown left.
+            origin = max(origin, _width(-low))
+        peaks = tape, stack, pointer, origin
         if index == size:
             # An explicit halt changes the repeat counter from one to zero.
             longest = max(longest, sum(peaks) + (repeat == 0))

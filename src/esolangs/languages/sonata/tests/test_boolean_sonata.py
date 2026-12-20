@@ -1,5 +1,7 @@
 """Tests for the Sonata Boolean generator."""
 
+import random
+
 import pytest
 
 import esolangs
@@ -15,7 +17,7 @@ from tests.support.generator_support import (
     constant_programs,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
-from tests.support.witness_tables import row_bits
+from tests.support.witness_tables import dense, row_bits
 
 
 def test_every_row_prints_its_answer() -> None:
@@ -45,6 +47,32 @@ def test_pair_table_prints_its_answer() -> None:
             result = prepared.evaluate(row_bits(row, n))
             assert result.answer == table[row]
             assert result.observation.input_position == n
+
+
+@pytest.mark.medium
+def test_block_symbols_unpack_to_their_rows() -> None:
+    """Both block widths answer plain, folded and projected tables."""
+    from esolangs.languages.sonata.generator import _UNPACK, _blocked, sonata
+    from esolangs.languages.sonata.interpreter import prepare_machine
+
+    n = 11
+    half = dense(n - 1)
+    leaf = ("", list(range(n)), list(range(n)), dense(n))
+    programs = [(program, dense(n)) for program in _blocked([leaf], [])]
+    shaped = ("0" * len(half) + half, "".join(bit * 2 for bit in half))
+    programs += [(sonata(table), table) for table in shaped]
+    rng = random.Random(0)
+    for program, table in programs:
+        assert _UNPACK in program
+        plan = prepare_machine(program, {})
+        for row in rng.sample(range(1 << n), 64):
+            io = ScriptedIO(f"{row:0{n}b}")
+            plan.run(io)
+            assert io.getvalue() == f"={table[row]}"
+        for invalid in ("0" * (n - 1), "1" * (n + 1)):
+            io = ScriptedIO(invalid)
+            plan.run(io)
+            assert io.getvalue() == invalid
 
 
 def _check_constants() -> None:

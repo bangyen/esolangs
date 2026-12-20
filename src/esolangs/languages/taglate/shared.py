@@ -21,7 +21,7 @@ Size:
     each body rotates once through the queue, the bits and both regions:
     about 2m(n + 2L) chars a level of m subtables, quadratic in a level's
     width, poly n on narrow tables (mod3_narrow n=16: 2,808 chars against
-    199,964 for the lookup).
+    8,807 for the halving).
 """
 
 from __future__ import annotations

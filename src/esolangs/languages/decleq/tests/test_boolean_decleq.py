@@ -19,6 +19,7 @@ from esolangs.languages.decleq.tests.resource_witnesses import _size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
+from tests.proofs._formula import Reach
 from tests.proofs.test_scaling_formulas import (
     check_exact_size,
     check_exhaustive_four_input_size,
@@ -246,12 +247,12 @@ def test_owner_family_accepts_only_the_named_thresholds(n):
 def test_exhaustive_short_program_sizes() -> None:
     for n in range(1, 4):
         width = 1 << n
-        reached = False
+        reached = Reach()
         for value in range(1 << width):
             table = f"{value:0{width}b}"
             source = esolangs.generate("Decleq", table)
-            reached |= check_size_bound("Decleq", n, table, source)
-        check_exact_size("Decleq", n, reached=reached)
+            check_size_bound("Decleq", n, table, source, reached)
+        check_exact_size("Decleq", n, reached=reached.attained)
     check_exhaustive_four_input_size("Decleq")
 
 

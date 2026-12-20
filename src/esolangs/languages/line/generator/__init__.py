@@ -1,26 +1,23 @@
-"""Line Boolean program generator: a ``?`` tree over inputs read into cells.
+"""Line Boolean program generator: a drawn table, raced against ``?`` trees.
 
-Line's ``i`` reads a number and ``o`` prints one. The inline tree reads
-every essential input into one cell on its test stem;
+Line's ``i`` reads a number and ``o`` prints one.  From five inputs the tape
+lookup (:mod:`.tape`) mostly wins: the inputs move the pointer, one strand
+writes the table two rows a cell, and a loop scans back to the marked cell.
+
+The inline tree reads every essential input into one cell on its test stem;
 ignored reads land there first and are overwritten, and trailing ignores
 drain through a spare cell before the saved answer is printed: on each leaf
-in grid layouts, once per last test stem in the packed one. Reads follow
-physical input order.
-
-The projected inline tree races two grid layouts of different straight-run
-lengths ([ablations.short_inline_runs]) and a pixel-packed one
-([ablations.packed_inline_layout]). A complete input-order residual fold
-replaces the smaller tree when no larger; equal residuals share stems and
-constant residuals drain their remaining reads. A complete fold wins ties.
-
-Inline trees use at most 2n+4 commands and complete folds at most 3n+3,
-against the preceding 5n default bound. Balanced feasibility layouts retain
-5n.  Through five inputs a loaded tree (inputs in separate cells before a
-pruned decision tree) also races.
+in grid layouts, once per last test stem in the packed one.  It races two
+grid layouts of different straight-run lengths ([ablations.short_inline_runs])
+and a pixel-packed one ([ablations.packed_inline_layout]).  Through five
+inputs a loaded tree (inputs in separate cells before a pruned decision tree)
+also races.  A complete input-order residual fold replaces the smaller tree
+when no larger; equal residuals share stems and constant residuals drain
+their remaining reads.
 
 Size:
-    Parity and and grow linearly in n, random in T; n=10 parity: 1,892,800
-    pixels, n=10 and: 1,691,200 pixels, n=8 random 1847: 4,143,714 pixels.
+    Random grows linearly in T and narrow tables in n; n=8 random 1847:
+    829,344 pixels, n=10 parity: 1,691,396 pixels, n=10 and: 1,691,200 pixels.
 """
 
 from __future__ import annotations
@@ -50,6 +47,7 @@ from esolangs.languages.line.generator.packed import packed_plan
 from esolangs.languages.line.generator.render import _UNIT, Canvas, _check_unit
 from esolangs.languages.line.generator.shared import CanvasPlan
 from esolangs.languages.line.generator.small_tree import small_tree_plan
+from esolangs.languages.line.generator.tape import tape_graph, tape_plans
 from esolangs.languages.line.generator.tree_layout import tree_extents
 from esolangs.raster import Raster, lazy_raster
 from esolangs.raster._grey import GreyImage, GreyRows
@@ -205,6 +203,11 @@ def _tree_plan(
     )
 
 
+def _lookup_graph(projection: InputProjection) -> Node:
+    n, kept, core = projection
+    return tape_graph(core, n, kept)
+
+
 def _raster(node: Node, plan: CanvasPlan) -> Raster:
     def scanlines() -> GreyRows:
         return tuple(map(bytes, plan().pixels))
@@ -213,9 +216,8 @@ def _raster(node: Node, plan: CanvasPlan) -> Raster:
 
 
 @lru_cache(maxsize=8)
-def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
-    """Return a Line raster computing ``truth_table``."""
-    _check_unit(unit)
+def _smallest_tree(table: TruthTable, unit: int) -> tuple[Node, CanvasPlan]:
+    """The smallest tree or fold: one stem for each subtable drawn."""
     n, truth_table = table.arity, table.bits
 
     # Inline tests plus projected readers cost at most 2n+4 commands; folds
@@ -253,6 +255,18 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     fold = streaming_canvas(truth_table, best.area + 1, unit=unit)
     if fold is not None:
         tree, best = fold
+    return tree, best
+
+
+@lru_cache(maxsize=8)
+def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
+    """Return a Line raster computing ``truth_table``."""
+    _check_unit(unit)
+    tree, best = _smallest_tree(table, unit)
+    projection = project_inputs(table)
+    for lookup in tape_plans(projection, unit):
+        if lookup.area < best.area:
+            tree, best = _lookup_graph(projection), lookup
     return _raster(tree, best)
 
 
@@ -332,20 +346,24 @@ def balance(truth_table: str, default: Raster, *, unit: int = _BOOLEAN_UNIT) -> 
 def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
     _check_unit(unit)
     small = table.arity <= _SMALL_MAX
-    score, selected, plan = _balanced_choice(table, small=small, unit=unit)
-    width = plan.width
-    if default._payload is not None and (  # noqa: SLF001 - generator-owned graph
-        not small or _has_goto(cast("Node | None", default._payload))  # noqa: SLF001
+    choice = _balanced_choice(table, small=small, unit=unit)
+    tree, plan = _smallest_tree(table, unit)
+    score = _Score(max(plan.width, plan.height), plan.area, plan.width)
+    if (
+        (not small or _has_goto(tree))
+        and score <= (*choice.score[:2], choice.plan.width)
+        and score.area <= choice.score.area
     ):
-        shared_width, height = default.dimensions
-        shared_area = shared_width * height
-        if (max(shared_width, height), shared_area, shared_width) <= (
-            score.side,
-            score.area,
-            width,
-        ) and shared_area <= score.area:
-            return default
-    return _raster(selected, plan)
+        choice = _Choice(score, tree, plan)
+    projection = project_inputs(table)
+    for lookup in tape_plans(projection, unit, square=True):
+        score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
+        if score[:2] < choice.score[:2]:
+            choice = _Choice(score, _lookup_graph(projection), lookup)
+    width, height = default.dimensions
+    if (max(width, height), width * height) <= choice.score[:2]:
+        return default
+    return _raster(choice.node, choice.plan)
 
 
 def line_request(request: GenerationRequest) -> Program:

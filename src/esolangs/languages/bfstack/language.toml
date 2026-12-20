@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-eight_input_index = { tables = [{ arity = 7, rule = "dense" }, { arity = 8, rule = "dense" }], benchmark = false, test = "test_boolean_bfstack.py::TestBfstack::test_the_last_eight_input_row_does_not_wrap_to_zero" }
+eight_input_index = { tables = [{ arity = 10, rule = "dense" }, { arity = 11, rule = "dense" }], benchmark = false, test = "test_boolean_bfstack.py::TestBfstack::test_the_eight_input_index_does_not_wrap" }
 
 [deep_arities]
 linearity = 14
@@ -15,7 +15,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["minterms"]
-qualification = "zero-based byte index; a guarded decrement ladder applies answer differences on unwind"
+qualification = "zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 2 or 4 rows, on unwind"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 206, "1" = 215, "2" = 215, "3" = 224, "4" = 215, "5" = 224, "6" = 224, "7" = 236 }, source_units = 232 }
@@ -24,7 +24,7 @@ qualification = "zero-based byte index; a guarded decrement ladder applies answe
 "0110" = { commands_by_row = { "0" = 155, "1" = 167, "2" = 167, "3" = 179 }, source_units = 177 }
 "01101001" = { commands_by_row = { "0" = 206, "1" = 218, "2" = 218, "3" = 230, "4" = 218, "5" = 230, "6" = 230, "7" = 242 }, source_units = 238 }
 "0110100110010110" = { commands_by_row = { "0" = 257, "1" = 269, "2" = 269, "3" = 281, "4" = 269, "5" = 281, "6" = 281, "7" = 293, "8" = 269, "9" = 281, "10" = 281, "11" = 293, "12" = 281, "13" = 293, "14" = 293, "15" = 305 }, source_units = 299 }
-"1101001101101101" = { commands_by_row = { "0" = 258, "1" = 267, "2" = 275, "3" = 287, "4" = 291, "5" = 300, "6" = 308, "7" = 317, "8" = 317, "9" = 329, "10" = 334, "11" = 346, "12" = 350, "13" = 359, "14" = 367, "15" = 379 }, source_units = 362 }
+"1101001101101101" = { commands_by_row = { "0" = 268, "1" = 277, "2" = 273, "3" = 285, "4" = 301, "5" = 309, "6" = 303, "7" = 312, "8" = 300, "9" = 312, "10" = 324, "11" = 336, "12" = 328, "13" = 337, "14" = 333, "15" = 345 }, source_units = 346 }
 "11111110" = { commands_by_row = { "0" = 207, "1" = 216, "2" = 216, "3" = 225, "4" = 216, "5" = 225, "6" = 225, "7" = 237 }, source_units = 233 }
 
 [ablations]
@@ -44,6 +44,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.row_codes]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 7786, after = 3677, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.bfstack.generator:bfstack_request"
+notes = "The cell under the index held an answer, and every block read its own last inputs and printed. It now holds a code for 2 or 4 rows: their place in a sequence that holds each such pattern once. The last one or two inputs add their own place after the branches rejoin, and one shared lookup answers. Entries, index weights and branches fall 2 or 4 times, the differences grow from 0.5 to 1.25 or 5.3 an entry. Random tables save 3.9, 9.3, 16.0, 23.4, 32.2% at n=4..8, 46.7% at n=9, 54.2% at n=10 and 55.9% at n=12; none of 1,164 sampled tables grew. One answer an entry never won past eight essential inputs and was dropped there. Worst sampled steps rise, 3,893 against 2,652 at n=10, still poly n."
 
 [audits]
 blind_reimplementation = 2026-10-30
@@ -81,7 +93,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7786
+size = 3677
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -93,82 +105,69 @@ witnesses = "esolangs.languages.bfstack.tests.resource_witnesses:resource_tables
 corpus = "esolangs.languages.bfstack.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
-# For index r, the encoder costs at most 51+55k+2(w-k)+r for k
-# essential inputs out of w. The decoder costs 3r+d+1+3m, with d
-# entered guards and m changes among them. Alternation alone can give
-# m=T-1 and then projects to one input. One repeat attains T-2.
-# Wide one/zero arms cost 60/59 commands and a nested block pops once.
+# One answer an entry: for index r, the encoder costs at most
+# 51+55k+2(w-k)+r for k essential inputs out of w. The decoder costs
+# 3r+d+1+3m, with d entered guards and m changes among them.
+# Codes for 2 or 4 rows: a read costs 54 plus its weight, an entry at
+# index x costs 2x+2 to enter and at most 3+3 or 3+15 a notch to unwind,
+# and the last reads and shared lookup cost at most 73 or 186. So 2 rows
+# cost 54n+9T/2+66 and 4 cost 54n+21T/4+125 in one block; a branch costs 61.
+# n=3 is exhaustive.
 cases = [
     { through = 1, expression = "117" },
+    { through = 2, expression = "55n+8T+43" },
+    { through = 3, expression = "269" },
+    { through = 4, expression = "425" },
     { through = 8, expression = "55n+8T+43" },
-    { expression = "60n+2052" },
+    { expression = "61n+5431" },
 ]
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 8, 9, 10]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# For n <= 8 the encoder ends by E = 51 + 54n + T - 1 (all inputs
-# essential, initial answer 1). The index is at most T-1, hence at most
-# T-1 nested decoder opens, at addresses E+2j for 0 <= j < T-1.
-# A surplus-clearing open occupies the next ordinary guard's position.
-# Encoder loops nest only once. The data stack costs at most 6+n+6 bits
-# (answer, index, input), the input cursor bl(n), and the PC bl(max size).
-# On all ones, _bfs_chars reaches each peak. At n=1 negation uses 117
-# characters, the same PC width as 7T+54n+46.
-#
-# For h=n-8 > 0 a full subtree has S(h)=2333*2^h-62 characters.
-# At offset x its one arm stores opener x+51 and one sentinel, then
-# starts at x+54. Its zero arm stores opener z-2 and no sentinel,
-# then starts at z=x+54+S(h-1)+5. Shorter siblings only lower offsets.
-# An ignored prefix can be padded by a zero arm; the same padding covers
-# a block emitted early (>=2330 offset per extra input vs <=55 encoder
-# chars per input, including symmetric counts). No byte enters more
-# than 255 guards. At leaf offset x these cost at most the sum of
-# bl(x+738+2j), j=0..254, plus 20 data bits and ancestor sentinels.
-# _bfs_chars realizes the full tree and these terms with suffix 11111111.
-# For h=1..3 the two offsets above give the maximum on all zero arms.
-#
-# For h>=4, b=bl(S(h))=n+4. The first three zero openers lie in
-# [2^(b-2),2^(b-1)); every path taking an earlier one stays below
-# 2^(b-1), costing at most h*b + 255*(b-1) for branches and guards.
-# After three zeros, the fourth one opener is still below 2^(b-1)
-# and the fourth zero opener crosses it. Thus the first three zeros
-# cost 3(b-1), the fourth branch <=b, the rest <=(h-4)(b+1).
-# Four zeros then all ones attain this plus 255b, 20+bl(n)+b.
+# One answer an entry, the only form shipped at n <= 2: the encoder
+# ends by E = 51 + 54n + T - 1 (all inputs essential, initial answer 1).
+# The index is at most T-1, hence at most T-1 nested decoder opens, at
+# addresses E+2j for 0 <= j < T-1. A surplus-clearing open occupies the
+# next ordinary guard's position. Encoder loops nest only once. The data
+# stack costs at most 6+n+6 bits (answer, index, input), the input cursor
+# bl(n), and the PC bl(max size). No four-input table ships codes for 4
+# rows, and codes for 2 halve the opens, which outweighs their 8-bit cell.
+# From n=5 the shared lookup's 16 opens are below T-1 as well.
+# From n=9 at most 255 opens and n-9 branches nest, each a source address,
+# under an answer (6), a code and an index (8 each) and the input cursor.
 source_terms = { names = ["D"], provider = "esolangs.languages.bfstack.tests.formulas:workspace_terms" }
 cases = [
     { through = 8, expression = "D+12+n+bl(n)+bl(7T+54n+46)" },
-    { through = 9, expression = "3109" },
-    { through = 10, expression = "3403" },
-    { through = 11, expression = "3906" },
-    { expression = "(n+248)*(n+4)+n+5+bl(n)" },
+    { expression = "(n+247)*bl(2799T/512+61)+22+bl(n)" },
 ]
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, with D the total decoder opener width" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, with D the total decoder opener width" }
 
 [resource_evidence.scaling]
-# A block of S = 2^k rows over k essential of w remaining inputs costs
-# 51 + 2(w-k) + 54k + (S-1) for the encoder, 3c + 3m + 3 for the decoder
-# (c the last change, m changes; m <= S-2 once k >= 2) and 2 to print:
-# at most 7S + 54k + 2(w-k) + 46, the worst block at k = w. A branch costs
-# 62 and a block under one 1 more, so from n = 9 the full tree of
-# 256-row blocks gives 2^(n-8)(2270 + 1 + 62) - 62. Alternating rows with
-# one repeat reach both (tests/proofs/_witness_builders.py:_bfs_chars).
+# Codes for 2 rows race every table of three or more inputs. A block of S
+# codes over k inputs costs at most 3 to start, 54k + S-1 to index and
+# 3(S-1) + 6(S-1) + 3 to decode, with 2 to push and pop the index; the
+# answer, the last read and the shared lookup cost 125. So one block costs
+# 9T/2 + 54n + 70, 256 codes 2735, and each branch 64. Codes for 4 rows
+# are usually shorter, so neither is attained. n=3 and 4 are exhaustive.
 cases = [
-    { through = 8, expression = "7T + 54n + 46" },
-    { expression = "2333T/256 - 62" },
+    { through = 3, expression = "261" },
+    { through = 4, expression = "356" },
+    { through = 8, expression = "9T/2 + 54n + 70" },
+    { expression = "2799T/512 + 61" },
 ]
-exact = true
+exact = [3, 4]
 arities = [3, 4, 5, 6, 7, 8, 9]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

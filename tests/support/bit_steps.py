@@ -1,0 +1,93 @@
+"""Two-counter machines as one-tape machines of bits, for languages that jump.
+
+A program is a list of steps, run from step 0; going past the last one halts.
+``("move", d, j)`` moves the head by ``d``, 1 or -1.  ``("write", bit, j)``
+writes, which always changes the cell.  ``("test", j, k)`` goes to ``j`` on a 1
+and ``k`` on a 0.  ``("out", digit, j)`` prints.  The tape starts all 0.
+
+Cells 0 and 1 stay 0, and the head rests on cell 0.  A stack of
+:mod:`tests.support.two_stacks` has items on cells 4, 8, 12, ... or 5, 9, 13, ...,
+each a 1 and the bit two cells on.  A counter is a stack of 1s.
+"""
+
+from __future__ import annotations
+
+from tests.support.counter_machine import Machine
+from tests.support.two_stacks import as_stacks
+
+type Step = tuple[str, int, int]
+
+
+def lower(machine: Machine, start: tuple[int, int]) -> list[Step]:
+    """Return the machine's steps, after steps that write ``start``."""
+    steps: list[Step] = []
+    # Where each state's steps begin, and the jumps that still name a state.
+    begins: list[int] = []
+    jumps: list[tuple[int, int, int]] = []
+
+    def add(kind: str, arg: int) -> None:
+        steps.append((kind, arg, len(steps) + 1))
+
+    def go(cells: int) -> None:
+        for _ in range(abs(cells)):
+            add("move", 1 if cells > 0 else -1)
+
+    def seek(step: int) -> None:
+        """Move by ``step`` until the cell is 0."""
+        at = len(steps)
+        steps.append(("test", at + 1, at + 2 + abs(step)))
+        go(step)
+        steps.append(("test", at + 1, at + 2 + abs(step)))
+
+    def enter(state: int) -> None:
+        """Go to a state from cell 0, which reads 0."""
+        jumps.append((len(steps), 1, state))
+        jumps.append((len(steps), 2, state))
+        steps.append(("test", 0, 0))
+
+    enter(0)
+    for op, arg, *to in as_stacks(machine, start):
+        begins.append(len(steps))
+        if op == "out":
+            add("out", arg)
+            enter(to[0])
+            continue
+        if op == "push":
+            go(4 + arg)
+            seek(4)
+            add("write", 1)
+            go(2)
+            if to[1]:
+                add("write", 1)
+            go(-6)
+            seek(-4)
+            go(-arg)
+            enter(to[0])
+            continue
+        go(4 + arg)
+        at = len(steps)
+        steps.append(("test", at + 1 + 5 + arg, at + 1))
+        go(-4 - arg)
+        enter(to[2])
+        seek(4)
+        go(-4)
+        add("write", 0)
+        go(2)
+        at = len(steps)
+        steps.append(("test", 0, 0))
+        for bit, state in ((1, to[0]), (0, to[1])):
+            if bit:
+                add("write", 0)
+            else:
+                steps[at] = ("test", at + 1, len(steps))
+            go(-6)
+            seek(-4)
+            go(-arg)
+            enter(state)
+    begins.append(len(steps))
+    for at, place, state in jumps:
+        kind, one, zero = steps[at]
+        targets = [one, zero]
+        targets[place - 1] = begins[state]
+        steps[at] = (kind, targets[0], targets[1])
+    return steps

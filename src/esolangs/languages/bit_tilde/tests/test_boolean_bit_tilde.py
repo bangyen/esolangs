@@ -6,6 +6,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.bit_tilde import generator as boolean
+from esolangs.languages.bit_tilde.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -15,6 +16,7 @@ from tests.support.generator_support import (
     evaluate_generated,
     measure_run,
 )
+from tests.support.witness_tables import dense
 
 
 class TestBitTilde:
@@ -61,7 +63,7 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
                 assert written.bits == workspace
                 assert io.getvalue() == bit
                 assert io.input_char() == ord("Q")
-    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 39761
+    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 38941
     if bit == "0":
         _check_split_inputs()
 
@@ -122,16 +124,16 @@ def _check_split_inputs() -> None:
                 assert io.input_char() == ord("Q")
     # Retain source witnesses 6/8 when the ledger's default span moves to 4/6.
     for n, expected_steps, expected_bits in (
-        (4, 271, 92),
-        (5, 365, 117),
-        (6, 535, 166),
-        (8, 1483, 458),
+        (4, 272, 92),
+        (5, 366, 117),
+        (6, 536, 166),
+        (8, 1614, 481),
     ):
         quarter = 1 << (n - 2)
         e0 = [1] * (quarter - 1) + [0, 1] + [0] * (quarter - 1)
         table = "".join(f"{bit}{1 - bit}" for bit in e0)
         program = boolean.bit_tilde(table)
-        assert len(program) == 3 * (1 << n) + 19 * n + 115
+        assert len(program) == 3 * (1 << n) + 19 * n + (58 if n == 8 else 106)
         io = ScriptedIO("0" * n)
         machine = _Machine(program, io)
         steps, written = measure_run(machine)
@@ -161,6 +163,30 @@ def test_quarter_folds_branch_on_every_constant_quarter() -> None:
     for table in ("0001001100001111", "00000000101111000110100110010110"):
         n = len(table).bit_length() - 1
         assert _evaluate("bit~", boolean._branched(table), inputs=n) == table
-    # The race picks it at n=10 on random live quarters: 2,781 against 2,975.
-    rows = "".join(Random(10).choices("01", k=768))
-    assert boolean.bit_tilde("1" * 256 + rows).startswith("<<~<<<<<<<<)")
+    # The race picks it at n=11 on random live quarters: 4,188 against 4,483.
+    rows = "".join(Random(11).choices("01", k=1536))
+    assert boolean.bit_tilde("1" * 512 + rows).startswith("<<~<<<<<<<<)")
+
+
+@pytest.mark.parametrize("ignored", [(), (0,), (3,), (7,), (1, 5)])
+def test_every_group_count_answers(
+    monkeypatch: pytest.MonkeyPatch, ignored: tuple[int, ...]
+) -> None:
+    """Any split between runs and strides agrees and costs what it was priced."""
+    n = 8
+    used = [i for i in range(n) if i not in ignored]
+    core = dense(len(used))
+    table = "".join(
+        core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
+    )
+    steps = len(used) - 2
+    sizes = []
+    for runs in range(steps + 1):
+        monkeypatch.setattr(boolean, "run_inputs", lambda _, runs=runs: runs)
+        program = boolean._lookup(table, n)
+        sizes.append(len(program) - boolean.jump_cost(runs, steps))
+        for row in {0, 255, 30, 31, *range(0, 256, 11)}:
+            io = ScriptedIO(f"{row:0{n}b}")
+            run(program, io)
+            assert io.getvalue() == table[row]
+    assert len(set(sizes)) == 1

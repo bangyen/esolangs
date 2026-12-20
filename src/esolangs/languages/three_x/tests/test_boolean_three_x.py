@@ -6,17 +6,15 @@ from fractions import Fraction
 import pytest
 
 import esolangs
+from esolangs.generation.projection import InputProjection
 from esolangs.languages.three_x import generator as boolean
 from esolangs.languages.three_x.generator import (
     _constant,
-    _Emitter,
     _gain,
-    _Kind,
     _shared_blocks,
     _three_x_build,
     _three_x_emit,
     _three_x_ordered,
-    _Top,
 )
 from esolangs.languages.three_x.tests.formulas import _key
 from esolangs.runtime.io import ScriptedIO
@@ -25,6 +23,7 @@ from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_constant_output, evaluate_generated
+from tests.support.witness_tables import dense
 
 
 def _grammar_level(length: int, memo: dict[int, dict[Fraction, str]]) -> dict:
@@ -204,26 +203,44 @@ def test_three_x_keys_fit_their_bound() -> None:
         assert state_bits(_evaluate(_constant(i - 1)), {}) <= _key(i), i
 
 
-def test_witness_octet_price_floors() -> None:
-    """Relax every key to one character and take the cheapest entering state."""
-    for period, expected in (("1110100", 243), ("0001011", 294)):
-        prices = []
-        for phase in range(7):
-            octet = (period * 2)[phase : phase + 8]
-            costs = []
-            for top, state in itertools.product(_Top, ("", "0", "1")):
-                emitter = _Emitter(octet, [0, 1, 2], ())
-                emitter.top = top
-                emitter.build(0, 8, 0, (state,))
-                costs.append(
-                    sum(
-                        len(p.text) if p.kind is _Kind.TEXT else 1
-                        for p in emitter.pieces
-                    )
-                )
-            prices.append(min(costs))
-        assert sum(prices) == expected
-        assert max(prices) <= 56
+@pytest.mark.parametrize("ignored", [(), (0,), (4,), (7,), (2, 7)])
+def test_every_block_count_answers(
+    monkeypatch: pytest.MonkeyPatch, ignored: tuple[int, ...]
+) -> None:
+    """Any split between blocks and entries agrees, and the shipped is shortest."""
+    from esolangs.languages.three_x.interpreter import run
+
+    n = 8
+    used = [i for i in range(n) if i not in ignored]
+    core = dense(len(used))
+    table = "".join(
+        core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
+    )
+    projected = InputProjection(n, tuple(used), core).weighted()
+    shipped = len(boolean._pair_lookup(projected))
+    for looped in range(len(used) - 1):
+        monkeypatch.setattr(boolean, "block_inputs", lambda _, h=looped: h)
+        program = boolean._pair_lookup(projected)
+        assert len(program) >= shipped
+        for row in range(0, 1 << n, 5):
+            io = ScriptedIO(" ".join(f"{row:0{n}b}"))
+            run(program, io)
+            assert io.getvalue() == table[row]
+
+
+def test_each_pair_takes_each_symbol() -> None:
+    """Every ranking of the four pairs decodes both bits of each."""
+    from esolangs.languages.three_x.interpreter import run
+
+    for order in itertools.permutations(("00", "01", "10", "11")):
+        table = order[0] * 5 + order[1] * 4 + order[2] * 4 + order[3] * 3
+        program = boolean._pair_lookup(
+            InputProjection(5, tuple(range(5)), table).weighted()
+        )
+        for row, answer in enumerate(table):
+            io = ScriptedIO(" ".join(f"{row:05b}"))
+            run(program, io)
+            assert io.getvalue() == answer
 
 
 @pytest.mark.parametrize(

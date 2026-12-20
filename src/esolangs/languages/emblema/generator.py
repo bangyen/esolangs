@@ -5,11 +5,12 @@ each ``!!`` (0) or ``++`` (1) after ``{+}``, a block that increments the
 register it counts and so doubles it.  A leading ``+`` keeps the register
 above 0 at every block: with m essential inputs the index is 2^m + 2 row.
 An ignored input is added to the other register and zeroed, ``!$*!``.
-One ``!`` then makes the other register, 0, current, and it is raised to
-the 2^m offset by ``+`` runs or by doubling ``+{+}...{+}``, whichever is
-shorter.  Each row then tests:
+``{!+!r}`` then leaves half the index, 2^(m-1) + row, in the other
+register: ``r`` counts each pass twice.  The index register is zeroed and
+raised to the 2^(m-1) offset by ``+`` runs or by doubling ``+{+}...{+}``,
+whichever is shorter.  Each row then tests:
 a row whose bit is not the line's default names its bit's halt line, taken
-when the registers are equal, and ``++`` moves the count to the next row.
+when the registers are equal, and ``+`` moves the count to the next row.
 Rows after the last such row are dropped, and an index that no jump catches
 is a default row: the line ends on the default bit's halt line, the
 majority bit.  A halt line leaves both registers at its bit, ``on*+!*+on``
@@ -20,8 +21,9 @@ The template races a shared route (shared.py), one line a level holding
 4 times the subtable index, taken where strictly shorter.
 
 Size:
-    Theta(T): 2 chars a row, 2 more a non-default row; n=4 parity: 102 chars,
-    n=10 parity: 563 chars by the shared route (3,174 by the lookup).
+    Theta(T): 1 char a row, 2 more a non-default row
+    ([ablations.halved_index]); n=4 parity: 89 chars,
+    n=10 parity: 563 chars by the shared route (2,155 by the lookup).
     The shared route is poly n on narrow tables (mod3_narrow n=16:
     1,402 chars against the lookup's 174,912).
 """
@@ -39,6 +41,8 @@ from esolangs.languages.emblema.shared import shared_emblema
 _INPUT = InputSlot(2, PAIR)
 #: A block over the current register that increments it: twice it, in place.
 _DOUBLE = "{+}"
+#: Put half the current register, which is even, in the other.
+_HALVE = "{!+!r}"
 _NAME = {"0": "zr", "1": "on"}
 _HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
 
@@ -47,10 +51,9 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     """Lay the program out on lines of at most ``width`` chars (0: one line).
 
     A break ends a line on a fresh label that the next line starts with: no
-    block spans one, and every mid-line label names a halt line.  Past the
-    counting ``!`` a break also swaps back before it and again after it, so
-    a reading that makes ``a`` current at each line start still counts in
-    the other register.
+    block spans one, and every mid-line label names a halt line.  The index
+    is built, and the rows counted, in ``a``, so a reading that makes ``a``
+    current at each line start answers alike.
     """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
@@ -70,29 +73,25 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     last = len(table)
     while last and table[last - 1] == default:
         last -= 1
-    counting = len(units) + 1
     if last:
-        # The other register, 0, becomes current and counts to the offset.
-        units.append("!")
-        if 1 << m <= 1 + len(_DOUBLE) * m:
-            units += ["+"] * (1 << m)
-        else:
-            units += ["+", *[_DOUBLE] * m]
+        half = 1 << (m - 1)
+        doubled = ["+", *[_DOUBLE] * (m - 1)]
+        short = half <= sum(map(len, doubled))
+        units += [_HALVE, "*", *(["+"] * half if short else doubled)]
     for row, bit in enumerate(table[:last]):
         if bit != default:
             units.append(_NAME[bit])
         if row < last - 1:
-            units.append("++")
+            units.append("+")
     lines: list[list[str | InputSlot]] = [["st"]]
     size = 2
-    for at, unit in enumerate(units):
+    for unit in units:
         label = f"c{len(lines) - 1}"
-        swap = "!" if last and at >= counting else ""
-        end = len(unit) + len(swap) + len(label) + 1
+        end = len(unit) + len(label) + 1
         if width and len(lines[-1]) > 1 and size + end > width:
-            lines[-1] += [swap, label]
-            lines.append([label, swap])
-            size = len(label) + len(swap)
+            lines[-1].append(label)
+            lines.append([label])
+            size = len(label)
         lines[-1].append(unit)
         size += len(unit)
     lines[-1].append(_NAME[default])

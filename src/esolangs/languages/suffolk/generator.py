@@ -7,8 +7,8 @@ Each pass reads one record and prints only when the whole record arrived.
 
 Size:
     DAG route O(T) (nodes limited to O(n), rendering O(n**2)); sweep route
-    O(T).  n=10 and: 2,476 chars, n=10 majority: 6,184 chars, n=10 random
-    1847: 7,656 chars. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
+    O(T).  n=10 and: 2,476 chars, n=10 majority: 4,650 chars, n=10 random
+    1847: 6,122 chars. Constants: L=2n+158+3b chars, L+2 commands (L+7 at n=1),
     15+bl(L-1)+bl(n) written bits, b the answer.
 """
 
@@ -28,12 +28,15 @@ from esolangs.runtime._program import Program
 #: The cell plan.  Cost here is a cell's *index* -- every read spends one
 #: ``>`` per cell crossed -- so the countdown, which every sweep op reads,
 #: takes cell 0 and spells that read ``<``.  Cell 1 carries the two the
-#: countdown subtracts (and the raw input bit before the sweep starts), 2-5
+#: countdown subtracts, 2-5
 #: count each half-table's falling and rising steps, and 6-7 hold the top
 #: bit that picks between the halves.
 _DOWN, _TWO = 0, 1
 _COUNTS = ((2, 3), (4, 5))
 _RAW, _NEGATED = 6, 7
+#: Cells 1 and 2 hold the row's high and low halves until the sweep needs them,
+#: and cell 8 flags a complete record.
+_HIGH, _LOW, _CHECK = 1, 2, 8
 
 
 def _write(cell: int) -> str:
@@ -109,6 +112,56 @@ def suffolk(truth_table: str) -> str:
     return lookup if shared is None or len(shared) >= len(lookup) else shared
 
 
+def _load_countdown(n: int, used: list[int], half: int) -> str:
+    """Read a record: cell 0 <- ``half - x``, the top bit and its negation.
+
+    Only ``!`` raises a cell, by one, so the countdown costs ``half`` writes;
+    everything subtracted from it is reads.  Each byte becomes its negated bit
+    in cell 0, where a read is one character, and is summed at once into the
+    cell holding the row's high or low half.  Splitting the row makes the
+    weights Theta(sqrt(T)) instead of Theta(T) ([ablations.split_row_sums]).
+    """
+    lower = len(used) - 1
+    high = min(lower, lower // 2 + 1)
+    out = [_write(_DOWN)]  # Clear the accumulator left by a previous print.
+    sums = {}
+    offset = 0
+    for cell, inputs in ((_HIGH, used[1 : high + 1]), (_LOW, used[high + 1 :])):
+        if not inputs:
+            continue
+        # Each input adds one and subtracts its weight if clear, so starting
+        # at 2**size - 1 - size ends at the sum.  A lone input would start at
+        # zero, which takes longer to write than the one it starts at.
+        size = len(inputs)
+        out.append(_set(cell, max(1, (1 << size) - 1 - size)))
+        unit = half >> high if cell == _HIGH else 1
+        offset += unit * (size == 1)
+        sums.update({i: (cell, 1 << size - 1 - j) for j, i in enumerate(inputs)})
+
+    for i in range(n):
+        check = _CHECK if i == n - 1 else None
+        if i not in used:
+            out.append(_read_byte(_DOWN, check_at=check, used=False))
+            continue
+        out.append(_set(_DOWN, _ASCII_ZERO) + _read_byte(_DOWN, check_at=check))
+        if i in sums:
+            cell, weight = sums[i]
+            out.append(_read(_DOWN) * weight + _write(cell))
+        else:
+            # The top bit steers the halves instead of the countdown.
+            out.append(_nor(_RAW, _DOWN) + _nor(_NEGATED, _RAW))
+
+    out.append(_one(_DOWN))
+    if lower:
+        out.append(_write(_DOWN) * (half - 2 + offset))
+        out.append(_read(_HIGH) * (half >> high))
+        out.append((_read(_LOW) if lower > high else "") + _write(_DOWN))
+    out.append(_one(_TWO) + _write(_TWO))  # cell 1 <- 2
+    # Stale counters and the low sum cancel against themselves.
+    out.extend(_nor(cell, _TWO) for pair in _COUNTS for cell in pair)
+    return "".join(out)
+
+
 def _lookup(truth_table: str, n: int, *, projection: _Projection | None = None) -> str:
     """Render one countdown sweep for a validated truth table.
 
@@ -135,68 +188,7 @@ def _lookup(truth_table: str, n: int, *, projection: _Projection | None = None) 
     # Each half's (falling, rising) step counters, in table order.
     (falls0, rises0), (falls1, rises1) = _COUNTS
 
-    check_at = 8 if n >= 11 else max(8, n + 2)
-    # [ablations.inputs_first_20261102]: storage loses source from n=11.
-    if n >= 11:
-        out = [_write(_DOWN) + _one(_DOWN)]  # Reset after a previous print.
-
-        for i in range(n):
-            check = check_at if i == n - 1 else None
-            if i not in used:
-                # Drain an ignored byte; stale counters are canceled below.
-                out.append(_read_byte(rises0, check_at=check, used=False))
-                continue
-            # Reading adds the byte to the accumulator, so a cell holding 48
-            # comes back holding the *negated* bit.
-            out.append(_one(falls0) + _write(falls0) * (_ASCII_ZERO - 1))
-            out.append(_read_byte(falls0, check_at=check))
-            input_position = used.index(i)
-            if input_position > 0:
-                out.append(_read(_TWO) + _read(falls0) + _write(_TWO))
-                out.append((_read(_TWO) + _write(_DOWN)) * (half >> input_position))
-            else:
-                # The top bit steers the halves instead of the countdown.
-                out.append(_read(_RAW) + _read(falls0) + _write(_RAW))
-                out.append(_read(_NEGATED) + _read(_RAW) + _write(_NEGATED))
-
-        out.append(_one(_TWO) + _write(_TWO))  # cell 1 <- 2
-        out.append(_read(_TWO) + _write(falls0))  # and the read cell <- 0
-        out.extend(
-            _read(cell) + _read(_TWO) + _write(cell)
-            for cell in (rises0, falls1, rises1)
-        )
-
-    else:
-        # [ablations.inputs_first_20261102]: cheap scratch reads precede countdown.
-        # RAW holds the top bit; lower bits borrow counters before their reset.
-        slots = {
-            i: (6 if j == 0 else j if j < 6 else j + 2) for j, i in enumerate(used)
-        }
-        out = [_write(0)]
-        for i in range(n):
-            check = check_at if i == n - 1 else None
-            if i not in used:
-                out.append(_read_byte(0, check_at=check, used=False))
-            else:
-                # Cancel old storage: a repeated record must overwrite its bit.
-                out.append(
-                    _one(0)
-                    + _write(0) * (_ASCII_ZERO - 1)
-                    + _read_byte(0, check_at=check)
-                )
-                out.append(_read(slots[i]) + _read(0) + _write(slots[i]))
-        out.append(_one(0))
-        for j, i in enumerate(used):
-            if j:
-                out.append((_read(slots[i]) + _write(0)) * (half >> j))
-        out.append(_one(1) + _write(1))
-        for cell in (2, 3, 4, 5, 7):
-            out.append(
-                (_read(cell) if cell not in slots.values() and cell != 7 else "")
-                + _read(1)
-                + _write(cell)
-            )
-        out.append(_read(_RAW) + _write(_NEGATED))
+    out = [_load_countdown(n, used, half)]
 
     step = _read(_TWO) + _write(_DOWN)
     for round_ in range(half):
@@ -224,7 +216,7 @@ def _lookup(truth_table: str, n: int, *, projection: _Projection | None = None) 
     out.append(_one(falls0) + _read(rises0) + _read(rises1))
     out.append(_write(falls0) + _write(_TWO) * (_ASCII_ZERO - 2))
     return "".join(out) + _checked_output(
-        check_at, _DOWN, (_TWO, _ASCII_ZERO), (falls0, 2)
+        _CHECK, _DOWN, (_TWO, _ASCII_ZERO), (falls0, 2)
     )
 
 

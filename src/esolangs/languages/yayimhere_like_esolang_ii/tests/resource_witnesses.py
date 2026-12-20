@@ -10,6 +10,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     witnesses = tables + tuple(t.translate(flip) for t in tables)
     if n >= 3:
         witnesses += (_shared_size_witness(n), _pair_witness(n))
+    if n >= 6:
+        witnesses += _coded_witnesses(n)
     if n == 2:
         return (*witnesses, "0100")  # The largest tree once 0110 and 1001 use lists.
     if n == 3:
@@ -56,6 +58,16 @@ def _shared_size_witness(n: int) -> str:
     for _ in range(4, n):
         a, b, c = a + b, b + c, c + a
     return a
+
+
+def _coded_witnesses(n: int) -> tuple[str, str]:
+    """Blocks ending on the slowest, 0110: of any code, and of three characters."""
+    rng = Random(n)
+    short = {"0001", "0010", "0101", "1101", "1110"}
+    codes = [f"{code:04b}" for code in range(16)]
+    long = [code for code in codes if code not in short]
+    count = (1 << (n - 2)) - 1
+    return tuple("".join(rng.choices(c, k=count)) + "0110" for c in (codes, long))
 
 
 def _pair_witness(n: int) -> str:

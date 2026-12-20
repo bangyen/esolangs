@@ -14,6 +14,9 @@ a 1, over m + 1 entries: AND's is ``%^a^b->^a^b@#001``
 stores one char per row pair: ``0``/``1`` for 00/11, ``a`` for 01 (the answer
 is the last bit), ``b`` for 10 (its negation); the last essential bit rides
 after the table and only the other m - 1 double ([ablations.pair_table]).
+From 256 rows a symbol may hold 4 or 8 of them: the other bits' index finds
+it, its rule ``c_I->_I@#rows`` writes those rows out, and the bits kept behind
+``!`` index them in turn, one rule a distinct block ([ablations.block_table]).
 A table with a constant subtree splits under prefixes of the leading
 inputs, when that is shorter; a constant subtree is one ``prefix->=b`` rule,
 every other its own setup rule and table.
@@ -22,9 +25,10 @@ Size:
     At most (n + 5)T/2 + 2n + 5 chars from n = 3 through 4, (n + 5)k + 2n + 5
     for k minority rows; (n + 5)T - 1 or less at n = 2. Beyond, the projected table plus
     4n + 80 chars (m <= 6); from m = 7 half the table plus 4n + 80 chars
-    and at most 35 of final rules. n=4 parity:
-    85 chars, n=10 random 1847: 667 chars; n=16 zero half: 16,596 chars
-    against 32,947 random. Constants: 2n+5 chars (16 at n=2),
+    and at most 35 of final rules; a quarter plus 4n + 321 from n = 10 and an
+    eighth plus 4n + 4,705 from n = 16. n=4 parity:
+    85 chars, n=10 random 1847: 617 chars; n=16 zero half: 8,610 chars
+    against 12,961 random. Constants: 2n+5 chars (16 at n=2),
     two commands and 8max(n,2)+2 written bits below the name limit.
     At 55,041 inputs the setup uses a mask with a fixed set of variable names.
 
@@ -64,6 +68,11 @@ _PAIR_B = "@#b_T0->=1\n@#b_T1->=0\n"
 #: Essential bits from which pairs beat the plain table (m = 6: never).
 _PAIR_FROM = 7
 _PAIR = {"00": "0", "11": "1", "01": "a", "10": "b"}
+#: Rows a block symbol may hold, as powers of two, past the pairs.
+_BLOCK_BITS = (2, 3)
+_BLOCK_FROM = 1 << 8
+#: A spent index hands the head symbol to its ``c_I->_I@#rows`` rule.
+_UNPACK = "@#^x_T!_I->^x_I\n"
 #: Names for the projection's s-vars, one an input.
 _NAMES = ascii_letters + digits
 # _name would first produce a surrogate at input index 0xD800 - 0x100.
@@ -100,6 +109,10 @@ def sonata(truth_table: str) -> str:
         if len(essential) >= _PAIR_FROM
         else _program(n, essential, table, _DOUBLE)
     )
+    # A distinct block's rule is at least 14 characters, so 128 rows never pay.
+    if len(table) >= _BLOCK_FROM:
+        leaf = ("", list(range(n)), essential, table)
+        shipped = min(shipped, *_blocked([leaf], []), key=len)
     folded = _folded(truth_table, n)
     return folded if folded is not None and len(folded) < len(shipped) else shipped
 
@@ -175,6 +188,49 @@ def _pair_program(n: int, essential: list[int], table: str) -> str:
     )
 
 
+#: ``(prefix, positions after it, essential positions, table)`` of one setup.
+type _Leaf = tuple[str, list[int], list[int], str]
+
+
+def _blocked(leaves: list[_Leaf], constants: list[str]) -> list[str]:
+    """Return programs storing every leaf at 4 and at 8 rows a symbol.
+
+    The last ``k`` essential bits ride behind ``!``.  Once the other bits'
+    index is spent, :data:`_UNPACK` leaves the head symbol before them, and
+    its rule turns it into a table of its rows that those bits index as any
+    other: one rule a distinct block.
+    """
+    made = []
+    for k in _BLOCK_BITS:
+        names: dict[str, str] = {}
+        setups = []
+        for prefix, after, used, table in leaves:
+            stored = table
+            kept = [f"^{_name(i)}" for i in used]
+            if len(used) > k:
+                blocks = [table[i : i + (1 << k)] for i in range(0, len(table), 1 << k)]
+                for block in dict.fromkeys(blocks):
+                    names.setdefault(block, _block_name(len(names)))
+                stored = "".join(map(names.__getitem__, blocks))
+                stored += "!" + "".join(kept[-k:])
+                kept = kept[:-k]
+            bits = prefix + "".join(f"^{_name(i)}" for i in after)
+            setups.append(f"{bits}->{''.join(kept)}@#{stored}\n")
+        unpack = _UNPACK + "".join(
+            f"{name}_I->_I@#{block}\n" for block, name in names.items()
+        )
+        head = _RULES.format(index=_DOUBLE, setup="").rstrip("\n") + "\n"
+        final = "@#^x_T->=^x\n"
+        head = head.replace(final, unpack + final)
+        made.append(head + "".join(constants) + "".join(setups))
+    return made
+
+
+def _block_name(k: int) -> str:
+    """Return a symbol no input bit or rule marker can be."""
+    return ascii_letters[k] if k < len(ascii_letters) else chr(0x100 + k)
+
+
 def _folded(truth_table: str, n: int) -> str | None:
     """Rules for a table split at its constant subtrees, or None.
 
@@ -209,6 +265,8 @@ def _folded(truth_table: str, n: int) -> str | None:
         return None
     rules = []
     pairs = set()
+    leaves: list[_Leaf] = []
+    constants = []
     for start, depth in nodes:
         span = len(truth_table) >> depth
         sub = truth_table[start : start + span]
@@ -216,9 +274,11 @@ def _folded(truth_table: str, n: int) -> str | None:
         bits = prefix + "".join("^" + _name(k) for k in range(depth, n))
         if constant(start, start + span):
             rules.append(f"{bits}->={sub[0]}\n")
+            constants.append(rules[-1])
             continue
         used = [depth + k for k in essential_inputs(sub, n - depth)]
         table = read_at(sub, [k - depth for k in used], n - depth)
+        leaves.append((prefix, list(range(depth, n)), used, table))
         if len(used) >= _PAIR_FROM:
             symbols = "".join(_PAIR[table[i : i + 2]] for i in range(0, len(table), 2))
             pairs |= set(symbols)
@@ -231,7 +291,10 @@ def _folded(truth_table: str, n: int) -> str | None:
     head = _RULES.format(index=_DOUBLE, setup="").replace(
         "@#^x_T->=^x\n", final + "@#^x_T->=^x\n"
     )
-    return head.rstrip("\n") + "\n" + "".join(rules)
+    program = head.rstrip("\n") + "\n" + "".join(rules)
+    if sum(len(table) for *_, table in leaves) < _BLOCK_FROM:
+        return program
+    return min(program, *_blocked(leaves, constants), key=len)
 
 
 def _program(n: int, essential: list[int], table: str, index: str) -> str:

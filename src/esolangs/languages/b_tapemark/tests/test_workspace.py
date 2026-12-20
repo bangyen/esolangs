@@ -4,7 +4,7 @@ import pytest
 
 from esolangs import Language
 from esolangs.generation.grid import grid_area
-from esolangs.languages.b_tapemark.generator import grid_row_bits
+from esolangs.languages.b_tapemark.generator import grid_row_bits, grid_shape
 from esolangs.languages.b_tapemark.interpreter import _Machine
 from esolangs.languages.b_tapemark.proof_formulas import workspace
 from esolangs.languages.b_tapemark.tests.formulas import _cells, _workspace
@@ -36,7 +36,7 @@ def test_small_layouts(n: int) -> None:
         assert peak <= _workspace(n, source)
         maximum = max(maximum, peak)
         area = max(area, grid_area(source))
-    # At n = 2 the ledger pins these exhaustive maxima (1384 bits, 308 cells).
+    # At n = 2 the ledger pins these exhaustive maxima (1446 bits, 255 cells).
     assert maximum == _workspace(n, "")
     assert area == _cells(n, "")
 
@@ -51,27 +51,23 @@ def test_small_projected_layouts(n: int) -> None:
         table = "".join(str((row & mask).bit_count() % 2) for row in range(width))
         assert workspace(n, language.generate(table).source) < full
     # Every nonconstant symmetric table paints the same counted staircase.
-    assert workspace(n, language.generate(parity(n)).source) < full
+    counted = language.generate(parity(n)).source
+    if n == 3:  # The ceiling is 2347 bits there, over the grid's 2342.
+        peaks = [_native_peak(counted, parity(n), n, row) for row in range(width)]
+        assert max(peaks) < full
+    else:
+        assert workspace(n, counted) < full
 
 
-def test_projected_ceiling_before_asymptotic_cutoff() -> None:
-    from esolangs.languages.b_tapemark.tests.formulas import _workspace_2d
-
-    for n in range(9, 13):
-        t = 128  # m <= 7 wide ceiling; m >= 8 takes the smaller 2D grid.
-        program_xy = ((3 * t + n + 14) * (9 * n + 3)).bit_length() + 1
-        data_xy = (3 * t + 3 * n + 12).bit_length() + (2 * n + 5).bit_length() + 2
-        ceiling = (
-            (5 * t + 50 * n + 14) * (8 + program_xy)
-            + (t + 3 * n) * (8 + data_xy)
-            + program_xy
-            + data_xy
-            + 4
-            + n.bit_length()
-        )
-        full = _workspace(n, "")
-        assert ceiling < full, n
-        assert _workspace_2d(n - 1) < full, n
+def test_fewer_inputs_stay_below_the_full_grid() -> None:
+    """Area and marks grow with the essential count at every priced arity."""
+    for n in range(3, 40):
+        areas = [
+            width * height
+            for m in range(2, n + 1)
+            for width, height in [grid_shape(n, m, grid_row_bits(n, m))]
+        ]
+        assert areas == sorted(areas)
 
 
 @pytest.mark.parametrize(
@@ -81,13 +77,10 @@ def test_projected_ceiling_before_asymptotic_cutoff() -> None:
         pytest.param(10, marks=pytest.mark.slow),  # 8.0-11.5 s on CI.
     ],
 )
-def test_folded_workspace_witness(n: int) -> None:
+def test_grid_workspace_witness(n: int) -> None:
     # Parity with row 1 flipped: the full lookup, since it does not count.
     table = asymmetric(n)[0]
     source = Language("B-tapemark").generate(table).source
-    # Zero east bits widen x; one south bits keep y far negative.  The
-    # all-ones row fell 12 bits short at n=9 and 15 at n=10.
-    a = grid_row_bits(n)
-    worst = int("0" + "1" * (a - 1) + "0" * (n - a), 2)
-    peaks = [_native_peak(source, table, n, row) for row in (0, worst, worst + 1)]
-    assert peaks[0] < max(peaks[1:]) == _workspace(n, "")
+    # Zero bits only move the marks further from the origin.
+    zeros, ones = (_native_peak(source, table, n, row) for row in (0, (1 << n) - 1))
+    assert ones < zeros == _workspace(n, "")

@@ -1,6 +1,11 @@
 """Named witnesses for the generated resource bounds."""
 
+from tests.support.witness_tables import on_inputs
 from tests.support.witness_tables import parity as _parity
+
+#: Used inputs whose parity needs the longest program: an ignored input's
+#: lookup level costs more than the entries it saves.
+_LONGEST = {6: (0, 1, 2, 3), 7: (0, 1, 2, 4)}
 
 # Symmetric profiles (output by set count) whose let-bound program takes the
 # most rewrites, then the most workspace, over every symmetric table.
@@ -20,6 +25,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         # Parity with row 1 flipped: not symmetric, still no equal halves.
         flipped = _parity(n)
         tables += (flipped[0] + "10"[int(flipped[1])] + flipped[2:],)
+    if n in _LONGEST:
+        tables += (on_inputs(_parity(4), _LONGEST[n], n),)
     if n >= 8:
         tables += ("".join("001"[row.bit_count() % 3] for row in range(1 << n)),)
     if 11 <= n <= 13:

@@ -164,7 +164,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
         "01101000001111010100101100011110",
     )
     if n <= len(finite):
-        return finite[n - 1], _size_table(n)
+        # The last holds n = 4's execution maximum.
+        longest = ("1111101001011010",) if n == 4 else ()
+        return finite[n - 1], _size_table(n), *longest
     k = 1
     while 1 << (k + 1) <= n - k - 1:
         k += 1

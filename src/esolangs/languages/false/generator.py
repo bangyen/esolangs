@@ -3,8 +3,9 @@
 The diagram reads along a reduced path; its leaves drain unread inputs before
 printing. The formula and lookup read every input first, storing essential
 bits and draining ignored ones. Formulas combine their bits with Boolean
-operators or ``A x;[%B]?``; lookup selects a 32-bit chunk and multiplies the
-wanted bit into its sign position. Both print a normalized answer digit.
+operators or ``A x;[%B]?``; lookup selects a 32-bit chunk, sixteen of them
+side by side under one ``O``, and multiplies the wanted bit into its sign
+position ([ablations.picked_chunks]). Both print a normalized answer digit.
 
 Formulas split in input order. Shared residuals retain ordered input
 positions, and a command budget preserves the execution cap. Existing
@@ -13,13 +14,13 @@ the alphabet bounds both stored-input routes. See the 2026-11-02 ablations.
 
 Size:
     O(n) for parity, O(T) for random tables; n=10 parity: 98 chars,
-    n=10 random 1847: 604 chars.
+    n=10 random 1847: 458 chars.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from string import ascii_lowercase
 from typing import NamedTuple
 
@@ -406,47 +407,72 @@ class _OrderedExpression:
         return "".join(output)
 
 
+#: Most inputs whose chunks are pushed side by side, so a run pushes at most
+#: sixteen a level and the steps stay O(n).
+_PICKED = 4
+
+
 def _lookup(sub: str, n: int, ess: list[int]) -> str:
     """Select a signed 32-bit chunk and multiply its selected bit into the sign.
 
-    Stored inputs restrict this route to the same alphabet as the formula.
-    The five-factor product wraps only at its exact 2**31 endpoint.
+    The chunks of up to :data:`_PICKED` inputs sit side by side, one separator
+    each, and ``O`` picks by those bits; inputs above them push further groups
+    on top, so nothing is dropped.  Stored inputs restrict this route to the
+    same alphabet as the formula.  The five-factor product wraps only at its
+    exact 2**31 endpoint.
     """
     letters = {pos: ascii_lowercase[pos] for pos in ess}
     low = min(len(ess), 5)
     size = 1 << low
-    chunks = [sub[i : i + size] for i in range(0, len(sub), size)]
 
     def literal(bits: str) -> str:
-        value = int(bits, 2)
+        value = int(bits.ljust(32, "0"), 2)
         return str((~value) & 0xFFFFFFFF) + "~" if value >> 31 else str(value)
 
+    chunks = [literal(sub[i : i + size]) for i in range(0, len(sub), size)]
     ids = subtree_ids(sub)
-    packet_depth = len(ess) - low
+    high = [letters[pos] for pos in ess[: len(ess) - low]]
+    selections = [
+        _selection(chunks, ids, high, picked)
+        for picked in range(min(_PICKED, len(high)) + 1)
+    ]
+    parts = ["^1&" + letters[i] + ":" if i in letters else "^%" for i in range(n)]
+    parts.append(min(selections, key=len))
+    for j, pos in enumerate(ess[-low:]):
+        weight = 1 << (low - 1 - j)
+        parts.append(letters[pos] + ";" + str((1 << weight) - 1) + "*1+*")
+    return "".join(parts) + "0\\>1&."
+
+
+def _selection(
+    chunks: list[str],
+    ids: Sequence[Sequence[int]],
+    high: list[str],
+    picked: int,
+) -> str:
+    """Return the code leaving the chunk ``high`` names, ``picked`` bits by ``O``."""
+    depth = len(high) - picked
     selected: list[str] = []
 
-    def select(depth: int, index: int) -> None:
-        if depth == packet_depth:
-            selected.append(literal(chunks[index]))
+    def select(level: int, index: int) -> None:
+        if level == depth:
+            # The last pushed is on top, so a group's first chunk goes last.
+            group = chunks[index << picked : index + 1 << picked][::-1]
+            for chunk, below in zip(group, ["~", *group], strict=False):
+                selected.append(chunk if below[-1] == "~" else " " + chunk)
             return
-        zero, one = ids[depth + 1][2 * index : 2 * index + 2]
-        select(depth + 1, 2 * index)
+        zero, one = ids[level + 1][2 * index : 2 * index + 2]
+        select(level + 1, 2 * index)
         if zero == one:
             return
-        selected.append(letters[ess[depth]] + ";[%")
-        select(depth + 1, 2 * index + 1)
+        selected.append(high[level] + ";[")
+        select(level + 1, 2 * index + 1)
         selected.append("]?")
 
     select(0, 0)
-
-    prologue = "".join(
-        "^1&" + letters[i] + ":" if i in letters else "^%" for i in range(n)
-    )
-    power = [str(1 << (32 - size))]
-    for j, pos in enumerate(ess[-low:]):
-        weight = 1 << (low - 1 - j)
-        power.append(letters[pos] + ";" + str((1 << weight) - 1) + "*1+*")
-    return prologue + "".join(power) + "".join(selected) + "*0\\>1&."
+    for rank, letter in enumerate(high[depth:]):
+        selected.append("2*" + letter + ";+" if rank else letter + ";")
+    return "".join(selected) + "O" * bool(picked)
 
 
 def _balance(default: str) -> str:

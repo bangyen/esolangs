@@ -15,8 +15,9 @@ whose state is a selector, so a narrow table pays per level, not per row.
 A dense table instead stores its entries once (:func:`lookup`).
 
 Size:
-    Worst 7T-5 chars through n=5 (no equal halves), then the lookup's
-    T+11n+175; n=4 parity: 89 chars, n=10 parity: 293 chars (7,163 as a tree).
+    Worst 7T-5 chars through n=5 (no equal halves), 359 and 429 at n=6, 7
+    (parity of four inputs), then the lookup's T+11n+175; n=4 parity: 89
+    chars, n=10 parity: 293 chars (7,163 as a tree).
     The list costs 26n+74 chars; n=10 majority: 334 chars.  The shared
     levels cost 55 chars a level plus their selector vectors: on a narrow
     mod-3 counter (three subtables a level) 1,072 chars at n=8 (1,787 as a

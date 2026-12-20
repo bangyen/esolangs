@@ -1,26 +1,23 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-stored_inputs_to_countdown = { tables = [{ arity = 10, rule = "parity" }, { arity = 11, rule = "parity" }], benchmark = false, test = "test_boolean_suffolk.py::test_countdown_reader_cutoff" }
-
 [curation]
 backlinks = 5
 admitted = 2020-07-13T01:25:59-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "workspace-limited NOR cofactors share computed values; fallback stores inputs through n=10 and uses a countdown beyond; a flag from the last byte suppresses incomplete records"
+qualification = "workspace-limited NOR cofactors share computed values; fallback counts down from the row, summed in two halves as it is read; a flag from the last byte suppresses incomplete records"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 736, "1" = 736, "2" = 736, "3" = 736, "4" = 736, "5" = 736, "6" = 736, "7" = 736 }, source_units = 685 }
-"00001100" = { commands_by_row = { "0" = 663, "1" = 663, "2" = 663, "3" = 663, "4" = 663, "5" = 663, "6" = 663, "7" = 663 }, source_units = 612 }
-"00110110" = { commands_by_row = { "0" = 745, "1" = 745, "2" = 745, "3" = 745, "4" = 745, "5" = 745, "6" = 745, "7" = 745 }, source_units = 694 }
-"0110" = { commands_by_row = { "0" = 676, "1" = 676, "2" = 676, "3" = 676 }, source_units = 625 }
-"01101001" = { commands_by_row = { "0" = 757, "1" = 757, "2" = 757, "3" = 757, "4" = 757, "5" = 757, "6" = 757, "7" = 757 }, source_units = 706 }
-"0110100110010110" = { commands_by_row = { "0" = 871, "1" = 871, "2" = 871, "3" = 871, "4" = 871, "5" = 871, "6" = 871, "7" = 871, "8" = 871, "9" = 871, "10" = 871, "11" = 871, "12" = 871, "13" = 871, "14" = 871, "15" = 871 }, source_units = 820 }
-"1101001101101101" = { commands_by_row = { "0" = 871, "1" = 871, "2" = 871, "3" = 871, "4" = 871, "5" = 871, "6" = 871, "7" = 871, "8" = 871, "9" = 871, "10" = 871, "11" = 871, "12" = 871, "13" = 871, "14" = 871, "15" = 871 }, source_units = 820 }
-"11111110" = { commands_by_row = { "0" = 743, "1" = 743, "2" = 743, "3" = 743, "4" = 743, "5" = 743, "6" = 743, "7" = 743 }, source_units = 692 }
+"00000001" = { commands_by_row = { "0" = 735, "1" = 735, "2" = 735, "3" = 735, "4" = 735, "5" = 735, "6" = 735, "7" = 735 }, source_units = 680 }
+"00001100" = { commands_by_row = { "0" = 668, "1" = 668, "2" = 668, "3" = 668, "4" = 668, "5" = 668, "6" = 668, "7" = 668 }, source_units = 613 }
+"00110110" = { commands_by_row = { "0" = 744, "1" = 744, "2" = 744, "3" = 744, "4" = 744, "5" = 744, "6" = 744, "7" = 744 }, source_units = 689 }
+"0110" = { commands_by_row = { "0" = 681, "1" = 681, "2" = 681, "3" = 681 }, source_units = 626 }
+"01101001" = { commands_by_row = { "0" = 756, "1" = 756, "2" = 756, "3" = 756, "4" = 756, "5" = 756, "6" = 756, "7" = 756 }, source_units = 701 }
+"0110100110010110" = { commands_by_row = { "0" = 876, "1" = 876, "2" = 876, "3" = 876, "4" = 876, "5" = 876, "6" = 876, "7" = 876, "8" = 876, "9" = 876, "10" = 876, "11" = 876, "12" = 876, "13" = 876, "14" = 876, "15" = 876 }, source_units = 815 }
+"1101001101101101" = { commands_by_row = { "0" = 876, "1" = 876, "2" = 876, "3" = 876, "4" = 876, "5" = 876, "6" = 876, "7" = 876, "8" = 876, "9" = 876, "10" = 876, "11" = 876, "12" = 876, "13" = 876, "14" = 876, "15" = 876 }, source_units = 815 }
+"11111110" = { commands_by_row = { "0" = 742, "1" = 742, "2" = 742, "3" = 742, "4" = 742, "5" = 742, "6" = 742, "7" = 742 }, source_units = 687 }
 
 [ablations]
 archive_refs = [
@@ -67,7 +64,7 @@ construction = "esolangs.languages.suffolk.generator:suffolk_request"
 [[evidence.anchors]]
 arity = 10
 rule = "majority"
-size = 6184
+size = 4650
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
@@ -76,7 +73,7 @@ construction = "esolangs.languages.suffolk.generator:suffolk_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 7656
+size = 6122
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
@@ -105,29 +102,29 @@ unit = "bits"
 description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks over a feasible row and its EOF restart" }
 
 [resource_evidence.scaling]
-# Per half, j skipped rounds lose floor(j/2) times 9 or 13, plus j mod 2.
-# Two fully alternating halves agree, so the top input projects away.
-# The one-skip price is L*: it ships through n=6. The EOF reader and
-# output add 14s+83+c when the last input is used, and 14s+77-c otherwise.
-# The sweep uses s=max(8,n+2), c=0 through n=10 and s=8, c=2 after that.
-# Projecting an input halves the sweep and its countdown. Shorter reads
-# also pay for any extra scratch resets in the stored reader.
+# One skipped round in the two halves' sweep is the longest table: two fully
+# alternating halves agree, so the top input projects away.  With h =
+# floor((n+1)/2) and l = floor(n/2)-1 inputs summed high and low, the reader is
+# T/2 + 3*2^h + 6*2^l + 51n + 150 (4 more at n=4,5, where a lone low input
+# cannot start its sum at zero), and the sweep and output add 7T + 335: 3 a
+# step, and events of 4, 5, 6 and 7 on every round.  Call the total L*.
 # At most j blocks per level contain a skip. Alternating blocks contribute
 # only two last-input muxes, so the DAG has at most j(n-2)+3 nodes. The ledger
 # admits one skip from n=7, and two skips from n=13. The latter rules out
 # L*-1 (one per half) and L*-8 (both in the first). The DAG is shorter:
-# with m nodes and s=n+m+5, count n²+69n+9 for the reader, at most
-# m(6n+50)+2m(m-1) for the muxes, and 16s+252 for EOF and the tail.
+# with m nodes and s=n+m+5, count n^2+69n+9 for the reader, at most
+# m(6n+50)+2m(m-1) for the muxes, and 16s+252 for EOF and the tail; at n=7
+# that ceiling is too loose, and all 128 one-skip tables ship <= L*-3.
 # The two-skip and three-skip witnesses have 2n-1 and 3n-5 nodes and
 # exceed the ledger in their respective regimes, shipping L*-1 and L*-9.
 # At widths 8 through T/4, the three-skip witness has three distinct
 # one-skip blocks (different offsets); width 4 contributes two, width 2
 # two, width T/2 two, and the root one.
 cases = [
-    { through = 6, expression = "9T+52n+484+n(n-1)/2" },
-    { through = 10, expression = "289T/32+n²+70n+352" },
-    { through = 12, expression = "(17T+316n+482)/2+234" },
-    { expression = "(17T+316n+482)/2+226" },
+    { through = 5, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+489" },
+    { through = 6, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+485" },
+    { through = 12, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+484" },
+    { expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+476" },
 ]
 exact = true
 arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
@@ -142,3 +139,14 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/suffolk/tests/oracle_checks.py::check_raw_suffolk",
 ]
+
+[ablations.split_row_sums]
+kind = "measurement"
+audited = 2026-12-19
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 6122 }
+scale = 1
+budget = 30
+band = "fast"
+construction = "esolangs.languages.suffolk.generator:suffolk_request"
+notes = "Both old readers subtracted the row from the countdown one write at a time, 2 to 12 characters a unit. Random tables, old to new: 5.6% at n=6 and 10.2%, 14.7%, 17.7%, 20.2%, 20.9%, 19.3%, 18.1% and 17.7% at n=7 to 14 (notes/suffolk-load/measure.py). One reader replaces the stored one through n=10 and the streaming one beyond. The split min(m, m//2+1) is the shortest at every m tried through 12, except 4 characters at m=3 and 4. Exhaustive totals: n=2 8,513 to 8,523, n=3 174,297 to 173,237."

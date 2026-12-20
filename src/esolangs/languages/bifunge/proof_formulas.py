@@ -21,8 +21,23 @@ def scaling_cells(n: int, _program: str = "") -> int:
     return 4 * width * (height + top)
 
 
-def execution_terms(_n: int, program: str) -> dict[str, int]:
-    """Return longest path ``E`` on the loop-less playfield DAG from ``(0, 0)``."""
+def execution_terms(_: int, program: str) -> dict[str, int]:
+    """Return the longest path ``E`` from ``(0, 0)``."""
+    return {"E": _walk(program)[(0, 0, 0, 1)]}
+
+
+def workspace_terms(_: int, program: str) -> dict[str, int]:
+    """Return ``I``, the widest instruction pointer on any path."""
+    return {
+        "I": max(
+            sum(max(1, part.bit_length()) + (part < 0) for part in state)
+            for state in _walk(program)
+        )
+    }
+
+
+def _walk(program: str) -> dict[_State, int]:
+    """Map each reachable state of the loop-less playfield to its longest path."""
     grid = _parse(program.splitlines())
     rows, cols = len(grid), max(map(len, grid))
     memo: dict[_State, int] = {}
@@ -60,4 +75,4 @@ def execution_terms(_n: int, program: str) -> dict[str, int]:
         else:
             stack.append((state, True))
             stack.extend((child, False) for child in children if child not in memo)
-    return {"E": memo[start]}
+    return memo

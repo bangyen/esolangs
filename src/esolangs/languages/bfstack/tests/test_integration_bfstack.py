@@ -91,14 +91,14 @@ def _bounds(profile: dict[str, Any]) -> None:
     # even charging 256 iterations for every final byte loop fits 8192.
     assert commands <= 100 * n + 8192
     assert memory == 0
-    assert stack <= 2 * max(n - 8, 0) + 3
+    # The answer, a code, an index or sentinel, and the input over them.
+    assert stack <= 4
     # Each eight-bit cascade nests one loop per listed row, plus its
     # outer loop and payload; each prefix branch adds one live loop.
     assert profile["peak_control_stack_items"] <= max(n - 8, 0) + 2 ** min(n, 8) + 2
     assert profile["peak_integer_bits"] <= max(8, units.bit_length())
     assert profile["peak_machine_bits"] <= (
-        8 * (2 * max(n - 8, 0) + 3)
-        + (max(n - 8, 0) + 2 ** min(n, 8) + 3) * units.bit_length()
+        8 * 4 + (max(n - 8, 0) + 2 ** min(n, 8) + 3) * units.bit_length()
     )
 
 

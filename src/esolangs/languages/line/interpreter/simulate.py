@@ -178,7 +178,11 @@ class _MergeIndex:
         for rank, (target, vertices, ops) in enumerate(strokes):
             last = vertices[-1]
             self.ends.setdefault((last.y, last.x), []).append((rank, target, len(ops)))
+            # The first operation past leg i; both run in path order.
+            resume = 0
             for i in range(len(vertices) - 1):
+                while resume < len(ops) and ops[resume].index <= i:
+                    resume += 1
                 v0, v1 = vertices[i], vertices[i + 1]
                 dy, dx = v1.y - v0.y, v1.x - v0.x
                 if not (dy or dx):
@@ -187,9 +191,6 @@ class _MergeIndex:
                 ry, rx = dy // step, dx // step
                 if ry < 0 or (ry == 0 and rx < 0):
                     ry, rx = -ry, -rx
-                resume = next(
-                    (at for at, call in enumerate(ops) if call.index > i), len(ops)
-                )
                 self.lines.setdefault((ry, rx, ry * v0.x - rx * v0.y), []).append(
                     (rank, i, v0, dy, dx, target, resume)
                 )

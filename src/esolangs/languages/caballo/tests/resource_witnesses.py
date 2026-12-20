@@ -13,9 +13,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     # boundary at nearly every row, the lookup's most entries and runs.
     alternating = ("10" * (1 << n))[: (1 << n) - 1] + "1"
     witnesses = (parity, inverse, _caballo_chain(n), alternating)
-    if n == 4:
-        # The exhaustive maximum, 122: the lookup undercuts parity's tree.
-        return (*witnesses, "1101011010010110")
+    # The exhaustive size maxima: 31, 59 and 105.
+    longest = {2: "1001", 3: "01110110", 4: "1001110010010010"}
+    if n in longest:
+        return (*witnesses, longest[n])
     if n not in (5, 6):
         return witnesses
     flip = str.maketrans("01", "10")

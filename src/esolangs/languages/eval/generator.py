@@ -5,11 +5,9 @@ reverses then discards it, leaving that half reversed. Carried reversals
 complement the lower index bits, which the Gray layout compensates. Each
 halving consumes its input copy without a restoring reversal.
 
-When enough inputs are essential (from n=6), the top input selects a stack:
-the lower half goes on one stack and the upper on the other. Each half has
-its own Gray layout. Every input is staged on both stacks, and a conditional
-``~`` exposes the chosen half. A one on the second stack costs ``0+``;
-``^`` extends a run, since backtick pushes zero there.
+Dropping half the rows takes few characters: a string of ``;`` waits on the
+other stack and runs repeatedly, from inside a second string once that is
+shorter (:func:`drop_plan`), about the cube root of the rows it drops.
 
 A symmetric table races its n+1 outputs by set count instead: each input
 drops one end, and a staged copy of its bit undoes the reversal, so the
@@ -25,11 +23,16 @@ is the lookup; a dynamic program over each group's characters picks them.
 All race on characters, the earlier build winning ties.
 
 Size:
-    About 1.75T chars from n=6 (2T below);
-    n=10 random 1847: 1,754 chars, n=16 and: 242 chars (15n+2 counted).
-    A diagram group of r reads and w-bit ids costs 2^(r+1)w + 5r chars.
+    About T chars: n=10 random 1847: 1,276 chars, n=16 and: 242 chars
+    (15n+2 counted).  All drops together take about T^(1/3).
+    A diagram group of r reads and w-bit ids costs 2^r w + 5r chars and drops.
     Constants: n + 2 chars, n + 3 commands including frame completion.
 """
+
+from collections.abc import Iterable
+from functools import cache
+from operator import attrgetter
+from typing import NamedTuple
 
 from esolangs.generation.helpers import (
     _validate_truth_table,
@@ -51,11 +54,6 @@ from esolangs.generation.template import (
 PAIR = ("0=", "`=")
 _EVAL_INPUT = InputSlot(len(PAIR[0]), PAIR)
 
-#: The two-stack build stages each bit on both stacks (``^`` copies it).
-DUAL_PAIR = ("0^=", "`^=")
-_DUAL_INPUT = InputSlot(len(DUAL_PAIR[0]), DUAL_PAIR)
-_DUAL_SELECT = "~;~?~"
-
 
 def eval(truth_table: str) -> str:  # noqa: A001 - the language is named "Eval"
     """Build an Eval template for the given truth table.
@@ -76,12 +74,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         return layout_fragments((*(InputSlot(1, ("0", "`")),) * n, answer))
     table = permute_truth_table(truth_table, tuple(reversed(range(n))))
     used = essential_inputs(table, n)
-    # With carried orientation, the two-stack saving is R/2-runs-2n-1.
-    # At most R/4 one-runs makes R>=8n+4 sufficient, without a program race.
-    if 0 in used and 2 ** len(used) >= 8 * n + 4:
-        built = _eval_dual(table, used, n)
-    else:
-        built = _ordered(table, "", n, used)
+    built = _ordered(table, n, used)
     diagram = _diagram(table, n)
     if len(diagram.source) < len(built.source):
         built = diagram
@@ -106,9 +99,7 @@ def _counted(outputs: str) -> TemplateLayout:
 
 
 def eval_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
-    """Return the per-input pair: three wide in the two-stack build."""
-    # Only the two-stack build holds ``~;~?~``; the one-stack drains are
-    # followed by ``~=~?*`` or ``.``.
+    """Return the per-input pair: one wide where no input is read."""
     clean = template.replace("\n", "")
     if (
         len(clean) == n + 2
@@ -116,8 +107,7 @@ def eval_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
         and not clean[:-2].strip("$0`")
     ):
         return (("0", "`"),) * n
-    dual = _DUAL_SELECT in clean
-    return ((DUAL_PAIR if dual else PAIR),) * n
+    return (PAIR,) * n
 
 
 def _gray_order(table: str) -> str:
@@ -126,53 +116,74 @@ def _gray_order(table: str) -> str:
     return "".join(table[i ^ (i >> 1)] for i in range(len(table)))
 
 
-def _eval_dual(table: str, used: list[int], n: int) -> TemplateLayout:
-    """Emit the two-stack lookup: the top input picks the stack holding its half."""
-    reduced = read_at(table, used, n)
-    half = len(reduced) // 2
-    lower, upper = _gray_order(reduced[:half]), _gray_order(reduced[half:])
-    out: list[TemplateToken] = [
-        "".join("`" if bit == "1" else "0" for bit in lower),
-        "~",
-    ]
-    previous = "0"
-    for bit in upper:
-        out.append("0" if bit == "0" else "^" if previous == "1" else "0+")
-        previous = bit
-    out.extend(("~", *(_DUAL_INPUT,) * n, _DUAL_SELECT, ";" * (n - 1)))
-    used_set = set(used)
-    remaining = half
-    for level in range(1, n):
-        if level not in used_set:
-            out.append("~;~")
-            continue
-        remaining //= 2
-        out.extend(("~=~?*", ";" * remaining))
-    out.append(".")
-    return layout_fragments(out)
+class DropPlan(NamedTuple):
+    """Drop ``size`` entries in one string run ``inner * outer`` times."""
+
+    size: int
+    inner: int
+    outer: int
+
+    @property
+    def text(self) -> str:
+        """Return the commands, entering and leaving on the dropped stack."""
+        if self.outer == 0:
+            return ";" * self.size
+        text = _runs("~" + ";" * self.size + "~", self.inner)
+        if self.outer > 1:
+            # Inside a string a backquote is the quote.
+            text = _runs(text.replace('"', "`"), self.outer)
+        return f"~{text}~"
+
+    @property
+    def length(self) -> int:
+        """Return the characters added before another halving, whose ``~`` cancels."""
+        if self.outer == 0:
+            return self.size
+        return self.size + 2 * self.inner + 3 + (self.outer > 1) * (2 * self.outer + 1)
 
 
-def _ordered(truth_table: str, ops: str, n: int, used: list[int]) -> TemplateLayout:
+def _runs(body: str, times: int) -> str:
+    """Evaluate the string ``body`` the given number of times."""
+    return f'"{body}"' + "^!" * (times - 1) + "!"
+
+
+@cache
+def drop_plan(rows: int) -> DropPlan:
+    """Return the shortest way to drop ``rows`` entries of the active stack."""
+    plans = [DropPlan(rows, 1, 0)]
+    for k in range(1, (rows & -rows).bit_length()):
+        plans.extend(DropPlan(rows >> k, 1 << k - j, 1 << j) for j in range(k))
+    return min(plans, key=attrgetter("length"))
+
+
+def _halvings(sizes: Iterable[int]) -> str:
+    """Keep the half of the active stack each staged bit picks.
+
+    ``sizes`` is the entries each input drops, zero for an ignored one.
+    """
+    text = "".join("~=~?*" + drop_plan(size).text if size else "~;~" for size in sizes)
+    return text.replace("~~", "")
+
+
+def _ordered(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
     """Render a validated table with its already known essential inputs."""
     reduced = read_at(truth_table, used, n)
     values = "".join("`" if bit == "1" else "0" for bit in _gray_order(reduced))
-    out: list[TemplateToken] = [*(_EVAL_INPUT,) * n, ops, values]
     remaining = len(reduced)
     used_set = set(used)
+    sizes = []
     for level in range(n):
-        if level not in used_set:
+        if level in used_set:
+            remaining //= 2
+            sizes.append(remaining)
+        elif used_set:
             # A constant's drains are dead weight: no halving step swaps
             # back to the read stack, so staged inputs sit until ``.``
             # (5n+2 -> 2n+2, measured n = 2..8).  With an essential input
             # the drains stay -- dropping them would let a reordered
             # build win (n = 3, 00001111: 24 vs 27), breaking no-reorder.
-            if used_set:
-                out.append("~;~")
-            continue
-        remaining //= 2
-        out.extend(("~=~?*", ";" * remaining))
-    out.append(".")
-    return layout_fragments(out)
+            sizes.append(0)
+    return layout_fragments((*(_EVAL_INPUT,) * n, values, _halvings(sizes), "."))
 
 
 def _diagram(table: str, n: int) -> TemplateLayout:
@@ -196,7 +207,8 @@ def _diagram(table: str, n: int) -> TemplateLayout:
         if not out:
             return 3 * reads
         cells = out << reads
-        return 2 * cells - out + 5 * reads + (out if b < n else 0)
+        drops = sum(drop_plan(cells >> k + 1).length for k in range(reads))
+        return cells + drops + 5 * reads + (out if b < n else 0)
 
     best = [0] * (n + 1)
     group = [n] * (n + 1)
@@ -226,9 +238,7 @@ def _diagram(table: str, n: int) -> TemplateLayout:
             cells.append(code[::-1] if g & 1 else code)
         tokens.append("".join(cells).replace("1", "`"))
         size = out << reads
-        for _ in range(reads):
-            tokens.append("~=~?*" + ";" * (size // 2))
-            size //= 2
+        tokens.append(_halvings(size >> k + 1 for k in range(reads)))
         if b < n:
             tokens.append("=" * out)
         a = b

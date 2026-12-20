@@ -14,8 +14,8 @@ def test_every_row_dumps_its_answer(monkeypatch) -> None:
     from esolangs.languages.emblema import generator
 
     with monkeypatch.context() as patch:
-        # Copying instead of doubling: the index misses its rows.
-        patch.setattr(generator, "_DOUBLE", "{!+!}*!")
+        # Copying instead of halving: the index misses its rows.
+        patch.setattr(generator, "_HALVE", "{!+!}")
         assert evaluate_generated("Emblema", "00010111") != "00010111"
     _check_shared_route()
 
@@ -28,7 +28,7 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow, parity
 
-    for table in (mod3_narrow(8), mod3_narrow(9), parity(10)):
+    for table in (mod3_narrow(9), mod3_narrow(10), parity(10)):
         template = esolangs.generate("Emblema", table)
         layout = shared_emblema(table)
         assert layout is not None

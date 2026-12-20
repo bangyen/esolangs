@@ -1,0 +1,72 @@
+language = "Vines"
+oldid = 203360
+
+[[examples]]
+id = "xkcd-random-number"
+note = "the standalone program puts ASCII 4 (0x34) in cells 0 and 1"
+source = '''
+  @@
+  |b chosen by the hivemind
+\ || guaranteed to be random
+ 134'''
+expected = "34"
+
+[[examples]]
+id = "xkcd-random-number-function"
+note = "the function puts 4 in cell 0; cell 1 is unused"
+source = '''
+  @ chosen by the hivemind
+\ | guaranteed to be random
+ 14'''
+expected = "40"
+
+[[examples]]
+id = "generations"
+note = "@ writes 8 to cell 0 in every generation; the dummy memory size is one byte"
+source = '''
+@ writes $8 to cell #0
+|   * gets value at cell #0, retrieves the default $0
+|   |    \  dummy memory size
+8   0     1'''
+expected = "80"
+
+[[examples]]
+id = "flowers"
+note = "the 5 vine sets cell 1 to 5 after b moves it there"
+source = '''
+                         |                                     /  can be used diagonally, just like the NOT gate
+|                        @ set cell #1 to current value (5)   *
+* gets value at cell #0  b move to cell #1                   /
+|                        |                                   |         \  dummy memory size
+0                        5                                   0          1'''
+expected = "05"
+
+[[spec_triggers]]
+program = "|\n5x"
+stdin = ""
+expect = "ProgramError"
+claim = "a last line holding anything but spaces and 0-9A-F"
+
+[[spec_triggers]]
+program = "│\n5"
+stdin = ""
+expect = "ProgramError"
+claim = "a box-drawing path character"
+
+[[spec_triggers]]
+program = "^\n5"
+stdin = ""
+expect = "ProgramError"
+claim = "a ^ entered from one side only"
+
+[[spec_triggers]]
+program = "<|>\n 5"
+stdin = ""
+expect = "ProgramError"
+claim = "a path character with a leaf on each side"
+
+[[spec_triggers]]
+program = "/\n5"
+stdin = ""
+expect = "ProgramError"
+claim = "an odd number of entanglement seeds"

@@ -443,7 +443,27 @@ def _common_gaps(name: str, module: str) -> list[Gap]:
                 "implementation as outside_implementation = { date, source }",
             )
         )
+    if row.get(
+        "backlinks", FAME_BACKLINKS
+    ) < FAME_BACKLINKS and "blind_reimplementation" not in _audits(module):
+        gaps.append(
+            Gap(
+                f"src/esolangs/languages/{module}/language.toml",
+                "compare a clean-room interpreter, written from the wiki page "
+                "alone, with this one, then record [audits] "
+                "blind_reimplementation = <date> "
+                "(docs/CONTRIBUTING.md, first implementations)",
+            )
+        )
     return gaps + _workspace_row(name)
+
+
+def _audits(module: str) -> dict[str, Any]:
+    """Return the package's ``[audits]`` section, or {}."""
+    from checks.certification.fragments import section
+
+    path = ROOT / "src/esolangs/languages" / module / "language.toml"
+    return section(path, "audits") or {}
 
 
 def _generator_gaps(lang: LanguageDeclaration) -> list[Gap]:

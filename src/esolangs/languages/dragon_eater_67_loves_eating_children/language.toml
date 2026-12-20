@@ -12,7 +12,7 @@ archive_context = {}
 [ablations.last_level_forms_20261201]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4527, unit = "chars" }
+source = { value = 3341, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -21,16 +21,18 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `,`, 00: `..`, 10: `[,,!],`): 8965 chars against 12404 for full nodes whose one-leaf marks L (n=10 random 1847); 653 against 860 at n=6"
 
 
-[ablations.chunk_width_20261217]
-kind = "measurement"
+[ablations.paired_items]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 4527, unit = "chars" }
+source = { before = 4527, after = 3341, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-19
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-notes = "the chunked tree races from n=6 with 2^((n+3)//2)-row chunks instead of 128 rows from n=11: 8,965 -> 4,527 here.  60 random tables save 10.5% n=6, 25.6% n=7, 37.2% n=8; 15 save 44.3% n=9, 49.8% n=10 (chunk 2^6).  n=11/12 keep 2^7; n=13 takes 2^8 (122,924 against 124,260 chars on 4 tables).  Chunks hold rows read at the essential low inputs; an ignored low input's decoder step is `,,` (an empty step halts on row 0), an upper one skips its test as in the tree, so an ignored input stays under half a real one's cost.  Scaling stays the tree's ceiling, exact only through n=5; X and W replay chunked programs from n=6."
+notes = "A chunk item held one answer: two characters a row and three more a one. An item of 0 to 3 empty queues holds two, and the last input adds one. `[E]` put in front and rotated ten places is back in front iff c+1 divides ten, so c = 0..4 reads 1, 1, 0, 0, 1, whose neighbours are the four pairs. Random tables save 14.7% at n=6, 19.4% at n=7, 21.3% at n=8, 24.3% at n=9, 27.6% at n=10 and 28.3% at n=12. Storing the complement under a negated tail races it: 32.3% on tables a tenth ones at n=10, which grew 16% without it. Chunks read u//2+1 or u//2+2 of the u essential inputs; counted over raw inputs, tables ignoring their last ones got no chunk and grew up to 34%."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -51,7 +53,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 10
 rule = "random"
 seed = 1847
-size = 4527
+size = 3341
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -60,7 +62,7 @@ construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generat
 arity = 12
 rule = "random"
 seed = 1847
-size = 15879
+size = 11415
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -87,109 +89,54 @@ witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.reso
 
 [resource_evidence.execution]
 # The 17n-3 load runs once; parity takes a tested branch at every level,
-# then the tail's marked walk and the dump. A counted template (C=1)
-# runs each command once and retests each input's two loops.
-# X: a shared template's exact worst, rows in lockstep (shared.py).
-expression = "max((1-C)*(32n-9) + C*(L+2n),X)"
-source_terms = { names = ["C", "X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
+# then the tail's marked walk and the dump. X: the exact
+# worst of a shared, counted or chunked template, its rows in lockstep
+# (shared.py); parity's count is the largest at n=5, 6 (2026-12-19).
+expression = "max(32n-9,X)"
+source_terms = { names = ["X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared or chunked" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}; X shared, counted or chunked" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
-# level's flags until its node runs. A counted template (C=1) makes at
-# most E+2 queues, each 16 bits in the current queue's peak, the parents'
-# and the printed dump; the instruction and pending count add bl(L)+8.
-# W: a shared template's exact peak (shared.py:shared_bounds).
+# level's flags until its node runs. W: the exact peak of
+# a shared, counted or chunked template (shared.py:shared_bounds).
 cases = [
     { through = 1, expression = "max(198,W)" },
     { through = 2, expression = "max(328,W)" },
-    { expression = "max((1-C)*(161n+5) + C*(48*(E+2)+bl(L)+8),W)" },
+    { expression = "max(161n+5,W)" },
 ]
-source_terms = { names = ["C", "E", "W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
+source_terms = { names = ["W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 5, 6]
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared or chunked" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared, counted or chunked" }
 
 [resource_evidence.scaling]
-# Load 17n-3 and tail 2n+3 around the tree. A full branch adds 18.
+# Load 17n-3 and tail 2n+3 around the tree.  A full branch adds 18.
 # The two height-two maxima pair 10 (6 chars) with 00 (2 chars).
-# Pairing 10 with 11 loses one character. A skip or constant above
-# height two loses at least two. The only trees losing zero are the
-# two alternating orientations of the maximal motifs. Both share to
-# 418 at n=5 and 511 at n=6.
-# With one loss at n=6 the shared counts are at most 1,2,3,3,3,3.
-# Each nonfinal stage with m states costs at most 17+44m: 17 fixed,
-# 36 per state, and two characters per target index (at most 2).
-# The last stage costs at most 17+32m. Including the nine-character
-# setup, the total is at most 735, below the 798 tree with two losses.
-# At n=7 beating 1515 permits seven losses. A noncheap tile loses
-# at least four, so there are at most four defects and the caps
-# (1,2,4,6,6,6,4) cost at most 1460. Otherwise the caps are
-# (1,2,4,8,9,4,3), giving 1608 with unrestricted target frequencies.
-# At the full height-two width the target frequencies are 4,2,2.
-# The first tile names 10 (the frequent target), so its index is
-# at most 1, giving a sum of at most 8 and saving 10 characters.
-# The last three states send three zeros and three ones, saving 18.
-# Smaller final widths do not cost more.
-# If height three has nine states, all seven defects are single.
-# Their pairs are distinct among the eight combinations of a clean
-# child, a defective child and their order. With both clean parents
-# the target frequencies are bounded by the sorted vector (6,5,4,3),
-# giving a sum of at most 32 and saving 32 characters.
-# If height four has all eight states, at least six are defective.
-# Thus at most one parent carries two defects, and the first clean
-# index a is at most 3. For second clean index b, at least b-1
-# distinct defects precede it. A double parent and the introducing
-# parent account for at most three of these. With six defective
-# parents the two clean parents also choose a, giving at least
-# max(1,b-3) low choices among the seven duplicated target indices.
-# With seven singleton parents a<=1 and at least max(0,b-2) are low.
-# Either way the sum is at most 69, saving 46 and leaving 1502.
-# With fewer height-four states the gross ceiling already falls to
-# 1538 before the downstream savings. If height three is at most
-# seven or height two at most three, the gross is at most 1478.
-# With eight height-three and four height-two states the gross is
-# 1544. The last two stages save 28. No height-two index occurs
-# 13 times as the gross bound allows: a defective child occurs at
-# most seven times and a clean child at most ten because at least
-# six height-three parents choose a defective child. This saves
-# another six characters, leaving at most 1510.
-# An eight-input tree above 2929 loses at most 20. At h3 a skip
-# retains at most 26 plus four syntax characters versus 70 for
-# a full branch; constant bodies are shorter. Neither can fit.
-# The tests price the possible h2 palettes using embedded costs
-# (a standalone h2 may trim its final climb). A distinct h3 is
-# a distinct ordered pair of h2 tiles. Every such state occurs
-# in the representative h4 pairs; repeated dirty h3 references
-# spend at least one additional loss each. Count first references
-# and cap expensive index multiplicities by the loss budget. A late
-# dirty index cannot use the double-dirty pairs preceding the first clean.
-# The witness registers four dirty states before its first clean and
-# emits 2929 (the shared candidate measures 2949).
-# Nine inputs add one shared band. The certificate prices dirty pairs
-# and the attained first-use ranks. The 39-loss witness emits 5746.
+# Through n=5 the tree ships: the only trees losing nothing are the two
+# alternating orientations of the maximal motifs, which share to 418 at n=5,
+# so one loss caps it at 428.
+# From n=6 the chunked tree races it, storing the table or its complement:
+# the two programs' items cost 8 or 12 characters a pair of rows, so R is
+# parity's average over both. Shuffled 01 and 10 pairs attain it.
 cases = [
     { through = 1, expression = "25" },
     { through = 4, expression = "11T+19n-18" },
     { through = 5, expression = "428" },
-    { through = 6, expression = "798" },
-    { through = 7, expression = "1515" },
-    { through = 8, expression = "2929" },
-    { through = 9, expression = "5746" },
-    { expression = "11T+19n-18" },
+    { expression = "R" },
 ]
-exact = [1, 2, 3, 4, 5]
-# The chunked tree from n=6 sits far under: 15,939 of 45,266 at n=12.
+source_terms = { names = ["R"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:scaling_terms" }
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}. R is the dearest table's shorter tree" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }

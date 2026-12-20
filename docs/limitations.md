@@ -126,8 +126,14 @@ declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
 n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
-against their [`sqrt T` floors](proofs/index.md#execution-locality); no
-sublinear layout for them has been built. Of the jump and random-access
+against their [`sqrt T` floors](proofs/index.md#execution-locality).
+Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
+under a flat lookup of the high k that walks to one: 2,948 worst steps at
+n = 12 against 28,540, but 3.4x the area (195,278 cells against 57,540,
+47.7 an entry against 14.0): each flat band repeats its doubling gadgets
+and the wires leave an empty column block, and four-lane bands cannot be
+stacked, since their column 0 carries the lane merges
+(notes/clockwise-sqrt, 2026-12-19). Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
@@ -153,9 +159,7 @@ Malbolge keeps a breadth-first `goto` through sixteen inputs: the cheapest
 closed-form navigation needs 11,364 commands at n = 1 against the search's
 3,539 plus 1,531 slack, the gap in the label phase (2026-10-21). At
 seventeen a per-trit symbolic planner works (8,366 against static taint's
-8,608) but saves no characters. Circuit Diagram's H layout needs a
-`16r + 16` band for its gadget set; narrower bands need per-wire routing
-search, losing `O(T)` (90a02c493). Line's per-operation outline packing
+8,608) but saves no characters. Line's per-operation outline packing
 lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
 1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). OwO's 8-character laps
@@ -276,7 +280,7 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-16,500 (area over 2 colours), Circuit Diagram 99, SLOW ACV MAMMALIAN 65;
+1,860 (n=14, area over 2 colours, 2026-12-19), SLOW ACV MAMMALIAN 65;
 Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
 1.35, Q-BAL 1.39.
 
@@ -307,13 +311,12 @@ outgrow the table must stop at the size it has to beat.
 A row's time should grow as its steps do, about 4x from 14 to 16 inputs;
 on random tables only Line grows faster:
 
-- Line's time is loading, 4.4x from 12 to 14 inputs. A 14-input drawing is
-  26,840 by 35,800 pixels, takes 31 s and 4 GB, and quadruples in area every
-  two inputs, so 16 inputs was not run.
+- Line's time is loading, 5.5x from 14 to 16 inputs. A 16-input drawing is
+  325,861 by 366 pixels, loads and runs a row in 25 s and takes 2.3 GB.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
-  Its area per entry tends to 36 cells for odd arities and 48 for even arities.
-  [Proof](proofs/circuit-diagram-sharing.md#exact-default-rectangle)
+  Its area per entry tends to at most 0.41 cells, two per five-bit letter.
+  [Proof](proofs/circuit-diagram-sharing.md#worst-rectangle)
 
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
   `Theta(T)` worst-case source. The packed maximum is attained from five
@@ -338,8 +341,9 @@ ROTfuck and Dimensional use lookups without decision-tree nodes.
 one-dependency table and removal of ignored inputs. The canonical catalogue
 test checks the helpers and declared exceptions. Generators with
 `constant_span_test` race a fold of a constant half, and many of a constant
-quarter, shipping it where smaller. StackFlow, Dimensional, Turing Code, A
-Painter Ant and Slow ACV Mammalian fold natively (`folding_constant_local`);
+quarter, shipping it where smaller. StackFlow, Dimensional, Trml, Turing
+Code, A Painter Ant and Slow ACV Mammalian fold natively
+(`folding_constant_local`);
 Lorry complements its two leading inputs so a constant half or quarter tops
 the index, where its lookup chain drops it. Malbolge does not fold;
 `folding_constant` in its `language.toml` gives the measured reason.
@@ -415,7 +419,7 @@ larger `poly n` tree.
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 104 languages.
+The collection has 105 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -590,7 +594,21 @@ failed (e22642ded).  Conditional reads add no table state: `==`, `!=` and
 negation bind affine values, `::` ANDs only within a statement whose value
 is dropped, and a read under a guard only shifts later reads, an offset of
 at most n + 1 values seen only through input bits.  A program is a DNF of
-parity guards over shifted inputs, the Cohen–Shinkar gap (ITCS 2016).
+parity guards over shifted inputs.  An `omega(T)` bound would beat the best
+known DNF-of-parities lower bound (Cohen–Shinkar, ITCS 2016, still open), but
+it blocks only a build without conditional reads: a pure guard of
+codimension c needs c distinct part texts, about c log c characters, so a
+pure O(T) build for every table would put every f whose 1-flats have
+dimension at most n/2 at O(2^n/(n log n)) parity terms, past their
+O(2^n/n).  Shifts beat covers exponentially.
+On n = 2k + 1 inputs, k selector reads each followed by `s? :: Inp?` and a
+final `Inp? :: L?` hang exactly on x[k + 1 + wt(x_1..x_k)] in 21k + 18
+characters, while every parity cover needs 2^(k/log2(k+1)) terms
+(polynomial-method distance bound; all rows k <= 4, 300 rows at k = 10
+and 20, removed interpreter, 2026-12-19).  No build is known to use them
+for every table; gating fresh-read guards does not: a halting row reads at
+most n bits, so T/n such guards need named gates passing 2^-k of rows with
+k >= n - 2 log n, n log n characters each.
 
 ### Notes on individual languages
 

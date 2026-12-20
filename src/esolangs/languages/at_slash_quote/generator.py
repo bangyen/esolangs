@@ -12,15 +12,18 @@ to the table in row 1.  The first starts in row 0, so it moves 2.  For 0110:
     0 0
      0 0
 
+From six inputs or so the last three pick one of eight cells instead, so two
+rows hold the table in half the columns (:func:`_blocks`).
+
 A symmetric table moves 4 for each 1 and holds m + 1 outputs, each twice.  An
 ignored input is read into a cell the next read overwrites, or after the
 last test.  A constant half of the first essential input is steered to an odd
 column, where no read test fires, so every walk from it ends on one cell.
 
 Size:
-    O(T) generic: 4(T+10n-4) cells from n=2, or 4(T/2+10n+5) with a constant
-    half from n=5; O(n) symmetric: 56n-16 cells from n=5;
-    n=4 parity: 104 chars, n=10 random 1847: 4,196 chars.
+    O(T) generic: 4(T+10n-4) cells from n=2, 4(T/2+14n-5) from n=6, or
+    4(T/2+10n+5) with a constant half from n=5; O(n) symmetric: 56n-16 cells
+    from n=5; n=4 parity: 104 chars, n=10 random 1847: 2,283 chars.
 
 Decisions:
     A table has no subtrees to share.  The walk reads no cell of another tile
@@ -39,6 +42,14 @@ from esolangs.runtime._program import Program
 
 _RESTORE = "~" * 7
 
+#: From a mark's column, heading right: the first digit turns the pointer if it
+#: is the 0 ahead, and each later one if it equals the one before, which ``/``
+#: carries along.  The eight paths end on the eight cells a mark spans in the
+#: two table rows, none of them written on the way.
+_BLOCK = ("~/^", "~/^/^/", "~~^^~~^^^^^^")
+#: Where the paths end, by the three digits: columns and rows from the mark.
+_BLOCK_CELLS = ((6, 5), (4, -1), (2, -5), (4, 1), (5, -5), (-1, -3), (3, -5), (5, 1))
+
 
 def at_slash_quote(truth_table: str) -> str:
     """Build a ``_@/"`` tile printing ``truth_table[row]`` for the inputs."""
@@ -51,6 +62,8 @@ def at_slash_quote(truth_table: str) -> str:
         return _one_input(truth_table[0], "," * kept[0], tail)
     table = read_at(truth_table, kept, n)
     walks = [_walk(table, kept, n)]
+    if len(kept) > 3:
+        walks.append(_blocks(table, kept, n))
     half = len(table) // 2
     constant = constant_span_test(table)
     # Steering saves 2^(m-1) columns and costs nine: one too many at m = 4.
@@ -107,6 +120,48 @@ def _walk(
         marks[2], cells[end + last - 3] = steer
     rows = ("".join(cells), "".join(marks).rstrip(), below)
     return "\n".join([code, *rows])
+
+
+def _blocks(table: str, inputs: list[int], n: int) -> str:
+    """Walk to a block of eight cells, then pick one by the last three inputs.
+
+    Row 2 holds a mark ``0`` every fourth column, and blanks: a test at the
+    cell before a mark, heading right, turns at a ``0``.  Four steps leave the
+    cell that was written, on either heading.  The move lands on the same column
+    of a block, where the straight pointer, turned left, sees equal blanks and
+    the other a digit of row 1, so ``|`` joins their headings.
+    """
+    reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
+    steps = len(inputs) - 3
+    stages = [
+        f"{read}^^^^~{'^' * (4 << i)}~~~|~~~" for i, read in enumerate(reads[:steps])
+    ]
+    tail = "," * (n - 1 - inputs[-1])
+    first, second, third = reads[steps:]
+    code = (
+        f"^~^^{_RESTORE}{''.join(stages)}{first}{_BLOCK[0]}/{second}{_BLOCK[1]}"
+        f"{third}{tail}{_BLOCK[2]}._"
+    )
+    origin = 3 + 4 * steps
+    rows = {1: ["0"] * len(code), 3: ["0"] * len(code)}
+    last = 0
+    for index, bit in enumerate(table):
+        walk, block = divmod(index, 8)
+        column = origin + sum(
+            4 << i for i in range(steps) if walk >> (steps - 1 - i) & 1
+        )
+        x, y = _BLOCK_CELLS[block]
+        rows[(y + 2) % 4][(column + x) % len(code)] = bit
+        last = max(last, column + x)
+    marks = "".join("0" if x % 4 == 0 else " " for x in range(origin + (4 << steps)))
+    return "\n".join(
+        [
+            code,
+            "".join(rows[1][: last + 1]),
+            marks.rstrip(),
+            "".join(rows[3][: last + 1]),
+        ]
+    )
 
 
 def _one_input(first: str, lead: str, tail: str) -> str:

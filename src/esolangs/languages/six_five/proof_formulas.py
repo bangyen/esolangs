@@ -1,10 +1,10 @@
 """Command and size bounds for trees and positional walks."""
 
 from esolangs.languages.six_five.generator import (
+    _SIX_FIVE_MARKS,
     _SIX_FIVE_MAX_LABEL,
-    _SIX_FIVE_NORMALIZE,
-    _six_five_walk,
-    six_five,
+    _six_five_const,
+    _six_five_loops,
 )
 from esolangs.languages.six_five.interpreter import _ADD, _markers, _operand, _tokens
 
@@ -70,7 +70,7 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
         # every stride. All other rows execute at most that many tokens.
         return {"E": len(tokens) - 1}
     tests = tokens.count("79")
-    # A packed walk ends in two answer blocks; its decoder's path depends on
+    # A marked walk ends in two answer blocks; its decoder's path depends on
     # the stored pair, so it is explored like a tree.
     if tests and tokens.count("A") == 1:
         # All ones skips the jump at every tested bit. Taking a jump
@@ -85,46 +85,44 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
     return {"E": _tree_commands(tokens, markers)}
 
 
+def _mark_codes(loops: int) -> list[tuple[int, int]]:
+    """Return each mark level's value and count, commonest first."""
+    return [(_SIX_FIVE_MARKS[k], 1 << loops - 1 - k) for k in range(loops)]
+
+
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Exact short-tree sizes and the minimum zero count at n=10..34."""
-    # Exhaustive to four inputs, then the shared tree count.
-    short = (19, 47, 71, 105, 163, 265)
-    return {
-        "F": short[n - 1] if n <= len(short) else 0,
-        "Z": 2 + (n <= 18) + (n <= 13) + (n == 10),
-    }
+    """Return F, the short trees' size, and M, a marked walk's beside its pairs.
+
+    Trees are exhaustive to four inputs, then the shared tree count.
+    """
+    if n <= 5:
+        return {"F": (19, 47, 71, 105, 163)[n - 1], "M": 0}
+    loops = _six_five_loops(n - 1)
+    marks = sum(
+        count * (1 + len(_six_five_const(value))) for value, count in _mark_codes(loops)
+    )
+    direct = n - 1 - loops
+    # Home 8, the odd lane's entry and exit 4, the decoder with equal keys 74.
+    return {"F": 0, "M": marks + 17 * loops + 9 * direct + (1 << direct) - 1 + 86}
 
 
 def workspace(n: int, program: str) -> int:
-    """Worst bits of a walk: 2T + 6n + bl(n) + bl(K) plus 6, 7 or 8.
+    """Worst bits of a walk, at the all-ones row.
 
-    Every walk ends with T + 2n - 3 tape cells (packed) or 2T + 2n - 1
-    (plain, guarded), all 0 or 1 but the packed pairs (0, 6, -5, -6: one,
-    three, four, four bits), n reads of 8/9 (four), the landing cell (at
-    most five) and its two neighbours (four and six).  The most frequent
-    pair stores 0, so the pairs cost at most 3T/2 at equal counts: the
-    tape is 2T + 5n + 6 on every route.  The pointer adds bl(cells) (n+1
-    packed, n+2 otherwise), the cursor bl(n), the instruction bl(K) for
-    K tokens; the plain walk's sentinel 5 and answer cell take one bit
-    from the tape.  Trees use a few cells.
+    The pairs 0, 6, -5, -6 take one, three, four and four bits and the most
+    frequent stores 0, so T/2 cells and the odd cells between cost at most
+    2T.  Each of the n-1 walk reads leaves a 32 in its own odd cell, five
+    bits over a blank.  Marks add their values and an odd cell each.  The
+    home cell, the two cells left of it, the select and answer cells and the
+    accumulator take the last 20; then the pointer, cursor and instruction.
+
+    Past 29 inputs a plain walk keeps 2T + 2n - 1 cells of 0/1, n reads of
+    8/9 and a landing cell, 2T + 5n + 6 in all, two more if guarded.
     """
-    packed = "63B" + _SIX_FIVE_NORMALIZE + "79" in program
-    route = 8 if n > _SIX_FIVE_MAX_LABEL else 7 if packed else 6
-    return (
-        2 * (1 << n)
-        + 6 * n
-        + route
-        + n.bit_length()
-        + len(_tokens(program)).bit_length()
-    )
-
-
-def route_sizes(table: str) -> dict[str, int]:
-    """The positional walk's length; at n=7 the walk always races the tree.
-
-    A constant or AND table ships its own fixed program.
-    """
-    ones = table.count("1")
-    if ones in (0, len(table)) or (ones == 1 and table[-1] == "1"):
-        return {"walk": len(six_five(table))}
-    return {"walk": len(_six_five_walk(table, complement=2 * ones > len(table)))}
+    bits = n.bit_length() + len(_tokens(program)).bit_length()
+    if "437A81" not in program:
+        return 2 * (1 << n) + 6 * n + 6 + 2 * (n > _SIX_FIVE_MAX_LABEL) + bits
+    loops = _six_five_loops(n - 1)
+    marks = sum(count * (value.bit_length() + 1) for value, count in _mark_codes(loops))
+    cells = (1 << n) + (2 << loops)
+    return 2 * (1 << n) + marks + 5 * n + 15 + cells.bit_length() + bits

@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
-from esolangs.generation.grid import grid_area
+from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.generation.wrap import balance_score
@@ -122,18 +122,17 @@ def test_dense_scaling_is_linear() -> None:
 def test_size_does_not_depend_on_the_table() -> None:
     """Every entry costs the same three cells, whichever digit it holds.
 
-    An ignored input's stage crosses no ``|`` and the table is copied at the
-    rest, so the essential count, not the entries, sets the size.
+    An ignored input's stage walks nowhere and the table is copied at the
+    rest, so the essential count, not the entries, sets the area.  Characters
+    vary with the ignored position, as stages pad different rows.
     """
     sizes: dict[int, set[int]] = {}
     for bits in product("01", repeat=8):
         table = "".join(bits)
         if counted_outputs(table, 3) is not None:
             continue  # symmetric tables race the counted layout
-        if tools._constant_halves(input_weights(table, 3)):
-            continue  # a constant leading half races its exit
         count = len(essential_inputs(table, 3))
-        sizes.setdefault(count, set()).add(len(tools.b_tapemark(table)))
+        sizes.setdefault(count, set()).add(grid_area(tools.b_tapemark(table)))
     assert all(len(group) == 1 for group in sizes.values()), sizes
 
 
@@ -280,11 +279,7 @@ def test_narrow_weighted_arms_and_fitting_layouts() -> None:
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """Its stage, crossing no ``|``: seven 16-cell rows at every position.
-
-    Characters vary by one with the position, as the exit walk beside the
-    stages pads different rows; the grid bar is area.
-    """
+    """Its stage, walking nowhere: seven 20-cell rows at every position."""
     # Exactly one set input with row 1 cleared: asymmetric, so positional.
     inner = "".join(str(int(row.bit_count() == 1 and row != 1)) for row in range(32))
     for at in (0, 2, 5):
@@ -293,7 +288,7 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
             inner[row >> (low + 1) << low | row & ((1 << low) - 1)] for row in range(64)
         )
         program = tools.b_tapemark(table)
-        assert grid_area(program) - grid_area(tools.b_tapemark(inner)) == 112, at
+        assert grid_area(program) - grid_area(tools.b_tapemark(inner)) == 140, at
     for row in range(64):
         assert execute(program, format(row, "06b")) == (table[row], 6)
 
@@ -323,10 +318,10 @@ def test_wide_reflection_turns_the_beam_right_after_the_copy() -> None:
 
 
 def test_balance_of_a_three_ones_n8_table_is_exact() -> None:
-    """The reduced copy length (17/20 of the closed form) stays in the folds tried."""
+    """A 38 x 67 grid, where the least area is 26 x 71."""
     table = "".join("1" if i in (13, 107, 141) else "0" for i in range(256))
     program = str(esolangs.generate("B-tapemark", table, balance=True).source)
-    assert balance_score(program) == (170, 3303, 142)
+    assert balance_score(program) == (134, 2489, 38)
 
 
 @pytest.mark.medium
@@ -339,10 +334,15 @@ def test_folded_copy_and_runs_keep_the_walk(copy: int, run: int) -> None:
         str((i >> 4) ^ (i & 1) ^ (i >> 1) & (i >> 2) & 1) for i in range(32)
     )
     program = _b_tapemark_folded(table, copy, run)
-    assert _evaluate("B-tapemark", program, inputs=5) == table
+
+    def answers(source: str) -> str:
+        rows = [execute(source, format(row, "05b"), "old") for row in range(32)]
+        assert all(reads == 5 for _, reads in rows)
+        return "".join(answer for answer, _ in rows)
+
+    assert answers(program) == table
     # A positive control: flipping one copied digit flips some answer.
-    mutant = program.replace("|0*", "|1*", 1)
-    assert _evaluate("B-tapemark", mutant, inputs=5) != table
+    assert answers(program.replace("|0*", "|1*", 1)) != table
 
 
 def _check_old_folded_segments() -> None:
@@ -353,51 +353,81 @@ def _check_old_folded_segments() -> None:
         table = witness.table()
         artifact = language.generate(table, settings=settings)
         for run_width in (1, 1 << witness.arity):
-            source = _b_tapemark_folded(table, 5, run_width, "old")
+            source = _b_tapemark_folded(table, 5, run_width)
             assert_saved_rows(
                 language, replace(artifact, source=source), table, range(len(table))
             )
 
 
 @pytest.mark.medium
-def test_the_default_is_the_least_by_area_of_the_strip_and_closed_forms() -> None:
+def test_the_old_default_is_the_least_by_area_of_the_strip_and_closed_forms() -> None:
     """The strip wins a tie; each layout the default takes runs and is no larger."""
     rng = random.Random(11)
     language = esolangs.Language("B-tapemark")
+    settings = language.settings(swap_marker="old")
     for witness in construction_boundaries(language.name)[
         "unbounded_closed_form_admission"
     ]:
         table = witness.table()
         for width in (None, 1):
             with patch.object(tools, "_closed_forms", wraps=_closed_forms) as forms:
-                artifact = language.generate(table, width=width)
-            halves = tools._constant_halves(
-                input_weights(table, len(table).bit_length() - 1)
-            )
-            assert forms.call_count == (1 + len(halves)) * int(width is None)
+                artifact = language.generate(table, width=width, settings=settings)
+            assert forms.call_count == int(width is None)
             assert_saved_rows(language, artifact, table, range(len(table)))
 
     for bits in (2, 4, 6, 7):
         table = "".join(rng.choice("01") for _ in range(1 << bits))
-        strip, chosen = _b_tapemark_program(table), tools.b_tapemark(table)
+        strip = _b_tapemark_program(table, swap_marker="old")
+        chosen = tools.b_tapemark(table, swap_marker="old")
         layouts = [strip, *_closed_forms(table)]
-        if (two_d := tools._b_tapemark_2d(input_weights(table, bits))) is not None:
-            layouts.append(two_d)
-        for rest, lead in tools._constant_halves(input_weights(table, bits)):
-            layouts.append(_b_tapemark_program(table, projected=rest, lead=lead))
-            layouts += _closed_forms(rest.table, projected=rest, lead=lead)
         if (outputs := counted_outputs(table, bits)) is not None:
-            layouts.append(_b_tapemark_narrow(outputs, bits, (1,) * bits))
+            layouts.append(_b_tapemark_narrow(outputs, bits, (1,) * bits, "old"))
         assert grid_area(chosen) == min(map(grid_area, layouts))
         assert chosen == strip or grid_area(chosen) < grid_area(strip)
-        assert _evaluate("B-tapemark", chosen, inputs=bits) == table
-    assert tools.b_tapemark("0" * 16) == ">" + "-|" * 3 + "-0!"
+        for row in range(1 << bits):
+            assert execute(chosen, f"{row:0{bits}b}", "old") == (table[row], bits)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("balance", [False, True])
+def test_stages_beside_the_grid_take_every_input_subset(*, balance: bool) -> None:
+    """Every row, and the priced box, with each subset of five inputs ignored."""
+    n = 5
+    rng = random.Random(5)
+    for used in range(1, 1 << n):
+        table = ""
+        while len(essential_inputs(table or "0" * 32, n)) != used.bit_count():
+            entries = [rng.choice("01") for _ in range(1 << n)]
+            table = "".join(entries[row & used] for row in range(1 << n))
+        lookup = tools._grid_lookup(table, n)
+        program = tools._b_tapemark_beside(lookup, balance=balance)
+        assert _evaluate("B-tapemark", program, inputs=n) == table
+        m = len(lookup.table).bit_length() - 1
+        shape = tools.grid_shape(n, m, tools.grid_row_bits(n, m, balance=balance))
+        assert (grid_width(program), program.count("\n") + 1) == shape
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("a", range(2, 8))
+def test_every_grid_shape_walks_its_rows_and_columns(a: int) -> None:
+    """Each aspect of an n=8 grid, the chosen one (a=6) the least by area.
+
+    The rows read end on each power of two, so every stage walks and the
+    walks of 8 and more snake.
+    """
+    table = asymmetric(8)[0]
+    with patch.object(tools, "grid_row_bits", return_value=a):
+        program = tools._b_tapemark_beside(input_weights(table, 8))
+    assert grid_area(program) >= grid_area(tools.b_tapemark(table)) == 1846
+    assert (grid_area(program) == 1846) == (a == 6)
+    for row in {0, 255, *(1 << k for k in range(8)), *(255 ^ 1 << k for k in range(8))}:
+        assert execute(program, f"{row:08b}") == (table[row], 8)
 
 
 def test_balance_folds_a_random_table() -> None:
     table = "".join(str((value * 73 + value // 3) & 1) for value in range(64))
     balanced = esolangs.generate("B-tapemark", table, balance=True).source
-    # 202 columns unfolded; the stages' seven rows apiece floor the height.
+    # 202 columns in one strip; the stages' seven rows apiece floor the height.
     assert (
         balance_score(balanced)[0] < 130 < balance_score(_b_tapemark_program(table))[0]
     )
@@ -413,41 +443,17 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
         for copy in copies
         for run in {max(1, 3 * copy - 12), len(table)}
     )
-    balanced = esolangs.generate("B-tapemark", table, balance=True).source
+    settings = esolangs.Language("B-tapemark").settings(swap_marker="old")
+    balanced = esolangs.generate(
+        "B-tapemark", table, balance=True, settings=settings
+    ).source
     got = balance_score(balanced)[0]
     assert got <= 1.03 * swept
 
 
-def test_area_oriented_fold_executes_every_five_input_row() -> None:
+def test_five_input_grid_executes_every_row() -> None:
     table = asymmetric(5)[0]
     program = tools.b_tapemark(table)
-    assert grid_area(program) == 880
+    assert grid_area(program) == 760
     for row in range(32):
         assert execute(program, format(row, "05b")) == (table[row], 5)
-
-
-@pytest.mark.medium
-def test_quarter_forms_fold_every_constant_quarter() -> None:
-    """Each constant quarter's two-program fold runs every row; it ships at n=14."""
-    folded: dict[int, int] = {}
-    for bits, index, digit in product(range(3, 7), range(4), "01"):
-        rng = random.Random(bits * 8 + index * 2 + int(digit))
-        quarter = 1 << (bits - 2)
-        cells = [rng.choice("01") for _ in range(4 * quarter)]
-        cells[index * quarter : (index + 1) * quarter] = digit * quarter
-        table = "".join(cells)
-        forms = tools._quarter_forms(input_weights(table, bits))
-        assert not (forms and tools._constant_halves(input_weights(table, bits)))
-        folded[bits] = folded.get(bits, 0) + bool(forms)
-        for program in forms:
-            assert _evaluate("B-tapemark", program, inputs=bits) == table
-    assert min(folded.values()) >= 4
-    rng = random.Random(14)
-    quarter = 1 << 12
-    cells = [rng.choice("01") for _ in range(4 * quarter)]
-    cells[3 * quarter :] = "1" * quarter
-    table = "".join(cells)
-    program = tools.b_tapemark(table)
-    assert grid_area(program) < 162511 < 170348
-    for row in (0, 3 * quarter - 1, 3 * quarter, 4 * quarter - 1):
-        assert execute(program, format(row, "014b")) == (table[row], 14)

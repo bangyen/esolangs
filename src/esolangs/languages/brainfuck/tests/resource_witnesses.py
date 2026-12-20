@@ -1,32 +1,56 @@
 """Witnesses for brainfuck's exact resource bounds."""
 
+from esolangs.languages.brainfuck.lookup import suffix_bits
 from tests.support.witness_tables import indexed_octets
 
 
 def _size_table(n: int) -> str:
-    if n <= 3:
-        return ("10", "1001", "10010111")[n - 1]
-    if n < 8:
-        # End each four-row word in 01 or 10. Add four units to the
-        # first pairs to offset the inverse decoder's eight extra moves.
-        words = [((i ^ (i >> 3)) & 7) for i in range(1 << (n - 2))]
-        words = [4 * (rank // 2) + 1 + rank % 2 for rank in words]
-        delta = 3 * (1 << n) // 4 + 4 - sum((x >> 2) + (x % 4) for x in words)
-        for i, x in enumerate(words):
-            step = min(3 - (x >> 2), delta)
-            words[i] += 4 * step
-            delta -= step
-        return "".join(f"{x:04b}" for x in words)
-    blocks = indexed_octets(n)
-    # Changing 00101101 to 11111101 adds 2+1+1 to the code sum.
-    blocks[0] |= 0b11010000
-    return "".join(f"{x:08b}" for x in blocks)
+    """Double each row of a balanced table: codes 00 and 11 price both polarities.
+
+    One 10 keeps the last input essential; three 11 for 00 offset the inverse
+    decoder's eight extra characters.
+    """
+    if n <= 5:
+        return (
+            "10",
+            "1001",
+            "10010111",
+            "1111111011100010",
+            "11110011001111111110001100111111",
+        )[n - 1]
+    if n < 9:
+        ranks = [(i ^ (i >> 3) ^ (i >> 6)) & 7 for i in range(1 << (n - 3))]
+        rows = "".join(f"{4 * (rank // 2) + 1 + rank % 2:04b}" for rank in ranks)
+    else:
+        rows = "".join(f"{x:08b}" for x in indexed_octets(n - 1))
+    pairs = [row * 2 for row in rows]
+    first, *more = [i for i, pair in enumerate(pairs) if pair == "00"][:4]
+    pairs[first] = "10"
+    for i in more:
+        pairs[i] = "11"
+    return "".join(pairs)
+
+
+def _step_table(n: int) -> str:
+    """Mostly 11, so the inverse ships, its last word all threes."""
+    pairs = 1 << (n - 1)
+    last = pairs - (1 << (suffix_bits(n) - 1))
+    rows = ["00" if i % 5 == 1 or i >= last else "11" for i in range(pairs)]
+    rows[1] = "01"
+    return "".join(rows)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return the size witness and the OR attaining both runtime bounds."""
+    """Return the size witness and those attaining the runtime bounds."""
     size = _size_table(n)
-    return ("0" + "1" * ((1 << n) - 1), size) if n >= 3 else (size,)
+    if n < 3:
+        return (size,)
+    least = "0" + "1" * ((1 << n) - 1)
+    if n < 6:
+        return (least, size)
+    # A last word of zeros holds w/2 codes of -1.
+    word = 1 << suffix_bits(n)
+    return (least, size[:-word] + "0" * word, _step_table(n), size)
 
 
 def large_size_tables(n: int) -> tuple[str, ...] | None:

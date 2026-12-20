@@ -33,6 +33,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
         tables += ("1" * rest + top,)
     if n == 3:
         tables += (_WIDE_N3,)
+    if n == 4:  # Workspace and execution maxima; every table run.
+        tables += ("1111111101111011", "1111111100010010")
     if n in _MAXIMA:
         tables += (_MAXIMA[n],)
     return tables

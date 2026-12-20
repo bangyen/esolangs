@@ -4,10 +4,11 @@
 [construction_boundaries]
 tree_to_loop_cutoff = { tables = [{ arity = 1, rule = "dense" }, { arity = 2, rule = "dense" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_halving_lookup_executes_wide_rows" }
 
-shared_tree_race = { tables = [{ arity = 9, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_shared_tree_wins_structured_tables" }
+shared_tree_race = { tables = [{ arity = 10, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_shared_tree_wins_structured_tables" }
 
 [catalogue]
-folding_ignored_read = "the input loop halves the full table, so an ignored input doubles T as a real one does (128 chars against 128 at n=8, dense); the projecting halving drops it but pays about 70 chars a level, 721 against 348 with one ignored input at n=8 random, and ships only from n=11 (1,866 against 2,140)"
+folding_ignored_read = "the input loop halves the full table, so an ignored input doubles T as a real one does (128 chars against 128 at n=8, dense); the projecting halving drops it but pays about 70 chars a level, 721 against 281 with one ignored input at n=8 random, and ships only from n=14 (2,620 against 2,678)"
+sharing_exempt = "the packed loop holds several rows a character and beats the shared tree on every table probed through n=11; the tree still races it and wins parity from n=12 (861 against 1,023) and AND from n=10 (460 against 480)"
 
 [curation]
 backlinks = 4
@@ -15,7 +16,7 @@ admitted = 2026-09-01T10:54:08-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "one table block halved by `O(n)` conditional substitutions"
+qualification = "one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds several rows, expanded first"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
@@ -60,7 +61,7 @@ notes = "From n=5 race the existing shared tree against the halving lookup by ch
 [ablations.input_loop_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "parity" }
-source = { value = 348, unit = "chars" }
+source = { value = 281, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -97,7 +98,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 348
+size = 281
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -105,7 +106,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 348
+size = 281
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -114,7 +115,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1116
+size = 480
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -123,7 +124,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 4188
+size = 1023
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -135,7 +136,7 @@ witnesses = "esolangs.languages.inject.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The loop runs eight lines a read, the past-EOF read included, and
-# four to finish; the halving eight a tested input, three an ignored
+# four to finish, after r+2 that expand symbols of r rows; the halving eight a tested input, three an ignored
 # one, plus n reads and ten (equal on 2,370 non-constant tables at
 # n=3..10); the constant reader n+7.  A tree reads every input first and
 # tests each at most once a path, with forward jumps only, so its worst
@@ -143,33 +144,37 @@ witnesses = "esolangs.languages.inject.tests.resource_witnesses:resource_tables"
 # n=7..11).  Shared subtrees cost one close a reference on the path:
 # 139 at n=13, where 9n+10 was claimed.
 provider = "esolangs.languages.inject.proof_formulas:execution"
-exact = [5, 6, 7]
-arities = [5, 6, 7]
+exact = [5, 6, 7, 8, 9]
+arities = [5, 6, 7, 8, 9]
 first = 5
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}", formula = "8n+12 looped, 9n+5 halved, a tree's longest path" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}", formula = "8n+12 looped, 8n+14+r at r rows a symbol, 9n+5 halved, a tree's longest path" }
 
 [resource_evidence.workspace]
 # Span widths cover the constant program's input blocks.  The loop
 # holds the T-character table and its fixed text, measured 8T+814 plus
-# the input position bits from n=2 to 9.
-expression = "C*(64n+144+bl(n+7)+bl(n+1)+bl(n+3)+bl(n+4)+bl(n+6))+(1-C)*(8T+814+bl(n+1)-bl(n))+bl(2n)+bl(n)"
-source_terms = { names = ["C"], provider = "esolangs.languages.inject.proof_formulas:workspace_terms" }
+# the input position bits from n=2 to 7.  P prices the packed loop, which
+# holds the expanded table beside its symbols.
+expression = "C*(64n+144+bl(n+7)+bl(n+1)+bl(n+3)+bl(n+4)+bl(n+6))+(U-C)*(8T+814+bl(n+1)-bl(n))+P+bl(2n)+bl(n)"
+source_terms = { names = ["C", "U", "P"], provider = "esolangs.languages.inject.proof_formulas:workspace_terms" }
 exact = true
-arities = [5]
+arities = [5, 8, 9]
 first = 5
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks the literal tail and R counts halving regex characters" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. C marks the literal tail, U unpacked rows and P the packed peak" }
 
 [resource_evidence.scaling]
 # The loop is the table and 92 fixed characters; every other route
-# ships only when shorter.
-expression = "T+92"
+# ships only when shorter.  From n=8 symbols hold r rows: T/r characters,
+# and one regex line a row of r^2/2 dots and at most 2^(r-1) ranges, so the
+# cheapest r grows as log T until r = 8, the most bits a literal may carry.
+expression = "D"
+source_terms = { names = ["D"], provider = "esolangs.languages.inject.proof_formulas:size_terms" }
 exact = true
-arities = [5, 6, 17]
+arities = [5, 6, 8, 12, 17]
 first = 5
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. D is the least floor(T/r)+(T mod r)+92+expansion over r<=8" }
 
 [semantic_evidence]
 version = 1
@@ -182,3 +187,15 @@ tests = [
     "src/esolangs/languages/inject/tests/test_inject.py::TestMalformed",
     "src/esolangs/languages/inject/tests/test_inject.py::test_memory_is_each_block_s_interior_line_count",
 ]
+
+[ablations.packed_rows]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1116, after = 480, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.inject.generator:inject_request"
+notes = "The loop's table was one 0 or 1 a row. A symbol now stands for r rows: one inject puts r zeros before every symbol, one a row turns its zero into a one when the symbol is in a class, and one drops the symbols. Gray-code numbering halves the ranges a class needs. Symbols are ASCII through r=5. The halving packs its projected table the same way. Random tables save 19.3, 41.1, 68.2, 75.6 and 80.5% at n=8, 9, 11, 12 and 13; none of some 8,900 sampled tables grew. Commands rise by r+2 a run."

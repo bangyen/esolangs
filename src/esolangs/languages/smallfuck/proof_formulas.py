@@ -58,6 +58,19 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
     if n <= 5:
         return {"F": (16, 83, 136, 239, 429)[n - 1]}
     k = suffix_bits(n)
+    h = n - k
+    w = 1 << k
     rows = 1 << n
-    fixed = n * n + 28 * n + 2 * k * k - 15 * k + (k + 7) * (1 << k) - 48
-    return {"F": 5 * rows // 2 + 15 * (rows >> k) + fixed}
+    reach = max(w + 1, 3 * k)  # From cell 3h to the moved suffix bits.
+    fixed = 13 * n + h * (h + 12) + k * (2 * h + 10 - k) + (k + 6) * w - 41
+    return {
+        "F": 3 * rows // 2 + 15 * (rows >> k) + (4 * k + 2) * reach + fixed,
+    }
+
+
+def workspace_terms(n: int, _: str) -> dict[str, int]:
+    """R: the last cell reached, a word's suffix bits past its last mark."""
+    if n <= 5:
+        return {"R": 3 * n}
+    k = suffix_bits(n)
+    return {"R": max(3 * n, 3 * (n - k) + (1 << k) + 1) + k - 1}

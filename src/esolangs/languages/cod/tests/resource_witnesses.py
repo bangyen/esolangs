@@ -4,7 +4,7 @@ from esolangs.languages.cod.proof_formulas import worst_table
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """The widest table, a mostly-ones table and parity: every node kept."""
+    """The widest table, a mostly-ones table and parity, which keeps every node."""
     size = 1 << n
     return (
         worst_table(n)[0],

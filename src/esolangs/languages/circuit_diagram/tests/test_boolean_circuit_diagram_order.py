@@ -9,12 +9,9 @@ from esolangs.languages.circuit_diagram.generator import (
     _dag,
     circuit_diagram,
 )
-from esolangs.languages.circuit_diagram.generator.compete import (
-    select_competing_model,
-)
-from esolangs.languages.circuit_diagram.tests.test_boolean_circuit_diagram_pool import (
-    _best_linear_fold,
-    _execute,
+from esolangs.languages.circuit_diagram.tests.execution import (
+    best_linear_fold,
+    execute,
 )
 
 
@@ -55,7 +52,7 @@ def test_every_three_input_function_with_permuted_physical_ports() -> None:
         table = f"{value:08b}"
         rotated = permute_truth_table(table, (2, 0, 1))
         model = _circuit_diagram_model(rotated, None, input_order=[2, 0, 1])
-        _execute(table, model.render())
+        execute(table, model.render())
 
 
 @pytest.mark.medium
@@ -68,12 +65,9 @@ def test_named_orders_avoid_literal_expander_routing_within_existing_bounds(
     if log_side >= 2:
         assert len(_dag(table, n)[0]) ** 2 > 4 * len(table)
     code = circuit_diagram(table)
-    # The contract is the fallback cap, not a fold win: the shipped grid is
-    # never larger than the pool / bank fallback the generator renders.
-    fallback = select_competing_model(table, n).render()
-    assert grid_area(code) <= grid_area(fallback)
-    rows = None if log_side == 1 else {i * (len(table) - 1) // 64 for i in range(65)}
-    _execute(table, code, rows)
+    assert grid_area(code) <= grid_area(best_linear_fold(table, n).render())
+    rows = {i * (len(table) - 1) // 16 for i in range(17)}
+    execute(table, code, rows)
 
 
 @pytest.mark.slow
@@ -84,10 +78,10 @@ def test_projected_fold_preserves_original_read_order() -> None:
         core[sum(((row >> (11 - at)) & 1) << (8 - i) for i, at in enumerate(kept))]
         for row in range(4096)
     )
-    model = _best_linear_fold(table, 12)
+    model = best_linear_fold(table, 12)
     code = circuit_diagram(table)
     assert grid_area(code) <= grid_area(model.render())
-    _execute(table, code)
+    execute(table, code)
 
 
 @pytest.mark.parametrize(

@@ -19,7 +19,7 @@ from esolangs.generation.wrap import balance_score
 from esolangs.registry import LANGUAGES
 
 #: Area may grow as ``T**1.25`` from n=10 to 12.  The fixed generators sit at
-#: 0.68-1.05; Circuit Diagram, entering its H-tree pool, at 1.22.
+#: 0.68-1.05.
 EXPONENT = 1.25
 
 

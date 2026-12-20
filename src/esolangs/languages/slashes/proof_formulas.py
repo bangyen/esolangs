@@ -1,6 +1,6 @@
 """Written string peaks, including expanded sweep macros and row rules.
 
-Shared-subtable rules lead the program; once they finish, what is left is
+Run and shared-subtable rules lead the program; once they finish, what is left is
 the literal program.  Terms are taken from that literal, plus the rules'
 own cost: G characters of growth, E characters of rules, X steps.
 """
@@ -10,9 +10,12 @@ from esolangs.generation.projection import input_weights
 from esolangs.generation.template import TemplateToken, layout_fragments
 from esolangs.languages.slashes.generator import (
     _DECODE,
+    _IDEOGRAPHS,
     _IGNORE,
     _INPUT,
     _ROW_RULES_TO,
+    _RUNS,
+    _SYMBOLS,
     _UNARY,
     _sweep_rules,
     slashes,
@@ -26,13 +29,11 @@ def _expand(program: str) -> tuple[str, int, int]:
     A rule's symbol is one character never formed across a boundary, so
     ``str.replace`` rewrites what the leftmost-first loop would.
     """
-    from esolangs.languages.slashes.generator import _SYMBOLS
-
     rules = steps = 0
     while (
         len(program) > 2
         and program[0] == "/"
-        and program[1] in _SYMBOLS
+        and (program[1] in _SYMBOLS + _RUNS or ord(program[1]) in _IDEOGRAPHS)
         and program[2] == "/"
     ):
         end = program.index("/", 3)
@@ -44,9 +45,14 @@ def _expand(program: str) -> tuple[str, int, int]:
     return program, rules, steps
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """X: the shared-subtable rules' steps before the literal program runs."""
-    return {"X": _expand(program)[2]}
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """X: the run and shared-subtable rules' steps before the literal program runs.
+
+    D, S, K and P are that program's decoder, entries, sweeps and preamble.
+    """
+    literal, _, steps = _expand(program)
+    terms = _literal_terms(n, literal)
+    return {**{name: terms[name] for name in "DSKP"}, "X": steps}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:

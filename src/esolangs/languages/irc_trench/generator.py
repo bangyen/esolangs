@@ -1,4 +1,4 @@
-"""IRC trench Boolean program generator: a one-row lookup read by layer 1.
+"""IRC trench Boolean program generator: a lookup layer 0 sets up for layer 1.
 
 The row starts with the table over the essential inputs, one ``0``/``1``
 per row.  Layer 0 runs it first, pushing junk that is never popped, then
@@ -7,14 +7,22 @@ input's weight in ``^`` moves layer 1's pointer, and ``.`` halts it again.
 Layer 1 starts on cell 0, so it stops on the row's entry; ``!`` pushes that
 entry and ``~`` prints it.  An ignored input is read by a bare ``?``.
 
-Only the page's stated readings carry the answer: ``!`` meets only ``0``
-and ``1``, which push the same bit whichever layer runs them, and layer 1
+Where that takes fewer cells, the table folds into rows and layer 0 winds
+around it instead, never entering it: layer 1 turns down at (0, 1), walks to
+a row, turns right and walks to the entry ([ablations.wound_table]).
+
+Only the page's stated readings carry the answer: ``!`` meets only a turn,
+``0`` or ``1``, which do the same whichever layer runs them, and layer 1
 is running when it does.  Every skip is layer 0's.
 
 Size:
-    ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs, one line;
-    a constant table is ``n + 2``.  n=4 parity: 53 chars
+    On one line ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs;
+    folded, ``2^k + O(2^(k/2))`` cells.  A constant table is ``n + 2``.
+    n=4 parity: 53 chars, n=10 parity: 1,190 cells
 """
+
+from collections.abc import Sequence
+from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import input_weights
@@ -40,7 +48,95 @@ def irc_trench(truth_table: str) -> str:
         # or skips the ``0`` if a 1 left it running, so ``!`` reads it live.
         parts.append(f"?#,{'^' * weight}{',0' if i == last else '.0'}")
     parts.append("!~")
-    return "".join(parts)
+    row = "".join(parts)
+    fold = smallest_fold(weights)
+    return row if fold is None or fold.cells >= len(row) else fold.draw(table)
+
+
+def smallest_fold(weights: Sequence[int]) -> "_Fold | None":
+    """Return the fold of fewest cells over every count of row inputs."""
+    used = len(weights) - weights.count(0)
+    folds = [_frame(weights, high) for high in range(1, used)]
+    return min(folds, key=lambda fold: fold.cells, default=None)
+
+
+class _Fold(NamedTuple):
+    """A table of ``2^high`` rows, and the code's four sides around it."""
+
+    sides: tuple[str, ...]
+    size: tuple[int, int]
+
+    @property
+    def cells(self) -> int:
+        """The bounding box."""
+        return self.size[0] * self.size[1]
+
+    def draw(self, table: str) -> str:
+        """Wind the code clockwise from (0, 0), turning at the other corners."""
+        height, width = self.size
+        top, right, bottom, left = self.sides
+        block = len(table) // (height - 2)
+        lines = [top + "`"]
+        right, left = right.ljust(height - 2), left.ljust(height - 2)[::-1]
+        for r in range(height - 2):
+            entries = table[r * block : (r + 1) * block]
+            lines.append(left[r] + ("`" + entries).ljust(width - 2) + right[r])
+        lines.append("`" + bottom.ljust(width - 2)[::-1] + "`")
+        return "\n".join(line.rstrip() for line in lines)
+
+
+def _frame(weights: Sequence[int], high: int) -> _Fold:
+    """Fit the code around the table in the narrowest box.
+
+    Layer 1 turns down at (0, 1), which layer 0 skips, walks ``high`` inputs'
+    rows down column 1, turns right there by three ``!`` and walks the rest.
+    A skip must not pass a corner, so a command and the cell it may skip stay
+    on one side.
+    """
+    used = [w for w in weights if w]
+    block = 1 << (len(used) - high)
+    codes = [".`", ",", "^", "!", "^", "."]
+    seen = 0
+    for weight in weights:
+        if not weight:
+            codes.append("?")
+            continue
+        seen += 1
+        codes.append("?#,")
+        codes.append("^" * (weight // block if seen <= high else weight))
+        codes.append(",0" if seen == len(used) else ".0")
+        if seen == high:
+            codes += [",", "!", "!", "!", "^", "."]
+    codes += ["!", "~", "_"]
+    height = (1 << high) + 2
+    length = sum(map(len, codes))
+    width = max(block + 3, (length - 2 * height + 8) // 2)
+    while (sides := _wind(codes, width, height)) is None:
+        width += 1
+    return _Fold(sides, (height, width))
+
+
+def _wind(codes: list[str], width: int, height: int) -> tuple[str, ...] | None:
+    """Split the codes over the sides, with a junk push before a corner.
+
+    Only a run of ``^`` goes round one.
+    """
+    rooms = [width - 1, height - 2, width - 2, height - 2]
+    sides: list[list[str]] = [[], [], [], []]
+    side = 0
+    for code in codes:
+        size, run = len(code), code[0] == "^"
+        while size:
+            take = min((size, rooms[side])) if run else size * (size <= rooms[side])
+            sides[side].append(code[:take])
+            rooms[side] -= take
+            size -= take
+            if size:
+                sides[side].append("0" * rooms[side])
+                side += 1
+                if side == 4:
+                    return None
+    return tuple(map("".join, sides))
 
 
 def irc_trench_request(request: GenerationRequest) -> Program:

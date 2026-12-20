@@ -129,9 +129,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # The optimized non-position cost increases with essential arity.  From
 # six inputs the loop: 1,933+8n chars of code, T-37 padding lines and
-# T/2+8 stored ones, below the inversion margin.
+# T/2+8 stored ones, below the inversion margin.  A loop reads only
+# consecutive inputs, so at n=7, 8 ignoring input 1 leaves the rest
+# unrolled and longer (2,778 and 3,552, the most over every set of used
+# inputs); from n=9 the halved rows outweigh that (sets run to n=11).
 cases = [
     { through = 5, expression = "366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8)" },
+    { through = 6, expression = "8n+11T/2+1952" },
+    { through = 7, expression = "2778" },
+    { through = 8, expression = "3552" },
     { expression = "8n+11T/2+1952" },
 ]
 exact = true

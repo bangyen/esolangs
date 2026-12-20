@@ -53,6 +53,29 @@ def test_a_zero_quarter_indexes_into_the_scratch() -> None:
         program = _folded(table, quarter=True)
         if program is not None:
             assert _evaluate("oBrainfuck", program, inputs=bits) == table
-    rng = random.Random(16)
-    table = "0" * (1 << 14) + "".join(rng.choice("01") for _ in range(3 << 14))
-    assert len(Language("oBrainfuck").generate(table).source) == 189289
+
+
+@pytest.mark.medium
+def test_two_rows_a_cell_at_either_shift() -> None:
+    """Both layouts answer every row, ignored inputs in each place included."""
+    import random
+
+    from esolangs.languages.obrainfuck.generator import _packed
+    from tests.support.evaluation import _evaluate
+
+    rng = random.Random(2)
+    core = [rng.choice("01") for _ in range(16)]
+    for ignored in (None, 0, 2, 3, 4):
+        bits = 4 + (ignored is not None)
+        table = "".join(
+            core[
+                int(
+                    "".join(c for i, c in enumerate(f"{r:0{bits}b}") if i != ignored), 2
+                )
+            ]
+            for r in range(1 << bits)
+        )
+        for shift in (1, 2):
+            program = _packed(table, shift)
+            assert program is not None
+            assert _evaluate("oBrainfuck", program, inputs=bits) == table

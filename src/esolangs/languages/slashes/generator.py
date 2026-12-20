@@ -23,10 +23,11 @@ set input, and the same sweeps index its n+1 outputs by set count
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
     Beyond, O(T) chars: run sweeps expand from one fixed macro
-    ([ablations.sweep_macro_runs_20261102]) and shared subtables shrink
-    the table ([ablations.shared_subtables]); n=10 random
-    1847: 740 chars, n=12 random 1847: 2,254 chars, n=14 random 1847:
-    8,293 chars.  Counted: n=10
+    ([ablations.sweep_macro_runs_20261102]), nested rules spell the run
+    ([ablations.nested_runs]) and shared subtables shrink the table
+    ([ablations.shared_subtables]); n=10 random
+    1847: 509 chars, n=12 random 1847: 1,281 chars, n=14 random 1847:
+    3,773 chars.  Counted: n=10
     parity, 111 chars.
     Constants: n + 4 chars and three commands.
 
@@ -36,6 +37,8 @@ Decisions:
     A trailing run of the table cannot be trimmed: the cursor ``>`` is left
     undecoded (116 of 126 wrong).
 """
+
+from itertools import chain, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
@@ -111,6 +114,38 @@ def _sweep_rules(bits: str) -> str:
     return _SWEEP * count
 
 
+#: Symbols for a run's rules: characters no other rule, slot or entry uses.
+_RUNS = "!&+-:=?@^|~"
+
+
+def _run(count: int) -> tuple[str, str]:
+    """Return the rules and the spelling of ``count`` sweeps, fewest characters.
+
+    Each rule spells ``radix`` of the symbol below it, larger symbols first,
+    so the spelling is ``count``'s digits and the rules leave exactly ``count``.
+    """
+
+    def spell(radix: int, depth: int) -> tuple[str, str]:
+        symbols = "S" + _RUNS[:depth]
+        rules = [f"/{high}/{low * radix}/" for low, high in pairwise(symbols)]
+        top, rest = divmod(count, radix**depth)
+        digits = [symbols[depth] * top]
+        for place in range(depth - 1, -1, -1):
+            digit, rest = divmod(rest, radix**place)
+            digits.append(symbols[place] * digit)
+        return "".join(reversed(rules)), "".join(digits)
+
+    # A rule costs ``radix + 4``: past ten it loses to two smaller ones.
+    plans = [
+        (radix, depth)
+        for radix in range(2, 11)
+        for depth in range(1, len(_RUNS) + 1)
+        if radix**depth <= count
+    ]
+    spelled = [("", "S" * count), *(spell(*plan) for plan in plans)]
+    return min(spelled, key=lambda pair: len(pair[0]) + len(pair[1]))
+
+
 def slashes(truth_table: str) -> str:
     """Return the rules, then the input slots, the cursor and the table.
 
@@ -149,7 +184,9 @@ def _counted(outputs: str, n: int) -> TemplateLayout:
 
 
 #: Symbols for shared subtables: characters no other rule, slot or entry uses.
+#: Ideographs follow: every one is a single character, with no space or newline.
 _SYMBOLS = "cdefghijklmnoprstuvwxyzEFGHIJKLMNOPRTUVWYZ23456789"
+_IDEOGRAPHS = range(0x4E00, 0xA000)
 
 
 def _shared(bits: str) -> tuple[str, str]:
@@ -159,8 +196,7 @@ def _shared(bits: str) -> tuple[str, str]:
     ``/s/halves/`` rule once its spelling outweighs the rule; parents come
     first, so each rule rewrites its symbol where an earlier one put it.
     Out of symbols, the rest is spelled through the rules already made, or
-    the literal if that is shorter: dropping every rule made a random n=14
-    table 36,946 characters, 2.26 per entry, against 0.52 at n=13.
+    the literal if that is shorter.
     """
     ids = subtree_ids(bits)
     last = len(ids) - 1
@@ -176,7 +212,7 @@ def _shared(bits: str) -> tuple[str, str]:
                     uses[half] = uses.get(half, 0) + 1
     text = {(last, leaf): ("qA", "qB")[leaf] for leaf in ids[last]}
     rules: list[str] = []
-    symbols = iter(_SYMBOLS)
+    symbols = chain(_SYMBOLS, map(chr, _IDEOGRAPHS))
     for key in sorted(halves, reverse=True):  # deepest level first
         zero, one = halves[key]
         spelled = text[zero] + text[one]
@@ -198,9 +234,11 @@ def _rows(truth_table: str, n: int) -> TemplateLayout:
     weights, bits = input_weights(truth_table, n)
     expand, table = _shared(bits)
     prefix = _IGNORE if 0 in weights else ""
-    parts: list[TemplateToken] = [
-        expand + prefix + _UNARY + _sweep_rules(bits) + _DECODE
-    ]
+    sweeps = _sweep_rules(bits)
+    if sweeps.startswith(_SWEEP_DEF):
+        rules, run = _run(_sweeps(bits))
+        expand, sweeps = rules + expand, _SWEEP_DEF + run
+    parts: list[TemplateToken] = [expand + prefix + _UNARY + sweeps + _DECODE]
     for weight in weights:
         if not weight:
             parts.append("X")

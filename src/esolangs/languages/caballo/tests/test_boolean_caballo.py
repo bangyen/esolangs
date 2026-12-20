@@ -29,8 +29,8 @@ def test_every_row_prints_its_answer() -> None:
 
 
 def _check_constants() -> None:
-    # Parity stays a tree even when corrupted; the random table is a lookup.
-    assert_analysis_complement("Caballo", "subtree_ids", "0110")
+    # This one stays a tree even when corrupted; the random table is a lookup.
+    assert_analysis_complement("Caballo", "subtree_ids", "00000110")
     lookup = "0100000101100100110110000011100110011111011101100111110001000101"
     assert_analysis_complement("Caballo", "read_at", lookup, rows=(0, 5, 17, 40))
     from esolangs.languages.caballo.interpreter import run
@@ -48,8 +48,32 @@ def _check_constants() -> None:
 
     assert (
         sum(len(esolangs.generate("Caballo", f"{v:08b}").source) for v in range(256))
-        == 10066  # 10,072 before the lookup
+        == 10012  # 10,066 before the paired lookup
     )
+
+
+@pytest.mark.medium
+def test_the_paired_lookup_answers_with_inputs_ignored_anywhere() -> None:
+    """Every change of a pair, with pops before, among and after the reads."""
+    from esolangs.languages.caballo.generator import paired_lookup
+
+    # 00 10 01 00 11 01 10 00, then 01 11 10 11 00 01 01 00: all eight changes.
+    small = "00100100110110000111101100010100"
+    pairs = [small[i : i + 2] for i in range(0, 32, 2)]
+    changes = {
+        (int(b[0]) - int(a[0]), int(b[1]) - int(a[1])) for a, b in pairwise(pairs)
+    }
+    assert len(changes - {(0, 0)}) == 8
+    for used, n in (((0, 1, 2, 3, 4), 5), ((1, 2, 4, 5, 7), 9)):
+        table = "".join(
+            small[int("".join(f"{row:0{n}b}"[i] for i in used), 2)]
+            for row in range(1 << n)
+        )
+        program = paired_lookup(table)
+        for row in range(0, 1 << n, 1 if n == 5 else 5):
+            stdin = esolangs.encode_inputs("Caballo", [int(c) for c in f"{row:0{n}b}"])
+            output = esolangs.run("Caballo", program, stdin=stdin).unwrap().output
+            assert esolangs.read_answer("Caballo", output) == table[row], (n, row)
 
 
 def _check_shared_route() -> None:
@@ -58,12 +82,14 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow, parity
 
-    for table in (mod3_narrow(7), parity(6)):
+    for table in (mod3_narrow(7), parity(7)):
         assert esolangs.generate("Caballo", table).source == shared_caballo(table)
         assert_every_row("Caballo", table)
+    program = shared_caballo(parity(7))
+    assert program is not None
+    assert shared_bounds(program, 7) == measure("Caballo", parity(7), written=True)
     program = shared_caballo(parity(6))
     assert program is not None
-    assert shared_bounds(program, 6) == measure("Caballo", parity(6), written=True)
     assert len(esolangs.generate("Caballo", mod3_narrow(16)).source) == 1131
     # Positive control: the last level's index-1 filter tests index 0 instead.
     at = program.rindex("d(1+di-)")

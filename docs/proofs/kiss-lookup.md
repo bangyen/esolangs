@@ -17,7 +17,7 @@ keeps one closure, and its selector repeats one level down. After n reads
 the chosen entry meets `c`. `K K` prints 0 and `S K` prints 1, then the
 remaining `K` halts.
 
-The size is T + 11n + 175 on every table:
+The size is T + 11n + 175 on every table using all inputs:
 
 | Part | Chars |
 | --- | --- |
@@ -27,6 +27,7 @@ The size is T + 11n + 175 on every table:
 | `(S(KS)K)(S(SKK)(KK))` | 20 |
 | entries | T |
 
-An ignored input stores nothing. Its level is `IGN k p s = k p (p (λu. S u u) s)`,
+An ignored input stores nothing, but at n = 6 and 7 its level can cost more
+than the entries it saves. Its level is `IGN k p s = k p (p (λu. S u u) s)`,
 which reads the bit and keeps both branches equal. The chain becomes `λt.`
 over numerals of t for runs of essential inputs, applied to STEP.

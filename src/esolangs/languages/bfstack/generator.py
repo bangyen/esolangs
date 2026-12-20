@@ -1,21 +1,28 @@
-"""BFStack Boolean program generator: byte-indexed row lists under prefix branches.
+"""BFStack Boolean program generator: byte-indexed codes for groups of rows.
 
 Up to eight essential inputs are summed into a byte starting at zero.
-The decoder tests before each decrement and applies the table's changes
-while unwinding, so neither encoding nor decoding needs wrapping arithmetic.
-Wider tables branch on the leading input into blocks. Interned subtable
-IDs and bottom-up dependency masks choose the blocks without rescanning
-their parent spans.
+The decoder tests before each decrement and applies the differences between
+entries while unwinding.  An entry is an answer, or a code for the 2 or 4 rows
+that the last one or two inputs pick from: its place in a sequence holding
+every such pattern once, so those inputs add their own place to it and one
+shared lookup answers (:func:`_bfstack_coded`).  Wider tables branch on the
+leading inputs into blocks, which rejoin before the last inputs are read.
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 665 chars,
-    n=10 and: 638 chars, n=10 random 1847: 7,786 chars.
-    Constants use L=2n+50+b chars/commands, omitting the branch-only final pop;
+    n=10 and: 638 chars, n=10 random 1847: 3,677 chars.
+    Constants use L=2n+50+b chars/commands;
     written workspace 6+bl(L)+bl(n) bits.
     A projected identity retains its raw input byte: 2n chars/commands.
+
+Decisions:
+    A code dips below zero while its differences unwind, so cells must wrap
+    or be signed.  Codes for 8 rows would move the cell
+    64 steps an entry on average, 8 a row against the 2.8 a row of 4.
 """
 
 from collections.abc import Sequence
+from itertools import pairwise
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
@@ -27,37 +34,36 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
+#: Reads one input as the 0 or 1 on top.
+_READ = "," + "-" * _ASCII_ZERO
 
-def _bfstack_encoder(weights: Sequence[int], initial_answer: str) -> str:
-    """Push the answer's ASCII base, then the index in a separate cell."""
-    parts = [">", "+" * (_ASCII_ZERO + int(initial_answer)), ">"]
-    for weight in weights:
-        if not weight:
-            parts.append(",<")
-            continue
-        parts.append("," + "-" * _ASCII_ZERO + "[<" + "+" * weight + ">]<")
-    return "".join(parts)
+
+def _bfstack_index(weights: Sequence[int]) -> str:
+    """Add each input's weight to the cell on top; a weight of 0 only reads."""
+    return "".join(
+        f"{_READ}[<{'+' * weight}>]<" if weight else ",<" for weight in weights
+    )
 
 
 #: A zero-based index over eight bits reaches at most 255.
 _BLOCK_INPUTS = 8
 
 
-def _bfstack_decoder(truth_table: str) -> str:
-    """Apply the answer differences at each change point reached by the index."""
-    previous = truth_table[0]
+def _bfstack_decoder(values: Sequence[int]) -> str:
+    """Add ``values[index] - values[0]`` to the cell under the index on top."""
     unwinds = []
     last_change = 0
-    for row, answer in enumerate(truth_table[1:], start=1):
-        if answer != previous:
+    for row, (previous, value) in enumerate(pairwise(values), start=1):
+        if value != previous:
             unwinds.append("]" * (row - last_change - 1))
-            unwinds.append("<+>]" if answer == "1" else "<->]")
-            previous, last_change = answer, row
+            sign = "+" if value > previous else "-"
+            unwinds.append(f"<{sign * abs(value - previous)}>]")
+            last_change = row
     if not last_change:
         return ""
     # Each entered open consumes one index notch. Clear any surplus before
     # unwinding, so the restored zero exits each open after one pass.
-    # The reversed differences telescope, keeping the ASCII cell in 47..50.
+    # The reversed differences telescope, so the cell ends on its value.
     return "[-" * last_change + "[-]" + "".join(reversed(unwinds))
 
 
@@ -74,7 +80,80 @@ def _bfstack_small(
         # it. Printing after the drain preserves physical input order.
         selected = weights.index(1)
         return ",<" * selected + "," + ",<" * (n - selected - 1) + "."
-    return _bfstack_encoder(weights, projected[0]) + _bfstack_decoder(projected) + "<."
+    return (
+        f">{'+' * (_ASCII_ZERO + int(projected[0]))}>"
+        f"{_bfstack_index(weights)}{_bfstack_decoder([*map(int, projected)])}<."
+    )
+
+
+#: Sequences holding each pattern of 2^h rows once, by h.
+_PATTERNS = {1: "01100", 2: "0000100110101111000"}
+
+
+def _bfstack_coded(weights: Sequence[int], table: str, held: int) -> str:
+    """Branch to a code for ``2^held`` rows, then read the last inputs once.
+
+    A code is its rows' place in a pattern sequence, so the ``held`` last
+    essential inputs add their own place and one lookup answers.  It is built
+    in the cell over the answer: each block of at most eight inputs indexes
+    its codes, and the branches above rejoin.  ``weights`` and the projected
+    ``table`` are :func:`input_weights`'; more than ``held`` inputs matter.
+    """
+    essential = [i for i, weight in enumerate(weights) if weight]
+    # The ignored inputs read before each essential one, and after the last.
+    skips = [",<" * (b - a - 1) for a, b in pairwise([-1, *essential, len(weights)])]
+    size, sequence = 1 << held, _PATTERNS[held]
+    codes = [sequence.index(table[i : i + size]) for i in range(0, len(table), size)]
+    depth = len(essential) - held
+    ids = subtree_ids(table)
+    # The levels each node's codes depend on.
+    needs: list[dict[int, tuple[int, ...]]] = [{} for _ in range(depth)]
+    needs.append(dict.fromkeys(ids[depth], ()))
+    for level in range(depth - 1, -1, -1):
+        children = iter(ids[level + 1])
+        for node, zero, one in zip(ids[level], children, children, strict=True):
+            if node not in needs[level]:
+                below = {*needs[level + 1][zero], *needs[level + 1][one]}
+                here = (level,) if zero != one else ()
+                needs[level][node] = (*here, *sorted(below))
+    parts = [f">{'+' * (_ASCII_ZERO + int(sequence[0]))}>"]
+
+    def emit(level: int, index: int) -> None:
+        free = needs[level][ids[level][index]]
+        first = index << (depth - level)
+        if len(free) <= _BLOCK_INPUTS:
+            parts.append("+" * codes[first])
+            places = {j: 1 << k for k, j in enumerate(reversed(free))}
+            reads = "".join(
+                skips[j] + _bfstack_index([places.get(j, 0)])
+                for j in range(level, depth)
+            )
+            if not free:
+                parts.append(reads)
+                return
+            rows = [first]
+            for j in free:
+                rows = [row + bit for row in rows for bit in (0, 1 << (depth - 1 - j))]
+            decoder = _bfstack_decoder([codes[row] for row in rows])
+            parts.append(f">{reads}{decoder}<")
+            return
+        parts.append(skips[level])
+        if level not in free:
+            parts.append(",<")
+            emit(level + 1, 2 * index)
+            return
+        # The one arm clears the sentinel. Both arms pop down to the code and
+        # end one cell over it.
+        parts.append(f">+{_READ}[<-<")
+        emit(level + 1, 2 * index + 1)
+        parts.append(">>]<[<")
+        emit(level + 1, 2 * index)
+        parts.append(">]<")
+
+    emit(0, 0)
+    parts += (skips[depth + j] + _bfstack_index([size >> (j + 1)]) for j in range(held))
+    parts.append(skips[-1] + _bfstack_decoder([*map(int, sequence)]) + "<.")
+    return "".join(parts)
 
 
 def _constant_leaf(reads: int, bit: str) -> str:
@@ -101,56 +180,16 @@ def bfstack(truth_table: str) -> str:
 
 
 def _bfstack_plain(truth_table: str, *, projected: WeightedLookup | None = None) -> str:
-    """Route wide tables using bottom-up subtable dependencies."""
+    """Race one answer an entry, up to eight inputs, against codes for 2 and 4."""
     n = _validate_truth_table(truth_table)
-    if n <= _BLOCK_INPUTS:
-        return _bfstack_small(truth_table, n, projected)
-
-    ids = subtree_ids(truth_table)
-    # A level's input matters exactly when its children denote different
-    # functions. Either child can make any later input essential.
-    dependencies: dict[int, int] = {0: 0, 1: 0}
-    for level in range(n - 1, -1, -1):
-        bit = 1 << (n - level - 1)
-        children = iter(ids[level + 1])
-        for node, zero, one in zip(ids[level], children, children, strict=True):
-            if node not in dependencies:
-                dependencies[node] = (
-                    dependencies[zero] | dependencies[one] | (bit if zero != one else 0)
-                )
-
-    parts: list[str] = []
-
-    def emit(level: int, index: int) -> None:
-        remaining = n - level
-        node = ids[level][index]
-        if node < 2:
-            parts.append(_constant_leaf(remaining, str(node)))
-        elif dependencies[node].bit_count() <= _BLOCK_INPUTS:
-            lo = index << remaining
-            parts.append(
-                _bfstack_small(
-                    truth_table[lo : lo + (1 << remaining)],
-                    remaining,
-                    projected if level == 0 else None,
-                )
-            )
-            if level:
-                parts.append("<")
-        elif ids[level + 1][2 * index] == ids[level + 1][2 * index + 1]:
-            # Drain an ignored input without duplicating the subtree.
-            parts.append(",<")
-            emit(level + 1, 2 * index)
-        else:
-            # The one arm clears the sentinel. Both arms restore stack depth.
-            parts.append(">+," + "-" * _ASCII_ZERO + "[<-")
-            emit(level + 1, 2 * index + 1)
-            parts.append(">]<[<")
-            emit(level + 1, 2 * index)
-            parts.append(">]<")
-
-    emit(0, 0)
-    return "".join(parts)
+    weights, table = projected or input_weights(truth_table, n)
+    essential = sum(map(bool, weights))
+    forms = [
+        _bfstack_coded(weights, table, held) for held in _PATTERNS if held < essential
+    ]
+    if essential <= _BLOCK_INPUTS:
+        forms.append(_bfstack_small(truth_table, n, (weights, table)))
+    return min(forms, key=len)
 
 
 def bfstack_request(request: GenerationRequest) -> Program:

@@ -5,7 +5,7 @@ from math import factorial
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs
-from esolangs.languages.eval.generator import _ordered
+from esolangs.languages.eval.generator import PAIR, _ordered
 
 # ``~`` swaps the active stack, ``*`` reverses it, ``=`` pops it onto the
 # other. Moving values across reverses them.
@@ -15,7 +15,9 @@ _EVAL_TREE_STACK, _EVAL_READ_STACK = 0, 1
 def _eval_ordered(truth_table: str, ops: str) -> str:
     """Emit one input order's linear lookup; see :func:`eval`."""
     n = _validate_truth_table(truth_table)
-    return _ordered(truth_table, ops, n, essential_inputs(truth_table, n)).source
+    source = _ordered(truth_table, n, essential_inputs(truth_table, n)).source
+    staged = n * len(PAIR[0])
+    return source[:staged] + ops + source[staged:]
 
 
 # Longest op string worth building.  Costs run to roughly 3 characters per

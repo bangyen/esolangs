@@ -1,11 +1,18 @@
 """Router lengths and numbered tape payload bounds."""
 
+from itertools import pairwise
+
+from esolangs.languages.backstroke.descriptor import PAIR
 from esolangs.languages.backstroke.generator import (
     _block_route,
     _digits,
     _routed,
     _text_length,
 )
+from esolangs.languages.backstroke.interpreter import _INSTRUCTION
+
+#: Halving's table entries, 0 and 1.
+_ENTRIES = ("(0) 1", "(0) 1 2")
 
 
 def _blocks(n: int) -> int:
@@ -37,43 +44,48 @@ def _halving(n: int) -> int:
     return total
 
 
+def execution_terms(n: int, source: str) -> dict[str, int]:
+    """E: two steps a used input, three an ignored one, then the route's end.
+
+    The end halts on an entry and prints; a block route first crosses its
+    block and the two bools it picks.  A constant halts at its first entry.
+    """
+    texts = _INSTRUCTION.findall(source)
+    used = sum(a == "(0) $$$" and b != "(0)" for a, b in pairwise(texts))
+    end = (5 if "(0) 2 1" in texts else 2) if used else 0
+    return {"E": 3 * n - used + end}
+
+
 def workspace_terms(n: int, source: str) -> dict[str, int]:
-    """Price the tape, pointer and flags of the selected layout."""
-    if n >= 7:
-        # From seven inputs the source's cell count bounds every ID.
-        cells = source.count("[")
-        width = max(1, cells.bit_length())
-        return {"W": cells * width + width + 3}
-    rows = 1 << n
-    # Every A_i is ``[1 (0)]``: ID 2 in n cells, then one ID per B_i.
-    fresh = n + 3
-    router_bits = 2 * n + sum(i.bit_length() for i in range(3, fresh))
+    """W: the tape's IDs, the pointer and two flags, over every fill.
 
-    def price(row: int, prefix: int, zero: int, one: int) -> int:
-        # A single one followed by zeros makes the larger zero ID prevalent.
-        return prefix + (rows - 1) * zero + one + (3 * n + row).bit_length() + 2
-
-    # With uniform high inputs both entries are fresh: the minority one
-    # appears first, giving all remaining entries the larger ID.
-    best = max(
-        price(0, n + router_bits, fresh.bit_length(), 1),
-        price(rows - 1, n + router_bits, (fresh + 1).bit_length(), fresh.bit_length()),
-    )
-    for j in range(1, n):
-        second = j + 3
-        width = second.bit_length()
-        routers = router_bits + fresh.bit_length() - width
-        prefix = routers + j + (n - j) * width
-        suffix = (1 << (n - j)) - 1
-        # Reuse the second input ID thereafter. When it is a one, this
-        # also maximizes the pointer. When zero, the row already starts
-        # with a one: later ones gain at most one pointer bit in total
-        # and each loses at least two tape bits.
-        best = max(
-            best,
-            price(suffix, prefix, (fresh + 1).bit_length(), 1),
-            price(rows - 1 - suffix, prefix, (fresh + 1).bit_length(), width),
+    Instructions only permute the tape, so a fill's IDs, numbered by first
+    appearance with ``[(0)]`` 0, cost the same bits throughout.  Halving ends
+    on the picked entry; any other layout's pointer stays within its cells.
+    """
+    texts = _INSTRUCTION.findall(source)
+    if set(texts) <= {"(0)", "(0) $$$", *_ENTRIES}:
+        # A constant never writes its tape.
+        return {"W": max(1, (len(texts) - 1).bit_length()) + 2}
+    slots = [at for at, text in enumerate(texts) if text == "(0) $$$"]
+    kept = [i for i, at in enumerate(slots) if texts[at + 1] != "(0)"]
+    entries = sum(text in _ENTRIES for text in texts)
+    best = 0
+    for row in range(1 << n):
+        bits = [row >> i & 1 for i in reversed(range(n))]
+        for at, bit in zip(slots, bits, strict=True):
+            texts[at] = f"(0) {PAIR[bit]}"
+        ids = {"(0)": 0}
+        tape = sum(
+            max(1, ids.setdefault(text, len(ids)).bit_length()) for text in texts
         )
+        picked = [bits[i] for i in kept]
+        far = len(texts) - 1
+        if entries == 1 << len(kept):
+            far += 1 - entries + int("".join(map(str, picked)), 2)
+        elif entries == len(kept) + 1:
+            far += 1 - entries + sum(picked)
+        best = max(best, tape + far.bit_length() + 2)
     return {"W": best}
 
 

@@ -13,12 +13,14 @@ unpinned, as the classics tests assert to ``n = 3`` under several draws.
 A constant half is stored once (:func:`_fold`, shorter from nine inputs) on
 table layouts. From seven inputs those layouts store each entry pair as one symbol
 (``cdef``) that ``R`` expands on its first sweep left: four rules for half the
-table ([ablations.pair_packing]).
+table ([ablations.pair_packing]).  Symbols pair again, one rule a distinct
+pair, while the program shrinks ([ablations.deep_packing]).
 
 Size:
     Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
-    Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven; n=4
-    random 1847: 203 chars, n=10 random 1847: 735 chars, n=10 and: 193 chars.
+    Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
+    ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen; n=4
+    random 1847: 203 chars, n=10 random 1847: 623 chars, n=10 and: 193 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
     Symmetric tables count set bits from two inputs: n=8 parity: 154 chars,
@@ -103,14 +105,45 @@ _PAIRS = {"aa": "c", "ab": "d", "ba": "e", "bb": "f"}
 _PACK_RULES = tuple(f"{symbol}R::=R{pair}" for pair, symbol in _PAIRS.items())
 
 
-def _pair_symbols(entries: str) -> str:
-    """Return ``entries`` with each pair replaced by its symbol."""
-    return "".join(_PAIRS[entries[i : i + 2]] for i in range(0, len(entries), 2))
+#: Most distinct symbols a level may name.
+_LEVEL_SYMBOLS = 256
+#: Symbols past the pairs': no table, control, chunk-name or syntax character.
+_DEEP_SYMBOLS = "23456789!\"#$%&'()*+,-./;<>?@[\\]^_`{|}"
 
 
-def _is_packed(extra: tuple[str, ...]) -> bool:
-    """Return whether ``extra`` ends with the pair-expansion rules."""
-    return extra[-len(_PACK_RULES) :] == _PACK_RULES
+def _packed(entries: str, depth: int | None = None) -> tuple[str, tuple[str, ...], int]:
+    """Return ``(symbols, rules, depth)`` with entries paired ``depth`` times.
+
+    The first pairing takes the fixed :data:`_PAIRS`.  A later one names each
+    distinct pair of symbols, ``gR::=cdR``, so ``R`` goes on to expand ``d``
+    and ``c`` as it sweeps left.  Without ``depth``, pairing repeats while the
+    total shrinks.
+    """
+    if depth == 0:
+        return entries, (), 0
+    text = "".join(_PAIRS[entries[i : i + 2]] for i in range(0, len(entries), 2))
+    rules, level, issued = _PACK_RULES, 1, 0
+    while level != depth and text[1:]:
+        pairs = [text[i : i + 2] for i in range(0, len(text), 2)]
+        names = {
+            pair: (
+                _DEEP_SYMBOLS[k]
+                if k < len(_DEEP_SYMBOLS)
+                else chr(0x100 + k - len(_DEEP_SYMBOLS))
+            )
+            for k, pair in enumerate(dict.fromkeys(pairs), issued)
+        }
+        # A rule is nine characters with its line break, so stop unless the
+        # state gives up more pairs than that; a symbol carries at most 8 bits.
+        if depth is None and not pairs[9 * len(names) :]:
+            break
+        if len(names) > _LEVEL_SYMBOLS:
+            break
+        issued += len(names)
+        rules += tuple(f"{name}R::={pair}R" for pair, name in names.items())
+        text = "".join(names[pair] for pair in pairs)
+        level += 1
+    return text, rules, level
 
 
 #: Chunk-name symbols: no table or control symbol.  A queued layout also
@@ -286,32 +319,35 @@ def _fold_projected(
     return kept, rounds, extra
 
 
-_Layout = tuple[str, str | None, tuple[str, ...]]
+#: ``(table, rounds, extra rules, pairing levels)``.
+_Layout = tuple[str, str | None, tuple[str, ...], int]
 
 
 def _tables(truth_table: str) -> list[_Layout]:
-    """Return the ``(table, rounds, extra rules)`` layouts.
+    """Return the ``(table, rounds, extra rules, pairing levels)`` layouts.
 
     Queued only if an input is ignored; folded only if a half is constant;
-    each also packed once the table is long enough for its four rules to pay.
+    each also packed once the table is long enough for its four rules to pay,
+    and as deep as shrinks it.
     """
     n = _validate_truth_table(truth_table)
-    layouts: list[_Layout] = [(truth_table, None, ())]
+    layouts: list[_Layout] = [(truth_table, None, (), 0)]
     essential = essential_inputs(truth_table, n)
     projected = (
         read_at(truth_table, essential, n) if len(essential) < n else truth_table
     )
     if len(essential) < n:
         rounds = "".join("K" if i in essential else "S" for i in reversed(range(n)))
-        layouts.append((projected, rounds, ()))
+        layouts.append((projected, rounds, (), 0))
     if (fold := _fold_projected(projected, n, essential)) is not None:
-        layouts.append(fold)
-    layouts += [
-        (table, rounds, (*extra, *_PACK_RULES))
-        for table, rounds, extra in layouts
-        if len(table) >= 64
+        layouts.append((*fold, 0))
+    deeper = [
+        (layout[0], layout[1], layout[2], depth)
+        for layout in layouts
+        if len(layout[0]) >= 64
+        for depth in sorted({1, _packed(_thue_entries(layout[0]))[2]})
     ]
-    return layouts
+    return layouts + deeper
 
 
 def _contracted(rules: str, *, queued: bool) -> str:
@@ -332,12 +368,11 @@ def _chunked(
     rules_text: str,
     entries: str,
     rounds: str | None,
-    extra: tuple[str, ...],
+    alphabet: str,
     limit: int,
 ) -> str:
     """Return a program expanding named chunks of ``entries`` before reading."""
     length = len(entries)
-    alphabet = _alphabet(rounds, extra)
     digits = _marker_digits(length, len(alphabet))
     # Payload covers its names' overhead, keeping even the narrowest source O(T).
     payload = max(digits, limit - digits - max(digits, 2) - 3)
@@ -356,7 +391,11 @@ def _chunked(
 
 
 def _thue_layout(
-    table: str, rounds: str | None, extra: tuple[str, ...], width: int | None
+    table: str,
+    rounds: str | None,
+    extra: tuple[str, ...],
+    depth: int,
+    width: int | None,
 ) -> str:
     """Return one layout: plain, or queued with a ``K``/``S`` round per input."""
     queued = rounds is not None
@@ -377,21 +416,20 @@ def _thue_layout(
                 "::=",
             ]
         )
-    if extra:
-        base = "\n".join([base.removesuffix("\n::="), *extra, "::="])
     start, end = (f"L{rounds}R", "E") if queued else ("LM", "E")
-    packed = _is_packed(extra)
-    if packed:
+    packing: tuple[str, ...] = ()
+    if depth:
         # The state is a finished read's: ``R`` expands each pair on its way left.
-        entries = _pair_symbols(entries)
+        entries, packing, _ = _packed(entries, depth)
         start, end = f"L{rounds or ''}", "RE"
+    if extra or packing:
+        base = "\n".join([base.removesuffix("\n::="), *extra, *packing, "::="])
     program = f"{base}\n{start}{entries}{end}"
     limit = _width_limit(width)
     if limit is None or grid_width(program) <= limit:
         return program
     # Contracting would merge the fold's ``KRaE`` with the final ``LRaE``.
-    folded = extra[: len(extra) - 4 * packed]
-    rules_text = base if folded else _contracted(base, queued=queued)
+    rules_text = base if extra else _contracted(base, queued=queued)
     narrow = f"{rules_text}\n{start}{entries}{end}"
     if grid_width(narrow) <= limit:
         return narrow
@@ -399,30 +437,29 @@ def _thue_layout(
     # -22% at width 9); larger trees retain chunks.
     if not queued and len(entries) <= 8 and limit < 10:
         return _thue_short_tree(table)
-    return _chunked(rules_text, entries, rounds, extra, limit)
+    return _chunked(rules_text, entries, rounds, _alphabet(rounds, extra, depth), limit)
 
 
-def _alphabet(rounds: str | None, extra: tuple[str, ...]) -> str:
+def _alphabet(rounds: str | None, extra: tuple[str, ...], depth: int) -> str:
     """Return the chunk-name symbols no rule of the layout matches."""
-    if extra[: len(extra) - 4 * _is_packed(extra)]:
+    if extra:
         alphabet = _FOLD_NAME_ALPHABET
     else:
         alphabet = _NAME_ALPHABET if rounds is None else _QUEUED_NAME_ALPHABET
-    return (
-        "".join(c for c in alphabet if c not in "cdef")
-        if _is_packed(extra)
-        else alphabet
-    )
+    return "".join(c for c in alphabet if c not in "cdef") if depth else alphabet
 
 
 def _shared_layout(
-    table: str, rounds: str | None, extra: tuple[str, ...], n: int
+    table: str, rounds: str | None, extra: tuple[str, ...], depth: int, n: int
 ) -> str | None:
-    """Expand one named aligned block through a unique frontier before lookup."""
+    """Expand one named aligned block through a unique frontier before lookup.
+
+    Pairs past the first level name repeats themselves.
+    """
     entries = _thue_entries(table)
-    if len(entries) < 2:
+    if len(entries) < 2 or depth > 1:
         return None
-    packed = _is_packed(extra)
+    packed = depth == 1
     # Pair symbols halve every span; the two extra frontier rules cost 18.
     unit = 2 if packed else 1
     ids = subtree_ids(entries.translate(str.maketrans("ab", "01")))
@@ -448,10 +485,10 @@ def _shared_layout(
         or length + n + 8 > 1 << n
     ):
         return None
-    alphabet = _alphabet(rounds, extra)
+    alphabet = _alphabet(rounds, extra, depth)
     front, name = alphabet[0], alphabet[1]
     if packed:
-        entries = _pair_symbols(entries)
+        entries, extra = _packed(entries, 1)[0], (*extra, *_PACK_RULES)
         row, span, length = row // 2, span // 2, length // 2
     body = entries[row : row + span]
     encoded = "".join(
@@ -532,18 +569,23 @@ def balance_thue(truth_table: str, default: str | None = None) -> str:
     plain = min((_thue_layout(*layout, None) for layout in layouts), key=len)
     candidates = [default, plain, _render(truth_table, 1, tables=layouts)]
     cap = max(grid_width(default), grid_width(plain))
-    for table, rounds, extra in layouts:
-        size = len(table) // (2 if _is_packed(extra) else 1)
-        digits = _marker_digits(size, len(_alphabet(rounds, extra)))
+    for table, rounds, extra, depth in layouts:
+        symbols, packing, _ = _packed(_thue_entries(table), depth)
+        size = len(symbols)
+        digits = _marker_digits(size, len(_alphabet(rounds, extra, depth)))
         base = _RULES if rounds is None else _QUEUED_RULES
-        rules = len(base.splitlines()) + len(extra)
+        rules = len(base.splitlines()) + len(extra) + len(packing)
         offset = CELL_ASPECT * rules - 2 * digits
         root = (offset + isqrt(offset * offset + 4 * CELL_ASPECT * size)) // 2
         overhead = digits + max(digits, 2) + 3
         maximum = max(digits, cap - 1 - overhead)
         candidates.append(
             _thue_layout(
-                table, rounds, extra, min(maximum, max(digits, root)) + overhead
+                table,
+                rounds,
+                extra,
+                depth,
+                min(maximum, max(digits, root)) + overhead,
             )
         )
     return min(candidates, key=balance_score)

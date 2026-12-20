@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections import OrderedDict
 from contextvars import ContextVar
+from itertools import chain
 from threading import Lock
 from typing import TYPE_CHECKING
 
@@ -101,10 +102,10 @@ class _ReplayClock(_ClockStream):
         # Walk up past the clocks that have nothing recorded; every one we
         # pass must record the value we eventually serve, so a later replay
         # of an inner call sees the same prefix.
-        chain: list[_ReplayClock] = []
+        recorders: list[_ReplayClock] = []
         node: _ClockStream = self
         while isinstance(node, _ReplayClock) and node.cursor >= len(node.values):
-            chain.append(node)
+            recorders.append(node)
             node = node.parent
         if isinstance(node, _ReplayClock):
             value = node.values[node.cursor]
@@ -112,7 +113,7 @@ class _ReplayClock(_ClockStream):
             node.position = node.parent.position
         else:
             value = node.read()
-        for recorder in reversed(chain):
+        for recorder in reversed(recorders):
             recorder.values.append(value)
             recorder.cursor += 1
             recorder.position = node.position
@@ -148,6 +149,13 @@ class _NeedFunctionError(Exception):
         self.key = _width_key(gate, inputs)
 
 
+#: Nested calls evaluated on the Python stack, some ten frames each.
+_DIRECT_DEPTH = 24
+
+#: Widest inputs a nested call is remembered for, in wires: the small calls
+#: repeat, and a wide one would hold its whole bundle.
+_REMEMBERED_WIRES = 64
+
 #: One recorded nested call: its width key, the inputs it saw, the output
 #: it produced, and how many clock reads the parent had served when it ran.
 type _FrameResult = tuple[_WidthKey, tuple[tuple[int, ...], ...], tuple[int, ...], int]
@@ -165,11 +173,27 @@ class _FunctionFrame:
 
 
 class _FunctionEvaluation:
-    """Evaluate dependencies on a heap, with no recursive Python calls."""
+    """Evaluate nested calls directly, then on a heap past ``_DIRECT_DEPTH``.
 
-    def __init__(self, request: _NeedFunctionError) -> None:
+    The heap restarts a suspended body at each new call, so a body of many
+    calls costs their square there; direct calls restart nothing.
+    """
+
+    def __init__(
+        self, request: _NeedFunctionError, parent: _FunctionEvaluation | None = None
+    ) -> None:
         self.frames = [_FunctionFrame(request)]
-        self.widths: dict[_WidthKey, int] = {}
+        self.widths: dict[_WidthKey, int] = {} if parent is None else parent.widths
+        # Results of clock-free calls.  Every body here sees one set of
+        # definitions, so the name and the inputs determine the output.
+        self.outputs: dict[tuple[str, tuple[tuple[int, ...], ...]], tuple[int, ...]] = (
+            {} if parent is None else parent.outputs
+        )
+        self.callers: tuple[str, ...] = (
+            ()
+            if parent is None
+            else (*parent.callers, parent.frames[0].request.gate.kind)
+        )
 
     def resolve(
         self,
@@ -181,8 +205,8 @@ class _FunctionEvaluation:
     ) -> tuple[int, ...]:
         frame = self.frames[-1]
         type_only = type_only or frame.request.type_only
-        key = _width_key(gate, inputs)
         if type_only:
+            key = _width_key(gate, inputs)
             width = self.widths.get(key, _cached_width(key))
             if width is not None:
                 return (0,) * width
@@ -193,17 +217,36 @@ class _FunctionEvaluation:
             frame.next_call += 1
             if slot in frame.results:
                 old_key, old_inputs, output, reads = frame.results[slot]
-                if (key, inputs) != (old_key, old_inputs):  # pragma: no cover
+                if (_width_key(gate, inputs), inputs) != (
+                    old_key,
+                    old_inputs,
+                ):  # pragma: no cover
                     raise RuntimeError("function replay changed its request")
                 frame.clock.skip(reads)
                 return output
+            remembered = self.outputs.get((gate.kind, inputs))
+            if remembered is not None:
+                return remembered
             clock = frame.clock
             start = frame.clock.cursor
-        if any(old.request.gate.kind == gate.kind for old in self.frames):
+        if gate.kind in self.callers or any(
+            old.request.gate.kind == gate.kind for old in self.frames
+        ):
             raise ValueError(f"function {gate.kind!r} recursively depends on itself")
-        raise _NeedFunctionError(
+        request = _NeedFunctionError(
             gate, inputs, clock, type_only=type_only, slot=slot, start=start
         )
+        if len(self.callers) >= _DIRECT_DEPTH:
+            raise request
+        output = _evaluate_nested(_FunctionEvaluation(request, self))
+        if not type_only and frame.clock.cursor == start:
+            self._remember(request, output)
+        return output
+
+    def _remember(self, request: _NeedFunctionError, output: tuple[int, ...]) -> None:
+        """Keep a clock-free call's output when its inputs are narrow."""
+        if sum(map(len, request.inputs)) <= _REMEMBERED_WIRES:
+            self.outputs[request.gate.kind, request.inputs] = output
 
     def run(self) -> tuple[int, ...]:
         while True:
@@ -233,6 +276,8 @@ class _FunctionEvaluation:
             if request.slot is not None:
                 parent = self.frames[-1]
                 reads = parent.clock.cursor - request.start
+                if not reads:
+                    self._remember(request, output)
                 parent.results[request.slot] = (
                     request.key,
                     request.inputs,
@@ -264,6 +309,11 @@ def _evaluate_function(
     work = _FunctionEvaluation(
         _NeedFunctionError(gate, inputs, clock, type_only=type_only)
     )
+    return _evaluate_nested(work)
+
+
+def _evaluate_nested(work: _FunctionEvaluation) -> tuple[int, ...]:
+    """Run ``work`` as the evaluation its bodies' calls resolve against."""
     token = _FUNCTION_WORK.set(work)
     try:
         return work.run()
@@ -357,6 +407,17 @@ def _expand_function_body(
     return expanded
 
 
+class _BundleIO(ScriptedIO):
+    """Hand a body its input bits without spelling them as text."""
+
+    def __init__(self, inputs: tuple[tuple[int, ...], ...]) -> None:
+        super().__init__("")
+        self._bits = chain.from_iterable(inputs)
+
+    def input_bit(self, prompt: str = "") -> int:  # noqa: ARG002
+        return next(self._bits)
+
+
 def _run_function_machine(
     gate: _Gate,
     expanded: list[str],
@@ -371,9 +432,7 @@ def _run_function_machine(
         for name, body in gate.definitions.items()
         for line in (f"{{{name}", *body, "}")
     ]
-    stdin = "".join(f"{bit}\n" for value in inputs for bit in value)
-    io = ScriptedIO(stdin)
-    machine = _Machine(declarations + expanded, io, clock=clock)
+    machine = _Machine(declarations + expanded, _BundleIO(inputs), clock=clock)
     seen: set[tuple[object, ...]] = set()
     emitted: list[str] = []
     while not machine.halted:

@@ -6,30 +6,22 @@ mark it ends on.  Constant roots read all inputs into disposable marks and
 print a literal answer without that walk. A symmetric table also races a
 counted layout: unit-weight stages address one of n + 1 copied answers.
 
-The ``swap_marker="old"`` dialect rebuilds each stage around its own
-round-trip landing (see :meth:`_Builder._stage_old`); the copy phase, the
-climb and the tail are shared, and on the measured corpus its programs are
-no larger than the default dialect's.  When the leading essential input's half
-is constant, the default dialect races its stage at weight 0 with the
-constant side exiting west to read the rest and print a literal, copying only
-the other half (:func:`_lead_exit`).  A constant quarter under the two leading
-inputs sends its half into a second program that folds it
-(:func:`_quarter_forms`); it wins by area from n=14.
+The default dialect copies the table onto a 2D data grid and stands the stages
+beside it (:func:`_b_tapemark_beside`).  The ``swap_marker="old"`` dialect
+rebuilds each stage around its own round-trip landing (see
+:meth:`_Builder._stage_old`) and races one wide strip against closed-form
+folded strips.
 
 Size:
     Figures are measured on the default dialect (swap_marker='new').
     O(T) source and construction in every layout; the narrow XOR2 needs
     nine columns. n=8 and: 604 chars. Constants: 2n + 2 cells in one row.
-    For general tables the default is the least
-    by area of the wide strip, the closed-form strips and the 2D data-grid
-    layout (:func:`_b_tapemark_2d`, from 4 essential inputs): n=10 random 1847:
-    6,752 chars, a 32 x 238 grid (7,616 cells). The counted layout wins
-    every symmetric table: n=10 parity: 748 chars.
-    n=14 random 1847: 68,846 chars (86,528 cells);
-    n=16 random 1847: 252,149 chars (321,800 cells).
-    ``balance`` snakes the copy and the weight runs into strips
-    (:func:`_b_tapemark_folded`): n=6 random 202 -> 118 on a side, n=10
-    3086 -> 243; the stages' seven rows apiece floor the height.
+    n=10 random 1847: 4,645 chars, a 38 x 131 grid (4,978 cells). The counted
+    layout wins every symmetric table: n=10 parity: 748 chars.
+    n=14 random 1847: 52,682 chars (53,354 cells);
+    n=16 random 1847: 202,991 chars (204,970 cells).
+    ``balance`` picks the grid's rows by the rendered side instead of area:
+    n=10 random is 186 on a side.
 """
 
 from __future__ import annotations
@@ -39,10 +31,15 @@ from dataclasses import dataclass, field
 from math import isqrt
 
 from esolangs.generation.grid import grid_rank, grid_width
-from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import WeightedLookup, input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    essential_inputs,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.token_balance import rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark.dialect import (
     validate_swap_marker,
@@ -96,10 +93,6 @@ class _Builder:
         previous = self.cells.setdefault((x, y), char)
         if previous != char:
             raise AssertionError(f"layout collision at {(x, y)}")
-
-    def drop(self, x: int, y: int) -> None:
-        """Remove the cell at ``(x, y)``, which must be placed."""
-        del self.cells[(x, y)]
 
     def row(self, x: int, y: int, text: str) -> None:
         """Place ``text`` rightwards from ``(x, y)``, skipping its blanks."""
@@ -213,69 +206,6 @@ class _Builder:
         return "\n".join(lines)
 
 
-#: ``(stage, side, exit)``: that input's stage, built at weight 0, sends the
-#: beam reading ``side`` out to print ``exit`` (a digit) or to run it (the
-#: cells of a program for that half, :func:`_constant_quarters`).
-type _Lead = tuple[int, int, str | _Builder]
-
-
-def _lead_exit(
-    builder: _Builder,
-    top: int,
-    turn: int,
-    tail: int,
-    lead: _Lead,
-    reads: int,
-    depth: int,
-) -> None:
-    """Route the weight-0 stage at ``top`` out on side ``lead[1]`` to print.
-
-    The exit takes the stage's row 4 west to column -2, which no stage uses,
-    and falls past the finish row, whose ``|`` there steps the pointer off
-    the stage's ``%`` onto blank cells; the last row reads the remaining
-    inputs and prints the digit as a literal, travelling east.  The 0 side
-    leaves through the row-4 turn; the 1 side turns west at column 7
-    instead of falling to row 5, so the 0 side falls a row further to
-    reach row 5 past it.
-    """
-    _, side, digit = lead
-    builder.drop(3, top + 4)
-    if side:
-        builder.drop(3, top + 5)
-        builder.drop(7, top + 5)
-        builder.drop(turn, top + 4)
-        builder.put(turn, top + 5, "/")
-        builder.put(7, top + 4, "/")
-    builder.put(-2, top + 4, "/")
-    if isinstance(digit, str):
-        builder.put(-2, tail + 1, "\\")
-        builder.row(-1, tail + 1, "-|" * reads + digit + "!")
-        return
-    _embed(builder, digit, top, tail, depth)
-
-
-def _embed(builder: _Builder, sub: _Builder, top: int, tail: int, depth: int) -> None:
-    """Fall from the exit at ``(-2, top + 4)`` into ``sub``, placed below.
-
-    ``sub`` runs as it would alone, entering its ``<`` heading west, so its
-    data must land on blank cells.  A program of ``d`` inputs keeps its data
-    within its climb (``2 * d`` rows) above its copy row and one row below,
-    and ``depth`` is the outer program's; the fall's ``|`` cells move the
-    data marker south past both climbs.
-    """
-    (start,) = (point for point, char in sub.cells.items() if char == "<")
-    left = min(x for x, _ in sub.cells)
-    high = min(y for _, y in sub.cells)
-    inner = (start[1] - high - 1) // 2
-    turn = max(tail + 1, top + 5 + 2 * (depth + inner) + 4)
-    for y in range(top + 5, turn):
-        builder.put(-2, y, "|")
-    builder.put(-2, turn, "\\")
-    builder.put(start[0] - left, turn, "\\")
-    for (x, y), char in sub.cells.items():
-        builder.put(x - left, y - high + turn + 1, "/" if char == "<" else char)
-
-
 def _b_tapemark_narrow(
     table: str, depth: int, weights: Sequence[int], swap_marker: str = "new"
 ) -> str:
@@ -353,27 +283,26 @@ def _program(
         # Each vertical | moves to a fresh mark; the final mirror turns right
         # so the literal digit prints rather than comparing the data mark.
         return "v\n" + "-\n|\n" * (depth - 1) + "-\n\\" + answer + "!"
-    projected = input_weights(truth_table, depth)
-    wide = _b_tapemark_program(
-        truth_table, width, swap_marker=swap_marker, projected=projected
-    )
     if width is not None:
-        return wide
-    candidates = [wide, *_closed_forms(truth_table, swap_marker, projected=projected)]
-    if swap_marker == "new":
-        if (two_d := _b_tapemark_2d(projected)) is not None:
-            candidates.append(two_d)
-        for rest, lead in _constant_halves(projected):
-            candidates.append(
-                _b_tapemark_program(truth_table, projected=rest, lead=lead)
-            )
-            candidates += _closed_forms(rest.table, projected=rest, lead=lead)
-        candidates += _quarter_forms(projected)
+        return _b_tapemark_program(truth_table, width, swap_marker=swap_marker)
+    if swap_marker == "old":
+        candidates = [
+            _b_tapemark_program(truth_table, swap_marker=swap_marker),
+            *_closed_forms(truth_table),
+        ]
+    else:
+        # One input has no second to address a 2D grid; its two nonconstant
+        # tables are symmetric.
+        candidates = (
+            [_b_tapemark_beside(_grid_lookup(truth_table, depth), balance=balance)]
+            if depth > 1
+            else []
+        )
     if (outputs := counted_outputs(truth_table, depth)) is not None:
         # Unit-weight stages address the answer by count of ones, so a
         # symmetric table copies depth + 1 answers instead of 2**depth.
         candidates.append(_b_tapemark_narrow(outputs, depth, (1,) * depth, swap_marker))
-    # The closed forms and wide strip compete by area. See [ablations.area_default].
+    # See [ablations.area_default].
     default = min(candidates, key=grid_rank)
     return min(default, *candidates, key=balance_score) if balance else default
 
@@ -384,16 +313,9 @@ def _b_tapemark_program(
     *,
     keep_full_narrow: bool = False,
     swap_marker: str = "new",
-    projected: WeightedLookup | None = None,
-    lead: _Lead | None = None,
 ) -> str:
-    """Build the copied-table walk, retaining the former constant layout.
-
-    ``lead`` (default dialect, no ``width``) exits one stage to a literal.
-    """
-    if projected is None:
-        projected = input_weights(truth_table, _validate_truth_table(truth_table))
-    weights, painted = projected
+    """Build the copied-table walk, retaining the former constant layout."""
+    weights, painted = input_weights(truth_table, _validate_truth_table(truth_table))
     depth = len(weights)
     # The table is copied at its essential inputs, and an ignored input's
     # stage crosses no ``|``: it still reads and still steps the pointer once,
@@ -401,7 +323,7 @@ def _b_tapemark_program(
     full = tuple(1 << (depth - 1 - i) for i in range(depth))
     if not any(weights):
         painted, weights = truth_table, full
-    builder = _wide_cells(painted, weights, swap_marker, lead)
+    builder = _wide_cells(painted, weights, swap_marker)
     program = builder.render(reflect=width is not None)
     if width is None or grid_width(program) <= width:
         return program
@@ -420,9 +342,7 @@ def _b_tapemark_program(
     return _b_tapemark_narrow(painted, depth, weights, swap_marker)
 
 
-def _wide_cells(
-    painted: str, weights: Sequence[int], swap_marker: str, lead: _Lead | None
-) -> _Builder:
+def _wide_cells(painted: str, weights: Sequence[int], swap_marker: str) -> _Builder:
     """Place the wide layout: ``painted`` copied in one row, a stage per weight."""
     size, depth = len(painted), len(weights)
     builder = _Builder()
@@ -446,16 +366,11 @@ def _wide_cells(
     # walk overshoots the addressed row by one per stage but the first.
     tail = 1 + _STAGE_ROWS * depth
     builder.finish(tail, depth)
-    if lead is not None:
-        top = 1 + _STAGE_ROWS * lead[0]
-        _lead_exit(
-            builder, top, -1 + _RUN_COLUMN, tail, lead, depth - 1 - lead[0], depth
-        )
     return builder
 
 
 def _folded_stage_old(builder: _Builder, top: int, weight: int, run: int) -> int:
-    """Place one folded stage for the ``old`` dialect; return the next top.
+    """Place one folded stage; return the next top.
 
     The run owed is ``weight - 2`` (see :meth:`_Builder._stage_old`),
     snaking east from the shipped run's first column on the landing row
@@ -491,42 +406,17 @@ def _folded_stage_old(builder: _Builder, top: int, weight: int, run: int) -> int
     return top + _STAGE_ROWS + inserted
 
 
-def _b_tapemark_folded(
-    truth_table: str,
-    copy: int,
-    run: int,
-    swap_marker: str = "new",
-    *,
-    projected: WeightedLookup | None = None,
-    lead: _Lead | None = None,
-) -> str:
-    """Render :func:`_folded_cells`."""
-    return _folded_cells(
-        truth_table, copy, run, swap_marker, projected=projected, lead=lead
-    ).render()
-
-
-def _folded_cells(
-    truth_table: str,
-    copy: int,
-    run: int,
-    swap_marker: str = "new",
-    *,
-    projected: WeightedLookup | None = None,
-    lead: _Lead | None = None,
-) -> _Builder:
-    """Build the copied-table walk with its long rows snaked into strips.
+def _b_tapemark_folded(truth_table: str, copy: int, run: int) -> str:
+    """Build the ``old`` dialect's walk with its long rows snaked into strips.
 
     The copy and the weight runs each act in one direction only (``|``
     moves the pointer with the beam), so ``copy`` entries go per westward
     row and at most ``run`` ``|`` per eastward row, each pair joined by a
     blank row back: the data table stays one row and the stages' arithmetic
-    is unchanged.  A stage's runs take its rows 1 and 3, then blank rows
-    inserted after row 3, which every beam crosses straight down.
+    is unchanged.  A stage's runs take its row 2, then blank rows inserted
+    after row 3, which every beam crosses straight down.
     """
-    if projected is None:
-        projected = input_weights(truth_table, _validate_truth_table(truth_table))
-    weights, painted = projected
+    weights, painted = input_weights(truth_table, _validate_truth_table(truth_table))
     depth = len(weights)
     builder = _Builder()
 
@@ -548,71 +438,16 @@ def _folded_cells(
     builder.climb(last, depth)
 
     top = last + 1
-    lead_top = top
-    for stage, weight in enumerate(weights):
-        if lead is not None and stage == lead[0]:
-            lead_top = top
-        if swap_marker == "old":
-            top = _folded_stage_old(builder, top, weight, run)
-            continue
-        rows = [run] * (weight // run) + ([weight % run] if weight % run else [])
-        rows = rows or [0]
-        inserted = max(0, 2 * len(rows) - 4)
-        for offset, line in enumerate(_STAGE):
-            builder.row(-1, top + offset + (inserted if offset >= 4 else 0), line)
-        start, link = -1 + _RUN_COLUMN + 1, -1 + _RUN_COLUMN
-        for fold, length in enumerate(rows):
-            row = top + 1 + 2 * fold
-            for col in range(start, start + length):
-                builder.put(col, row, "|")
-            builder.put(start + length, row, "\\")
-            if fold + 1 < len(rows):
-                builder.put(start + length, row + 1, "/")
-                builder.put(link, row + 1, "/")
-                builder.put(link, row + 2, "\\")
-            else:
-                builder.put(start + length, top + 4 + inserted, "/")
-        top += _STAGE_ROWS + inserted
-
+    for weight in weights:
+        top = _folded_stage_old(builder, top, weight, run)
     builder.finish(top, depth)
-    if lead is not None:
-        _lead_exit(
-            builder, lead_top, _RUN_COLUMN, top, lead, depth - 1 - lead[0], depth
-        )
-    return builder
+    return builder.render()
 
 
-def _constant_halves(projected: WeightedLookup) -> list[tuple[WeightedLookup, _Lead]]:
-    """Each constant half of the leading essential input, as a lookup and exit.
-
-    The lookup weighs that input 0 over the other half; its stage exits to
-    print the constant (:func:`_lead_exit`).
-    """
-    kept = [i for i, weight in enumerate(projected.weights) if weight]
-    table, half = projected.table, len(projected.table) // 2
-    constant = constant_span_test(table)
-    found: list[tuple[WeightedLookup, _Lead]] = []
-    for side in range(2 if len(kept) >= 2 else 0):
-        if constant(side * half, (side + 1) * half):
-            weights = tuple(
-                0 if i == kept[0] else w for i, w in enumerate(projected.weights)
-            )
-            rest = WeightedLookup(weights, table[(1 - side) * half : (2 - side) * half])
-            found.append((rest, (kept[0], side, table[side * half])))
-    return found
-
-
-def _closed_forms(
-    table: str,
-    swap_marker: str = "new",
-    *,
-    projected: WeightedLookup | None = None,
-    lead: _Lead | None = None,
-) -> list[str]:
-    """Return the formula's folded strips (not constant)."""
-    if projected is None:
-        projected = input_weights(table, _validate_truth_table(table))
-    depth = len(projected.weights)
+def _closed_forms(table: str) -> list[str]:
+    """Return the ``old`` dialect's folded strips (not constant)."""
+    depth = _validate_truth_table(table)
+    size = len(input_weights(table, depth).table)
     # A run row as wide as a copy row (3 per entry, less the stage's 12
     # columns west of it) won at n=7..10 in a full grid; below that the
     # stages' 7 rows apiece floor the height and runs go unfolded.
@@ -620,15 +455,8 @@ def _closed_forms(
     # rows (measured n=6..10); the side is least where the width meets twice
     # the height, 3c^2 + (9 - 18n)c - 4T = 0.
     return [
-        _b_tapemark_folded(
-            table,
-            copy,
-            max(1, 3 * copy - 12),
-            swap_marker,
-            projected=projected,
-            lead=lead,
-        )
-        for copy in _copies(len(table), depth)
+        _b_tapemark_folded(table, copy, max(1, 3 * copy - 12))
+        for copy in _copies(size, depth)
     ]
 
 
@@ -643,265 +471,199 @@ def _copies(size: int, depth: int) -> set[int]:
     return {max(1, copy) for copy in (best, best * 17 // 20, area_copy)}
 
 
-def _constant_quarters(
-    projected: WeightedLookup,
-) -> list[tuple[WeightedLookup, int, int, WeightedLookup, _Lead]]:
-    """Each constant quarter under the two leading essential inputs.
+def _grid_lookup(table: str, depth: int) -> WeightedLookup:
+    """Weigh the essential inputs, and one ignored input beside a lone one.
 
-    Returns ``(rest, stage, side, inner, lead)``: the leading input's stage
-    walks ``rest`` (its other half) and sends ``side`` into a program for
-    ``inner``, that half, whose own stage ``lead`` exits to the constant.
-    Tables with a constant half are left to :func:`_constant_halves`.
+    The 2D grid needs an input for each axis.
     """
-    kept = [i for i, weight in enumerate(projected.weights) if weight]
-    table, half = projected.table, len(projected.table) // 2
-    constant = constant_span_test(table)
-    if len(kept) < 3 or constant(0, half) or constant(half, 2 * half):
-        return []
-    found = []
-    for side in range(2):
-        inner = WeightedLookup(
-            projected.weights[kept[0] + 1 :], table[side * half : (side + 1) * half]
-        )
-        weights = tuple(
-            0 if i == kept[0] else w for i, w in enumerate(projected.weights)
-        )
-        rest = WeightedLookup(weights, table[(1 - side) * half : (2 - side) * half])
-        found += [
-            (rest, kept[0], side, inner_rest, lead)
-            for inner_rest, lead in _constant_halves(inner)
-        ]
-    return found
+    kept = essential_inputs(table, depth)
+    if len(kept) == 1:
+        kept = sorted((kept[0], int(kept[0] == 0)))
+    return input_weights(table, depth, essential=kept)
 
 
-def _quarter_forms(projected: WeightedLookup) -> list[str]:
-    """Fold each constant quarter (:func:`_constant_quarters`) into strips.
+def east_growth(weight: int) -> int:
+    """Rows a ``0`` side walking ``weight`` east adds: six ``|`` every two."""
+    return 2 * (-(-max(0, weight - 2) // 6))
 
-    Both programs fold at the full table's copy lengths, so they share a
-    width: within 0.5% of the least area over copy at n=10, 12 and 14.
-    The second program's stages cost a stage block, so this wins only
-    from n=14 and tends to three quarters.
+
+def south_growth(weight: int) -> int:
+    """Rows a ``0`` side walking ``weight`` south adds.
+
+    Past four, the walk snakes down four columns and up three blank ones.
     """
-    forms = []
-    for rest, stage, side, inner, lead in _constant_quarters(projected):
-        for copy in _copies(len(projected.table), len(projected.weights)):
-            run = max(1, 3 * copy - 12)
-            cells = _folded_cells("", copy, run, projected=inner, lead=lead)
-            forms.append(
-                _b_tapemark_folded(
-                    "", copy, run, projected=rest, lead=(stage, side, cells)
-                )
-            )
-    return forms
+    return max(0, min(weight - 2, -(-(weight + 8) // 4)))
 
 
-def _copy_2d_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None:
-    """Place the 2D copy snake and its ``cols``-step bottom fold.
+def grid_shape(n: int, m: int, a: int) -> tuple[int, int]:
+    """Return (width, height) over ``2**a`` grid rows, ``m`` of ``n`` inputs used."""
+    stack = 7 * n + east_growth(1 << (m - a))
+    stack += sum(south_growth(1 << k) for k in range(a - 1))
+    stack += sum(east_growth(1 << k) for k in range(m - a))
+    return 3 * (1 << (m - a)) + 14, max((1 << a) + 3, stack + 1)
+
+
+def grid_row_bits(n: int, m: int, *, balance: bool = False) -> int:
+    """Return log2 of the data grid's rows, least by its exact area.
+
+    Priced by :func:`grid_shape`, nothing built; ``balance`` takes the least
+    side first.
+    """
+
+    def cost(a: int) -> tuple[int, int]:
+        width, height = grid_shape(n, m, a)
+        return rendered_side(width, height) if balance else 0, width * height
+
+    return min(range(2, max(3, m)), key=cost)
+
+
+def _copy_grid(builder: _Builder, painted: str, rows: int, cols: int) -> None:
+    """Place the copy snake: down the even rows, up the odd ones.
 
     ``rows`` is a power of two >= 4, so each half ends on an odd row: only
-    odd rows test for a last turn.
+    odd rows test for a last turn.  The beam leaves eastward on row 1.
     """
-    half_r = rows // 2
-    half_t = len(painted) // 2
+    half_r, half_t, east = rows // 2, len(painted) // 2, 3 * cols
     put = builder.put
 
-    def put_row(y: int, row_bits: str, *, east: bool) -> None:
+    def put_row(y: int, row_bits: str, *, eastward: bool) -> None:
         for c, bit in enumerate(row_bits):
-            base = 3 * c if east else 3 * (cols - 1 - c)
-            put(base if east else base + 2, y, "*")
+            base = 3 * c if eastward else 3 * (cols - 1 - c)
+            put(base if eastward else base + 2, y, "*")
             put(base + 1, y, bit)
             if c + 1 < cols:
-                put(base + 2 if east else base, y, "|")
+                put(base + 2 if eastward else base, y, "|")
 
-    put(3 * cols, 0, "<")
+    put(east, 0, "<")
     for r in range(half_r):
         y = 2 * r
-        src_r = half_r - 1 - r
-        bits = painted[half_t + src_r * cols : half_t + (src_r + 1) * cols]
+        start = half_t + (half_r - 1 - r) * cols
+        bits = painted[start : start + cols]
         if r % 2 == 0:
-            put_row(y, bits, east=False)
+            put_row(y, bits, eastward=False)
             put(-1, y, "/")
             put(-1, y + 1, "|")
             put(-1, y + 2, "\\")
         else:
-            put_row(y, bits[::-1], east=True)
+            put_row(y, bits[::-1], eastward=True)
             if r + 1 < half_r:
-                put(3 * cols - 1, y, "|")
-                put(3 * cols + 1, y, "\\")
-                put(3 * cols + 1, y + 1, "|")
-                put(3 * cols + 1, y + 2, "/")
+                put(east - 1, y, "|")
+                put(east + 1, y, "\\")
+                put(east + 1, y + 1, "|")
+                put(east + 1, y + 2, "/")
 
-    # Fold the cols-step eastward shift inside 2*cols .. 3*cols below the grid.
-    put(3 * cols + 2, rows - 2, "\\")
-    put(3 * cols + 2, rows, "/")
+    # The cols-step eastward shift runs below the grid.
+    put(east + 1, rows - 2, "\\")
+    put(east + 1, rows, "/")
     put(2 * cols - 1, rows, "/")
     put(2 * cols - 1, rows + 1, "\\")
     for off in range(cols):
         put(2 * cols + off, rows + 1, "|")
-    put(3 * cols, rows + 1, "/")
-    put(3 * cols, rows - 1, "\\")
+    put(east, rows + 1, "/")
+    put(east, rows - 1, "\\")
 
-    for idx in range(half_r):
-        u = half_r - 1 - idx
-        y = 2 * u + 1
-        src_u = half_r - 1 - u
-        bits = painted[src_u * cols : (src_u + 1) * cols]
-        if idx % 2 == 0:
-            put_row(y, bits, east=False)
+    for r in range(half_r):
+        y = rows - 1 - 2 * r
+        bits = painted[r * cols : (r + 1) * cols]
+        if r % 2 == 0:
+            put_row(y, bits, eastward=False)
             put(0, y, "|")
             put(-3, y, "\\")
             put(-3, y - 1, "|")
             put(-3, y - 2, "/")
         else:
-            put_row(y, bits[::-1], east=True)
-            if idx + 1 < half_r:
-                put(3 * cols, y, "/")
-                put(3 * cols, y - 1, "|")
-                put(3 * cols, y - 2, "\\")
+            put_row(y, bits[::-1], eastward=True)
+            if r + 1 < half_r:
+                put(east, y, "/")
+                put(east, y - 1, "|")
+                put(east, y - 2, "\\")
 
 
-def grid_row_bits(m: int) -> int:
-    """Return log2 of the 2D grid's rows for ``m`` essential inputs.
+def _beside_stage(builder: _Builder, x: int, y: int, east: int, south: int) -> int:
+    """Place a stage nine columns wide whose ``0`` side walks ``east`` or ``south``.
 
-    Taller than square, since the stages already stack seven rows an input
-    below the grid ([ablations.tall_grid_20261217]).
+    Both sides also step the pointer two rows south; the ``|`` on row 5,
+    heading west, cancels their step east.  A long walk takes blank rows
+    after row 3, whose column 7 carries the other side straight down.
+    Returns the next stage's row.
     """
-    return (m + (3 * m).bit_length() - 1) // 2
-
-
-def _exit_walk(
-    builder: _Builder, at: tuple[int, int, int], tx: int, floor: int, half_r: int
-) -> None:
-    """Walk the last half_r steps south from ``(sx, cy)`` and print.
-
-    ``at`` is ``(sx, sy, cy)``: the stage column, the first and the row past
-    the last stage.  The walk climbs blank rows in column ``tx`` beside the
-    stages, two columns further out when it would reach ``floor``, the row
-    below the last climbing stage, unless the widened grid outweighs the
-    half_r + 1 rows that saves (n=4); then it runs below them.
-    """
-    sx, sy, cy = at
     put = builder.put
-    bottom = max(cy, sy + half_r + 2)
-    top = bottom - half_r - 2
-    if top < floor:
-        tx += 2
-    xs = [x for x, _ in builder.cells]
-    low, high = min(xs), max(xs)
-    top_y = min(y for _, y in builder.cells)
-    beside = (max(high, tx + 1) - low + 1) * (bottom - top_y + 1)
-    if beside >= (high - low + 1) * (cy + half_r + 2 - top_y):
-        for off in range(half_r):
-            put(sx, cy + off, "|")
-        put(sx, cy + half_r, "+")
-        put(sx, cy + half_r + 1, "!")
-        return
-    put(sx, cy, "\\")
-    put(tx, cy, "/")
-    put(tx, top, "/")
-    put(tx + 1, top, "\\")
-    for off in range(half_r):
-        put(tx + 1, top + 1 + off, "|")
-    put(tx + 1, bottom - 1, "+")
-    put(tx + 1, bottom, "!")
+    grow = south_growth(south) if south else east_growth(east)
+    for off, line in enumerate(_NARROW_STAGE):
+        builder.row(x, y + off + (grow if off >= 4 else 0), line)
+    put(x + 8, y + 1, "\\")
+    put(x + 8, y + 4 + grow, "/")
+    put(x + 1, y + 5 + grow, "|")
+    top, bottom = y + 4, y + 3 + grow
+
+    # Two steps fit the stage's own rows; a strip of six rides each pair.
+    for off in range(min(east, 2)):
+        put(x + 7 - off, y + 1, "|")
+    for done in range(2, east, 6):
+        row = top + (done - 2) // 3
+        put(x + 8, row, "/")
+        put(x, row, "/")
+        put(x, row + 1, "\\")
+        put(x + 8, row + 1, "\\")
+        for off in range(min(6, east - done)):
+            put(x + 1 + off, row + 1, "|")
+
+    walk = [(x + 8, row) for row in range(y + 2, top)]
+    if south > 4:
+        put(x + 8, top, "/")
+        put(x, top, "/")
+        for col in (x, x + 2, x + 4):
+            walk += [(col, row) for row in range(top + 1 + (col > x), bottom)]
+            put(col, bottom, "\\")
+            put(col + 1, bottom, "/")
+            put(col + 1, top + 1, "/")
+            put(col + 2 if col < x + 4 else x + 8, top + 1, "\\")
+        walk += [(x + 8, row) for row in range(top + 2, bottom + 1)]
+    else:
+        walk += [(x + 8, row) for row in range(top, bottom + 1)]
+    for col, row in walk[:south]:
+        put(col, row, "|")
+    return y + 7 + grow
 
 
-def _b_tapemark_2d(projected: WeightedLookup) -> str | None:
-    """Copy the table onto a 2D data grid so both snake directions write bits.
+def _b_tapemark_beside(projected: WeightedLookup, *, balance: bool = False) -> str:
+    """Copy the table onto a 2D data grid and walk it from stages beside it.
 
-    Downward even rows (``y = 2r``) store the ``1``-half at ``x_data <= 0``;
-    upward odd rows (``y = 2u + 1``) store the ``0``-half at ``x_data >= 1``.
-    Row-selection stages walk ``data`` south, keeping stage runs ``O(sqrt T)``.
-    Their long walks and the final half_r climb blank rows beside the stages
-    before walking down, so the stack grows only by what does not fit there.
+    Even rows, copied downward, store the ``1``-half at ``x_data <= 0``; odd
+    rows, copied upward, store the ``0``-half at ``x_data >= 1``.  The first
+    used input picks the half, the next the row, the rest the column.  Stages
+    write marks, so they work on blank cells east of the table; one walk west
+    under the grid and one north through the blank even cells of column -2,
+    which no beam of the copy crosses there, bring the pointer back.
     """
     weights, painted = projected
     depth = len(weights)
-    kept = [i for i, w in enumerate(weights) if w]
-    m = len(kept)
-    if m < 4:
-        return None
-    a = grid_row_bits(m)
+    m = len(painted).bit_length() - 1
+    a = grid_row_bits(depth, m, balance=balance)
     rows, cols = 1 << a, 1 << (m - a)
-    half_r = rows // 2
     builder = _Builder()
     put = builder.put
-    _copy_2d_grid(builder, painted, rows, cols)
+    _copy_grid(builder, painted, rows, cols)
 
-    put(3 * cols, 1, "/")
-    put(3 * cols, -1, "\\")
-    shift_west = 2 * cols - 1 + depth
-    sx = min(-4, 3 * cols - 1 - shift_west)
-    for off in range(shift_west):
-        put(3 * cols - 1 - off, -1, "|")
-    put(sx, -1, "/")
-
-    climb = 2 * depth + half_r
-    sy_turn = rows + 2 + climb
-    put(sx, sy_turn, "/")
-    cx = sx - 1
-    put(cx, sy_turn, "\\")
-    for off in range(1, climb + 1):
-        put(cx, sy_turn - off, "|")
-    put(cx, sy_turn - climb - 1, "/")
-    put(sx + 1, sy_turn - climb - 1, "\\")
-    sx += 1
-    sy = sy_turn - climb
-
-    # Column ``tx`` clears every stage's east run.  A 0 side walking south
-    # w > 2 climbs u blank rows there first, then walks down beside the
-    # stages above: its stage grows w - 3 - u rows, not w - 2.  ``floor`` is
-    # the first row below the last such walk.
-    tx = sx + 10 + cols
-    floor = sy
-
-    def add_stage(y: int, weight_east: int = 0, weight_south: int = 0) -> int:
-        nonlocal floor
-        for off, line in enumerate(_STAGE):
-            builder.row(sx, y + off, line)
-        run_x = sx + 9
-        u = min(weight_south - 3, y - floor)
-        if u > 0:
-            extra = weight_south - u - 3
-            put(tx, y + 1, "/")
-            put(tx, y - u, "/")
-            put(tx + 1, y - u, "\\")
-            for off in range(weight_south):
-                put(tx + 1, y - u + 1 + off, "|")
-            turn_x = tx + 1
-            floor = y + 5 + extra
-        else:
-            for off in range(weight_east):
-                put(run_x + off, y + 1, "|")
-            turn_x = run_x + weight_east
-            put(turn_x, y + 1, "\\")
-            for off in range(weight_south):
-                put(turn_x, y + 2 + off, "|")
-            extra = max(0, weight_south - 2)
-        if extra:
-            for ry in (4, 5, 6):
-                for rx in range(sx, sx + 9):
-                    builder.cells.pop((rx, y + ry), None)
-            builder.row(sx, y + 4 + extra, _STAGE[4])
-            builder.row(sx, y + 5 + extra, _STAGE[5])
-            builder.row(sx, y + 6 + extra, _STAGE[6])
-        put(turn_x, y + 4 + extra, "/")
-        return y + 7 + extra
-
-    rank_of = {slot: k for k, slot in enumerate(kept)}
-    cy = sy
-    for level in range(depth):
-        k = rank_of.get(level)
-        if k is None:
-            cy = add_stage(cy)
-        elif k == 0:
-            cy = add_stage(cy, weight_east=cols)
-        elif k < a:
-            cy = add_stage(cy, weight_south=1 << (a - 1 - k))
-        else:
-            cy = add_stage(cy, weight_east=1 << (m - 1 - k))
-
-    _exit_walk(builder, (sx, sy, cy), tx, floor, half_r)
+    left = 3 * cols + 2
+    put(left - 1, 1, "|")
+    y, half = 1, len(painted) // 2
+    for weight in weights:
+        # A row of the table is ``cols`` entries, one step south.
+        south = weight // cols if cols <= weight < half else 0
+        east = 0 if south else min(weight, cols)
+        y = _beside_stage(builder, left, y, east, south)
+    # The first and last stages' rows of one ``|`` carry the turns instead.
+    floor = max(y - 1, rows + 2)
+    builder.cells[left, 1] = "\\"
+    del builder.cells[left, y - 1]
+    put(left, floor, "/")
+    for off in range(2 * cols):
+        put(left - 1 - off, floor, "|")
+    put(-2, floor, "\\")
+    free = [*range(floor - 1, rows - 1, -1), *range(rows - 2, -1, -2)]
+    for row, char in zip(free, "|" * (2 * depth - 2) + "+!", strict=False):
+        put(-2, row, char)
     return builder.render()
 
 

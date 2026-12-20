@@ -1,5 +1,7 @@
 """Named witnesses for the generated resource bounds."""
 
+import random
+
 from tests.support.witness_tables import parity as _parity
 
 # n=8: a dense table whose shared-route workspace reaches the formula
@@ -12,13 +14,34 @@ _WIDE_N8 = (
 )
 
 
+#: The four-row answers whose codes have five characters.
+_LONG_CODES = ("0110", "1001", "0111", "1101", "0011")
+
+
+def _longest(n: int) -> str:
+    """No equal halves, and only long four-row codes: two-row leaves ship."""
+    rng = random.Random(n)
+
+    def build(height: int) -> str:
+        if height == 2:
+            return rng.choice(_LONG_CODES)
+        left = right = build(height - 1)
+        while right == left:
+            right = build(height - 1)
+        return left + right
+
+    return build(n)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     tables: tuple[str, ...] = ()
+    if n == 4:  # Climbed to the execution ceiling, 14.
+        tables += ("1101010101011101",)
     if n == 8:
         tables += (_WIDE_N8,)
     if n >= 2:
         # Parity with row 1 flipped: not symmetric, still no equal halves.
         flipped = _parity(n)
-        tables += (flipped[0] + "10"[int(flipped[1])] + flipped[2:],)
+        tables += (flipped[0] + "10"[int(flipped[1])] + flipped[2:], _longest(n))
     return tables

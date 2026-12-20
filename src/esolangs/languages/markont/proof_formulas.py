@@ -58,7 +58,7 @@ def _intervals(image: _Image) -> _Intervals | None:
     return _Intervals(blocks[0], pa, pc, chunks, ascending(a), ascending(b), columns_of)
 
 
-def execution_terms(n: int, program: str) -> dict[str, int]:
+def execution_terms(_: int, program: str) -> dict[str, int]:
     """Steps of the decision diagram's sweeps, or of the interval dispatch.
 
     An interval program spends one choice and nine fixed init orders, two
@@ -73,7 +73,7 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
     image = _Image(program.replace("$", "1"))
     shape = _intervals(image)
     if shape is None:
-        return {"E": 12 * n + 11 + 2 * sweep_cap(n)}
+        return {"E": _diagram_steps(image)}
     # Init's orders: nine fixed, two per chunk, one per column, one per
     # ignored input.
     blocks, symbols = image.blocks, image.symbols
@@ -89,6 +89,43 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
             continue
         paths.append(7 + 4 * len(bodies) + sum(map(len, bodies)))
     return {"E": 3 + len(shape.init[3]) + max(paths)}
+
+
+def _diagram_steps(image: _Image) -> int:
+    """Init, the dearest path of nodes and sweeps, and two halting steps.
+
+    A block costs one choice and its orders' quantities.  A node with equal
+    children trades its child; any other trades its input, whose sweep trades
+    the child of that bit, and a 0 bit's own init order places nothing.  A
+    node tests its own input, so every path runs.
+    """
+    blocks = image.blocks
+    cost = [1 + sum(count for _, count in orders) for _, _, _, orders in blocks]
+    nodes = {symbol: i for i, (symbol, _, price, _) in enumerate(blocks) if price == 6}
+    sweeps = {
+        (symbol, low): i
+        for i, (symbol, low, price, _) in enumerate(blocks)
+        if price in (2, 8)
+    }
+
+    @cache
+    def below(symbol: int | None) -> int:
+        if symbol not in nodes:
+            return 0
+        block = nodes[symbol]
+        orders = blocks[block][3]
+        (_, tail, price), _ = orders[-1]
+        if price == 0:
+            return cost[block]
+        if price == 9:
+            return cost[block] + below(tail)
+        children = {buy: child for (buy, child, _), _ in orders[2:-2]}
+        return cost[block] + max(
+            cost[sweeps[tail, low]] + below(children.get(low)) - low
+            for low in (False, True)
+        )
+
+    return cost[0] + below(blocks[0][3][-1][0][1]) + 2
 
 
 def _width(value: int) -> int:

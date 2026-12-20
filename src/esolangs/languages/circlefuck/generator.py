@@ -7,12 +7,13 @@ clears the digits on the constant side, landing on one leading entry, or
 adds one past it: the half costs one entry.  A constant quarter under the
 two leading inputs costs one entry too: they bank whether they match its
 sides, add their places above the rest's index, and clear it when both do.
-One character an entry; a symmetric table counts its bits into one digit
+One character an entry, holding four answers from eight inputs
+([ablations.packed_entries]); a symmetric table counts its bits into one digit
 over m + 1 entries for m essential inputs ([ablations.symmetric_count]).
 
 Size:
-    O(T) chars; n=10 random 1847: 1,449 chars, n=10 parity: 423 chars,
-    n=16 and: 753 chars, n=16 constant first quarter: 50,063 chars.
+    O(T) chars; n=10 random 1847: 770 chars, n=10 parity: 423 chars,
+    n=16 and: 753 chars, n=16 constant first quarter: 13,312 chars.
 
 Decisions:
     No entry can drop without clamping the index, and a literal deleted into
@@ -42,6 +43,23 @@ _DIGIT_BITS = 7
 #: (bit banked, scratch zero, pointer one right), at 40 source characters a read
 #: instead of 69.
 _READ = ",>[-]++++++[<-------->-]<[[-]>+<]>[-<+>]"
+
+#: Inputs a packed entry answers for: ``"0"`` plus four answers is printable,
+#: no bracket or backslash, and keeps its low bit through three halvings.
+_PACKED_BITS = 2
+
+
+def _unpack(cells: int) -> str:
+    """Return code from cell -1, a number k, printing bit k of the entry.
+
+    The entry is ``cells`` cells left of it, then come a parity, a flag and a
+    half.  k + 1 passes each count the entry out, toggling the parity and
+    carrying into the half, which becomes the next entry.
+    """
+    toggle = "[->>+<[->->+<<]>[-<+>]<<]"
+    halve = f">[-]<{toggle}>>>[-<<<+>>>]"
+    loop = "+[-" + "<" * cells + halve + ">" * (cells - 3) + "]"
+    return loop + "<" * (cells - 2) + "++++++[-<++++++++>]<"
 
 
 def _reads(n: int, flips: frozenset[int] = frozenset()) -> str:
@@ -86,18 +104,26 @@ def circlefuck(truth_table: str) -> str:
         # indexed lookup, by 4 chars at n=2 growing to 1,135 at n=11.
         return _counted(n, set(essential), symmetric)
     plain = _indexed(n, essential, table)
+    if width > _PACKED_BITS:
+        plain = min(plain, _indexed(n, essential, table, packed=True), key=len)
     half = len(table) // 2
     constant = constant_span_test(table)
     for side in range(2 if width >= 2 else 0):
         if constant(side * half, (side + 1) * half):
             rest = table[(1 - side) * half : (2 - side) * half]
             lead = (essential[0], side, table[side * half])
-            plain = min(plain, _indexed(n, essential[1:], rest, lead=lead), key=len)
+            for packed in range(1 + (width > _PACKED_BITS + 1)):
+                code = _indexed(n, essential[1:], rest, lead=lead, packed=packed > 0)
+                plain = min(plain, code, key=len)
     if width >= 3 and not any(
         constant(side * half, (side + 1) * half) for side in range(2)
     ):
         for rows, quarter in _quarters(essential, table):
-            plain = min(plain, _indexed(n, essential[2:], rows, None, quarter), key=len)
+            for packed in range(1 + (width > _PACKED_BITS + 2)):
+                code = _indexed(
+                    n, essential[2:], rows, quarter=quarter, packed=packed > 0
+                )
+                plain = min(plain, code, key=len)
     return plain
 
 
@@ -128,61 +154,85 @@ def _indexed(
     table: str,
     lead: tuple[int, int, str] | None = None,
     quarter: tuple[int, int, int, int, str] | None = None,
+    *,
+    packed: bool = False,
 ) -> str:
     """Delete up to the entry the essential bits index, then print it.
+
+    ``packed`` stores four rows an entry and leaves the last two bits, as a
+    number, in cell -1 for :func:`_unpack`.
 
     With ``lead = (place, side, bit)``, the bit at ``place`` is not indexed:
     on ``side`` it clears the digits, landing on a leading ``bit`` entry, and
     otherwise it adds one, skipping that entry.  A constant half costs one
     entry, not 2**(width - 1).
     """
+    suffix = essential[-_PACKED_BITS:] if packed else []
+    essential = essential[: len(essential) - len(suffix)]
     width = len(essential)
     full = width + 2 * (quarter is not None)
     cells = max(1, -(-full // _DIGIT_BITS))
+    # Unpacking needs three cells between the entry and the suffix's.
+    spare = max(cells, 3) + 1 - cells if packed else 0
     # Even digits: a carry plants 2**bits, so the narrowest digits that keep
     # the cell count win (n=8 random 701 chars to 595).
     bits = -(-full // cells)
-    prog = ["<[-]" * cells + ">" * cells]  # the index cells are the last cells
+    # The index cells are the last cells, before the spare ones.
+    prog = ["<[-]" * (cells + spare) + ">" * (cells + spare)]
     flips: frozenset[int] = frozenset()
     if quarter is not None:
         a, b, s, t, _ = quarter
         flips = frozenset(place for place, side in ((a, s), (b, t)) if side == 0)
     prog.append(_reads(n, flips))
     at = n
+    groups = [(suffix, 1)]
     for digit in range(cells):
         top = max(0, width - bits * (digit + 1))
+        # The quarter's own bits may fill the top digit alone.
         places = essential[top : width - bits * digit]
+        groups.append((places, cells + spare - digit))
+    for places, cell in groups:
         if not places:
-            break  # the quarter's own bits fill only the top digits
+            continue
         prog.append("<" * (at - places[0]))
         for below, here in pairwise(places):
             gap = here - below
             prog.append(f"[-{'>' * gap}++{'<' * gap}]{'>' * gap}")
         at = places[-1]
-        reach = at + cells - digit
+        reach = at + cell
         prog.append(f"[-{'<' * reach}+{'>' * reach}]")
     if lead is not None:
-        prog.append(_lead(at, cells, *lead[:2], flag=essential[0]))
+        prog.append(_lead(at, cells, spare, *lead[:2], flag=essential[0]))
     if quarter is not None:
         prog.append(
-            _quarter_lead(at, cells, *quarter[:2], width, bits, flag=essential[0])
+            _quarter_lead(
+                at, cells, spare, *quarter[:2], width, bits, flag=essential[0]
+            )
         )
-    prog.append("<" * (at + cells))
+    prog.append("<" * (at + cells + spare))
     prog.append(">".join(_deleter(digit, bits) for digit in range(cells)))
-    prog.append("<" * cells + ".@")
+    if packed:
+        prog.append(">" * spare + _unpack(cells + spare) + ".@")
+    else:
+        prog.append("<" * cells + ".@")
     # The tape is the program: the table is its tail, backwards past the
     # ``@``, so entry 0 abuts the index cells, which ``<`` reaches from cell 0
     # (the tape is a ring).  Only the table grows.
-    if lead is not None:
-        table = lead[2] + table
-    if quarter is not None:
-        table = quarter[4] + table
-    prog.append(table[::-1])
-    prog.append("0" * cells)
+    fold = lead[2] if lead else quarter[4] if quarter else ""
+    if packed:
+        # Row r of an entry is bit r, so reading backwards spells it in binary.
+        size = 1 << _PACKED_BITS
+        rows = [table[at : at + size][::-1] for at in range(0, len(table), size)]
+        table = "".join(
+            chr(48 + int(row, 2)) for row in [fold * size] * bool(fold) + rows
+        )
+        fold = ""
+    prog.append((fold + table)[::-1])
+    prog.append("0" * (cells + spare))
     return "".join(prog)
 
 
-def _lead(at: int, cells: int, place: int, side: int, *, flag: int) -> str:
+def _lead(at: int, cells: int, spare: int, place: int, side: int, *, flag: int) -> str:
     """Return code from ``at`` back to ``at``: clear the digits or add one.
 
     ``flag`` is an indexed input's cell, empty once its bit is banked; the
@@ -192,7 +242,7 @@ def _lead(at: int, cells: int, place: int, side: int, *, flag: int) -> str:
     def go(src: int, dst: int) -> str:
         return ">" * (dst - src) if dst > src else "<" * (src - dst)
 
-    digits = [-cells + d for d in range(cells)]  # digit 0 is the lowest
+    digits = [d - cells - spare for d in range(cells)]  # digit 0 is the lowest
     clear = "".join(go(flag, d) + "[-]" + go(d, flag) for d in digits)
     bump = go(flag, digits[0]) + "+" + go(digits[0], flag)
     # The lead bit selects ``1 - side`` when set.
@@ -216,7 +266,7 @@ def _lead(at: int, cells: int, place: int, side: int, *, flag: int) -> str:
 
 
 def _quarter_lead(
-    at: int, cells: int, a: int, b: int, rest: int, bits: int, *, flag: int
+    at: int, cells: int, spare: int, a: int, b: int, rest: int, bits: int, *, flag: int
 ) -> str:
     """Return code from ``at`` back to ``at`` placing banked bits ``a``, ``b``.
 
@@ -228,7 +278,7 @@ def _quarter_lead(
     def go(src: int, dst: int) -> str:
         return ">" * (dst - src) if dst > src else "<" * (src - dst)
 
-    digits = [-cells + d for d in range(cells)]  # digit 0 is the lowest
+    digits = [d - cells - spare for d in range(cells)]  # digit 0 is the lowest
 
     def add(bit: int) -> str:
         digit, power = divmod(bit, bits)

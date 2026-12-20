@@ -25,7 +25,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.generators.reader_support import _TABLES
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_saved_rows, constant_programs
-from tests.support.witness_tables import asymmetric, witnesses
+from tests.support.witness_tables import asymmetric, dense, witnesses
 from tests.support.witness_tables import row_bits as _bits
 
 
@@ -115,13 +115,14 @@ def test_expansion_crosses_name_widths_without_rewrite_collisions() -> None:
 @pytest.mark.medium
 def test_chunk_bounds_stay_narrower_across_marker_digit_boundaries() -> None:
     """Expansion needs T>=8; its bound max(width,9,3d+3) is below T+3."""
-    for n, floor in ((3, 7), (6, 9), (12, 12)):
-        table = "".join(str(row.bit_count() & 1) for row in range(1 << n))
+    for n, floor in ((3, 7), (6, 9), (13, 12)):
+        parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
+        table = parity if n < 7 else dense(n)
         natural = max(map(len, thue(table).splitlines()))
         assert max(map(len, thue(table, 1).splitlines())) == floor
         for width in (1, natural - 1):
             assert max(map(len, thue(table, width).splitlines())) < natural
-        _execute_rows(table, 1 if n < 12 else 80, (0, len(table) - 1))
+        _execute_rows(table, 1 if n < 13 else 80, (0, len(table) - 1))
 
 
 @pytest.mark.medium
@@ -136,14 +137,14 @@ def test_short_tree_executes_one_and_two_input_tables() -> None:
 
 
 def test_thue_proof_text_counts_the_emitted_rules() -> None:
-    """The ledger's T + 187 case is the plain layout: 19 rules, 22 queued."""
+    """The ledger's T+187 case is the plain layout: 19 rules, 23 with pairs."""
     from scripts.docs.proof_status import load
 
-    for table, count in (("0110" * 4, 19), ("0110" * 32, 22)):
+    for table, count in (("0110" * 4, 19), (dense(7), 23)):
         lines = boolean.thue(table).splitlines()
         assert len(lines[: lines.index("::=")]) == count, table
     scaling = next(row.scaling for row in load()[0] if row.generator == "Thue")
-    assert "T + 187 (n=4..6), T/2 + 223 (n≥7) characters" in scaling
+    assert "T+187 (n=4..6), T/2+223 (n=7..9), T/4+367 (n=10..14)" in scaling
 
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
@@ -258,7 +259,7 @@ def test_a_constant_half_is_stored_once_and_stays_deterministic() -> None:
     for table, width in itertools.product(tables, (None, 8)):
         fold = boolean._fold(table)
         assert fold is not None
-        program = boolean._thue_layout(*fold, width)
+        program = boolean._thue_layout(*fold, 0, width)
         n = len(table).bit_length() - 1
         for row in range(len(table)):
             io = ScriptedIO("\n".join(f"{row:0{n}b}"))
@@ -277,8 +278,8 @@ def test_a_constant_half_is_stored_once_and_stays_deterministic() -> None:
 
 
 def test_the_emissions_grow_by_a_line() -> None:
-    """Flipping parity at row one retains a full positional lookup."""
-    sizes = [len(thue(asymmetric(n)[0])) for n in (8, 10, 12)]
+    """A dense table keeps a full positional lookup at each packing level."""
+    sizes = [len(thue(dense(n))) for n in (10, 12, 14)]
     assert (sizes[2] - sizes[1]) / (sizes[1] - sizes[0]) == 4.0
 
 
@@ -290,9 +291,11 @@ def _swept_balance(table: str, default: str) -> str:
     )
     candidates = [default, plain, thue(table, 1)]
     cap = max(grid_width(default), grid_width(plain))
-    for tab, rounds, extra in boolean._tables(table):
+    for tab, rounds, extra, depth in boolean._tables(table):
         size = len(tab)
-        digits = boolean._marker_digits(size, len(boolean._alphabet(rounds, extra)))
+        digits = boolean._marker_digits(
+            size, len(boolean._alphabet(rounds, extra, depth))
+        )
         base = boolean._RULES if rounds is None else boolean._QUEUED_RULES
         rules = len(base.splitlines()) + len(extra)
         offset = CELL_ASPECT * rules - 2 * digits
@@ -301,7 +304,7 @@ def _swept_balance(table: str, default: str) -> str:
         maximum = max(digits, cap - 1 - overhead)
         candidates.extend(
             boolean._thue_layout(
-                tab, rounds, extra, min(maximum, max(digits, payload)) + overhead
+                tab, rounds, extra, depth, min(maximum, max(digits, payload)) + overhead
             )
             for payload in range(root - CELL_ASPECT, root + 2 * CELL_ASPECT + 1)
         )
@@ -368,10 +371,10 @@ def _check_shared_lookup_execution_budget() -> None:
     records = construction_boundaries(language.name)
     for witness in records["shared_lookup_execution_budget"]:
         parity = witness.table()
-        assert boolean._shared_layout(parity, None, (), witness.arity) is None
+        assert boolean._shared_layout(parity, None, (), 0, witness.arity) is None
         table = parity * 2  # One ignored leading input funds the expansion sweep.
         rounds = "K" * witness.arity + "S"
-        shared = boolean._shared_layout(parity, rounds, (), witness.arity + 1)
+        shared = boolean._shared_layout(parity, rounds, (), 0, witness.arity + 1)
         assert shared is not None
         rejected = language.generate(parity)
         assert_saved_rows(language, rejected, parity, (0, 1, len(parity) - 1))
@@ -399,8 +402,9 @@ def test_packed_layouts_expand_before_reading_and_stay_deterministic() -> None:
         n = len(table).bit_length() - 1
         programs = []
         for layout in boolean._tables(table):
-            if boolean._is_packed(layout[2]):
-                kinds.add("fold" if len(layout[2]) > 4 else layout[1] is not None)
+            if layout[3]:
+                kinds.add("fold" if layout[2] else layout[1] is not None)
+                kinds.add(f"depth {min(layout[3], 2)}")
                 programs.append(boolean._thue_layout(*layout, None))
                 if (shared := boolean._shared_layout(*layout, n)) is not None:
                     kinds.add("shared")
@@ -413,7 +417,7 @@ def test_packed_layouts_expand_before_reading_and_stay_deterministic() -> None:
                     assert len(_matches(machine.state, machine.rules)) == 1
                     machine.step()
                 assert (io.getvalue(), io.reads) == (table[row], n)
-    assert kinds == {False, True, "fold", "shared"}
+    assert kinds == {False, True, "fold", "shared", "depth 1", "depth 2"}
 
 
 def _check_constants() -> None:
@@ -461,7 +465,7 @@ def test_single_entry_chunks_sweep_before_reading() -> None:
         (n, w, b) for n, w in ((1, 1), (3, 7), (12, 13)) for b in "01"
     ):
         for limit in (None, width):
-            program = boolean._thue_layout(bit, "S" * n, (), limit)
+            program = boolean._thue_layout(bit, "S" * n, (), 0, limit)
             for input_bit in "01":
                 io = ScriptedIO(f"{input_bit}\n" * n + "7\n")
                 machine = _Machine(program, io, Seeded(0))
@@ -492,7 +496,7 @@ def test_constant_analysis_reaches_native_answers() -> None:
             fold = boolean._fold(table)
             assert not folded or fold is not None
             program = (
-                boolean._thue_layout(*fold, None)
+                boolean._thue_layout(*fold, 0, None)
                 if fold is not None and folded
                 else thue(table)
             )

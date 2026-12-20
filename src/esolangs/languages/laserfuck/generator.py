@@ -12,14 +12,15 @@ O(T) and never skips a winner. Constants without a width
 read into one cell, zero it with a ring, then add their answer bit.
 
 Size:
-    Weighted lookup, snaked to a width that minimizes area: 3.8T chars at
-    n=14 random 1847; n=4 random 1847: 488 chars, n=5 random 1847: 649
-    chars, n=6 random 1847: 900 chars, n=10 random 1847: 5,418 chars. The
+    Weighted lookup with two answers a cell, snaked to a width that
+    minimizes area: 2.5T chars at n=14 random 1847; n=4 random 1847: 460
+    chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
+    n=10 random 1847: 3,746 chars. The
     tree wins sparse tables: n=8 and: 1,096 chars, n=16 and: 3,568 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
-    Balanced: the snaked lookup from n=7 (side 80 at n=7 and 8; 4.8 cells
-    of area a row at n=12, random 4242), the turned tree at n=6.
+    Balanced: the snaked lookup, sized for a square (side 67 at n=7, 79 at
+    n=8, 186 at n=12, random 4242).
     Where its area is smaller, the default build takes a shared route
     (:mod:`.shared`): mod3_narrow n=16 6,360 chars against 941,025.
 
@@ -42,8 +43,9 @@ from math import isqrt
 from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.languages.laserfuck._layout import (
     MARGIN,
     _laserfuck_flip,
@@ -101,25 +103,76 @@ def _laserfuck_weighted(truth_table: str) -> str:
     return "\n".join("".join(row).rstrip() for row in (top, middle, bottom))
 
 
-def _laserfuck_weighted_snaked(truth_table: str, *, square: bool = False) -> str:
-    """Snake ``_laserfuck_weighted`` into an ``O(sqrt T)``-wide rectangle.
+#: A preset's depth for its answer, or for the answers to a last read of 0 and
+#: 1.  That read adds one for a 0, so a pair's depth indexes 0, 0, 1, 1, 0,
+#: where every pair of answers is a pair of neighbours.
+_DEPTH = {"1": 1, "0": 2, "00": 1, "01": 2, "11": 3, "10": 4}
+#: Entered heading right on a last read held as -1 or 0.  A 0 drops, so it
+#: alone adds one to the answer cell; three zero tests then follow, and what is
+#: left is 1 or 0 after adding two.  Mirrored, it is entered heading left.
+_PAIR_PICK = (
+    "#v)->v",
+    " }>+ }#v)x",
+    "  x)v#+{",
+    "    }+#v)+x",
+    "       }++x",
+)
+#: The most essential inputs for which one answer a cell still races.
+_SINGLE_ANSWERS = 6
+_PAIR_SPAN = max(map(len, _PAIR_PICK))
+_MIRROR = str.maketrans("{}", "}{")
 
-    ``square`` keeps the balanced build's former width, at least 80.
+
+def _render_cells(grid: dict[tuple[int, int], str]) -> str:
+    """Join sparse cells into lines, every row of them holding one."""
+    rows: list[dict[int, str]] = [{} for _ in range(max(r for r, _ in grid) + 1)]
+    for (r, c), ch in grid.items():
+        rows[r][c] = ch
+    return "\n".join(
+        "".join(cells.get(c, " ") for c in range(max(cells) + 1)) for cells in rows
+    )
+
+
+def _snake_width(run: int, rows: int, *, square: bool) -> int:
+    """Return the width for ``run`` cells snaked around ``rows`` fixed rows.
+
+    A row holds ``width - 4`` cells of the run, so the area is least near
+    ``4 + sqrt(4*run/rows)``: within 0-8% of the best width on random tables
+    at n=4..13 ([ablations.paired_answers]).  ``square`` solves for a
+    width of ``CELL_ASPECT`` times the height instead.
+    """
+    if not square:
+        return 4 + isqrt(4 * run // rows)
+    half = CELL_ASPECT * rows // 2
+    return 4 + half + isqrt(half * half + CELL_ASPECT * run)
+
+
+def _laserfuck_snaked(
+    truth_table: str, *, paired: bool = True, square: bool = False
+) -> str:
+    """Snake a weighted lookup into an ``O(sqrt T)``-wide rectangle.
+
+    ``paired`` keeps two answers a cell: the reads but the last walk as in
+    ``_laserfuck_weighted``, on half the cells, and the last is held beside
+    the cell they land on to pick one of its answers.  That needs two
+    essential inputs.  Otherwise it is ``_laserfuck_weighted``, folded.
     """
     weights, truth_table = input_weights(
         truth_table, _validate_truth_table(truth_table)
     )
-    size = len(truth_table)
-    table_ops = "".join(("-" if bit == "1" else "--") + "<" for bit in truth_table)
-    # A row holds width-4 cells of the run (table, arms, n 51-cell biases)
-    # and each input adds about three fixed rows, so the area
-    # W*(run/(W-4) + 3n) is least at W = 4 + sqrt(4*run/(3n)).  Within
-    # 0-4% of the best width on random tables at n=4..14 (12% at n=3)
-    # ([ablations.area_width_20261217]).
-    run = len(table_ops) + size - 1 + 51 * len(weights)
-    width = 4 + isqrt(4 * run // (3 * len(weights)))
-    if square:
-        width = max(80, isqrt(len(table_ops) + size + 52 * len(weights)) + 4)
+    span = 2 if paired else 1
+    last = max(i for i, weight in enumerate(weights) if weight)
+    arms = [weight // 2 for weight in weights[:last]] if paired else weights
+    table_ops = "".join(
+        "-" * _DEPTH[truth_table[i : i + span]] + "<"
+        for i in range(0, len(truth_table), span)
+    )
+    # The run is the table, its arms and a 51-cell bias an input; each arm
+    # adds about three fixed rows and the paired read four.  The small tables
+    # that race one answer a cell do better charging ignored reads too.
+    run = len(table_ops) + len(truth_table) // span - 1 + 51 * len(weights)
+    rows = 3 * sum(map(bool, arms)) + 4 if paired else 3 * len(arms)
+    width = max(_PAIR_SPAN + 3 if paired else 0, _snake_width(run, rows, square=square))
 
     grid: dict[tuple[int, int], str] = {}
     for r, line in enumerate((" }}}v", "|o^ ", " _  ")):
@@ -129,81 +182,74 @@ def _laserfuck_weighted_snaked(truth_table: str, *, square: bool = False) -> str
     row, col, direction = 3, 5, 1
     grid[3, 4] = "}"
 
-    def emit_snake(ops: str) -> None:
+    def turn() -> None:
+        """Run to the edge ahead and enter the next row."""
         nonlocal row, col, direction
+        edge = width - 3 if direction == 1 else 0
+        grid[row, edge] = "v"
+        row += 1
+        direction = -direction
+        grid[row, edge] = "}" if direction == 1 else "{"
+        col = edge + direction
+
+    def emit_snake(ops: str) -> None:
+        nonlocal col
         i = 0
         while i < len(ops):
-            if direction == 1:
-                take = min(len(ops) - i, (width - 3) - col)
-                for k in range(take):
-                    grid[row, col + k] = ops[i + k]
-                i += take
-                col += take
-                if i < len(ops):
-                    grid[row, width - 3] = "v"
-                    row += 1
-                    grid[row, width - 3] = "{"
-                    col, direction = width - 4, -1
-            else:
-                take = min(len(ops) - i, col)
-                for k in range(take):
-                    grid[row, col - k] = ops[i + k]
-                i += take
-                col -= take
-                if i < len(ops):
-                    grid[row, 0] = "v"
-                    row += 1
-                    grid[row, 0] = "}"
-                    col, direction = 1, 1
+            room = (width - 3) - col if direction == 1 else col
+            if not room:
+                turn()
+                continue
+            piece = ops[i : i + room]
+            for k, ch in enumerate(piece):
+                grid[row, col + direction * k] = ch
+            i += len(piece)
+            col += direction * len(piece)
 
     emit_snake(table_ops)
-    for arm in weights:
+    for arm in arms:
         emit_snake("," + "-" * (_LASER_BIAS + 1))
         if not arm:
             emit_snake("-")
             continue
+        if direction == 1 and col > width - 8:
+            turn()
         if direction == -1:
-            grid[row, 0] = "v"
-            row += 1
-            grid[row, 0] = "}"
-            col, direction = 1, 1
-        elif col > width - 8:
-            grid[row, width - 3] = "v"
-            row += 1
-            grid[row, width - 3] = "{"
-            row += 1
-            grid[row - 1, 0] = "v"
-            grid[row, 0] = "}"
-            col = 1
+            turn()
         for k, ch in enumerate("#v)-"):
             grid[row, col + k] = ch
         grid[row, width - 2] = "}"
         grid[row, width - 1] = "v"
         row += 1
         grid[row, col + 1] = "}"
-        col, direction = col + 2, 1
+        col += 2
         emit_snake(">" * arm)
         if direction == -1:
-            grid[row, 0] = "v"
-            row += 1
-            grid[row, 0] = "}"
+            turn()
         grid[row, width - 2] = "^"
         row += 1
         grid[row, width - 1] = "{"
         col, direction = width - 2, -1
 
-    emit_snake(">++x")
-    height = max(r for r, _ in grid) + 1
-    by_row: list[dict[int, str]] = [{} for _ in range(height)]
-    for (r, c), ch in grid.items():
-        by_row[r][c] = ch
-    lines = [
-        "".join(row_map.get(c, " ") for c in range(max(row_map) + 1)).rstrip()
-        if row_map
-        else ""
-        for row_map in by_row
-    ]
-    return "\n".join(lines)
+    if not paired:
+        emit_snake(">++x")
+        return _render_cells(grid)
+    emit_snake("," + "-" * (_LASER_BIAS + 1))
+    for _ in weights[last + 1 :]:
+        # An ignored read goes on the cell before, which is never an answer.
+        emit_snake("<," + "-" * (_LASER_BIAS + 2) + ">")
+    if not 0 <= col + direction * (_PAIR_SPAN - 1) < width:
+        turn()
+    grid.update(
+        (
+            (row + r, col + direction * c),
+            ch if direction == 1 else ch.translate(_MIRROR),
+        )
+        for r, line in enumerate(_PAIR_PICK)
+        for c, ch in enumerate(line)
+        if ch != " "
+    )
+    return _render_cells(grid)
 
 
 @dataclass
@@ -525,11 +571,15 @@ def _laserfuck_default(
         return top + "\n" + middle + "\n _"
     # The lookup races at every arity: at n=6 random it is 1,659 cells
     # against the tree's 4,576; the tree still wins n <= 3.
-    weighted = min(
-        _laserfuck_weighted(truth_table),
-        _laserfuck_weighted_snaked(truth_table),
-        key=grid_rank,
-    )
+    lookups = [_laserfuck_weighted(truth_table)]
+    essential = len(essential_inputs(truth_table, n))
+    # One answer a cell wins some tables through six inputs; a lone input has
+    # no pair of cells to walk.
+    if essential <= _SINGLE_ANSWERS:
+        lookups.append(_laserfuck_snaked(truth_table, paired=False))
+    if essential > 1:
+        lookups.append(_laserfuck_snaked(truth_table))
+    weighted = min(lookups, key=grid_rank)
     # Every tree path ends in a full-depth leaf run of at least 2n+1
     # cells, so the tree's area is at least rows*(2n+1).  Building it
     # only below the lookup's area keeps generation O(T).
@@ -650,22 +700,8 @@ def _laserfuck_raise_funnel(program: str) -> str:
     return "\n".join([" }}v", "|o^", " _", route, *shifted])
 
 
-def _laserfuck_turned(table: str, *, tree: _LaserTree | None = None) -> str:
-    """Build the flat reader with its tree stood on end beneath it.
-
-    The staircase has one row per *one* edge, so upright it is tall and
-    narrow; turned it is as wide as it was tall and only the leaf-run
-    length tall.
-    """
-    n = _validate_truth_table(table)
-    reader = _laserfuck_reader(n, None, vertical_tree=False)
-    if tree is None:
-        tree = _laserfuck_tree(table, n)
-    return _laserfuck_assemble(reader, tree, None, vertical_tree=True)
-
-
 def balance_laserfuck(table: str) -> str:
-    """Compare reader fits, tree placements, funnel fits and the turned tree."""
+    """Compare reader fits, tree placements, funnel fits and the square snake."""
     n = _validate_truth_table(table)
     margin = MARGIN
     events = {1, 4}
@@ -690,14 +726,13 @@ def balance_laserfuck(table: str) -> str:
     from esolangs.generation.wrap import balance_score
 
     square = (
-        [_laserfuck_weighted_snaked(table, square=True)]
-        if n >= 7 and constant_output(table) is None
+        [_laserfuck_snaked(table, square=True)]
+        if len(essential_inputs(table, n)) > 1
         else []
     )
     return min(
         default,
         *square,
-        _laserfuck_turned(table, tree=tree),
         *(
             _laserfuck_pool(table, width, tree=tree, primary=measured.pop(width, None))
             for width in sorted(widths)

@@ -29,6 +29,7 @@ Decisions:
     * An unpaired ``/`` wraps around the implicit infinite loop to after
       itself (i.e. advances by one). Generated programs pair every ``/``
       strictly forward.
+    * A program with no commands halts: the loop has nothing to execute.
     * Non-command characters are ignored; generated programs emit only the
       six command characters.
 """

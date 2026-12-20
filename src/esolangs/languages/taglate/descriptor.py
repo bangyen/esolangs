@@ -12,7 +12,7 @@ from esolangs.runtime._definition import LineSourcePolicy, RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import BalanceRequest, GenerationRequest
-    from esolangs.registry._backend import BooleanBackend, ConstructedLayout
+    from esolangs.registry._backend import BooleanBackend, ConstructedLayout, Shape
     from esolangs.registry._functions import FunctionRef
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
@@ -35,6 +35,8 @@ def _backend() -> BackendDefinition:
                 "esolangs.languages.taglate.generator", "taglate_balance_request"
             ),
         ),
+        # Not a tree: passes over a queue of packed leaves.
+        shape=Shape.LOOKUP,
         # Both concatenate before tokenizing (Taglate after the queue seed; A
         # Painter Ant drops whitespace), so no break can land inside a command.
     )

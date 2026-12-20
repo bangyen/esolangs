@@ -100,22 +100,22 @@ construction = "esolangs.languages.tubes.generator:tubes_request"
 witnesses = "esolangs.languages.tubes.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Row 0 enters at most 2T - 1 cells. Weights sum to at most T - 1.
-# The longest gadget takes w + 5 commands, a bare read one. The entry
-# to row 1 and the exit take seven. The single-zero witness attains
-# all maxima with every input zero through n=4; at n=1 and from n=5 its
-# smaller diagram ships. A diagram or a plane enters no cell twice: K
-# cells.  n=1 exhaustive (4 tables): at most 9, on 00.
+# K is a program's longest run, read off its drawing
+# (tests/formulas.execution_terms): exact on a row lookup, every input 0, and
+# on a plane, every input 1 (1,097 tables at n = 2..8, 2026-12-19).  A
+# lookup's is 3T+5n+6 less its stored zeros, at least one through n=4 and two
+# at n=5.  A diagram enters no cell twice, and its cells stay under the
+# other routes' maxima.  n=1 exhaustive (4 tables): at most 9, on 00.
 cases = [
     { through = 1, expression = "9" },
-    { expression = "max(3T + 5n + 5, K)" },
+    { expression = "K" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.tubes.tests.formulas:execution_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 6]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} <= 3T+5n+5: cells on the longest path" }
 
 [resource_evidence.workspace]
 # Through n=5 the row lookup ships: row zero writes one cell per 1 entry,

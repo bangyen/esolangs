@@ -14,7 +14,7 @@ blind_reimplementation = 2026-12-10
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; a steered constant half walks a lane where no read test fires"
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; past five inputs the last three pick one of eight cells in two rows; a steered constant half walks a lane where no read test fires"
 
 [evidence]
 version = 1
@@ -31,7 +31,7 @@ construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_reque
 arity = 10
 rule = "random"
 seed = 1847
-size = 4196
+size = 2283
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
@@ -52,6 +52,19 @@ audited = 2026-12-10
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
 notes = "The symmetric walk covers 432 cells at n=8 against the generic lookup's 1,328; both cover 208 at n=4."
 
+[ablations.block_walk]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 4480, after = 2588, unit = "cells" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
+notes = "Two rows of marks and one of code carried one table row. One row of marks is enough when headings join between equal blanks, and the last three reads, each compared with the digit before it, pick one of eight cells in two table rows. Full random tables save 7.5% of cells at n=6, 29.2% at n=8, 42.2% at n=10 and 47.5% at n=12. A code row beside the marks would save four characters a read, but no three-read block fits two adjacent table rows."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
@@ -59,7 +72,11 @@ witnesses = "esolangs.languages.at_slash_quote.tests.resource_witnesses:resource
 
 [resource_evidence.execution]
 # The instruction pointer crosses the first row once.
-cases = [{ through = 1, expression = "6" }, { expression = "T+10n-4" }]
+cases = [
+    { through = 1, expression = "6" },
+    { through = 5, expression = "T+10n-4" },
+    { expression = "T/2+14n-5" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
@@ -70,24 +87,29 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # On all ones, read i > 0 leaves a 1 at (2^(i+1)-2, 2^(i+1)-2): 2(i+1)+8 bits.
 # With ten for read 0 at the origin that is n^2+9n. The data pointer peaks
 # at 2n+3, the instruction pointer at bl(T+10n-5)+2, the halt flag at 1 and
-# the input cursor at bl(n). A steered half writes at (1, 1), (4, 4) and then
-# (2^(i+1)+2, 2^(i+1)+2) over n-1 reads: n^2+9n+2, with a T/2+10n+5 row. That
-# exceeds the plain walk wherever it is used; at n = 5 the symmetric walk
-# holds more than either.
+# the input cursor at bl(n). At n = 5 the symmetric walk holds more.
+# Beyond, of the first m = n-3 reads, read i writes in row 4*2^i-2 at a column
+# below 2^(i+3): 12 bits, then at most 2i+13. The block writes at most seven
+# cells of 2(m+3)+8 bits, and the data pointer takes 2(m+3)+3: n^2+22n+31,
+# before the other pointer, the flag and the cursor.
 cases = [
     { through = 1, expression = "20" },
     { through = 4, expression = "n^2+11n+6+bl(T+10n-5)+bl(n)" },
     { through = 5, expression = "102" },
-    { expression = "n^2+11n+8+bl(T/2+10n+4)+bl(n)" },
+    { expression = "n^2+22n+34+bl(T/2+14n-6)+bl(n)" },
 ]
-exact = true
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-cases = [{ through = 1, expression = "12" }, { expression = "4T+40n-16" }]
+cases = [
+    { through = 1, expression = "12" },
+    { through = 5, expression = "4T+40n-16" },
+    { expression = "2T+56n-20" },
+]
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1

@@ -1,20 +1,7 @@
 """Snapshot-bit bounds."""
 
+from esolangs.languages.inject.generator import _WIDEST, _packed_length
 from esolangs.languages.inject.interpreter import _skipped, _spans
-
-
-def _regex_chars(n: int) -> int:
-    """Sum the counted-or-literal regex widths across the halving levels."""
-    if n <= 3:
-        return (1 << n) - 1
-    # For exponents 3..30, floor(i log10(2)) = floor(3i/10).
-    # The quotient's full decades contribute 15q(q-1)+9q; the last
-    # decade adds 3q per term and crosses the local widths at i=4 and 7.
-    compact = min(n, 31)
-    q, r = divmod(compact, 10)
-    digits = 15 * q * (q - 1) + 9 * q + 3 * q * r + max(0, r - 4) + max(0, r - 7)
-    # Above exponent 30 each term uses only full 2^31 chunks of width 13.
-    return 4 * compact - 5 + digits + 13 * ((1 << max(0, n - 31)) - 1)
 
 
 def _constant(program: str) -> bool:
@@ -24,18 +11,21 @@ def _constant(program: str) -> bool:
 def execution(n: int, program: str) -> int:
     """Worst commands of the route ``program`` took.
 
-    The constant reader runs n + 7 and the loop 8n + 12.  The halving
+    The constant reader runs n + 7 and the loop 8n + 12, after two lines
+    and one a row where symbols hold several.  The halving
     reads every input and runs eight lines per tested input and three per
     ignored one, plus ten.  A tree runs its longest path (:func:`_longest`).
     """
     if _constant(program):
         return n + 7
-    if program.startswith("L;"):
-        return 8 * n + 12
-    if "\ninject t=" in program:
-        tested = program.count("skipq") // 2
-        return n + 8 * tested + 10 + 3 * (n - tested)
-    return _longest(program)
+    rows = _packed_rows(program)
+    extra = rows + 2 if rows else 0
+    if "\nsend t\n" not in program:
+        return _longest(program)
+    if "\nL;\n" in program:
+        return 8 * n + 12 + extra
+    tested = program.count("skipq") // 2
+    return n + 8 * tested + 10 + 3 * (n - tested) + extra
 
 
 def _longest(program: str) -> int:
@@ -68,6 +58,33 @@ def _longest(program: str) -> int:
     return steps[0]
 
 
+def _packed_rows(program: str) -> int:
+    """Rows a symbol of the packed table holds, 0 where it is unpacked."""
+    head = r"inject t=(\D)/"
+    return program.partition("\n")[0].count("0") if program.startswith(head) else 0
+
+
 def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Mark the literal-tail construction."""
-    return {"C": int(_constant(program))}
+    """Mark the literal-tail construction; price the packed loop's peaks.
+
+    The text peaks expanded with its symbols still in place, the spans while
+    ``c`` holds a line, and the instruction at the halt.
+    """
+    peak = 0
+    rows = _packed_rows(program)
+    if rows and "\nL;\n" in program:
+        lines = program.split("\n")
+        symbols = sum(not char.isdigit() for char in lines[-2])
+        spans = _spans(tuple(lines))
+        pushed = spans["c"][0]
+        ends = [end + (end > pushed) for span in spans.values() for end in span]
+        peak = 8 * (sum(map(len, lines)) + rows * symbols + len(spans))
+        peak += sum(map(int.bit_length, [*ends, len(lines)]))
+    return {"C": int(_constant(program)), "U": int(not peak), "P": peak}
+
+
+def size_terms(n: int, _: str) -> dict[str, int]:
+    """Price the loop at the cheapest number of rows a symbol."""
+    return {
+        "D": 92 + min(_packed_length(1 << n, rows) for rows in range(1, _WIDEST + 1))
+    }

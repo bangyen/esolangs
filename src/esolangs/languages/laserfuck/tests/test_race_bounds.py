@@ -6,8 +6,8 @@ from esolangs.generation.grid import grid_area
 from esolangs.languages.laserfuck.generator import (
     _laserfuck_default,
     _laserfuck_pool,
+    _laserfuck_snaked,
     _laserfuck_weighted,
-    _laserfuck_weighted_snaked,
 )
 from esolangs.languages.laserfuck.interpreter import _Machine
 from esolangs.languages.laserfuck.proof_formulas import (
@@ -32,7 +32,7 @@ def test_crossing_witnesses(n: int) -> None:
         table = spread_table(n, ones)
         tree, lookup = _laserfuck_pool(table, None), _laserfuck_weighted(table)
         assert (grid_area(tree), grid_area(lookup)) == race_areas(n, ones)
-        snaked = _laserfuck_weighted_snaked(table)
+        snaked = _laserfuck_snaked(table)
         source = _laserfuck_default(table, len(table).bit_length() - 1)
         assert source in (tree, lookup, snaked)
         assert grid_area(source) == min(map(grid_area, (tree, lookup, snaked)))

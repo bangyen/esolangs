@@ -5,7 +5,9 @@ import pytest
 from esolangs.exceptions import HaltError, InputExhaustedError, ProgramError
 from esolangs.languages.cod.generator import cod
 from esolangs.languages.cod.interpreter import _Machine, run
+from esolangs.languages.cod.tests.cod_model import check, ponds
 from esolangs.runtime.io import ScriptedIO
+from tests.interpreters.oracle_support import after_step, reject_faults
 
 CAT = " ~.~\n~~.~~~~\n~>.+---\n~ ~ ~~~\n~   ~\n~~~~~"
 TRUTH = " ~.~\n~~.~~~~\n~>.+---\n~~~<~~~\n  ~_~~~\n  ~+---\n  ~ ~~~\n  ~~~"
@@ -53,6 +55,16 @@ def test_infinite_loops_never_halt(code: str) -> None:
     assert _ticks(code, "", 50) == ("", False)
 
 
+def test_the_three_at_the_edge_of_a_longer_run_are_the_command() -> None:
+    # The cod drops onto the second of four dashes, the first at the edge.
+    assert _ticks("~~~~~~\n~~>)~~\n~~----\n~~~~~~", "", 9) == ("1", True)
+    # Four dots: the lowest is water, the top three read.
+    io = ScriptedIO("1 2 3")
+    with pytest.raises(HaltError, match="off the grid"):
+        run(" ~.~\n ~.~\n~~.~\n~>.~\n~~~~", io)
+    assert io.position() == len("1 2 3")
+
+
 def test_a_pond_without_cods_halts_at_once() -> None:
     assert _ticks("~~~\n~ ~\n~~~", "", 1) == ("", True)
 
@@ -61,7 +73,9 @@ def test_a_pond_without_cods_halts_at_once() -> None:
     ("code", "message"),
     [
         ("~~~~\n~~ ~\n~> ~\n~~ ~\n~~~~", "ways to turn"),
-        ("~~~~~~\n~~~ ~~\n~>   -\n~~~ ~~\n~~~~~~", "both sides open"),
+        ("~~~~~~\n~~~ ~~\n~>   -\n~~~ ~~\n~~~~~~", "2 open sides"),
+        # A T beside plain water is the page's "random"; only a read dot is settled.
+        ("~~~~~~\n~>   -\n~~~ ~~\n~~~~~~", "1 open sides"),
         ("~~~~~~\n~>+  -\n~~~~~~", "forward branches"),
         ("~~~~~~~\n~~~ ~~~\n~> +  -\n~~~ ~~~\n~~~~~~~", "forward branches"),
         ("~~~~~~~\n~~    ~\n~>+~~ ~\n~~    ~\n~~~~~~~", "meet"),
@@ -70,6 +84,21 @@ def test_a_pond_without_cods_halts_at_once() -> None:
 def test_cases_the_page_leaves_open_raise(code: str, message: str) -> None:
     with pytest.raises(ProgramError, match=message):
         _ticks(code, "", 20)
+
+
+def test_random_ponds_match_the_reference_model() -> None:
+    """Seeded: 287 of these 2,000 caught the 2026-12-19 misreadings."""
+    ends = {
+        (failure, bool(output))
+        for pond in ponds(0, 2000, [CAT, TRUTH, ERROR, LOOP])
+        for failure, (_, _, output, *_) in [check(_Machine, *pond)]
+    }
+    assert ends >= {(None, True), ("input", True), ("halt", True), ("syntax", True)}
+
+    def miscount(machine: _Machine) -> None:
+        machine.state = tuple((r, c, d, v + 1) for r, c, d, v in machine.state)
+
+    reject_faults(check, _Machine, after_step(_Machine, miscount), CAT, "3 -4")
 
 
 @pytest.mark.parametrize("table", ["01", "0110", "00010111", "1101001101101101"])

@@ -50,6 +50,55 @@ def layout_terms(n: int, program: str) -> dict[str, int]:
     }
 
 
+def execution_terms(_: int, program: str) -> dict[str, int]:
+    """E: the steps of the longest run, the halting ``*`` among them."""
+    return {"E": _longest_run(program.split("\n"))}
+
+
+def _longest_run(lines: list[str]) -> int:
+    """Walk every path, forking on an unread bit and on an uneven input.
+
+    ``$`` fills as ``-`` or ``+``.  On a 1 both run straight on and leave
+    the cell a free bit (None); on a 0 the ``+`` skips a cell, so each fill
+    gets its own path.  Cells are never copied, so no path is infeasible.
+    """
+    width = max(map(len, lines))
+    grid = [line.ljust(width) for line in lines]
+    longest = 0
+    paths: list[tuple[str, int, int, int, int, int, dict[int, int | None], int]]
+    paths = [("", 0, 0, 0, 1, 0, {}, 0)]
+    while paths:
+        # ``fill`` is the pending character of a forked ``$``.
+        fill, row, col, a, b, cell, tape, steps = paths.pop()
+        while (char := fill or grid[row][col]) != "*":
+            value = tape.get(cell, 0)
+            fill = ""
+            if value is None and char in "$+":
+                paths.append((char, row, col, a, b, cell, {**tape, cell: 0}, steps))
+                tape[cell] = value = 1
+            if char == "$" and not value:
+                paths.append(("+", row, col, a, b, cell, dict(tape), steps))
+                char = "-"
+            if char == "\\":
+                a, b = b, a
+            elif char == "/":
+                a, b = -b, -a
+            elif char == "<":
+                cell -= 1
+            elif char == ">":
+                cell += 1
+            elif char == "$":
+                tape[cell] = None
+            elif char == "-" and value is not None:
+                tape[cell] = 1 - value
+            elif char == "+" and not value:
+                row, col = row + a, col + b
+            row, col = (row + a) % len(grid), (col + b) % width
+            steps += 1
+        longest = max(longest, steps + 1)
+    return longest
+
+
 def packed_terms(n: int, program: str) -> dict[str, int]:
     """P: a workspace ceiling for the chunk route, or 0 for any other layout.
 

@@ -577,10 +577,26 @@ while True:
     steps = [("pytest", [sys.executable, "-c", parent], dict(os.environ))]
     if shadow:
         steps.append(("shadow", [sys.executable, "-c", "pass"], dict(os.environ)))
-    start = time.monotonic()
+    # Under load the 0.5 s clock, which starts before the leader does, ran out
+    # before the worker's first write (FileNotFoundError, 2026-12-18).  Hold
+    # the runner until that write, so the kill always meets a live worker.
+    start_logged = v.start_logged
+    live = 0.0
+
+    def start_live(cmd, name, *args, **kwargs):
+        nonlocal live
+        proc = start_logged(cmd, name, *args, **kwargs)
+        if name == "pytest":
+            limit = time.monotonic() + 20
+            while not marker.exists() and time.monotonic() < limit:
+                time.sleep(0.01)
+            live = time.monotonic()
+        return proc
+
+    monkeypatch.setattr(v, "start_logged", start_live)
     failures, _, _ = v._run_steps(steps, stream=stream)
     assert len(failures) == 1
-    assert time.monotonic() - start < 3
+    assert time.monotonic() - live < 3
     value = marker.read_text()
     time.sleep(0.1)
     assert marker.read_text() == value

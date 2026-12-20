@@ -20,7 +20,8 @@ then complete the answer from the first byte's fixed seven-bit tail.
 
 Size:
     O(T) characters. A prefix can mark one word for a shared suffix to read
-    ([ablations.word_flags_20261203]); n=4 parity: 193 chars.
+    ([ablations.word_flags_20261203]), walked back over once
+    ([ablations.one_way_words]); n=4 parity: 177 chars.
     Constants: n+10-2b characters and commands, b the answer.
 
 Decisions:

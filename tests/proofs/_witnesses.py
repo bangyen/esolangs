@@ -8,7 +8,6 @@ import pytest
 
 from checks.certification.fragments import section
 from checks.certification.resource_evidence import PACKAGES, _provider
-from esolangs.generation.helpers import permute_truth_table
 from esolangs.registry import LANGUAGES
 from tests.support.witness_tables import parity as _parity
 
@@ -17,23 +16,6 @@ def _seeded(n: int, seed: int) -> str:
     """A deterministic random table for the formula corpus."""
     width = 1 << n
     return f"{random.Random(7919 * seed + n).getrandbits(width):0{width}b}"
-
-
-# language-owners: ["Subleq"]
-def _subleq_packed_worst(n: int) -> str:
-    """Top k bits of every P-bit chunk set (k >= 3), the rest Knuth-hashed by row."""
-    p = 1 << ((n - 1).bit_length() if n > 1 else 0)
-    digits = len(str((1 << p) - 1))
-    k = next(
-        (k for k in range(3, p + 1) if ((1 << k) - 1) << (p - k) >= 10 ** (digits - 1)),
-        p,
-    )
-    width = 1 << n
-    rows = []
-    for row in range(width):
-        offset = row % p
-        rows.append("1" if offset < k else str((row * 2654435761 >> 10) & 1))
-    return "".join(rows)
 
 
 # language-owners: ["BFStack"]
@@ -230,7 +212,9 @@ def _sendstuff_worst(n: int) -> str:
 # language-owners: ["Subleq"]
 def _subleq_worst(n: int) -> str:
     """Mixed rows, so the packed decoder ships, with chunk 1 all zeros."""
-    p = 1 << ((n - 1).bit_length() if n > 1 else 0)
+    from esolangs.generation.packed_decoder import _chunk_shift
+
+    p = 1 << _chunk_shift(n)
     return "".join(
         "1" if r == 0 else ("0" if p <= r < 2 * p else str((r * r).bit_count() & 1))
         for r in range(1 << n)
@@ -241,13 +225,6 @@ def _subleq_worst(n: int) -> str:
 def _low_one(n: int) -> str:
     """One-hot at row T - 2: every input essential, no symmetry."""
     return "0" * ((1 << n) - 2) + "10"
-
-
-def _eval_alternating_upper(n: int) -> str:
-    """Parity below, ``1010..`` above before Gray carrying; every input essential."""
-    half = 1 << n - 1
-    stacked = _parity(n - 1) + "10" * (half // 2)
-    return permute_truth_table(stacked, tuple(reversed(range(n))))
 
 
 # language-owners: ["1 + i"]
@@ -538,6 +515,29 @@ _WITNESS_BAND = {
     ("S*bleq", 23): "weekly",
     ("S*bleq", 24): "weekly",
     ("S*bleq", 25): "weekly",
+}
+
+
+# language-owners: ["Unary"]
+#: Unary's length is 8 to the power of its Brainfuck program's, past the
+#: generation cap on every shape; its ledger cases use the few tables that fit.
+SHAPES_REFUSED = {"Unary"}
+
+# language-owners: ["B-tapemark", "Caballo", "Dimensional", "Kiss", "Malbolge",
+#                   "ROTfuck", "SLOW ACV MAMMALIAN", "Unlambda",
+#                   "Very logical esolang", "Yayimhere-like esolang II"]
+#: Widest arity run below eight, each next one past 20 CPU-seconds (2026-12-19).
+SHAPES_WIDEST = {
+    "B-tapemark": 7,
+    "Caballo": 6,
+    "Dimensional": 6,
+    "Kiss": 7,
+    "Malbolge": 3,
+    "ROTfuck": 6,
+    "SLOW ACV MAMMALIAN": 6,
+    "Unlambda": 6,
+    "Very logical esolang": 7,
+    "Yayimhere-like esolang II": 3,
 }
 
 

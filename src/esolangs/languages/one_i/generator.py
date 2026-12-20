@@ -13,10 +13,13 @@ A symmetric table races the sum against its profile's changes
 (:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8.  Every
 table also races :func:`_shared`, a straight line that keeps the index of
 the current distinct subtable on the stack and steps it once a level.
+From seven essential inputs it also races
+:func:`~esolangs.languages.one_i.words.word_lookup`, a tree over words of at
+most 16n rows, each one Gaussian integer read by a shared loop.
 
 Size:
-    O(T), at most 4n + 4 steps, or L on a straight-line program; n=10
-    and: 36 chars, n=10 random 1847: 3,294 chars.
+    O(T); at most 4n + 4 steps as a tree, L on a straight line, O(n) with
+    words; n=10 and: 36 chars, n=10 random 1847: 2,424 chars.
     Root constants: n + 5/3 chars and commands for zero/one.  The shared
     route pays per distinct subtable: on a narrow mod-3 counter 482 chars
     at n=8 (978 as a tree), 790 at n=12 (15,694) and 1,089 at n=16
@@ -32,6 +35,8 @@ Decisions:
     not size).
 """
 
+from itertools import pairwise
+
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import (
     _validate_truth_table,
@@ -41,6 +46,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.one_i.words import suffix_bits, word_lookup
 from esolangs.runtime._program import Program
 
 _CONSTANT = ("iic+", "ici*")
@@ -49,8 +55,18 @@ _CONSTANT = ("iic+", "ici*")
 def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
-    best = _unshared(truth_table, n)
+    best = min([_unshared(truth_table, n), *_words(truth_table, n)], key=len)
     return _shared(truth_table, len(best)) or best
+
+
+def _words(truth_table: str, n: int) -> list[str]:
+    """Return the word lookup from seven essential inputs, where it first wins."""
+    used = essential_inputs(truth_table, n)
+    if len(used) < 7:
+        return []
+    gaps = [b - a - 1 for a, b in pairwise([-1, *used, n])]
+    table = read_at(truth_table, used, n)
+    return [word_lookup(table, gaps, suffix_bits(len(used)))]
 
 
 def _unshared(truth_table: str, n: int) -> str:

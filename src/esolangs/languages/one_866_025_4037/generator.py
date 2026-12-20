@@ -2,17 +2,23 @@
 
 A bare 0 or 1 prints and halts. Above the leaves, ? reads and chooses a
 half. On equal halves, ? k k k X reads once and continues with X.
+A leaf may stand for 2 or 4 rows: the tree is then applied to shared
+arguments, and the leaf is a short combinator that makes them read the last
+one or two inputs and print (:data:`_CODES`).
 From five inputs, a nonconstant symmetric table stores its outputs in
 set-count order. Each one takes the tail, then the selected head prints.
 Every table also races :func:`_shared`, which spells each distinct
 subtable once.
 
 Size:
-    Worst 4T-3 chars. n=4 parity: 61 chars, n=10 parity: 111 chars.
+    Worst 4T-3 chars through n=2, then 2T+11. n=4 parity: 43 chars, n=10
+    parity: 111 chars, n=10 random 1847: 1,651 chars.
     A profile costs 8n+31 chars.  The shared route pays per distinct
-    subtable: on a narrow mod-3 counter 381 chars at n=8 (1,021 as a tree),
-    629 at n=12 (16,381) and 877 at n=16 (262,141).
+    subtable: on a narrow mod-3 counter 381 chars at n=8 (419 as a tree),
+    629 at n=12 (6,175) and 877 at n=16 (98,337).
 """
+
+from collections.abc import Sequence
 
 from esolangs.generation.helpers import (
     _validate_truth_table,
@@ -46,17 +52,59 @@ def one_866_025_4037(truth_table: str) -> str:
     return _shared(truth_table, len(best)) or best
 
 
+#: What a leaf for 2^h rows is applied to, and the leaf for each answer list,
+#: by h.  Found by annealing the arguments for short leaves: a head combinator
+#: only rearranges what follows it, so distinct leaves make the arguments read
+#: the last h inputs and answer differently.  Each read comes before the print,
+#: and no argument copied by o prints twice.
+_CODES: dict[int, tuple[tuple[str, ...], dict[str, str]]] = {
+    0: ((), {"0": "0", "1": "1"}),
+    1: (
+        ("q", "?", "k", "k", "`0r", "1"),
+        {"00": "r", "01": "o", "10": "q", "11": "k"},
+    ),
+    2: (
+        ("```?`kko``rr?", "`r`rk", "`ko", "k", "o", "`1r", "`0r"),
+        {
+            "0000": "`ok",
+            "0001": "`ro",
+            "0010": "`qr",
+            "0011": "`q`rr",
+            "0100": "r",
+            "0101": "`rr",
+            "0110": "`q`qr",
+            "0111": "`q`oq",
+            "1000": "`rk",
+            "1001": "``qor",
+            "1010": "q",
+            "1011": "o",
+            "1100": "`rq",
+            "1101": "`r`oo",
+            "1110": "`kk",
+            "1111": "`qk",
+        },
+    ),
+}
+
+
 def _unshared(truth_table: str, n: int) -> str:
-    """Return the profile list or the tree."""
+    """Return the profile list or the shortest tree."""
     if n >= 5 and (outputs := counted_outputs(truth_table, n)) is not None:
         return _profile_list(outputs)
     ids = subtree_ids(truth_table)
-    parts: list[str] = []
+    trees = (_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n)
+    return min(trees, key=len)
+
+
+def _tree(truth_table: str, ids: Sequence[Sequence[int]], n: int, held: int) -> str:
+    """Read ``n`` inputs down to leaves for ``2^held`` rows each."""
+    arguments, codes = _CODES[held]
+    parts = ["`" * len(arguments)]
     work = [(0, 0)]
     while work:
         depth, k = work.pop()
         if depth == n:
-            parts.append(truth_table[k])
+            parts.append(codes[truth_table[k << held : k + 1 << held]])
             continue
         lo, hi = 2 * k, 2 * k + 1
         # A skip ties at child height one (5 chars), then saves space.
@@ -66,7 +114,7 @@ def _unshared(truth_table: str, n: int) -> str:
         else:
             parts.append("``?")
             work += [(depth + 1, lo), (depth + 1, hi)]
-    return "".join(parts)
+    return "".join((*parts, *arguments))
 
 
 _K = "``rkr"  # r k r x y = r x k y = k y x = x

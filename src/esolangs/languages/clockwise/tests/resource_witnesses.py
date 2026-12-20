@@ -10,6 +10,9 @@ from tests.support.witness_tables import asymmetric
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     table = dense(n)
+    if n == 2:
+        # AND alone returns accumulator 2^n to the row of commands.
+        return (*asymmetric(n), table, "0001")
     if n >= 7:
         # Ending in "11" routes the last pair through lane 3, attaining 7T+4n+38.
         return (*asymmetric(n), table, table[:-2] + "11")

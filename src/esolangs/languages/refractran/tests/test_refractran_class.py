@@ -1,0 +1,90 @@
+"""Two-counter machines in REFRACTRAN: docs/proofs/turing-completeness.md."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from math import isqrt, prod
+
+from esolangs.languages.refractran.interpreter import run
+from tests.interpreters.runner import native_runner
+from tests.support.counter_machine import (
+    REPORTING,
+    Machine,
+    check_endless,
+    check_short,
+)
+
+#: The powers of these primes are the history and the counters.
+_HISTORY, _COUNTERS = 2, (3, 5)
+
+
+def _primes() -> Iterator[int]:
+    value = 7
+    while True:
+        if all(value % factor for factor in range(2, isqrt(value) + 1)):
+            yield value
+        value += 2
+
+
+def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program, a list that each step goes down and up once.
+
+    ``move(x, y)`` turns ``x`` into ``y`` on the way down, as often as it can, if
+    ``y`` is not there yet.  On the way up it does nothing, as ``turn`` is not there.
+    """
+    machine = machine[:-REPORTING]
+    halt = len(machine)
+    primes = _primes()
+    turn, rest, first = next(primes), next(primes), next(primes)
+    down = [next(primes) for _ in range(halt + 1)]
+    up = [next(primes) for _ in range(halt)]
+
+    def move(old: int, new: int) -> list[str]:
+        return [f"{turn}/{new}", f"{turn}/{old}"]
+
+    # Going down a state becomes the edge that the machine takes from it.
+    step: list[str] = []
+    into: list[list[int]] = [[] for _ in range(halt + 1)]
+    into[0].append(first)
+    for state, (op, arg, *to) in enumerate(machine):
+        counter = _COUNTERS[arg]
+        edges = [next(primes) for _ in to]
+        for edge, target in zip(edges, to, strict=True):
+            into[target].append(edge)
+        if op == "inc":
+            step += move(down[state], edges[0] * counter)
+        else:
+            step += move(down[state] * counter, edges[0])
+            step += move(down[state], edges[1])
+    # Then the edge becomes a state, and its rank goes to the history's end.  This
+    # list takes it from there, so from the bottom up it puts it there.
+    base = max(map(len, into))
+    undo = move(_HISTORY**base, rest)
+    for rank in reversed(range(base)):
+        for state, edges in enumerate(into):
+            if rank < len(edges):
+                undo += move(down[state] * _HISTORY**rank, edges[rank])
+    undo += move(rest, _HISTORY)
+    # Both ends of the list turn back unless the machine halts.
+    ends = [f"{one}/{other}" for one, other in zip(up, down, strict=False)]
+    value = first * prod(map(pow, _COUNTERS, start))
+    return " ".join([str(value), *ends, *step, *reversed(undo), *ends])
+
+
+def _run(code: str) -> str:
+    value = int(native_runner(run)(code), 2)
+    powers = []
+    for prime in _COUNTERS:
+        powers.append(0)
+        while value % prime == 0:
+            value //= prime
+            powers[-1] += 1
+    return "1" * powers[0] + "0" + "1" * powers[1]
+
+
+def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
+    check_short(compile_machine, _run, count=15, printing=False)
+
+
+def test_a_machine_that_never_halts_runs_forever() -> None:
+    check_endless("REFRACTRAN", compile_machine)

@@ -21,7 +21,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the queue holds pairs of answers; doubling calls count dequeues while each input keeps one half, then the last bit decodes the remaining pair; a symmetric table drops one popcount entry per 1"
+qualification = "the queue holds pairs or quadruples of answers; doubling calls count dequeues while each input keeps one half, then the last bits decode the remaining byte; a symmetric table drops one popcount entry per 1"
 
 [evidence]
 version = 1
@@ -38,7 +38,7 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 2352
+size = 1632
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -59,6 +59,18 @@ audited = 2026-11-27
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
 notes = "The four packed symbols replace individual answers. Shared keep and drop definitions are applied at each half boundary. The final dispatch decodes the sole pair. The popcount queue is shorter whenever it applies. On 64 random tables per arity with seed 1847 + arity, source fell 30.94% at 7 and 38.31% at 8. Arity-3 totals grew from 38068 to 43504 chars and fell from 135840 to 115040 commands."
 
+[ablations.four_answers_a_byte]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 2352, after = 1632, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
+notes = "Sixteen queued bytes hold four answers each, and the next-to-last bit turns the last one into a pair. The sixteen definitions cost more than they save through n=8. On random tables source fell 15.9% at n=9, 44.4% at 12 and 47.1% at 13; dense commands fell from 12440 to 6546 at 12. Constant halves and quarters take the same bytes, from n=10."
+
 [resource_evidence]
 version = 2
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
@@ -69,13 +81,18 @@ witnesses = "esolangs.languages.moar_cheese_3.tests.resource_witnesses:resource_
 # With m>=2 essential inputs the full packed run takes 3*2^m+13m-4
 # plus at most seven commands per ignored input. The symmetric route
 # takes at most 2m^2+11m+17 plus four commands per ignored input.
+# From n=9 four answers a byte halve the passes, the decoding bit takes
+# none, and one split is added.  At n=9 a constant half is still shorter
+# in pairs, 9T/4+13n+3 commands; from n=10 it is not.
 cases = [
     { through = 1, expression = "12" },
     { through = 3, expression = "2n^2+11n+17" },
-    { expression = "3T+13n-4" },
+    { through = 8, expression = "3T+13n-4" },
+    { through = 9, expression = "1272" },
+    { expression = "3T/2+37n-42" },
 ]
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 9, 10]
 first = 1
 unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
@@ -84,14 +101,17 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The packed queue holds T/2+1 bytes. Doubling bodies 15..n+12
 # count both as definitions and as pending frames on the first pass.
 # Six decode definitions and the root cursor supply the other widths.
+# Quadruples queue T/4+1 bytes, and sixteen byte definitions are rewritten;
+# checked on 4,000 tables, n=5..14.
 cases = [
     { through = 1, expression = "87" },
     { through = 2, expression = "148" },
     { through = 3, expression = "178" },
-    { expression = "4T+9n+75+bl(T/2+n+8)+2bit_stride(15,1,n-2)+bit_stride(n+13,1,3)+bit_stride(n+18,1,3)" },
+    { through = 8, expression = "4T+9n+75+bl(T/2+n+8)+2bit_stride(15,1,n-2)+bit_stride(n+13,1,3)+bit_stride(n+18,1,3)" },
+    { expression = "2T+22n+257" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 6]
+arities = [1, 2, 3, 4, 6, 9, 10]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}; packed queue, definitions and call frames" }
@@ -99,17 +119,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # Each pair takes four chars. At full support the packed form adds
 # 20n+104 chars from n=3. A discarded slot takes two chars.
+# From n=9 each quadruple takes four, and the split adds 304.
 # Exhausting the four unary and sixteen binary tables gives 61 and 150.
 cases = [
     { through = 1, expression = "61" },
     { through = 2, expression = "150" },
-    { expression = "2T+20n+104" },
+    { through = 8, expression = "2T+20n+104" },
+    { expression = "T+20n+408" },
 ]
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, n=1..10" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, n=1..14" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 66, "3" = 66, "4" = 64, "5" = 64, "6" = 62, "7" = 62 }, source_units = 149 }

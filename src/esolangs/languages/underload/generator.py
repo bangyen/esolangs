@@ -1,4 +1,4 @@
-"""Underload Boolean generator: a drop list or a promise tree, whichever is shorter.
+"""Underload Boolean generator: the shortest of two drop lists and a promise tree.
 
 Drop list.  One four-character slot per input holds ``(~~)`` for 0 or
 ``(~!)`` for 1.  Over the essential inputs, each selector is swapped up,
@@ -11,6 +11,11 @@ with the drops appended removes ``r`` entries from under the dummy, and
     (~!)(~~)~:**((0)(1):(0)())~*^!S
 
 and prints 1.
+
+Coded entries ([ablations.coded_entries]).  From three essential inputs an
+entry may instead hold a program of at most three commands; between
+``_PREPARE`` and ``_UNPACK`` it leaves four answers on the stack.  The
+last two inputs become drops among those, the rest drops among the entries.
 
 Promise tree.  Five-character selectors ``(!^:)`` for 0 or ``(~!^)`` for 1
 precede the decision tree pushed as one string, run with ``^``; ``S``
@@ -28,11 +33,11 @@ and nothing is duplicated. A copy of ``X`` is ``^``; other halves drop it,
 except the named terminal tails that retain it beneath the answer.
 
 Size:
-    The drop list is at most 3T+n^2+5n+6 chars: T entries, at most T-1 of
-    them value changes.  Tree carries are priced before terminal drops are
-    erased; halves are copied into enclosing nodes, O(T * n) construction
-    work. n=10 parity: 2,547 chars, n=10 and: 157 chars, n=10 random 1847:
-    2,233 chars.
+    Coded entries are at most 5T/4+n^2+2n+56 chars, the worst case from
+    n=6.  Tree carries are priced before terminal drops are erased; halves
+    are copied into enclosing nodes, O(T * n) construction work.
+    n=10 parity: 859 chars, n=10 and: 157 chars, n=10 random 1847:
+    1,138 chars.
     Constants push/drop each literal input: 4n+4 chars, 2n+2 commands;
     written workspace 8(n+1)+bl(4n+4) bits.
 
@@ -56,6 +61,15 @@ _BIT_PAIR = ("!", "*")
 #: Drop-list selectors: under a dummy top, ``~!`` drops the entry beneath it
 #: and ``~~`` keeps it.
 LIST_PAIR = ("(~~)", "(~!)")
+
+#: ``_CODES[v]`` run between these leaves the four bits of ``v`` on the stack,
+#: the first on top.
+_PREPARE = "(()^(0):~):!:(1)()^a:(0)a"
+_UNPACK = "~**:*^"
+_CODES = (
+    *("::", "**", ":", "!*", "~!~", "*:", "~", "~:*"),
+    *("~!", ":*", "*", "", "!", "~:", "!:*", "!:"),
+)
 
 #: How many levels below a node a carried subtree may sit; bounds the
 #: candidates per node (``repeated_near``) so the build visits O(T) nodes.
@@ -164,6 +178,32 @@ def _drop_list(truth_table: str, n: int) -> str:
     return "".join(steps) + "(" + "".join(entries) + "())~*^!S"
 
 
+def _coded_list(truth_table: str, n: int) -> str:
+    """Return :func:`_drop_list` with a code for four rows an entry.
+
+    Needs three essential inputs.  The last two become drops on the four
+    answers; the rest become drops on the entries, put in front of the code
+    that runs the entry between ``_PREPARE`` and ``_UNPACK``.
+    """
+    kept = essential_inputs(truth_table, n)
+    table = read_at(truth_table, kept, n)
+    place = {i: len(kept) - 1 - k for k, i in enumerate(kept)}
+    steps = "!" * (n - 1 - kept[-1])
+    for i in reversed(range(kept[-1])):
+        if i not in place:
+            steps += "~!"
+        elif place[i] == 1:
+            steps += f"~:**(!({_PREPARE})~*^{_UNPACK}())~*"
+        else:
+            steps += "~" + ":*" * (place[i] - 2) + "~*"
+    entries, previous = [], None
+    for at in reversed(range(0, len(table), 4)):
+        code = _CODES[int(table[at : at + 4], 2)]
+        entries.append(":" if code == previous else f"({code})")
+        previous = code
+    return steps + "(" + "".join(entries) + "())~*^!S"
+
+
 def _tree(truth_table: str, n: int) -> TemplateLayout:
     """Return the default-width promise tree, the route for structured tables."""
     return layout_fragments(
@@ -189,14 +229,13 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             (_PREFIX, *selectors, _shared(truth_table, short=True))
         )
     else:
+        bodies = [_drop_list(truth_table, n)]
+        if len(essential_inputs(truth_table, n)) >= 3:
+            bodies.append(_coded_list(truth_table, n))
+        slots = (InputSlot(len(LIST_PAIR[0]), LIST_PAIR),) * n
         layout = min(
             _tree(truth_table, n),
-            layout_fragments(
-                (
-                    *(InputSlot(len(LIST_PAIR[0]), LIST_PAIR),) * n,
-                    _drop_list(truth_table, n),
-                )
-            ),
+            *(layout_fragments((*slots, body)) for body in bodies),
             key=lambda candidate: len(candidate.source),
         )
     return layout if width is None else _WRAPPER.wrap_template(layout, width)

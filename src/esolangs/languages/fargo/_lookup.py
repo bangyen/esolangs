@@ -1,4 +1,4 @@
-"""Fargo lookup trees with fixed-width Latin-1 mask names."""
+"""Fargo lookup trees with fixed-width mask names."""
 
 from collections.abc import Iterator
 from string import ascii_lowercase
@@ -40,10 +40,13 @@ def _pair(value: int) -> str:
     return _DIGITS[high] + _DIGITS[low]
 
 
+def _byte(mask: int) -> str:
+    """Name an eight-row mask: U+0100.. spells no delimiter, literal or built-in."""
+    return chr(0x100 + mask)
+
+
 def _mask_name(bits: int, mask: int) -> str:
-    if bits == 4:
-        return _FOUR[mask]
-    return _pair(mask)
+    return _FOUR[mask] if bits == 4 else _byte(mask)
 
 
 def _selectors(n: int) -> Iterator[str]:
@@ -73,13 +76,9 @@ def lookup_size(n: int, bits: int) -> int:
     if bits == 16:
         return _signed_size(n)
     masks = (1 << n) // bits
-    size = (
-        sum(len(line) + 1 for line in (*_BASE, *_selectors(n)))
-        + (len(_mask_name(bits, 0)) + 1) * masks
-        + 5
-    )
+    size = sum(len(line) + 1 for line in (*_BASE, *_selectors(n))) + 2 * masks + 5
     if bits == 8:
-        size += 10 * 256
+        size += 9 * 256
     for index, arity, line in _groups(n, bits):
         masks //= arity
         size += len(line) + 1 + masks * (len(f"z{index}") + 1)
@@ -127,7 +126,7 @@ def lookup(table: str, n: int, bits: int) -> str:
 def _byte_rules() -> Iterator[str]:
     for mask in range(256):
         lo, hi = divmod(mask, 16)
-        yield f"{_pair(mask)} S2 {_FOUR[lo]} {_FOUR[hi]}"
+        yield f"{_byte(mask)} S2 {_FOUR[lo]} {_FOUR[hi]}"
 
 
 def _signed_levels(n: int) -> Iterator[tuple[int, int]]:
@@ -156,9 +155,9 @@ def _signed_rules(index: int, arity: int) -> Iterator[str]:
 
 def _signed_size(n: int) -> int:
     count = (1 << n) // 16
-    # Each normalized 16-bit mask has a two-char name and two two-char halves.
+    # Each normalized 16-bit mask has a two-char name and two one-char halves.
     size = (
-        sum(len(line) + 1 for line in (*_BASE, *_selectors(n))) + 10 * 256 + 12 * 32768
+        sum(len(line) + 1 for line in (*_BASE, *_selectors(n))) + 9 * 256 + 10 * 32768
     )
     size += 3 * count + 9  # % 0 ^ sign, space-prefixed leaves, newline, $
     for index, arity in _signed_levels(n):
@@ -177,7 +176,7 @@ def _signed_lookup(table: str, n: int) -> str:
     lines.extend(_byte_rules())
     for mask in range(32768):
         lo, hi = divmod(mask, 256)
-        lines.append(f"{_pair(256 + mask)} S3 {_pair(lo)} {_pair(hi)}")
+        lines.append(f"{_pair(mask)} S3 {_byte(lo)} {_byte(hi)}")
     levels = list(_signed_levels(n))
     for index, arity in levels:
         lines.extend(_signed_rules(index, arity))
@@ -188,7 +187,7 @@ def _signed_lookup(table: str, n: int) -> str:
             mask = int(table[start : start + 16], 2)
             if table[start] == "1":
                 mask ^= 65535
-            tokens.append(_pair(256 + mask))
+            tokens.append(_pair(mask))
             return
         index, arity = levels[level]
         signature = sum(

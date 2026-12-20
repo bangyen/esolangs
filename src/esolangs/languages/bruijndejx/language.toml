@@ -8,7 +8,8 @@ admitted = 2026-11-17T12:00:00-05:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "decision tree of ? reads through a two-way read combinator Q and an ignoring read I; multi-parent residuals are named once, raced arithmetically against the inline tree"
+qualification = "decision tree of ? reads through a two-way read combinator Q and an ignoring read I; multi-parent residuals are named once, raced arithmetically against the inline tree; dense tables instead index a [flat list of residual names](bruijndejx-size.md), each level dropping half the entries left on input 1"
+definitions = ["K = a listed program's most transitions, walked over its states between reads"]
 
 [ablations]
 version = 1
@@ -17,13 +18,26 @@ archive_context = {}
 [ablations.named_sharing_20261117]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1218, unit = "chars" }
+source = { value = 772, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-11-17
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
-notes = "Shipped (multi-parent residuals named, raced against inline): 1,218 chars. The all-inline tree emits 3,875 and naming every residual but the root 2,594 (64 sampled rows correct). Names lengthen with their count, O(T log T) at worst, so both forms are priced arithmetically and the shorter built; the bound stays the inline 5T + 23."
+notes = "Shipped (multi-parent residuals named, raced against inline): 1,218 chars. The all-inline tree emits 3,875 and naming every residual but the root 2,594 (64 sampled rows correct). Names lengthen with their count, O(T log T) at worst, so both forms are priced arithmetically and the shorter built; the bound stays the inline 5T + 23. packed_list now ships at this size."
+
+[ablations.packed_list]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 1218, after = 772, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
+notes = "The shared tree spends about a character a row. Missing dots are added at the end, so a bare sequence of names applies the last item to every one: the list names each distinct residual of the last one to three inputs and one STEP term, two characters a level, reads a bit and drops half the entries left on 1. Transitions rise from at most 11n+1 to about 5T/2 (about 100 to 2,653 at n=10)."
 
 [evidence]
 version = 1
@@ -40,7 +54,7 @@ construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1218
+size = 772
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
@@ -55,12 +69,15 @@ witnesses = "esolangs.languages.bruijndejx.tests.resource_witnesses:resource_tab
 # Parity forks at every level and names both residuals at those depths.
 # With k=n-2 named levels, its shared size is <=3k^2+15k+33:
 # names at height h are at most h chars. This beats the inline tree.
-expression = "10n+3+max(0,n-2)"
+# A list drops half the entries left at each read, about 5T/2 transitions
+# at four rows a name; K is its exact worst row.
+expression = "max(10n+3+max(0,n-2),K)"
+source_terms = { names = ["K"], provider = "esolangs.languages.bruijndejx.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 7]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
 expression = "P + bl(n)"
@@ -69,7 +86,7 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P sums the component peaks along one path" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P sums the component peaks along one path" }
 
 [resource_evidence.scaling]
 # The race never exceeds the inline tree: 3T leaf + 2(T - 1) branch chars
@@ -79,14 +96,11 @@ cases = [
     { through = 4, expression = "32n-34" },
     # sharing_bound.py prices four-row supports and parent references at each level.
     { through = 5, expression = "132" },
-    { through = 8, expression = "2T+72-112⌊n/8⌋" },
-    { through = 12, expression = "5T/4+107-32⌊n/12⌋" },
-    { through = 16, expression = "11T/16+2635" },
-    { through = 18, expression = "25T/32-6482" },
-    # docs/proofs/bruijndejx-size.md proves the cyclic witness attains every threshold.
-    { expression = "S" },
+    # docs/proofs/bruijndejx-size.md: lists of 2-, 4- and 8-row residuals.
+    { through = 8, expression = "T+2n+106" },
+    { through = 14, expression = "T/2+2n+240" },
+    { expression = "359T/1024+2n+3260" },
 ]
-source_terms = { names = ["S"], provider = "esolangs.languages.bruijndejx.proof_formulas:size_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 first = 1

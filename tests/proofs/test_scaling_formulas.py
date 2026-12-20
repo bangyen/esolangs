@@ -21,7 +21,7 @@ from checks.certification.resource_evidence import resource_bounds
 from esolangs.generation.grid import grid_area
 from esolangs.raster import Raster
 from esolangs.registry import LANGUAGES
-from tests.proofs._formula import exact_at, ledger_formulas
+from tests.proofs._formula import Reach, exact_at, ledger_formulas
 from tests.proofs._ledger import load as load_ledger
 from tests.proofs._witnesses import _WITNESS_BAND, band_marks
 from tests.proofs.execution import tables as _tables
@@ -75,10 +75,10 @@ def test_size_formulas_hold(
 ) -> None:
     if size_folded_into_workspace:
         pytest.skip(f"size bound for {name} n={n} checked by the paired workspace case")
-    reached = False
+    reached = Reach()
     for table in _tables(name, n):
-        reached |= check_size_bound(name, n, table, esolangs.generate(name, table))
-    check_exact_size(name, n, reached=reached)
+        check_size_bound(name, n, table, esolangs.generate(name, table), reached)
+    check_exact_size(name, n, reached=reached.attained)
 
 
 def _measure(name: str, program: esolangs.ProgramArtifact) -> tuple[int, str]:
@@ -103,7 +103,11 @@ def _measure(name: str, program: esolangs.ProgramArtifact) -> tuple[int, str]:
 
 
 def check_size_bound(
-    name: str, n: int, table: str, program: esolangs.ProgramArtifact
+    name: str,
+    n: int,
+    table: str,
+    program: esolangs.ProgramArtifact,
+    reached: Reach | None = None,
 ) -> bool:
     """Check the measured size and report whether it reaches the bound."""
     formula, _, _ = FORMULAS[name]
@@ -111,6 +115,8 @@ def check_size_bound(
     size, text = _measure(name, program)
     claim = formula(n, text)
     assert size <= claim, f"{name} n={n} {table}: {size} > {claim} {unit}"
+    if reached is not None:
+        reached.see(size, claim)
     return size == claim
 
 
@@ -118,7 +124,7 @@ def check_exact_size(name: str, n: int, *, reached: bool) -> None:
     """Require a witness to attain each exact size claim."""
     _, exact, _ = FORMULAS[name]
     assert reached or not exact_at(exact, n), (
-        f"{name} n={n}: no table reaches the formula"
+        f"{name} n={n}: no table reaches the largest claim"
     )
 
 
@@ -186,8 +192,8 @@ def check_exhaustive_four_input_size(name: str) -> None:
 def check_exhaustive_size(name: str, n: int) -> None:
     """Compare the bound with every table at the given arity."""
     width = 1 << n
-    reached = False
+    reached = Reach()
     for value in range(1 << width):
         table = f"{value:0{width}b}"
-        reached |= check_size_bound(name, n, table, esolangs.generate(name, table))
-    check_exact_size(name, n, reached=reached)
+        check_size_bound(name, n, table, esolangs.generate(name, table), reached)
+    check_exact_size(name, n, reached=reached.attained)

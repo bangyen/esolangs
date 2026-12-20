@@ -1,21 +1,21 @@
 """A prefix writes one answer word onto the tape; suffix inputs address its cells."""
 
-from collections.abc import Iterator
-
-from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.one_way import one_way_tree
 from esolangs.generation.projection import essential_inputs, read_at
 
 _ONE_ARM = ",>+<[->->"
-_ZERO_ARM = "<<]>[->"
-_JOIN = "<]<"
+_ZERO_ARM = "]>[->"
 
 
 def suffix_bits(n: int) -> int:
-    """Fit a power-of-two word of at most 12n cells; one prefix bit from n=4.
+    """Fit a power-of-two word of at most 12n cells; no prefix below n=4.
 
-    [ablations.wider_word_20261217]: two more bits than bl(3n)-1.
+    Two prefix bits from n=6: one costs 3 points of size there and 8 at n=7
+    ([ablations.one_way_words]).
     """
-    return n if n < 4 else min(n - 1, (3 * n).bit_length() + 1)
+    if n < 4:
+        return n
+    return min(n - (1 if n < 6 else 2), (3 * n).bit_length() + 1)
 
 
 def _cell(row: int, k: int) -> int:
@@ -24,9 +24,10 @@ def _cell(row: int, k: int) -> int:
     return 3 * (k - 1 + row // 2) + 1 + row % 2
 
 
-def _decoder(n: int, k: int, gaps: list[int], *, inverted: bool) -> str:
+def _decoder(k: int, gaps: list[int], *, inverted: bool) -> str:
     """Address a pair, read the last bit, then print the answer and ASCII tail."""
-    head = ">" * (2 * (n - k))
+    n = len(gaps) - 1
+    head = ""
     for bit in reversed(range(k - 1)):
         head += ",--------" * gaps[n - 2 - bit]
         head += ",[" + ">" * (3 << bit) + "]>>>"
@@ -46,66 +47,50 @@ def _decoder(n: int, k: int, gaps: list[int], *, inverted: bool) -> str:
     )
 
 
-def _pieces(table: str, n: int, k: int, gaps: list[int]) -> Iterator[str]:
-    ids = subtree_ids(table)
-    pending: list[tuple[int, int] | str] = [(0, 0)]
-    while pending:
-        item = pending.pop()
-        if isinstance(item, str):
-            yield item
-            continue
-        depth, index = item
-        if depth == n - k:
-            yield table[index << k : (index + 1) << k]
-            continue
-        if gaps[depth]:
-            yield ",--------" * gaps[depth]
-        level = ids[depth + 1]
-        zero = 2 * index
-        if level[zero] == level[zero + 1]:
-            yield ",>>"
-            pending.extend(("<<", (depth + 1, zero)))
-        else:
-            yield _ONE_ARM
-            pending.extend((_JOIN, (depth + 1, zero), _ZERO_ARM, (depth + 1, zero + 1)))
+def _tour(table: str, n: int, k: int, gaps: list[int], mark: str) -> str:
+    """Write the prefix's word as a flag on every ``mark`` and return to it.
+
+    The word is walked back once, not once a word ([ablations.one_way_words]).
+    """
+    forks, width = n - k, 1 << k
+    base = 2 * forks
+    words = [table[i : i + width] for i in range(0, len(table), width)]
+    # With no fork nothing is tested, so the walk stops on the last flag.
+    end = base + _cell(max(word.rfind(mark) for word in words), k) + (forks > 0)
+
+    def leaf(index: int) -> str:
+        pos = 0
+        out: list[str] = []
+        for i, bit in enumerate(words[index]):
+            if bit == mark:
+                dest = _cell(i, k)
+                out.extend((">" * (dest - pos), "+"))
+                pos = dest
+        out.append(">" * (end - base - pos))
+        return "".join(out)
+
+    tree = one_way_tree(
+        table,
+        forks,
+        leaf,
+        one=_ONE_ARM,
+        zero=_ZERO_ARM,
+        fold=",>>",
+        leads=[",--------" * gap for gap in gaps[:forks]],
+    )
+    return tree + "<" * (end + forks - base)
 
 
 def shorter_lookup(table: str, n: int, tree: str) -> str:
-    """Price both choices of initial result, then emit the shortest winning layout."""
+    """Race the word of one flags, and of zero flags, against ``tree``."""
     kept = essential_inputs(table, n)
     gaps = [b - a - 1 for a, b in zip([-1, *kept], [*kept, n], strict=True)]
     table = read_at(table, kept, n)
     n = len(kept)
     k = suffix_bits(n)
-    positive = _decoder(n, k, gaps, inverted=True)
-    if len(tree) <= len(positive):
-        return tree
-    pieces = list(_pieces(table, n, k, gaps))
-    direct, inverted = len(positive) + 2, len(positive)
-    for part in pieces:
-        if part[0] not in "01":
-            direct += len(part)
-            inverted += len(part)
-            continue
-        ones = part.count("1")
-        if ones:
-            direct += ones + 2 * _cell(part.rindex("1"), k)
-        if ones < len(part):
-            inverted += len(part) - ones + 2 * _cell(part.rindex("0"), k)
-    if len(tree) <= min(direct, inverted):
-        return tree
-    mark = "1" if direct <= inverted else "0"
-    out = []
-    for part in pieces:
-        if part[0] not in "01":
-            out.append(part)
-            continue
-        pos = 0
-        for i, bit in enumerate(part):
-            if bit == mark:
-                dest = _cell(i, k)
-                out.extend((">" * (dest - pos), "+"))
-                pos = dest
-        out.append("<" * pos)
-    out.append(positive if mark == "0" else _decoder(n, k, gaps, inverted=False))
-    return "".join(out)
+    best = tree
+    for mark in "10":
+        decoder = _decoder(k, gaps, inverted=mark == "0")
+        if len(decoder) < len(best):
+            best = min(best, _tour(table, n, k, gaps, mark) + decoder, key=len)
+    return best

@@ -1,0 +1,81 @@
+"""The tape lookup, read back from its pixels."""
+
+import random
+from dataclasses import replace
+from itertools import pairwise
+
+import pytest
+
+import esolangs
+from esolangs.languages.line.generator.tape import (
+    least_height,
+    tape_graph,
+    tape_plan,
+)
+from esolangs.languages.line.interpreter.extract import extract_mask
+from esolangs.languages.line.interpreter.mask import from_grey
+from esolangs.languages.line.interpreter.simulate import (
+    IO,
+    _drive,
+    _Frame,
+    _freeze_node,
+    _freeze_program,
+    compile_program,
+)
+
+
+def _pixels(core: str, n: int, kept: tuple[int, ...], unit: int) -> tuple[_Frame, ...]:
+    canvas = tape_plan(core, n, kept, least_height(unit), unit)()
+    mask = from_grey(canvas.pixels)
+    return _freeze_program(compile_program(extract_mask(mask, scale=1, unit=unit)))
+
+
+def _answer(frames: tuple[_Frame, ...], bits: str) -> str:
+    """What one row prints, once every input is read."""
+    inputs = iter(map(int, bits))
+    out: list[int] = []
+    _drive(frames, IO(read=lambda: next(inputs), write=out.append))
+    assert next(inputs, None) is None
+    return "".join(map(str, out))
+
+
+@pytest.mark.parametrize("unit", [8, 20])
+@pytest.mark.parametrize("kept", [(0, 1), (1, 4), (0, 2, 5), (3, 4, 5), (1, 2, 3, 4)])
+def test_pixels_and_graph_answer_past_ignored_inputs(
+    kept: tuple[int, ...], unit: int
+) -> None:
+    rng = random.Random(unit)
+    core = format(rng.getrandbits(1 << len(kept)), f"0{1 << len(kept)}b")
+    programs = _pixels(core, 6, kept, unit), _freeze_node(tape_graph(core, 6, kept))
+    for row in range(64):
+        bits = f"{row:06b}"
+        expected = core[int("".join(bits[i] for i in kept), 2)]
+        for frames in programs:
+            assert _answer(frames, bits) == expected, (kept, bits)
+
+
+def test_a_dense_table_answers_every_row() -> None:
+    """The table holds every pair of neighbouring entries."""
+    core = format(random.Random(5).getrandbits(256), "0256b")
+    entries = [core[at : at + 2] for at in range(0, 256, 2)]
+    assert len(set(pairwise(entries))) == 16
+    frames = _pixels(core, 8, tuple(range(8)), 8)
+    for row in range(256):
+        assert _answer(frames, f"{row:08b}") == core[row]
+    # Positive control: one entry more in the table's strand, a wrong row.
+    table = max(range(len(frames)), key=lambda at: len(frames[at].ops))
+    ops = list(frames[table].ops)
+    at = next(i for i, (op, _) in enumerate(ops) if op == "+")
+    ops[at] = "+", ops[at][1] + 1
+    broken = list(frames)
+    broken[table] = replace(frames[table], ops=tuple(ops))
+    assert any(
+        _answer(tuple(broken), f"{row:08b}") != core[row] for row in range(1 << 8)
+    )
+
+
+@pytest.mark.parametrize(("balance", "side"), [(False, 2706), (True, 1707)])
+def test_random_tables_ship_the_lookup(*, balance: bool, side: int) -> None:
+    table = format(random.Random(108).getrandbits(256), "0256b")
+    image = esolangs.generate("Line", table, balance=balance).source
+    assert max(image.dimensions) == side

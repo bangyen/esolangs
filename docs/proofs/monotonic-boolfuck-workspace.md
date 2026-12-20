@@ -3,8 +3,9 @@
 Through four inputs exhaustive native execution gives workspace maxima
 24, 46, 73 and 133 bits and command maxima 31, 57, 91 and 145; the flat
 tape ships every table but those of the last input alone. At five inputs
-the counted layout never ships and the bounds below are not attained.
-Among the tree and counted layouts, from six inputs the maximum workspace
+the counted layout never ships and the bounds below are not attained;
+from there the [word tree](#word-tree) replaces the flat tape on dense tables.
+Among the tree and counted layouts, from seven inputs the maximum workspace
 and execution both occur on the all-one input to the function that prints zero exactly when
 one input is zero.
 
@@ -120,3 +121,21 @@ For a table with at most $w$ distinct subtables per level, padding and
 block widths are $O(w)$, both child jumps span at most two bands of
 width $O(w^2)$, and there are at most $nw$ guards. The shared source
 is $O(nw^3)$ characters.
+
+## Word tree
+
+From five essential inputs a tree over the first $n-K$,
+$K=\lfloor(n+4)/2\rfloor$, writes one word of $2^K$ rows. Only one arm of a
+node runs, and no word cell is written twice, so a path sets at most its own
+`1` commands and one cell an input: the read bit. The neighbour that absorbs
+the other seven is a `1` command. Take $P$ as the most `1` commands on any path.
+
+Every address is nonnegative. A node enters its arm at most two cells right,
+each level moves one more on leaving, and a word spans $2^{K+1}$, so none
+exceeds $A=2^{K+1}+3(n-K)+3$. The pointer, PC, input cursor and buffers add as
+above, for $W=(P+n+1)b(A)+b(L)+b(n)+11$ bits. With $2^K=O(\sqrt T)$ this is
+$O(n\sqrt T)$.
+
+A taken loop costs its body and three commands, a skipped one a single command.
+The reader's bits are independent of the word the tree picks, so $E$, the
+longest tree path and then every reader jump taken, is attained.

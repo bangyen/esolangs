@@ -21,10 +21,10 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.irc_trench.generator", "irc_trench_request"
         ),
         layout=SourceLayout(
-            no_wrap="layer 1 walks the table along row 0; a break moves cells",
+            no_wrap="the layers walk a grid; a break moves cells",
             grid=True,
         ),
-        # Branch-free: one table row and one ``^`` run per essential input.
+        # Branch-free: the table, and one ``^`` run per essential input.
         shape=Shape.LOOKUP,
     )
 

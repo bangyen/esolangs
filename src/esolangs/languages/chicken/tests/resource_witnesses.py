@@ -1,6 +1,7 @@
 """Named witnesses for Chicken resource bounds."""
 
 from esolangs.languages.chicken.proof_formulas import loop_width
+from tests.support.witness_tables import on_inputs
 
 
 def _largest_source(n: int) -> str:
@@ -38,4 +39,8 @@ def _longest_run(n: int) -> str:
 def resource_tables(n: int) -> tuple[str, ...]:
     """Keep every variable essential and maximize nonconstant imbalance."""
     longest = (_longest_run(n),) if n >= 10 else ()
+    if n in (7, 8):
+        # Ignoring input 1 breaks the input loop's consecutive run.
+        gap = (0, *range(2, n))
+        longest = (on_inputs(_largest_source(n - 1), gap, n),)
     return ("0" + "1" * ((1 << n) - 1), _largest_source(n), *longest)

@@ -118,18 +118,17 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: straight line" }
 
 [resource_evidence.workspace]
-# From n=7 a folded literal stages a dense stretch (at most T bits) in
-# cell 2 beside cell 1's shifted number (at most T+1 bits).
-cases = [
-    { through = 6, expression = "T+2n+14+bl(L)+bl(n)" },
-    { expression = "2T+2n+15+bl(L)+bl(n)" },
-]
-# n=9 corpus reaches 53% of the formula: an upper bound past six.
-exact = [5, 6]
-arities = [5, 6, 8, 9]
+# W: a folded program's bits over every row (proof_formulas), 0 for one
+# literal.  A fold stages a dense stretch (at most T bits) in cell 2 beside
+# cell 1's shifted number (at most T+1 bits): 388 bits at n=8, against
+# 298 for the one literal and 2T+2n+15+bl(L)+bl(n) = 555 at most.
+expression = "max(W,(1-min(W,1))*(T+2n+14+bl(L)+bl(n)))"
+source_terms = { names = ["W"], provider = "esolangs.languages.super_snusp.proof_formulas:workspace_terms" }
+exact = true
+arities = [5, 6, 7, 8, 9]
 first = 5
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n = {previous}: flat lookup" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: one literal, or a fold's W" }
 
 [resource_evidence.scaling]
 formula_ref = "execution"

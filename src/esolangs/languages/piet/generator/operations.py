@@ -1,15 +1,14 @@
-"""Build linear-size raster lookups for Boolean truth tables.
+"""Piet commands, the lookup's command list and the two-row strip that draws it.
 
-A constant half is not folded ([ablations.halved_lookup]); a repeated
-subtable is not shared: a strip has no jump, and copying an entry back costs a
-depth-sized push (one codel per level), more than the 1.5-codel entry it
-replaces.
+A constant half is not folded ([ablations.halved_lookup]).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cache
+from math import isqrt
 
 from esolangs.generation.lookup import exceptional_row, majority_bias
 from esolangs.generation.projection import essential_inputs, read_at
@@ -27,6 +26,8 @@ _POP = (0, 2)
 _ADD = (1, 0)
 _SUBTRACT = (1, 1)
 _MULTIPLY = (1, 2)
+_DIVIDE = (2, 0)
+_MODULO = (2, 1)
 _NOT = (2, 2)
 _GREATER = (3, 0)
 _POINTER = (3, 1)
@@ -46,6 +47,26 @@ class _Operation:
 
 def _push(value: int) -> _Operation:
     return _Operation(_PUSH, value)
+
+
+@cache
+def _number(value: int, literal: int | None = None) -> tuple[_Operation, ...]:
+    """Push ``value``: a block, or doubling and squaring where that is narrower.
+
+    No block passes ``literal`` codels, when given (four at least).
+    """
+    if value <= 4:
+        return (_push(value),) if value else (_push(1), _Operation(_NOT))
+    half = [*_number(value // 2, literal), _Operation(_DUPLICATE), _Operation(_ADD)]
+    if value % 2:
+        half += [_push(1), _Operation(_ADD)]
+    found = [tuple(half)]
+    if (root := isqrt(value)) ** 2 == value:
+        square = (_Operation(_DUPLICATE), _Operation(_MULTIPLY))
+        found.append((*_number(root, literal), *square))
+    if literal is None or value <= literal:
+        found.append((_push(value),))
+    return min(found, key=_price)
 
 
 def _literal_product(
@@ -132,13 +153,9 @@ def _linear_candidates(
 
 
 def _candidates(
-    truth_table: str,
-    inputs: int,
-    *,
-    projection: tuple[list[int], str] | None = None,
-    linear: list[list[_Operation]] | None = None,
+    truth_table: str, inputs: int, *, literal: int | None = None
 ) -> list[list[_Operation]]:
-    """Return literal products, a majority count, or the plain lookup.
+    """Return a constant's commands, or every family that computes the table.
 
     Every input is read, but only the essential ones index the table: an
     ignored input is popped, and the stored table is projected onto the rest.
@@ -154,99 +171,78 @@ def _candidates(
         )
         operations.append(_Operation(_OUT_NUMBER))
         return [operations]
-    if projection is None:
-        essential = essential_inputs(truth_table, inputs)
-        truth_table = read_at(truth_table, essential, inputs)
-    else:
-        essential, truth_table = projection
-    if linear is None:
-        linear = _linear_candidates(truth_table, essential, inputs)
-    if linear:
-        return linear
-    # An entry is 1 codel for a 1 and 2 for a 0: the complemented table is
-    # also stored, with a ``not`` on the selected entry.
-    complement = "".join("10"[int(bit)] for bit in truth_table)
-    return [
-        _lookup(truth_table, essential, inputs),
-        _lookup(complement, essential, inputs, flipped=True),
-    ]
+    essential = essential_inputs(truth_table, inputs)
+    table = read_at(truth_table, essential, inputs)
+    found = _linear_candidates(table, essential, inputs)
+    if len(essential) > 1:
+        found += [
+            _lookup(table, essential, inputs, flipped=flipped, literal=literal)
+            for flipped in (False, True)
+        ]
+    return found
 
 
-def _operations(
-    truth_table: str, inputs: int, *, candidates: list[list[_Operation]] | None = None
-) -> list[_Operation]:
-    """Return the shortest strip of commands for the table."""
-    if candidates is None:
-        candidates = _candidates(truth_table, inputs)
-    return min(candidates, key=_area)
+def _operations(truth_table: str, inputs: int) -> list[_Operation]:
+    """Return the narrowest strip of commands for the table."""
+    return min(_candidates(truth_table, inputs), key=_price)
 
 
-def _area(operations: list[_Operation]) -> int:
-    return sum(operation.size for operation in operations)
-
-
-def _row_number(essential: list[int], inputs: int, start: int) -> list[_Operation]:
-    """Read inputs ``start`` on into a row number, MSB first, popping ignored ones."""
-    operations = [_push(1), _Operation(_NOT)]
-    for i in range(start, inputs):
-        if i in essential:
-            operations.extend(
-                (
-                    _push(2),
-                    _Operation(_MULTIPLY),
-                    _Operation(_IN_NUMBER),
-                    _Operation(_ADD),
-                )
-            )
-        else:
-            operations.extend((_Operation(_IN_NUMBER), _Operation(_POP)))
-    return operations
-
-
-def _select(size: int) -> list[_Operation]:
-    """Roll the entry at the row number to the top of ``size`` stacked entries.
-
-    roll expects [..., depth, rolls].  Swap the table past the row number, then
-    -(row + 1) rotates the requested entry to the top.
-    """
-    return [
-        _push(size),
-        _push(2),
-        _push(1),
-        _Operation(_ROLL),
-        _push(1),
-        _Operation(_ADD),
-        _push(1),
-        _push(2),
-        _Operation(_SUBTRACT),
-        _Operation(_MULTIPLY),
-        _Operation(_ROLL),
-    ]
-
-
-def _entries(table: str) -> list[_Operation]:
+def _reads(cells: range, essential: list[int]) -> list[_Operation]:
+    """Read ``cells`` into a row number, MSB first, popping the ignored ones."""
     operations: list[_Operation] = []
-    for bit in table:
-        operations.append(_push(1))
-        if bit == "0":
-            operations.append(_Operation(_NOT))
+    started = False
+    for cell in cells:
+        if cell not in essential:
+            operations += [_Operation(_IN_NUMBER), _Operation(_POP)]
+            continue
+        if started:
+            operations += [_push(2), _Operation(_MULTIPLY)]
+        operations.append(_Operation(_IN_NUMBER))
+        if started:
+            operations.append(_Operation(_ADD))
+        started = True
     return operations
+
+
+#: A pair of rows is pushed as e in 1..4; row q of the pair is e // (q + 1) % 2.
+_PAIRS = {"10": 1, "01": 2, "11": 3, "00": 4}
+_FLIPPED = {"01": 1, "10": 2, "00": 3, "11": 4}
 
 
 def _lookup(
-    table: str, essential: list[int], inputs: int, *, flipped: bool = False
+    table: str,
+    essential: list[int],
+    inputs: int,
+    *,
+    flipped: bool = False,
+    literal: int | None = None,
 ) -> list[_Operation]:
-    """Return the table pushed whole and the row number rolled to the top.
+    """Push the pairs last first, roll one up by row number, then read its bit.
 
-    ``flipped`` marks a complemented ``table``: the selected entry is negated.
+    ``roll(count, row)`` sinks ``row`` pairs, so pair ``row`` ends on top and
+    the number needs neither a sign nor an offset.  The last essential input
+    is read only then, so no copy of the row number is kept.  ``flipped``
+    stores the complement and negates the answer.
     """
-    return [
-        *_entries(table),
-        *_row_number(essential, inputs, 0),
-        *_select(len(table)),
-        *([_Operation(_NOT)] if flipped else []),
-        _Operation(_OUT_NUMBER),
+    codes = _FLIPPED if flipped else _PAIRS
+    pairs = [codes[table[i : i + 2]] for i in range(0, len(table), 2)]
+    last = essential[-1]
+    operations = [_push(pair) for pair in reversed(pairs)]
+    operations += _number(len(pairs), literal)
+    operations += _reads(range(last), essential)
+    operations += [
+        _Operation(_ROLL),
+        _Operation(_IN_NUMBER),
+        _push(1),
+        _Operation(_ADD),
+        _Operation(_DIVIDE),
+        _push(2),
+        _Operation(_MODULO),
     ]
+    if flipped:
+        operations.append(_Operation(_NOT))
+    operations += _reads(range(last + 1, inputs), essential)
+    return [*operations, _Operation(_OUT_NUMBER)]
 
 
 def _next_colour(colour: Pixel, change: Change) -> Pixel:
@@ -257,61 +253,46 @@ def _next_colour(colour: Pixel, change: Change) -> Pixel:
     )
 
 
-def strip(
-    operations: list[_Operation],
-    initial: Pixel,
-    next_colour: Callable[[Pixel, Change], Pixel],
-) -> Raster:
-    """Lay ``operations`` out as one row of blocks, block traversal rules.
-
-    A three-codel initial block reaches row 1.  It supplies the first read
-    or an ignored pop; the final vertical block is entered at its middle codel,
-    so every DP/CC exit is blocked and the program terminates.
-    """
-    blocks: list[tuple[Pixel, int]] = []
-    first_read = operations[0].change == _IN_NUMBER
-    colour = next_colour(initial, _IN_NUMBER if first_read else _POP)
-    if first_read:
-        operations = operations[1:]
+def _columns(operations: Sequence[_Operation]) -> int:
+    """Columns :func:`strip` gives the commands' blocks, the halt's aside."""
+    columns, spare = 0, False
     for operation in operations:
-        blocks.append((colour, operation.size))
-        colour = next_colour(colour, operation.change)
-
-    width = 2 + sum(size for _, size in blocks) + 1
-    rows = [[BLACK for _ in range(width)] for _ in range(3)]
-    rows[0][0] = rows[1][0] = rows[1][1] = initial
-    x = 2
-    for block_colour, size in blocks:
-        rows[1][x : x + size] = [block_colour] * size
-        x += size
-    rows[0][x] = rows[1][x] = rows[2][x] = colour
-    return Raster(tuple(tuple(row) for row in rows))
+        size = operation.size - (spare and operation.size > 2)
+        columns += (size + 1) // 2
+        spare = size % 2 == 1
+    return columns
 
 
-def compact_strip(
-    operations: list[_Operation],
-    initial: Pixel,
-    next_colour: Callable[[Pixel, Change], Pixel],
-) -> Raster:
-    """Lay ``operations`` out in 2-codel-tall columns along rows 1 and 2.
+def _price(operations: Sequence[_Operation]) -> tuple[int, int]:
+    """Rank commands by strip width, then by count."""
+    return _columns(operations), len(operations)
 
-    Only the chunk route uses it, which pushes its entries before any read,
-    so the initial block is always an ignored pop.
+
+def strip(operations: Sequence[_Operation], initial: Pixel = _INITIAL) -> Raster:
+    """Lay the commands out as two rows of blocks, left to right.
+
+    Each block fills columns downward, so the top of its right column is its
+    exit and touches the next block.  An odd block leaves the cell below that
+    exit spare; a push of three or more takes it, two cells joining it to the
+    rest.  The halt is an L over the last command's spare cell: both ends of
+    its left column and of every other side face black or the edge, so no exit
+    remains.
     """
-    assert operations[0].change != _IN_NUMBER
-    blocks: list[tuple[Pixel, int]] = []
-    colour = next_colour(initial, _POP)
+    rows: list[list[Pixel]] = [[], []]
+    colour, spare = initial, False
     for operation in operations:
-        blocks.append((colour, operation.size))
-        colour = next_colour(colour, operation.change)
-
-    width = 2 + sum((size + 1) // 2 for _, size in blocks) + 1
-    rows = [[BLACK for _ in range(width)] for _ in range(3)]
-    rows[0][0] = rows[1][0] = rows[1][1] = initial
-    x = 2
-    for block_colour, size in blocks:
-        for k in range(size):
-            rows[1 + (k & 1)][x + (k >> 1)] = block_colour
-        x += (size + 1) // 2
-    rows[0][x] = rows[1][x] = rows[2][x] = colour
-    return Raster(tuple(tuple(row) for row in rows))
+        size = operation.size
+        if spare and size > 2:
+            rows[1][-1] = colour
+            size -= 1
+        rows[0] += [colour] * ((size + 1) // 2)
+        rows[1] += [colour] * (size // 2)
+        spare = size % 2 == 1
+        if spare:
+            rows[1].append(BLACK)
+        colour = _next_colour(colour, operation.change)
+    assert rows[1][-2:] == [BLACK, BLACK], "the halt needs two single-codel commands"
+    rows[1][-1] = colour
+    for row in rows:
+        row.append(colour)
+    return Raster(tuple(map(tuple, rows)))

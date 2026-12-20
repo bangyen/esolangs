@@ -11,13 +11,14 @@ item, a bare expression; inputs are read first to last, the answer after
 the last read.
 
 Both that shared form and the all-inline tree are priced arithmetically and
-only the shorter is built, so generation stays O(T).
+only the shorter is built.  Dense tables instead ship a flat list of residual
+names indexed by the inputs above them (:func:`_list`); generation stays O(T).
 
 Size:
-    O(T): at most 5T + 23 chars from the inline tree: 3T for leaves,
-    2(T - 1) for branches and 15 for the ``Q`` header.
+    O(T): at most T + 2n + 106 chars at n=6..8, T/2 + 2n + 240 at n=9..14 and
+    359T/1024 + 2n + 3260 beyond, from the list (docs/proofs/bruijndejx-size.md).
     A fold saves at least a 3-char leaf and the ``I`` header costs 13.
-    n=4 parity: 69 chars, n=10 random 1847: 1,218 chars.  Constant
+    n=4 parity: 69 chars, n=10 random 1847: 772 chars.  Constant
     tables: 2n + 16.
 
 Decisions:
@@ -27,8 +28,10 @@ Decisions:
     named 1,218 ([ablations.named_sharing_20261117]).
 """
 
+from collections import Counter
+
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import _residual_ids
+from esolangs.generation.projection import ResidualDiagram, _residual_ids
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -59,6 +62,81 @@ def _name_length(k: int) -> int:
         block *= len(_REST)
         length += 1
     return length
+
+
+#: ``STEP k d s = k (W d) (? s (d s) s)`` with ``W d f = d (d f)``: reads a bit
+#: and on 1 drops as many entries as ``d`` does; ``IGNORED k d s = k d (I s)``.
+_STEP = "[[[0 0 1.0?:.[0 2.2.]2:]]]"
+_IGNORED = "[[[0I.1 2:]]]"
+
+
+def _list(diagram: ResidualDiagram, rows: list[int], cut: int) -> str:
+    """Index the residuals at level ``cut`` from a flat list of their names.
+
+    Missing dots are added at the end, so ``e_m .. e_0 S`` applies the
+    selector S to every entry, row 0 first.  S is STEP once a level above the
+    cut, applied inside out to ``K``, which drops one entry, and the
+    identity; the entry it picks reads the remaining inputs and halts, so
+    the entries after it never run.  ``rows`` are the level's residuals in
+    row order.  An ignored level above the cut stores nothing.
+    """
+    children = diagram.children
+    upper = [
+        any(children[node][0] != children[node][1] for node in level)
+        for level in diagram.levels[:cut]
+    ]
+    used = Counter(rows)
+    lower = [node for level in reversed(diagram.levels[cut:-1]) for node in level]
+    parents = Counter(
+        child for node in lower for child in set(children[node]) if child >= 2
+    )
+    step, ignored = _name(0), _name(1)
+    names: dict[int, str] = {}
+    issued = 1 + (not all(upper))
+    for node, _ in used.most_common():
+        names[node] = _name(issued)
+        issued += 1
+    texts = {0: _LEAF[0], 1: _LEAF[1]}
+    declared = []
+    branch = fold = False
+    for node in lower:
+        zero, one = children[node]
+        left, right = (names[c] + " " if c in names else texts[c] for c in (zero, one))
+        branch, fold = branch or zero != one, fold or zero == one
+        text = left + "I." if zero == one else right + left + "Q:"
+        if node not in names and parents[node] >= 2:
+            names[node] = _name(issued)
+            issued += 1
+        if node in names:
+            declared.append(f"{names[node]}={text};")
+        else:
+            texts[node] = text
+    fold = fold or not all(upper)
+    head = _BRANCH * branch + _IGNORE * fold + f"{step}={_STEP};"
+    if not all(upper):
+        head += f"{ignored}={_IGNORED};"
+    levels = "".join((step if reads else ignored) + "." for reads in upper)
+    entries = " ".join(names[node] for node in reversed(rows))
+    return f"{head}{''.join(declared)}{entries}[0][[1]][[0]]{levels}:"
+
+
+#: Inputs a listed residual may leave: names of four-input residuals cost
+#: more than their shorter list saves at every table size in reach.
+_SUFFIXES = (1, 2, 3)
+
+
+def _lists(diagram: ResidualDiagram, n: int) -> list[str]:
+    """Return the flat list at each cut that leaves :data:`_SUFFIXES` inputs."""
+    children = diagram.children
+    rows = [diagram.levels[0][0]]
+    made = []
+    for cut in range(1, n):
+        reads = any(children[x][0] != children[x][1] for x in diagram.levels[cut - 1])
+        width = 2 if reads else 1
+        rows = [child for node in rows for child in children[node][:width]]
+        if n - cut in _SUFFIXES:
+            made.append(_list(diagram, rows, cut))
+    return made
 
 
 def bruijndejx(truth_table: str) -> str:
@@ -99,8 +177,12 @@ def bruijndejx(truth_table: str) -> str:
         total += size[root] + len(_BRANCH) * branch + len(_IGNORE) * ignore
         return total, branch, ignore
 
-    named = rank if price(rank)[0] < price({})[0] else {}
-    _, branch, ignore = price(named)
+    named = min(({}, rank), key=lambda names: price(names)[0])
+    shared, branch, ignore = price(named)
+    if root >= 2 and diagram.constants[root] is None:
+        listed = min(_lists(diagram, n), key=len, default="")
+        if listed and len(listed) < shared:
+            return listed
     texts = {0: _LEAF[0], 1: _LEAF[1]}
     declarations = [_BRANCH * branch, _IGNORE * ignore]
 

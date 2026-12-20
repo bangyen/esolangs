@@ -100,12 +100,10 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Average the two polarity prices at full width and opposite final bits."""
-    if n <= 2:
-        return {"F": (53, 97)[n - 1]}
+    """Average the two polarity prices of a full prefix over distinct words."""
+    if n <= 3:
+        return {"F": (53, 97, 136)[n - 1]}
     k = suffix_bits(n)
     word = 1 << k
     groups = 1 << (n - k)
-    return {
-        "F": groups * (7 * word // 2 + 6 * k + 10) + 2 * n + 4 * k + 3 * word // 2 + 50
-    }
+    return {"F": groups * (2 * word + 3 * k + 13) + n + 8 * k + 3 * word + 50}
