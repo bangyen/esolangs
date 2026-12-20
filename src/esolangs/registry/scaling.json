@@ -44,7 +44,7 @@
   "globe": "linear: worst S (n=1..15), S (n=16..31), 32T (n\u226532) characters. S counts packed cells, decoder rules and control states (exact\u226422)",
   "hot": "linear: worst U (n=1..4), 197 (n=5), 234 (n=6), T+11n+89 (n\u22657) characters (exact\u226412)",
   "iebel": "linear: worst 47 (n=1), 74 (n=2), 138 (n=3), 208 (n=4), 342 (n=5), 587 (n=6), F (n\u22657) characters",
-  "inject": "linear: worst T+92 characters past n = 4",
+  "inject": "linear: worst D characters. D is the least floor(T/r)+(T mod r)+92+expansion over r<=8",
   "intercal": "linear: worst F characters. F prices the packed words and their selectors",
   "irc_trench": "linear: worst 10 (n=1), 2T+5n+1 (n=2..5), (2^J+2)*C (n\u22656) cells",
   "kiss": "linear: worst 7T-5 (n=1..5), 359 (n=6), 429 (n=7), T+11n+175 (n\u22658) characters: the tree, then the lookup",

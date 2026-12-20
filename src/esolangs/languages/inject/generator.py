@@ -15,10 +15,11 @@ the shared tree races a loop that halves the table string by each input
 level, which projects ignored inputs; all build in O(T).
 
 Size:
-    At most T + 92 characters from n=2 (the loop);
-    n=8 constant zero: 92 chars; n=8 parity: 348 chars, n=8 and: 348 chars;
+    At most T + 92 characters from n=2 (the loop), and from n=8 several rows
+    a symbol;
+    n=8 constant zero: 92 chars; n=8 parity: 281 chars, n=8 and: 281 chars;
     n=4 random 1847: 108 chars,
-    n=10 random 1847: 1,116 chars, n=12 random 1847: 4,188 chars.
+    n=10 random 1847: 480 chars, n=12 random 1847: 1,023 chars.
 
 Decisions:
     A subtree repeated at its level is written once, at its last occurrence,
@@ -288,12 +289,70 @@ def _inject_halving(lookup: WeightedLookup) -> str:
     """
     weights, projected = lookup
     names = _Names(len(weights))
-    lines = _reads(names)
+    lines, text = _packed(projected)
+    lines += _reads(names)
     lines += _halve(
         names, [(h, i) for h, i in zip(weights, names.inputs, strict=True) if h]
     )
     lines.append("send t")
-    return "\n".join([*lines, *_data(names, projected)])
+    return "\n".join([*lines, *_data(names, text)])
+
+
+#: Most rows a symbol stands for: a packed literal carries at most 8 bits.  Up
+#: to five rows the characters from ``_`` to ``~`` do; U+4E00 starts a longer
+#: run of assigned letters.
+_WIDEST = 8
+
+
+def _gray_class(bits: int, at: int, first: int) -> str:
+    """Return the symbols whose Gray code has bit ``at``, as a regex class body.
+
+    Symbol v stands for ``v ^ v >> 1``, whose bit ``at`` is set on one run of
+    ``2**(at + 1)`` in each ``2**(at + 2)``: half the runs of a binary code.
+    """
+    run, size = 2 << at, 1 << bits
+    parts = []
+    for start in range(run // 2, size, 2 * run):
+        stop = min(start + run, size) - 1
+        low, high = chr(first + start), chr(first + stop)
+        parts.append(low + "-" * (stop - start > 1) + high * (stop > start))
+    return "".join(parts)
+
+
+def _packed(bits: str, size: int = 0) -> tuple[list[str], str]:
+    """Return lines that expand block ``t``, and its text at ``size`` bits a symbol.
+
+    The default size is the shortest.
+    Every symbol, a non-digit, gets ``size`` zeros in front, then one line a
+    bit turns its zero into a one.  Bits past the last whole symbol stay.
+    """
+    size = size or min(
+        range(1, _WIDEST + 1), key=lambda size: _packed_length(len(bits), size)
+    )
+    if size == 1:
+        return [], bits
+    first = ord("_") if size <= 5 else 0x4E00
+    lines = [rf"inject t=(\D)/{'0' * size}\1"]
+    lines += [
+        rf"inject t=0({'.' * at}[{_gray_class(size, at, first)}])/1\1"
+        for at in range(size - 1, -1, -1)
+    ]
+    lines.append(r"inject t=\D/")
+    whole = len(bits) - len(bits) % size
+    text = []
+    for start in range(0, whole, size):
+        # Undo ``v ^ v >> 1`` from the top bit down.
+        value = 0
+        for bit in bits[start : start + size]:
+            value = 2 * value + (int(bit) ^ value & 1)
+        text.append(chr(first + value))
+    return lines, "".join(text) + bits[whole:]
+
+
+def _packed_length(rows: int, size: int) -> int:
+    """Return the characters ``rows`` take at ``size`` a symbol, expansion included."""
+    lines, _ = _packed("", size)
+    return rows // size + rows % size + sum(len(line) + 1 for line in lines)
 
 
 def _inject_loop(truth_table: str) -> str:
@@ -305,13 +364,16 @@ def _inject_loop(truth_table: str) -> str:
     So the first input picks the low position bit: ``t`` holds row ``r`` at
     ``r``'s bit reversal.  The read past the last input empties ``c``, the
     command with it, and ``skipif c`` falls out of the loop to ``send t``.
+    Symbols of several rows each are expanded first ([ablations.packed_rows]).
     """
     n = len(truth_table).bit_length() - 1
     table = "".join(
         truth_table[int(format(p, f"0{n}b")[::-1], 2)] for p in range(1 << n)
     )
+    lines, text = _packed(table)
     return "\n".join(
         [
+            *lines,
             "L;",
             "readto c",
             r"inject c=(.+)/inject t=^.{\1}/",
@@ -322,7 +384,7 @@ def _inject_loop(truth_table: str) -> str:
             "L;",
             "send t",
             "t;",
-            table,
+            text,
             "t;",
         ]
     )

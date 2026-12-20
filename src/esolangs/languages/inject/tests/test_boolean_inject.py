@@ -34,11 +34,11 @@ run_inject = _runner("inject", newline=True)
 class TestInject:
     """The decision tree of ``skipq`` guards over stored input blocks."""
 
-    def test_balanced_parity_chunks_the_table_square(self) -> None:
-        """Parity n=10: ~sqrt(T)-wide chunks, ~sqrt(T) lines (default: 1024 wide)."""
-        table = "".join(str((i).bit_count() % 2) for i in range(1 << 10))
+    def test_balanced_random_table_is_chunked_square(self) -> None:
+        """Random n=12: ~sqrt(T)-wide chunks, ~sqrt(T) lines (default: 686 wide)."""
+        table = f"{random.Random(12).getrandbits(1 << 12):04096b}"
         program = esolangs.generate("inject", table, balance=True).source
-        assert balance_score(str(program)) == (298, 1968, 142)
+        assert balance_score(str(program)) == (438, 5494, 270)
 
     def test_constant_subtrees_are_folded(self) -> None:
         """A table ignoring its later inputs costs one test, not ``n``."""
@@ -100,7 +100,7 @@ class TestInject:
 
     @pytest.mark.medium
     def test_shared_tree_wins_structured_tables(self) -> None:
-        """The shared tree wins AND from nine inputs, a projection from seven."""
+        """The shared tree wins AND from ten inputs, a projection from seven."""
 
         language = esolangs.Language("Inject")
         witnesses = construction_boundaries(language.name)["shared_tree_race"]
@@ -173,7 +173,7 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
     """The halving drops it to its declaration and ``readto``: 15 chars.
 
     The loop halves the full table, so the default projects only where
-    the halving is shorter: one ignored input at n=8 costs 721 against 348.
+    the halving is shorter: one ignored input at n=8 costs 721 against 281.
     """
     inner = "".join(str(int(row.bit_count() == 1)) for row in range(64))
     base = len(boolean._inject_halving(input_weights(inner, 6)))
@@ -274,10 +274,23 @@ def test_a_shared_tree_outruns_any_linear_step_bound() -> None:
     """
     blocks = format(int(_SHARED_BLOCKS, 16), "01024b")
     table = "".join("00101010" if b == "1" else "10000110" for b in blocks)
-    program = esolangs.generate("Inject", table).source
-    assert not program.startswith("L;")
-    assert "\ninject t=" not in program
+    # The packed loop ships: 1,615 characters.
+    program = boolean._inject_ordered(table, 13)
     stdin = esolangs.encode_inputs("Inject", row_bits(8035, 13), truth_table=table)
     steps = run_to_answer(make_vm("Inject", program, stdin=stdin))
     assert steps == 139 > 9 * 13 + 10
     assert steps == execution(13, program)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("rows", range(2, 9))
+def test_packed_symbols_expand_to_their_rows(rows: int) -> None:
+    """Every symbol of every size expands, with a remainder kept as digits."""
+    from esolangs.languages.inject.interpreter import run
+    from tests.interpreters.runner import run_program
+
+    bits = "".join(f"{value:0{rows}b}" for value in range(1 << rows)) + "10"[: rows - 1]
+    lines, text = boolean._packed(bits, rows)
+    assert len(text) == len(bits) // rows + len(bits) % rows
+    program = "\n".join([*lines, "send t", "t;", text, "t;"])
+    assert run_program(run, program, "").strip() == bits
