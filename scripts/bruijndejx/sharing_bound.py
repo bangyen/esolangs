@@ -1,4 +1,4 @@
-"""Replay the five- through eighteen-input Bruijndejx source maxima."""
+"""Replay the five-input Bruijndejx source maximum, where the tree still ships."""
 
 from collections import Counter
 from functools import cache
@@ -93,10 +93,9 @@ def _upper(n: int) -> int:
 
 
 def verify() -> None:
-    """Compare the shared upper bounds with the actual winners of the race."""
-    for n in range(5, 19):
-        (table,) = resource_tables(n)
-        assert len(bruijndejx(table)) == _upper(n)
+    """Compare the shared upper bound with the actual winner of the race."""
+    (table,) = resource_tables(5)
+    assert len(bruijndejx(table)) == _upper(5)
 
 
 if __name__ == "__main__":

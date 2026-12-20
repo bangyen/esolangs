@@ -17,7 +17,7 @@
   "boolfuck": "linear: worst 3T/2+23\u00b72^B+2^(M+1)+11M-9",
   "brainfuck": "linear: worst F",
   "brainif": "linear: worst 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), 1755 (n=5), 2548 (n=6), 3357 (n=7), F (n\u22658) characters",
-  "bruijndejx": "linear: worst 20n+3 (n=1..2), 32n-34 (n=3..4), 132 (n=5), 2T+72-112\u230an/8\u230b (n=6..8), 5T/4+107-32\u230an/12\u230b (n=9..12), 11T/16+2635 (n=13..16), 25T/32-6482 (n=17..18), S (n\u226519) characters",
+  "bruijndejx": "linear: worst 20n+3 (n=1..2), 32n-34 (n=3..4), 132 (n=5), T+2n+106 (n=6..8), T/2+2n+240 (n=9..14), 359T/1024+2n+3260 (n\u226515) characters",
   "caballo": "linear: at most 31 (n=2), 59 (n=3), 105 (n=4), 27T/8+16n-14 (n\u22655) characters (exact\u22644)",
   "chicken": "linear: worst 366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8) (n=1..5), 8n+11T/2+1952 (n=6), 2778 (n=7), 3552 (n=8), 8n+11T/2+1952 (n\u22659) characters",
   "circlefuck": "linear: worst T+52n+10 (n=1..2), T+34n+27 (n=3..7), T/4+34n+D (n\u22658) characters: table, clamped reads, digit-cell walks",
