@@ -212,10 +212,12 @@ def _check_constant_templates() -> None:
 
 
 def _without_diagram() -> contextlib.AbstractContextManager[object]:
-    """Pin the cascade routes: the diagram is shorter on these tables."""
+    """Pin the pair and symmetric cascades: other routes are shorter here."""
     never = (["~"] * 100_000, [1] * 100_000)
-    return patch(
-        "esolangs.languages.minsky_swap.generator._diagram", return_value=never
+    return patch.multiple(
+        "esolangs.languages.minsky_swap.generator",
+        _diagram=lambda *_: never,
+        _held_cascade=lambda *_: never,
     )
 
 
@@ -251,13 +253,6 @@ def _check_pair_leaves_now() -> None:
                 assert esolangs.read_answer("Minsky Swap", io.getvalue()) == table[row]
 
 
-#: Largest pair-cascade price with fewer than n essential inputs, for
-#: n=1..8 (n=1 has no m<n; the doc's list runs 91,131,171,211,258,312
-#: at n=2..7 and 498 at n=8). From the essential-subset enumeration in
-#: docs/proofs/minsky-swap-resources.md.
-_PAIR_M_LT_N = {1: 0, 2: 91, 3: 131, 4: 171, 5: 211, 6: 258, 7: 312, 8: 498}
-
-
 def _check_pair_source_cap() -> None:
     """A single non-10 pair retains every input and maximizes target digits."""
     with _without_diagram():
@@ -285,18 +280,16 @@ def _check_pair_source_cap_now() -> None:
         template = minsky_swap(table)
         # This runs under _without_diagram, so the template is the pair
         # route, not the shipped program: judge it against the pair
-        # price, not the shipped bound. The shipped maxima at n<=4
-        # (25, 38, 57, 92) are the diagram's; the pair route there is
-        # 50, 90, 130, 170. The pair price is the max of the
-        # all-essential price (_full_chars) and the largest m<n price
-        # (docs/proofs/minsky-swap-resources.md).
-        assert len(template) <= max(_full_chars(n, ""), _PAIR_M_LT_N[n])
+        # price, not the shipped bound.  The all-essential price is the
+        # largest (docs/proofs/minsky-swap-resources.md).
+        assert len(template) <= _full_chars(n, "")
         code = fill_runs(
             template, TEMPLATE_CHAR, minsky_swap_setters(template, n), [1] * n
         )
         machine = _Machine(code, ScriptedIO(""))
         steps, written = measure_run(machine)
-        assert steps == 16 * n - 3
+        # The trailing ignored inputs never run.
+        assert steps == 13
         if n > 5:  # n<=5 cases price the shipped programs, a diagram here
             assert steps <= execution(n, template)
             assert written.bits <= workspace(n, template)
@@ -347,3 +340,33 @@ def test_the_race_prices_both_routes() -> None:
             for d in range(depth + 1, 8):
                 fewer[d] = min(fewer[d], 2 * fewer[d - 1])
             assert diagram_chars(fewer) <= diagram_chars(caps)
+
+
+@pytest.mark.medium
+def test_held_rows_answer_every_row() -> None:
+    """Two or three held inputs, with an ignored input before, among or after."""
+    from random import Random
+
+    from esolangs.languages.minsky_swap.generator import _held_cascade, _render
+    from esolangs.languages.minsky_swap.interpreter import run
+
+    def answers(source: str, n: int) -> str:
+        out = ""
+        for row in range(1 << n):
+            io = ScriptedIO()
+            bits = [row >> (n - 1 - k) & 1 for k in range(n)]
+            run(fill_runs(source, TEMPLATE_CHAR, [("**", "++")] * n, bits), io)
+            out += io.getvalue().split()[1]
+        return out
+
+    rng = Random(1847)
+    for held in (2, 3):
+        for ignored in (None, 0, 4, 5):
+            table = "".join(rng.choices("01", k=64))
+            if ignored is not None:
+                mask = ~(1 << (5 - ignored))
+                table = "".join(table[row & mask] for row in range(64))
+            source = _render(*_held_cascade(table, 6, held)).source
+            assert answers(source, 6) == table
+            # Positive control: a place read one answer late.
+            assert answers(source.replace("+**~~", "***~~", 1), 6) != table

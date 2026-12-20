@@ -4,8 +4,8 @@ Write T=2^n and let m count essential inputs. A nonsymmetric lookup
 holds the final essential bit in scratch and stores the other m−1
 bits as a unary index. Its command line has 2^m+6m+12 commands at
 full support of the projection. Each ignored input adds four commands
-before the held bit or sixteen after it. Convexity in m bounds the
-length by max(T+6n+12,16n+4).
+before the held bit or two after the last cascade, where nothing runs.
+Convexity in m bounds the length by T+6n+12.
 
 ## Source
 
@@ -26,41 +26,29 @@ stage targets.
 For n=2..9, enumerate the nonempty subsets of essential positions.
 For each, price the extremal pairs above and the symmetric cascade
 with one jump per population count (both leaf targets have one digit).
-The largest pair prices with m<n are 91,131,171,211,258,312,498,836.
+The largest pair prices with m<n are 61,77,99,131,183,282,462,800.
 The full-support prices are 67,89,121,173,272,450,788,1444; symmetric
-prices are at most 49,65,81,97,113,129,145,161. The first-input negation
-wins through five inputs, including the unary maximum of 51.
+prices are at most 49,65,81,97,113,129,145,161.
 
-For n≥10 and m<n, the command line costs at most T/2+16n+12.
-There are at most T/4 pair targets, each at most three characters
-including a separator. At most 8n+10 other targets cost at most n+1
-characters each: every address is bounded by max(T+6n+13,16n+5),
-below 10^n. The resulting price is less than 5T/2 at n=10, and its
-polynomial overhead grows by less than a factor of two per input.
-The symmetric route fits the same bound: at most 8n+7 commands and
-3n+4 targets. Constants have one target and at most 3n+3 commands.
-Thus the full-support pair price is exact from n=6 onward.
+For n≥10 and m<n, the command line costs at most T/2+8n+12, and the
+at most T/4 pair targets and 8n+10 others cost no more than at full
+support. The symmetric route has at most 8n+7 commands and 3n+4
+targets. Constants have one target and at most 3n+3 commands.
+Thus the full-support pair price is the largest from n=2 onward.
 
 ## Written workspace
 
 The register pair and pointer together need at
 most n+2 bits from n=3. Full support uses two scratch bits and at most
-n−1 index bits. A trailing ignored bit can increase scratch to three
-bits but leaves m≤n−1; a zero index still uses one bit. The symmetric
+n−1 index bits; a zero index still uses one bit. The symmetric
 route uses at most 3+bl(n) and constants use less. Add one bit for the
 dump latch and the bit length of the command count for the cursor.
 
-At n=4, a pair program with m≥2 has at most 60 commands
-(maximize 2^m+6m+12+16(4−m) for m=2..4). A symmetric program has
-at most 39. With m=1 the cursor can take seven bits, but the index
-is always zero, so registers and pointer together need at most five.
-Both cases therefore fit in 13 bits. At n=1,2 the corresponding
-register and pointer ceiling is n+3; the first-input negation on all
-ones attains 10 and 12 bits. At n=3 it reaches 12 bits.
+At n=4, a pair program has at most 52 commands and a symmetric one
+at most 39, so both fit in 13 bits. At n=1,2 the register and pointer
+ceiling is n+3.
 
-From n=5 the largest cursor width is bl(T+6n+12): at five inputs
-the ignored-tail endpoint has the same bit length, and thereafter
-the full-support length dominates. On the all-ones input the
+From n=5 the largest cursor width is bl(T+6n+12). On the all-ones input the
 full-support pair witness holds index T/2−1 and scratch 2 at the
 same time. It writes the pointer, reaches the full command cursor,
 and sets the dump latch. The same witness attains 13 bits at n=4.
@@ -139,7 +127,7 @@ The p=22 table
 `1011101010100010101000010110111010011010101010000111101010101010`
 ships 263 (pair 263, diagram 264), so 263 is the exact maximum at n=6.
 
-## Diagram at n=7: the shipped maximum is 436
+## Diagram at n=7: the pair cascade and the diagram race to 436
 
 Let p be the number of `10` pairs, m_d the number of distinct
 nonconstant nodes at depth d, V(k) = 4·((k−1)//2) + (k−1)%2 (V(0) = 0,
@@ -213,7 +201,8 @@ pair = G(E) + p with G ≤ 387 at full support (computed for all 127
 essential subsets), so pair ≤ 436; p ≥ 50 is closed by the diagram
 route, diagram ≤ 429. The p=49 table
 `10101011011010101010100010100101100010101010100100101010101010101010111010011010101001111110101010100110101010101010001010101010`
-ships 436 (pair 436, diagram 437), so 436 is the exact maximum at n=7.
+has a pair cascade of 436 and a diagram of 437, so 436 is their exact maximum
+at n=7; the cascade holding two inputs caps the shipped program at 367.
 
 ## From n=8: the race between the pair cascade and the diagram
 
@@ -222,7 +211,22 @@ pairs with k not `10` is one of C(P, k)·3^k, and a level's distinct blocks
 share the table's 2^(n−1) − p such pairs, so p caps every m_d
 (`level_widths`). Bound7′ less its slack grows with each m_d: a node adds
 at least 2 + 2w characters, w its level's target digits, and gives back at
-most 1 + 2w through the slack and a forced jump. So the shipped program is at
-most max_p min(G(n) + p, bound7′): 759, 2590, 5066 and 9904 at n = 8, 10, 11
-and 12. A 98-pair table ships 759, so n=8 is exact; climbs reach 2587, 5041
-and 9746.
+most 1 + 2w through the slack and a forced jump. So the two are at most
+max_p min(G(n) + p, bound7′): 759, 2590, 5066 and 9904 at n = 8, 10, 11
+and 12.
+
+## From n=7: the cascades holding two or three inputs
+
+With k inputs held, every `~` of the last cascade but one targets a rung, at
+most as wide as place 0's, and the rest depends only on n and k
+(`held_chars`). Place 2^(2^k)−1 must occur for a whole ladder, and its target
+is 6. So the shipped program is at most the shorter of the two: 367, 543, 1531
+and 2826 with two held at n = 7, 8, 10 and 11, and 4863 with three at 12, all
+below the race above. Rows of wide targets and one top place attain each.
+
+On all ones into the top place the run takes 6(n−2)+T/4−1 commands of stages,
+10 for the held inputs, T/4+1 for the cascade, 46 of ladder, 22 of answers and
+the two leaf jumps: T/2+6n+68. The line has T/2+6n+71. With three held they
+are T/4+6n+1050 and T/4+6n+1053, less from n=12, where that cascade ships on
+tables that fill the ladder. The index takes n−2 bits beside a scratch of at
+most 6, or n−3 beside 14, so the registers still take n+1 bits.

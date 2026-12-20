@@ -10,7 +10,7 @@ admitted = 2020-07-25T21:13:52-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "uniform ++/** runs; weighted stages index higher essential inputs while the last essential input stays in scratch through bounded ignored-tail macros, and a cascade routes row pairs to four fixed leaves; symmetric tables count set inputs"
+qualification = "uniform ++/** runs; weighted stages index the higher essential inputs while the last one to three stay in scratch, and a cascade routes row pairs to four fixed leaves, or 4 or 8 rows into a ladder that adds their place in a shared sequence of answers to the scratch before a second cascade reads it; symmetric tables count set inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 10, "5" = 10, "6" = 14, "7" = 18 }, source_units = 41 }
@@ -63,7 +63,7 @@ version = 1
 arity = 8
 rule = "random"
 seed = 1847
-size = 684
+size = 535
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -72,7 +72,7 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2343
+size = 1498
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
@@ -81,10 +81,21 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 8913
+size = 4801
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
+
+[ablations.held_rows]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1498, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
+notes = "The last two or three inputs stay in the scratch, doubled before each is read, so a ~ routes 4 or 8 rows. Its target enters a ladder of *+* rungs that adds the rows' place in two interleaved halves of a de Bruijn sequence, and one cascade reads the sum. Random tables, old to new: nothing through n=6, 10.0% at n=7, 22.6% at n=8 (200 tables each), 31.2% at n=9, 36.5% at n=10, 46.4% at n=12 and 56.4% at n=14. Three inputs ship from n=12, where they save 9.4% over two, 24% at n=13 and 32% at n=14. Raced, so no table grows. It supersedes two_low_bits_leaf_split, whose 16 separate decoders missed 10% at n=7. Trailing ignored inputs now follow the last cascade, where nothing runs, instead of 16 commands each."
 
 [ablations.shared_subtables]
 kind = "replay"
@@ -106,36 +117,37 @@ witnesses = "esolangs.languages.minsky_swap.tests.resource_witnesses:resource_ta
 [resource_evidence.execution]
 # The maximal native commands before the post-halt dump.
 # K is a diagram's longest path, exact (tests/formulas.py).
-# The base term is attained at n=6 (105 steps) and n=8 (309 steps) by
-# the hunt tables in resource_witnesses.py.  n=1..4 exhaustive over
+# The base term is attained at n=6 (105 steps) and from n=7, where two held
+# inputs take T/2+6n+68: three take T/4+6n+1050, less wherever they ship.  n=1..4 exhaustive over
 # every table: 10, 16, 22, 38 commands.
-# n = 5: T+6n+5; the 16n-3 of an ignored tail ships a diagram, at most
-# 36 steps and 12 bits over all 65,536 (notes/exact-all/ms5.py).
+# n = 5: T+6n+5.
 cases = [
     { through = 1, expression = "10" },
     { through = 2, expression = "16" },
     { through = 3, expression = "22" },
     { through = 4, expression = "38" },
     { through = 5, expression = "max(67,K)" },
-    { expression = "max(T+6n+5,16n-3,K)" },
+    { through = 6, expression = "max(T+6n+5,K)" },
+    { expression = "max(T/2+6n+68,K)" },
 ]
 source_terms = { names = ["K"], provider = "esolangs.languages.minsky_swap.tests.formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: K a diagram's commands" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: K a diagram" }
 
 [resource_evidence.workspace]
 # See docs/proofs/minsky-swap-resources.md for the four-input crossover.
-# The base term is attained at n=6 (16 bits) and n=8 (20 bits) by the
-# hunt tables in resource_witnesses.py.  n=1..4 exhaustive over every
+# The base term is attained at n=6 (16 bits) and from n=7, where two held
+# inputs take T/2+6n+71 commands.  n=1..4 exhaustive over every
 # table: 9, 10, 10, 12 bits.  At n=5 the pair route attains its 15.
 cases = [
     { through = 1, expression = "9" },
     { through = 3, expression = "10" },
     { through = 4, expression = "12" },
-    { expression = "max(n+3+bl(T+6n+12),W)" },
+    { through = 6, expression = "max(n+3+bl(T+6n+12),W)" },
+    { expression = "max(n+3+bl(T/2+6n+72),W)" },
 ]
 source_terms = { names = ["W"], provider = "esolangs.languages.minsky_swap.tests.formulas:workspace_terms" }
 exact = true
@@ -158,23 +170,16 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # essential, and the diagram is <=262 at p>=23 by the m_4 pair cap
 # (m_4<=8) and the per-level sweep bound; symmetric tables and
 # input-5-ignored tables ship <=198. So n=6 is exact 263.
-# The n=7 max is now PROVED 436 (same doc, "Diagram at n=7"): the pair
-# route is G+p with G<=387 at full support, so pair <=436 for p<=49;
-# the diagram is <=429 for p>=50 by the corrected bound7' (tok uses
-# 6+2n, not the n=6 constant 18) minus the digit slack, maximised over
-# the feasible (m_4,m_5) block frontier with the forced jumps
-# (j_0=j_1=j_2=0 at the full early tree, j_6=1). A p=49 table ships
-# 436 (pair 436, diagram 437), so n=7 is exact 436.
+# From n=7 the cascade holding two inputs caps it, from n=12 the one holding
+# three (held_chars in tests/formulas.py): 367, 543, 1531, 2826 and 4863 at
+# n=7, 8, 10, 11, 12, each attained.
 expression = "R"
 source_terms = { names = ["R"], provider = "esolangs.languages.minsky_swap.tests.formulas:scaling_terms" }
-# From n=8, R is the best count of 10 pairs for the shorter of the cascade and
-# the diagram: 759, 2590, 5066, 9904 at n=8, 10, 11, 12.  A table attains the
-# first; climbs reach 2587, 5041 and 9746.
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. R races the pair cascade and the diagram" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. R races the cascades and the diagram" }
 
 [semantic_evidence]
 version = 1
