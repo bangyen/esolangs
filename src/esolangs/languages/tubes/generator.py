@@ -142,13 +142,12 @@ def _merge(
         options: list[
             tuple[tuple[int, int], int, dict[int, int], dict[int, int], bool]
         ] = []
-        for fresh in (True, False):
+        # A lone child costs nothing on a fresh cell, so no read cell beats it.
+        for fresh in (True, False)[: len(children)]:
             for order in orders:
                 ids = {child: 2 * i for i, child in enumerate(order)}
                 if fresh:
                     cost = {row: ids[child] for row, _, child in edges}
-                elif len(children) == 1:  # 0 or 2 both merge: hi steps 1 to 2
-                    cost = {row: bit for row, bit, _ in edges}
                 else:
                     cost = {row: (ids[child] - bit) % 4 for row, bit, child in edges}
                 key = (max(cost.values()), sum(cost.values()))
