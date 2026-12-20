@@ -12,7 +12,7 @@
   "bit_tilde": "linear: worst 3T+19n+106-D characters past n = 3: minority planting",
   "bitdeque": "linear: worst 98 (n=1), 155 (n=2), 266 (n=3), 372 (n=4), 564 (n=5), F (n\u22656) characters",
   "bitwise_cyclic_tag": "linear: worst 13T/2+2n+3 (n=1..2), 2T+D^2+6D+4B+2n+6 (n\u22653) characters: two a row, then D blocks of B rows",
-  "bleh": "linear: worst 91 (n=1), 147 (n=2), 233 (n=3), 321 (n=4), P (n\u22655) characters. P counts the packed lookup",
+  "bleh": "linear: worst 79 (n=1), 89 (n=2), 109 (n=3), 149 (n=4), P (n\u22655) characters. P counts the packed lookup",
   "blindfolded_arithmetic": "linear: at most 3T+6\u2308T/3\u2309+48n+47 (n=1..5), 6\u230a25T/36\u230b+48n+101 (n\u22656) characters: six an instruction (exact\u22644)",
   "boolfuck": "linear: worst 3T/2+23\u00b72^B+2^(M+1)+11M-9",
   "brainfuck": "linear: at most F (exact\u22647)",

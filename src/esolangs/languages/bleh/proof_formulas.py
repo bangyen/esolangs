@@ -1,9 +1,8 @@
-"""Command and written-state bounds for the short read alias."""
+"""Command and written-state bounds over the literal's width."""
+
+from esolangs.languages.bleh.packed import block_bits
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Mark the flat constant and packed block routes."""
-    return {
-        "C": int("main:={" in program),
-        "D": int(program.startswith("^:std::io=a;r:=")),
-    }
+def literal_terms(n: int, _: str) -> dict[str, int]:
+    """Return the answers one literal spans."""
+    return {"K": 1 << block_bits(n)}

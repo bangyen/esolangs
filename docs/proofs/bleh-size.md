@@ -1,120 +1,58 @@
 # Bleh worst-case source size
 
-At one through four inputs exhaustive generation of 4, 16, 256 and
-65,536 truth tables gives maxima of 91, 147, 233 and 321 characters.
-The four-input lookup costs 325. From five inputs the exact maximum is the packed lookup's length $P$.
+Exhaustive generation at one through four inputs gives maxima of 79, 89,
+109 and 149 characters. From five inputs the bound is the packed lookup's
+length $P$; a table reaches it at every arity checked, five through 23.
 
 ## Packing and pricing
 
-Write $T=2^n$, $k=\min(\lfloor(n+2)/2\rfloor,\lceil\log_2(32n)\rceil)$
-and $B=2^{n-k}$. A binary tree dispatches the first $n-k$ inputs to
-one of $B$ leaves. Each leaf stores four successive answers in the low
-nibble of a character from `@` to `O`. On a one, decoder stage $j<k-2$
-skips $2^{k-j}$ native bits, half the remaining block. A zero keeps the
-suffix. The final two inputs select one of the four low bits of its first
-byte. Each input passes through a validator matching the bytes zero and one.
+Write $T=2^n$, $k=\min(\max(2,n-3),\lceil\log_2(32n)\rceil)$, $p=n-k$ and
+$B=2^p$. The selector `s(a,b)` reads an input and returns one argument.
+Bleh evaluates an argument when it is forced, so the other never runs and
+selectors nest without names. `q(a,b,c,d)` reads two inputs.
 
-Number the $2B-1$ tree functions in heap order. Each name occurs twice,
-in its definition and its incoming call. Charge the call punctuation to
-the callee. Apart from names, the header and its terminator cost 48
-characters, each branch costs 11, each leaf costs 15, and the literals
-contain $T/4$ characters in total. Add the length of the shared decoder.
-These counts depend only on $n$. Constants cost $4n+65<P$.
-For every other table the generator emits the shorter of this lookup
-and its diagram. When an input is ignored, the lookup can also pair it
-with its neighbor and index a projected table. A one-bit split pattern
-forces the ignored read in physical order. This candidate wins only when
-shorter, so $P$ still bounds the result.
+The first $p$ inputs select one of $B$ literals, which store four answers
+in the low nibble of each character from `@` to `O`. They cost $T/4+2B$
+characters, $6\lfloor(B-1)/3\rfloor$ for the `q` calls and 4 for an `s`
+when $p$ is odd. Each decoder stage keeps the text or drops its first half,
+one or two inputs at a time, and the last two inputs pick a bit of the
+first character. The decoder's text depends only on $n$. The generator
+emits the shorter of this lookup and the diagram, so $P$ is a bound. An
+ignored input costs `o ` once per place it is read in and halves the rest.
 
 ## Attainment
 
-Use the [ordered-pair witness](bleh-workspace.md#joint-attainment).
-At five, six and seven inputs its diagrams have 491, 791 and 1,153
-characters, exceeding lookup lengths 397, 472 and 636. For larger $n$,
-let $L$ be the largest power of two with $L+\log_2 L\le n$. The witness
-has a branching node at every depth on its rightmost path. Every input
-is essential, so pairing cannot shorten this witness. The witness
-has $T/(2L)$ distinct branching pairs. Their ancestors are distinct
-branching nodes too. These $M=T/L-1$ nodes each have a distinct alias,
-a definition and at least one incoming call. They contribute at least
-$15M$ fixed characters plus twice the sum of their name lengths.
-Direct integer pricing gives $15M\ge P$ for $8\le n\le23$.
+The witness puts every nonconstant word of width $w$ in order, two per
+parent, where $w$ is the largest power of two with $w+\log_2w\le n$. Later
+parents are distinct cyclic offsets. Every input is essential and every
+parent is distinct, so the diagram must write each parent out. Direct
+pricing gives a diagram longer than $P$ at five through 23 inputs.
 
-The $i$th shortest letter name has length at least $\log_{52}i-1$.
-Summing and integrating $\ln x$ gives a total of at least
-$M(\log_{52}M-1-1/\ln52)$. Since $\log_2 M\ge L-1$ and $\log_2 52<6$,
-the diagram exceeds $M(11+L/3)>T/3$. Direct pricing gives $3P<T$
-for $24\le n<64$. From 64 inputs, $B\le T/(32n)$, and each g-name has
-at most $2+(n+1)/3$ characters. The wrappers take under $30B$.
-The decoder's wildcard pairs take under $4\cdot2^k\le256n$ characters.
-Its other text and the header fit in $200(n+1)^2$ (at most $n$ stages,
-each with three decimal indices of at most $n$ digits, plus the final
-two fixed functions). Hence
-$P\le T/4+B(4n/3+40)+256n+200(n+1)^2<T/3$.
-The last two terms sum to less than $T/1000$ at 64 and grow by less
-than a factor of two thereafter. Thus the witness selects the lookup
-at every arity from five.
+## Execution
 
-## Execution and written workspace
+From one read to the next a selector takes 12 steps on zero and 13 on one.
+A `q` adds two to its pair, a named node two, and `o` two. No level
+pays more than 16, and entry and print take at most 8.
+Halving a literal of $c$ characters makes $c/2$ single-character skips of
+four steps each. Over all stages with $K=2^k$ they take under $2K$, so a run
+takes at most $16n+2K$ steps. The all-ones row of a packed program takes
+$12n+2K+2\lfloor p/2\rfloor+1$.
 
-The packed program takes $15n+7+2s$ steps on an input with $s$ one
-bits. From one selector call to the next, forcing the checked input,
-updating both thunks and matching both functions takes 15 transitions
-on zero. A one retries both matches. Entry takes one step, the nullary
-leaf two and the final debug call four. All ones attains $17n+7$.
+## Written workspace
 
-For the [diagram](bleh-workspace.md), parity attains the workspace
-maximum through five inputs. For the packed path write $F=16\cdot2^k$
-for the full literal's workspace in bits. Each of its $2^k/4$ characters
-becomes eight native bits, each represented by an eight-bit character.
-Let $b(a)=\max(1,\operatorname{bitlength}(a))$. Stage $j$ in the decoder
-has outer address $a_j=2(n-k+j)$ and name cost $N_j$ in bits
-(`b0`, …, `b{k-2}`, then `l` or `h`). Put
+A literal character is eight bits, each charged as an eight-bit character.
+The literals weigh $16T$ bits together. The nested selector sits whole in
+the first thunk and in control while it is forced, and its arguments sit in
+the heap: $16T(1+1+1+\tfrac14+\tfrac1{16}+\dots)<54T$ with the call text.
 
-$$
-V=\max(N_{k-2}+24,\max_j(N_j+b(a_j)+1)),\qquad
-K=\max_j(N_j+2b(a_j)+2b(a_j+1)+10).
-$$
+On a one, a halving keeps each skip's result. From $c$ characters they sum
+to under $3c^2/8$, and over all halvings to under $c^2/2$ with $c=K/4$,
+which is $2K^2$ bits. The remaining $K^2$ covers the live literal, the
+addresses and the skip frames. Each level adds a raw byte and constant
+call frames, within $700n$.
 
-The control peak is $F+V$. Evaluating a stage call retains its callee
-name, `r`, the argument `t` and the environment binding `t`.
-Matching holds its own name, outer address and one-bit branch index.
-The continuation peak is $F+K$ while forcing the input primitive. Two
-updates and two pending matches hold both addresses twice, the validator
-name and two indices. Above the decoder the payload is absent and a name
-has at most $2+(n+1)/3$ characters. Those frames, the final one-bit debug
-call and the byte validator all fit below the decoder peaks.
-
-Completed read pairs occupy 8 bits for the selected bit and 64 for the
-raw byte. Immediately before the final checked read returns, its outer
-thunk still holds the read name, bound name and suffix ($16+F$ bits).
-The inner byte has returned. No earlier read has more occupied slots
-or a longer suffix. Including stored addresses the heap peak is
-$72n+8+F+\sum_{a<2n} b(a)$. The next address and cursor contribute
-$b(2n)+b(n)$. A zero suffix preserves the whole literal at every stage
-and reaches every component peak in the same run.
-
-At five inputs packed workspace peaks at 863 bits, below parity's 906.
-Direct comparison gives a larger packed peak for $6\le n<24$. From 24
-inputs $F\ge512n$. The diagram's two control terms sum to at most
-$233+16(n+1)+5b(2n)+11$, since even its largest alias has at most $n+1$
-letters. Its heap costs $128n$ plus the same address sum. The packed
-peak therefore dominates for every $n\ge6$.
-
-A paired lookup has $m$ selectors and $n-m$ extra reads. Forcing each
-extra read costs 13 transitions on zero and 14 on one. Its one-bit
-pattern forces the validator and matches either result on the same
-branch. The remaining selectors cost the usual 15 or 17, so the total
-is at most $17n+7$.
-
-The projected payload $F'$ is at most $F/2$. Only one selector's reads
-are pending at a time, and each finished pair costs 72 bits. A single
-pending pair uses at most $F'+16+64$. If both reads are pending, only
-one has started its raw input, so together they use at most $2F'+32+64$,
-within the ordinary heap ceiling. The addresses and cursors still fit
-in the same totals. For control and continuation let $b=b(2n)$ and let
-$M=8(2+(n+1)/3)$ bound each function name. The extra argument adds
-one address to a pending match and one read name to a call. Thus
-control is at most $\max(128,F'+M+\max(32,2b+1))$ and continuation
-at most $\max(128,F'+M+5b+10)$. Pairing starts at six inputs, where
-$F/2\ge16n\ge M+\max(32,5b+10)$. Neither component exceeds $F$.
+A packed program's charge depends only on $n$ and the row, as every
+literal character has eight bits. A diagram ships only when shorter than
+$P$. Its argument frame and control hold at most $8P$ bits each, and the
+arguments below a level with $h$ inputs left at most
+$8\min(P,5\cdot2^h)$, so it stays within the same bound.

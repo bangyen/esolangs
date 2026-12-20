@@ -366,9 +366,9 @@ individual maxima cannot all occur together. Exact fenced ranges and
 current formulas live in the ledger. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
-- Bleh reaches its packed source length from five inputs. A zero suffix
-  retains the full literal and attains worst workspace from six inputs.
-  [Source and workspace proof](proofs/bleh-size.md).
+- Bleh reaches its packed source length at five through 23 inputs. Its
+  workspace is linear in T, since pending arguments hold the unread
+  literals. [Source and workspace proof](proofs/bleh-size.md).
 - SMU's packed dictionary attains the size ceiling from ten inputs.
   [All-arity size proof](proofs/smu-size.md).
 - IEBEL's first five source maxima are 47, 74, 138, 208 and 342
