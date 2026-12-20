@@ -29,7 +29,6 @@ _GUARDS = {
     # at n=11 grows the code into the tables, and _merge_code aborts.
     ("languages/malbolge/generator/emitter.py", "_Planner._route"),
     ("languages/nandypants/generator.py", "_chain_order"),
-    ("languages/shakespeare/generator.py", "_pack_runs"),
     ("languages/stackflow/generator.py", "_stack_names"),
 }
 

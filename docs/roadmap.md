@@ -7,14 +7,13 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 These ledger cells claim an upper bound, not the attained worst case:
 scaling for 1 + i (from n=7), BFStack (from n=5), brainfuck (from n=8), Caballo (from n=6), COD, Collatz Multiverse (from n=5), Dragon eater 67 loves eating children (from n=5), IEBEL (from n=6),
-kxgxyo (from n=9), LaserFuck (from n=7), Line (from n=6), Lorry (from n=9), Markont, Minsky Swap (from n=8), oBrainfuck (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), Shakespeare (from n=12), Suffolk (from n=8) and Trml (n=5..7, from n=10).
+kxgxyo (from n=9), LaserFuck (from n=7), Line (from n=6), Lorry (from n=9), Markont, Minsky Swap (from n=8), oBrainfuck (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), Shakespeare (from n=5), Suffolk (from n=8) and Trml (n=5..7, from n=10).
 Execution for /// (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), brainfuck (from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), IEBEL (from n=6), LaserFuck (from n=9), Lorry (from n=9), Monotonic Boolfuck (from n=5), oBrainfuck (from n=8), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=15), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
-workspace for 1 + i (n=7), A Painter Ant (from n=7), /// (n=5), 2D-Reverse (n=1), oBrainfuck (n=1, from n=8), artppeice (from n=6), Backstroke (from n=4), BrainIf (from n=10), BFStack (from n=5), Boolfuck, brainfuck (from n=9), Circuit Diagram, COD, Collatz Multiverse, Combientièm (from n=6), CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), EGL (n=4, 6, from n=9), FALSE, Hot (from n=7), IEBEL (from n=6), LaserFuck (from n=9), Lorry (from n=9), Markont, Monotonic Boolfuck (from n=5), Quassaunt, ROTfuck (from n=4), SendStuff (from n=7), StackFlow (from n=7), Super SNUSP (from n=7), Trml (from n=5), Tubes (from n=7), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
+workspace for 1 + i (n=7), A Painter Ant (from n=7), /// (n=5), 2D-Reverse (n=1), oBrainfuck (n=1, from n=8), artppeice (from n=6), Backstroke (from n=4), BrainIf (from n=10), BFStack (from n=5), Boolfuck, brainfuck (from n=9), Circuit Diagram, COD, Collatz Multiverse, Combientièm (from n=6), CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), EGL (n=4, 6, from n=9), FALSE, Hot (from n=7), IEBEL (from n=6), LaserFuck (from n=9), Lorry (from n=9), Markont, Monotonic Boolfuck (from n=5), Quassaunt, ROTfuck (from n=4), SendStuff (from n=7), Shakespeare, StackFlow (from n=7), Super SNUSP (from n=7), Trml (from n=5), Tubes (from n=7), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
-Race size cells pin a raced route instead: Shakespeare at
-n=9..11, 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
+Race size cells pin a raced route instead: 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
 Backstroke at n=4, 5, /// at n=7.
 
 ## Counting-gap size work
@@ -23,12 +22,12 @@ Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
 Excluded: Line (1,953 since 2026-12-19; a stroke keeps two blank pixels and
-20-pixel units) and Shakespeare (48; the table is
-already one packed number). Rows under 20 left the list: kxgxyo 4.2 against its
+20-pixel units). Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
 OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 11.8 (2026-12-20),
+Shakespeare 20.3 (2026-12-20),
 and against grammar floors StackFlow 2.9 (12.2 against `T / log2(A)`,
 2026-12-20) and BrainIf 8.2 (30.0).
 
