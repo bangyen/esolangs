@@ -1,4 +1,4 @@
-"""Painfuck Boolean program generator: streaming branches or shared residuals.
+"""Painfuck Boolean program generator: streamed, shared or looked up.
 
 The streaming tree reads at each split. A set bit takes the arm that prints
 and halts before its closing bracket. A zero skips to the other arm
@@ -18,11 +18,12 @@ complement, with the result preset to 1 and cleared at each leaf, and the
 shorter kept.  An affine table sums its bits and prints the sum mod 2
 ([ablations.parity_sum]); a symmetric table sums them the same way and
 steps a preset answer through nested loops by count (:func:`_counted`),
-shorter on 503 of 510 symmetric tables at n=8.
+shorter on 503 of 510 symmetric tables at n=8.  From five inputs
+:mod:`.lookup` packs four answers a cell ([ablations.word_lookup]).
 
 Size:
-    Worst 7T/2 - 4 chars from two inputs.
-    n=10 parity: 132 chars, n=10 random 1847: 2,834 chars.
+    Worst 7T/2 - 4 chars at n = 2..4, then at most T + 5n + 30.
+    n=10 parity: 132 chars, n=10 random 1847: 922 chars.
     The OR/NOR chain costs 13n+4 / 13n chars from n=2 (unary: 2 / 4)
     ([ablations.zero_guarded_single_branch_trick]).
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
@@ -34,6 +35,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import (
     FoldedTree,
@@ -43,6 +45,7 @@ from esolangs.generation.shared_block import (
 )
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
 from esolangs.languages.painfuck.interpreter import _CYCLES
+from esolangs.languages.painfuck.lookup import word_lookup
 from esolangs.runtime._program import Program
 
 __all__ = ["painfuck"]
@@ -101,6 +104,8 @@ def painfuck(truth_table: str) -> str:
         candidates.append(_parity_sum(form.bias, form.coefficients))
     if (outputs := counted_outputs(truth_table, n)) is not None:
         candidates.append(_counted(outputs))
+    if len(essential_inputs(truth_table, n)) >= 2:
+        candidates.append(_encode(word_lookup(truth_table, n)))
     return min(candidates, key=len)
 
 

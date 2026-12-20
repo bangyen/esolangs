@@ -1,15 +1,19 @@
 """painfuck generator tests."""
 
 import random
+from collections.abc import Iterable
 
 import pytest
 
 import esolangs
 from esolangs.debugger import make_vm
 from esolangs.generation.helpers import permute_truth_table
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.shared_block import repeated_bank
 from esolangs.languages.painfuck import generator as boolean
 from esolangs.languages.painfuck.generator import _constant, _painfuck_shared, painfuck
+from esolangs.languages.painfuck.interpreter import _Machine, run
+from esolangs.languages.painfuck.lookup import _VALUES, _moves, word_lookup
 from esolangs.runtime.io import ScriptedIO
 from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.evaluation import _evaluate
@@ -21,7 +25,6 @@ from tests.support.generator_support import (
     measure_run,
     multiple_tables,
 )
-from tests.support.screen_support import corpus
 
 
 class TestPainfuck:
@@ -74,8 +77,6 @@ class TestPainfuck:
 
 
 def test_two_input_stream_tails() -> None:
-    from esolangs.languages.painfuck.interpreter import _Machine
-
     longest = set()
     max_steps = 0
     for mask in range(16):
@@ -98,17 +99,58 @@ def test_two_input_stream_tails() -> None:
     assert max_steps == 9
 
 
+def test_values_build_their_residues() -> None:
+    for residue, text in enumerate(_VALUES):
+        io = ScriptedIO("")
+        run(boolean._encode(text + "o"), io)
+        assert (int(io.getvalue()) - residue) % 16 == 0
+        assert len(text) + len(_VALUES[(residue + 8) % 16]) <= 7
+    for distance, text in enumerate(_moves(60)):
+        # The cell reached holds one; stepping back over it finds the start.
+        machine = _Machine(boolean._encode(text), ScriptedIO(""))
+        while not machine.halted:
+            machine.step()
+        assert machine.origin == distance
+
+
+def _lookup_answers(table: str, rows: Iterable[int]) -> None:
+    n = len(table).bit_length() - 1
+    program = boolean._encode(word_lookup(table, n))
+    for row in rows:
+        io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
+        machine = _Machine(program, io)
+        steps = 0
+        while not machine.halted:
+            machine.step()
+            steps += 1
+        assert io.getvalue() == table[row], (table, row)
+        assert steps <= 5 * n * n + 9 * n + 60
+        assert io.input_num() == 7
+
+
 @pytest.mark.medium
-def test_shared_residual_executes_within_ledger() -> None:
-    table = corpus(8)["tiled"]
-    plain, _ = _painfuck_shared(table, tuple(range(8)), ())
-    assert_shared_program(
-        "Painfuck",
-        table,
-        plain,
-        212,
-        lambda p: 2 * 8 + 5 + 3 * (8).bit_length() + 9 * len(p).bit_length(),
-    )
+def test_lookup_answers_every_small_table() -> None:
+    """Two inputs use no address move; ignored inputs are read in place."""
+    for n in (2, 3):
+        for mask in range(1 << (1 << n)):
+            table = f"{mask:0{1 << n}b}"
+            if len(essential_inputs(table, n)) > 1:
+                _lookup_answers(table, range(1 << n))
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("n", [5, 8, 9, 11])
+def test_lookup_forks_and_ignored_inputs(n: int) -> None:
+    rng = random.Random(n)
+    table = "".join(rng.choices("01", k=1 << n))
+    rows = [0, (1 << n) - 1, *(rng.randrange(1 << n) for _ in range(30))]
+    _lookup_answers(table, rows)
+    half = 1 << (n - 1)
+    _lookup_answers(table[:half] * 2, rows)
+    _lookup_answers("".join(bit * 2 for bit in table[:half]), rows)
+    # Equal halves under a fork read their bit without one.
+    quarter = table[: half // 2]
+    _lookup_answers(table[:half] + quarter * 2, rows)
 
 
 @pytest.mark.medium
@@ -138,23 +180,17 @@ def test_multiple_flags_execute_with_their_native_command_price(table) -> None:
     assert served > 0
 
 
-# 4.9s on 3.12 alone (n=16), at the 5s medium ceiling; the loaded CI faster
-# shard pushed it past the 15s scaled limit.
-@pytest.mark.slow
-def test_multiple_flags_reduce_dense_cap_program_within_ledger() -> None:
-    n = 16
-    rng = random.Random(99123)
-    table = "".join(str(rng.randrange(2)) for _ in range(1 << n))
-    perm = tuple(range(n))
-    bound = (3 * n * n + 3) // 4 + 20 * n + 4
-    previous, _ = _painfuck_shared(table, perm, ())
+@pytest.mark.medium
+def test_a_shared_bank_still_ships_for_adjacent_pairs() -> None:
+    n = 12
+    table = "".join(str(int(bool(row & row >> 1))) for row in range(1 << n))
     assert_shared_program(
         "Painfuck",
         table,
-        previous,
-        bound,
+        boolean._encode(word_lookup(table, n)),
+        (3 * n * n + 3) // 4 + 20 * n + 4,
         lambda p: 2 * n + 5 + 3 * n.bit_length() + (n + 1) * len(p).bit_length(),
-        rows=[0, 1, 1 << (n - 1), (1 << n) - 2, (1 << n) - 1],
+        rows=[0, 1, 3, 1 << (n - 1), (1 << n) - 2, (1 << n) - 1],
     )
 
 
@@ -177,8 +213,6 @@ def test_admission_bound_keeps_the_winning_shared_form() -> None:
 
 
 def _check_constants() -> None:
-    from esolangs.languages.painfuck.interpreter import run
-
     for n, bit, _options, program in constant_programs("Painfuck", range(1, 13)):
         for row in ("0" * n, "1" * n):
             io = ReadFirstIO(
@@ -199,7 +233,7 @@ def _check_constants() -> None:
 
 def _check_zero_fold_and_chain() -> None:
     from checks.certification.resource_evidence import resource_bounds
-    from esolangs.languages.painfuck.interpreter import _Machine, _translate
+    from esolangs.languages.painfuck.interpreter import _translate
 
     execution = resource_bounds("Painfuck")["execution"].formula
 

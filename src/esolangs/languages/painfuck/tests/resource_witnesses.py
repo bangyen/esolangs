@@ -1,38 +1,16 @@
-"""Attaining Painfuck truth tables."""
+"""Painfuck truth tables for its resource bounds, attained through n = 4."""
 
-
-def _size_table(n: int) -> str:
-    """Pair distinct maximal tails, balancing their aligned occurrences."""
-    if n == 1:
-        return "11"
-    # XOR and its inverse, OR/NOR, and the two implications.
-    tails = ("0110", "0111", "1000", "1001", "1011", "1101")
-    if n == 2:
-        return tails[0]
-    octets = [
-        tails[i] + tails[(i + shift) % len(tails)]
-        for shift, count in ((1, 6), (2, 6), (3, 4))
-        for i in range(count)
-    ]
-    words = octets[: 1 << (n - 3)]
-    for height in range(4, n + 1):
-        count = len(words)
-        parents = min(count * count // 2, 1 << (n - height))
-        if 2 * parents == count:
-            words = [words[2 * i] + words[2 * i + 1] for i in range(parents)]
-        else:
-            words = [
-                words[i % count] + words[(i + 2 * (i // count) + 1) % count]
-                for i in range(parents)
-            ]
-    return words[0]
+#: Streamed tables of the longest tails: XOR, OR/NOR and the implications.
+_SIZE = {1: "11", 2: "0110", 3: "01100111", 4: "0110011101111000"}
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """The streaming size witness and the table taking the most commands."""
+    """The size witness, or dear distinct values, and the longest path."""
     if n <= 4:
         steps = "11" if n == 1 else "0" * ((1 << n) - 4) + "1000"
-    else:
-        # Alternate by set count after repeating the first output once.
-        steps = "".join(str(int(r.bit_count() % 2 or not r)) for r in range(1 << n))
-    return _size_table(n), steps
+        return _SIZE[n], steps
+    # Values 13 and 10 alternate, the dearest pair at offset eight; a count
+    # profile that repeats its first output once runs a level a one.
+    words = "".join(("1011", "0101", "1010")[cell % 3] for cell in range(1 << n - 2))
+    counted = "".join(str(int(r.bit_count() % 2 or not r)) for r in range(1 << n))
+    return words, counted

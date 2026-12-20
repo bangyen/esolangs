@@ -12,7 +12,7 @@ generation_work = 12
 
 [proof_status]
 labels = ["tree"]
-qualification = "streaming branches read and halt at a leaf; shared residuals, affine sums and set counts cover structured tables"
+qualification = "streaming branches read and halt at a leaf; from five inputs a word of four-answer values is walked to one, under forks on the leading inputs; shared residuals, affine sums and set counts cover structured tables"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 14 }
@@ -72,7 +72,7 @@ construction = "esolangs.languages.painfuck.generator:painfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2834
+size = 922
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
@@ -86,33 +86,20 @@ witnesses = "esolangs.languages.painfuck.tests.resource_witnesses:resource_table
 # The streaming suffix takes at most nine commands, plus one early halt.
 # Each preceding level adds at most two. Through n=4 the stream wins for
 # every nonconstant table; see docs/proofs/painfuck-size.md.
-# Inline and direct chains fit 22n, and bank admission bounds a whole
-# program by floor((3n²+3)/4)+20n+4, both below the affine maximum from n=5.
-# The affine maximum is 4n²+8n+5-6floor(n/2):
-# With k retained inputs, put their ones first. The transfer loops
-# then cost 8min(i,k) for each prefix i=1..n-1 and the final loop
-# costs 8floor((k+1)/2) with bias one. The fixed cost is 5n+4+n-k.
-# This grows through k=n-1 and the last bit pays only at odd n.
-# The witness keeps k>=n-1. Both parity residuals at each relevant
-# depth after the root require at least 12 chars per two-sided node,
-# so the 2k-3 required nodes alone beat the affine spelling from n=5.
-# The streaming parity tree has 2^(n-2) tails of at least five chars.
-# A symmetric table's count profile runs longer: the same transfers, then
-# a level a one, five commands a rising step and four a falling one.  An
-# alternating profile is affine and ships the sum, so the worst repeats its
-# first output once (110101..) on row 1...1: the maximum over every profile
-# through n=9, and over those with at most two repeats through n=13.
+# From n=5 the lookup's word has at most n² values of 9/2 commands, and its
+# closing loop at most 12 passes of seven. A symmetric table's count takes
+# 4n²+8n+floor((n+1)/2), the flag banks floor((3n²+3)/4)+20n+4, both below.
 cases = [
     { through = 1, expression = "5" },
     { through = 2, expression = "9" },
     { through = 4, expression = "2n+6" },
-    { expression = "4n²+8n+floor((n+1)/2)" },
+    { expression = "5n²+9n+60" },
 ]
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, transfer loops and a level a one above four inputs" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 expression = "P + bl(L) + bl(2n-1) + bl(n)"
@@ -121,21 +108,22 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P prices tape, pointer and loop peaks" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P prices tape, origin, pointer and loop peaks" }
 
 [resource_evidence.scaling]
 # A streamed four-row tail costs at most ten characters. A split costs
-# four, including the one arm's halt. The balanced pair family also
-# forces each competing flag bank above this size (docs/proofs/painfuck-size.md).
+# four, including the one arm's halt. From n=5 the lookup's values take at
+# most 15/4 characters a cell in its best setting (docs/proofs/painfuck-size.md).
 cases = [
     { through = 1, expression = "5" },
-    { expression = "7T/2-4" },
+    { through = 4, expression = "7T/2-4" },
+    { expression = "T+5n+30" },
 ]
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, streaming decision tree" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
@@ -174,3 +162,16 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
 notes = "Read at each split and halt on the one arm. Signed two-bit conjunctions route a discarded read to scratch. At n=12 shared majority costs 2705 chars against 8639 streamed. Affine sums keep parity linear. Dense seeds 1847..1854 saved 71.1% at n=7, 71.3% at n=8, 71.2% at n=12. All three-input tables total 18147 to 4666 characters."
+
+[ablations.word_lookup]
+kind = "replay"
+baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 2834, after = 922, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+seed = 0
+audited = 2026-12-19
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
+notes = "The stream spent a split, a read and a print on every pair of rows. A word of values packs four answers a cell at 2.25 characters each, and set address bits move half the word further left onto a cell already passed. Leading inputs past 4n² rows fork. Random tables save 8.7, 38.5, 53.2, 61.0 and 64.9% at n=5..9, 67.7% at n=10 and 70.3% at n=13; none of some 1,000 sampled tables grew. The flag tree still wins adjacent-pair and half-parity tables by 17-48% from n=11. Commands rise from about 2n to at most 5n²+9n+60."

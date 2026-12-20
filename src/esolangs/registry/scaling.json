@@ -63,7 +63,7 @@
   "one_866_025_4037": "linear: worst 4T - 3 (n=1..2), 2T + 11 (n\u22653) characters; a skip is never longer",
   "one_i": "linear: at most 9T/2 - 6 (n=2..6), 7T/2 + 4B + 6K + 44 (n\u22657) characters past n = 1 (exact\u22646)",
   "owo": "linear: worst 512 (n=1), 63T/4+51n+430 (n\u22652) characters",
-  "painfuck": "linear: worst 5 (n=1), 7T/2-4 (n\u22652) characters, streaming decision tree",
+  "painfuck": "linear: worst 5 (n=1), 7T/2-4 (n=2..4), T+5n+30 (n\u22655) characters (exact\u22644)",
   "piet": "linear: worst 18 (n=1), 114 (n=2), 159 (n=3), 3(3T/2+4n+44-(n-2floor(n/2))) (n=4..10), 3(T+4n+41-(n-2floor(n/2))+F) (n\u226511) codels; F depth pushes (exact\u226412)",
   "pilas": "linear: race 20 (n=1), 53 (n=2), 97 (n=3), 147 (n=4), 20T-22 (n\u22655) characters (exact\u22644) (race=6)",
   "q_bal": "linear: worst 13 (n=1), digits(2^T-1)+power2_digits_sum(n)+4n+9 (n\u22652) characters, attained by OR from n=2",
