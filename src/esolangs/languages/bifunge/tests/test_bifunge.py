@@ -1,5 +1,6 @@
 """Bifunge raw playfields, byte I/O and Boolean execution."""
 
+import random
 from math import sqrt
 
 import pytest
@@ -116,3 +117,40 @@ def _check_shared_tail_cutoff() -> None:
             stdin = esolangs.encode_inputs("Bifunge", row_bits(row, n))
             out = esolangs.run("Bifunge", source, stdin=stdin).unwrap()
             assert esolangs.read_answer("Bifunge", out.output) == table[row]
+
+
+@pytest.mark.parametrize("m", [4, 5])
+def test_interleaved_combs_answer_every_row(m: int) -> None:
+    """Both combs, every mux stage, and reads ignored before, between and after."""
+    from esolangs.languages.bifunge.generator import _bifunge_chunks
+
+    core = format(random.Random(m).getrandbits(128), "0128b")
+    for ignored in (None, 0, 1, 7):
+        n = 7 if ignored is None else 8
+        kept = [i for i in range(n) if i != ignored]
+        table = "".join(
+            core[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)]
+            for row in range(1 << n)
+        )
+        program = _bifunge_chunks(table, m)
+        assert program is not None
+        answers = [
+            esolangs.run("Bifunge", program, stdin=f"{row:0{n}b}").unwrap().output
+            for row in range(1 << n)
+        ]
+        assert "".join(answers) == table
+
+
+def test_an_ignored_input_never_enlarges_the_area_bound() -> None:
+    from esolangs.generation.grid import grid_area
+    from esolangs.languages.bifunge.generator import bifunge
+    from esolangs.languages.bifunge.proof_formulas import scaling_cells
+
+    core = format(random.Random(3).getrandbits(256), "0256b")
+    assert grid_area(bifunge(core)) == scaling_cells(8)
+    for at in range(9):
+        low = 8 - at
+        table = "".join(
+            core[row >> (low + 1) << low | row & ((1 << low) - 1)] for row in range(512)
+        )
+        assert grid_area(bifunge(table)) < scaling_cells(9)

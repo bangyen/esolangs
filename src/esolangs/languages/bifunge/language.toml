@@ -13,7 +13,7 @@ blind_reimplementation = 2026-11-16
 [proof_status]
 labels = ["tree"]
 definitions = ["E = longest path on the loop-less playfield DAG"]
-qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; the first bit feeds one unary leaf and byte output"
+qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; from eight inputs two interleaved combs push a chunk of the table and a shared mux picks its bit"
 
 [evidence]
 version = 1
@@ -30,7 +30,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 13667
+size = 7695
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -39,7 +39,7 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 26381
+size = 22865
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -76,7 +76,7 @@ notes = "Canonical repeated-subtree rule: a reduced decision diagram (one node p
 kind = "replay"
 baseline_revision = "3f901dde9b1dec1153c515a3f41907aaf82e763f"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 681984, after = 67596, unit = "cells" }
+source = { before = 681984, after = 27144, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -89,7 +89,7 @@ notes = "Replace the last split's two tails with one unary leaf. The split row b
 kind = "replay"
 baseline_revision = "d07297755bacf42a76c41d16330ce228c0c470a8"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 403456, after = 67596, unit = "cells" }
+source = { before = 403456, after = 27144, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -102,7 +102,7 @@ notes = "Added path: _bifunge_shared_tree + _snake_reader (raced from n=5 by gri
 kind = "replay"
 baseline_revision = "843cd730f7f57f6c371027a22945095d0a1992e9"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 67596, after = 45216, unit = "cells" }
+source = { before = 67596, after = 27144, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -114,13 +114,26 @@ notes = "Added path: _bifunge_chunks (raced from n=9, m = u//2-1..u//2+1) pushes
 [ablations.quad_leaves_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3808, unit = "cells" }
+source = { value = 3640, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "Added path: _bifunge_shared_tree(quad=True), raced by grid_rank, ends the tree a level early; each leaf leaves f(y, x) of the last two stack bits on top with at most three ops by a closed rule (_quad_ops: y XOR g0(x), or y AND/OR g(x) and De Morgan complements), so a 6-row band holds four entries against two 4-row pair leaves.  Both shared trees also put the output tail in the last band's spare row, which no split uses.  Here 38 x 33 commands = 5,016 cells -> 3,808.  200 random tables: area 21.5% n=3, 7.3% n=4, 21.7% n=5, 4.2% n=6, 22.0% n=7, 24.1% n=8, none larger; 20 tables 15.5% n=9, 4.1% n=10; 0.0% n=11, 12 (the chunk route).  Text grows where the tree replaces the chunk route (n=10 random 1847 9,159 -> 13,667 chars): the grid bar is area.  Added state: none beyond the leaf ops; the stack peaks at three bits under the output byte where a pair leaf peaked at two.  Quad leaves alone saved 19.5% at n=7."
+
+[ablations.interleaved_combs]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 45216, after = 27144, unit = "cells" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "The comb kept a blank row between leaves for its split nodes. The first bit now picks one of two combs, drawn from either edge, whose leaves fill each other's node rows. The mux stage took four rows or more; a split that sends a 1 straight back west takes three. Chunk programs at n=10, 12, 14 and 16: 32.0, 40.0, 44.0 and 46.5% less area, the combs alone 24.2, 35.1, 41.1 and 44.8%."
 
 [resource_evidence]
 version = 2
@@ -157,9 +170,9 @@ witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables
 # (none win at m<=3), and building the m=10 optimum level by level
 # gives a table measured at 617, above the tree's 534. At n=11 the same
 # DP caps diagrams at 237..802 for m=4..11 (notes/bif_dp_m.py, 15 min),
-# below the tree's 853.  From n=9 the chunk route ships random tables;
-# its path crosses the reader, 2 rows per comb level, one leaf row and
-# each mux stage, 484/710/932 steps at n=9..11 and 6,391 at n=16.
+# below the tree's 853.  From n=8 the chunk route
+# ships random tables; its path crosses the reader, the combs' rows, one leaf
+# row and each mux stage.
 # Every emitted Bifunge playfield (tree, shared-tail tree, counted lattice,
 # diagram) is a loop-less DAG whose _ / | branches pop independent input bits,
 # so every root-to-halt path is feasible and E is exact. Asymptotically E is
@@ -179,49 +192,37 @@ description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Through n=4 the maxima cover every table (n=4: 43 bits on 65,040 of
-# 65,536, notes/easy-exact/bif4.py). From n=4, where the
-# shared-tail tree ships, the stack uses <=n+7 bits (from n=9 at most
-# 2^(floor(n/2)+1)+9 under the chunk route: a 2^m-bit chunk, m <= u//2+1,
-# a leading ignored input's zero and an 8-bit read), the buffers and halt
-# flag use 18, and the input cursor uses bl(n).  I is the widest pointer
-# over every cell and heading a path can reach (proof_formulas).  Parity
-# attains the sum at n=1..8; from n=9 the chunk's 2^m is not reached.
+# 65,536, notes/easy-exact/bif4.py).  The buffers and halt flag use 18 bits
+# and the input cursor bl(n).  I is the widest pointer and S the deepest stack
+# over every cell and heading a path can reach (proof_formulas); every path is
+# feasible, and one run attains both on all 126 tables tried at n=3..10.
 cases = [
     { through = 1, expression = "37" },
     { through = 2, expression = "39" },
     { through = 3, expression = "41" },
     { through = 4, expression = "43" },
-    { expression = "I+18+bl(n)+max(n+7,min(1,max(0,n-8))*(2^(⌊n/2⌋+1)+9))" },
+    { expression = "I+S+18+bl(n)" },
 ]
-source_terms = { names = ["I"], provider = "esolangs.languages.bifunge.proof_formulas:workspace_terms" }
+source_terms = { names = ["I", "S"], provider = "esolangs.languages.bifunge.proof_formulas:workspace_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; I the instruction pointer" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; I the instruction pointer, S the deepest stack" }
 
 [resource_evidence.scaling]
-# The tree with m essential inputs has height 16n-m+19*2^floor((m-1)/2)
-# and width 2^(floor(m/2)+1) commands. The area grows with m and bounds
-# the other candidates by selection. Each command occupies four cells.
-# _bifunge_shared_tree lays the 15n-op reader in a horizontal snake
-# of width W = max(2*2^floor(n/2)+1, 17) and routes every 4-row leaf band east
-# into one shared bottom tail in the last band's spare row (H =
-# 4*2^floor((n-1)/2) + top command rows).  Its quad-leaf race (6-row bands
-# of four entries, one level shallower) ships odd n and n=8..10 and only
-# lowers the bound, which tabulates the lesser tree through n=11:
-# top = 6,7,8,5,6,3,4 at n=5..11, top = 2 at n=12..15, and top = 1 + (n%2)
-# from n=16 (15n <= 2^(n/2) exits row 0 for even n; odd n exits row 1 at x=0).
-# Dropping inputs halves W*H while adding O(n) snake rows, so m=n is the max
-# and any random table attains it at n=5..8.  It ships most tables from
-# n=2; exhaustive maxima at n=1..4 are 272, 476, 680 and 884 cells.  From n=9 the chunk route
-# ([ablations.chunk_mux]) races in and only lowers this bound.
+# Every route's shape but the diagram's and the lattice's depends only on which
+# inputs matter, and those two only win when smaller.  Through n=7 the lesser
+# shared-tail tree is the maximum, exhaustive at n<=4; from n=8 it is the least
+# chunk program over m.  An ignored input halves the combs and lengthens the
+# reader by one command: no pattern of them is larger at n=7..10, nor one or
+# two of them at n=11..13.  Random tables attain it at every n.
 provider = "esolangs.languages.bifunge.proof_formulas:scaling_cells"
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} text {unit}", formula = "4(2·2^⌊n/2⌋+1)(4·2^⌊(n−1)/2⌋+1+(n%2)) (n≥16; table n≤15)" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} text {unit}", formula = "the chunk program's area (n≥8; table n≤7)" }
 
 [semantic_evidence]
 version = 1

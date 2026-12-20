@@ -17,13 +17,13 @@ on grid area:
   Its area is sized before it is built, since a wide diagram outgrows O(T).
 - A symmetric table's lattice of (n+1)(n+2)/2 nodes routed by set-input
   count (:func:`_bifunge_counted`), (2n+1) rows by 16n+25 columns.
-- From n=9, a comb over the first u-m essential inputs whose leaves push
-  2^m table bits and one shared mux over the rest (:func:`_bifunge_chunks`);
-  random tables ship it.
+- From n=8, two interleaved combs over the first u-m essential inputs whose
+  leaves push 2^m table bits, and one shared mux over the rest
+  (:func:`_bifunge_chunks`); random tables ship it.
 
 Size:
     O(T) characters, n=4 parity: 909 chars (shared tail),
-    n=10 random 1847: 13,667 chars, n=12 random 1847: 26,381 chars.
+    n=10 random 1847: 7,695 chars, n=12 random 1847: 22,865 chars.
 """
 
 from itertools import pairwise
@@ -62,9 +62,9 @@ _PAIR_RESULT = {
 }
 _PAIR_BAND = _LEAF_LENGTH + 2
 _SHARED_BAND = 4
-#: Below nine inputs the chunk route never wins on area (n=8 random: 5,192
-#: cells against the shared tree's 5,016).
-_CHUNK_MIN = 9
+#: Below eight inputs the chunk route never wins on area (n=7 random: 2,496
+#: cells against the shared tree's 2,176).
+_CHUNK_MIN = 8
 _TOP = tuple(f"{opcode >> 2:02b}" for opcode in range(16))
 _BOTTOM = tuple(f"{opcode & 3:02b}" for opcode in range(16))
 
@@ -404,10 +404,10 @@ type _Cells = dict[tuple[int, int], int]
 def _bifunge_chunks(truth_table: str, m: int) -> str | None:
     """Push each top leaf's 2^m table bits in one run; a shared mux selects.
 
-    An in-order comb over the first ``u - m`` essential inputs feeds the
-    bus, lane W-1; the mux reads the rest (:func:`_chunk_mux`).  Bits below
-    the selected half are never read again, so the drops leave them.  None
-    when an ignored input between mux inputs would overflow a stage row.
+    Two interleaved combs over the first ``u - m`` essential inputs feed the
+    mux, which reads the rest (:func:`_chunk_mux`).  Bits below the selected
+    half are never read again, so the drops leave them.  None when an ignored
+    input between mux inputs would overflow a stage row.
     """
     n = _validate_truth_table(truth_table)
     weights, table = input_weights(truth_table, n)
@@ -421,7 +421,7 @@ def _bifunge_chunks(truth_table: str, m: int) -> str | None:
     )
     if not weights[0]:
         reader[len(_DISCARD) - 1] = Command.NOP
-    lane = front + 1 + (1 << m)
+    lane = 2 * front + 1 + (1 << m)
     # Each later input is read on its stage row before its branch; ignored
     # ones between are discarded there, trailing ones before the tail.
     stages: list[bytes] = []
@@ -431,16 +431,16 @@ def _bifunge_chunks(truth_table: str, m: int) -> str | None:
         if weight:
             stages.append(pending)
             pending = b""
-    # The drop snake needs a column between the branch and the 1-lane.
+    # The drop snake needs a column past the branch to turn in.
     if any(len(seq) + 3 > lane for seq in stages):
         return None
     cells: _Cells = {}
-    reader_rows = _snake_reader(reader, lane + 1, 0)
+    reader_rows = _snake_reader(reader, lane + 1, 1)
     for y, row in enumerate(reader_rows):
         cells.update(((y, x), c) for x, c in enumerate(row) if c)
     base = len(reader_rows) + 1
     _chunk_comb(cells, table, m, front, base, lane)
-    end = _chunk_mux(cells, stages, base + (2 << front) - 1, m, lane)
+    end = _chunk_mux(cells, stages, base + (1 << front), m, lane)
     cells[end + 1, 0] = Command.RIGHT
     _snake(cells, pending + bytes(_TAIL), end + 1, 1, lane)
     grid = [bytearray() for _ in range(max(y for y, _ in cells) + 1)]
@@ -454,63 +454,78 @@ def _bifunge_chunks(truth_table: str, m: int) -> str | None:
 def _chunk_comb(
     cells: _Cells, table: str, m: int, front: int, base: int, lane: int
 ) -> None:
-    """Leaf slot i on row base+2i; a node on the odd row between its halves.
+    """Draw a comb from either edge, each one's leaves on the other's node rows.
 
-    Depth d's ``RIGHT`` sits at column d and ``VERTICAL`` at d+1: the stack
-    top, front input front-1-d, sends 1 up and 0 down.  A leaf pushes its
-    chunk in index order from column front+1, so the top half answers a
-    first mux input of 1, and drops into the bus.
+    Row ``base - 1`` sends a 1 west and a 0 east.  In a comb, slot i's leaf is
+    on every second row and a node on the row between its halves; depth d's
+    entry is d columns in and its ``VERTICAL`` one further: the stack top sends
+    1 up and 0 down.  A leaf pushes its chunk in index order, so the top half
+    answers a first mux input of 1, and turns down just short of the other
+    comb.  Each comb's bus crosses the other's leaves on a ``NOP``.
     """
+    levels = front - 1
 
-    def build(depth: int, a: int, b: int, prefix: int) -> None:
+    def build(side: int, depth: int, a: int, b: int, prefix: int) -> None:
+        def put(y: int, x: int, command: int) -> None:
+            cells[y, lane - x if side else x] = command
+
+        entry = Command.LEFT if side else Command.RIGHT
         if b - a == 1:
-            y = base + 2 * a
-            cells[y, depth] = Command.RIGHT
+            y = base + 2 * a + side
+            put(y, levels, entry)
             chunk = table[prefix << m : (prefix + 1) << m]
-            for j, bit in enumerate(chunk, depth + 1):
-                cells[y, j] = _DIGITS[int(bit)]
-            cells[y, lane] = Command.DOWN
+            for x, bit in enumerate(chunk, levels + 2):
+                put(y, x, _DIGITS[int(bit)])
+            put(y, lane - levels - 1, Command.DOWN)
             return
         mid = (a + b) // 2
-        y = base + 2 * mid - 1
-        cells[y, depth] = Command.RIGHT
-        cells[y, depth + 1] = Command.VERTICAL
-        build(depth + 1, a, mid, prefix | (1 << depth))
-        build(depth + 1, mid, b, prefix)
+        y = base + 2 * mid - 1 + side
+        put(y, depth, entry)
+        put(y, depth + 1, Command.VERTICAL)
+        build(side, depth + 1, a, mid, prefix | (2 << depth))
+        build(side, depth + 1, mid, b, prefix)
 
-    build(0, 0, 1 << front, 0)
+    cells[base - 1, 0] = cells[base - 1, lane] = Command.DOWN
+    cells[base - 1, 1] = Command.HORIZONTAL
+    for side in (0, 1):
+        build(side, 0, 0, 1 << levels, 1 - side)
+        # Both buses turn west on the mux's first row.
+        bus = lane - levels - 1 if side == 0 else levels + 1
+        cells[base + (1 << front), bus] = Command.LEFT
 
 
 def _chunk_mux(cells: _Cells, stages: list[bytes], y: int, m: int, lane: int) -> int:
     """Select one chunk bit; return the row whose lane-0 cell turns down last.
 
-    The bus turns west on row ``y`` into lane 0.  Each stage runs east from
-    column 1 on row y+2: the read, then ``VERTICAL``.  A 1 goes up to row
-    y+1 and east into lane W-1; a 0 goes down into a snake of drops.  Both
-    meet on the row after the snake, which runs west into lane 0.
+    The buses turn west on row ``y`` into lane 0.  Each stage's read runs east
+    from column 1 on the next row and drops into a ``HORIZONTAL``: a 1 goes
+    straight back to lane 0, a 0 east into a snake of drops that ends there.
     """
-    cells[y, lane] = Command.LEFT
     cells[y, 0] = Command.DOWN
     half = 1 << (m - 1)
     for seq in stages:
-        y += 2
+        y += 1
         cells[y, 0] = Command.RIGHT
         cells.update(((y, x), c) for x, c in enumerate(seq, 1))
         branch = len(seq) + 1
-        cells[y, branch] = Command.VERTICAL
-        cells[y - 1, branch] = cells[y + 1, branch] = Command.RIGHT
-        cells[y - 1, lane] = Command.DOWN
-        last, x = _snake(cells, bytes(_DROP) * half, y + 1, branch + 1, lane)
-        cells[last, x] = Command.DOWN
-        y = last + 1
-        cells[y, x] = cells[y, lane] = Command.LEFT
+        cells[y, branch] = Command.DOWN
+        y += 1
+        cells[y, branch] = Command.HORIZONTAL
+        cells[y, 0] = Command.DOWN
+        y, x, dx = _snake(cells, bytes(_DROP) * half, y, branch + 1, lane)
+        if dx > 0:
+            cells[y, x] = Command.DOWN
+            y += 1
+            cells[y, x] = Command.LEFT
         cells[y, 0] = Command.DOWN
         half //= 2
     return y
 
 
-def _snake(cells: _Cells, seq: bytes, y: int, x: int, lane: int) -> tuple[int, int]:
-    """Lay ``seq`` east from (y, x); return the next free cell.
+def _snake(
+    cells: _Cells, seq: bytes, y: int, x: int, lane: int
+) -> tuple[int, int, int]:
+    """Lay ``seq`` east from (y, x); return the next free cell and its heading.
 
     It fills columns 1..lane-1, turning down a row at either edge.
     """
@@ -529,7 +544,7 @@ def _snake(cells: _Cells, seq: bytes, y: int, x: int, lane: int) -> tuple[int, i
         cells[y, x] = command
         x += dx
     step()
-    return y, x
+    return y, x, dx
 
 
 def bifunge_request(request: GenerationRequest) -> Program:

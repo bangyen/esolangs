@@ -5,11 +5,11 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 ## Exact at-most cells
 
-Sixty-six ledger cells claim an upper bound, not the attained worst case:
-scaling for 1 + i (from n=7), BFStack (from n=5), Bifunge (from n=9), Caballo, COD, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
+Sixty-four ledger cells claim an upper bound, not the attained worst case:
+scaling for 1 + i (from n=7), BFStack (from n=5), Caballo, COD, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
 LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
 Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
-workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
+workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
@@ -168,7 +168,8 @@ Lorry left the list at 23.7 (from 31.4) after each answer change rode
 the next guard's trip (24.5% at n=8 on 200 tables).
 
 Bifunge left the list at 24.3 after quad leaves (bca0da848, 24.1% of
-area at n=8); by area it is 14.9 at n=8.
+area at n=8).  Two combs filling each other's rows cut its area 40.0% at
+n=12 (2026-12-20).
 
 artppeice is fixed setup with no known cut (2026-12-17): n=8's 1,755
 chars are a 525-char table, 531 of per-input lines (join, weight route,
