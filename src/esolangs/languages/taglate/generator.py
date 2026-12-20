@@ -8,9 +8,9 @@ level ends on the same cell.  Each trip around the queue also folds constants:
 an input becomes ``2**weight`` if it is 1, and their product shifts the leaf.
 
 Size:
-    T/16 cells and O(n^2) chars; n=10 random 1847: 332 chars, n=10 parity:
-    332 chars, n=9 random 1847: 260 chars.  An ignored input costs two.
-    The shared route takes mod3_narrow (n=16: 2,808 chars against 4,646).
+    T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
+    430 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
+    The shared route takes mod3_narrow (n=16: 2,808 chars against 8,807).
 """
 
 import re
@@ -108,10 +108,11 @@ def _tail_cells(
 def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
     """Halve to one leaf over all but its last inputs, then shift out its bit.
 
-    A wide leaf is sixteen rows: shifted left, its top bit is the answer.  A
+    A wide leaf is eight rows, the most one character may pack, in the top
+    half of a 16-bit cell: shifted left, its top bit is the answer.  A
     printable one is four, shifted right, and a loop keeps the low bit.
     """
-    within = min(4 if wide else 2, len(used))
+    within = min(3 if wide else 2, len(used))
     levels = len(used) - within
     rows = 1 << within
     leaves = [table[i : i + rows] for i in range(0, len(table), rows)]
@@ -249,7 +250,7 @@ def _wide_seed(seed: str) -> bool:
 def balance_taglate(default: str, table: str) -> str:
     """Compare literal and bootstrapped folds of one queue construction.
 
-    A sixteen-row seed cannot wrap or bootstrap (URL characters only count
+    A wide seed cannot wrap or bootstrap (URL characters only count
     down to a seed), so balance folds the nibble construction instead.
     """
     if _wide_seed(default.partition("\n")[0]):

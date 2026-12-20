@@ -33,8 +33,8 @@ def test_execution_bound_is_one_form() -> None:
 
     execution = resource_bounds("Taglate")["execution"].formula
 
-    assert execution(4, "") == 42
-    assert execution(7, "") == 153
+    assert execution(4, "") == 68
+    assert execution(7, "") == 226
     _check_resource_layouts()
     _check_shared_route()
 
@@ -305,9 +305,7 @@ def test_halving_answers_every_row() -> None:
         for wide in [True, False]:
             n = 7
             used = [i for i in range(n) if i not in ignored]
-            core = (
-                "0" * 16 + dense(len(used))[16:] if len(used) > 4 else dense(len(used))
-            )
+            core = "0" * 8 + dense(len(used))[8:] if len(used) > 3 else dense(len(used))
             table = "".join(
                 core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)]
                 for row in range(1 << n)

@@ -21,8 +21,8 @@ qualification = "each pass halves the packed leaves by one input; the last input
 "00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 45 }
 "0110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26 }, source_units = 33 }
 "01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 45 }
-"0110100110010110" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 42, "10" = 42, "11" = 42, "12" = 42, "13" = 42, "14" = 42, "15" = 42 }, source_units = 53 }
-"1101001101101101" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 42, "10" = 42, "11" = 42, "12" = 42, "13" = 42, "14" = 42, "15" = 42 }, source_units = 53 }
+"0110100110010110" = { commands_by_row = { "0" = 65, "1" = 65, "2" = 65, "3" = 65, "4" = 65, "5" = 65, "6" = 65, "7" = 65, "8" = 64, "9" = 64, "10" = 64, "11" = 64, "12" = 64, "13" = 64, "14" = 64, "15" = 64 }, source_units = 88 }
+"1101001101101101" = { commands_by_row = { "0" = 65, "1" = 65, "2" = 65, "3" = 65, "4" = 65, "5" = 65, "6" = 65, "7" = 65, "8" = 64, "9" = 64, "10" = 64, "11" = 64, "12" = 64, "13" = 64, "14" = 64, "15" = 64 }, source_units = 88 }
 "11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 45 }
 
 [ablations]
@@ -60,7 +60,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 332
+size = 430
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -68,7 +68,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 332
+size = 430
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -77,7 +77,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 arity = 9
 rule = "random"
 seed = 1847
-size = 260
+size = 324
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
@@ -92,15 +92,14 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 # shrink by half: the all-zero row is worst, with a base for a leaf of zeros.
 # K: narrow and balanced layouts keep four-row leaves and their parity loop.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
-# The sixteen-row tail has fewer than three levels to fold on below n = 7.
+# The eight-row tail has fewer than three levels to fold on below n = 6.
 cases = [
     { through = 1, expression = "max(3+B,E)" },
     { through = 2, expression = "max(26+60K+B,E)" },
     { through = 3, expression = "max(36+96K+B,E)" },
-    { through = 4, expression = "max(42+119K+B,E)" },
-    { through = 5, expression = "max(79+127K+B,E)" },
-    { through = 6, expression = "max(108+177K+B,E)" },
-    { expression = "max(7T/16+n^2+8n-8+K*(21T/16+4n+73)+B,E)" },
+    { through = 4, expression = "max(68+93K+B,E)" },
+    { through = 5, expression = "max(102+104K+B,E)" },
+    { expression = "max(7T/8+n^2+10n-5+K*(7T/8+2n+70)+B,E)" },
 ]
 source_terms = { names = ["B", "E", "K"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
 exact = true
@@ -111,15 +110,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 
 [resource_evidence.workspace]
 # Bootstrap cells are seven bits.  The queue peaks once the digits are read,
-# with every sixteen-row leaf at 2^15 or more; a leaf of zeros costs a base
+# with every eight-row leaf at 2^15 or more; a leaf of zeros costs a base
 # but stores at most that base.  W: a shared program's exact peak
 # (shared.py:shared_bounds).
 cases = [
     { through = 1, expression = "max(max(20,7B)+bl(R)+bl(n),W)" },
     { through = 2, expression = "max(max(66,7B)+bl(R)+bl(n),W)" },
     { through = 3, expression = "max(max(86,7B)+bl(R)+bl(n),W)" },
-    { through = 4, expression = "max(max(114,7B)+bl(R)+bl(n),W)" },
-    { expression = "max(max(T+13n+48+K*(T/2-32),7B)+bl(R)+bl(n),W)" },
+    { through = 4, expression = "max(max(117,7B)+bl(R)+bl(n),W)" },
+    { expression = "max(max(2T+13n+33-K*(T/2+17),7B)+bl(R)+bl(n),W)" },
 ]
 source_terms = { names = ["B", "K", "R", "W"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
 exact = true
@@ -134,16 +133,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The shared route only ships shorter.
 cases = [
     { through = 3, expression = "45" },
-    { through = 4, expression = "53" },
-    { through = 5, expression = "105" },
-    { through = 6, expression = "136" },
-    { expression = "T/16+n²+22n-40" },
+    { through = 4, expression = "92" },
+    { through = 5, expression = "128" },
+    { expression = "T/8+n²+24n-25" },
 ]
 exact = true
 arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: sixteen-row leaves" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: eight-row leaves" }
 
 [semantic_evidence]
 version = 1
@@ -157,10 +155,10 @@ tests = [
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1509, after = 332, unit = "chars" }
+source = { before = 1509, after = 430, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.taglate.generator:taglate_request"
-notes = "Each level spelled rotations past the kept and the dropped half, twelve characters a leaf in all. Leaves are now nonzero and end at a zero, so a six-character pass keeps every second one, and one character a leaf remains. Factors fold while the bits travel, and shifting left makes the answer the top bit. One-input tables print the digit or 97 less it. Full random tables save 63.7% at n=2, 71.2% at n=8, 78.0% at n=10, 85.0% at n=12 and 89.1% at n=14; printable leaves, for narrow and balanced output, 84.2% at n=10."
+notes = "Each level spelled rotations past the kept and the dropped half, twelve characters a leaf in all. Leaves are now nonzero and end at a zero, so a six-character pass keeps every second one, and one character a leaf remains. Factors fold while the bits travel, and shifting left makes the answer the top bit. One-input tables print the digit or 97 less it. Leaves carry eight rows, where the replaced ones put sixteen in a character against the 8-bit rule. Full random tables save 63.2% at n=8, 71.5% at n=10, 77.8% at n=12 and 81.2% at n=14; printable leaves, for narrow and balanced output, 84.2% at n=10."
