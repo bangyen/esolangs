@@ -9,9 +9,11 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: ``cell flag rest`` is a function that gives the rest for 1 and the flag for 0.
 #: A counter is a chain of them, as long as its value, then one whose flag is 0.
+#: A stack is one too, with a cell for each bit behind the one that tells it is there.
 _CELL = """
 cell flag, rest {
     get which {
@@ -20,6 +22,7 @@ cell flag, rest {
     }
     return get;
 }
+apply of, which { return (of which); }
 """
 
 
@@ -33,6 +36,18 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         elif op == "inc":
             names[arg] = f"(cell 1, {names[arg]})"
             body = f"s{to[0]} {', '.join(names)};"
+        elif op == "push":
+            names[arg] = f"(cell 1, (cell {to[1]}, {names[arg]}))"
+            body = f"s{to[0]} {', '.join(names)};"
+        elif op == "pop":
+            counter = names[arg]
+            names[arg] = f"(apply ({counter} 1), 1)"
+            some = ", ".join(names)
+            body = (
+                f"for _:1..({counter} 0) {{"
+                f" for _:1..(apply ({counter} 1), 0) {{ s{to[0]} {some}; return 0; }}"
+                f" s{to[1]} {some}; return 0; }} s{to[2]} a, b;"
+            )
         else:
             counter = names[arg]
             names[arg] = f"({counter} 1)"
@@ -56,3 +71,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Forbin", compile_machine, steps=2_000)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

@@ -8,11 +8,13 @@ import pytest
 
 from esolangs.languages.s_bleq.interpreter import run
 from tests.interpreters.runner import run_program
+from tests.support import subtract_machine
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: The cells after the program: the counters, 0, 1, -1, a spare 0 and 1, the digits.
 _ZERO, _ONE, _LESS, _SPARE, _UNIT, _DIGITS = 2, 3, 4, 5, 6, 7
@@ -120,3 +122,15 @@ def test_compiled_two_counter_machines_agree_with_a_simulator(
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("S*bleq", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        lambda machine, _start: subtract_machine.lower(
+            machine,
+            lambda take, off, to: (off, take, to),
+            lambda cell: (-3, cell),
+            held=True,
+        ),
+        lambda code: run_program(run, code),
+    )

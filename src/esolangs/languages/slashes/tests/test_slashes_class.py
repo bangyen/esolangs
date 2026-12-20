@@ -12,6 +12,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: The end of a round, which copies the program.  ``@`` is where its own encoded
 #: text goes, with ``/`` as ``cs``, ``\\`` as ``cb``, ``@`` as ``cv`` and the mark
@@ -45,11 +46,23 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         go, *other = [rf"[\{target};" for target in to]
         if op == "inc":
             rules.append((here, f"1{go}" if arg == 0 else f"{go}2"))
+        elif op == "push":
+            rules.append((here, f"{to[1]}{go}" if arg == 0 else f"{go}{'32'[to[1]]}"))
+        elif op == "pop":
+            for nth, then in enumerate((go, other[0])):
+                one = f"{'10'[nth]}{here}" if arg == 0 else f"{here}{'23'[nth]}"
+                rules.append((one, then))
+            rules.append((here, other[1]))
         else:
             rules.append((f"1{here}" if arg == 0 else f"{here}2", go))
             rules.append((here, other[0]))
     # At the halt the state moves to the mark for the next copy and takes it away.
-    rules += [(rf"[\{halt}]", r"[\h0"), (r"1[\h", r"[\h1"), (r"(\x[\h", "")]
+    rules += [
+        (rf"[\{halt}]", r"[\h0"),
+        (r"1[\h", r"[\h1"),
+        (r"0[\h", r"[\h0"),
+        (r"(\x[\h", ""),
+    ]
     rules += [(rf"[\{state};", rf"[\{state}]") for state in range(halt + 1)]
     code = "".join(f"/{old}/{new}/" for old, new in rules) + _COPY
     text = "".join(_SIGNS.get(char, char) for char in code) + "cw"
@@ -70,3 +83,11 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("///", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine,
+        lambda code: native_runner(run)(code).translate({50: "1", 51: "0"}),
+        final=lambda first, second: f"{first}0{second[::-1]}",
+    )

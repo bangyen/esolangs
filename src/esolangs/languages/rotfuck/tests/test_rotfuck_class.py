@@ -10,7 +10,6 @@ from tests.support import bit_tape
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
-    check_endless,
 )
 
 #: Every command takes eight steps, so that each character always runs at the same
@@ -65,7 +64,3 @@ def test_the_other_rotation_agrees_with_a_simulator() -> None:
         lambda code: run_program(run, code, rotation="forward"),
         count=20,
     )
-
-
-def test_a_machine_that_never_halts_runs_forever() -> None:
-    check_endless("ROTfuck", compile_machine)

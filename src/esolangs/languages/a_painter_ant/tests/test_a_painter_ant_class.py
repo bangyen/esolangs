@@ -12,6 +12,7 @@ from tests.support.counter_machine import (
     check_endless,
     check_short,
 )
+from tests.support.two_stacks import check_stacks, has_stacks
 
 #: The bits are the cells north of the row where the ant walks, which is black at
 #: every move.  ``enNws`` ends where it began if the bit is black, else one east.
@@ -38,9 +39,18 @@ def _decoded(machine: Machine, start: tuple[int, int]) -> str:
         for _ in range(ant.commands_per_pass):
             ant.step()
     ones = {x for x, _ in state[2]}
+    if has_stacks(machine):
+        return " ".join(displacement.stacks(machine[:-REPORTING], ones))
     first, second = displacement.counters(machine[:-REPORTING], ones)
     return "1" * first + "0" + "1" * second
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("A Painter Ant", compile_machine, steps=100_000)
+
+
+@pytest.mark.medium
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        _decoded, str, count=8, long=6, final=lambda first, second: f"{first} {second}"
+    )

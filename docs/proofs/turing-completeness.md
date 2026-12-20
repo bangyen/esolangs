@@ -36,10 +36,12 @@ runs seeded machines against a
 those halt within 300 steps. Slow languages try fewer, or only machines that halt
 within 6 steps. States are added to print the halting counters. A language with no
 digits to print has its final counters read off and compared. A machine that never
-halts must use up its budget.
+halts must use up its budget. Where languages share a way to write the machine and only
+spell its steps, one of them does this for all.
 
 Every one agrees, and every compiler that is run gives wrong answers when a test's two
-exits are swapped. Line's and Unary's programs for a whole machine are too large to run,
+exits are swapped. [Most also run Turing machines fast](efficiency.md), and
+[some need only one number](fewest-resources.md). Line's and Unary's programs for a whole machine are too large to run,
 so [their tests](#bits-on-a-tape) differ.
 
 ## Bleh
@@ -459,7 +461,7 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | --- | --- | --- |
 | 1 + i | under the state on the stack, which rolls | `(` `)` hold a value at the bottom while `?` picks one of two functions by it |
 | 3x | variables; an unset one reads as 3 | loops on a variable |
-| 6-5 | cells 0 and 1 | `70` skips a jump if the cell is 0. Markers past `Z` go on through the character codes |
+| 6-5 | cells 0 and 1 | `70` skips a jump if the cell is 0. Markers past `Z` go on through the character codes, without the small letters, as `a` means `A` |
 | Algebraic Programming Language | a function's arguments | `(a & s(a - 1, b)) \| t(a, b)`, as `s` never returns 0 |
 | Blindfolded Arithmetic | `a` and `b`, with the state in `e` | `1 / x` is 1 for `x = 1` and 0 above, so each state's work is multiplied by whether it is the state |
 | Caballo | under the state on a stack of stacks | nested loops take 1 off the state each |
@@ -468,7 +470,6 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Eval | a row over the two stacks, after a string for each state | `?` skips one of two strings. A state's string puts itself back, goes to the next one and runs it |
 | FALSE | `a` is how many 1s lie on the stack, `b` how deep a function has called itself | reaching a 0, and returning |
 | Fish | the stack | `?` skips an arrow down; `.` jumps |
-| Flipscript | `A` and `B` | `1 % (A + 1)` is 0 iff `A` is 0, and the jump's target is computed |
 | INTERCAL | how often a variable is stashed | the variable is 1 on the first copy and 2 on the others, and `RESUME` by it returns to one of two places |
 | Lorry | fuel in depots | taking 1 from an empty depot leaves the tank empty |
 | Markont | how many orders buy a symbol at 2 | one more buys at 1, so a sale sets the price to 2 or 1 |

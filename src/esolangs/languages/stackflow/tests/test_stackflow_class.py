@@ -13,6 +13,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 type _Rules = dict[int, dict[str, str]]
 
@@ -30,8 +31,20 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     """Return the program: stacks 2 and 3 are the counters, and 4 prints.
 
     Stack 1 has the state on top of what is left over.  No rule may push onto the
-    stack that it pops, so ``pass`` and ``add`` are there to be popped instead.
+    stack that it pops, so ``pass`` and ``add 1`` are there to be popped instead.
     """
+    states: list[tuple[str, str, int, list[str]]] = []
+    for nth, (kind, which, *goes) in enumerate(machine):
+        names = list(map(str, goes))
+        if kind == "pop":
+            # A bit lies under a 1, and is a 1 or a ``0``, which goes when read.
+            states.append((str(nth), "dec", which, [f"{nth}b", names[2]]))
+            states.append((f"{nth}b", "dec", which, names[:2]))
+        elif kind == "push":
+            states.append((str(nth), f"add {names[1]}", which, [f"{nth}b"]))
+            states.append((f"{nth}b", "add 1", which, names[:1]))
+        else:
+            states.append((str(nth), "add 1" if kind == "inc" else kind, which, names))
     rules: _Rules = {
         1: {"end": "halt", f"s{len(machine)}": "halt"},
         2: {},
@@ -43,19 +56,22 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
             "1": f"push `1 on {read}` on 1; pop {other}",
             "end": f"push `end` on {read}; push `0 on {read}` on 1; pop {other}",
             "pass": "pop 1",
-            "add": f"push `1` on {read}; pop 1",
+            "add 1": f"push `1` on {read}; pop 1",
+            "add 0": f"push `0` on {read}; pop 1",
+            "0": f"push `0 on {read}` on 1; pop {other}",
         }
         rules[1] |= {f"0 on {read}": f"pop {read}", f"1 on {read}": f"pop {other}"}
-    for state, (op, arg, *to) in enumerate(machine):
+    for state, op, arg, to in states:
         # An increment reads the counter that it does not change.
-        read = 3 - arg if op == "inc" else 2 + arg if op == "dec" else 2
+        read = 3 - arg if op[:3] == "add" else 2 + arg if op == "dec" else 2
         other = 5 - read
         prints = f"push `{arg}` on 4; " if op == "out" else ""
-        adds = f"push `1` on {other}; " if op == "inc" else ""
+        adds = f"push `{op[-1]}` on {other}; " if op[:3] == "add" else ""
+        after = to[1 if op == "dec" else 0]
         rules[1] |= {
             f"s{state}": f"{prints}push `one {state}` on 1; "
             f"push `split {state}` on {other}; pop {read}",
-            f"zero {state}": f"{adds}push `s{to[-1]}` on 1; pop {read}",
+            f"zero {state}": f"{adds}push `s{after}` on 1; pop {read}",
             f"one {state}": f"push `was one {state}` on {other}; pop {read}",
         }
         rules[read][f"left {state}"] = (
@@ -69,7 +85,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         if op == "dec":
             rules[other][f"was one {state}"] = f"push `s{to[0]}` on 1; pop {read}"
         else:
-            spare = "add" if op == "inc" else "pass"
+            spare = op if op[:3] == "add" else "pass"
             rules[other][f"was one {state}"] = (
                 f"push `{spare}` on {other}; push `restore {state}` on 1; pop {read}"
             )
@@ -219,3 +235,7 @@ def test_two_stacks_never_hold_more_symbols() -> None:
     for _ in range(300):
         assert _grows(_random_program(rng, 2), states) == (False, True)
     assert sum(_grows(_random_program(rng, 3), 200)[0] for _ in range(100)) > 30
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

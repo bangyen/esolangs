@@ -1,14 +1,14 @@
 # How hard halting is below Turing completeness
 
 Whether a program halts on a given input is decidable for the
-[16 weaker languages](weaker-classes.md). This is the cost of deciding it as the program and
+[17 weaker languages](weaker-classes.md). This is the cost of deciding it as the program and
 the input grow, under the readings in each interpreter's docstring. The languages split
 widely: some finite-state ones are the hardest.
 
 | Language | Halting | Why |
 | --- | --- | --- |
 | Decleq, Vines | EXPSPACE-complete | a short number gives a long memory |
-| Smallfuck | PSPACE-complete | one bit of memory for each character |
+| Flipscript, Smallfuck | PSPACE-complete | a bounded amount of memory for each character |
 | BFStack, Bifunge | P-complete | one stack |
 | Circuit Diagram, without functions | P-complete | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
 | Minsky Swap | L-complete | one large counter |
@@ -21,7 +21,7 @@ widely: some finite-state ones are the hardest.
 
 PSPACE is what a polynomial amount of memory decides, EXPSPACE an exponential one, and L
 a logarithmic one. EXPSPACE is strictly larger than PSPACE, and PSPACE than L. So no
-method decides Decleq or Vines in polynomial memory, and for Smallfuck a
+method decides Decleq or Vines in polynomial memory, and for Flipscript or Smallfuck a
 polynomial-time one would mean P = PSPACE.
 
 ## The hard machine
@@ -49,6 +49,16 @@ it there is a cell for each state, one for each next state and one that says tha
 runs. The program is one loop with a part for each cell of the ring, so the place in the program is the place
 of the head. Each part tests the states in turn, takes the bit off into one of two
 flags, and lets that flag write the bit and the next state.
+
+## Flipscript
+
+There are at most as many [variables](weaker-classes.md#flipscript) as names in the source times a constant, if a
+name has one value after it. Each takes a constant amount of memory, or points into the source. So
+halting is in PSPACE.
+
+A ring machine compiles to `m` lines that set `C(0)`, `C(1)`, ... to 0 and five for each state. `H` is
+the head's place and `S` the state, and the next bit and state are sums with the bit read as a factor. From
+`m = 2^53` on the cells need names of their own, with a part of the program for each, as for Smallfuck.
 
 ## Decleq
 
@@ -116,8 +126,9 @@ IEBEL's state is a line number and 256 bytes, and each takes a logarithmic numbe
 
 | Test | Programs |
 | --- | --- |
-| Smallfuck | rings of 1, 3 and 5 cells, 20 machines each |
-| Decleq | rings of 1, 4 and 300 cells, 20 machines each |
+| Smallfuck | rings of 1 and 5 cells, 20 machines each |
+| Flipscript | rings of 1 and 7 cells, 20 machines each |
+| Decleq | rings of 4 and 300 cells, 20 machines each |
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
 | Circuit Diagram | 150 circuits |
 | BFStack, Bifunge | 60 circuits each |

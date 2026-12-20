@@ -11,6 +11,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -28,10 +29,22 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
                 else (f"{here}1", f"{here}]", f"{other[0]}]")
             )
             rules += [f"{one}::={go}", f"{end}::={empty}"]
+        elif op == "push":
+            rules.append(f"{here}::={f'{to[1]}{go}' if arg == 0 else f'{go}{to[1]}'}")
+        elif op == "pop":
+            for symbol, then in zip("10", (go, other[0]), strict=True):
+                one = f"{symbol}{here}" if arg == 0 else f"{here}{symbol}"
+                rules.append(f"{one}::={then}")
+            end, empty = (
+                (f"[{here}", f"[{other[1]}")
+                if arg == 0
+                else (f"{here}]", f"{other[1]}]")
+            )
+            rules.append(f"{end}::={empty}")
         else:
             # The state waits until what prints has gone.
             rules += [f"{here}::=<{state}>{{{state}}}", f"<{state}>::=~{arg}"]
-            rules += [f"{left}{{{state}}}::={left}{go}" for left in "1["]
+            rules += [f"{left}{{{state}}}::={left}{go}" for left in "01["]
     return "\n".join([*rules, "::=", f"[{'1' * start[0]}(0){'1' * start[1]}]"])
 
 
@@ -45,3 +58,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 @pytest.mark.medium
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Thue", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

@@ -7,6 +7,7 @@ import pytest
 from esolangs.languages.collatz_multiverse.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import Machine, check_compiler, check_endless
+from tests.support.two_stacks import check_stacks, has_stacks
 
 
 def _line(target: str, times: str, plus: str, *, show: bool = False) -> str:
@@ -31,9 +32,13 @@ def _constant(name: str, value: int) -> list[str]:
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the program; counter ``v`` is held as ``2v + 1``, which stays odd."""
+    """Return the program; counter ``v`` is held as ``2v + 1``, which stays odd.
+
+    A stack is an array, with a 1 for a 1, a 3 for a 0 and nothing at the bottom.
+    ``a`` and ``b`` are then the places of the tops.
+    """
     blocks = []
-    for state, (op, arg, *_) in enumerate(machine):
+    for state, (op, arg, *to) in enumerate(machine):
         counter = "ab"[arg]
         go = f"go{state}"
         if op == "inc":
@@ -41,7 +46,20 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         elif op == "out":
             shown = (_line("show1", "z", "c49", show=True), "")[not arg]
             block = [shown or _line("show0", "z", "c48", show=True)]
+            # 48 is halved until it is odd, so that the next 0 can be set.
+            block += [_line("show0", "z", "z")] * (4 * (arg == 0))
             block.append(_line("lineNumber", "z", go))
+        elif op == "push":
+            bit = "one" if to[1] else "three"
+            block = [_line(counter, "one", "two")]
+            block.append(_line(f"stack{counter}[{counter}]", "z", bit))
+            block.append(_line("lineNumber", "z", go))
+        elif op == "pop":
+            block = [
+                _line("none", "z", f"stack{counter}[{counter}]"),
+                _line(counter, "one", "drop[none]"),
+                _line("lineNumber", "z", f"{go}[none]"),
+            ]
         else:
             block = [
                 _line("none", "z", f"isOne[{counter}]"),
@@ -72,8 +90,18 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
             *_constant("c48", 48),
             *_constant("c49", 49),
         ]
-        for state, (_, _, *to) in enumerate(machine):
-            for index, target in zip(("", "[one]"), to, strict=False):
+        if has_stacks(machine):
+            head += _constant("three", 3)
+            for bit in ("one", "three"):
+                head.append(_line(f"drop[{bit}]", "z", "negativeOne"))
+                head.append(_line(f"drop[{bit}]", "one", "negativeOne"))
+        for state, (op, _, *to) in enumerate(machine):
+            places, targets = ("", "[one]"), to
+            if op == "push":
+                targets = to[:1]
+            elif op == "pop":
+                places, targets = ("[one]", "[three]", ""), to
+            for index, target in zip(places, targets, strict=False):
                 # The pointer moves on from the line it is given.
                 head += _constant(f"go{state}{index}", begins[target] - 1)
         return head, body
@@ -92,3 +120,8 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Collatz Multiverse", compile_machine)
+
+
+@pytest.mark.medium
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, native_runner(run), count=20)

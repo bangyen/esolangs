@@ -9,6 +9,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -29,6 +30,25 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
             lines.append(f"READ OUT #{arg + 1}")
         elif op == "inc":
             lines += [f"STASH {var}", f"{var} <- #2"]
+        elif op == "push":
+            lines += [f"STASH {var}", f"{var} <- #{3 - to[1]}"]
+        elif op == "pop":
+            # The same with one more: a 1 is 2, a 0 is 3 and the bottom 1.
+            outer, middle, inner = (1000 + 3 * state + nth for nth in range(3))
+            lines += [
+                f"({outer}) NEXT",
+                f"RETRIEVE {var}",
+                f"({to[1] + 1}) NEXT",
+                f"({outer})({middle}) NEXT",
+                "FORGET #1",
+                f"RETRIEVE {var}",
+                f"({to[0] + 1}) NEXT",
+                f"({middle})({inner}) NEXT",
+                "FORGET #2",
+                f"({to[2] + 1}) NEXT",
+                f"({inner})RESUME {var}",
+            ]
+            continue
         else:
             # ``RESUME #2`` goes to the first branch and ``RESUME #1`` to the next.
             outer, inner = 1000 + 2 * state, 1001 + 2 * state
@@ -64,3 +84,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("INTERCAL", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

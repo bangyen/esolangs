@@ -18,7 +18,10 @@ from tests.support.counter_machine import Machine
 #: A block is stretches of this many cells: a 1, then three variables of three
 #: cells, of which the last holds the bit.  The first and last hold 0s instead.
 _STRETCH = 10
-_A, _B, _HOME, _MERGE, _RIGHT, _LEFT, _STAY, _STARTED, _STATES = range(9)
+_A, _B, _HOME, _MERGE, _RIGHT, _LEFT, _STAY, _STARTED = range(8)
+#: The bits of a stack, whose other track tells where it ends.
+_BITS = 8, 9
+_STATES = 10
 
 #: What to do on a bit: the write, if any, the move and the next state.
 type _Action = tuple[int | None, int, int]
@@ -28,7 +31,8 @@ type _Rule = tuple[int, _Action, _Action]
 def _rules(machine: Machine) -> list[_Rule]:
     """Return a machine of one head on tracks: what is read, then for 1 and for 0.
 
-    Counter tracks hold a 1 at home and then as many as the value.  State ``j`` goes
+    Counter tracks hold a 1 at home and then as many as the value, or as a stack of
+    :mod:`tests.support.two_stacks` has bits.  State ``j`` goes
     home to begin instruction ``j``.  The state after these has halted.
     """
     halt = len(machine)
@@ -38,6 +42,21 @@ def _rules(machine: Machine) -> list[_Rule]:
         rules[state] = (_HOME, (None, 0, here), (None, -1, state))
         if op == "inc":
             rules.append((arg, (None, 1, here), (1, 0, to[0])))
+        elif op == "push":
+            put = (to[1], 0, to[0])
+            rules += [
+                (arg, (None, 1, here), (1, 0, here + 1)),
+                (_BITS[arg], put, put),
+            ]
+        elif op == "pop":
+            take = [(0, 0, target) for target in to]
+            rules += [
+                (arg, (None, 1, here), (None, -1, here + 1)),
+                (_HOME, (None, 0, to[2]), (None, 0, here + 2)),
+                (_BITS[arg], (0, 0, here + 3), (None, 0, here + 4)),
+                (arg, take[0], take[0]),
+                (arg, take[1], take[1]),
+            ]
         else:
             # Past the 1 at home, then past the others, and back by one.
             rules += [
@@ -159,5 +178,15 @@ def counters(machine: Machine, ones: set[int]) -> tuple[int, int]:
     first, second = (
         sum((one - w.cell(track)) % w.block == 0 for one in ones) - 1
         for track in (_A, _B)
+    )
+    return first, second
+
+
+def stacks(machine: Machine, ones: set[int]) -> tuple[str, str]:
+    """Return the two stacks from the places of the 1s after the halt, the top last."""
+    w = _Writer(_STATES + len(_rules(machine)) + 1)
+    first, second = (
+        "".join(str(int(w.cell(_BITS[arg], nth + 1) in ones)) for nth in range(height))
+        for arg, height in enumerate(counters(machine, ones))
     )
     return first, second

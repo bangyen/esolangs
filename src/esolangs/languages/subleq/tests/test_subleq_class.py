@@ -4,15 +4,21 @@ from __future__ import annotations
 
 from esolangs.languages.subleq.interpreter import run
 from tests.interpreters.runner import native_runner
+from tests.support import subtract_machine
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks, has_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     """Return the program: each state takes nine cells, and the data follow."""
+    if has_stacks(machine):
+        return subtract_machine.lower(
+            machine, lambda take, off, to: (take, off, to), lambda cell: (cell, -1)
+        )
     size = 9 * len(machine)
     # The counters, 0, 1, -1, and the two digits.
     first, zero, one, less, digits = size, size + 2, size + 3, size + 4, size + 5
@@ -45,3 +51,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Subleq", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

@@ -14,7 +14,10 @@ from typing import Any
 
 from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 
-type Op = tuple[str, int, int] | tuple[str, int, int, int]
+#: :mod:`tests.support.two_stacks` adds two more kinds, of which one has five parts.
+type Op = (
+    tuple[str, int, int] | tuple[str, int, int, int] | tuple[str, int, int, int, int]
+)
 type Machine = list[Op]
 #: Returns a program as its language's runner takes it, text or not.
 type Compiler = Callable[[Machine, tuple[int, int]], Any]

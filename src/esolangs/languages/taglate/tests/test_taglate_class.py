@@ -8,7 +8,6 @@ from tests.support import while_program
 from tests.support.counter_machine import (
     REPORTING,
     Machine,
-    check_endless,
     check_short,
 )
 
@@ -64,7 +63,3 @@ def _run(code: str) -> str:
 
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_short(compile_machine, _run, count=10, printing=False)
-
-
-def test_a_machine_that_never_halts_runs_forever() -> None:
-    check_endless("Taglate", compile_machine)

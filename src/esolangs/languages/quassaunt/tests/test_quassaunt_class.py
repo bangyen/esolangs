@@ -9,6 +9,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def _get(name: str) -> str:
@@ -37,6 +38,25 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         elif op == "inc":
             code = _set(counter, f"{_get(counter)}?@@1?%%Concatenate")
             code += f"?{go(to[0])}"
+        elif op == "push":
+            # Joined the other way round, so that the top comes first.
+            code = _set(counter, f"@@{to[1]}?{_get(counter)}?%%Concatenate")
+            code += f"?{go(to[0])}"
+        elif op == "pop":
+            for bit in (0, 1):
+                codes[f"[{state}b{bit}]"] = (
+                    _set(counter, f"{_get(counter)}?%%Tail") + f"?{go(to[1 - bit])}"
+                )
+            codes[f"[{state}n]"] = go(to[2])
+            single = "%%Empty?%%Makecontain"
+            codes[f"[{state}y]"] = (
+                f"{_get(f'[{state}b0]')}?{_get(counter)}?%%Head?{single}?"
+                f"{_get(f'[{state}b1]')}?@@1?{single}?%%Ifdisjoint"
+            )
+            code = (
+                f"{_get(f'[{state}y]')}?@@{counter}?%%Obtain?"
+                f"{_get(f'[{state}n]')}?@@?{single}?%%Ifdisjoint"
+            )
         else:
             codes[f"[{state}y]"] = (
                 _set(counter, f"{_get(counter)}?%%Tail") + f"?{go(to[0])}"
@@ -67,3 +87,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Quassaunt", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

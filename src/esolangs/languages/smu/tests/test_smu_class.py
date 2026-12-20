@@ -9,10 +9,15 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: The counters, ``+`` for 1 each and a ``|`` at the end, and a lone ``+``.
 _COUNTERS = ("++", "+++")
 _ONE, _HEAD, _TAIL, _NONE = "=", "==", "===", "===="
+
+
+#: What a 0 and a 1 put on a stack: a ``+``, and a ``+`` if it is a 1.
+_BITS = ("=+|", "=++")
 
 
 def _state(state: int) -> str:
@@ -44,6 +49,7 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     drop = _pop(_HEAD)
     quiet = "()"
     codes = {_state(halt): drop, _ONE: "+"}
+    codes |= dict(zip(_BITS, ("+|", "++"), strict=True))
     codes |= {
         name: "+" * value + "|" for name, value in zip(_COUNTERS, start, strict=True)
     }
@@ -54,8 +60,23 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
             # A character goes out low bit first.
             text = f"{48 + arg:08b}"[::-1].replace("0", "|").replace("1", "+")
             codes[_state(state)] = f"{drop}{goes[0]}({text})"
-        elif op == "inc":
-            add = _push(_ONE, counter) + _pop(counter)
+        elif op == "pop":
+            first, second = _branch(state), "+" + "|" * (state + 1) + "="
+            codes |= {first: first, second: second}
+            for branch, taken, name in (
+                (first, counter, _state(state)),
+                (second, _TAIL, f"{first}+"),
+            ):
+                choose = f"{_push(branch, _HEAD)}({_NONE})+"
+                take = f"{_push(taken)}|{_pop(_HEAD)}{_pop(_TAIL)}"
+                codes[name] = drop + take + choose + quiet
+            codes[f"{first}|"] = drop + goes[2] + quiet
+            keep = _push(_TAIL) + _pop(counter)
+            for head, go in zip("+|", goes, strict=False):
+                codes[second + head] = drop + keep + go + quiet
+        elif op in ("inc", "push"):
+            one = _ONE if op == "inc" else _BITS[to[1]]
+            add = _push(one, counter) + _pop(counter)
             codes[_state(state)] = drop + add + goes[0] + quiet
         else:
             branch = _branch(state)
@@ -80,3 +101,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Smu", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

@@ -10,6 +10,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: The first state's character.
 _FIRST = 0x4E00
@@ -24,6 +25,12 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         go, *other = [chr(_FIRST + target) for target in to]
         if op == "inc":
             rules.append(f"{here}:{'1' + go if arg == 0 else go + '1'}")
+        elif op == "push":
+            rules.append(f"{here}:{f'{to[1]}{go}' if arg == 0 else f'{go}{to[1]}'}")
+        elif op == "pop" and arg == 0:
+            rules += [f"1{here}:{go}", f"0{here}:{other[0]}", f"[{here}:[{other[1]}"]
+        elif op == "pop":
+            rules += [f"{here}1:{go}", f"{here}0:{other[0]}", f"{here}]:{other[1]}]"]
         elif arg == 0:
             rules += [f"1{here}:{go}", f"[{here}:[{other[0]}"]
         else:
@@ -43,3 +50,9 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Trml", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine, _run, final=lambda first, second: f"{first}0{second[::-1]}"
+    )

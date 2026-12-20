@@ -1,0 +1,134 @@
+"""Machines with two stacks of bits, which run Turing machines at once.
+
+They are in the form of :mod:`tests.support.counter_machine`, with two more states.
+``("push", c, j, bit)`` puts a bit on stack ``c`` and goes to ``j``.
+``("pop", c, j, k, m)`` takes one off and goes to ``j`` if it is 1 and to ``k`` if it
+is 0, or goes to ``m`` if there is none.  Both stacks start empty, so a compiler is
+called with the start ``(0, 0)``.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Callable
+from typing import Any
+
+from tests.support.counter_machine import REPORTING, Compiler, Machine
+
+#: As counters, the stacks for this many bits would be at about ``2 ** LONG``.
+LONG = 24
+
+
+def number(stack: str) -> int:
+    """Return a stack as a number: ``b`` on top of ``n`` is ``2 n + 1 + b``."""
+    value = 0
+    for bit in stack:
+        value = 2 * value + 1 + int(bit)
+    return value
+
+
+def has_stacks(machine: Machine) -> bool:
+    """Return whether a machine has stacks for its counters."""
+    return any(op in ("push", "pop") for op, *_ in machine)
+
+
+def simulate(machine: Machine, cap: int) -> tuple[str, list[str]] | None:
+    """Return what is printed and the stacks, top last, or None at the ``cap``."""
+    stacks, state, out = ["", ""], 0, ""
+    for _ in range(cap):
+        if state == len(machine):
+            return out, stacks
+        op, arg, *to = machine[state]
+        if op == "push":
+            stacks[arg] += str(to[1])
+        elif op == "out":
+            out += str(arg)
+        state = to[0]
+        if op == "pop":
+            stack = stacks[arg]
+            state = to[2] if not stack else to[1 - int(stack[-1])]
+            stacks[arg] = stack[:-1]
+    return None
+
+
+def reversal(bits: str) -> Machine:
+    """Return a machine that pushes the bits, moves them over and pushes a 0."""
+    size = len(bits)
+    return [
+        *(("push", 0, at + 1, int(bit)) for at, bit in enumerate(bits)),
+        ("pop", 0, size + 1, size + 2, size + 3),
+        ("push", 1, size, 1),
+        ("push", 1, size, 0),
+        ("push", 0, size + 4, 0),
+    ]
+
+
+def _random(rng: random.Random) -> Machine:
+    size = rng.randint(3, 7)
+
+    def go() -> int:
+        return rng.randint(0, size)
+
+    return [
+        ("push", rng.randrange(2), go(), rng.randrange(2))
+        if rng.random() < 0.55
+        else ("pop", rng.randrange(2), go(), go(), go())
+        for _ in range(size)
+    ]
+
+
+def _reporting(machine: Machine) -> Machine:
+    """Return ``machine`` printing both stacks, from the top."""
+    for which in (0, 1):
+        n = len(machine)
+        machine = [
+            *machine,
+            ("pop", which, n + 1, n + 2, n + 3),
+            ("out", 1, n),
+            ("out", 0, n),
+        ]
+    return machine
+
+
+def check_stacks(
+    compiler: Compiler,
+    run: Callable[[Any], str],
+    *,
+    count: int = 60,
+    cap: int = 60,
+    least: int = 6,
+    long: int = LONG,
+    final: Callable[[str, str], str] | None = None,
+) -> None:
+    """Require compiled machines to leave the stacks that the simulator does.
+
+    The control exchanges the two kinds of bit that are pushed.  ``final`` gives what
+    a program shows for two stacks, if its compiler does not print: such a compiler
+    drops the states that report.
+    """
+    rng = random.Random(0)
+    bits = "".join(rng.choices("01", k=long))
+    machines = [reversal(bits)]
+    while len(machines) <= count:
+        machine = _random(rng)
+        ran = simulate(machine, cap)
+        if ran and sum(map(len, ran[1])) >= 2 and simulate(machine, least) is None:
+            machines.append(machine)
+
+    def expected(machine: Machine) -> str:
+        ran = simulate(machine, 10 * long + cap)
+        assert ran
+        first, second = ran[1]
+        return final(first, second) if final else first[::-1] + second[::-1]
+
+    caught = 0
+    for machine in machines:
+        whole = [*machine, *[("out", 0, 0)] * REPORTING] if final else None
+        shown = run(compiler(whole or _reporting(machine), (0, 0)))
+        assert shown == expected(machine), machine
+        swapped: Machine = [
+            ("push", arg, to[0], 1 - to[1]) if op == "push" else (op, arg, *to)
+            for op, arg, *to in machine
+        ]
+        caught += expected(swapped) != shown if simulate(swapped, 10 * cap) else 1
+    assert caught > count // 2

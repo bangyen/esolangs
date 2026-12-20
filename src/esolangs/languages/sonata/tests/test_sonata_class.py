@@ -10,6 +10,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -20,6 +21,15 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         more = ("1_a|_b", "_a|1_b")[arg]
         if op == "inc":
             rules.append(f"{state}|_a|_b->{to[0]}|{more}")
+        elif op == "push":
+            more = (f"{to[1]}_a|_b", f"_a|{to[1]}_b")[arg]
+            rules.append(f"{state}|_a|_b->{to[0]}|{more}")
+        elif op == "pop":
+            for bit in (1, 0):
+                more = (f"{bit}_a|_b", f"_a|{bit}_b")[arg]
+                rules.append(f"{state}|{more}->{to[1 - bit]}|_a|_b")
+            empty = ("|_b", "_a|")[arg]
+            rules.append(f"{state}|{empty}->{to[2]}|{empty}")
         else:
             empty = ("|_b", "_a|")[arg]
             rules.append(f"{state}|{more}->{to[0]}|_a|_b")
@@ -39,3 +49,11 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Sonata", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine,
+        _run,
+        final=lambda first, second: f"{first[::-1]}0{second[::-1]}",
+    )

@@ -2,11 +2,13 @@
 
 A program is a list of steps, run from step 0; going past the last one halts.
 ``("move", d, j)`` moves the head by ``d``, 1 or -1.  ``("write", bit, j)``
-writes.  ``("test", j, k)`` goes to ``j`` on a 1 and ``k`` on a 0.
-``("out", digit, j)`` prints.  The tape starts all 0.
+writes, which always changes the cell.  ``("test", j, k)`` goes to ``j`` on a 1
+and ``k`` on a 0.  ``("out", digit, j)`` prints.  The tape starts all 0.
 
 Counter 0 is a row of 1s on cells 2, 4, 6, ..., counter 1 on cells 3, 5, 7, ....
-Cells 0 and 1 stay 0, and the head rests on cell 0.
+Cells 0 and 1 stay 0, and the head rests on cell 0.  A stack of
+:mod:`tests.support.two_stacks` has items on cells 4, 8, 12, ... or 5, 9, 13, ...,
+each a 1 and the bit two cells on.
 """
 
 from __future__ import annotations
@@ -35,9 +37,9 @@ def lower(machine: Machine, start: Sequence[int]) -> list[Step]:
     def seek(step: int) -> None:
         """Move by ``step`` until the cell is 0."""
         at = len(steps)
-        steps.append(("test", at + 1, at + 4))
+        steps.append(("test", at + 1, at + 2 + abs(step)))
         go(step)
-        steps.append(("test", at + 1, at + 4))
+        steps.append(("test", at + 1, at + 2 + abs(step)))
 
     def enter(state: int) -> None:
         """Go to a state from cell 0, which reads 0."""
@@ -57,6 +59,40 @@ def lower(machine: Machine, start: Sequence[int]) -> list[Step]:
         if op == "out":
             add("out", arg)
             enter(to[0])
+            continue
+        if op == "push":
+            go(4 + arg)
+            seek(4)
+            add("write", 1)
+            go(2)
+            if to[1]:
+                add("write", 1)
+            go(-6)
+            seek(-4)
+            go(-arg)
+            enter(to[0])
+            continue
+        if op == "pop":
+            go(4 + arg)
+            at = len(steps)
+            steps.append(("test", at + 1 + 5 + arg, at + 1))
+            go(-4 - arg)
+            enter(to[2])
+            seek(4)
+            go(-4)
+            add("write", 0)
+            go(2)
+            at = len(steps)
+            steps.append(("test", 0, 0))
+            for bit, state in ((1, to[0]), (0, to[1])):
+                if bit:
+                    add("write", 0)
+                else:
+                    steps[at] = ("test", at + 1, len(steps))
+                go(-6)
+                seek(-4)
+                go(-arg)
+                enter(state)
             continue
         go(2 + arg)
         if op == "dec":

@@ -12,6 +12,7 @@ here, at a [very different cost](halting-cost.md). Readings are the ones in each
 | Minsky Swap | one counter, [exactly](#minsky-swap) | no jump while both registers are large |
 | COD | [by what it reads](#cod): finite on bits, more on large numbers | one counter for each cod, which a read overwrites |
 | Decleq | finite | [below](#decleq) |
+| Flipscript | finite | [below](#flipscript) |
 | IEBEL | finite | [its own proof](iebel-finite.md) |
 | Malbolge | finite | 59,049 words and three registers, all of ten trits |
 | Smallfuck | finite | one bit for each character of source, so `n` characters have at most `n^2 2^n` states |
@@ -298,6 +299,18 @@ Values can fall without end. But one below every address behaves as any other su
 value: it is no cell, and the jump only asks whether it is at most 0. So put a floor
 under the values, and finitely many states remain. A run goes on forever iff one
 comes back.
+
+## Flipscript
+
+The page does not say how large a `num` can be. Here it is a double, so `2^53 + 1 - 2^53` is 0,
+and there are fewer than `2^64` of them. A string is one from the source or the input, as no
+operation joins two. A variable's name is a name from the source with numbers or strings shown after
+it. So a program has finitely many variables, each with finitely many values, and
+a `decay` counts down from a `num`.
+
+If a `num` had no limit, two of them would be counters and the language Turing complete: `1 % (A + 1)`
+is 0 iff `A` is 0, and the target of a jump is computed. The tests run two-counter machines
+that stay small.
 
 ## Vines
 

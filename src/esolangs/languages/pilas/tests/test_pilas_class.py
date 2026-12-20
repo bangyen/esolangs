@@ -9,6 +9,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -49,6 +50,31 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         go, *other = to
         if op == "out":
             on(0, f"0{add(48 + arg)}." + add(go - state))
+        elif op == "push":
+            # A 1 for a 1 and a 2 for a 0, over the 0 at the bottom.
+            if arg == 0:
+                on(0, "~")
+            on(1 - arg, add(go - state))
+            on(arg, str(2 - to[1]))
+            if arg == 0:
+                on(1, "~")
+        elif op == "pop":
+            if arg == 0:
+                on(0, "~")
+            on(1 - arg, add(to[2] - state))
+            for symbol, then in ((1, to[0]), (2, to[1])):
+                on(arg, f":{symbol}-")
+                begin(arg)
+                # Drop it once the tests are over.
+                on(arg, f"{3 - symbol}+")
+                on(1 - arg, add(then - to[2]))
+                close()
+            on(arg, ":3-")
+            begin(arg)
+            on(arg, "+3-")
+            close()
+            if arg == 0:
+                on(1, "~")
         else:
             # The state waits on the other counter's stack.
             if arg == 0:
@@ -83,3 +109,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Pilas", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

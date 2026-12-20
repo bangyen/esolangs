@@ -11,6 +11,7 @@ from tests.support.counter_machine import (
     check_endless,
     short_cases,
 )
+from tests.support.two_stacks import check_stacks, has_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -25,6 +26,8 @@ def _final(machine: Machine, start: tuple[int, int]) -> str:
     while not run.halted:
         run.step()
     ones = {cell for cell, bit in enumerate(run.memory) if bit}
+    if has_stacks(machine):
+        return " ".join(reversible_tape.stacks(machine[:-REPORTING], ones))
     first, second = reversible_tape.counters(machine[:-REPORTING], ones)
     return "1" * first + "0" + "1" * second
 
@@ -36,3 +39,9 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Retrograde", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        _final, str, count=8, long=6, final=lambda first, second: f"{first} {second}"
+    )

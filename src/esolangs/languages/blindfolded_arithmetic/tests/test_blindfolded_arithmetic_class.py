@@ -12,6 +12,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks, number
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -40,6 +41,22 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         here(state)
         if op == "inc":
             code.append(f"{counter} = {counter} + c")
+        elif op == "push":
+            # A bit ``b`` on a stack ``n`` makes it ``2 n + 1 + b``.
+            code += [f"d = {counter} + i", *["d = d + i"] * to[1]]
+            code += ["d = d * c", f"{counter} = {counter} + d"]
+        elif op == "pop":
+            code += [f"d = {counter} + i", "d = i / d", "d = d * c"]
+            code += [f"{counter} = {counter} - c", f"{counter} = {counter} + d"]
+            move(to[1], to[2], "d")
+            move(state, to[1] + 1, "c")
+            # ``d`` is the half, if this is the state, and ``c`` then the bit.
+            code += ["d = i + i", f"d = {counter} / d", "d = d * c"]
+            code += [f"{counter} = {counter} - d"] * 2
+            code += [f"c = c * {counter}", f"{counter} = {counter} - c"]
+            code.append(f"{counter} = {counter} + d")
+            move(to[1], to[0], "c")
+            continue
         else:
             # ``d`` is whether this is the state and the counter is 0.
             code += [f"d = {counter} + i", "d = i / d", "d = d * c"]
@@ -51,6 +68,11 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     code += ["d = a + b", "d = d * d", "d = d + a", "d = d * c"]
     code += ["c = i - c", "i = i + d", "d = d / c"]
     return "\n".join(code)
+
+
+def _shown(first: int, second: int) -> int:
+    """Return what the halting state prints."""
+    return 1 + (first + second) ** 2 + first
 
 
 def _run(code: str) -> str:
@@ -67,3 +89,11 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Blindfolded Arithmetic", compile_machine, stdin="1")
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine,
+        lambda code: native_runner(run)(code, "1"),
+        final=lambda first, second: str(_shown(number(first), number(second))),
+    )

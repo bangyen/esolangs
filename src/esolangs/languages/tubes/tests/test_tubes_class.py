@@ -10,7 +10,6 @@ from tests.support import bit_tape
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
-    check_endless,
 )
 
 #: ``<`` turns back along the middle row, so that the double line moves left.
@@ -67,7 +66,3 @@ _run = native_runner(run)
 @pytest.mark.medium
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_compiler(compile_machine, _run, count=100)
-
-
-def test_a_machine_that_never_halts_runs_forever() -> None:
-    check_endless("Tubes", compile_machine)

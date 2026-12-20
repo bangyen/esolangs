@@ -9,6 +9,46 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
+
+
+def compile_stacks(machine: Machine, _start: tuple[int, int]) -> str:
+    """Return the program for two stacks, which are the ends of the right one.
+
+    It has a 1 for a 1, a 2 for a 0, and one 0 between them.
+    """
+    halt = len(machine)
+    last = halt + sum(op == "pop" for op, *_ in machine)
+
+    def go(here: int, to: int) -> str:
+        return "=" * (here - to) if to < here else "~=~" * (to - here)
+
+    def test(nonzero: str, zero: str) -> str:
+        """Run one of two, by the top; each leaves a 0 for the next ``?``."""
+        return f"^=`{nonzero}0`~=~?!=`{zero}0`~=~?!;"
+
+    codes, more = [], []
+    for state, (op, arg, *to) in enumerate(machine):
+        turn = "*" * arg
+
+        def leave(to: int, turn: str = turn) -> str:
+            return f"{turn}~{go(last, to)}"
+
+        there = f"{go(state, last)}~{turn}"
+        if op == "out":
+            code = f"0{'+' * arg}.{go(state, to[0])}"
+        elif op == "push":
+            code = f"{there}0{'+' * (2 - to[1])}{leave(to[0])}"
+        else:
+            # Take 1 off, and let another state tell a 1 from a 2.
+            then = halt + 1 + len(more)
+            code = there + test("-" + leave(then), leave(to[2]))
+            other = test(";" + leave(to[1]), ";" + leave(to[0]))
+            more.append(f"{go(then, last)}~{turn}{other}")
+        codes.append(code)
+    strings = [f'"{code}^!"' for code in codes]
+    others = [f'"{code}^!"' for code in more]
+    return "".join([*strings, '""', *others, "0", go(last + 1, 0), "^!"])
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -47,3 +87,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Eval", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_stacks, _run)

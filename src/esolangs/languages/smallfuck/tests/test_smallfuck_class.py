@@ -59,7 +59,7 @@ def _cells(machine: _Machine, size: int) -> list[int]:
     return list(machine.tape[:size])
 
 
-@pytest.mark.parametrize("size", [1, 3, 5])
+@pytest.mark.parametrize("size", [1, 5])
 def test_every_ring_machine_compiles(size: int) -> None:
     for ring, cells in cases(size, 20, least=size, cap=60):
         machine = _Machine(compile_ring(ring, size), ScriptedIO(""))

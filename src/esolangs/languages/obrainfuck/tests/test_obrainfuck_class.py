@@ -7,7 +7,7 @@ import pytest
 from esolangs.languages.obrainfuck.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.bit_steps import lower
-from tests.support.counter_machine import Machine, check_compiler, check_endless
+from tests.support.counter_machine import Machine, check_compiler
 
 #: In each block of cells: the machine's bit, a mark for a 0 just tested, the mark
 #: of the block the head is in, and from here on a flag for each part.
@@ -67,7 +67,3 @@ _run = native_runner(run)
 @pytest.mark.slow
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
     check_compiler(compile_machine, _run, count=30)
-
-
-def test_a_machine_that_never_halts_runs_forever() -> None:
-    check_endless("oBrainfuck", compile_machine)

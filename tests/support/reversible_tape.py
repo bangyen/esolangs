@@ -17,7 +17,14 @@ from collections.abc import Sequence
 from tests.support.counter_machine import Machine
 
 #: The tracks: the counters, the clock, the loop's bit, whether to take 1 off.
-_CLOCK, _LOOP, _MORE, _STATES = 2, 3, 4, 5
+_CLOCK, _LOOP, _MORE, _STATES = 2, 3, 4, 7
+#: The bits of a stack, up to the group of its mark.
+_BITS = 5, 6
+
+
+def _targets(op: str, to: list[int]) -> list[int]:
+    """Return the states that one may go to."""
+    return to[:1] if op == "push" else to
 
 
 class _Writer:
@@ -65,7 +72,7 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
     halt = len(machine)
     nexts = _STATES + halt + 1
     edges = nexts + halt + 1
-    count = sum(len(to) for _, _, *to in machine)
+    count = sum(len(_targets(op, to)) for op, _, *to in machine)
     past = edges + count
     w = _Writer(past + count)
 
@@ -96,6 +103,46 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
         if op == "inc":
             shift(arg, 1)
             w.flip(edge)
+        elif op == "push":
+            shift(arg, 1)
+            if to[1]:
+                w.to_mark(arg)
+                w.flip(_BITS[arg], 1)
+                w.to_post(arg)
+            w.flip(edge)
+        elif op == "pop":
+            # The edge tells which bit it was, so the bit can go.
+            w.flip(_MORE)
+            w.go(arg, 1)
+            inner = w.begin()
+            w.flip(_MORE)
+            w.flip(edge + 2)
+            w.end(inner)
+            w.go(_MORE)
+            inner = w.begin()
+            w.flip(edge + 1)
+            w.to_mark(arg)
+            w.go(_BITS[arg], 1)
+            one = w.begin()
+            w.to_post(arg)
+            w.flip(edge)
+            w.flip(edge + 1)
+            w.to_mark(arg)
+            w.end(one)
+            w.to_post(arg)
+            w.go(edge)
+            one = w.begin()
+            w.to_mark(arg)
+            w.flip(_BITS[arg], 1)
+            w.to_post(arg)
+            w.end(one)
+            shift(arg, -1)
+            w.end(inner)
+            for at in (edge, edge + 1):
+                w.go(at)
+                inner = w.begin()
+                w.flip(_MORE)
+                w.end(inner)
         else:
             # The counter is 0 iff its mark is in group 1.
             w.flip(_MORE)
@@ -114,8 +161,9 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
             w.flip(_MORE)
             w.end(inner)
         w.end(active)
-        sources += [(edge + nth, state, target) for nth, target in enumerate(to)]
-        edge += len(to)
+        targets = _targets(op, to)
+        sources += [(edge + nth, state, target) for nth, target in enumerate(targets)]
+        edge += len(targets)
     for at, state, target in sources:
         # The edge tells the old state, which goes, and the next.
         w.go(at)
@@ -152,13 +200,30 @@ def lower(machine: Machine, start: Sequence[int]) -> str:
     return "".join(w.code)
 
 
+def _size(machine: Machine) -> int:
+    """Return how many cells a group has."""
+    halt = len(machine)
+    count = sum(len(_targets(op, to)) for op, _, *to in machine)
+    return _STATES + 2 * (halt + 1) + 2 * count
+
+
 def counters(machine: Machine, ones: set[int]) -> tuple[int, int]:
     """Return the counters, from the cells that hold a 1 at the end."""
-    halt = len(machine)
-    count = sum(len(to) for _, _, *to in machine)
-    size = _STATES + 2 * (halt + 1) + 2 * count
+    size = _size(machine)
     first, second = (
         max(cell for cell in ones if cell % size == track) // size - 1
         for track in (0, 1)
+    )
+    return first, second
+
+
+def stacks(machine: Machine, ones: set[int]) -> tuple[str, str]:
+    """Return the two stacks, the top last, from the cells that hold a 1 at the end."""
+    size = _size(machine)
+    first, second = (
+        "".join(
+            str(int(_BITS[arg] + size * (nth + 2) in ones)) for nth in range(height)
+        )
+        for arg, height in enumerate(counters(machine, ones))
     )
     return first, second

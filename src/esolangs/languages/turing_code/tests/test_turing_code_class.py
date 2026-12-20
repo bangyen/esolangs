@@ -13,6 +13,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -32,6 +33,18 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     return "\n".join(lines)
 
 
+def _stacks(code: str) -> str:
+    """Return the two stacks."""
+    cells = [*native_runner(run)(code).strip("[]").split(","), *"0" * 6]
+    stacks = ["", ""]
+    for which in (0, 1):
+        at = 4 + which
+        while cells[at] == "1":
+            stacks[which] += cells[at + 2]
+            at += 4
+    return " ".join(stacks)
+
+
 def _run(code: str) -> str:
     """Return the counters as the simulator prints them."""
     cells = native_runner(run)(code).strip("[]").split(",")
@@ -45,3 +58,8 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Turing Code", compile_machine)
+
+
+@pytest.mark.medium
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _stacks, final=lambda a, b: f"{a} {b}")

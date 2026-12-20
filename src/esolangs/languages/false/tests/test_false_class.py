@@ -11,6 +11,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -36,6 +37,19 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         elif op == "inc":
             # The call comes back for a ``dec``, or because all is over.
             code = f"1 {go}" if arg == 0 else f"{go}m;!h;~r:"
+        elif op == "push" and arg == 0:
+            code = f"{to[1] + 1} {go}"
+        elif op == "push":
+            # Where the call comes back to tells the bit.
+            code = f"{go}m;!h;~$[{'zo'[to[1]]};s:]?r:"
+        elif op == "pop" and arg == 0:
+            one, nought = (
+                f"$1={'~' * bit}[{state}s:]?" for bit, state in ((1, to[0]), (0, to[1]))
+            )
+            code = f"{to[2]}s:$[{one}{nought}%]?"
+        elif op == "pop":
+            # The outermost call has none to go back to, so it takes ``t``.
+            code = f"{to[0]}o:{to[1]}z:{to[2]}t:0r:"
         elif arg == 0:
             code = f"{other[0]}$[%{go}]?"
         else:
@@ -57,3 +71,7 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("FALSE", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run)

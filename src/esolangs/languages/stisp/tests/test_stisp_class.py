@@ -10,6 +10,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -20,6 +21,15 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         more = ("(1 . a), b", "a, (1 . b)")[arg]
         if op == "inc":
             rules.append(f"Q{state} -> s[a, b] = Q{to[0]} -> s[{more}];")
+        elif op == "push":
+            more = (f"({to[1]} . a), b", f"a, ({to[1]} . b)")[arg]
+            rules.append(f"Q{state} -> s[a, b] = Q{to[0]} -> s[{more}];")
+        elif op == "pop":
+            for bit in (1, 0):
+                more = (f"({bit} . a), b", f"a, ({bit} . b)")[arg]
+                rules.append(f"Q{state} -> s[{more}] = Q{to[1 - bit]} -> s[a, b];")
+            empty = ("(), b", "a, ()")[arg]
+            rules.append(f"Q{state} -> s[{empty}] = Q{to[2]} -> s[{empty}];")
         else:
             empty = ("(), b", "a, ()")[arg]
             rules.append(f"Q{state} -> s[{more}] = Q{to[0]} -> s[a, b];")
@@ -40,3 +50,11 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Stisp", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine,
+        _run,
+        final=lambda first, second: f"{first[::-1]}0{second[::-1]}",
+    )

@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.very_logical_esolang.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import Machine, check_endless, check_short
+from tests.support.two_stacks import check_stacks, has_stacks
 
 #: What the halting state leaves holds a bare ``0`` and ``1``, which print.
 _TRAILER = "01"
@@ -66,6 +69,12 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     zero = _function("z p", _apply(drop, "p", "z"))
     more = _function("n z p", _apply(drop, "z", ("p", "n")))
 
+    if has_stacks(machine):
+        # What a stack goes to: for the bottom, for a 1 and for a 0.
+        zero = _function("z p q", _apply(drop, "p", _apply(drop, "q", "z")))
+    one = _function("n z p q", _apply(drop, "z", _apply(drop, "q", ("p", "n"))))
+    nought = _function("n z p q", _apply(drop, "z", _apply(drop, "p", ("q", "n"))))
+
     def state(which: int) -> _Term:
         """Return the function that takes every state's code to this one's."""
         names = [f"x{i}" for i in range(halt + 1)]
@@ -82,6 +91,12 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
             body = call(to[0], **{mine: (more, mine)})
         elif op == "out":
             body = ("eo"[arg], call(to[0]))
+        elif op == "push":
+            body = call(to[0], **{mine: (one if to[1] else nought, mine)})
+        elif op == "pop":
+            rest = [_function(f"n s e o {other}", call(j, **{mine: "n"})) for j in to]
+            empty = _function(f"s e o {other}", call(to[2], **{mine: zero}))
+            body = _apply(mine, empty, rest[0], rest[1], "s", "e", "o", other)
         else:
             empty = _function(f"s e o {other}", call(to[1], **{mine: zero}))
             full = _function(f"n s e o {other}", call(to[0], **{mine: "n"}))
@@ -111,3 +126,8 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Very logical esolang", compile_machine)
+
+
+@pytest.mark.medium
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run, count=4, long=4)

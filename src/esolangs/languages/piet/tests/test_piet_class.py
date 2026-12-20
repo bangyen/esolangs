@@ -16,6 +16,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks, number
 
 #: Each command as its steps in hue and lightness.
 _STEPS = {
@@ -24,6 +25,8 @@ _STEPS = {
     "+": (1, 0),
     "-": (1, 1),
     "*": (1, 2),
+    "/": (2, 0),
+    "%": (2, 1),
     "not": (2, 2),
     "pointer": (3, 1),
     "dup": (4, 0),
@@ -84,6 +87,15 @@ class _Writer:
             self.do("*", 2)
             self.do("+" if value > 0 else "-", 2, name)
 
+    def change(self, name: str, flag: str, command: str) -> None:
+        """Add the top to a value, or take it off, if the flag is 1."""
+        self.names[-1] = "change"
+        self.get(flag)
+        self.do("*", 2, "change")
+        self.lift(name)
+        self.lift("change")
+        self.do(command, 2, name)
+
     def drop(self, name: str) -> None:
         self.lift(name)
         self.code.append(("pop", 1))
@@ -111,6 +123,36 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> Raster:
         if op == "inc":
             w.add(counter, "now", 1)
             w.add("state", "now", to[0] - state)
+        elif op == "push":
+            # A bit ``b`` on a stack ``n`` makes it ``2 n + 1 + b``.
+            w.get(counter)
+            w.push(1 + to[1])
+            w.do("+", 2)
+            w.change(counter, "now", "+")
+            w.add("state", "now", to[0] - state)
+        elif op == "pop":
+            w.get(counter)
+            w.do("not", 1)
+            w.do("not", 1)
+            w.get("now")
+            w.do("*", 2, "take")
+            w.add(counter, "take", -1)
+            w.get(counter)
+            w.push(2)
+            w.do("%", 2)
+            w.get("take")
+            w.do("*", 2, "bit")
+            w.add("state", "now", to[2] - state)
+            w.add("state", "take", to[1] - to[2])
+            w.add("state", "bit", to[0] - to[1])
+            w.drop("bit")
+            w.get(counter)
+            w.get(counter)
+            w.push(2)
+            w.do("/", 2)
+            w.do("-", 2)
+            w.change(counter, "take", "-")
+            w.drop("take")
         else:
             # ``take`` is whether the counter is positive too.
             w.get(counter)
@@ -163,6 +205,11 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> Raster:
     return Raster(tuple(map(tuple, rows)))
 
 
+def _shown(first: int, second: int) -> int:
+    """Return what the program prints at the halt."""
+    return 1 + (first + second) ** 2 + first
+
+
 def _run(program: Raster) -> str:
     """Return the counters as the simulator prints them."""
     value = int(native_runner(run)(program)) - 1
@@ -178,3 +225,13 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Piet", compile_machine)
+
+
+@pytest.mark.medium
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine,
+        native_runner(run),
+        count=15,
+        final=lambda first, second: str(_shown(number(first), number(second))),
+    )

@@ -4,35 +4,73 @@ from __future__ import annotations
 
 from esolangs.languages.six_five.interpreter import run
 from tests.interpreters.runner import native_runner
+from tests.support.bit_steps import lower
 from tests.support.counter_machine import Machine, check_compiler, check_endless
+from tests.support.two_stacks import check_stacks
 
 #: Add 1 and take 1 off.
 _INC, _DEC = "62", "59"
 
 
+def _markers(count: int) -> tuple[list[str], list[str]]:
+    """Return what jumps to each of some places, and the markers to put there.
+
+    An operand is one character, and a small letter means its capital, so some
+    markers cannot be named.  Those are put in front of the next that can.
+    """
+    jumps: list[str] = []
+    marks = [""]
+    nth = 0
+    while len(jumps) < count:
+        nth += 1
+        marks[-1] += "4"
+        char = str(nth) if nth < 10 else chr(55 + nth)
+        if char.upper() == char:
+            jumps.append("8" + char)
+            marks.append("")
+    return jumps, marks
+
+
+def compile_steps(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program for the machine on a tape of bits, with a marker a step."""
+    steps = lower(machine, start)
+    jumps, marks = _markers(len(steps) + 1)
+    code = []
+    for mark, (kind, arg, to) in zip(marks, steps, strict=False):
+        go = jumps[to]
+        if kind == "move":
+            body = ("13" if arg > 0 else "3") + go
+        elif kind == "write":
+            body = f"7{1 - arg}{go}{_INC if arg else _DEC}{go}"
+        elif kind == "test":
+            body = f"70{jumps[arg]}{go}"
+        else:
+            digit = "6" * 8 + _INC * arg
+            body = f"{digit}A{_DEC * arg}{'9' * 8}{go}"
+        code.append(mark + body)
+    return "".join([*code, marks[len(steps)]])
+
+
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     """Return the program: cells 0 and 1 are the counters, cell 2 prints."""
-
-    def jump(marker: int) -> str:
-        # Operands run from 1 to 9 and on from A.
-        return "8" + (str(marker) if marker < 10 else chr(55 + marker))
-
+    jumps, marks = _markers(2 * len(machine) + 1)
     # Every state has two markers, the second for a positive counter.
     code = [_INC * start[0], "13", _INC * start[1], "3"]
     for state, (op, arg, *to) in enumerate(machine):
         there, back = ("", "") if arg == 0 else ("13", "3")
-        go, *other = [jump(2 * target + 1) for target in to]
-        code.append("4")
+        go, *other = [jumps[2 * target] for target in to]
+        code.append(marks[2 * state])
+        second = marks[2 * state + 1]
         if op == "out":
             digit = "6" * 8 + _INC * arg
-            code.append(f"1{digit}A{_DEC * arg}{'9' * 8}33{go}4")
+            code.append(f"1{digit}A{_DEC * arg}{'9' * 8}33{go}{second}")
         elif op == "inc":
-            code.append(f"{there}{_INC}{back}{go}4")
+            code.append(f"{there}{_INC}{back}{go}{second}")
         else:
-            positive = jump(2 * state + 2)
+            positive = jumps[2 * state + 1]
             code.append(f"{there}70{positive}{back}{other[0]}")
-            code.append(f"4{_DEC}{back}{go}")
-    return "".join([*code, "4"])
+            code.append(f"{second}{_DEC}{back}{go}")
+    return "".join([*code, marks[2 * len(machine)]])
 
 
 _run = native_runner(run)
@@ -44,3 +82,15 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("6-5", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_steps, _run, count=20, long=12)
+
+
+def test_a_machine_with_many_states_jumps_past_the_small_letters() -> None:
+    """The markers that small letters would name are never jumped to."""
+    states = 80
+    machine: Machine = [("inc", 0, state + 1) for state in range(states)]
+    machine += [("dec", 0, states + 1, states + 2), ("out", 1, states)]
+    assert _run(compile_machine(machine, (0, 0))) == "1" * states

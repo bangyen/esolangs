@@ -10,6 +10,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: Lines that make a block longer than the loop, so that ``skip`` sees the loop.
 _PADDING = 3
@@ -26,13 +27,23 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         if op == "inc":
             put = r"1\g<1>" if arg == 0 else r"\g<1>2"
             rules = [("(.*)", put)]
+        elif op == "push":
+            put = rf"{to[1]}\g<1>" if arg == 0 else rf"\g<1>{'32'[to[1]]}"
+            rules = [("(.*)", put)]
+        elif op == "pop":
+            finds = (
+                ("1(.*)", "0(.*)", "([23]*)")
+                if arg == 0
+                else ("(.*)2", "(.*)3", "([01]*)")
+            )
+            rules = [(find, r"\g<1>") for find in finds]
         elif arg == 0:
             rules = [("1(.*)", r"\g<1>"), ("(2*)", r"\g<1>")]
         else:
             rules = [("(.*)2", r"\g<1>"), ("(1*)", r"\g<1>")]
         loop += [
             f"inject d=^{state}:{find}$/{target}:{put}"
-            for (find, put), target in zip(rules, to, strict=True)
+            for (find, put), target in zip(rules, to[: len(rules)], strict=True)
         ]
     loop += ["send d", f"inject d=^{len(machine)}:.*$/0", "skipq d zero"]
     data = ["d;", f"0:{'1' * start[0]}{'2' * start[1]}", "d;", "zero;", "0", "zero;"]
@@ -55,3 +66,11 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Inject", compile_machine, output=None)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine,
+        lambda code: native_runner(run)(code.splitlines()).split(":")[-1].strip(),
+        final=lambda first, second: first[::-1] + second.translate({49: "2", 48: "3"}),
+    )

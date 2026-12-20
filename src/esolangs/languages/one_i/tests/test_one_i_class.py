@@ -11,6 +11,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: -1 and 1, and the number below 0 as a sum.
 _MINUS = "ii*"
@@ -41,11 +42,21 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     for state, (op, arg, *to) in enumerate(machine):
         # Roll the counter to the top, and back.
         away, back = (")" * (2 - arg), "(" * (2 - arg)) if op != "out" else ("", "")
-        go, *other = [back + add(target - state) for target in to]
+        go, *other = [
+            back + add(target - state) for target in (to[:1] if op == "push" else to)
+        ]
         if op == "out":
             code = f"{_number(arg)}p{go}"
         elif op == "inc":
             code = f"{away}{_PLUS}+{go}"
+        elif op == "push":
+            # A bit ``b`` on a stack ``n`` makes it ``2 n + 1 + b``.
+            code = f"{away}{_number(2)}*{_number(1 + to[1])}+{go}"
+        elif op == "pop":
+            half = f"{_number(2)}/*"
+            # ``(-1)^n`` tells the bit.
+            bit = _choose(f"{_number(-2)}+{half}{go}", f"{_MINUS}+{half}{other[0]}")
+            code = f"{away}:{_choose(f':){_MINUS}(^{_PLUS}+{bit}', other[1])}"
         else:
             code = f"{away}:{_choose(f'{_MINUS}+{go}', other[0])}"
         body.append(f":{add(-state)}{_choose('', code)}")
@@ -65,3 +76,8 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("1 + i", compile_machine)
+
+
+@pytest.mark.medium
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_machine, _run, count=20)

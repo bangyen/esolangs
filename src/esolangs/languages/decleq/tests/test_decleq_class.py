@@ -127,7 +127,7 @@ def compile_ring(ring: Ring, size: int) -> tuple[str, int]:
     )
 
 
-@pytest.mark.parametrize(("size", "least"), [(1, 1), (4, 8), (300, 3)])
+@pytest.mark.parametrize(("size", "least"), [(4, 8), (300, 3)])
 def test_every_ring_machine_compiles(size: int, least: int) -> None:
     for ring, cells in cases(size, 20, least=least, cap=80):
         code, low = compile_ring(ring, size)

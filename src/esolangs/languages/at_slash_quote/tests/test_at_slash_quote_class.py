@@ -12,7 +12,6 @@ from tests.support import displacement
 from tests.support.counter_machine import (
     REPORTING,
     Machine,
-    check_endless,
     check_short,
 )
 
@@ -58,7 +57,3 @@ def _decoded(machine: Machine, start: tuple[int, int]) -> str:
     ones = {x // 3 for (x, _), cell in vm.cells.items() if x % 3 == 0 and cell == "^"}
     first, second = displacement.counters(machine[:-REPORTING], ones)
     return "1" * first + "0" + "1" * second
-
-
-def test_a_machine_that_never_halts_runs_forever() -> None:
-    check_endless('_@/"', compile_machine, steps=100_000)

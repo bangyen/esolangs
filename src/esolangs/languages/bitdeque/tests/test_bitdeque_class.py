@@ -10,24 +10,36 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     """Return the program, whose deque is ``1^a 0 1^b`` between states.
 
-    A state starts with a 1 in the register, so that a GOTO jumps.
+    A state starts with a 1 in the register, so that a GOTO jumps.  A stack has a 1
+    outside of each of its bits.
     """
     machine = machine[:-REPORTING]
     code = ["PUSH", "INVERT", *["INJECT"] * start[0], *["PUSH"] * start[1]]
     begins = []
     at = len(code) + 1
+    sizes = {"inc": 2, "dec": 5, "push": 5, "pop": 9}
     for op, *_ in machine:
         begins.append(at)
-        at += 2 if op == "inc" else 5
+        at += sizes[op]
     begins.append(at)
-    for op, arg, *to in machine:
+    for state, (op, arg, *to) in enumerate(machine):
         add, take = ("INJECT", "EJECT") if arg == 0 else ("PUSH", "POP")
+        if op == "push":
+            turn = [] if to[1] else ["INVERT"]
+            go = f"GOTO {begins[to[0]]}"
+            code += [*turn, add, *turn, add, go, *[go] * (2 - 2 * len(turn))]
+            continue
         go, *other = [f"GOTO {begins[target]}" for target in to]
+        if op == "pop":
+            some = f"GOTO {begins[state] + 5}"
+            code += [take, some, add, "INVERT", other[1], take, go, "INVERT", other[0]]
+            continue
         # A test that finds the 0 puts it back.
         code += [add, go] if op == "inc" else [take, go, add, "INVERT", *other]
     return " ".join(code)
@@ -43,3 +55,15 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Bitdeque", compile_machine)
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(
+        compile_machine,
+        _run,
+        final=lambda first, second: (
+            "".join(f"1{bit}" for bit in reversed(first))
+            + "0"
+            + "".join(f"{bit}1" for bit in second)
+        ),
+    )
