@@ -376,8 +376,9 @@ measurements, witnesses and reopening conditions for the older audits.
   [Source and workspace proof](proofs/bleh-size.md).
 - SMU's packed dictionary attains the size ceiling from ten inputs.
   [All-arity size proof](proofs/smu-size.md).
-- IEBEL's first six source maxima are 47, 74, 138, 208, 342 and 587
-  characters. Ten inputs reach 5,151. One family attains the maximum read and jump counts together
+- IEBEL's first five source maxima are 47, 74, 138, 208 and 342
+  characters. Register banks then undercut the chains, whose ten-input maximum
+  is 5,151. One family attains the maximum read and jump counts together
   at every arity, within O(T/n) characters of the source ceiling.
   [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark peaks at 746 written bits on the one-input counted lookup.

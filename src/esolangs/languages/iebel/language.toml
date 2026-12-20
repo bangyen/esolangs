@@ -10,7 +10,7 @@ admitted = 2026-10-27T11:07:52+00:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared chains race banks of suffix words from seven inputs; the prefix selects a register and only used words enter the decoder"
+qualification = "shared chains race register banks from six inputs, eight rows a load, and banks of suffix words from seven"
 evidence = "docs/proofs/iebel-size.md"
 definitions = ["F = [full word-bank price](iebel-size.md); E = longest run; V = written workspace"]
 
@@ -66,22 +66,23 @@ construction = "esolangs.languages.iebel.generator:iebel_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3159
+size = 1785
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.iebel.generator:iebel_request"
 
-[ablations.selector_banks]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3159, unit = "chars" }
-budget = 15
+[ablations.register_banks_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 10592, after = 5210, unit = "chars" }
+budget = 30
 band = "fast"
-rows = [0, 341, 682, 1023]
+rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-04
+audited = 2026-12-20
 construction = "esolangs.languages.iebel.generator:iebel_request"
-notes = "Up to 32 selector registers share one dispatch instruction per word. Inserting the decoder between banks gives every complete word entry the same decimal width. The chain route preserves sparse tables. Across twelve seeds source falls 15.17% at eight inputs and 49.29% at sixteen; four seeds save 42.84% at twenty. Across the next word-width change, seed 1847 drops from 13,869,526 to 10,905,498 characters at 23 and from 27,057,642 to 15,839,878 at 24."
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "A load line holds eight rows as a byte, where a word bank spends a dispatch line and the decoder of its 256 words. The chosen register is copied by counting it down, then halved once a step of the last three inputs. Random tables: 15.2% n=6, 35.2% n=7, 39.8% n=8, 45.0% n=10, 50.8% n=12, 26.4% n=14, 9.9% n=16. It runs about 6,200 commands at most where 3n+2 sufficed. The word banks stay: they win at n=13 on four to eight kinds of nibble and from n=23, where their words reach 16 rows; their 32 selectors and the decoder's even addresses are archived under selector_banks."
 
 [resource_evidence]
 version = 2
@@ -89,32 +90,36 @@ construction = "esolangs.languages.iebel.generator:iebel_request"
 witnesses = "esolangs.languages.iebel.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
+# From six inputs a register bank may ship: a byte copied by counting down and
+# halved up to seven times, some 6,200 commands.
 cases = [
     { through = 1, expression = "6" },
-    { through = 6, expression = "3n+2" },
+    { through = 5, expression = "3n+2" },
     { expression = "E" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.iebel.tests.bank_formulas:execution_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 6, 7, 8, 10]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 cases = [
     { through = 1, expression = "275" },
-    { through = 6, expression = "n+275" },
+    { through = 5, expression = "n+275" },
     { expression = "V" },
 ]
 source_terms = { names = ["V"], provider = "esolangs.languages.iebel.tests.bank_formulas:workspace_terms" }
-exact = true
+exact = [1, 2, 3]
 arities = [1, 2, 3, 6, 7, 10]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
+# From six inputs the register banks only undercut the chains' and word banks'
+# joint maximum.
 cases = [
     { through = 1, expression = "47" },
     { through = 2, expression = "74" },
@@ -125,11 +130,11 @@ cases = [
     { expression = "F" },
 ]
 source_terms = { names = ["F"], provider = "esolangs.languages.iebel.tests.bank_formulas:size_terms" }
-exact = true
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

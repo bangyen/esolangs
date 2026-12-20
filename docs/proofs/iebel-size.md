@@ -1,8 +1,33 @@
 # IEBEL worst-case source size
 
-The exact maxima at one through six inputs are 47, 74, 138, 208, 342
-and 587 characters. From seven inputs the maximum is the full word-bank
-price $F$ below. The same truth table attains it against the shared chains.
+The exact maxima at one through five inputs are 47, 74, 138, 208 and 342
+characters. Shared chains and word banks alone reach 587 at six and the full
+word-bank price $F$ below from seven, both attained by one truth table. From
+six inputs register banks join the race, so these are upper bounds.
+
+## Register banks
+
+Take $q=2^k$ registers a bank, $k=\max(1,\min(4,\lfloor(n-5)/2\rfloor))$. The
+first $n-k-3$ inputs are read into registers and a tree of tests picks one of
+$T/8q$ banks. A bank is $q$ lines `a v 0`, each loading eight rows as the byte
+$v$ into register $a$. The line loads only if registers $a$ and $v$ agree, so
+$v$ must name an empty register or $a$: the loads are ordered for that, and a
+byte still naming a full register is stored as the nearest free value and
+stepped back by `-4` or `-5`. A bank runs on into the next one its row's tests
+reach when that bank's first load must find unequal registers, and jumps.
+
+The next $k$ inputs pick a register, which is counted down as another counts
+up. The last three inputs set a shift; each step halves the copy by taking two
+and adding one elsewhere, then copies back. An empty register counted down
+wraps through 256 steps to zero, so no test guards it. At shift zero the parity
+of what is left is the answer. An ignored input is one more read into the
+register of the next one.
+
+The source is $O(T)$: $T/8$ loads of bounded length and fewer than $T/8q$ tests
+with addresses of $O(n)$ digits. [Their prices](../../src/esolangs/languages/iebel/tests/bank_formulas.py)
+bound the run by a maximum over every byte and shift plus one path of tests and
+one bank of fully corrected loads, and the written bits by each register at its
+peak. Both exceed the other routes' maxima, derived below, from six inputs.
 
 ## Dispatch and size
 
@@ -108,8 +133,8 @@ $O(T)$; ordering all word masks costs at most $O(cw^2)\subseteq O(T)$.
 
 ## Commands and written workspace
 
-From seven inputs the exact command maximum is
-$E=\max(3n+2,2n+s+q+5)$. The bank path uses two setup commands,
+Without register banks the exact command maximum from seven inputs is
+$\max(3n+2,2n+s+q+5)$. The bank path uses two setup commands,
 $2k$ selector tests and reads, one flag store, then at most $q$ commands
 for its join and dispatch combined. The last selector skips the join.
 Add $2h$ prefix commands, at most $3s$ suffix commands and two output
@@ -126,7 +151,7 @@ holds at 13 and $2^n$ grows faster than the cubic on multiplying by $n$.
 The bank's register file peaks at $270+\mathrm{bl}(q+3)$ bits. It writes
 three six-bit ASCII registers and one selector whose largest index is
 $q+3$. The full-alphabet witness on its last selector attains this peak,
-$R$ at halt and $n$ bytes consumed. Thus $V=270+\mathrm{bl}(q+3)+
+$R$ at halt and $n$ bytes consumed. Thus the peak is $270+\mathrm{bl}(q+3)+
 \mathrm{bl}(R)+\mathrm{bl}(n)$. The chain register cost below is 271.
 At 7, 8 and 9 inputs its line caps 124, 204 and 364 are below four times
 the corresponding bank counts 123, 167 and 263. For $n\ge10$ the chain

@@ -8,15 +8,19 @@ from esolangs.generation.decision import saturated_residual_levels
 from esolangs.languages.iebel._banks import (
     Banks,
     bank_layout,
+    bank_lookup,
     selector_lines,
     suffix_bits,
 )
-from esolangs.languages.iebel.generator import iebel
+from esolangs.languages.iebel._registers import bank_bits, register_lookup
+from esolangs.languages.iebel.generator import _chains, iebel
 from esolangs.languages.iebel.interpreter import _Machine, _parse
 from esolangs.languages.iebel.tests.bank_formulas import (
     bank_price,
-    execution_terms,
-    workspace_terms,
+    other_bits,
+    other_steps,
+    register_bits,
+    register_steps,
 )
 from esolangs.languages.iebel.tests.formulas import _claims, layout_counts
 from esolangs.languages.iebel.tests.resource_witnesses import (
@@ -72,9 +76,11 @@ def test_joint_witness_wins_through_the_analytic_cutoff() -> None:
 @pytest.mark.parametrize("n", [7, 8, 10, 12, 14, 16])
 def test_full_alphabet_attains_size_and_workspace(n: int) -> None:
     table = jump_table(n)
-    source = iebel(table)
     layout = bank_layout(n, suffix_bits(n))
-    assert len(source) == bank_price(layout)
+    source = bank_lookup(table, layout)
+    assert (
+        len(iebel(table)) < len(source) == bank_price(layout) < len(_chains(table, n))
+    )
     ops = _parse(source)
     assert len(ops) == layout.full_lines
     rows = range(1 << n) if n <= 8 else (0, (1 << n) // 3, (1 << n) - 1)
@@ -91,7 +97,7 @@ def test_full_alphabet_attains_size_and_workspace(n: int) -> None:
         assert stream.getvalue() == table[row]
         assert stream.progress() == n
         if written is not None:
-            assert written.bits == workspace_terms(n, "")["V"]
+            assert written.bits == other_bits(n)
 
 
 @pytest.mark.parametrize(
@@ -106,22 +112,25 @@ def test_full_alphabet_attains_size_and_workspace(n: int) -> None:
         (13, 1, 7175),
     ],
 )
-def test_longest_public_run(n: int, witness: int, row: int) -> None:
+def test_longest_run_without_registers(n: int, witness: int, row: int) -> None:
     table = resource_tables(n)[witness]
     stream = ScriptedIO(f"{row:0{n}b}")
-    machine = _Machine(iebel(table), stream)
+    source = min(
+        _chains(table, n), bank_lookup(table, bank_layout(n, suffix_bits(n))), key=len
+    )
+    machine = _Machine(source, stream)
     steps = 0
     while not machine.halted:
         machine.step()
         steps += 1
-    assert steps == execution_terms(n, "")["E"]
+    assert steps == other_steps(n)
     assert stream.getvalue() == table[row]
 
 
 def test_pruned_decoder_relocates_later_bank_targets() -> None:
     rng = Random(1847)
     table = "".join(f"{rng.randrange(15):04b}" for _ in range(256))
-    source = iebel(table)
+    source = bank_lookup(table, bank_layout(10, 2))
     assert "4 4 0" in source
     ops = _parse(source)
     assert len(ops) == bank_layout(10, 2).full_lines - 2
@@ -131,3 +140,65 @@ def test_pruned_decoder_relocates_later_bank_targets() -> None:
         while not machine.halted:
             machine.step()
         assert stream.getvalue() == bit
+
+
+@pytest.mark.parametrize("n", [6, 7, 9, 11])
+def test_register_banks_take_every_byte(n: int) -> None:
+    """Bytes that name full registers step back from a free literal."""
+    rng = Random(n)
+    size = 1 << bank_bits(n)
+    for pool in (range(256), range(size + 2), range(size + 2 * n), (0, 1, 255)):
+        words = [rng.choice(pool) for _ in range(1 << (n - 3))]
+        table = "".join(f"{word:08b}"[::-1] for word in words)
+        source = register_lookup(table, n)
+        ops = _parse(source)
+        for row in range(1 << n) if n == 6 else rng.sample(range(1 << n), 24):
+            stream = ScriptedIO(f"{row:0{n}b}")
+            machine = _Machine(ops, stream)
+            written = (
+                WrittenState(machine.workspace_snapshot()) if row % 8 == 0 else None
+            )
+            steps = 0
+            while not machine.halted:
+                machine.step()
+                steps += 1
+                if written is not None:
+                    written.sample(machine.workspace_snapshot())
+            assert stream.getvalue() == table[row], (n, row)
+            assert stream.progress() == n
+            assert steps <= register_steps(n)
+            assert written is None or written.bits <= register_bits(n)
+
+
+def test_register_banks_read_ignored_inputs() -> None:
+    """One more read each, wherever it falls."""
+    rng = Random(6)
+    core = f"{rng.getrandbits(64):064b}"
+    plain = register_lookup(core, 6)
+    for _ in range(12):
+        n = rng.randrange(7, 10)
+        inputs = sorted(rng.sample(range(n), 6))
+        table = "".join(
+            core[int("".join(f"{row:0{n}b}"[i] for i in inputs), 2)]
+            for row in range(1 << n)
+        )
+        source = iebel(table)
+        assert source.count("\n") == plain.count("\n") + n - 6
+        ops = _parse(source)
+        for row in rng.sample(range(1 << n), 24):
+            stream = ScriptedIO(f"{row:0{n}b}")
+            machine = _Machine(ops, stream)
+            steps = 0
+            while not machine.halted:
+                machine.step()
+                steps += 1
+            assert stream.getvalue() == table[row], (inputs, row)
+            assert stream.progress() == n
+            assert steps <= register_steps(n)
+
+
+@pytest.mark.parametrize(("n", "size"), [(6, 430), (8, 735), (12, 5210)])
+def test_register_banks_win_random_tables(n: int, size: int) -> None:
+    table = f"{Random(1847).getrandbits(1 << n):0{1 << n}b}"
+    assert iebel(table) == register_lookup(table, n)
+    assert len(iebel(table)) <= size
