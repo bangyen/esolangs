@@ -29,7 +29,9 @@ Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 11.8 (2026-12-20),
 Shakespeare 20.3 (2026-12-20),
 and against grammar floors StackFlow 2.9 (12.2 against `T / log2(A)`,
-2026-12-20) and BrainIf 8.2 (30.0).
+2026-12-20; the table is a character a row, and a Horner counter with
+constant rules would save at most 400 of the 970 counter characters at
+n=12, 5%) and BrainIf 8.2 (30.0).
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
@@ -54,7 +56,12 @@ rows, counts against brute force).
   labels.  Sharing three inputs needs up to 256 blocks and loses through
   n=16 (10.2M cells to 4.8M).  No U-trap is shorter than 5 ops
   (notes/cod-leaves/trap.py), and a split-free `01` leaf is a
-  [wall](limitations.md#optimizations-not-shipped).
+  [wall](limitations.md#optimizations-not-shipped).  Under the bar
+  (2026-12-20, notes/cod-merged/gen_ma3.py): a leaf's two arms share one
+  join and riser, and wire folds rise into rows the corridors leave clear
+  (13 rows to 11): 6.3/6.4/9.3/9.2/9.55% at n=8/10/12/13/14, every checked
+  row right.  Reading raw bits into an index saves nothing: each of the T/4
+  values still needs its own tap and arm.
 - **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
@@ -97,7 +104,11 @@ rows, counts against brute force).
   the countdown and four lanes.  Two inputs a lane needs 16 lanes over half
   the columns, 22 rows or 11T again.  Merging `00` and `11` into one lane
   whose accumulator's parity is the answer saves a row but pads one step in
-  eight: 3%, by price.
+  eight: 3%, by price.  Strips chosen by the first inputs need the gadget
+  bands shared across strips; with no wiring rows at all two strips save
+  12.0% at n=12 and 9.0% at n=10, each wiring row costs 5%, and n=8 grows
+  (2026-12-20, notes/clockwise-strips/).  No doubling gadget has pitch 2: 0
+  of 7.56M 3- and 4-row patterns double (the pitch-3 control does).
 
 ## Small-n counting gap
 
