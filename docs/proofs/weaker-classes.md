@@ -257,6 +257,9 @@ and they do not.
 So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Which
 semilinear relations it can tell is open.
 
+For one-stack machines it is decidable whether some input makes them halt. For COD it
+[is not](cod-emptiness-undecidable.md), though it is for each given input.
+
 ## Decleq
 
 `a b c` sets `b` to `a - 1`. Every value written is 1 less than a value that was
