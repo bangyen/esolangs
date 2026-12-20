@@ -10,7 +10,15 @@ def resource_tables(n: int) -> tuple[str, ...]:
     if n == 2:
         tables += ("1000",)  # exhaustive maximum 53 (formula 58)
     if n == 3:
-        tables += ("00100111",)  # exhaustive maximum 97 (formula 138)
+        tables += ("11111001",)  # exhaustive maximum 84, the lookup's
     if n == 4:
-        tables += ("0001100010010111",)  # exhaustive maximum 147 (formula 298)
+        tables += ("1111111111111001",)  # exhaustive maximum 108, the lookup's
+    if n >= 5:
+        # A dense table without symmetry ships the lookup.
+        tables += (_dense(n),)
     return tables
+
+
+def _dense(n: int) -> str:
+    """Bit 13 of a multiplicative hash of the row."""
+    return "".join(str((row * 0x9E3779B1 >> 13) & 1) for row in range(1 << n))

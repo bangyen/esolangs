@@ -13,7 +13,7 @@ workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck 
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
-Race size cells pin a raced route instead: Pilas at n=6, Shakespeare at
+Race size cells pin a raced route instead: Shakespeare at
 n=9..11, Markont from n=4, 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
 Backstroke at n=4, 5, /// at n=7, StackFlow at n=16.
 

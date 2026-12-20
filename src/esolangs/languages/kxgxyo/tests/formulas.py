@@ -1,10 +1,10 @@
 """Source terms of a shared-route program; zero for a tree."""
 
+from esolangs.generation.lookup import de_bruijn
 from esolangs.languages.kxgxyo.generator import _tree
 from esolangs.languages.kxgxyo.lookup import (
     _WIDEST,
     _countdown,
-    _de_bruijn,
     _entries,
     _program,
 )
@@ -43,7 +43,7 @@ def _widest_lookup(u: int) -> int:
     for m in range(min(_WIDEST, u - 1) + 1):
         # A word of ones starts latest but one: both positions cost the most.
         high = (1 << (1 << m)) - 1
-        answer = _countdown(_de_bruijn(1 << m)) if m else _entries("01", 0)[1]
+        answer = _countdown(de_bruijn(1 << m)) if m else _entries("01", 0)[1]
         entries = [high, high - 1] * (1 << (u - m - 1))
         middle = (u - m + 1) // 2
         for q in range(max(1, middle - 1), min(u - m, middle + 1) + 1):

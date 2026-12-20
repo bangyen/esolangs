@@ -10,7 +10,7 @@ workspace_step_exempt = "dense increments are 1-5 bits (46, 47, 51, 56, 59 at n=
 
 [proof_status]
 labels = ["tree"]
-qualification = "a symmetric table sums its bits and one equality test per count prints that output; where shorter, a shared route holds the subtable id on line one's stack, adds each read byte times a stride to it, and merges points with equal children by a loop moving the id from c to its survivor"
+qualification = "a symmetric table sums its bits and one equality test per count prints that output; where shorter, a shared route holds the subtable id on line one's stack, adds each read byte times a stride to it, and merges points with equal children by a loop moving the id from c to its survivor; a stored lookup pushes the table as digits on line one, whose blocks a loop drops while line two, in lockstep, hands it one zero a block, and the last inputs add to a digit that is a position in a de Bruijn string"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 107, "1" = 117, "2" = 117, "3" = 127, "4" = 117, "5" = 127, "6" = 117, "7" = 117 }, source_units = 79 }
@@ -19,7 +19,7 @@ qualification = "a symmetric table sums its bits and one equality test per count
 "0110" = { commands_by_row = { "0" = 63, "1" = 73, "2" = 63, "3" = 73 }, source_units = 45 }
 "01101001" = { commands_by_row = { "0" = 103, "1" = 103, "2" = 113, "3" = 113, "4" = 123, "5" = 123, "6" = 113, "7" = 113 }, source_units = 73 }
 "0110100110010110" = { commands_by_row = { "0" = 143, "1" = 143, "2" = 153, "3" = 153, "4" = 163, "5" = 163, "6" = 153, "7" = 153, "8" = 173, "9" = 173, "10" = 163, "11" = 163, "12" = 153, "13" = 153, "14" = 163, "15" = 163 }, source_units = 101 }
-"1101001101101101" = { commands_by_row = { "0" = 193, "1" = 193, "2" = 183, "3" = 183, "4" = 173, "5" = 173, "6" = 173, "7" = 173, "8" = 163, "9" = 163, "10" = 173, "11" = 173, "12" = 183, "13" = 183, "14" = 173, "15" = 173 }, source_units = 123 }
+"1101001101101101" = { commands_by_row = { "0" = 178, "1" = 166, "2" = 149, "3" = 172, "4" = 147, "5" = 147, "6" = 160, "7" = 148, "8" = 143, "9" = 166, "10" = 148, "11" = 135, "12" = 154, "13" = 142, "14" = 125, "15" = 148 }, source_units = 108 }
 "11111110" = { commands_by_row = { "0" = 113, "1" = 123, "2" = 123, "3" = 133, "4" = 123, "5" = 133, "6" = 123, "7" = 103 }, source_units = 77 }
 
 [ablations]
@@ -39,7 +39,7 @@ archive_context = { audited = "2026-10-29" }
 kind = "replay"
 baseline_revision = "7db6eeccc14129756f46f1f1bc2b906b1f6273a4"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 22677, after = 10253, unit = "chars" }
+source = { before = 22677, after = 2547, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -47,6 +47,19 @@ scale = 1
 audited = 2026-12-16
 construction = "esolangs.languages.pilas.generator:pilas_request"
 notes = "The shared route's merge :c-{w+1} spent log m doublings on each absolute literal, T log T in all (5.5 chars/row at n=12 rising to 7.0 at n=18). A level may now instead visit its points in increasing order, subtract only the gap since the last, and forward each point to its child's next point (g-:{w+1}); earlier points ride along and one add restores s. The cheaper form wins per level. Added state: none. Random 1847 chars: n=8 1,213 -> 877, n=10 5,473 -> 2,757, n=12 22,677 -> 10,253 (2.2x), n=14 90,409 -> 39,475, n=16 411,841 -> 153,113 (2.7x). Scripts: notes/pilas/."
+
+[ablations.stored_lookup]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 10253, after = 2547, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 1365, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.pilas.generator:pilas_request"
+notes = "The table is one digit for two rows, or three for eight, on line one's stack, and {} drops a digit. Line two holds the count as zeros and runs in lockstep with line one's drop loop. Random tables: 19.4, 36.1, 48.8, 59.3, 69.8, 75.5 and 80.0% shorter at n=5, 6, 7, 8, 10, 12 and 14. Worst sampled commands at n=8, 10, 12, 14: 1,077 -> 904, 2,589 -> 2,590, 7,023 -> 8,948, 20,375 -> 26,764."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -78,7 +91,7 @@ construction = "esolangs.languages.pilas.generator:pilas_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 10253
+size = 2547
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.pilas.generator:pilas_request"
@@ -91,7 +104,8 @@ witnesses = "esolangs.languages.pilas.tests.resource_witnesses:resource_tables"
 [resource_evidence.execution]
 # The inverted one-bit leaf takes 15 main commands and 14 idle commands.
 # E: a shared program's exact worst, every row run in lockstep with
-# merged states (shared.py:shared_bounds); each merge runs its test.
+# merged states (shared.py:shared_bounds); each merge runs its test.  A
+# lookup's E is the same walk: both lines push, spin and drop in lockstep.
 cases = [
     { through = 1, expression = "max(29,E)" },
     { expression = "max(46n-21,E)" },
@@ -101,13 +115,14 @@ exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, E a shared program's worst run" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, E a shared or lookup program's worst run" }
 
 [resource_evidence.workspace]
 # An inverted span tops out at three ASCII bytes, plus its zero
 # residues and the idle bit. Constant roots instead keep K bytes.
 # W: a shared program's exact peak over every row; its stack holds the
-# id, a byte and a literal of n + O(1) bits, its pointer bl(L).
+# id, a byte and a literal of n + O(1) bits, its pointer bl(L).  A lookup's
+# stack holds the table, at most 4 bits a digit, and one zero a block.
 cases = [
     { through = 1, expression = "max(25,W)" },
     { through = 2, expression = "max(29,W)" },
@@ -119,32 +134,19 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; K kept bytes, P pointer bits, W shared peak" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}; K kept bytes, P pointer bits, W measured peak" }
 
 [resource_evidence.scaling]
-# Including the caller add, 10 and 11 both cost 14 after cancellation.
-# A full branch adds 26 to its two charged children. Constants, literal
-# spans and ignored tests are cheaper. Repeatedly join the two distinct
-# maximizers in both orders. The root trades its add for a five-char tail.
-# The race only shortens: from n=2 the shared route takes the maximizers
-# (exhaustive worst 53 at n=2, 97 at n=3 and 147 at n=4; at n=4 the
-# maximizers ship the shared route, tree 176 or more; rechecked
-# exhaustively with chained merges, 2026-12-16).
-cases = [
-    { through = 1, expression = "20" },
-    { through = 2, expression = "53" },
-    { through = 3, expression = "97" },
-    { through = 4, expression = "147" },
-    { expression = "20T-22" },
-]
-exact = [1, 2, 3, 4]
-# n=6 races: the tree route's exact maximum 20T-22 = 1258 (the joined
-# maximizers); the shared route ships them far shorter.
-race = { provider = "esolangs.languages.pilas.proof_formulas:route_sizes", arities = [6], routes = { tree = [1258] } }
-arities = [1, 2, 3, 4, 6]
+# A lookup's length depends only on which inputs matter: every digit is one
+# character and the code that reads them is fixed.  The shipped program is no
+# longer, an ignored input halves the digits and adds 3 characters, and random
+# tables ship the lookup.  Exhaustive at n<=4, where it is the worst from n=3.
+provider = "esolangs.languages.pilas.proof_formulas:scaling_chars"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}", formula = "3T/8+O(√T), the stored lookup's length (n≥3; 20, 53 below)" }
 
 [semantic_evidence]
 version = 1

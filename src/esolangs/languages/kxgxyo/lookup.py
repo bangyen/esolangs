@@ -25,27 +25,11 @@ Size:
 
 from __future__ import annotations
 
+from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import input_weights
 
 #: Entries of 2^4 rows would need a 65,551-rung countdown.
 _WIDEST = 3
-
-
-def _de_bruijn(order: int) -> str:
-    """Return the least cyclic string holding every ``order``-bit word, unrolled.
-
-    It joins the Lyndon words whose length divides ``order``, in order.
-    """
-    word, out = [0], ""
-    while word:
-        if order % len(word) == 0:
-            out += "".join(map(str, word))
-        word = [word[i % len(word)] for i in range(order)]
-        while word and word[-1]:
-            word.pop()
-        if word:
-            word[-1] = 1
-    return out + out[: order - 1]
 
 
 def _answer(bit: str) -> str:
@@ -70,7 +54,7 @@ def _entries(table: str, m: int) -> tuple[list[int], str]:
     if m == 0:
         return list(map(int, table)), "k 48 x g y z r"
     width = 1 << m
-    string = _de_bruijn(width)
+    string = de_bruijn(width)
     at = {string[i : i + width]: i for i in range(len(string) - width + 1)}
     entries = [at[table[i : i + width]] for i in range(0, len(table), width)]
     return entries, _countdown(string[: max(entries) + width])

@@ -1,9 +1,18 @@
 """Tests for the Pilas Boolean generator."""
 
+import random
+
 import pytest
 
 import esolangs
+from esolangs.languages.pilas.generator import pilas
 from esolangs.languages.pilas.interpreter import _Machine, run
+from esolangs.languages.pilas.lookup import _entries, _program
+from esolangs.languages.pilas.proof_formulas import (
+    execution_terms,
+    scaling_chars,
+    workspace_terms,
+)
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -22,7 +31,7 @@ def test_every_row_prints_its_answer() -> None:
             _check_shared_route()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 19676
+            assert three_input_corpus_size("Pilas") == 19276
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -116,3 +125,37 @@ def _check_shared_route() -> None:
         run(cut, io)
         answers += io.getvalue()
     assert answers != "1000"
+
+
+@pytest.mark.parametrize("m", [1, 3])
+def test_lookup_answers_at_every_block_width(m: int) -> None:
+    """Counted and uncounted blocks, with an ignored input in each phase."""
+    core = "".join(random.Random(m).choices("01", k=64))
+    parts = _entries(core, m)
+    for ignored in (None, 0, 3, 6):
+        weights = [1] * 6
+        if ignored is not None:
+            weights.insert(ignored, 0)
+        for q in range(7 - m):
+            program = _program(parts, tuple(weights), q, m)
+            if program is None:  # a one-digit pass is too short for line two
+                assert (q, m) == (0, 1)
+                continue
+            for row in random.Random(q).sample(range(64), 12):
+                bits = list(map(int, f"{row:06b}"))
+                if ignored is not None:
+                    bits.insert(ignored, q & 1)
+                io = ScriptedIO(esolangs.encode_inputs("Pilas", bits))
+                run(program, io)
+                assert io.getvalue() == core[row], (ignored, q, row)
+
+
+def test_lookup_length_is_the_table_free_worst_and_its_bounds_are_exact() -> None:
+    from tests.proofs.measurement import measure
+
+    for n in (5, 7):
+        table = "".join(random.Random(n).choices("01", k=1 << n))
+        program = pilas(table)
+        assert len(program) == scaling_chars(n)
+        terms = (execution_terms(n, program)["E"], workspace_terms(n, program)["W"])
+        assert measure("Pilas", table, written=True, program=program) == terms

@@ -8,10 +8,10 @@ import pytest
 import esolangs
 from esolangs.debugger import make_debugger
 from esolangs.exceptions import HaltError
+from esolangs.generation.lookup import de_bruijn
 from esolangs.languages.kxgxyo.generator import kxgxyo
 from esolangs.languages.kxgxyo.interpreter import _advance, _execute, _Machine, _parse
 from esolangs.languages.kxgxyo.lookup import (
-    _de_bruijn,
     _entries,
     _program,
     lookup_kxgxyo,
@@ -226,6 +226,6 @@ def test_lookup_answers_every_row_at_each_width(n: int) -> None:
 
 @pytest.mark.parametrize("order", [1, 2, 4, 8])
 def test_de_bruijn_string_holds_every_word_once(order: int) -> None:
-    string = _de_bruijn(order)
+    string = de_bruijn(order)
     words = {string[i : i + order] for i in range(1 << order)}
     assert (len(words), len(string)) == (1 << order, (1 << order) + order - 1)
