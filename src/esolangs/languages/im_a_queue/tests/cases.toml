@@ -1,0 +1,27 @@
+oldid = 207797
+
+[[spec_triggers]]
+program = "2"
+stdin = ""
+expect = "ProgramError"
+claim = "a character outside 01;"
+
+[[spec_triggers]]
+program = "11;0"
+stdin = ""
+expect = "ProgramError"
+claim = "a 0 or 1 with no bit after it"
+
+[[spec_triggers]]
+program = ";"
+stdin = ""
+expect = "output"
+output = ""
+claim = "a ; on the empty queue halts; nothing prints when no bit was removed"
+
+[[spec_triggers]]
+program = "1110;;;"
+stdin = ""
+expect = "output"
+output = "0"
+claim = "the last bit removed prints at the halt"

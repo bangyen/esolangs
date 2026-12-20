@@ -7,7 +7,7 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 88 Turing complete languages 75 are efficient, 12 are not unless two complexity classes
+Of the 89 Turing complete languages 76 are efficient, 12 are not unless two complexity classes
 are equal, and kxgxyo is not worked out.
 
 ## Efficient
@@ -52,12 +52,14 @@ pushes the other bit.
 - *Unary*'s source is a count of zeros, exponential in what it spells. So its program is fixed
   and reads the input.
 
-The other nine:
+The other ten:
 
 - **Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** are cyclic tag systems, and these run Turing machines in
   polynomial time, [as below](#cyclic-tag-systems). **Monotonic Boolfuck** runs them too: [the word](turing-completeness.md#monotonic-boolfuck) only
   grows. Each one's test compares every bit read by 40
   random systems.
+- **im a queue** runs [cyclic tag systems](turing-completeness.md#im-a-queue) with three bits to each of theirs, and
+  at least half of what a pass removes is the system's. So the slowdown is by a constant that the system fixes.
 - **SLOW ACV MAMMALIAN** runs [a ring in two arrays](#arrays-that-lose-their-middle).
 - **Globe** takes [a logarithmic factor](globe-turing.md).
 - **Lorry** [brings its fuel](lorry-turing.md) in loads that grow with the way.

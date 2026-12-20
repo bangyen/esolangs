@@ -286,6 +286,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   An ignored input is read and popped with `i~`.
 - Forbin: The literal and suffix-mask lookups both select a register argument.
   An ignored input is read into the scratch name through `input_weights`.
+- im a queue: Enqueues one word of the table whole and lets the low inputs' zeros
+  pick its entry; an instruction cannot be jumped over.
+  An ignored input costs a bare `;`.
 - Inject: Halves one table string per input in a loop, 92 characters past the
   table, shorter than the tree on every one-dependency table through n=6; the
   tree ships from n=7 (172 against 220 characters). From n=8 a symbol of the
@@ -426,6 +429,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Globe | parameterized lookup | every input is an A or B symbol; one level per essential input makes its B odd, so the table's blocks or rows see the bit and keep the half it selects, and the one row left prints from F | linear: worst S (n=1..15), S (n=16..31), 32T (n≥32) characters. S counts packed cells, decoder rules and control states (exact≤22) | proved | poly n: worst n + 2 steps | linear: worst W bits per generated layout |
 | Hot | tree | AA0 branches on one framed input. Equal halves use A0A0, and symmetric tables can use a [list indexed by set-bit count](hot-profile.md). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list. A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each | linear: worst U (n=1..4), T/2+11n+98 (n≥5) characters (exact≤12) | proved | linear: worst max(6n+3,K) (n=1..3), 40 (n=4), max(16n+7,K) (n≥5) rewrites | linear: worst max(48T-21+bl(n),W) (n=1..2), 349 (n=3), 718 (n=4), max(3382,W) (n=5), max(4406,W) (n=6), W (n≥7) bits |
 | IEBEL | tree | shared chains race register banks from six inputs, eight rows a load, and banks of suffix words from seven | linear: at most 47 (n=1), 74 (n=2), 138 (n=3), 208 (n=4), 342 (n=5), 587 (n=6), F (n≥7) characters (exact≤5) | proved | poly n: at most 6 (n=1), 3n+2 (n=2..5), E (n≥6) commands (exact≤3) | poly n: at most 275 (n=1), n+275 (n=2..5), V (n≥6) bits (exact≤3) |
+| im a queue | parameterized lookup | the table is the program, one cell of conditional enqueues per word of the table; the high inputs put their row in zeros before a marker 1, which is in front in that row's cell alone and so enqueues its word whole; zeros in the cell, or a run of ones ahead of the marker, cancel the row's shift; the low inputs' zeros, enqueued before the word, pick its entry; 0s that start a word are left out, as the queue then runs dry on a 0; the smallest split ships, and symmetric tables enqueue one entry per count outright | linear: worst 6T+3n+4 (n=1..2), 2T+4W+G^2+2G+3n+4 (n=3..8), 2T+4W+11G+3n-4 (n≥9) characters | proved | linear: at most ⌊(S+D)/2⌋ | linear: at most 8Q+9+bl(⌊(S+D)/2⌋-1) |
 | Inject | finite lookup | one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds several rows, expanded first | linear: worst D characters. D is the least floor(T/r)+(T mod r)+92+expansion over r<=8 | proved | linear: worst 8n+12 looped, 8n+14+r at r rows a symbol, 9n+5 halved, a tree's longest path (exact≤9) | linear: worst C*(64n+144+bl(n+7)+bl(n+1)+bl(n+3)+bl(n+4)+bl(n+6))+(U-C)*(8T+814+bl(n+1)-bl(n))+P+bl(2n)+bl(n) bits. C marks the literal tail, U unpacked rows and P the packed peak |
 | INTERCAL | parameterized tree | a shared expression competes with sixteen-row words selected by checkerboard masks | linear: worst F characters. F prices the packed words and their selectors | proved | linear: exact S commands. S counts statements including GIVE UP | linear: exact B+bl(S) bits. B counts written state and S counts statements |
 | Kiss | tree | S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector. A [stored lookup](kiss-lookup.md) absorbs the entries into two closures a level and reads between them | linear: worst 7T-5 (n=1..5), 359 (n=6), 429 (n=7), T+11n+175 (n≥8) characters: the tree, then the lookup | proved | linear: worst max(4n-1,K) (n=1..3), max(29,K) (n=4), max(41,K) (n=5), max(127,K) (n=6), max(293,K) (n=7), max(28n+9,K) (n≥8) rewrites | T**2: worst max(43,W) (n=1), max(24T+2bl(n)+17,W) (n=2..3), max(P,W) (n=4..10), max(85T/2-47+2bl(n),W) (n=11..13), max(40T-39+2bl(n),W) (n=14..15), max(24T+17+2bl(n),W) (n≥16) bits |
@@ -503,6 +507,7 @@ Symbols the formula cells use:
 - **Forbin:** P = [mask dictionary, register and argument price](forbin-size.md); E = longest literal or mask route; W = live locals, frame and input counters.
 - **Hot:** K = a shared or lookup program's worst rewrites, walked over its states between reads; W = 8 bits an atom of a shared or lookup program's largest expression, plus 3 + bl(n); U = max over D of min(10T-7-6D, the shared route's ceiling over D-defect width profiles).
 - **IEBEL:** F = [full word-bank price](iebel-size.md); E = longest run; V = written workspace.
+- **im a queue:** G = 2^⌊(n-1)/2⌋ rows of W = T/G entries; S = the worst source's characters; D = the most removals of a split of at most S characters; Q = the most queued bits of such a split.
 - **INTERCAL:** S = emitted DO/PLEASE statements, including GIVE UP, independent of wrapping.
 - **Kiss:** P = finite workspace maximum over trees, shared levels and profile lists; W = 8 bits an atom of a shared-subtable or lookup program's worst row, plus 1 + 2bl(n); K = a shared-subtable or lookup program's worst rewrites, its longest path through the subtables or rows.
 - **LaserFuck:** A = maximum grid area at the [tree/lookup crossing](laserfuck-race.md); E = dearest tree leaf (at most 296n+682+rows), 4T+57n+8 or the chunk grid's [crossing](laserfuck-race.md#a-chunk-a-row); W = peak written bits.
@@ -583,7 +588,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 100 theoretical totality arguments and
+Accordingly, this ledger records 101 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->
@@ -677,11 +682,11 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Every language has a proof of its class: 88 are
+Every language has a proof of its class: 89 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
-Flipscript and Smallfuck. [75 of the 88](efficiency.md) run Turing machines with a polynomial slowdown, and
+Flipscript and Smallfuck. [76 of the 89](efficiency.md) run Turing machines with a polynomial slowdown, and
 [four need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
@@ -699,6 +704,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   as a to-do.
 - Vines is [finite-state but not total](weaker-classes.md#vines), which its talk page asks.
 - IEBEL is a [finite-state machine](iebel-finite.md).
+- im a queue is [Turing complete](turing-completeness.md#im-a-queue), which its page has as
+  unknown.
 - kxgxyo is [Turing complete](turing-completeness.md#kxgxyo), which its page says is not
   established.
 - Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its

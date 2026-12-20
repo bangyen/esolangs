@@ -1,0 +1,131 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+# Wiki page rev. 207797; 1 backlink (User:Dragoneater67) on 2026-12-20.
+# Tagged Unimplemented in all five revisions, which link no implementation.
+backlinks = 1
+admitted = 2026-12-20T16:00:00+00:00
+
+[proof_status]
+labels = ["parameterized lookup"]
+qualification = "the table is the program, one cell of conditional enqueues per word of the table; the high inputs put their row in zeros before a marker 1, which is in front in that row's cell alone and so enqueues its word whole; zeros in the cell, or a run of ones ahead of the marker, cancel the row's shift; the low inputs' zeros, enqueued before the word, pick its entry; 0s that start a word are left out, as the queue then runs dry on a 0; the smallest split ships, and symmetric tables enqueue one entry per count outright"
+definitions = [
+    "G = 2^⌊(n-1)/2⌋ rows of W = T/G entries",
+    "S = the worst source's characters",
+    "D = the most removals of a split of at most S characters",
+    "Q = the most queued bits of such a split",
+]
+
+[catalogue]
+folding_constant = "a word leaves out the 0s it starts with, so a constant 0 half or quarter costs its cells only; a run of 1s is written out, since the low inputs' zeros index the entries"
+
+[schemes]
+folds_without_tree = true
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.marker_words]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 727, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+notes = "Enqueueing the whole table behind the row's zeros is 6T+3n+4 characters: 1,564 at n=8 and 24,616 at n=12. Words behind a marker, written out in full, take 748 and 9,088, and without the 0s they start with 727 and 9,041. Racing the splits takes x=y on 10 inputs from 2,506 to about 1,340 (notes/wiki-intake-20261220/trim_probe.py)."
+
+[audits]
+blind_reimplementation = 2026-12-20
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 43
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+
+[[evidence.anchors]]
+arity = 8
+rule = "random"
+seed = 1847
+size = 727
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+
+[[evidence.anchors]]
+arity = 12
+rule = "random"
+seed = 1847
+size = 9041
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+witnesses = "esolangs.languages.im_a_queue.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# One pass, every instruction at most once: characters and removals, halved.
+expression = "⌊(S+D)/2⌋"
+source_terms = { names = ["S", "D"], provider = "esolangs.languages.im_a_queue.tests.formulas:execution_terms" }
+exact = false
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+first = 1
+unit = "commands"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+
+[resource_evidence.workspace]
+# Eight bits a queued bit and the answer, one for the halt, and the position.
+# A split of G rows queues the marker, its G-1 zeros, up to W-1 more and the W
+# entries, or the run of ones, 3G+W-2 in all.
+expression = "8Q+9+bl(⌊(S+D)/2⌋-1)"
+source_terms = { names = ["S", "D", "Q"], provider = "esolangs.languages.im_a_queue.tests.formulas:workspace_terms" }
+exact = false
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+
+[resource_evidence.scaling]
+# A table whose words all start with 1 at every split; the split of G rows is
+# then the smallest, realigned by zeros to n=8 and by ones above.
+cases = [
+    { through = 2, expression = "6T+3n+4" },
+    { through = 8, expression = "2T+4W+G^2+2G+3n+4" },
+    { expression = "2T+4W+11G+3n-4" },
+]
+source_terms = { names = ["G", "W"], provider = "esolangs.languages.im_a_queue.tests.formulas:row_terms" }
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/im_a_queue/tests/test_im_a_queue.py::test_random_programs_match_the_model",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 14, "1" = 18, "2" = 18, "3" = 19, "4" = 18, "5" = 19, "6" = 19, "7" = 21 }, source_units = 31 }
+"00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 20, "3" = 20, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 34 }
+"00110110" = { commands_by_row = { "0" = 27, "1" = 28, "2" = 30, "3" = 31, "4" = 27, "5" = 29, "6" = 30, "7" = 30 }, source_units = 48 }
+"0110" = { commands_by_row = { "0" = 14, "1" = 16, "2" = 16, "3" = 16 }, source_units = 25 }
+"01101001" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 23 }, source_units = 34 }
+"0110100110010110" = { commands_by_row = { "0" = 24, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 28, "8" = 26, "9" = 26, "10" = 26, "11" = 28, "12" = 26, "13" = 28, "14" = 28, "15" = 28 }, source_units = 43 }
+"1101001101101101" = { commands_by_row = { "0" = 48, "1" = 49, "2" = 49, "3" = 51, "4" = 46, "5" = 47, "6" = 49, "7" = 50, "8" = 46, "9" = 48, "10" = 49, "11" = 49, "12" = 48, "13" = 49, "14" = 49, "15" = 51 }, source_units = 84 }
+"11111110" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 23, "3" = 24, "4" = 23, "5" = 24, "6" = 24, "7" = 24 }, source_units = 37 }

@@ -1,6 +1,6 @@
 # Turing completeness by two-counter machines
 
-The wiki lists Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
+The wiki lists Collatz Multiverse, EGL, Fargo, im a queue, IRC trench, Monotonic Boolfuck,
 SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
 "Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
@@ -12,7 +12,7 @@ page says its instructions are "not established to be Turing-complete".
 [The other languages](#the-other-languages) are the rest of the registry, apart from
 Globe and Lorry, whose own proofs ([1](globe-turing.md), [2](lorry-turing.md)) run Turing machines, and the
 [weaker ones](weaker-classes.md).
-Each language here runs every two-counter machine.
+Each language here runs every two-counter machine, or the cyclic tag systems that do.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
 state either increments a counter and goes to `j`, or tests one: if it is
@@ -123,6 +123,36 @@ which the page's truth machine needs. `> a` doubles and `< a` halves.
 makes one further call if `s` is a state, and none if the machine has halted.
 When that call returns, the arms after it still test the old `s` and `a`, and do
 nothing.
+
+## im a queue
+
+The page lists its class as unknown. The program is one endless pass that enqueues the same bits each time,
+so there is no place for an input that is read once. It runs every cyclic tag system all the same.
+
+Let the system have `k` productions and the word `w`. Each of its bits `c` is spelled `0c0`. A pass enqueues a
+*block*, a 1 and `3k - 1` zeros, and then goes twice through `3k` *phases*. A phase enqueues a fixed
+string if the first bit is 1, and removes that bit:
+
+| Phase | String |
+| --- | --- |
+| 0 | `0`, then `w` spelled |
+| `3i + 2` | production `i` spelled |
+| any other | none |
+
+**Invariant.** The bit removed as number `m`, from 0, meets phase `m` mod `3k`. The first block is bits `0` to `3k - 1`, so its 1 meets
+phase 0. That enqueues `3|w| + 1` bits from number `3k` on: a 0, which meets phase 0, and then `w`. Every string after
+that, and every block, has a multiple of three bits. So each later triple starts at a phase that is 1 mod 3,
+and its middle bit meets a phase that is 2 mod 3. The 1 of a later block is the first of a triple and meets no string.
+
+So a later block is `k` zeros to the system. They append nothing and leave the turn of the productions as it was. A
+pass never splits a string, so each block is between two words. Without the blocks, the middle bits are those the
+system reads, in order.
+
+**Halting.** If the system never halts, its word is never empty, so the queue is not either. If it halts, only blocks are left.
+Each pass adds one and removes two until a `;` finds nothing. A string met on the way has no first bit to be 1, so it
+enqueues nothing, which is how this reads the page. ∎
+
+[The test](../../src/esolangs/languages/im_a_queue/tests/test_im_a_queue_class.py) compares every bit that 40 random systems read.
 
 ## IRC trench
 
@@ -567,7 +597,7 @@ call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
 ### Tag systems
 
 **Cyclic tag**, **Bitwise Cyclic Tag**, **artppeice** and **Monotonic Boolfuck** run cyclic tag systems as they are,
-which the tests check on random ones. These systems run [two stacks of bits](efficiency.md#cyclic-tag-systems).
+and [im a queue](#im-a-queue) with blocks of 0s between, which the tests check on random ones. These systems run [two stacks of bits](efficiency.md#cyclic-tag-systems).
 
 ### Steps that can be undone
 
