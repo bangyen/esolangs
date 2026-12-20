@@ -209,19 +209,19 @@ class TestEvalBoolean:
             got = self.run_eval(self.instantiate(template, bits))
             assert got == str(int(table[combo])), f"inputs {bits}"
 
-    @pytest.mark.parametrize("rows", [1, 2, 8, 24, 32, 128, 1024, 3 << 12])
-    def test_every_drop_plan_drops_its_rows(self, rows: int) -> None:
+    def test_every_drop_plan_drops_its_rows(self) -> None:
         """Each size and nesting pops exactly ``rows``, and the price is its length."""
-        shipped = boolean.drop_plan(rows)
-        twos = (rows & -rows).bit_length() - 1
-        for k in range(twos + 1):
-            for j in range(max(k, 1)):
-                plan = boolean.DropPlan(rows >> k, 1 << k - j, 1 << j if k else 0)
-                merged = 2 * (plan.outer > 0)
-                assert len(plan.text) - merged == plan.length >= shipped.length
-                kept = self.run_eval("0+" + "0" * rows + plan.text + ".")
-                assert kept == "1"
-                assert self.run_eval("0+0" + "0" * rows + plan.text + ".") == "0"
+        for rows in [1, 2, 8, 24, 32, 128, 1024, 3 << 12]:
+            shipped = boolean.drop_plan(rows)
+            twos = (rows & -rows).bit_length() - 1
+            for k in range(twos + 1):
+                for j in range(max(k, 1)):
+                    plan = boolean.DropPlan(rows >> k, 1 << k - j, 1 << j if k else 0)
+                    merged = 2 * (plan.outer > 0)
+                    assert len(plan.text) - merged == plan.length >= shipped.length
+                    kept = self.run_eval("0+" + "0" * rows + plan.text + ".")
+                    assert kept == "1", (rows, k, j)
+                    assert self.run_eval("0+0" + "0" * rows + plan.text + ".") == "0"
 
     def test_lookup_computes_its_table(self) -> None:
         """The lookup answers on both sides of the first string drop, at n=5."""

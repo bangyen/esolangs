@@ -325,12 +325,12 @@ def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("Underload")
 
 
-@pytest.mark.parametrize("value", range(16))
-def test_each_entry_code_leaves_its_four_answers(value: int) -> None:
+def test_each_entry_code_leaves_its_four_answers() -> None:
     """The first answer is on top, so ``k`` drops print answer ``k``."""
-    entry = _PREPARE + _CODES[value] + _UNPACK
-    printed = "".join(
-        str(esolangs.run("Underload", entry + "!" * k + "S").observation.output)
-        for k in range(4)
-    )
-    assert printed == f"{value:04b}"
+    for value in range(16):
+        entry = _PREPARE + _CODES[value] + _UNPACK
+        printed = "".join(
+            str(esolangs.run("Underload", entry + "!" * k + "S").observation.output)
+            for k in range(4)
+        )
+        assert printed == f"{value:04b}", value

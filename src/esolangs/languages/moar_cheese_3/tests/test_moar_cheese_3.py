@@ -121,43 +121,51 @@ def test_a_balanced_program_folds_between_instructions() -> None:
     assert "".join(rows) == table
 
 
-@pytest.mark.parametrize("quads", [False, True])
-@pytest.mark.parametrize("ignored", [None, 0, 2])
-def test_every_constant_part_answers_every_row(
-    *, quads: bool, ignored: int | None
-) -> None:
+def test_every_constant_part_answers_every_row() -> None:
     """Halves and quarters of either digit, at sizes where no route ships them."""
-    size = 32
-    parts = [(1, 0, "0")] + [(w, q, d) for w in (2, 4) for q in range(w) for d in "01"]
-    for w, q, digit in parts:
-        rng = random.Random(f"{w}{q}{digit}")
-        bits = rng.choices("01", k=size)
-        if w > 1:
-            bits[q * size // w : (q + 1) * size // w] = digit * (size // w)
-        table = "".join(bits)
-        kept = [i for i in range(5 + (ignored is not None)) if i != ignored]
-        weights = tuple(
-            1 << (4 - kept.index(i)) if i in kept else 0 for i in range(len(kept) + 6)
-        )[: kept[-1] + 1]
-        rest, part = table, {}
-        if w == 2:
-            rest = table[(1 - q) * 16 : (2 - q) * 16]
-            part = {"lead": (q, digit)}
-        elif w == 4:
-            s, t = divmod(q, 2)
-            at = s * 16 + (1 - t) * 8
-            rest = table[(1 - s) * 16 : (2 - s) * 16] + table[at : at + 8]
-            part = {"quarter": (s, t, digit)}
-        layout = _lookup(WeightedLookup(weights, rest), quads=quads, **part)
-        for row in range(1 << len(weights)):
-            code = layout.source
-            for bit in f"{row:0{len(weights)}b}":
-                code = code.replace("$", "ny"[int(bit)], 1)
-            index = sum(
-                weight * (row >> (len(weights) - 1 - i) & 1)
-                for i, weight in enumerate(weights)
-            )
-            assert _out(code) == table[index], (w, q, digit, row)
+    for ignored in [None, 0, 2]:
+        for quads in [False, True]:
+            size = 32
+            parts = [(1, 0, "0")] + [
+                (w, q, d) for w in (2, 4) for q in range(w) for d in "01"
+            ]
+            for w, q, digit in parts:
+                rng = random.Random(f"{w}{q}{digit}")
+                bits = rng.choices("01", k=size)
+                if w > 1:
+                    bits[q * size // w : (q + 1) * size // w] = digit * (size // w)
+                table = "".join(bits)
+                kept = [i for i in range(5 + (ignored is not None)) if i != ignored]
+                weights = tuple(
+                    1 << (4 - kept.index(i)) if i in kept else 0
+                    for i in range(len(kept) + 6)
+                )[: kept[-1] + 1]
+                rest, part = table, {}
+                if w == 2:
+                    rest = table[(1 - q) * 16 : (2 - q) * 16]
+                    part = {"lead": (q, digit)}
+                elif w == 4:
+                    s, t = divmod(q, 2)
+                    at = s * 16 + (1 - t) * 8
+                    rest = table[(1 - s) * 16 : (2 - s) * 16] + table[at : at + 8]
+                    part = {"quarter": (s, t, digit)}
+                layout = _lookup(WeightedLookup(weights, rest), quads=quads, **part)
+                for row in range(1 << len(weights)):
+                    code = layout.source
+                    for bit in f"{row:0{len(weights)}b}":
+                        code = code.replace("$", "ny"[int(bit)], 1)
+                    index = sum(
+                        weight * (row >> (len(weights) - 1 - i) & 1)
+                        for i, weight in enumerate(weights)
+                    )
+                    assert _out(code) == table[index], (
+                        ignored,
+                        quads,
+                        w,
+                        q,
+                        digit,
+                        row,
+                    )
 
 
 def test_a_constant_quarter_ships_from_ten_inputs() -> None:

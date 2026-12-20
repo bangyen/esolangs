@@ -283,14 +283,17 @@ def test_a_shared_tree_outruns_any_linear_step_bound() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("rows", range(2, 9))
-def test_packed_symbols_expand_to_their_rows(rows: int) -> None:
+def test_packed_symbols_expand_to_their_rows() -> None:
     """Every symbol of every size expands, with a remainder kept as digits."""
     from esolangs.languages.inject.interpreter import run
     from tests.interpreters.runner import run_program
 
-    bits = "".join(f"{value:0{rows}b}" for value in range(1 << rows)) + "10"[: rows - 1]
-    lines, text = boolean._packed(bits, rows)
-    assert len(text) == len(bits) // rows + len(bits) % rows
-    program = "\n".join([*lines, "send t", "t;", text, "t;"])
-    assert run_program(run, program, "").strip() == bits
+    for rows in range(2, 9):
+        bits = (
+            "".join(f"{value:0{rows}b}" for value in range(1 << rows))
+            + "10"[: rows - 1]
+        )
+        lines, text = boolean._packed(bits, rows)
+        assert len(text) == len(bits) // rows + len(bits) % rows
+        program = "\n".join([*lines, "send t", "t;", text, "t;"])
+        assert run_program(run, program, "").strip() == bits, rows

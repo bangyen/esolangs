@@ -379,14 +379,14 @@ def test_ignored_markers_must_prefix_their_own_slot() -> None:
         assert not _is_unfilled_template(program)
 
 
-@pytest.mark.parametrize("count", [1, 9, 10, 37, 255, 1013, 65536])
-def test_a_run_spells_exactly_its_sweeps(count: int) -> None:
+def test_a_run_spells_exactly_its_sweeps() -> None:
     """The rules leave ``count`` sweeps and are never longer than the run."""
     from esolangs.languages.slashes.proof_formulas import _expand
 
-    rules, run = boolean._run(count)
-    assert _expand(rules + run)[0] == "S" * count
-    assert len(rules) + len(run) <= count
+    for count in [1, 9, 10, 37, 255, 1013, 65536]:
+        rules, run = boolean._run(count)
+        assert _expand(rules + run)[0] == "S" * count, count
+        assert len(rules) + len(run) <= count
 
 
 def test_symbols_outlast_ascii() -> None:

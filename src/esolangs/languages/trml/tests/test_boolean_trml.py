@@ -11,9 +11,8 @@ from tests.support.witness_tables import mod3_narrow
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(
-    "table",
-    [
+def test_folded_and_wrapped_templates() -> None:
+    for table in [
         "00000000",
         "00001111",
         "00010111",
@@ -23,18 +22,16 @@ from tests.support.witness_tables import mod3_narrow
         "0001001101010111" * 2,
         "".join(bit * 2 for bit in "0101011001101010"),
         mod3_narrow(6),
-    ],
-)
-def test_folded_and_wrapped_templates(table: str) -> None:
-    native = generate("Trml", table)
-    wrapped = generate("Trml", table, width=11)
-    arity = len(table).bit_length() - 1
-    for ordinal, bits in enumerate(product((0, 1), repeat=arity)):
-        for template in (native, wrapped):
-            program = instantiate("Trml", template, bits)
-            result = run("Trml", program, stdin="unused").unwrap()
-            assert result.output == table[ordinal]
-            assert result.input_reads == 0
+    ]:
+        native = generate("Trml", table)
+        wrapped = generate("Trml", table, width=11)
+        arity = len(table).bit_length() - 1
+        for ordinal, bits in enumerate(product((0, 1), repeat=arity)):
+            for template in (native, wrapped):
+                program = instantiate("Trml", template, bits)
+                result = run("Trml", program, stdin="unused").unwrap()
+                assert result.output == table[ordinal], (table, ordinal)
+                assert result.input_reads == 0
 
 
 def test_repeated_subtrees_take_one_name_each() -> None:
@@ -67,9 +64,8 @@ def test_names_are_distinct_visible_characters() -> None:
     assert all(name.isprintable() and not name.isspace() for name in _NAMES)
 
 
-@pytest.mark.parametrize(
-    ("table", "rules"),
-    [
+def test_a_fold_keeps_only_the_rows_it_meets() -> None:
+    for table, rules in [
         ("01", "0;$"),
         ("10", "00:1;01:0;$0"),
         ("0110", "00:0;01:1;10:1;11:0;$"),
@@ -77,7 +73,5 @@ def test_names_are_distinct_visible_characters() -> None:
         ("0000", "00:0;01:0;$0"),
         ("0010", "00:0;01:0;10:1;11:0;$"),
         ("01101000", None),
-    ],
-)
-def test_a_fold_keeps_only_the_rows_it_meets(table: str, rules: str | None) -> None:
-    assert _fold(table, bare=True) == rules
+    ]:
+        assert _fold(table, bare=True) == rules, table

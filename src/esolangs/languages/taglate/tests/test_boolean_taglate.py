@@ -299,19 +299,23 @@ def _check_three_input_bounds() -> None:
     assert io.getvalue() != "0"
 
 
-@pytest.mark.parametrize("wide", [True, False])
-@pytest.mark.parametrize("ignored", [(), (0,), (3,), (6,), (1, 5), (0, 1, 2, 3, 4)])
-def test_halving_answers_every_row(*, wide: bool, ignored: tuple[int, ...]) -> None:
+def test_halving_answers_every_row() -> None:
     """Both leaves answer, with a leaf of zeros and ignored inputs anywhere."""
-    n = 7
-    used = [i for i in range(n) if i not in ignored]
-    core = "0" * 16 + dense(len(used))[16:] if len(used) > 4 else dense(len(used))
-    table = "".join(
-        core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)] for row in range(1 << n)
-    )
-    program = boolean._halving(used, core, n, wide=wide)
-    for row in range(1 << n):
-        assert run_taglate(program, list(f"{row:0{n}b}")) == table[row]
+    for ignored in [(), (0,), (3,), (6,), (1, 5), (0, 1, 2, 3, 4)]:
+        for wide in [True, False]:
+            n = 7
+            used = [i for i in range(n) if i not in ignored]
+            core = (
+                "0" * 16 + dense(len(used))[16:] if len(used) > 4 else dense(len(used))
+            )
+            table = "".join(
+                core[int("".join(f"{row:0{n}b}"[i] for i in used), 2)]
+                for row in range(1 << n)
+            )
+            program = boolean._halving(used, core, n, wide=wide)
+            for row in range(1 << n):
+                answer = run_taglate(program, list(f"{row:0{n}b}"))
+                assert answer == table[row], (ignored, wide, row)
 
 
 def _check_resource_layouts() -> None:
