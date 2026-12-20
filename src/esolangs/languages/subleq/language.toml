@@ -54,6 +54,18 @@ audited = 2026-12-03
 construction = "esolangs.languages.subleq.generator:subleq_request"
 notes = "One complement cell per projected row and a patched load address replace packed division on short tables. 200 seeded tables per arity saved 37.0%, 36.7% and 22.1% at n=7..9. The packed route won again at n=10. Across all three-input tables, 38,100 chars and 29,396 row-steps fell to 30,018 and 22,928."
 
+[ablations.wider_chunks]
+kind = "measurement"
+witness = { arity = 14, rule = "random", seed = 1847 }
+rows = [0, 5461, 16383]
+source = { value = 7861, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.subleq.generator:subleq_request"
+notes = "A chunk packs up to four times the least power of two at or above its inputs, the width set by the arity alone: 8,692 -> 7,861 chars here, 14.7% at n=15, 17.8% n=16, 7.7% n=17 where the least width itself doubles, 10.5% n=18, 11.9% n=19, 12.7% n=20. Each chunk row costs fourteen steps, so steps stay O(n)."
+
 [audits]
 trick_prototype = 2026-11-03
 plain_rewrite = 2026-10-27
@@ -96,14 +108,14 @@ witnesses = "esolangs.languages.subleq.tests.resource_witnesses:resource_tables"
 cases = [
     { through = 6, expression = "E" },
     { through = 9, expression = "5n+2" },
-    { expression = "8n+14*2^bl(n-1)+9" },
+    { expression = "8n+14W+9" },
 ]
-source_terms = { names = ["E"], provider = "esolangs.languages.subleq.proof_formulas:execution_terms" }
+source_terms = { names = ["E", "W"], provider = "esolangs.languages.subleq.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. E counts the longest emitted path" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. E counts the longest emitted path, W rows a chunk" }
 
 [resource_evidence.workspace]
 # The packed peak is the largest of the read and bit-extraction phases.

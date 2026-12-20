@@ -1,21 +1,29 @@
 """Snapshot-bit bounds."""
 
 from esolangs.generation.branch_decoder import tree_steps
-from esolangs.generation.packed_decoder import _sbleq_constant, read_direct_layout
+from esolangs.generation.packed_decoder import (
+    _chunk_shift,
+    _sbleq_constant,
+    read_direct_layout,
+)
 
 bl = int.bit_length
 
 
 def execution_terms(n: int, program: str) -> dict[str, int]:
-    """Exact worst row below the arity where parity retains its entire tree."""
+    """E: the worst row below the arity where parity keeps its tree; W: chunk rows."""
     if n >= 7:
-        return {"E": 0}
+        return {"E": 0, "W": 1 << _chunk_shift(n)}
+    return {"E": _small_steps(n, program), "W": 0}
+
+
+def _small_steps(n: int, program: str) -> int:
     cells = list(map(int, program.split()))
     if cells[0] == -1:
-        return {"E": n + 1}
+        return n + 1
     if cells[3] == 48:
-        return {"E": n + 2 * (cells[2] - 6) + 4}
-    return {"E": tree_steps(cells, n, direct=True)}
+        return n + 2 * (cells[2] - 6) + 4
+    return tree_steps(cells, n, direct=True)
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
@@ -61,7 +69,7 @@ def _packed_workspace(n: int, cells: list[int], image: int) -> dict[str, int]:
             "packed reader or self-modifying load points outside its region"
         )
     m = cells[regions.cells["N"]]
-    k = (m - 1).bit_length() if m > 1 else 0
+    k = _chunk_shift(m)
     p = 1 << k
     chunks_count = 1 << (m - k)
     first_chunk = regions.chunks

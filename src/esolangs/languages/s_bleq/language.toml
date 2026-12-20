@@ -56,6 +56,18 @@ audited = 2026-12-03
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 notes = "One complement cell per projected row and a patched load address replace packed division on short tables. 200 seeded tables per arity saved 35.6%, 35.9%, 34.6% and 20.6% at n=7..10. The packed route won again at n=11. Across all three-input tables, 35,480 chars and 19,186 row-steps fell to 27,188 and 15,136."
 
+[ablations.wider_chunks]
+kind = "measurement"
+witness = { arity = 14, rule = "random", seed = 1847 }
+rows = [0, 5461, 16383]
+source = { value = 9128, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-19
+construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
+notes = "A chunk packs up to four times the least power of two at or above its inputs, the width set by the arity alone: 9,959 -> 9,128 chars here, 13.6% at n=15, 17.0% n=16, 7.4% n=17 where the least width itself doubles, 10.3% n=18, 11.8% n=19, 12.6% n=20. Each chunk row costs fourteen steps, so steps stay O(n)."
+
 [audits]
 trick_prototype = 2026-11-02
 docstring_reimplementation = 2026-10-30

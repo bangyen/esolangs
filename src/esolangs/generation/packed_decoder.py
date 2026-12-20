@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from decimal import Decimal
+from functools import cache
 from typing import NamedTuple
 
 from esolangs.generation.bit_lookup import bit_lookup
@@ -26,9 +28,24 @@ def _sbleq_constant(inputs: int, bit: str, *, direct: bool = False) -> str:
     return " ".join(map(str, cells))
 
 
+@cache
 def _chunk_shift(m: int) -> int:
-    """Return ``k`` such that ``P = 2^k`` is the smallest power of two >= ``m``."""
-    return (m - 1).bit_length() if m > 1 else 0
+    """Return ``k``: a chunk packs ``2^k`` rows of a table over ``m`` inputs.
+
+    The smallest power of two >= ``m``, doubled once or twice where the chunks
+    saved outweigh the longer power table; more would not keep steps O(m).
+    """
+    least = (m - 1).bit_length() if m > 1 else 0
+
+    def chars(k: int) -> int:
+        # A literal is a minus sign, its digits and a separator.
+        def literal(bits: int) -> int:
+            return 2 + Decimal((1 << bits) - 1).adjusted() + 1
+
+        powers = sum(literal(bits) for bits in range(1, (1 << k) + 1))
+        return (1 << (m - k)) * literal(1 << k) + powers
+
+    return min(range(least, min(least + 2, m) + 1), key=chars)
 
 
 class _Loads(NamedTuple):

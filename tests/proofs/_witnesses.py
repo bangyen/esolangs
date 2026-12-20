@@ -18,23 +18,6 @@ def _seeded(n: int, seed: int) -> str:
     return f"{random.Random(7919 * seed + n).getrandbits(width):0{width}b}"
 
 
-# language-owners: ["Subleq"]
-def _subleq_packed_worst(n: int) -> str:
-    """Top k bits of every P-bit chunk set (k >= 3), the rest Knuth-hashed by row."""
-    p = 1 << ((n - 1).bit_length() if n > 1 else 0)
-    digits = len(str((1 << p) - 1))
-    k = next(
-        (k for k in range(3, p + 1) if ((1 << k) - 1) << (p - k) >= 10 ** (digits - 1)),
-        p,
-    )
-    width = 1 << n
-    rows = []
-    for row in range(width):
-        offset = row % p
-        rows.append("1" if offset < k else str((row * 2654435761 >> 10) & 1))
-    return "".join(rows)
-
-
 # language-owners: ["BFStack"]
 def _bfstack_worst(n: int) -> str:
     """Keep one repeat in an alternating block beneath every wide one arm."""
@@ -229,7 +212,9 @@ def _sendstuff_worst(n: int) -> str:
 # language-owners: ["Subleq"]
 def _subleq_worst(n: int) -> str:
     """Mixed rows, so the packed decoder ships, with chunk 1 all zeros."""
-    p = 1 << ((n - 1).bit_length() if n > 1 else 0)
+    from esolangs.generation.packed_decoder import _chunk_shift
+
+    p = 1 << _chunk_shift(n)
     return "".join(
         "1" if r == 0 else ("0" if p <= r < 2 * p else str((r * r).bit_count() & 1))
         for r in range(1 << n)
