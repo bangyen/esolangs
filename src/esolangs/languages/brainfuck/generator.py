@@ -1,4 +1,4 @@
-"""brainfuck Boolean program generator: a flag tree, an affine stream or a word lookup.
+"""brainfuck Boolean program generator: a flag tree, an affine stream or a lookup.
 
 Input bits sit at cells ``2i`` with flags at ``2i+1``; zero arms omit their
 flag and body, and one final print reads the result. Equal sibling halves
@@ -7,12 +7,14 @@ residuals use one unused flag per level and emit once in depth order within
 the command bound.  Affine tables stream through three cells instead, at
 most 66 commands per selected input.  Tree inputs are read with their ASCII
 subtract into separate cells, ignored ones included.  Literal conjunctions
-and disjunctions share a two-pass ASCII subtraction counter.
+and disjunctions share a two-pass ASCII subtraction counter.  Lookups write
+a word of answers: :mod:`.lookup` picks it with a tree, and from eight inputs
+:mod:`esolangs.generation.two_counters` updates it chunk by chunk.
 
 Size:
     O(T) for dense tables, O(n) for affine ones; n=10 parity: 760 chars,
     n=12 parity: 902 chars, n=10 and: 501 chars,
-    n=10 random 1847: 2,469 chars. Constants from n=2: n+22+b chars,
+    n=10 random 1847: 2,033 chars. Constants from n=2: n+22+b chars,
     n+82+b commands and 16+bl(n+22+b)+bl(n) written bits, b the answer.
 
 Decisions:
@@ -34,9 +36,11 @@ from esolangs.generation.helpers import (
     move_text,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_flag import flag_tree_body, shared_flag_tree
-from esolangs.languages.brainfuck.lookup import shorter_lookup
+from esolangs.generation.two_counters import two_counter_lookup
+from esolangs.languages.brainfuck.lookup import counter_widths, shorter_lookup
 from esolangs.runtime._program import Program
 
 __all__ = ["brainfuck"]
@@ -58,7 +62,11 @@ def brainfuck(truth_table: str) -> str:
     affine = _affine_stream(truth_table)
     best = min((tree, affine), key=len) if affine is not None else tree
     # At n=2, 0011 needs 30 bits against 27 ([ablations.word_pairs_20261203]).
-    return shorter_lookup(truth_table, n, best) if n >= 3 else best
+    if n >= 3:
+        best = shorter_lookup(truth_table, n, best)
+    if len(essential_inputs(truth_table, n)) >= 8:
+        best = min(best, two_counter_lookup(truth_table, n, counter_widths), key=len)
+    return best
 
 
 def _command_budget(n: int) -> int:

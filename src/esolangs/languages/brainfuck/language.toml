@@ -10,9 +10,9 @@ backlinks = 2031
 
 [proof_status]
 labels = ["tree"]
-qualification = "zero-pruned decision tree; residuals defer through level flags; affine tables stream; pair-coded words, walked back once, share a suffix decoder"
+qualification = "zero-pruned decision tree; residuals defer through level flags; affine tables stream; pair-coded words, walked back once, or updated between two counters, share a decoder"
 
-definitions = ["F = the [worst word lookup or small tree](brainfuck-size.md)", "W = 2^K-cell answer words, K = min(n-2,bl(3n)+1)"]
+definitions = ["F = the [longest lookup or small tree](brainfuck-size.md)", "W = 2^K-cell answer words, K = min(n-2,bl(3n)+1)", "E = the larger [lookup step bound](brainfuck-size.md#execution-and-workspace)", "V = the larger lookup tape bound in bits", "P = the larger lookup reach in cells"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 240, "1" = 240, "2" = 240, "3" = 240, "4" = 247, "5" = 247, "6" = 254, "7" = 261 }, source_units = 179 }
@@ -89,7 +89,7 @@ construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2469
+size = 2033
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
@@ -104,14 +104,14 @@ corpus = "esolangs.languages.brainfuck.tests.resource_witnesses:large_size_table
 # OR's two-pass counter, then a word of threes selected by the all-ones row.
 cases = [
     { through = 6, expression = "75n + 49" },
-    { expression = "65n - 14K + 4W + 91" },
+    { expression = "E" },
 ]
-source_terms = { names = ["K", "W"], provider = "esolangs.languages.brainfuck.proof_formulas:word_terms" }
-exact = true
-arities = [3, 6, 7]
+source_terms = { names = ["E"], provider = "esolangs.languages.brainfuck.proof_formulas:step_terms" }
+exact = [3, 6, 7]
+arities = [3, 6, 7, 8]
 first = 3
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} past n = {previous}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula} past n = {previous}" }
 
 [resource_evidence.workspace]
 # The singleton counter holds n raw bytes and a two-bit counter.
@@ -122,23 +122,37 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 1, expression = "18" },
     { through = 3, expression = "7n+bl(2n)+bl(n)+bl(47n+51)" },
-    { expression = "9W/2-3K+3n+6+bl(2n-2K+W+max(n-K,4))+bl(n)+bl(L)" },
+    { through = 7, expression = "9W/2-3K+3n+6+bl(2n-2K+W+max(n-K,4))+bl(n)+bl(L)" },
+    { expression = "V+bl(P)+bl(n)+bl(L)" },
 ]
-source_terms = { names = ["K", "W"], provider = "esolangs.languages.brainfuck.proof_formulas:word_terms" }
-exact = true
-arities = [1, 2, 3, 6]
+source_terms = { names = ["K", "W", "V", "P"], provider = "esolangs.languages.brainfuck.proof_formulas:tape_terms" }
+exact = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "F"
 source_terms = { names = ["F"], provider = "esolangs.languages.brainfuck.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+exact = [1, 2, 3, 4, 5, 6, 7]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
+
+[ablations.two_counters_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 7565, after = 5572, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "The tree wrote a whole word per leaf. One word now stays in cells, each a pair of rows as a level modulo four in Gray code, and walks between two counters rewrite it, one chunk a walk, until the count runs out. Random tables: 7.8% n=8, 11.2% n=9, 17.7% n=10, 21.8% n=11, 26.3% n=12, 32.1% n=14, 34.6% n=16, 35.0% n=18. Commands rise: 7,797 against 1,285 at n=12, 27,388 against 1,415 at n=14, 53,651 at n=17."
 
 [semantic_evidence]
 version = 1
@@ -152,7 +166,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 2469 }
+source = { unit = "chars", value = 2033 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -163,7 +177,7 @@ notes = "A prefix writes two answers per cell. Suffix bits address one cell and 
 [ablations.one_way_words]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2469, unit = "chars" }
+source = { value = 2033, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -174,7 +188,7 @@ notes = "Both arms of a prefix fork finish past the word's last code, so the wor
 [ablations.wider_suffix_20261217]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 2469, unit = "chars" }
+source = { value = 2033, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1

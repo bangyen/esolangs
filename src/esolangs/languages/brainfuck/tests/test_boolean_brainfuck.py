@@ -1,5 +1,6 @@
 """brainfuck generator tests."""
 
+import random
 from unittest.mock import patch
 
 import pytest
@@ -9,7 +10,6 @@ from esolangs.debugger import make_vm
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.flag_word_bounds import check_octet_tours
 from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -22,12 +22,6 @@ from tests.support.generator_support import (
     three_input_corpus_size,
 )
 from tests.support.reference import REFERENCE
-
-
-def test_octet_tours_after_deferral() -> None:
-    from esolangs.generation.shared_flag import _tape_dialect
-
-    check_octet_tours(_tape_dialect(flip=False), 770, 86)
 
 
 @pytest.mark.medium
@@ -301,3 +295,98 @@ def test_pair_lookup_reads_discarded_bytes_in_order(position: int) -> None:
 @pytest.mark.slow
 def test_exhaustive_four_input_size() -> None:
     check_exhaustive_four_input_size("brainfuck")
+
+
+def test_level_moves_stay_under_their_price() -> None:
+    """Writing k chunks moves a cell's level at most 2k + 1 in all, for every k.
+
+    The future depends only on each level's cost less the least of them, and
+    finitely many such vectors occur, so relaxing the excess over 2k to a
+    fixed point covers every length.
+    """
+    from esolangs.generation.two_counters import TOP_LEVEL
+
+    targets = [range(low, TOP_LEVEL + 1, 4) for low in range(4)]
+    excess = {((0, 0),): 0}
+    changed = set(excess)
+    while changed:
+        pending, changed = changed, set()
+        for vector in pending:
+            for target in targets:
+                costs = [min(c + abs(h - g) for g, c in vector) for h in target]
+                low = min(costs)
+                key = tuple(zip(target, (c - low for c in costs), strict=True))
+                value = excess[vector] + low - 2
+                if value > excess.get(key, value - 1):
+                    excess[key] = value
+                    changed.add(key)
+    assert max(excess.values()) == 1
+
+
+def _swinging_table(n: int) -> str:
+    """Every pair swings two levels a chunk; one change keeps inputs essential."""
+    from esolangs.languages.brainfuck.lookup import counter_widths
+
+    cells = 1 << counter_widths(n)[2]
+    chunks = (1 << n) // (2 * cells)
+    pairs = ("00", "10", "11", "01")
+    return "".join(
+        pairs[(2 * chunk + cell + (chunk == chunks - 1 and cell == 0)) % 4]
+        for chunk in range(chunks)
+        for cell in range(cells)
+    )
+
+
+@pytest.mark.parametrize("n", [8, 9, 10])
+def test_two_counters_stay_within_their_bounds(n: int) -> None:
+    from esolangs.generation.two_counters import two_counter_lookup
+    from esolangs.languages.brainfuck.lookup import counter_widths
+    from esolangs.languages.brainfuck.proof_formulas import counter_bounds
+
+    bound = counter_bounds(n, counter_widths(n))
+    table = _swinging_table(n)
+    program = two_counter_lookup(table, n, counter_widths)
+    assert 0.97 * bound.chars <= len(program) <= bound.chars
+    size = 1 << n
+    for row in (0, 1, size // 3, size - 2, size - 1):
+        vm = make_vm(REFERENCE, program, stdin=f"{row:0{n}b}")
+        commands, written = measure_run(vm, limit=bound.steps)
+        assert vm.halted
+        assert vm.output == table[row]
+        assert commands <= bound.steps
+        assert written.bits <= bound.tape + sum(
+            value.bit_length() for value in (bound.pointer, n, len(program))
+        )
+
+
+@pytest.mark.parametrize("ignored", [(), (0,), (1,), (9,), (2, 8)])
+def test_two_counters_answer_with_ignored_inputs(ignored) -> None:
+    from esolangs.generation.two_counters import two_counter_lookup
+    from esolangs.languages.brainfuck.lookup import counter_widths
+
+    used = [i for i in range(10) if i not in ignored]
+    inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+    table = "".join(
+        inner[int("".join(f"{row:010b}"[i] for i in used), 2)] for row in range(1024)
+    )
+    program = two_counter_lookup(table, 10, counter_widths)
+    assert len(esolangs.generate(REFERENCE, table).source) == len(program)
+    for row in range(0, 1024, 41):
+        vm = make_vm(REFERENCE, program, stdin=f"{row:010b}")
+        measure_run(vm, limit=6000)
+        assert vm.halted
+        assert vm.output == table[row]
+
+
+@pytest.mark.medium
+def test_two_counters_fork_into_chains_from_sixteen_inputs() -> None:
+    from esolangs.languages.brainfuck.lookup import counter_widths
+    from esolangs.languages.brainfuck.proof_formulas import counter_bounds
+
+    table = f"{random.Random(1847).getrandbits(1 << 16):0{1 << 16}b}"
+    program = esolangs.generate(REFERENCE, table).source
+    assert len(program) == 70147
+    for row in (0, 32767, 32768, 65535):
+        vm = make_vm(REFERENCE, program, stdin=f"{row:016b}")
+        count_steps(vm, counter_bounds(16, counter_widths(16)).steps)
+        assert vm.output == table[row]

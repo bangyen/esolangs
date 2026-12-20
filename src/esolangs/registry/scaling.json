@@ -15,7 +15,7 @@
   "bleh": "linear: worst 91 (n=1), 147 (n=2), 233 (n=3), 321 (n=4), P (n\u22655) characters. P counts the packed lookup",
   "blindfolded_arithmetic": "linear: worst 3T+6\u2308T/3\u2309+48n+47 (n=1..5), 629 (n=6), 6\u230a(7\u2308T/5\u2309+3)/2\u230b+48n+71 (n\u22657) characters: six an instruction",
   "boolfuck": "linear: worst 3T/2+23\u00b72^B+2^(M+1)+11M-9",
-  "brainfuck": "linear: worst F",
+  "brainfuck": "linear: at most F (exact\u22647)",
   "brainif": "linear: worst 885 (n=1), 983 (n=2), 1166 (n=3), 1361 (n=4), 1755 (n=5), 2548 (n=6), 3357 (n=7), F (n\u22658) characters",
   "bruijndejx": "linear: worst 20n+3 (n=1..2), 32n-34 (n=3..4), 132 (n=5), T+2n+106 (n=6..8), T/2+2n+240 (n=9..14), 359T/1024+2n+3260 (n\u226515) characters",
   "caballo": "linear: at most 31 (n=2), 59 (n=3), 105 (n=4), 27T/8+16n-14 (n\u22655) characters (exact\u22644)",

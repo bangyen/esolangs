@@ -1,4 +1,4 @@
-"""Witnesses for brainfuck's exact resource bounds."""
+"""Witnesses for brainfuck's resource bounds."""
 
 from esolangs.languages.brainfuck.lookup import suffix_bits
 from tests.support.witness_tables import indexed_octets

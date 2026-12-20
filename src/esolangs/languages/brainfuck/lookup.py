@@ -3,10 +3,7 @@
 from esolangs.generation.helpers import _ASCII_ZERO, move_text
 from esolangs.generation.one_way import one_way_tree
 from esolangs.generation.projection import essential_inputs, read_at
-
-_READ = "," + "-" * _ASCII_ZERO
-_ONE = ">+<[->->"
-_ZERO = "]>[->"
+from esolangs.generation.two_counters import CHUNK_BITS, ONE, READ, ZERO
 
 
 def suffix_bits(inputs: int) -> int:
@@ -18,11 +15,22 @@ def suffix_bits(inputs: int) -> int:
     return max(1, min(inputs - 2, (3 * inputs).bit_length() + 1))
 
 
+def counter_widths(inputs: int) -> tuple[int, int, int]:
+    """Return the inputs that fork, count chunks and pick a chunk's cell.
+
+    The last input picks a row of the cell.  The cap keeps the tape, and so
+    the workspace, polynomial in n.
+    """
+    cell = min(6, (inputs - 2) // 2)
+    chunk = min(CHUNK_BITS, inputs - 1 - cell)
+    return inputs - 1 - cell - chunk, chunk, cell
+
+
 def _reader(gaps: list[int], high: int) -> str:
     # The first test starts on its guard at cell 1.
     if not high:
         return ""
-    reads = ">>".join("," * gap + _READ for gap in gaps[:high])
+    reads = ">>".join("," * gap + READ for gap in gaps[:high])
     return reads + move_text(2 * (high - 1), 1, ">", "<")
 
 
@@ -30,7 +38,7 @@ def _decoder(gaps: list[int], high: int, k: int, *, inverted: bool) -> str:
     code: list[str] = []
     for rank in range(k - 1):
         distance = 1 << (k - 1 - rank)
-        code.extend(("," * gaps[high + rank], _READ, "[", ">" * distance, "]"))
+        code.extend(("," * gaps[high + rank], READ, "[", ">" * distance, "]"))
     # The selected code, less one, is at S+1. Consume its three units,
     # writing its high and low bits at S and S+4. Inverting the initial
     # bits and the updates keeps both cells in {0,1} on both polarities.
@@ -49,7 +57,7 @@ def _decoder(gaps: list[int], high: int, k: int, *, inverted: bool) -> str:
             "<<<]]]",
             ">",
             "," * gaps[-2],
-            _READ,
+            READ,
             "[>>>>]",
             "," * gaps[-1],
             "<<",
@@ -86,7 +94,7 @@ def _tour(table: str, n: int, k: int, *, inverted: bool) -> str:
         out.append(">" * (span - pos))
         return "".join(out)
 
-    tree = one_way_tree(table, forks, leaf, one=_ONE, zero=_ZERO, fold=">>")
+    tree = one_way_tree(table, forks, leaf, one=ONE, zero=ZERO, fold=">>")
     # The reader ends on the root guard, not on the root bit.
     return tree[forks > 0 :] + "<" * (span + forks)
 

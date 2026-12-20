@@ -1,15 +1,17 @@
-# brainfuck worst-case source size
+# brainfuck source size
 
 The worst program has 109, 186, 286 and 374 characters at one through four
 inputs, by exhaustion. For $n\ge5$, let $T=2^n$,
 $k=\min(n-2,\lfloor\log_2(3n)\rfloor+2)$, $w=2^k$, $h=n-k$ and $B=T/w$.
-The exact maximum is
+The word lookup costs at most
 
 $$
-F(n)=7T/4+15B+54n-3k+2w+71.
+W(n)=7T/4+15B+54n-3k+2w+71.
 $$
 
-It gives 464 characters at five inputs and 2,753 at ten.
+This is the exact maximum $F(n)$ from five through seven inputs, 464
+characters at five. From eight, $F(n)$ is the smaller of $W(n)$ and the
+[second lookup's bound](#two-counters): 2,545 characters at ten.
 [Integer formula](../../src/esolangs/languages/brainfuck/proof_formulas.py)
 
 ## Upper bound
@@ -39,10 +41,10 @@ Reading and reaching the root costs $53h-5$, for $h\ge2$. The full tree
 has $15(B-1)-1$ framing characters and $Bw$ moves in its leaves. The one
 walk back costs $w+h$, addressing the pair $51(k-1)+w-2$, and unpacking,
 reading and printing 142 or 150. The shorter layout costs at most the
-mean of the two, $F(n)$. The generator also races the old generators. On a
+mean of the two, $W(n)$. The generator also races the old generators. On a
 projection to $r$ essential inputs, each discarded byte costs one comma,
 outside the tree. For $r=1,2,3$ the same counts with the actual root
-moves stay below $F(4)$. From four inputs, adding a bit increases $F$ by
+moves stay below 374. From four inputs, adding a bit increases $W$ by
 at least one, including when $w$ doubles. Constants use at most $n+23$
 characters.
 [Emitter](../../src/esolangs/languages/brainfuck/lookup.py)
@@ -53,30 +55,35 @@ The witness doubles each row of a balanced $(n-1)$-input table, so its
 pairs are 00 and 11 in equal number. One 00 becomes 10, which keeps the
 last input essential, and three more become 11. The direct units then
 sum to $3T/4+3$ and the inverse ones to eight fewer less two, so both
-layouts cost $F$. The public generator attains the formula on the finite
-witnesses from five through twenty inputs.
+layouts cost $W(n)$. The public generator attains the formula from five
+through seven inputs.
 [Witnesses](../../src/esolangs/languages/brainfuck/tests/resource_witnesses.py)
 
-For $n\ge20$, the halved table is made of the sixteen balanced octets
-with their index from the
-[Qrain proof](qrain-size.md#attainment-against-the-flag-tree).
-The edited octet is unique, which preserves every prefix split, depends
-on all its inputs and rules out an affine table. All other octets are
-balanced, ruling out either singleton counter.
+## Two counters
 
-At most one repeated residual per depth can be deferred by the flag
-tree. The aligned-block count in the Qrain proof applies in either
-polarity and covers less than 0.081 of the $M=T/16$ octets, including
-all deferrals of octet size or larger. A doubled row is a constant pair,
-which the tree writes as one leaf. For each choice of deferred
-nibble and pair, the sixteen brainfuck octet tours sum to at least
-770 characters and each costs at most 86. Every surviving octet
-starts and ends on its flag. Omitting all ancestor and definition
-costs, and dropping the edited octet, leaves at least
-$(770/16-86\cdot0.081)M-86>2.5T$ characters. Since $w\ge128$ and
-$54n+2w+71<T/64$, the packed price is below $2T$. Thus the witness
-attains $F$ in the full race.
-[Octet tour check](../../tests/proofs/flag_word_bounds.py)
+From eight essential inputs a second lookup races the word. Its
+$n-1-m-c$ first inputs fork, with $m=\min(6,\lfloor(n-2)/2\rfloor)$ and
+$c=\min(8,n-1-m)$, and each leaf is a chain that writes $2^c$ chunks of
+$D=2^m$ cells. A cell holds two rows as a level $h\le7$: the answer for
+last input $b$ is whether $h-b$ is 1 or 2 modulo four.
+
+The $c$ chunk inputs form an index $x$, split between two counters either
+side of the cells, the right one holding $\lceil x/2\rceil$. Each
+chunk but the first is a loop body nested in the one before, entered by
+taking one off the counter under the head. It changes the cells from the
+last chunk's levels to its own and ends on the other counter, so $x$
+bodies run. Both counters are then empty.
+
+A level has two values for each pair, and a shortest path over them moves
+at most $2k+1$ in writing $k$ chunks, for every $k$: the excess is relaxed
+to a fixed point over the finitely many reachable cost vectors.
+[Path check](../../src/esolangs/languages/brainfuck/tests/test_boolean_brainfuck.py)
+A chain is thus at most
+$$(2^c-1)(D+5)+D(2^{c+1}+1)+3D+10$$
+characters. Adding the reader, forks and decoder gives the bound in the
+integer formula. A table whose pairs all swing by two comes within 3% of
+it at eight through ten inputs.
+[Emitter](../../src/esolangs/generation/two_counters.py)
 
 ## Execution and workspace
 
@@ -98,3 +105,10 @@ reach, $n$ and the source length for the pointer, input cursor and
 instruction counter. From four inputs this exceeds OR's
 $7n+\mathrm{bl}(2n)+\mathrm{bl}(n)+\mathrm{bl}(47n+51)$, which is the
 maximum through three.
+
+In the two-counter lookup a fork runs one chain, and everything else runs
+at most once but three loops: adding up $i$ inputs, six commands a unit;
+copying the sum to both counters, $2D+8$ a unit for at most $2^{c-1}-1$
+units; and moving the level out, $2D+7$ for at most seven units. Its tape
+gives a cell three bits, bytes read or printed six and others one. The
+caps on $c$ and $m$ keep both polynomial in $n$.
