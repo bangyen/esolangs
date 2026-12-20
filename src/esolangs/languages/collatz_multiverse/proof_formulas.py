@@ -22,13 +22,10 @@ from esolangs.languages.collatz_multiverse.interpreter import (
 from esolangs.languages.collatz_multiverse.shared import shared_bounds
 
 
-def _packed(program: str) -> bool:
-    """The halving decoder, raced from 13 essential inputs."""
-    return "\np0=z x+lineNumber,NOT PRINT." in program
-
-
 def execution_terms(_: int, program: str) -> dict[str, int]:
-    """E: a shared program's exact worst line count, else every line once."""
+    """E: the exact worst line count; a straight program runs every line once."""
+    if "\nA[i]=" in program:
+        return {"E": _cells_steps(program)}
     if "\nlineNumber=" in program:
         return {"E": shared_bounds(program)[0]}
     return {"E": len(_prepare_source(program))}
@@ -36,9 +33,11 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """W: the peak of registers, arrays, instruction and input cursor."""
+    if "\nA[i]=" in program:
+        return {"W": _cells_workspace(program)}
     if "\nlineNumber=" in program:
         return {"W": shared_bounds(program)[1]}
-    if n >= 16 or _packed(program):
+    if n >= 16:
         return {"W": _large_workspace(n, program)}
     return {"W": _straight_workspace(program)}
 
@@ -128,3 +127,44 @@ def _large_workspace(n: int, program: str) -> int:
     register_bits = sum(8 * len(name) + bits for name in registers)
     array_bits = sum(8 * len(name) + 2 * bits * count for name, count in writes.items())
     return register_bits + array_bits + 4 * bits
+
+
+def _cells_steps(program: str) -> int:
+    """Row 0 of a cell program: every line, and eight passes less three runs."""
+    lines = program.splitlines()
+    runs = lines.index("lineNumber=q x+g,NOT PRINT.") - 4
+    return len(lines) + 8 * (runs + 1) - 3
+
+
+def _cells_workspace(program: str) -> int:
+    """Each part of a cell program's workspace at its own peak.
+
+    The first and last rows reach every register's peak but ``t``'s, which is
+    the widest cell's.
+    """
+    lines = _prepare_source(program)
+    reads = sum(line.count("input") for line in lines)
+    peaks = {"negativeOne": _bits(-1)}
+    cells: dict[int, int] = {}
+    for read in (0, 1):
+        registers = {"negativeOne": -1}
+        arrays: dict[str, dict[int, int]] = {}
+        at = 1
+        while at <= len(lines):
+            line = lines[at - 1]
+            given = (read,) * line.count("input")
+            value, index, at = _advance(at, registers, arrays, line, given)
+            if index:
+                arrays.setdefault("A", {})[index] = value
+                cells[index] = _bits(index) + _bits(value)
+                peaks["t"] = max(peaks.get("t", 0), _bits(value))
+            elif line[0] != "lineNumber":
+                registers[line[0]] = value
+                peaks[line[0]] = max(peaks.get(line[0], 0), _bits(value))
+    return (
+        sum(8 * len(name) + bits for name, bits in peaks.items())
+        + 8
+        + sum(cells.values())
+        + _bits(len(lines) + 1)
+        + _bits(2 * reads - 1)
+    )

@@ -11,7 +11,7 @@ admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; where shorter, a shared route jumps through one table of subtable blocks a level, the block's index held in one register"
+qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; where shorter, a shared route jumps through one table of subtable blocks a level, the block's index held in one register"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 771 }
@@ -87,7 +87,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 10
 rule = "random"
 seed = 1847
-size = 11408
+size = 9949
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -104,10 +104,23 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 arity = 16
 rule = "random"
 seed = 1847
-size = 283093
+size = 187263
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+
+[ablations.horner_cells_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 36208, after = 23611, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "A cell of 2^((n+2)//2) rows is built a digit a line, t=B x+d in 19 characters, where a four-row cell took A[lineNumber]=z x+d in 31. A row is 01 or 10 and four rows end in a 1, so the halvings that drop a row do not depend on it, and a computed jump enters a run of them eight times over. Repeated blocks become constants. Random tables: 0.9% n=9, 12.5% n=10, 22.8% n=11, 34.1% n=12, 31.3% n=13, 31.6% n=14, 33.9% n=16. It also beat the eight-bit chunk decoder, raced from n=13, on all ten table families at n=10..16, so that route is gone."
 
 [resource_evidence]
 version = 2
@@ -115,8 +128,9 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 witnesses = "esolangs.languages.collatz_multiverse.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# E: a program's line count, every line running once, or a shared program's
-# exact worst, rows run in lockstep and merged at each dispatch
+# E: a program's line count, every line running once; a cell program's row 0,
+# which adds eight passes over its runs (proof_formulas.py:_cells_steps); or a
+# shared program's exact worst, rows run in lockstep and merged at each dispatch
 # (shared.py:shared_bounds).  A table layout stays under
 # T/4+3n+4min(16,T/4)+10 and two lines a constant, at most 16 decoder cells.
 # n = 3, 4: every table run, at most 35 and 54 (2026-12-19).
@@ -126,40 +140,38 @@ exact = true
 arities = [3, 4, 5, 6, 7, 8]
 first = 3
 unit = "lines"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: each runs once, or E a shared worst" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: each runs once, or E a cell or shared program's worst" }
 
 [resource_evidence.workspace]
 # W: a shared program's exact peak (shared.py:shared_bounds), or a
 # straight-line program's, its live registers kept jointly (proof_formulas):
 # registers, arrays, instruction and input cursor, O(T) cells of O(n) bits
-# with at most 16 distinct decoders.  From 13 inputs a
-# halving decoder charges every written cell (_large_workspace).
+# with at most 16 distinct decoders.  A cell program sums each register's and
+# cell's own peak (_cells_workspace); a chosen block's halves count once, so its
+# constants hold O(T) bits.
 # n = 3, 4: every table run, at most 406 and 536 (2026-12-19).
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.collatz_multiverse.proof_formulas:workspace_terms" }
-exact = true
-arities = [3, 4, 5, 6, 7, 8, 9]
+exact = [3, 4, 5, 6, 7, 8]
+arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: registers, arrays and cursors at their peaks" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: registers, arrays and cursors at their peaks" }
 
 [resource_evidence.scaling]
-# F prices the unhosted constants and address phase; higher_bound.py proves n = 11, 12.
 cases = [
     { through = 4, expression = "864+445(n-3)" },
-    # P is 2082, 3412, 4126, 5238, 7427, 11685 at n = 5..10.
+    # P is 2082, 3412, 4126, 5238, 7427 at n = 5..9, the lookup's maxima.
     # scripts/collatz_multiverse/cell_bounds.py prices four-row mask multisets (n = 5, 6);
     # seven_bound.py prices fewer masks analytically and enumerates the 15/16-mask histograms;
     # eight_bound.py prices both polarities over the same mask assignment.
-    { through = 10, expression = "P" },
-    { through = 12, expression = "32(T/4)+F+1210" },
-    # From 13 eight-bit chunks ship.  Their two polarities' names average to
-    # G: 55395, 88156, 153471, 284007 at n = 13..16; tables with their bytes
-    # spread evenly reach 55375, 88140, 153463, 283983.
-    { expression = "G" },
+    # At n = 9 the cells may undercut it.
+    { through = 9, expression = "P" },
+    # H: the cells' frame, then a line a digit or a constant a byte.
+    { expression = "H" },
 ]
-source_terms = { names = ["F", "G", "P"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
-exact = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+source_terms = { names = ["H", "P"], provider = "esolangs.languages.collatz_multiverse.tests.formulas:scaling_terms" }
+exact = [3, 4, 5, 6, 7, 8]
 arities = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 3
 unit = "characters"

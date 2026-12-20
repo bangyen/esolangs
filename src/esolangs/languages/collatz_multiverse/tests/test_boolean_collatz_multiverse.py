@@ -11,13 +11,12 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.collatz_multiverse import generator as boolean
+from esolangs.languages.collatz_multiverse._constants import _cm_chain, _cm_constants
 from esolangs.languages.collatz_multiverse.generator import (
     _cm_build,
     _cm_candidates,
-    _cm_chain,
     _cm_codes,
     _cm_constant_program,
-    _cm_constants,
     _cm_layout,
     _cm_layout_versions,
     _cm_narrow_choice,
@@ -478,6 +477,35 @@ def _check_affine_stream() -> None:
                     if n >= 3:
                         assert commands <= execution(n, program)
                         assert written.bits <= workspace(n, program)
+
+
+@pytest.mark.parametrize("n", [8, 9, 10, 11])
+def test_horner_cells_answer_every_repeat(n: int) -> None:
+    """Blocks repeated at any length, and ignored inputs, still read and answer."""
+    from esolangs.languages.collatz_multiverse.horner import horner_cells
+    from esolangs.languages.collatz_multiverse.interpreter import _Machine
+    from esolangs.languages.collatz_multiverse.proof_formulas import (
+        execution_terms,
+        workspace_terms,
+    )
+
+    rng = random.Random(n)
+    for size in (4, 8, 1 << (n // 2), 1 << (n - 2), 1 << n):
+        kinds = [f"{rng.getrandbits(size):0{size}b}" for _ in range(5)]
+        table = "".join(rng.choice(kinds) for _ in range((1 << n) // size))
+        # Read the table under one ignored input, before, amid or after.
+        skip = rng.randrange(n + 1)
+        inputs = [i + (i >= skip) for i in range(n)]
+        program = horner_cells(table, n + 1, inputs)
+        steps = execution_terms(n + 1, program)["E"]
+        for row in (0, (1 << n) - 1, *rng.sample(range(1 << n), 8)):
+            bits = f"{row:0{n}b}"
+            io = ReadFirstIO(" ".join(bits[:skip] + "1" + bits[skip:]), expected=n + 1)
+            commands, written = measure_run(_Machine(program, io), limit=steps)
+            assert io.getvalue() == table[row], (size, row)
+            assert io.reads == n + 1
+            assert commands <= steps
+            assert written.bits <= workspace_terms(n + 1, program)["W"]
 
 
 @pytest.mark.slow

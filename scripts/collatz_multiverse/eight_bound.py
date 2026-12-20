@@ -5,7 +5,7 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
-from esolangs.languages.collatz_multiverse.generator import _cm_chain
+from esolangs.languages.collatz_multiverse._constants import _cm_chain
 
 from .cell_bounds import _few_cells
 from .seven_bound import _parameters, _small_routes
@@ -131,20 +131,6 @@ def _verify(n: int, maximum: int, previous: int, representatives: int) -> None:
     data = [[maximum, *map(int, base.split()[2:])], *[row[1:] for row in rows]]
     for p in (0, 1):
         data.extend(_savings(n, 16, p, costs, transfer=True))
-    if n == 10:
-        # At fixed ranks both raw prices increase equally. A decoder capture
-        # of k63, or an array capture of k128, can only reduce the increase.
-        delta = [
-            _few_cells(n, 16, invert=p) - _few_cells(n - 1, 16, invert=p)
-            for p in (False, True)
-        ]
-        assert delta[0] == delta[1]
-        data.append(
-            [
-                previous + delta[0],
-                *[_polarity_limit(n, list(range(16)), p, costs) for p in (0, 1)],
-            ]
-        )
     payload = "\n".join(" ".join(map(str, row)) for row in data)
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / "census"

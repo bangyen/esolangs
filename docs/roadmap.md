@@ -6,7 +6,7 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 ## Exact at-most cells
 
 Sixty-five ledger cells claim an upper bound, not the attained worst case:
-scaling for 1 + i (from n=7), BFStack (from n=5), Caballo, COD, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
+scaling for 1 + i (from n=7), BFStack (from n=5), Caballo, COD, Collatz Multiverse (from n=9), Dragon eater 67 loves eating children,
 kxgxyo (from n=5), LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
 Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), COD, Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
 workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
@@ -79,12 +79,6 @@ rows, counts against brute force).
   -10.7, -10.0, +5.4, +5.1, -9.3% (notes/sacv-next/binary_solve.diff),
   the ~4% saved lost in the chain's scatter.  Live array-0 solves are 20%
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
-- **Collatz Multiverse 47.7:** cut from 29.2 to 23.7 at n=16 via H/P
-  halving decoder and renamed constants; no lever known: 90% of n=16 is
-  8-row cell lines `A[lineNumber]=z x+V,NOT PRINT.`, ~29 of 31 chars fixed
-  syntax, and a fresh cell keeps only V, so a line carries one name; width
-  10 costs ~1,022 distinct values' constant and decoder lines, ~9,600 lines
-  against 9,058.
 - **OwO 40.7:** cut from 46.5 via three answer cells: no loops or
   multi-bit cells, and a test among a group's leaves catches the miss
   path's flag hop, so each pair keeps two 7-cell laps (~15.5 chars/row).
