@@ -114,7 +114,7 @@ rows, counts against brute force).
 The same ratio at n=8 (median 13.0 over 98 generators), re-measured
 2026-12-18 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-B-tapemark 26.0 / 12.9, Quassaunt 32.0 / 4.4, SendStuff 27.5 / 16.2,
+Quassaunt 32.0 / 4.4, SendStuff 27.5 / 16.2,
 Back 25.9 / 12.8 and LaserFuck 25.6 / 11.6. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8, and SendStuff is one shared diagram
@@ -131,7 +131,7 @@ rows): Chicken 4.2 (from 39.2; a line of k words costs 8k characters),
 Bitdeque 7.1 (from 32.9; six keywords, goto targets up to the command
 count), artppeice 9.2 (from 39.3; a word either names one of V queues or is
 0, 1 or dead) and Backstroke 17.8 (from 39.8; permutations).  The rest keep
-`T / log2(A)`: B-tapemark, LaserFuck and Back spend one character an
+`T / log2(A)`: LaserFuck and Back spend one character an
 operation, any `@@` text is a Quassaunt
 word (syntax alone gives at most 48 against 45), and SendStuff's macros
 paste text, so its names are not counted.
@@ -142,10 +142,6 @@ at n=8 (48.8 -> 39.8; 40.0% at n=12).  n=8's 2,544 chars are four
 (850), the c rotations (465), the regions (434) and block routers (88).  A halving J stage
 saves ~5%: both routers of a pair carry its lists.  An exact split is a
 [wall](limitations.md#optimizations-not-shipped).
-
-B-tapemark fell from 38.1 to 26.0 after its stages moved beside the data
-grid (31.9% of characters at n=8 on 200 tables); by area, its bar, it is
-25.9 at n=8 (2,660 -> 1,846 cells) and 12.6 at n=12.
 
 Combientièm left the list at 22.1 (from 25.4) after its bindings moved
 to the inputs' Comp entries (13.1% at n=8 on 200 tables); its step

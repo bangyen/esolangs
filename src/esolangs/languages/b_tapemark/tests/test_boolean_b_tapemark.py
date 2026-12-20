@@ -10,17 +10,19 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, input_weights
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark import generator as tools
+from esolangs.languages.b_tapemark.builder import Builder
 from esolangs.languages.b_tapemark.generator import (
     _b_tapemark_folded,
     _b_tapemark_narrow,
     _b_tapemark_program,
-    _Builder,
     _closed_forms,
 )
+from esolangs.languages.b_tapemark.in_place import _draw, _fold, in_place, shapes
 from esolangs.languages.b_tapemark.interpreter import _Machine, run
+from esolangs.languages.b_tapemark.tests.resource_witnesses import full_chain
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
@@ -120,11 +122,9 @@ def test_dense_scaling_is_linear() -> None:
 
 @pytest.mark.medium
 def test_size_does_not_depend_on_the_table() -> None:
-    """Every entry costs the same three cells, whichever digit it holds.
+    """Below four inputs the table stays whole: one cell an entry.
 
-    An ignored input's stage walks nowhere and the table is copied at the
-    rest, so the essential count, not the entries, sets the area.  Characters
-    vary with the ignored position, as stages pad different rows.
+    An ignored input costs its two rows, saved where another column has room.
     """
     sizes: dict[int, set[int]] = {}
     for bits in product("01", repeat=8):
@@ -133,7 +133,7 @@ def test_size_does_not_depend_on_the_table() -> None:
             continue  # symmetric tables race the counted layout
         count = len(essential_inputs(table, 3))
         sizes.setdefault(count, set()).add(grid_area(tools.b_tapemark(table)))
-    assert all(len(group) == 1 for group in sizes.values()), sizes
+    assert sizes == {0: {8}, 1: {270, 280}, 2: {270, 280}, 3: {370}}
 
 
 @pytest.mark.medium
@@ -265,21 +265,21 @@ def test_narrow_weighted_arms_and_fitting_layouts() -> None:
     ]
     assert sizes[2] < 2.1 * sizes[1] < 4.41 * sizes[0]
     # Sparse standalone layouts keep their blank rows and columns.
-    horizontal, vertical = _Builder(), _Builder()
+    horizontal, vertical = Builder(), Builder()
     horizontal.put(0, 0, ">")
     horizontal.put(100, 0, "!")
     vertical.put(0, 0, "v")
     vertical.put(0, 100, "!")
     assert execute(horizontal.render(), "") == ("", 0)
     assert execute(vertical.render(), "") == ("", 0)
-    assert _Builder().render() == ""
+    assert Builder().render() == ""
     with pytest.raises(AssertionError, match="layout collision"):
         horizontal.put(0, 0, "v")
 
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """Its stage, walking nowhere: seven 20-cell rows at every position."""
+    """A read and a step: at most two rows more at every position."""
     # Exactly one set input with row 1 cleared: asymmetric, so positional.
     inner = "".join(str(int(row.bit_count() == 1 and row != 1)) for row in range(32))
     for at in (0, 2, 5):
@@ -288,13 +288,13 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
             inner[row >> (low + 1) << low | row & ((1 << low) - 1)] for row in range(64)
         )
         program = tools.b_tapemark(table)
-        assert grid_area(program) - grid_area(tools.b_tapemark(inner)) == 140, at
+        assert 0 < grid_area(program) - grid_area(tools.b_tapemark(inner)) <= 22, at
     for row in range(64):
         assert execute(program, format(row, "06b")) == (table[row], 6)
 
 
 def test_render_is_the_bounding_box() -> None:
-    builder = _Builder()
+    builder = Builder()
     assert builder.render() == ""
     builder.put(0, 0, "x")
     builder.put(3, 2, "y")
@@ -318,10 +318,10 @@ def test_wide_reflection_turns_the_beam_right_after_the_copy() -> None:
 
 
 def test_balance_of_a_three_ones_n8_table_is_exact() -> None:
-    """A 38 x 67 grid, where the least area is 26 x 71."""
+    """Within 48 x 30, whose side is 60."""
     table = "".join("1" if i in (13, 107, 141) else "0" for i in range(256))
     program = str(esolangs.generate("B-tapemark", table, balance=True).source)
-    assert balance_score(program) == (134, 2489, 38)
+    assert balance_score(program) == (60, 1368, 48)
 
 
 @pytest.mark.medium
@@ -390,8 +390,8 @@ def test_the_old_default_is_the_least_by_area_of_the_strip_and_closed_forms() ->
 
 @pytest.mark.medium
 @pytest.mark.parametrize("balance", [False, True])
-def test_stages_beside_the_grid_take_every_input_subset(*, balance: bool) -> None:
-    """Every row, and the priced box, with each subset of five inputs ignored."""
+def test_in_place_takes_every_input_subset(*, balance: bool) -> None:
+    """Every row with each subset of five inputs ignored."""
     n = 5
     rng = random.Random(5)
     for used in range(1, 1 << n):
@@ -399,29 +399,44 @@ def test_stages_beside_the_grid_take_every_input_subset(*, balance: bool) -> Non
         while len(essential_inputs(table or "0" * 32, n)) != used.bit_count():
             entries = [rng.choice("01") for _ in range(1 << n)]
             table = "".join(entries[row & used] for row in range(1 << n))
-        lookup = tools._grid_lookup(table, n)
-        program = tools._b_tapemark_beside(lookup, balance=balance)
+        program = in_place(tools._grid_lookup(table, n), balance=balance)
         assert _evaluate("B-tapemark", program, inputs=n) == table
-        m = len(lookup.table).bit_length() - 1
-        shape = tools.grid_shape(n, m, tools.grid_row_bits(n, m, balance=balance))
-        assert (grid_width(program), program.count("\n") + 1) == shape
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("a", range(2, 8))
-def test_every_grid_shape_walks_its_rows_and_columns(a: int) -> None:
-    """Each aspect of an n=8 grid, the chosen one (a=6) the least by area.
+@pytest.mark.parametrize(
+    "table",
+    [
+        # Random cells, none complemented, then a full column of them.
+        "".join(random.Random(7).choice("01") for _ in range(128)),
+        "01101000" * 8 + "11101011" * 8,
+        full_chain(7),
+    ],
+)
+def test_every_box_walks_its_table(table: str) -> None:
+    """Each row count, chain and cut, in its priced box.
 
-    The rows read end on each power of two, so every stage walks and the
-    walks of 8 and more snake.
+    Only a blank column of cells at the box's east edge narrows it.
     """
-    table = asymmetric(8)[0]
-    with patch.object(tools, "grid_row_bits", return_value=a):
-        program = tools._b_tapemark_beside(input_weights(table, 8))
-    assert grid_area(program) >= grid_area(tools.b_tapemark(table)) == 1846
-    assert (grid_area(program) == 1846) == (a == 6)
-    for row in {0, 255, *(1 << k for k in range(8)), *(255 ^ 1 << k for k in range(8))}:
-        assert execute(program, f"{row:08b}") == (table[row], 8)
+    weights = tuple(1 << (6 - i) for i in range(7))
+    cells, chains = _fold(table)
+    boxes = shapes(weights, chains)
+    assert len({box.row_bits for box in boxes}) == 7
+    assert {len(box.cuts) for box in boxes} == {0, 1, 2, 3}
+    rows = {
+        0,
+        63,
+        64,
+        127,
+        *(1 << k for k in range(7)),
+        *(127 ^ 1 << k for k in range(7)),
+    }
+    for box in boxes:
+        program = _draw(weights, table if box.chain is None else cells, box)
+        assert program.count("\n") + 1 == box.height
+        assert box.width - 2 <= grid_width(program) <= box.width
+        for row in rows:
+            assert execute(program, f"{row:07b}") == (table[row], 7)
 
 
 def test_balance_folds_a_random_table() -> None:
@@ -454,6 +469,6 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
 def test_five_input_grid_executes_every_row() -> None:
     table = asymmetric(5)[0]
     program = tools.b_tapemark(table)
-    assert grid_area(program) == 760
+    assert grid_area(program) == 682
     for row in range(32):
         assert execute(program, format(row, "05b")) == (table[row], 5)

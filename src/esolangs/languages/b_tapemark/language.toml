@@ -16,22 +16,22 @@ backlinks = 2
 admitted = 2026-09-13T10:37:33-04:00
 
 [catalogue]
-folding_constant = "a constant table reads its inputs and prints a literal in 2n + 2 cells; a constant half costs what random does (1,846 cells at n=8), under the 5,432 of the strip that exited to a literal"
+folding_constant = "a constant table reads its inputs and prints a literal in 2n + 2 cells; a constant half costs about what random does (1,444 cells against 1,392 at n=8)"
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the blank grid is the table, one mark per row copied by `*`; a stage per input, beside the copy, walks the mark pointer by that input's weight east or south and `+` prints the mark it lands on; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
-definitions = ["W = program grid, copied table, stage marks, peak exit positions and input cursor"]
+qualification = "the table stays on the program grid, a cell for two rows; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
+definitions = ["W = program grid, marks on the second grid, positions and input cursor"]
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 424, "1" = 419, "128" = 419, "255" = 384 }, source_units = 604 }
 "00000001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
-"00001100" = { commands_by_row = { "0" = 151, "1" = 146, "2" = 146, "3" = 141, "4" = 146, "5" = 141, "6" = 141, "7" = 136 }, source_units = 340 }
-"00110110" = { commands_by_row = { "0" = 164, "1" = 159, "2" = 159, "3" = 154, "4" = 159, "5" = 154, "6" = 154, "7" = 149 }, source_units = 406 }
+"00001100" = { commands_by_row = { "0" = 156, "1" = 156, "2" = 152, "3" = 152, "4" = 124, "5" = 124, "6" = 120, "7" = 120 }, source_units = 245 }
+"00110110" = { commands_by_row = { "0" = 222, "1" = 218, "2" = 190, "3" = 186, "4" = 184, "5" = 180, "6" = 152, "7" = 148 }, source_units = 344 }
 "0110" = { commands_by_row = { "0" = 124, "1" = 119, "2" = 119, "3" = 114 }, source_units = 172 }
 "01101001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
 "0110100110010110" = { commands_by_row = { "0" = 224, "1" = 219, "2" = 219, "3" = 214, "4" = 219, "5" = 214, "6" = 214, "7" = 209, "8" = 219, "9" = 214, "10" = 214, "11" = 209, "12" = 214, "13" = 209, "14" = 209, "15" = 204 }, source_units = 316 }
-"1101001101101101" = { commands_by_row = { "0" = 235, "1" = 230, "2" = 230, "3" = 225, "4" = 230, "5" = 225, "6" = 225, "7" = 220, "8" = 230, "9" = 225, "10" = 225, "11" = 220, "12" = 225, "13" = 220, "14" = 220, "15" = 215 }, source_units = 541 }
+"1101001101101101" = { commands_by_row = { "0" = 281, "1" = 277, "2" = 277, "3" = 273, "4" = 249, "5" = 245, "6" = 245, "7" = 241, "8" = 243, "9" = 239, "10" = 239, "11" = 235, "12" = 211, "13" = 207, "14" = 207, "15" = 203 }, source_units = 432 }
 "11111110" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
 
 [schemes]
@@ -102,7 +102,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4645
+size = 2203
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -111,7 +111,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 14
 rule = "random"
 seed = 1847
-size = 52682
+size = 12647
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -120,7 +120,7 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 arity = 16
 rule = "random"
 seed = 1847
-size = 202991
+size = 41460
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -131,14 +131,18 @@ construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 witnesses = "esolangs.languages.b_tapemark.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Symmetric tables race a counted narrow layout (n + 1 answers, unit stages),
-# whose longest row, 50n + 24, is the maximum at n <= 3.
+# The longest row over every box the worst case does not beat, at any chain.
+# Symmetric tables race a counted layout of at most 50n + 24 commands.
+# A box has R = 2^a rows of C columns, RC <= T, and 4 stack columns at most:
+# area / RC >= 1 + 9/C and the stack's height is at least C/4, against
+# 1 + O(1/sqrt T) at R = 2C, so a shipped box has R and C in O(sqrt T), and
+# every block's path is linear in them.
 provider = "esolangs.languages.b_tapemark.tests.formulas:_steps"
-exact = true
+exact = [1, 2, 3, 4, 5, 6]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "longest all-zero row after the layout race at each essential arity" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {unit}: {formula}", formula = "longest row over the boxes the race can ship" }
 
 [resource_evidence.workspace]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_workspace"
@@ -146,7 +150,7 @@ exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} bits. Counted lookup at n=1, full positional lookup thereafter", formula = "W" }
+description = { growth = "T log T", claim = "worst", template = "{claim} {formula} bits. Counted lookup at n=1, in-place lookup thereafter", formula = "W" }
 
 [resource_evidence.scaling]
 provider = "esolangs.languages.b_tapemark.tests.formulas:_cells"
@@ -154,7 +158,7 @@ exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} cells. Counted staircase at one input, full grid with stages beside it thereafter", formula = "A" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} cells. Counted staircase at one input, in-place lookup with the longest chain thereafter", formula = "A" }
 
 [semantic_evidence]
 version = 1
@@ -168,20 +172,22 @@ tests = [
 kind = "measurement"
 audited = 2026-11-05
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "cells", value = 465 }
+source = { unit = "cells", value = 280 }
 scale = 1
 budget = 10
 band = "fast"
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Remove the discarded default-dialect build before the requested build. No generated source changes; both dialects match the previous bytes through n=3 at default and width=1, with every default row executed. A regression refuses any default-dialect call when old is requested. Existing bounds, pins and Size anchors stay unchanged. The earlier area_default derivation predates area_copy; current tests/formulas.py traces arbitrary run lengths, and proof_formulas.py bounds the area fold using c>=5 and r>=3. Corrected default-new-dialect execution derivation: Execution bound for the default new dialect: Te=2^m projected entries, S=ceil(Te/c), and stage weights sum to Te-1. The uncompacted folded count is Te+6Sc+8S-3c+44n-2+sum(4ceil(w/r)-6 for ceil(w/r)>=2), by the copy/stage accounting in tests/formulas.py; deleting blank rows or columns can only shorten it. For n>=2 all three copy candidates have c>=5 and r>=3. The area candidate is at most best: floor(sqrt(104T/(63n))) <= floor(sqrt(4T/3)) <= best, and best>=6n-3>=9 covers its floor5. Thus 3c<=18n-9+4T/3. With Sc<=Te+c, S<=Te/c+1, and turn sum<=4(Te-1)/r, the count is at most149Te/15+3c+44n+6 <=169T/15+62n-3, below15T+62n+9. At n=1 the folded copy choices2/3/5 have weight1 and no multi-run penalty; the same count is at most67, below101. The narrow bound remains13N+2Te+37n+9<=15T+37n+9 since N=max(Te,n+1)<=T. Wide remains4T+42n+5; constants take2n+2. This covers the area candidate's run3 without the former invalid run>=9 assumption. "
 
-[ablations.stages_beside_20261219]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1846, unit = "cells" }
+[ablations.table_in_place_20261220]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 14410, after = 4860, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-20
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-notes = "The stages stand east of the 2D data grid, not below it.  They work on blank cells east of the table, so nothing climbs before them; the | on each stage's row 5 cancels its step east; the pointer returns by 2cols west under the grid and 2n - 2 north in the blank even cells of column -2.  Long walks fold inside the stage's nine columns: w east takes 2ceil((w - 2)/6) rows, w south min(w - 2, ceil((w + 8)/4)).  Here 20 x 133 = 2,660 -> 26 x 71 = 1,846 cells.  200 random tables save area 10.3% n=2, 35.6% n=3, 8.2% n=4, 13.6% n=5, 21.5% n=6, 21.2% n=7, 30.6% n=8; 20 save 32.1% n=9, 34.6% n=10; one each 41.2% n=11, 41.4% n=12, 38.3% n=14, 36.3% n=16.  No table larger, named functions and constant halves included; text falls 17.6% / 31.9% at n=7/8.  Placement: one layout from two inputs up, its row exponent the least of the closed-form area (fixed rules missed it by up to 2.9x once inputs are ignored).  It replaces, in this dialect, the strips, the constant-half and constant-quarter exits (5,432 and 9,331 cells at n=8, 94,080 and 162,511 against 53,354 at n=14) and the layouts of tall_grid_20261217 and side_walks_20261217."
+notes = "The table was copied to the second grid, three cells an entry and a command or two each.  After a swap the second grid's | moves the program grid's marker, so the table stays put at one cell an entry, and the stages write about sqrt T pipes instead.  Folding the table over the first input halves it again: 0, 1, blank (filled by copying the input in) and N, whose compare flies north out of the table through a chain one compare longer than the N above it.  The stack of stages is cut into up to four columns.  Random tables, seed 1847, cells: 1,846 to 1,392 at n=8, 4,978 to 2,324 at n=10, 14,410 to 4,860 at n=12, 53,354 to 12,690 at n=14, 204,970 to 41,554 at n=16.  Unfolded alone: 2,880 at n=10, 6,681 at n=12, 74,752 at n=16 on one other random table each.  No larger on every table of n=2 and 3 and 81 of n=4..12, area or balanced side.  Steps fall from linear to sqrt T (n=8 bound 1,233 to 879) but rise at n=2..5 (235 to 281 at n=4); so do the bits (3,548 to 3,941 at n=4, 25,970 to 13,734 at n=8)."
+

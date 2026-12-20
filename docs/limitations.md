@@ -381,7 +381,7 @@ measurements, witnesses and reopening conditions for the older audits.
   at every arity, within O(T/n) characters of the source ceiling.
   [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark peaks at 746 written bits on the one-input counted lookup.
-  From two inputs onward the full positional lookup attains the maximum.
+  From two inputs onward the full in-place lookup attains the maximum.
   Its `T log T` class is the model's floor, not the layout's: every mark
   is charged its coordinate widths, so any program of Ω(T) cells costs
   Ω(T log T) bits. [Workspace proof](proofs/b-tapemark-workspace.md).
