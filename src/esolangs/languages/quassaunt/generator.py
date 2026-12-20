@@ -11,8 +11,9 @@ ignored one into a dead local: 28 chars at n=8 against 198 for a real one.
 
 Size:
     O(T) size and construction: base-16 chunks from n=4, each a global
-    named by its high input bits. n=10 random 1847: 1,926 chars, n=10
-    parity: 1,561 chars. n=12 random 1847: 3,182 chars.
+    named by its high input bits, and base-256 ones from n=12. n=10 random
+    1847: 1,926 chars, n=10 parity: 1,561 chars. n=12 random 1847: 3,127
+    chars, n=14: 5,147 chars.
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
@@ -27,6 +28,7 @@ from math import isqrt
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
+from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT, balanced_token_width
@@ -181,6 +183,44 @@ def _hex_chunk(bits: str) -> str:
     )
 
 
+#: One symbol per byte, the characters just past Latin-1.
+_BYTE_BASE = 0x100
+
+
+def _value(name: str) -> str:
+    """Code pushing the string stored in ``name``."""
+    return f"@@?@@?@@{name}?%%Obtain?@@?%%Concatenateall"
+
+
+def _bind(name: str) -> str:
+    """Code storing the string on the stack as the local ``name``."""
+    return f"@@{name}?%%Swap?%%Empty?%%Makecontain?%%Store"
+
+
+#: A root body binding the global ``[c]`` of each symbol ``c`` in the string
+#: on the stack to what is left of the string below, both losing a character
+#: a round; after the last symbol it opens a chunk's name.
+_BIND_BYTES = "?".join(
+    (
+        _bind("a"),
+        _bind("p"),
+        f"@@[?{_value('a')}?%%Head?%%Concatenate?@@]?%%Concatenate",
+        "@@p?%%Obtain?%%Store",
+        f"{_value('p')}?%%Tail?{_value('a')}?%%Tail",
+        _value("[_root]"),
+        f"@@{chr(_BYTE_BASE + 255)}?%%Empty?%%Makecontain",
+        "@@@@[?@@a?%%Obtain?%%Ifdisjoint",
+    )
+)
+
+
+def _byte_chunk(bits: str, places: dict[str, int]) -> str:
+    """Encode an 8k-bit string as the k symbols whose strings open with its bytes."""
+    return "".join(
+        chr(_BYTE_BASE + places[bits[i : i + 8]]) for i in range(0, len(bits), 8)
+    )
+
+
 _INLINE = 3
 
 
@@ -202,6 +242,7 @@ def _packed_hex(
     width: int = 0,
     *,
     named: bool = False,
+    octets: bool = False,
 ) -> str:
     """Pack 2^b-bit chunks as hex strings and index with doubling %%Tail steps.
 
@@ -210,6 +251,8 @@ def _packed_hex(
     them and shares equal subtrees.  ``truth_table`` indexes the
     ``essential`` inputs of a ``width``-input row, if given; each other
     input is read and stored as a dead local, leaving the stack as it was.
+    ``octets`` packs eight bits a symbol: a loop binds each symbol to the rest
+    of a de Bruijn string from its byte's place on.
     """
     if named:
         # Each high bit read into the name saves a ~110-char tail read and
@@ -223,10 +266,16 @@ def _packed_hex(
         b = n - 3 - (n > 8)
         high = n - b
     chunk_size = 1 << b
-    chunks = [
-        _hex_chunk(truth_table[i : i + chunk_size])
-        for i in range(0, len(truth_table), chunk_size)
+    blocks = [
+        truth_table[i : i + chunk_size] for i in range(0, len(truth_table), chunk_size)
     ]
+    digit = 3 if octets else 2
+    if octets:
+        sequence = de_bruijn(8)
+        places = {sequence[i : i + 8]: i for i in range(256)}
+        chunks = [_byte_chunk(block, places) for block in blocks]
+    else:
+        chunks = [_hex_chunk(block) for block in blocks]
     definitions = (
         [(f"[{i:0{high}b}]", chunk) for i, chunk in enumerate(chunks)]
         if named
@@ -234,10 +283,11 @@ def _packed_hex(
     )
 
     # Hex nibble lookup: [_0]..[_f] -> 4-bit string ('_' is outside _ALPHABET).
-    definitions.extend((f"[_{val:x}]", f"{val:04b}") for val in range(16))
+    if not octets:
+        definitions.extend((f"[_{val:x}]", f"{val:04b}") for val in range(16))
     definitions.extend(
         (f"[_t{k}]", f"{_tails(k - 1)}?{_tails(k - 1)}")
-        for k in range(_INLINE + 1, b - 2)
+        for k in range(_INLINE + 1, b - digit)
     )
 
     def cond_tail(k: int) -> str:
@@ -246,25 +296,30 @@ def _packed_hex(
             " %%Ifdisjoint"
         )
 
-    decode_hex = (
-        "%%Head @@[_ %%Swap %%Concatenate @@] %%Concatenate "
+    decode = (
+        f"%%Head @@[{'' if octets else '_'} %%Swap %%Concatenate @@] %%Concatenate "
         "%%Obtain @@? %%Concatenateall"
     )
     if named:
-        definitions.extend((("[]", "1"), ("[_root]", "@@[")))
+        definitions.extend((("[]", "1"), ("[_root]", _BIND_BYTES if octets else "@@[")))
         reads = ["%%Inputchar %%Concatenate"] * high
         reads[-1] += " @@] %%Concatenate %%Obtain @@? %%Concatenateall"
     else:
         definitions.append(("[_step]", _RECORD_STEP))
         reads = [_call_words("_step")] * high
-    reads += [cond_tail(k) for k in range(b - 3, -1, -1)]
-    reads[-1] += " " + decode_hex
-    reads += [cond_tail(1), cond_tail(0)]
+    reads += [cond_tail(k) for k in range(b - digit - 1, -1, -1)]
+    reads[-1] += " " + decode
+    reads += [cond_tail(k) for k in range(digit - 1, -1, -1)]
     if essential:
         at = dict(zip(essential, reads, strict=True))
         reads = [at.get(position, _DISCARD) for position in range(width)]
+    # Fillers for two %%Concatenateall; the loop leaves its two strings as one.
+    start = "@@ @@? " * (named and not octets) + "@@ @@? "
+    if octets:
+        symbols = "".join(chr(_BYTE_BASE + i) for i in range(256))
+        start += f"@@{sequence} @@{symbols} "
     return (
-        ("@@ @@? @@ @@? " if named else "@@ @@? ")
+        start
         + _stored("_root", definitions)
         + "".join(" " + read for read in reads)
         + " %%Head %%Printtoconsole"
@@ -337,6 +392,11 @@ def quassaunt(truth_table: str) -> str:
     if n >= 4:
         candidates.append(_packed_hex(truth_table, n, named=True))
     essential = essential_inputs(truth_table, n)
+    if len(essential) >= 12:
+        # The loop and its strings cost 900 characters, and save T/8.
+        rows = read_at(truth_table, essential, n)
+        u = len(essential)
+        candidates.append(_packed_hex(rows, u, essential, n, named=True, octets=True))
     if 4 <= len(essential) < n:
         rows = read_at(truth_table, essential, n)
         u = len(essential)
