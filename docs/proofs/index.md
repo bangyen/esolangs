@@ -87,36 +87,11 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   input cursor. [The arity checks](../../src/esolangs/languages/malbolge/tests/test_workspace_maximum.py)
   compare this ceiling with the executed constant witness at all seventeen arities.
 
-- Line: <a id="line-workspace"></a> Through five inputs, loaded trees write
-  up to `n` bit cells (address widths summing to `n bl(n-1)-2^bl(n-1)+2`),
-  with pointer and input cursor reaching `n-1` and `2n-1` and at most `3n-2`
-  ops per stroke; arities one through three are exhaustive. From six inputs,
-  inline trees read every essential input into cell zero. Over `m = n - r`
-  kept inputs there are `2^(m+1)-1` frames (`m+1` frame-index bits). With no
-  trailing ignored input (`tail = 0`), pointer stays zero (`0` bits), at most
-  one cell is nonzero (`2` bits), and stroke offset is at most `r+2`, totaling
-  at most `n+5+bl(2n-1)` bits. With `tail >= 1` (`r >= 1`), the trailing drain
-  reaches pointer `1` (`1` bit), two nonzero cells (`4` bits) and stroke offset
-  at most `r+3`, totaling `(n-r+1) + bl(r+3) + 5 + bl(2n-1) <= n+8+bl(2n-1)`
-  bits, with equality uniquely at `r = 1, tail = 1` (constants use `1` frame,
-  at most `bl(n+2)+5+bl(2n-1)` bits). A winning complete fold has height
-  `>= 24n+12+2S` and width `>= 8 ceil((S-3)/(n-1)) - 4` in layout units over
-  `S` states (`f <= S-2` forks, at most `3f` frames); beating the inline area
-  (`< 110T` grid from `n=14`, `< 50T` packed at `n=6..13`) keeps
-  `bl(3f-1) + bl(ins) <= n+3` (any `ins >= 8` needs `>= 5` non-fork states,
-  giving `f <= S-7`), so every winning fold stays within `n+8+bl(2n-1)` bits.
-
-  Duplicating every bit of an `(n-1)`-input fold-defeating table yields an
-  `n`-input inline witness with `m = n-1, tail = 1` attaining `n+8+bl(2n-1)`
-  bits on the all-ones input (the extra non-fork level only increases the
-  fold's height while the `(n-1)`-input inline area stays below `55T`). From
-  `n=16`, apply this to the `(n-1)`-input construction below: let `B` be the
-  least power of two at least `n-1` and `K = 2^(n-1)/(4B)`. Take `K` distinct
-  `B`-row words encoding `0..K-1`, pair identical words in the first half, and
-  pair every word with its cyclic successor in the second. The first half owns
-  all `K` arrivals, so the second half's left joins have mutually overlapping
-  spans: fold width `>= 16K-7` and height `>= 2K` in layout units, exceeding
-  the inline area `< 110·2^(n-1)` once `K >= 32B`.
+- Line: <a id="line-workspace"></a> Through four inputs the maxima are
+  exhaustive. From five the lookup's written table is the peak: `T/2` cells
+  of two value bits, an address and a sign, and two more bits in the marked
+  one ([proof](line-sharing.md#execution-and-written-workspace)). Trees and
+  folds write at most `n` bit cells.
 
 The ledger records coverage of every `2**n`-bit table for every finite `n`.
 “Total” means mathematical coverage. Ignore explicit digit, instruction,
@@ -456,7 +431,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Kiss | tree | S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector. A [stored lookup](kiss-lookup.md) absorbs the entries into two closures a level and reads between them | linear: worst 7T-5 (n=1..5), 359 (n=6), 429 (n=7), T+11n+175 (n≥8) characters: the tree, then the lookup | proved | linear: worst max(4n-1,K) (n=1..3), max(29,K) (n=4), max(41,K) (n=5), max(127,K) (n=6), max(293,K) (n=7), max(28n+9,K) (n≥8) rewrites | T**2: worst max(43,W) (n=1), max(24T+2bl(n)+17,W) (n=2..3), max(P,W) (n=4..10), max(85T/2-47+2bl(n),W) (n=11..13), max(40T-39+2bl(n),W) (n=14..15), max(24T+17+2bl(n),W) (n≥16) bits |
 | kxgxyo | tree | each input is a byte 0 or 1; a node `a z <one> r <zero>` enters its one-branch on a nonzero byte and never leaves it, since with no negative literal a nonzero top never returns to zero; each leaf prints its digit and spins in `z r`, so no answer depends on whether `z` pops the zero it skips on; constant subtables are leaves and equal halves read their input untested; where shorter, a shared route holds the subtable id on the stack, adds each input to it, and merges points with equal children by a loop adding w to every id but c (signed literals give the subtraction); each merge leaves its loop past one zero test, and a reservoir of one zero a merge under the id makes the closing add see a zero whether or not z pops it | linear: race 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n≥6) characters (exact≤5) (race=6) | proved | linear: worst max(2n+5,K) steps, K a shared program's longest path | linear: worst max(2n+15+bl(n),W) bits, W a shared program's widest stack, index and cursor |
 | LaserFuck | finite lookup | above six inputs the pruned tree races a weighted lookup | linear: race A cells from the tree/lookup race; the shared and snaked routes only lower it (exact≤3) (race=4..6) | proved | linear: worst E steps at seed 2. Other headings add up to two | linear: worst W bits including the final dump |
-| Line | tree | small loaded trees and projected inline readers race straight-run lengths and preserve totality and physical input order; complete ordered residual folds share every state unless their exact pixel area exceeds the fallback | linear: race pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352·2^⌊(n−10)/2⌋−2)(320·2^⌊(n−9)/2⌋−2) (race=6..14) | proved | poly n: worst 5 (n=1), 8 (n=2), 13 (n=3), 19 (n=4), 5n (n=5), 16 (n=6), 3n+3 (n≥7) commands by default (exact≤8) | poly n: worst 10 (n=1), 12 (n=2), 18 (n=3), 23 (n=4), W (n=5), n+8+bl(2n-1) (n≥6) bits by default ([proof](#line-workspace)) |
+| Line | linear lookup | the inputs move the pointer to their row, one strand writes the table and a scan finds it; small trees and complete ordered residual folds race it by area | linear: at most 326*(38T+180n+900) pixels | proved | linear: worst 5 (n=1), 8 (n=2), 13 (n=3), 19 (n=4), 7T+2n+9 (n≥5) commands by default (exact≤8) | T log T: worst 10 (n=1), 12 (n=2), 18 (n=3), 23 (n=4), T(n+1)/2+3n+8+bl(2n-1)+bl(3n-2) (n≥5) bits by default ([proof](#line-workspace)) |
 | Lorry | linear lookup | each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1 | linear: worst 40 (n=1), 12*2^n+11+P (n≥2) characters: P prefix chars | proved | linear: worst 34 (n=1), 12*2^n+17+Q (n≥2) steps: Q prefix steps | poly n: worst 15 (n=1), bl(12*2^n+11+P)+bl(R)+bl(K)+V+1 (n≥2) bits: P prefix chars, peak depot R, tank K, tape V |
 | Malbolge | exception | positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound)) | linear: worst R+3 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n≥16) characters | proved | poly n: worst M commands. M counts the prefix and longest reachable stub through 16 inputs, then 9075 | poly n: worst K bits. K counts the larger constant program’s peak component widths |
 | Markont | parameterized tree | each input is a resting BUY at 9 or none on its symbol, set to 5 above a BUY at 1; a node's SELL at 1 trades at 9 or 1, so exactly one of its level's blocks Xi > 8 and Xi < 2 runs; that block crosses only the pending order the node left on the child it selects, raising that child above 6; one block is active at a time after init, the lo blocks' start-up runs leave the book empty, and no program places a MARKET order; on split intervals the top span's price activates every run block below it and the first in program order runs, its one BUY raising a chunk whose earlier block bids the chunk's set columns and resets that price, then the tail span's dispatch crosses only a bid column, whose block sells O at 1 | linear: race S characters. S prices the DAG (n≤6) and the smallest split-interval route (exact≤3) (race=4..23) | proved | linear: worst E steps: the dearest diagram path, or init orders+longest path+3 on intervals | linear: worst W bits. W prices peak order-book, price and control storage over input rows |

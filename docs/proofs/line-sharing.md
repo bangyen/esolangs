@@ -1,4 +1,4 @@
-# Line ordered residual sharing
+# Line lookup and ordered residual sharing
 
 Let a truth table have length $T=2^n$, with inputs indexed most significant
 first. This proof concerns the canonical sharing requirement for default
@@ -6,6 +6,32 @@ generation. The emitted size is the raster rectangle in pixels; all figures
 below use a 20-pixel instruction unit and scale one unless stated otherwise.
 It does not assert that a layered drawing minimizes area among all possible
 encodings.
+
+## The lookup
+
+Let $m\ge2$ inputs be essential and $M=2^{m-1}$. The drawing is one path.
+
+1. Cell 0 becomes 1 and the pointer moves to cell $-1$. Each essential input
+   but the last is read into the current cell; a loop on it clears it and
+   moves $w$ cells left, $w$ the input's weight. The pointer reaches cell
+   $-1-a$ with every other cell but 0 blank, $a$ the number those inputs spell.
+2. The last input $x$ is read there and 4 added. A loop moves right while the
+   cell is zero, so it stops at cell 0.
+3. Trailing ignored inputs land in cell 0. The table runs left: entry $v_j$,
+   0 to 3, is added to cell $-1-j$. Cell $-1-a$ holds $x+4+v_a$.
+4. From the left end, each cell takes up to four tests with a decrement
+   between. A zero moves right and starts again, so a cell of 0 to 3 is
+   cleared and passed. The marked cell holds at least 4, and is left with
+   $x+v_a+1$ after three.
+5. One more decrement leaves $x+v_a$, and three tests print entry
+   $x+v_a$ of $0,1,1,0,0$. Its four neighbouring pairs are distinct, so
+   $v_j$ names the two answers of address $j$. The cell behind, blank or
+   scanned to zero, supplies the last 0.
+
+An ignored input read before an essential one is overwritten by it. So every
+row reads each input once, in order, and prints its entry. Every loop jumps
+back to a straight leg already walked, at least the extractor's probe from
+both its corners, which the interpreter reads as a jump into that leg.
 
 ## Complete folds and selection
 
@@ -33,7 +59,7 @@ non-root state has an incoming edge, so $E-(S-1)$ is precisely the sum of
 incoming multiplicities beyond the first. The no-joins exit therefore means
 there is no remaining merge to draw, not that a residual-count cap was hit.
 
-Default generation compares the streaming fold with a projected-inline
+Default generation first compares the streaming fold with a projected-inline
 fallback at every arity; through five the loaded tree and projection
 fallback race it too. It has no node-count or sharing cutoff. No
 input-order search is performed. A joint ablation of the earlier
@@ -55,7 +81,8 @@ later candidates receive the current area without that allowance. A fallback
 winner is therefore strictly smaller than every eligible complete drawing.
 This is a per-table instance of the average-larger canonical exemption in
 [Contributing](../CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping),
-not a lower bound on other physical embeddings.
+not a lower bound on other physical embeddings. The lookup then replaces the
+smaller tree or fold only where strictly smaller, by the same exemption.
 
 ## Routing and extraction
 
@@ -126,64 +153,48 @@ linear-area claim is made for an unselected complete bus.
 
 ## Execution and written workspace
 
-A projected-inline fork consumes the physical inputs since the preceding
-kept input, all into one cell: the essential bit arrives last and overwrites
-the ignored ones. The tested bit is dead after its fork, so every fork
-reuses that cell. At the leaf, trailing ignored inputs are
-read into one spare cell, then the pointer returns to the saved kept bit;
-the packed tree does the same on each last test stem, after the final kept
-read and before its fork, with the same command count.
-Correction and output follow all reads. Induction on kept inputs proves
-input order, full consumption and the table's answer. With $m>0$ kept bits,
-there are $n$ reads, $m$ tests, at most one correction, output and halt:
-$n+m+3$ commands, plus two moves if a tail is drained. A nonempty tail
-implies $m\le n-1$, so either case costs at most $2n+4$. Constants keep
-the existing read-first $n+4$ chain. The small construction is unchanged.
-These command improvements concern
-default generation. The legacy balanced feasibility layouts retain their
-$5n$ bound; balance may additionally retain a better default raster. At
-eight inputs, OR still balances to $900\times1880$ rather than accepting
-the narrower but taller $260\times5200$ streaming default.
+The lookup writes an entry in at most two commands. Scanning past one takes
+$v+1$ tests, $v$ decrements, a move and $v+1$ jumps: $3v+3$. With $v=3$
+everywhere that is 14 commands a cell, $7T$ in all. The first row moves
+nowhere, scans every entry but its own, and takes $2n+9$ more on the longest
+arm. A later row trades a move for at least three commands of scan. So no
+row exceeds $7T+2n+9$, attained by the table 1 only at row 0.
 
-The spare is cell one, used only when a tail exists; all values
-remain bits. A binary tree uses at most $2^{m+1}-1\le2T$ extracted frames.
-Its longest reader/drain frame has at most $n+3\le3n-2$ operations for
-$n\ge6$, and at most $n+3\le5n$ below. Thus the previous frame-index, opcode-index, tape and input-cursor
-workspace bounds below still apply. The stated numerical workspace envelope
-is retained as an upper bound. Through four inputs exhaustive maxima
-replace it; at five it is not attained.
+At its peak the lookup holds the whole table: cell $-c$ for
+$1\le c\le M$ takes $\operatorname{bl}(c)$ address bits, a sign and two value
+bits, and the marked cell two more. Cell 0 and the pointer's sign take four. The
+instruction and pointer add
+$\operatorname{bl}(3n-2)$, $n+1$ and $n$ bits, and the input cursor
+$\operatorname{bl}(2n-1)$. The sum is
+$T(n+1)/2+3n+8+\operatorname{bl}(2n-1)+\operatorname{bl}(3n-2)$.
 
-A streaming state overwrites original cell zero with its next input. Its
-fork tests that bit; an equal-half state continues without testing.
-Constants drain all remaining inputs. The terminal moves once to initially
-zero cell one, optionally adds one, and outputs. Induction on the residual
-table therefore gives the intended answer after exactly $n$ reads. Both
-cells lie within the original tape for $n\ge2$, and every stored value
-remains a bit. There are at most $n$ tests and $n-1$ join transitions; three
-terminal operations and the halt give at most $3n+4\le5n$ commands.
+A projected-inline tree reads all inputs since the preceding kept one into
+one cell, and its fork consumes it. With trailing ignored inputs it drains
+them through cell one before the answer. It takes at most $2n+4$ commands.
+A streaming state overwrites cell zero with its next input, and its terminal
+writes cell one: at most $3n+4$ commands. Loaded trees take at most $5n$.
+All three store a bit in at most $n$ cells, so from five inputs neither their
+commands nor their bits reach the lookup's.
 
-Let $K$ count actual conditional forks in a complete fold. At the last
-selector level, only identity and complement are nonconstant, and the
-earlier levels contain at most $2^d$ forks at depth $d$. Therefore
-$K\le\sum_{d=0}^{n-2}2^d+2=2^{n-1}+1=T/2+1$. A drawn binary fork tree has at
-most $2K+1$ real frames, and the complete DAG has at most $K-1$ additional
-join resumes: including the two terminal values, $E-(S-1)=K-1$. Inline
-constants can only remove joins. Thus the frame count is at most $3K\le2T$
-for $n\ge3$. The frame index uses at most $n+1$ bits. The opcode position,
-including the end-of-frame position, is at most $3n-2$. A streaming suffix
-below its first fork has at most $n-1$ reads and three output operations,
-within $3n-2$. The pointer and input
-cursor need at most $\operatorname{bl}(n-1)$ and $\operatorname{bl}(2n-1)$
-bits. At most the original $n$ bit-valued tape cells are written. Their
-indexed representation gives the unchanged bound
+## Worst rectangle
 
-$$n+1+\operatorname{bl}(3n-2)+\operatorname{bl}(n-1)
-+\operatorname{bl}(2n-1)
-+\sum_{c<n}(\max(1,\operatorname{bl}(c))+1).$$
+The race includes the lookup at its least height, 326 rows with the margins,
+so its width there bounds every table. Each drawn part starts at most one
+straight, 16 pixels, right of all earlier ink, so the width is at most the
+sum of the parts' own widths and gaps.
 
-The two-input initial band is checked exhaustively. These are bounds on
-native extracted frames and written snapshots, not retained generator
-metadata.
+- A full table strand holds $c$ cells of entry sum $V$ with $9\le c+V\le12$
+  units, since one more entry might need four. It is $20V+20$ wide. At three
+  cells and $V=9$ this is the dearest, 72 pixels a cell: $36T$.
+- The moves take a strand of 36 pixels for each eleven cells: below $2T$.
+- Each input adds a reading strand, a stem and at most two part-filled
+  strands, below 180. An ignored input adds less, and halves the table.
+- The mark, the scan, the two margins and the last part-filled strand are
+  fixed, below 900.
+
+This gives $326(38T+180n+900)$ pixels. Random tables take 32% of it at six
+inputs, 21% at eight and 15% at twelve, about 1,900 pixels a row, because
+strands lean alike and nest. The trees took 16,300.
 
 ## Executed evidence
 
@@ -233,76 +244,3 @@ It charged no routing cost. Reproduction checks 12,800 native rows across
 raw and current public PNGs and yields 40.301185 percent from that formula.
 It is an upper-bound cost model, not a measured attainable area reduction.
 It does not invalidate the exact-area comparison of complete drawings.
-
-## Worst-case default area
-
-The short inline layout keeps the read lead and every kink leg. Its other
-straight leads and all straight tails take one unit, more than the
-extractor's three-quarter-unit probe. A trailing drain turns toward the
-fork's stem side after moving into the spare cell. It shares the original inline tree
-and its execution and workspace bounds.
-
-At six through nine inputs the grid maxima are 2,683,200, 5,435,200,
-10,996,800 and 22,132,800 pixels. The projection recurrence in
-`tests/formulas.py` accounts for each ignored read once. The grid rasters
-of `resource_tables` reach these ceilings. The shared layout, the original
-inline layout and the packed layout can only decrease the selected area, so
-the bound is not attained by default output (n=8 random 1847: 4,143,714).
-
-The packed layout (`generator/packed.py`) draws the same tree with trailing
-drains moved onto the last test stems, in pixels: fork children turn
-straight, down or up, and parts keep two blank pixels apart on their
-bounding boxes. Its area has no separate bound; the grid bound covers it
-through the race.
-
-### Inline upper bound
-
-In layout units, let
-$B(h,w)=(9-h,h+5,2-w,w-2)$ give the top, bottom, left and right extents.
-At ten inputs the pairs $(60,200),(88,184),(160,176)$ cover all
-projections. The finite check in `tests/test_inline_maximum.py` uses one
-box per projection for all leaf choices, so both arms share an envelope.
-
-Prepending a kept input sends $(h,w)$ to $(w,2h)$. The fork rotates its
-arms with a two-unit gap, and the read adds five forward units. Substitution in `_fork` gives
-$B(w,2h)$ on these boxes. An ignored prefix shifts the box forward by
-five, so a following pair $(x,y)$ covers it when $x\ge h+5$ and
-$y\ge w$. Both base parities satisfy these inequalities. Two kept
-transitions double the pairs and preserve the inequalities. Constant
-readers and single kept forks with ignored drains have unsigned
-extents at most $6n+16$, covered by these envelopes from ten inputs.
-
-The area of $B(h,w)$ with borders is $(2h-2)(2w-2)$. The third pair
-maximizes both $hw$ and $(h-1)(w-1)$ at both parities. Scaling both
-coordinates by $d\ge1$ preserves those comparisons because
-$(dh-1)(dw-1)=d(d-1)hw+d(h-1)(w-1)+1-d$. The 20-pixel pitch gives
-
-$$400(352\cdot2^{\lfloor(n-10)/2\rfloor}-2)
-     (320\cdot2^{\lfloor(n-9)/2\rfloor}-2).$$
-
-### Attainment
-
-The seeded tables attain the grid ceiling through thirteen
-inputs. For $n\ge14$, let $L\ge8$ be the least power of two with
-$k=n-\log_2 L\le L/4$. Write each of the $K=2^k$ successive indices in
-$L/8$ base-four digits. Each digit occupies the last two bits of an
-eight-row block. Distinct words make each index bit essential. The
-word for index one has exactly one set bit at its last position, making
-each within-word address bit essential too. Every digit draws within
-$B(11,20)$ as a three-fork block, and some digit draws it exactly. Seven
-more kept inputs give $B(160,176)$ and the kept transition applies
-thereafter.
-
-The distinct words keep the first $k$ fold levels unshared. With $p$
-parents, child columns are $8j$ and source rails are
-$8\lfloor j/2\rfloor\pm2$. The padded spans for
-$j=p-1,\ldots,2p-1$ all contain $8(p-1)+1$. The fold therefore has width
-at least $8(K-1)+2$, and height at least $24k+2(K-1)$ from fork-row
-separations. Their product exceeds $16K^2$ for $k\ge1$.
-
-At fourteen and fifteen inputs the emitted witnesses retain the inline
-tree. For $16\le n\le22$, $L=64$ and $L^2\le 2^{n-4}$.
-Thereafter minimality gives $L/8<n$. Since $(8n)^2\le2^{n-4}$ at
-$n=23$ and the right side grows faster, $16K^2\ge256\cdot2^n$.
-The short inline ceiling is below $110\cdot2^n$ layout units squared,
-so the fold cannot displace the attaining inline witness.

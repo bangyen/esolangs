@@ -7,7 +7,10 @@ import pytest
 from esolangs.generation.helpers import permute_truth_table
 from esolangs.generation.requests import TruthTable, project_inputs
 from esolangs.languages.line.generator import (
+    _BOOLEAN_UNIT,
     _projected_booleans,
+    _raster,
+    _smallest_tree,
     balance,
     line,
 )
@@ -23,6 +26,11 @@ def projected_boolean(truth_table: str, *, reverse: bool = False) -> Node | None
     return next(
         _projected_booleans(project_inputs(TruthTable(truth_table)), (reverse,)), None
     )
+
+
+def tree_line(table: str) -> Raster:
+    """The smallest tree or fold, whether or not the lookup beats it."""
+    return _raster(*_smallest_tree(TruthTable(table), _BOOLEAN_UNIT))
 
 
 def _lift(core, n, kept):
@@ -68,9 +76,7 @@ def test_every_row_with_leading_middle_trailing_and_scattered_ignores(
     kept, balanced
 ) -> None:
     table = _lift("00010111", 6, kept)
-    image = line(table)
-    if balanced:
-        image = balance(table, image)
+    image = balance(table, line(table)) if balanced else tree_line(table)
     _execute(table, image, range(64))
     if kept == (0, 1, 2):
         from esolangs.languages.line.tests.inline_support import check_inline_readers
@@ -99,7 +105,7 @@ def test_cap_projection_covers_every_kept_row_and_both_ignored_fills(
     for row in range(16):
         mapped = sum(((row >> (3 - i)) & 1) << (15 - at) for i, at in enumerate(kept))
         rows.extend((mapped, mapped | ignored_mask))
-    _execute(table, line(table), rows)
+    _execute(table, tree_line(table), rows)
 
 
 def test_projection_leaves_fully_essential_trees_to_existing_constructors() -> None:
@@ -110,7 +116,6 @@ def test_projection_leaves_fully_essential_trees_to_existing_constructors() -> N
 def test_compact_loader_admits_a_shared_return_within_the_original_input_budget() -> (
     None
 ):
-    from esolangs.languages.line.generator import _raster
     from esolangs.languages.line.generator.forward import streaming_canvas
     from esolangs.languages.line.generator.layout import _has_goto
 
@@ -136,7 +141,7 @@ def test_stem_drains_preserve_the_ignored_final_read() -> None:
     from tests.support.witness_tables import dense
 
     table = "".join(bit * 2 for bit in dense(7))
-    image = line(table)
+    image = tree_line(table)
     width, height = image.dimensions
     assert width * height == 2404 * 1844
     _execute(table, image, range(256))
@@ -144,7 +149,6 @@ def test_stem_drains_preserve_the_ignored_final_read() -> None:
 
 @pytest.mark.medium
 def test_multiple_returns_reduce_mixed_residual_area() -> None:
-    from esolangs.languages.line.generator import _raster
     from esolangs.languages.line.generator.forward import streaming_canvas
 
     rng = random.Random(15)
@@ -171,7 +175,7 @@ def test_multiple_returns_reduce_mixed_residual_area() -> None:
     rows = [row | fill for row in range(512) for fill in (0, 127 << 9)]
     assert _execute(table, image, rows) == 32
     # The packed inline tree is smaller here: 8,296,482 pixels.
-    width, height = line(table).dimensions
+    width, height = tree_line(table).dimensions
     assert width * height == 3018 * 2749
 
 

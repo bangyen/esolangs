@@ -166,8 +166,11 @@ def test_complete_landing_layouts_execute_with_explicit_unit(
 def test_complete_fold_wins_fallback_tie(monkeypatch) -> None:
     from importlib import import_module
 
-    from esolangs.languages.line.generator import _generate
-    from esolangs.languages.line.tests.test_boolean_line_projection import _execute
+    from esolangs.languages.line.generator import _smallest_tree
+    from esolangs.languages.line.tests.test_boolean_line_projection import (
+        _execute,
+        tree_line,
+    )
 
     generator = import_module("esolangs.languages.line.generator")
     table = "0110"
@@ -184,11 +187,11 @@ def test_complete_fold_wins_fallback_tie(monkeypatch) -> None:
     monkeypatch.setattr(generator, "_tree_plan", lambda *_args, **_kw: plan)
     monkeypatch.setattr(generator, "packed_plan", lambda *_args, **_kw: plan)
     monkeypatch.setattr(generator, "streaming_canvas", first)
-    _generate.cache_clear()
+    _smallest_tree.cache_clear()
     try:
-        image = generator.line(table)
+        image = tree_line(table)
         assert image._payload is graph
         assert limits == [plan.area + 1]
         _execute(table, image, range(4))
     finally:
-        _generate.cache_clear()
+        _smallest_tree.cache_clear()

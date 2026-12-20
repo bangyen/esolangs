@@ -364,7 +364,7 @@ def test_shorter_stems_balance_keeps_the_area_ceiling(table: str) -> None:
     if table == "00010111":
         witness = "00011100"
         image = esolangs.generate("Line", witness, balance=True).source
-        assert len(image.rows) * len(image.rows[0]) == 248087
+        assert len(image.rows) * len(image.rows[0]) == 126852
         assert _evaluate("Line", image.to_png(), inputs=3) == witness
 
 
@@ -402,7 +402,7 @@ def test_tighter_lattice_balance_keeps_the_area_ceiling() -> None:
     [
         (
             "1000011001001001101000011011100100110111011111110100011111011101",
-            (1370, 753),
+            (1160, 848),
         ),
         (
             "0010000000000001001000000000000100100000000000010010000000000001",
@@ -478,21 +478,9 @@ def test_balance_retains_a_more_balanced_shared_raster() -> None:
 
 
 @pytest.mark.medium
-def test_balance_keeps_the_shared_graph_when_it_is_squarer_and_smaller() -> None:
-    """A shared-subtree default beats every drawn candidate on this n=9 table."""
-    table = (
-        "10111011100100000110001010101110011000101010111001100010101011101011101110010000101110111001000001100010101011100110001010101110"
-        "10111011100100001011101110010000101110111001000001100010101011101011101110010000101110111001000010111011100100001011101110010000"
-        "01100010101011101011101110010000101110111001000010111011100100000110001010101110101110111001000001100010101011101011101110010000"
-        "01100010101011101011101110010000011000101010111010111011100100001011101110010000011000101010111001100010101011101011101110010000"
-    )
-    default = esolangs.generate("Line", table).source
-    assert esolangs.generate("Line", table, balance=True).source.rows == default.rows
-
-
-def test_balanced_or_keeps_the_skipped_tree_past_five_inputs() -> None:
-    """Eight-input OR balances to 900x1880; the tested tree alone gives 3480x4440."""
-    table = "0" + "1" * 255
+def test_balance_still_races_the_trees() -> None:
+    """AND keeps a skipped tree, whose side the lookup does not reach."""
+    table = "0" * 255 + "1"
     balanced = esolangs.generate("Line", table, balance=True).source
-    assert (len(balanced.rows[0]), len(balanced.rows)) == (900, 1880)
+    assert balanced.dimensions == (900, 1880)
     assert _evaluate("Line", balanced, inputs=8) == table

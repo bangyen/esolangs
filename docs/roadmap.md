@@ -7,23 +7,23 @@ history; standing rules and proved limits are in [limitations](limitations.md).
 
 Sixty-four ledger cells claim an upper bound, not the attained worst case:
 scaling for 1 + i (from n=7), BFStack (from n=5), Bifunge (from n=9), Caballo, Collatz Multiverse (from n=13), Dragon eater 67 loves eating children,
-LaserFuck (from n=7), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
+LaserFuck (from n=7), Line (from n=6), Minsky Swap (from n=8), Painfuck (from n=5), REFRACTRAN (from n=5), SendStuff (from n=8), Shakespeare (from n=12) and Trml (from n=5).
 Execution for /// and Minsky Swap (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), Circlefuck (from n=5), Collatz Multiverse, Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), LaserFuck (from n=3), Markont (from n=4), Monotonic Boolfuck (from n=5), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=11), Trml (n=5, 7, 8, from n=14) and Tubes (from n=5), and
-workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Line (n=5), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
+workspace for 1 + i (n=7), /// and Minsky Swap (n=5), 2D-Reverse and oBrainfuck (n=1), artppeice (from n=6), Backstroke (from n=4), BFStack (from n=5), Bifunge (from n=6), Boolfuck, Circuit Diagram, COD, Collatz Multiverse, CreativeScript v2 (n=9, 11), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), FALSE, Hot (from n=7), LaserFuck (from n=4), Monotonic Boolfuck (from n=5), Quassaunt, StackFlow (from n=9), Super SNUSP (from n=7), Trml (from n=5), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
 SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
 ledger's arities): enumeration covers n<=17, the removal argument n>=19.
 Prove each exact or show the bound is attained; a proof never gates a generator.
 Race size cells pin a raced route instead: kxgxyo and Pilas at n=6, Shakespeare at
 n=9..11, Markont from n=4, 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
-Backstroke at n=4, 5, Line and /// at n=7, StackFlow at n=16.
+Backstroke at n=4, 5, /// at n=7, StackFlow at n=16.
 
 ## Counting-gap size work
 
 Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; measured 2026-12-17 with `notes/counting/gap.py`.
-Excluded: Line (16,331; outline packing is a recorded dead end), Circuit
-Diagram (138; proved H-layout floor) and Shakespeare (48; the table is
+Excluded: Line (1,953 since 2026-12-19; a stroke keeps two blank pixels and
+20-pixel units) and Shakespeare (48; the table is
 already one packed number). Rows under 20 left the list: LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,

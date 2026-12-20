@@ -50,7 +50,7 @@
   "kiss": "linear: worst 7T-5 (n=1..5), 359 (n=6), 429 (n=7), T+11n+175 (n\u22658) characters: the tree, then the lookup",
   "kxgxyo": "linear: race 31 (n=1), 61*2^(n-2)-7 (n=2..4), 477 (n=5), 61*2^(n-2)-7 (n\u22656) characters (exact\u22645) (race=6)",
   "laserfuck": "linear: race A cells from the tree/lookup race; the shared and snaked routes only lower it (exact\u22643) (race=4..6)",
-  "line": "linear: race pixels from n=6: 2683200, 5435200, 10996800, 22132800 at n=6..9, then 400(352\u00b72^\u230a(n\u221210)/2\u230b\u22122)(320\u00b72^\u230a(n\u22129)/2\u230b\u22122) (race=6..14)",
+  "line": "linear: at most 326*(38T+180n+900) pixels",
   "lorry": "linear: worst 40 (n=1), 12*2^n+11+P (n\u22652) characters: P prefix chars",
   "malbolge": "linear: worst R+3 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "linear: race S characters. S prices the DAG (n\u22646) and the smallest split-interval route (exact\u22643) (race=4..23)",
