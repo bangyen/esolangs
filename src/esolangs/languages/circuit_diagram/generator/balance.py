@@ -5,7 +5,7 @@ from functools import cache, partial
 from math import isqrt
 
 from esolangs.generation.algebraic import AffineForm, affine_form, parity_bias
-from esolangs.generation.grid import grid_width
+from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -18,8 +18,7 @@ from esolangs.languages.circuit_diagram.generator import (
     _generate_circuit,
     _narrowest_present,
 )
-from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-from esolangs.languages.circuit_diagram.generator.hpool import _compact_pool_layout
+from esolangs.languages.circuit_diagram.generator.folded_table import folded_tables
 from esolangs.languages.circuit_diagram.generator.layout import _Layout
 
 # Width of the 2-input all-XOR flat drawing below (``-.X.-:``).
@@ -124,14 +123,14 @@ def balance_circuit_diagram(table: str) -> str:
     affine = cache(partial(_affine_layout, n, form))
     flat = draw(None)
     candidates = [default, flat]
-    # Folding can shrink a wide default while increasing its imbalance.
-    # Retain the former H candidate until a folded layout beats its score.
-    if len(table) >= 256:
-        candidates.append(_h_term_layout(table).render())
-    if len(table) >= 512 and (pool := _compact_pool_layout(table)) is not None:
-        # Atomic leaves trade text area for the enclosing square: n=12 seeded
-        # sides fall from 8592/8548 to 5654/5718 columns (including the body).
-        candidates.append(pool.render())
+    # Wider than its least-area width, the lookup trades table rows for columns.
+    used, projected = analysis.essential(table, n)
+    side = isqrt(CELL_ASPECT * grid_area(default))
+    candidates += [
+        lookup.render()
+        for room in (side, 5 * side // 4, 3 * side // 2, 2 * side)
+        for lookup in folded_tables(projected, used, n, room=room)
+    ]
     # A drawing's area is about that of the flat one whatever its width, so
     # the square side is isqrt(CELL_ASPECT * area).
     area = grid_width(flat) * (flat.count("\n") + 1)

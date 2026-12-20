@@ -1,0 +1,262 @@
+"""A lookup drawn with functions: one wide wire, halved once per input.
+
+One-letter functions append a block of table bits to a wire, so a table row is
+a run of letters; a body's ``:`` rows join into one wire.  Each input then
+halves that wire through a function that splits it and calls the next smaller
+one on both halves, so a level costs six rows whatever its width.
+
+The table holds XOR-transform (algebraic normal form) coefficients: the last
+halving is ``a XOR (b AND s)``, one NOT and one NAND driving one wire, where a
+plain selector needs a third gate and a merge.  The first input read selects
+between adjacent wires, so the table's address bits are reversed.
+
+Every label is numeric and the upper half is labelled: the interpreter expands
+symbolic labels in place, which would shift a drawn row, and visits gates from
+the top, before the split below has fixed that half's width.
+"""
+
+from __future__ import annotations
+
+from functools import cache
+from itertools import accumulate, islice, pairwise
+from math import prod
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
+
+# Not the built-in gates, the clock, or ``n``, which labels any width.
+_LETTERS = "bcdefghijklmpqrsuvwyzBCDEFGHIJKLMNPQRSTUVWYZ"
+#: Longest block a letter names: six bits would need two-letter names.
+MAX_BLOCK = 5
+
+
+def _names() -> Iterator[str]:
+    yield from _LETTERS
+    for first in _LETTERS:
+        for second in _LETTERS:
+            yield first + second
+
+
+def _coefficients(table: str, inputs: int) -> str:
+    """Return the table's XOR transform in bit-reversed address order."""
+    size = 1 << inputs
+    full = (1 << size) - 1
+    order = [0]
+    for _ in range(inputs):
+        order = [2 * i for i in order] + [2 * i + 1 for i in order]
+    # Row 0 is the most significant digit, so a lower half sits to the right.
+    word = int("".join([table[i] for i in order]), 2)
+    for level in range(inputs):
+        step = 1 << level
+        word ^= (word >> step) & full // ((1 << step) + 1)
+    return f"{word:0{size}b}"
+
+
+def _row_lengths(size: int, block: int, room: int) -> tuple[int, int, int]:
+    """Return rows, single-bit letters and letters in the first row.
+
+    Each row starts with one bit.  The short row comes first: it also settles
+    first, so the rows join in order either way.
+    """
+    rows = -(-size // (block * room + 1))
+    while sum(divmod(size - rows, block)) > rows * room:
+        rows += 1
+    blocks, singles = divmod(size - rows, block)
+    return rows, singles, blocks + singles - (rows - 1) * room
+
+
+def _define(name: str, *body: str) -> list[str]:
+    return ["{" + name, *body, "}"]
+
+
+def _halving(name: str, inner: str, half: int) -> list[str]:
+    """Split a wire of ``2 * half`` and call ``inner`` on both halves."""
+    feed = f"-{2 * half}-<"
+    margin = " " * len(feed)
+    label = str(half)
+    run = max(5, 3 + len(label))
+    return _define(
+        name,
+        f"{margin}.-{label}{'-' * (run - 2 - len(label))}{inner}-:",
+        f"{feed}{' ' * (run - 1)}/",
+        f"{margin}.{'-' * (run - 3)}=-{inner}-:",
+        f"{'-' * (len(feed) + run - 3)}.-.",
+    )
+
+
+def _selection(
+    names: Sequence[str], used: Sequence[int], ports: int, start: int, room: int
+) -> list[str]:
+    """Feed each used port to its halving gate, down a staircase from ``start``.
+
+    ``names`` runs from the widest wire to the last.  A step moves two columns
+    right; where the next gate would pass ``room`` the wire returns left on a
+    row of its own.  An ignored port's row only passes the wire down.
+    """
+    rows: list[str] = []
+    column = start  # where the wire waits, up and to the left of the next gate
+    gates = dict(zip(used, names, strict=True))
+    waiting = [*map(len, names[1:]), None]
+    for port in range(ports):
+        name = gates.get(port)
+        if name is None:
+            rows.append(f"-{' ' * (column - 1)}." if waiting else "-")
+            continue
+        row = "-" * (column + 1) + name
+        following = waiting.pop(0)
+        if following is None:
+            rows.append(row + "-:")
+            continue
+        if len(row) + 1 + following + 2 > room:
+            # One dash on: a gate drives a single cell, and the return row's
+            # corner would be a second.
+            rows += [row + "-.", f"  .{'-' * (len(row) - 2)}."]
+            column = 2
+        elif port + 1 not in gates:
+            rows.append(row + "-.")
+            column = len(row) + 1
+        else:
+            rows.append(row + ".")
+            column = len(row)
+    return rows
+
+
+class FoldedTable:
+    """Price one function-built lookup before drawing it."""
+
+    prefix = ""
+
+    def __init__(
+        self,
+        table: str,
+        used: Sequence[int],
+        ports: int,
+        block: int,
+        room: int | None = None,
+    ) -> None:
+        """Cut the coefficients into rows of ``block``-bit letters."""
+        bits = _coefficients(table, len(used))
+        best = best_room(len(used), ports, block)
+        room = best if room is None else max(best, room)
+        letters = (room - 3) // 2
+        rows, singles, first = _row_lengths(len(bits), block, letters)
+        self.rows: list[tuple[str, list[str]]] = []
+        at = 0
+        for row in range(rows):
+            seed = bits[at]
+            at += 1
+            sizes = [block] * (letters if row else first)
+            for i in range(min(singles, len(sizes))):
+                sizes[i] = 1
+            singles -= min(singles, len(sizes))
+            cuts = list(accumulate(sizes, initial=at))
+            self.rows.append((seed, [bits[i:j] for i, j in pairwise(cuts)]))
+            at = cuts[-1]
+        self.blocks = sorted(
+            {cut for _, row in self.rows for cut in row if len(cut) > 1}
+        )
+        self.frame = _frame(tuple(used), ports, len(self.blocks), room)
+
+    def bounds(self) -> tuple[int, int]:
+        """Return the drawing's height and width."""
+        longest = max(len(letters) for _, letters in self.rows)
+        return _bounds(
+            self.frame,
+            len(self.rows),
+            longest,
+            len(self.blocks),
+            max(map(len, self.blocks), default=0),
+        )
+
+    def render(self) -> str:
+        """Draw the definitions, then the selection."""
+        names = _names()
+        letter = {bit: next(names) for bit in "01"}
+        letter |= {bits: next(names) for bits in self.blocks}
+
+        def run(word: Iterable[str]) -> str:
+            return "".join(letter[bits] + "-" for bits in word) + ":"
+
+        source = {"0": "(-", "1": ")-"}
+        out = [
+            *_define(letter["0"], "-n-:", "(-:"),
+            *_define(letter["1"], "-n-:", ")-:"),
+        ]
+        for bits in self.blocks:
+            out += _define(letter[bits], "-n-" + run(bits))
+        seeds = ["-", *(source[seed] for seed, _ in self.rows[1:])]
+        out += _define(
+            next(names),
+            *(seed + run(row) for seed, (_, row) in zip(seeds, self.rows, strict=True)),
+        )
+        feed, *rest = self.frame[1]
+        # The body's one input is the first row's leading bit.
+        return "\n".join([*out, *self.frame[0], source[self.rows[0][0]] + feed, *rest])
+
+
+type _Frame = tuple[tuple[str, ...], tuple[str, ...]]
+
+
+def _frame(used: tuple[int, ...], ports: int, blocks: int, room: int) -> _Frame:
+    """Return the halving functions, and the selection less its source."""
+    names = list(islice(_names(), 2 + blocks, 3 + blocks + len(used)))
+    lookup, *halvings = names
+    functions = _define(halvings[0], "    .~.-:", "-2-<  |", "    \\ .", "-----A")
+    for level in range(1, len(used)):
+        functions += _halving(halvings[level], halvings[level - 1], 1 << level)
+    feed = lookup + ("." if used[0] == 0 else "-.")  # the same extra dash
+    selection = _selection(halvings[::-1], used, ports, 1 + len(feed), room)
+    return tuple(functions), (feed, *selection)
+
+
+def _bounds(
+    frame: _Frame, rows: int, longest: int, blocks: int, block: int
+) -> tuple[int, int]:
+    functions, selection = frame
+    width = max(
+        4,
+        2 * longest + 3,
+        2 * block + 4 if blocks else 0,
+        2 + len(selection[0]),
+        *map(len, functions),
+        *map(len, selection[1:]),
+    )
+    # Two four-row bit functions, three rows a block, and the table's braces.
+    return 10 + 3 * blocks + rows + len(functions) + len(selection), width
+
+
+@cache
+def worst_bounds(inputs: int, ports: int, block: int, room: int) -> tuple[int, int]:
+    """Bounds for a table over the last ``inputs`` ports that uses every block."""
+    letters = (room - 3) // 2
+    rows, singles, first = _row_lengths(1 << inputs, block, letters)
+    cuts = first + (rows - 1) * letters - singles if block > 1 else 0
+    blocks = min(cuts, 1 << block)
+    used = tuple(range(ports - inputs, ports))
+    return _bounds(
+        _frame(used, ports, blocks, room),
+        rows,
+        letters if rows > 1 else first,
+        blocks,
+        block,
+    )
+
+
+@cache
+def best_room(inputs: int, ports: int, block: int) -> int:
+    """Return the width whose worst table has the least area."""
+    functions, _ = _frame(tuple(range(inputs)), inputs, 1 << block, 1 << 30)
+    least = max(*map(len, functions), 2 * block + 4)
+    return min(
+        range(least, least + 2 * inputs + 8),
+        key=lambda room: prod(worst_bounds(inputs, ports, block, room)),
+    )
+
+
+def folded_tables(
+    table: str, used: Sequence[int], ports: int, *, room: int | None = None
+) -> list[FoldedTable]:
+    """Return the lookup at each block length, ``room`` columns wide or cheapest."""
+    blocks = range(1, min(MAX_BLOCK, len(used)) + 1)
+    return [FoldedTable(table, used, ports, block, room) for block in blocks]

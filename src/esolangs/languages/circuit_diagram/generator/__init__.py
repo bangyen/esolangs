@@ -1,4 +1,8 @@
-"""Circuit Diagram Boolean program generator: a mux fold over a wire model.
+"""Circuit Diagram Boolean program generator: a folded lookup or a mux fold.
+
+Most tables ship as a lookup built from functions (:mod:`.folded_table`): one
+wire carries the table and each input halves it. A structured table's fold,
+below, replaces it where its rectangle is smaller.
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -25,8 +29,7 @@ different signals would silently merge; the renderer checks that, and two
 signals sharing a cell in one direction, and raises rather than emit a wrong
 circuit.  A ``:`` prints in every generation its wire carries a value and a
 wiring driven twice takes the XOR of its drivers, so each bus is written by
-one gate or port in a fold. The address matrix combines simultaneous cell
-outputs on one XOR wire and prints one character.
+one gate or port.
 
 A repeated subtree is built once (:func:`_dag`, hash-consed on ``(level,
 zero, one)``); a shared output keeps its column group until its last read.
@@ -35,10 +38,9 @@ Wide unconstrained builds compare natural order and the complement table
 with the root gate negated (``A``, ``O``); physical ports retain read order.
 
 Size:
-    One pass over the table, fewer than three gates per entry; n=8 and:
-    1,207 chars, n=10 parity: 211 chars, n=10 random 1847: 56,905 chars.
-    Dense witnesses are n=8 dense: 20,140 chars and n=9 dense: 32,013 chars.
-    n=12 random 1847: 170,302 chars.
+    One pass over the table. A lookup approaches 0.41 cells per entry beside
+    O(n) rows of definitions; n=8 and: 738 chars, n=10 parity: 211 chars,
+    n=10 random 1847: 1,708 chars, n=12 random 1847: 3,729 chars.
     Constants use 3(n+1) cells and 2n+3 chars; n=8 zero: 19 chars.
 
 Decisions:
@@ -57,6 +59,10 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.circuit_diagram.generator.columns import _FreeColumns
+from esolangs.languages.circuit_diagram.generator.folded_table import (
+    FoldedTable,
+    folded_tables,
+)
 from esolangs.languages.circuit_diagram.generator.layout import (
     _Layout,
     _layout_area,
@@ -76,10 +82,6 @@ __all__ = ["circuit_diagram"]
 _COL_STEP = 2
 _ROW_STEP = 2
 
-# Layout competition starts at four inputs: it never grows a table there
-# ([ablations.competing_model_floor]), and it wins no n <= 3 table, where it
-# would only slow generation.
-_COMPETING_MODEL_MIN_INPUTS = 4
 _COMPLEMENT = str.maketrans("01", "10")
 # Columns the output dash and colon add past the final gate group, so
 # banding rebuilds this much narrower when the first attempt is too wide.
@@ -733,36 +735,21 @@ def _narrowest_present(*forms: str | None) -> str:
     return narrowest_grid(*(form for form in forms if form is not None))
 
 
-def _competing_model_circuit(
+def _smallest_circuit(
     truth_table: str, inputs: int, *, analysis: _FoldAnalysis | None = None
 ) -> str:
-    """Return the smallest circuit, by area then characters, among the n>=4 layouts.
-
-    The natural and complement folds compete against prefix H-layouts and
-    shared class banks and a one-hot address matrix; sharing wins ties of both.
-    """
-    from .compete import select_competing_model  # cycle: candidates import this module
-    from .source_size import layout_source_size
-
-    retained: list[_Layout] = []
-    if analysis is None:
-        _linear_shared_layout(truth_table, inputs, retained)
-    else:
-        _linear_shared_layout(truth_table, inputs, retained, analysis=analysis)
-    fallback = select_competing_model(truth_table, inputs)
-    area = _layout_area(fallback)
-    candidates = [(model, _layout_area(model)) for model in retained]
-    best = min((size for _, size in candidates), default=area)
-    if area < best or not candidates:
-        return fallback.render()
-    selected = min(
-        (m for m, size in candidates if size == best), key=layout_source_size
-    )
-    if best == area:
-        other = fallback.render()
-        if len(other) < layout_source_size(selected):
-            return other
-    return selected.render()
+    """Return the least-area drawing: a shared fold or a function-built lookup."""
+    models: list[_Layout] = []
+    _linear_shared_layout(truth_table, inputs, models, analysis=analysis)
+    project = _essential_table if analysis is None else analysis.essential
+    used, projected = project(truth_table, inputs)
+    candidates: list[_Layout | FoldedTable] = [
+        *models,
+        *folded_tables(projected, used, inputs),
+    ]
+    least = min(map(_layout_area, candidates))
+    ties = (drawing for drawing in candidates if _layout_area(drawing) == least)
+    return min((drawing.render() for drawing in ties), key=len)
 
 
 def circuit_diagram(truth_table: str, width: int | None = None) -> str:
@@ -798,11 +785,11 @@ def _generate_circuit(
     )
     if parity is not None:
         return parity
-    # Constants need only the scalar clock gate, not a minterm lattice.
-    if width is None and inputs >= _COMPETING_MODEL_MIN_INPUTS:
-        return _competing_model_circuit(truth_table, inputs, analysis=analysis)
+    smallest = _smallest_circuit(truth_table, inputs, analysis=analysis)
+    if width is None or grid_width(smallest) <= width:
+        return smallest
     flat = _circuit_diagram_at(truth_table, None, analysis=analysis)
-    if width is None or grid_width(flat) <= width:
+    if grid_width(flat) <= width:
         return flat
     banded = _circuit_diagram_at(truth_table, width)
     if grid_width(banded) <= width:

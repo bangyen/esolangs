@@ -8,6 +8,7 @@ import sys
 import time
 from collections import OrderedDict
 from functools import _lru_cache_wrapper, lru_cache, partial
+from itertools import pairwise
 
 import pytest
 
@@ -870,3 +871,24 @@ def test_circuit_retry_keeps_emitted_output_and_clock_samples(monkeypatch):
             assert debugger.observation == expected
             assert fault.value.observation == partial
         assert calls == ["111", "000"] + (["000"[accepted:]] if accepted < 3 else [])
+
+
+def test_calls_nest_past_the_direct_depth() -> None:
+    """Forty nested inverters, then one that closes the loop."""
+    from esolangs.languages.circuit_diagram.interpreter import _functions
+
+    names = [first + second for first in "bcde" for second in "bcdefghijk"]
+    assert len(names) > _functions._DIRECT_DEPTH + 10
+    code = ["{" + names[0], "-.~.-:", "}"]
+    for inner, name in pairwise(names):
+        # Two calls a body: the second replays the first on the heap.
+        code += ["{" + name, f"-{inner}-{names[0]}-:", "}"]
+    main = [f"-{names[-1]}-:"]
+    for bit in "01":
+        io = ScriptedIO(bit)
+        run([*code, *main], io)
+        # One inverter, then one more a level.
+        assert io.getvalue() == str((int(bit) + len(names)) % 2)
+    code[1] = f"-{names[-1]}-:"
+    with pytest.raises(ValueError, match="recursively depends on itself"):
+        run([*code, *main], ScriptedIO("0"))

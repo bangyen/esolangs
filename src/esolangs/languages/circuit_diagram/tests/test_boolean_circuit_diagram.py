@@ -1,6 +1,5 @@
 """Covers :mod:`esolangs.languages.circuit_diagram.generator` and its layout guards."""
 
-import hashlib
 import importlib
 import random
 from unittest.mock import patch
@@ -11,7 +10,6 @@ import esolangs
 from esolangs import run as execute
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.circuit_diagram import generator as boolean
-from esolangs.languages.circuit_diagram.generator.hlayout import _LATTICE, _h_size
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
@@ -176,102 +174,6 @@ class TestCircuitDiagramLayoutGuards:
         steps = [widths[n + 2] - widths[n] for n in (3, 4)]
         assert max(steps) <= 64, steps
 
-    @pytest.mark.slow
-    def test_emitted_size_is_linear_in_the_table(self) -> None:
-        """Dense output stays below the constructive linear H-layout bound."""
-        from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-        from esolangs.languages.circuit_diagram.generator.source_size import (
-            layout_source_size,
-        )
-        from esolangs.languages.circuit_diagram.tests import (
-            test_boolean_circuit_diagram_pool as pool,
-        )
-
-        for n in (8, 9):
-            digest = hashlib.sha256(f"dense:{n}".encode()).digest()
-            bits = []
-            block = 0
-            while len(bits) < 2**n:
-                digest = hashlib.sha256(digest + bytes([block & 255])).digest()
-                bits.extend(str(byte & 1) for byte in digest)
-                block += 1
-            table = "".join(bits[: 2**n])
-            code = boolean.circuit_diagram(table)
-            fallback = _h_term_layout(table)
-            assert len(code) <= layout_source_size(fallback)
-            assert pool._execute(table, code, range(len(table))) <= 2 * n + 2
-
-    def test_h_layout_reserves_linear_area(self) -> None:
-        """Two input levels quarter recursively without overlapping leaves."""
-        from esolangs.languages.circuit_diagram.generator.hlayout import (
-            _LATTICE,
-            _h_blocks,
-            _h_minterm_sites,
-            _h_sites,
-            _h_size,
-        )
-
-        for n in range(1, 12):
-            blocks = _h_blocks(n)
-            leaf_depth = n if n % 2 == 0 else n - 1
-            leaves = [
-                block
-                for prefix, block in blocks.items()
-                if prefix.bit_length() - 1 == leaf_depth
-            ]
-            assert len(leaves) == 2**leaf_depth
-            assert len({(block.x, block.y) for block in leaves}) == len(leaves)
-            assert all(
-                x % _LATTICE == 0 and y % _LATTICE == 0
-                for x, y in _h_minterm_sites(n).values()
-            )
-            sites = _h_sites(n)
-            assert len(sites) == 2**n - 1
-            assert len(set(sites.values())) == len(sites)
-            assert _h_size(n) ** 2 <= 10_000 * 2**n
-
-        from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-        from esolangs.languages.circuit_diagram.tests import (
-            test_boolean_circuit_diagram_pool as pool,
-        )
-        from tests.support.witness_tables import dense
-
-        for n in (3, 5, 7):
-            table = dense(n)
-            pool._execute(table, _h_term_layout(table).render(), (0, 1, len(table) - 1))
-
-    def test_h_depth_buckets_bound_literal_anchor_visits(self) -> None:
-        from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_plan
-
-        for n in range(2, 13):
-            plan = _h_term_plan("01" * (1 << (n - 1)))
-            assert len(plan.levels) == n + 1
-            assert sum(map(len, plan.levels)) == len(plan.sites) == 2 ** (n + 1) - 1
-            for depth, nodes in enumerate(plan.levels):
-                assert len(nodes) == 1 << depth
-                assert set(nodes) == set(range(1 << depth, 1 << (depth + 1)))
-            visits = 2 * sum(
-                (n - depth) * len(nodes) for depth, nodes in enumerate(plan.levels)
-            )
-            assert visits == 4 * (1 << n) - 2 * n - 4
-
-    @pytest.mark.slow
-    def test_h_layout_executes_every_two_input_table(self) -> None:
-        """The routed minterm and reduction trees compute all small functions."""
-        from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-        from esolangs.languages.circuit_diagram.interpreter import run
-
-        for value in range(1, 15):
-            table = format(value, "04b")
-            program = _h_term_layout(table).render().splitlines()
-            output = []
-            for index in range(4):
-                bits = format(index, "02b")
-                io = ScriptedIO("".join(f"{bit}" for bit in bits))
-                run(program, io)
-                output.append(io.getvalue())
-            assert "".join(output) == table
-
     def test_layout_index_stops_past_the_probe(self) -> None:
         """The interval guard stops once later wires and glyphs are reached."""
 
@@ -423,13 +325,14 @@ class TestCircuitDiagramLayoutGuards:
 
         for n in (6, 7, 8):
             table = dense(n)
-            flat = boolean.circuit_diagram(table)
-            banded = boolean.circuit_diagram(table, 80)
+            flat = boolean._circuit_diagram_at(table, None)
+            banded = boolean._circuit_diagram_at(table, 78)
             assert max(len(row) for row in flat.splitlines()) > 80, n
             assert max(len(row) for row in banded.splitlines()) <= 80, n
             # Compact groups can fit without a band; actual bands add rows.
             assert len(banded.splitlines()) >= len(flat.splitlines()), n
-            assert self._run_at(table, 80) == table
+            # The lookup is narrower than any band worth asking for.
+            assert max(map(len, boolean.circuit_diagram(table).splitlines())) < 20
 
     @pytest.mark.slow
     def test_a_band_must_re_carry_what_an_earlier_one_moved(
@@ -450,10 +353,11 @@ class TestCircuitDiagramLayoutGuards:
         table = dense(6)
         monkeypatch.setattr(boolean._Builder, "_band", forgetful)
         with pytest.raises(AssertionError, match="two signals run vertical"):
-            module.circuit_diagram(table, 40)
+            module._circuit_diagram_at(table, 40)
         monkeypatch.undo()
         # and with the carry kept, the same drawing builds and computes
-        assert self._run_at(table, 40) == table
+        banded = boolean._circuit_diagram_at(table, 40)
+        assert _evaluate("Circuit Diagram", banded, inputs=6) == table
 
 
 class TestCircuitDiagram:
@@ -492,8 +396,8 @@ class TestCircuitDiagram:
     def test_complementary_sparse_tables_have_comparable_drawings(self) -> None:
         """Shannon folding handles a function and its complement symmetrically."""
 
-        dense = boolean.circuit_diagram("11111110")  # NAND3: seven ones
-        sparse = boolean.circuit_diagram("00000001")  # its complement: one
+        dense = boolean._circuit_diagram_at("11111110", None)  # NAND3: seven ones
+        sparse = boolean._circuit_diagram_at("00000001", None)  # its complement
         assert [dense.count(glyph) for glyph in "ao~"] == [0, 2, 3]
         assert [sparse.count(glyph) for glyph in "ao~"] == [2, 0, 0]
         # both compute their own table, whichever way they were drawn
@@ -544,80 +448,15 @@ class TestCircuitDiagram:
         starts = [row for row in rows if row.startswith("-")]
         assert len(starts) == 3
 
-    def test_a_route_may_cross_a_hold_but_not_corner_beside_it(self) -> None:
-        """A held cell keeps corners out of its neighbourhood, not wires."""
-        from esolangs.languages.circuit_diagram.generator.hlayout import (
-            _h_reserve_terms,
-            _h_term_layout,
-            _h_term_plan,
-        )
-        from esolangs.languages.circuit_diagram.generator.layout import (
-            _HOLD,
-            _RoutingLayout,
-        )
-        from tests.support.witness_tables import dense
-
-        table = dense(3)
-        held = _RoutingLayout()
-        _h_reserve_terms(held, _h_term_plan(table))
-        model = _h_term_layout(table)
-        joins = [(x, y) for (x, y), glyph in model.glyphs.items() if glyph == "o"]
-        assert joins
-        # Both left-side inputs of every future result OR must be protected.
-        for x, y in joins:
-            assert held._reserved[x - 1, y - 1] == _HOLD
-            assert held._reserved[x - 1, y + 1] == _HOLD
-
-        layout = _RoutingLayout()
-        layout.reserve((1, 10), _HOLD)  # beside the ``down`` corner
-        with pytest.raises(AssertionError, match=r"down route .* collides"):
-            layout.route((0, 0), (20, 10), 5, "down")
-        layout.route((0, 0), (20, 10), 5, "across")  # crosses column 1
-        assert (20, 0) in layout.junctions
-        layout.route((0, 12), (20, 22), 6, "under")
-        assert (0, 24) in layout.junctions
-        assert (20, 24) in layout.junctions
-        layout.release(_HOLD)
-        assert not layout._reserved
-
-    @pytest.mark.parametrize("collision", ["endpoint", "neighbour", "interior"])
-    def test_a_route_refuses_each_kind_of_claimed_cell(self, collision: str) -> None:
-        """Endpoints, their neighbours and run interiors are all guarded."""
-        from esolangs.languages.circuit_diagram.generator.layout import _RoutingLayout
-
-        layout = _RoutingLayout()
-        if collision == "endpoint":
-            layout.glyphs[(0, 0)] = "x"
-        elif collision == "neighbour":
-            layout.junctions[(1, 1)] = 2
-        else:
-            layout.run_horizontal(0, 2, 0, 2)  # another signal covers (1, 0)
-        assert not layout._route_is_free([(0, 0), (2, 0)], 1)
-
-    @pytest.mark.slow  # ~6s: three n=4 builds, sixteen interpreted rows each
-    def test_h_layout_lanes_execute_at_four_inputs(self) -> None:
-        """Fixed lanes lay a correct circuit where every wire class meets."""
-
-        from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-        from esolangs.languages.circuit_diagram.interpreter import run
-
-        rng = random.Random(4)
-        for _ in range(3):
-            table = "".join(rng.choice("01") for _ in range(16))
-            if "1" not in table:
-                continue
-            program = _h_term_layout(table).render().splitlines()
-            for index in range(16):
-                io = ScriptedIO("".join(f"{bit}" for bit in format(index, "04b")))
-                run(program, io)
-                assert io.getvalue() == table[index], (table, index)
-
 
 def test_a_repeated_subtree_is_drawn_once_and_still_computes() -> None:
 
     def gates(t):
         return sum(
-            map(str(boolean.circuit_diagram(t)).rsplit("\n}\n", 1)[-1].count, "aoxM")
+            map(
+                boolean._circuit_diagram_at(t, None).rsplit("\n}\n", 1)[-1].count,
+                "aoxM",
+            )
         )
 
     tiled, distinct = "0110111010010011" * 2, "01101110100100110011101011000101"
@@ -648,12 +487,7 @@ def test_circuit_gate_column_and_band_fit_transitions(inputs, affine) -> None:
         esolangs.generate(language, table, width=width).source
         for width in range(1, widest + 1)
     ]
-    if inputs >= 8 and "1" in table:
-        from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-
-        layouts.append(_h_term_layout(table).render())
-    assert balanced in layouts
-    assert balance_score(balanced) == min(map(balance_score, layouts))
+    assert balance_score(balanced) <= min(map(balance_score, layouts))
     for row in (0, 1, len(table) // 2, len(table) - 1):
         bits = tuple(map(int, format(row, f"0{inputs}b")))
         output = (
@@ -676,22 +510,8 @@ def test_wide_constant_uses_native_sources_after_all_ports(bit) -> None:
 
 
 @pytest.mark.medium
-def test_wide_constant_balance_keeps_the_old_square_candidate() -> None:
-    from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-
-    table = "1" * 256
-    legacy = _h_term_layout(table).render()
-    program = esolangs.generate("Circuit Diagram", table, balance=True).source
-    assert balance_score(program) <= balance_score(legacy)
-    assert len(program) <= len(legacy)
-    assert _evaluate("Circuit Diagram", program, inputs=8) == table
-
-
-@pytest.mark.medium
 @pytest.mark.parametrize("inputs", [8, 9])
 def test_wide_repeated_cofactors_use_the_bounded_shared_circuit(inputs) -> None:
-    from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-
     table = "".join(str(row.bit_count() % 2) for row in range(1 << inputs))
     models: list = []
     boolean._linear_shared_layout(table, inputs, models)
@@ -699,35 +519,8 @@ def test_wide_repeated_cofactors_use_the_bounded_shared_circuit(inputs) -> None:
     program = boolean.circuit_diagram(table)
     lines = program.splitlines()
     assert len(lines) * max(map(len, lines)) <= model.bounds()[0] * model.bounds()[1]
-    legacy = _h_term_layout(table)
-    assert model.bounds()[0] * model.bounds()[1] < (
-        legacy.bounds()[0] * legacy.bounds()[1]
-    )
     assert sum(map(program.count, "aoxX~")) <= 7 * inputs
     assert _evaluate("Circuit Diagram", program, inputs=inputs) == table
-
-
-@pytest.mark.medium
-def test_complete_wide_projection_retains_nonadjacent_ports() -> None:
-    from esolangs.languages.circuit_diagram.generator.hlayout import _h_term_layout
-    from esolangs.languages.circuit_diagram.generator.hpool import _large_pool_layout
-
-    rng = random.Random(841)
-    residual = "".join(rng.choice("01") for _ in range(128))
-    # Input six is ignored; the last input keeps its original eighth port.
-    table = "".join(residual[((row >> 2) << 1) | (row & 1)] for row in range(256))
-    model = _large_pool_layout(
-        residual, input_order=[0, 1, 2, 3, 4, 5, 7], port_inputs=8
-    )
-    program = boolean.circuit_diagram(table)
-    height, width = model.bounds()
-    lines = program.splitlines()
-    assert len(lines) * max(map(len, lines)) <= height * width
-    legacy = _h_term_layout(table)
-    assert model.bounds()[0] * model.bounds()[1] < (
-        legacy.bounds()[0] * legacy.bounds()[1]
-    )
-    assert _evaluate("Circuit Diagram", program, inputs=8) == table
 
 
 @pytest.mark.medium
@@ -758,42 +551,6 @@ def test_wide_layouts_preserve_execution_and_written_state_bounds(kind) -> None:
         assert state.bits <= 7 * 256 + 2 * 8 - 9
 
 
-def test_h_side_closed_form() -> None:
-    for k in range(64):
-        assert _h_size(2 * k) == _LATTICE * (12 * 2**k - 4 * k - 10)
-        assert _h_size(2 * k + 1) == _LATTICE * (14 * 2**k - 4 * k - 12)
-        assert _h_size(2 * k) ** 2 < 144 * _LATTICE**2 * 2 ** (2 * k)
-        assert _h_size(2 * k + 1) ** 2 < 144 * _LATTICE**2 * 2 ** (2 * k + 1)
-
-
-def _check_layout_admission() -> None:
-    from esolangs.languages.circuit_diagram.generator import balance
-
-    language = esolangs.Language("Circuit Diagram")
-    cases = construction_boundaries(language.name)
-    for witness in cases["default_model_race_cutoff"]:
-        table = witness.table()
-        with patch.object(
-            boolean, "_competing_model_circuit", wraps=boolean._competing_model_circuit
-        ) as race:
-            artifact = language.generate(table)
-        assert race.call_count == int(witness.arity == 4)
-        _check_saved_layout(language, artifact, table)
-
-    for witness in cases["balanced_h_and_pool_admission"]:
-        table = witness.table()
-        with (
-            patch.object(balance, "_h_term_layout", wraps=balance._h_term_layout) as h,
-            patch.object(
-                balance, "_compact_pool_layout", wraps=balance._compact_pool_layout
-            ) as pool,
-        ):
-            artifact = language.generate(table, balance=True)
-        assert h.call_count == int(witness.arity >= 8)
-        assert pool.call_count == int(witness.arity == 9)
-        _check_saved_layout(language, artifact, table)
-
-
 def _check_saved_layout(language, artifact, table: str) -> None:
     restored = language.from_json(language.to_json(artifact))
     prepared = language.prepare(restored)
@@ -814,7 +571,6 @@ def test_balance_matches_the_every_width_sweep() -> None:
     from esolangs.generation.grid import grid_width
     from esolangs.languages.circuit_diagram.generator.balance import _drawn_at
 
-    _check_layout_admission()
     rng = random.Random(2)
     for n in (2, 3, 4):
         for _ in range(8):
@@ -835,7 +591,7 @@ def test_balance_matches_the_every_width_sweep() -> None:
 def test_a_single_input_table_past_the_competing_floor_builds(
     inputs: int, column: int, negated: int
 ) -> None:
-    """One essential input has no H term to wire; the pool draws it."""
+    """One essential input is a wire, not a lookup."""
 
     table = "".join(
         str((row >> (inputs - 1 - column) & 1) ^ negated) for row in range(1 << inputs)
@@ -865,16 +621,14 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Circuit Diagram") == 144382
+    assert three_input_corpus_size("Circuit Diagram") == 50910
 
 
 def _check_complemented_projection_inverts_a_bare_input_rail() -> None:
-    from esolangs.languages.circuit_diagram.tests import (
-        test_boolean_circuit_diagram_pool as pool,
-    )
+    from esolangs.languages.circuit_diagram.tests.execution import execute as run_rows
 
     model = boolean._circuit_diagram_model("01", None, invert=True)
-    pool._execute("10", model.render(), (0, 1))
+    run_rows("10", model.render(), (0, 1))
 
 
 def test_complemented_constant_fold() -> None:
@@ -921,15 +675,3 @@ def test_canonical_classifiers_drive_native_output(monkeypatch) -> None:
             0,
         )
         assert result.output != table[0]
-
-    # At equal area the shared layout is never the longer on the ties found
-    # (41, n=4..8), so price the shared layout out to run the other side.
-    from esolangs.languages.circuit_diagram.generator import source_size
-
-    table = "0101010111110100"
-    shipped = esolangs.generate("Circuit Diagram", table)
-    with monkeypatch.context() as priced:
-        priced.setattr(source_size, "layout_source_size", lambda _: 10**9)
-        other = esolangs.generate("Circuit Diagram", table)
-    assert (len(shipped.source), len(other.source)) == (867, 1020)
-    assert _evaluate("Circuit Diagram", other, inputs=4) == table

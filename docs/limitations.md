@@ -159,9 +159,7 @@ Malbolge keeps a breadth-first `goto` through sixteen inputs: the cheapest
 closed-form navigation needs 11,364 commands at n = 1 against the search's
 3,539 plus 1,531 slack, the gap in the label phase (2026-10-21). At
 seventeen a per-trit symbolic planner works (8,366 against static taint's
-8,608) but saves no characters. Circuit Diagram's H layout needs a
-`16r + 16` band for its gadget set; narrower bands need per-wire routing
-search, losing `O(T)` (90a02c493). Line's per-operation outline packing
+8,608) but saves no characters. Line's per-operation outline packing
 lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
 1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). OwO's 8-character laps
@@ -318,8 +316,8 @@ on random tables only Line grows faster:
   two inputs, so 16 inputs was not run.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
-  Its area per entry tends to 36 cells for odd arities and 48 for even arities.
-  [Proof](proofs/circuit-diagram-sharing.md#exact-default-rectangle)
+  Its area per entry tends to at most 0.41 cells, two per five-bit letter.
+  [Proof](proofs/circuit-diagram-sharing.md#worst-rectangle)
 
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
   `Theta(T)` worst-case source. The packed maximum is attained from five

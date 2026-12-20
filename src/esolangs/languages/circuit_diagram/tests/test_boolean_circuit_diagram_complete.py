@@ -14,8 +14,8 @@ from esolangs.languages.circuit_diagram.generator import (
     circuit_diagram,
 )
 from esolangs.languages.circuit_diagram.generator.layout import _Layout
-from esolangs.languages.circuit_diagram.tests.test_boolean_circuit_diagram_pool import (
-    _execute,
+from esolangs.languages.circuit_diagram.tests.execution import (
+    execute,
 )
 from tests.support.witness_tables import dense, nested_dense
 
@@ -105,21 +105,21 @@ def test_out_of_order_insertion_is_not_a_builder_invariant(
 
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [3, 4, 5])
-def test_unbanded_complete_models_execute_every_tiny_row(n: int) -> None:
+def test_unbanded_complete_modelsexecute_every_tiny_row(n: int) -> None:
     table = dense(n)
     model = _circuit_diagram_model(table, None)
-    _execute(table, model.render())
+    execute(table, model.render())
 
 
 @pytest.mark.medium
-def test_complete_models_execute_the_existing_repeat_control() -> None:
+def test_complete_modelsexecute_the_existing_repeat_control() -> None:
     table = dense(7, b"single-class-ceiling") * 4
     n = 9
     models: list[_Layout] = []
     _linear_shared_layout(table, n, models)
     assert models
     for model in models:
-        _execute(table, model.render(), (0, 1, (1 << n) - 1))
+        execute(table, model.render(), (0, 1, (1 << n) - 1))
 
 
 @pytest.mark.medium
@@ -130,7 +130,7 @@ def test_public_uncapped_models_compete_on_area() -> None:
     assert models
     code = circuit_diagram(table)
     assert grid_area(code) <= min(grid_area(model.render()) for model in models)
-    _execute(table, code, (0, 255))
+    execute(table, code, (0, 255))
 
 
 @pytest.mark.medium
@@ -143,4 +143,4 @@ def test_smaller_area_replaces_shorter_text(family) -> None:
     area_winner = min(models, key=lambda model: grid_area(model.render()))
     code = circuit_diagram(table)
     assert grid_area(code) <= grid_area(area_winner.render())
-    _execute(table, code, (0, table.index("1"), len(table) - 1))
+    execute(table, code, (0, table.index("1"), len(table) - 1))

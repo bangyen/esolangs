@@ -1,5 +1,12 @@
 """Execution and workspace bounds for generated diagrams."""
 
+from math import prod
+
+from esolangs.languages.circuit_diagram.generator.folded_table import (
+    MAX_BLOCK,
+    best_room,
+    worst_bounds,
+)
 from esolangs.languages.circuit_diagram.interpreter import _parse_topology
 from esolangs.languages.circuit_diagram.interpreter._parse import (
     _CLOCK,
@@ -68,22 +75,9 @@ def _schedule(program: str) -> tuple[int, int, int]:
     return generations, signals, held
 
 
-def pool_side(n: int) -> int:
-    """Return the full-support H-tree side including its physical port margin."""
-    atom = 7 if n % 2 else 8
-    coefficient = 768 if n % 2 else 1176
-    return (coefficient << ((n - atom) // 2)) - 8 * n - 64
-
-
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price the default bounding rectangle, counting rows times maximum width."""
-    if n <= 3:
-        return {"F": (6, 345, 1924)[n - 1]}
-
-    def rectangle(row_bits: int) -> int:
-        rows = 1 << row_bits
-        columns = 1 << (n - row_bits)
-        return (2 * n + 4 * (rows + columns) + 5) * (9 * n + 5 * columns + 9)
-
-    row_bits = (n + 1) // 2
-    return {"F": min(rectangle(row_bits), rectangle(row_bits + 1))}
+    """Price the worst rectangle: a lookup that uses every block."""
+    if n <= 2:
+        return {"F": (6, 187)[n - 1]}
+    blocks = range(1, min(MAX_BLOCK, n) + 1)
+    return {"F": min(prod(worst_bounds(n, n, b, best_room(n, n, b))) for b in blocks)}
