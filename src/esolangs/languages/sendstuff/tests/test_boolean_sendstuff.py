@@ -99,16 +99,17 @@ def test_large_size_witness_runs(n: int) -> None:
     assert result.output == table[row]
 
 
-@pytest.mark.parametrize("ignored", [(), (0,), (9,), (2, 5), (0, 1, 4, 8, 9)])
-def test_one_constant_answers_with_ignored_inputs(ignored: tuple[int, ...]) -> None:
-    n = 10
-    used = [i for i in range(n) if i not in ignored]
-    inner = f"{Random(7).getrandbits(1 << len(used)):0{1 << len(used)}b}"
-    rows = [f"{row:0{n}b}" for row in range(1 << n)]
-    table = "".join(inner[int("".join(row[i] for i in used), 2)] for row in rows)
-    # A line may break anywhere but inside a number its macros spell.
-    folded = esolangs.generate("SendStuff", table, width=40).source
-    for program in (constant_table(inner, n, used), folded):
-        for row in range(0, 1 << n, 13):
-            result = esolangs.run("SendStuff", program, stdin=rows[row]).unwrap()
-            assert result.output == table[row]
+@pytest.mark.medium
+def test_one_constant_answers_with_ignored_inputs() -> None:
+    for ignored in [(), (0,), (9,), (2, 5), (0, 1, 4, 8, 9)]:
+        n = 10
+        used = [i for i in range(n) if i not in ignored]
+        inner = f"{Random(7).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+        rows = [f"{row:0{n}b}" for row in range(1 << n)]
+        table = "".join(inner[int("".join(row[i] for i in used), 2)] for row in rows)
+        # A line may break anywhere but inside a number its macros spell.
+        folded = esolangs.generate("SendStuff", table, width=40).source
+        for program in (constant_table(inner, n, used), folded):
+            for row in range(0, 1 << n, 13):
+                result = esolangs.run("SendStuff", program, stdin=rows[row]).unwrap()
+                assert result.output == table[row]

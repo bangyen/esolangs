@@ -168,15 +168,15 @@ def test_expensive_table_nearly_attains_the_scaling_bound() -> None:
     _execute(table, program, _witness_rows(8)[:6])
 
 
-@pytest.mark.parametrize("ignored", [(), (0,), (1,), (8,), (2, 7)])
-def test_quarter_sweep_answers_with_ignored_inputs(ignored) -> None:
-    used = [i for i in range(9) if i not in ignored]
-    inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
-    program = boolean.quarter_sweep(inner, 9, used)
-    for row in range(0, 512, 23):
-        bits = f"{row:09b}"
-        machine = _Machine(program, ScriptedIO(bits * 2))
-        while not machine.halted:
-            machine.step()
-        answer = inner[int("".join(bits[i] for i in used), 2)]
-        assert machine.io.getvalue() == answer * 2
+def test_quarter_sweep_answers_with_ignored_inputs() -> None:
+    for ignored in [(), (0,), (1,), (8,), (2, 7)]:
+        used = [i for i in range(9) if i not in ignored]
+        inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+        program = boolean.quarter_sweep(inner, 9, used)
+        for row in range(0, 512, 23):
+            bits = f"{row:09b}"
+            machine = _Machine(program, ScriptedIO(bits * 2))
+            while not machine.halted:
+                machine.step()
+            answer = inner[int("".join(bits[i] for i in used), 2)]
+            assert machine.io.getvalue() == answer * 2

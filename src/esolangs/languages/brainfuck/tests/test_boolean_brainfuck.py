@@ -359,23 +359,24 @@ def test_two_counters_stay_within_their_bounds(n: int) -> None:
         )
 
 
-@pytest.mark.parametrize("ignored", [(), (0,), (1,), (9,), (2, 8)])
-def test_two_counters_answer_with_ignored_inputs(ignored) -> None:
+def test_two_counters_answer_with_ignored_inputs() -> None:
     from esolangs.generation.two_counters import two_counter_lookup
     from esolangs.languages.brainfuck.lookup import counter_widths
 
-    used = [i for i in range(10) if i not in ignored]
-    inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
-    table = "".join(
-        inner[int("".join(f"{row:010b}"[i] for i in used), 2)] for row in range(1024)
-    )
-    program = two_counter_lookup(table, 10, counter_widths)
-    assert len(esolangs.generate(REFERENCE, table).source) == len(program)
-    for row in range(0, 1024, 41):
-        vm = make_vm(REFERENCE, program, stdin=f"{row:010b}")
-        measure_run(vm, limit=6000)
-        assert vm.halted
-        assert vm.output == table[row]
+    for ignored in [(), (0,), (1,), (9,), (2, 8)]:
+        used = [i for i in range(10) if i not in ignored]
+        inner = f"{random.Random(5).getrandbits(1 << len(used)):0{1 << len(used)}b}"
+        table = "".join(
+            inner[int("".join(f"{row:010b}"[i] for i in used), 2)]
+            for row in range(1024)
+        )
+        program = two_counter_lookup(table, 10, counter_widths)
+        assert len(esolangs.generate(REFERENCE, table).source) == len(program)
+        for row in range(0, 1024, 41):
+            vm = make_vm(REFERENCE, program, stdin=f"{row:010b}")
+            measure_run(vm, limit=6000)
+            assert vm.halted
+            assert vm.output == table[row]
 
 
 @pytest.mark.medium

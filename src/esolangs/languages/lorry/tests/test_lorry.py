@@ -133,19 +133,19 @@ def test_level_moves_stay_under_their_price() -> None:
     assert max(excess.values()) == 7
 
 
-@pytest.mark.parametrize("ignored", [(), (3,), (6,), (1, 9), (4, 10)])
 @pytest.mark.parametrize("live", [9, 10])
-def test_chunks_answer_with_ignored_inputs(live: int, ignored: tuple[int, ...]) -> None:
+def test_chunks_answer_with_ignored_inputs(live: int) -> None:
     """Inputs in depots 2..6 share them with digits or the decoder's bits."""
-    n = live + len(ignored)
-    essential = [k for k in range(1, n + 1) if k not in ignored]
-    rng = random.Random(live)
-    table = [rng.randrange(2) for _ in range(1 << live)]
-    source = _body_chunked(table, n, essential)
-    for row in [0, (1 << n) - 1, *rng.sample(range(1 << n), 24)]:
-        bits = f"{row:0{n}b}"
-        answer = table[int("".join(bits[k - 1] for k in essential), 2)]
-        assert _run(source, " ".join(bits)).split()[0] == str(answer), row
+    for ignored in [(), (3,), (6,), (1, 9), (4, 10)]:
+        n = live + len(ignored)
+        essential = [k for k in range(1, n + 1) if k not in ignored]
+        rng = random.Random(live)
+        table = [rng.randrange(2) for _ in range(1 << live)]
+        source = _body_chunked(table, n, essential)
+        for row in [0, (1 << n) - 1, *rng.sample(range(1 << n), 24)]:
+            bits = f"{row:0{n}b}"
+            answer = table[int("".join(bits[k - 1] for k in essential), 2)]
+            assert _run(source, " ".join(bits)).split()[0] == str(answer), row
 
 
 def test_swinging_levels_meet_the_chunk_bounds() -> None:
