@@ -106,7 +106,7 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     versions = jobs["slow"]["strategy"]["matrix"]["python-version"]
     assert sorted([*versions, "3.14"]) == ["3.12", "3.13", "3.14", "3.15"]
     full = jobs["slow"]
-    assert full["timeout-minutes"] == 45
+    assert full["timeout-minutes"] == 60
     assert full["strategy"]["matrix"]["shard"] == [0, 1, 2, 3, 4, 5]
     full_command = next(
         step["run"]
