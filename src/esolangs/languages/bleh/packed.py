@@ -41,9 +41,11 @@ def _choose(level: int, gaps: list[int], items: list[str]) -> str:
     return "o " * gaps[level] + f"{name}({','.join(items)})"
 
 
-def _decoder(count: int, gaps: list[int], trailing: int) -> tuple[str, str]:
+def _decoder(
+    count: int, gaps: list[int], trailing: int, span: int | None = None
+) -> tuple[str, str]:
     """Return the rules that halve a literal and print, and the first's name."""
-    prefix = count - block_bits(count)
+    prefix = count - (block_bits(count) if span is None else span)
     stages = _groups(prefix, count - 2, gaps)
     names = _NAMES[: len(stages) + 1]
     skips = _NAMES[len(names) : len(names) + count - 2 - prefix]
@@ -76,18 +78,22 @@ def packed_size(n: int) -> int:
     return fixed + heads + len(_decoder(n, [0] * n, 0)[0])
 
 
-def packed(table: str, n: int) -> str:
+def packed(table: str, n: int, bits: int | None = None) -> str:
     """Select a literal by the leading inputs, halve it, then spell a nibble.
 
     A stage forces the text chosen so far, so the inputs are read in order,
-    and keeps it or what follows its first half.
+    and keeps it or what follows its first half.  ``bits`` (2 up to
+    :func:`block_bits`) sets the inputs a literal spans; balance races
+    shorter literals, since a literal cannot wrap.
     """
     kept = essential_inputs(table, n)
     count = len(kept)
     gaps = [b - a - 1 for a, b in pairwise((-1, *kept))]
     table = read_at(table, kept, n)
-    prefix = count - block_bits(count)
-    width = 1 << block_bits(count)
+    if bits is None:
+        bits = block_bits(count)
+    prefix = count - bits
+    width = 1 << bits
     heads = []
     for at in range(0, len(table), width):
         nibbles = (int(table[i : i + 4], 2) for i in range(at, at + width, 4))
@@ -98,7 +104,7 @@ def packed(table: str, n: int) -> str:
             _choose(level, gaps, heads[i : i + step])
             for i in range(0, len(heads), step)
         ]
-    rules, first = _decoder(count, gaps, n - 1 - kept[-1])
+    rules, first = _decoder(count, gaps, n - 1 - kept[-1], bits)
     return assemble(f"{rules}main:={first} {heads[0]};")
 
 

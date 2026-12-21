@@ -23,8 +23,18 @@ from string import ascii_letters
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.bleh.packed import HEADER, IGNORE, QUAD, assemble, packed
+from esolangs.generation.projection import essential_inputs
+from esolangs.generation.reflow import balance_program
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.wrap import balance_score
+from esolangs.languages.bleh.packed import (
+    HEADER,
+    IGNORE,
+    QUAD,
+    assemble,
+    block_bits,
+    packed,
+)
 from esolangs.runtime._program import Program
 
 
@@ -152,3 +162,22 @@ class _Diagram:
 def bleh_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     return bleh(request.table)
+
+
+def bleh_balance_request(request: BalanceRequest) -> Program:
+    """The squarest layout of the default or a lookup of shorter literals.
+
+    A literal cannot wrap and spans ``block_bits`` inputs, 128 characters
+    from n=12: the default's balanced side there was 130 against 102 before
+    the lookup shipped (T**1.85 from n=10 to 12).
+    """
+    default = request.text_source()
+    table = request.table
+    candidates = [default]
+    n = _validate_truth_table(table)
+    if n >= 4 and table.count(table[0]) != len(table):
+        count = len(essential_inputs(table, n))
+        candidates += [packed(table, n, bits) for bits in range(2, block_bits(count))]
+    return min(
+        (balance_program(text, "bleh") for text in candidates), key=balance_score
+    )

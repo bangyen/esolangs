@@ -13,7 +13,7 @@ _TOKEN = r'"[^\"]*"|::|\.\.|\w+|[\s\S]'
 
 
 def _backend() -> BackendDefinition:
-    from esolangs.generation.requests import GenerationRequest
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
     from esolangs.generation.wrap import TokenWrapper
     from esolangs.registry._backend import BooleanBackend, SourceLayout
     from esolangs.registry._operations import OperationRef
@@ -25,6 +25,9 @@ def _backend() -> BackendDefinition:
         ),
         layout=SourceLayout(
             wrap=TokenWrapper(_TOKEN),
+            balance=OperationRef[BalanceRequest, Program](
+                "esolangs.languages.bleh.generator", "bleh_balance_request"
+            ),
         ),
     )
 
