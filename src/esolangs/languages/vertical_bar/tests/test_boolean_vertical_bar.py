@@ -65,8 +65,8 @@ def test_larger_tables_on_sampled_rows() -> None:
             assert _answer(table, row) == table[row]
 
 
-def test_size_is_six_t_plus_sixteen_n_plus_ten() -> None:
+def test_size_is_four_t_plus_sixteen_n_plus_fourteen() -> None:
     for n in (1, 4, 7):
-        assert len(generator.vertical_bar(parity(n))) == 6 * (1 << n) + 16 * n + 10
-    # An ignored input costs two characters: here three of four inputs.
-    assert len(generator.vertical_bar("0011" * 4)) == 6 * 2 + 12 + 16 + 10
+        assert len(generator.vertical_bar(parity(n))) == 4 * (1 << n) + 16 * n + 14
+    # An ignored input costs four characters, two after the last read one.
+    assert len(generator.vertical_bar("0011" * 4)) == 4 * 2 + 12 + 16 + 14 - 2
