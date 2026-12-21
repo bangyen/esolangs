@@ -122,9 +122,11 @@ and adjacent suffixes lie below the b-bit threshold even at maximum
 size. Their 24 copied references and the ordinary-zero and wrapper
 discounts give the claimed ceiling.
 
-For n=7,9,11,13,15 evaluate the same size recurrence directly. All
-graphs fit b bits. The full-width k+1 ceilings fall below the witness
-by 6086, 5780, 24313, 24785, 25257 bits respectively. A crossed root
+For n=7,9,11,13,15 evaluate the same size recurrence directly
+(`_source_limits` in the workspace oracle). All graphs fit b bits. At k+1
+crossings the source and allocations fit b−1 bits at n=7,9 and b−2 at
+n=11,13,15, and those ceilings fall below the witness by 6086, 5780,
+24313, 24785, 25257 bits respectively. A crossed root
 fits b−1 bits. For an ordinary root followed by a crossing the source
 lengths are at most 32093, 124593, 493309, 1966889, 7859925. All source
 addresses then fit b−1 bits, saving at least 7035 leaf bits. For an
@@ -153,8 +155,8 @@ siblings put the third selector's right subtree above
 selector's copied addresses above 256·2^n. The extra one route thus
 has the full-width cost.
 
-At n=10,12,14,16 the full-width k+1 ceilings already fall below the
-two-zero witness by 5374, 5068, 4762, 4456 bits. For k crossings the
+At n=10,12,14,16 the k+1 sources fit n+8 = b−1 bits, and those ceilings
+already fall below the two-zero witness by 5374, 5068, 4762, 4456 bits. For k crossings the
 crossed root fits b−1 bits. Ordinary-then-crossed source sizes are at
 most 254577, 1013245, 4046633, 16178901 respectively, all below the
 b-bit threshold. The same finite sibling bounds as for odd n finish
