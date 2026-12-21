@@ -132,6 +132,15 @@ overflow goes to continuation pages: 9,948 at n=8).  Holding the fourth
 group at `111` starts them at 8,020: 9,116 at n=7 and 8 (4.6%, 6.2%), and no
 four stub lanes at or below 35 build, so a stub at lane 36 caps it near
 7.0%/8.6% (2026-12-20, notes/malbolge-price/).
+Collatz Multiverse's n=8 has no lever over the bar either (2026-12-20,
+notes/cm-price-*.py): every line pays 11 characters of `,NOT PRINT.`
+(54% of n=8), and its 2,723 characters are a 23-line frame (25%), a
+constant pool of two lines a constant (28%), quotient cells (29%) and
+three lines an input (18%).  Reading an input in two lines saves at most
+6.3%/5.6% at n=7/8: every weight constant also spells cells, so only the
+weight lines go.  A pool of K constants against cells carrying 2 log2 K
+bits a line is at best ~9 lines (~7%) under the swept pool size, so the
+two together stay near 13%/12%, under the 20% declining bar.
 
 Four rows left at n=8 against grammar floors (2026-12-19,
 `notes/counting/grammar/small.py`, checked on 448 canonicalized shipped
