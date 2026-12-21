@@ -60,7 +60,10 @@ rows, counts against brute force).
   (2026-12-20, notes/cod-merged/gen_ma3.py): a leaf's two arms share one
   join and riser, and wire folds rise into rows the corridors leave clear
   (13 rows to 11): 6.3/6.4/9.3/9.2/9.55% at n=8/10/12/13/14, every checked
-  row right.  Reading raw bits into an index saves nothing: each of the T/4
+  row right.  Re-priced on 2026-12-20 against main: it levels off at 9.3-9.4%
+  through n=16.  Folding the taps' row-4 runs into the rows below as well
+  reaches only 9.53/9.95/9.78% at n=12/14/16 (exact area model,
+  notes/cod-price/tapfold.py).  Reading raw bits into an index saves nothing: each of the T/4
   values still needs its own tap and arm.
 - **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
