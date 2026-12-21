@@ -51,7 +51,7 @@ vanishing share of either are charged `8+n+O(log n)` bits.
 ## Excluding the counted staircase
 
 The staircase copies `n+1` answers and uses only unit-weight stages. It
-fits in `(n+2) × (9n+5)` and holds at most `39n+12` program marks and
+fits in `max(9, n+2)` columns by `9n+5` rows and holds at most `39n+12` program marks and
 `5n+1` data marks, `O(n log n)` bits. From three through eight inputs its
 program-cell ceiling is below the lookup's peak. At nine it is below
 `(44n+14)(2n+19)` = 15,170 bits, under the 17,828 of the lookup, and grows
@@ -99,8 +99,10 @@ upper bound.
 
 A random table over `n` inputs carries `T` bits, and a mark carries at
 most eight, so all but a vanishing share of tables need at least `T/8`
-program cells. Distinct cells have distinct coordinate pairs, and at most
-`4^k` pairs have both widths at most `k`, so `N` cells pay at least
-`N(log₄ N - 1)` coordinate bits between them. Any program for such a
+program cells. Distinct cells have distinct coordinate pairs. A coordinate
+of width at most `k` is one of `3·2^(k-1) - 1` values (`2^k` non-negative,
+the rest negative with a sign bit), so fewer than `4^(k+1)` pairs have both
+widths at most `k`, and `N` cells pay at least `N(log₄ N - 2)` coordinate
+bits between them. Any program for such a
 table thus peaks at `Ω(T log T)` bits under this charge, and no layout
 lowers the class.

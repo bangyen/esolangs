@@ -179,8 +179,8 @@ takes $v+1$ tests, $v$ decrements, a move and $v+1$ jumps: $3v+3$. With
 $v=3$ everywhere that is 14 commands a cell, $7T$ in all: $7T+2n+9$ at
 eight, at row 0 of the table 1 only there. From nine a count of $c$
 hops carries $c(c-1)/2$ units, each $2W+5$ commands, and moves $cW$, but
-clears $cW$ cells from the scan. At $c=15$ that nets $45T/16$, and the worst
-row is the next one: $157T/16+2n+515$, for the same table.
+clears $cW$ cells from the scan. At $c=15$ that nets $45T/16$, and rows
+480 and 481 attain $157T/16+2n+515$ at nine inputs, for the same table.
 
 At its peak the lookup holds the whole table. Through seven inputs cell $-c$
 for $1\le c\le T$ takes $\operatorname{bl}(c)$ address bits, a sign and a

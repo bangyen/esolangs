@@ -58,11 +58,11 @@ one by a printer increases the text by at most ten characters, giving
 printer saves enough to cover its definition. Dropping a bit costs only
 16 read characters over the smaller maximum. The one-hot table and the
 four bytes 0, 255, 1, 2 attain the four- and five-input bounds.
-At six through fifteen, list the unequal four-row masks in order, then
-successive sixteen-bit integers starting at one, truncating to $T$ rows.
-Direct emission reaches $P$ on every one.
+At six through thirteen, where $k=2$, list the unequal four-row masks in
+order, then successive sixteen-bit integers starting at one, truncating to
+$T$ rows. Direct emission reaches $P$ on every one.
 
-At larger arities reserve the first of $p=2^{\min(8,n-k-v)}$ equal regions
+From fourteen inputs reserve the first of $p=2^{\min(8,n-k-v)}$ equal regions
 for all unequal $v$-row masks in numerical order. Fill its remainder with
 the last such mask. Its width is $w$. A single occurrence of mask 1 makes
 all prefix positions essential, and its single set row makes all suffix

@@ -27,7 +27,8 @@ generator on it.
 
 The $T/2$ entries cost one to four characters by the rank of their pair, at
 most $5T/4$ together, reached at equal counts. A key costs its length and
-five more, the key 0 one fewer, for each of the four answers that are 1.
+five more for each of the four answers that are 1; key 0's late push is
+the same nine.
 Ties rank by pair, so a ranking out of that order needs unequal counts. Over
 all 24 rankings, keys less the characters lost to unequal counts peak at 47:
 the pairs 00, 10, 11, 01 with $T/8$ entries each, one more of the first and

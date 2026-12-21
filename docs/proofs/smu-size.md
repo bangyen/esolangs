@@ -27,7 +27,8 @@ The generator prices this expression before emitting. Gap names cost one
 character through height six and at most $h-5$ thereafter. Summing the
 geometric tail bounds the variable part by $(1+1/8+1/64)K=73T/256$. The
 fixed part is less than $1100+4n^2$: the initial dictionary has fewer than
-900 characters, each gap definition costs at most $3h+4$, and the opening
+900 characters, each gap definition costs at most $3h+5$ (14 at height
+three), and the opening
 and closing strings cost at most $4n$.
 
 ## Witness

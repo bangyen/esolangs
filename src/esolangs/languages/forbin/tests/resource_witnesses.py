@@ -59,7 +59,9 @@ def resource_tables(n: int) -> tuple[str, ...]:
         if n == 5:
             return (original, "00000000111111110000000100000010")
         return (original,)
-    if n < 16:
+    # Four-row masks attain P while k = 2; from n = 14 (k = 3) the listed
+    # words reach 9,086 of 10,272 and only the tagged family attains it.
+    if mask_inputs(n) == 2:
         front = "".join(f"{i:04b}" for i in range(16) if i // 4 != i % 4)
         words = "".join(f"{i + 1:016b}" for i in range(1 << (n - 4)))
         table = (front + words)[: 1 << n]

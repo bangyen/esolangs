@@ -2,7 +2,8 @@
 
 Through four inputs exhaustive native execution gives workspace maxima
 24, 46, 73 and 133 bits and command maxima 31, 57, 91 and 145; the flat
-tape ships every table but those of the last input alone. At five inputs
+tape ships every table but the two constants and the last input itself
+(its complement ships the flat tape). At five inputs
 the counted layout never ships and the bounds below are not attained;
 from there the [word tree](#word-tree) replaces the flat tape on dense tables.
 Among the tree and counted layouts, from seven inputs the maximum workspace
@@ -23,18 +24,19 @@ longest counted path executes $L+n$ commands, exceeding the tree's
 $21n+13$ ceiling.
 
 Let $A_r$ be the tree body rejecting all ones and $B_r$ the body
-rejecting exactly one zero, on $r$ inputs. The two final-bit forms cost
-$A_1=35$, $B_1=25$. A nonconstant node adds 23 characters. The zero arm
-of $A_r$ consumes $r-1$ bytes and emits a constant one in $8(r-1)+12$
-characters after cancelling opposite moves. Its leading left also cancels
-the parent's preceding right. Both arms of $B_r$ are nonconstant. Hence
+rejecting exactly one zero, on $r$ inputs, as emitted after cancelling
+opposite moves. The two final-bit forms cost $A_1=33$, $B_1=23$. The zero
+arm of $A_r$ consumes $r-1$ bytes and emits a constant one in $8(r-1)$
+characters beyond a fixed leaf, and both arms of $B_r$ are nonconstant.
+Emission at $r\le8$ gives
 $$
-A_r=A_{r-1}+21+8(r-1)+12,\qquad B_r=23+B_{r-1}+A_{r-1}.
+A_r=A_{r-1}+8(r-1)+31,\qquad B_r=21+B_{r-1}+A_{r-1},
 $$
+so $A_n=4n^2+27n+2$.
 The stored tree includes two setup characters. Substitution gives
-$L-(2+A_n)=n^2-2n+12>0$, so a profile omitting only output $n$ takes
-the tree. At $n=3$, $2+B_n$ exceeds $L$ by 42. Its next increment is
-$23+A_n>10n+32=L(n+1)-L(n)$ for $n\ge3$ by the first recurrence.
+$L-(2+A_n)=n^2+12>0$, so a profile omitting only output $n$ takes
+the tree. At $n=3$, $2+B_n=172$ exceeds $L$ by 30. Its next increment is
+$21+A_n>10n+32=L(n+1)-L(n)$ for $n\ge1$.
 The counted layout therefore wins on the profile omitting only $n-1$.
 
 ## Set cells

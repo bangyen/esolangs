@@ -137,9 +137,9 @@ for each pair, and only the picked cell is counted up to its answer.
 At seed 2 each taken arm adds at most four steps beyond the lookup's
 width. Therefore the plain lookup costs at most $4T+57n+8$ steps. The
 snaked lookup halves the presets and arms and adds turn and return steps;
-the tree term $T+296n+682$ bounds it through eight inputs (998 steps at
-$n=7$ against 2,882) and $4T+57n+8$ where that is larger (10,887 at
-$n=12$ against 17,076). Initial
+the tree term $T+296n+682$ bounds it through eight inputs (a sampled worst of
+1,004 steps at $n=7$ against 2,882) and $4T+57n+8$ where that is larger
+(12,000 at $n=12$ against 17,076). Initial
 down and left headings add two funnel steps.
 
 In the chunk lookup the beam crosses each grid row at most once across,
@@ -171,7 +171,8 @@ input counters cost $3\,\mathrm{bl}(n)$ together. The beam costs at most
 $n+\mathrm{bl}(w-1)+2$ bits (row, column, heading); even at one input
 the extra funnel row lies at column one. Skip and dump flags add one bit
 each. Through three inputs parity ending on a one at the last row
-attains every component maximum. This linear-in-$n$ ceiling also bounds the
+attains every component maximum of a tree, 48 bits at three; the snaked
+lookups that ship there reach 59 (`00010010`, every table run). This linear-in-$n$ ceiling also bounds the
 constant reader and stays below the weighted maximum from seven inputs.
 
 A lookup writes $S$ answer cells leftward from cell $0$ and reads its
