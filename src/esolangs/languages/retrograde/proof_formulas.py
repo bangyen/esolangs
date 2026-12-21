@@ -27,8 +27,16 @@ def lookup_terms(n: int, program: str) -> dict[str, int]:
 
 
 def execution_terms(n: int, program: str) -> dict[str, int]:
-    """E: a shared template's exact worst commands over every row."""
-    return {"E": _shared(program)[0], **lookup_terms(n, program)}
+    """Return E, C and the lookup's terms.
+
+    E is a shared template's exact worst commands over every row; C the
+    complement route's trailing toggle, the one ``/`` a program ends on.
+    """
+    return {
+        "E": _shared(program[: len(program) - program.endswith("/")])[0],
+        "C": int(program.endswith("/")),
+        **lookup_terms(n, program),
+    }
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:

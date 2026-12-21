@@ -12,7 +12,7 @@ A dense table instead stores its entries once and walks to the indexed
 one (:func:`lookup_layout`).
 
 Size:
-    Worst 9 and 29 characters at n=1, 2; from n=3 the lookup's
+    Worst 9 and 25 characters at n=1, 2; from n=3 the lookup's
     3T/2+13*2^b+2^(m+1)+11m+4b-16 (b = max(1, (n-2)//2), m = n-b);
     n=10 random 1847: 1,938 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces the tree:
@@ -218,11 +218,26 @@ def lookup_layout(truth_table: str) -> TemplateLayout:
 
 
 def retrograde_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit the shortest of the tree, the shared route and the lookup."""
-    candidates = [_layout(request.table)]
-    shared = shared_retrograde(request.table)
+    """Emit the shortest route for the table or, toggled at the end, its complement.
+
+    The halt prints the current bit and every route halts running forward, so
+    a trailing ``/`` is the NOT: OR runs NOR's program.  No route ends in
+    ``/``, so the proofs can tell the complement's toggle by it
+    ([ablations.complement_route]).
+    """
+    flipped = _routes(request.table.translate(str.maketrans("01", "10")))
+    return min(
+        (_routes(request.table), layout_fragments((*flipped.fragments(), "/"))),
+        key=lambda layout: len(layout.source),
+    )
+
+
+def _routes(table: str) -> TemplateLayout:
+    """Return the shortest of the tree, the shared route and the lookup."""
+    candidates = [_layout(table)]
+    shared = shared_retrograde(table)
     if shared is not None:
         candidates.append(shared)
-    if len(set(request.table)) > 1:
-        candidates.append(lookup_layout(request.table))
+    if len(set(table)) > 1:
+        candidates.append(lookup_layout(table))
     return min(candidates, key=lambda layout: len(layout.source))

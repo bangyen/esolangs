@@ -31,6 +31,17 @@ audited = 2026-11-27
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 notes = "Kept 2026-11-27 (plain-rewrite audit) on the named-function rule: the one kind (a single turn running the one child when its backward function is the zero child) emits 69 / 79 chars for parity at n=7 / 8 against 1,293 / 2,577 as a branch, saving 94.7% / 96.9% (balanced 94.5% / 96.8%). Random saving 8.2% / 8.4% (200 tables each, balanced 8.2% / 8.3%) fails the 10% bar; majority 0%. No parity-only branch separates from it, so gating would add a detector and lose the random saving."
 
+[ablations.complement_route]
+kind = "measurement"
+witness = { arity = 8, rule = "or" }
+source = { value = 115, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-21
+construction = "esolangs.languages.retrograde.generator:retrograde_request"
+notes = "The halt prints the current bit, so the complement's program plus a trailing * computes the table at one character (a trailing /, the forward-only toggle, which no route ends on). Racing it: OR and NAND 159 -> 100, 191 -> 115, 261 -> 145, 339 -> 175 chars at n=7, 8, 10, 12 (37.1, 39.8, 44.4, 48.4%); thresh2 0, 16.5, 29.8, 19.3%; AND, NOR, parity, majority unchanged; 200 seeded random tables summed 0.17-0.19% at n=7, 8 (the lookup already stores dense tables complemented). No program grows. Every row of the 972 changed programs checked (exhaustive to n=8, 64 sampled above); dropping the / fails n=7 row 0. Costs one step: the execution bound gains 1 from n=2. Script: notes/research-scan/retro_complement.py."
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 25, "5" = 25, "6" = 34, "7" = 34 }, source_units = 39 }
 "00001100" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 30 }
@@ -95,16 +106,18 @@ witnesses = "esolangs.languages.retrograde.tests.resource_witnesses:resource_tab
 # (n <= 5) a full block forces the complement, so neither adds: the maxima
 # over every lookup table at n=3, 4 are 42 and 66.  From n=6 a full last
 # block stored complemented pays both, B+1 (resource_witnesses, n=6..10).
+# C: the complement route's trailing / runs once more than its table's
+# complement's program, which the rest bounds.
 cases = [
-    { through = 5, expression = "max(12n - 2,E,Q*(4·2^M+8M+12B-2))" },
-    { expression = "max(12n - 2,E,Q*(4·2^M+8M+13B-1))" },
+    { through = 5, expression = "C+max(12n - 2,E,Q*(4·2^M+8M+12B-2))" },
+    { expression = "C+max(12n - 2,E,Q*(4·2^M+8M+13B-1))" },
 ]
-source_terms = { names = ["E", "B", "M", "Q"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
+source_terms = { names = ["E", "C", "B", "M", "Q"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 6]
 first = 1
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}: decisions, E shared, then the lookup's walk" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}: E shared, the lookup's walk, C the complement's toggle" }
 
 [resource_evidence.workspace]
 # Only cells 0..n can write in the tree. The AB/BA witness uses a full
@@ -130,10 +143,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # at most T/2 stored ones counting the complement's toggle, 11+2^k per
 # walked input and a 2^M+B return. Half-ones tables using every input
 # attain it (resource_witnesses.size_witness) through n=16, and the
-# exhaustive maxima 56 and 87 at n=3, 4; below, the tree's 9 and 29.
+# exhaustive maxima 56 and 87 at n=3, 4; below, the tree's 9 and, with
+# the complement route, 25 (29 before it).
 cases = [
     { through = 1, expression = "9" },
-    { through = 2, expression = "29" },
+    { through = 2, expression = "25" },
     { expression = "3T/2+13·2^B+2^(M+1)+11M+4B-16" },
 ]
 source_terms = { names = ["B", "M"], provider = "esolangs.languages.retrograde.proof_formulas:size_terms" }
