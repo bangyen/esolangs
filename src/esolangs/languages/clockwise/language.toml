@@ -170,10 +170,10 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # A winning diagram's rows and columns take at most one bit more
 # ((H - 1)(W - 1) < 5(5T + 8n + 4)), its accumulator at most
 # max(2M - 1, 9) for M subtables a level, M <= 2^(m-2) from m = 4: one bit
-# less from n = 5.  Every n <= 4 table run: 231 at n = 3, 288 at n = 4.
-# (The 230/287 figures were stale: the seeded table reaches 231 at n=3
-# and the dense witness reaches 288 at n=4, both attaining the formula,
-# so the formula ceiling settles the maxima without exhaustion.)
+# less from n = 5.  Every n <= 4 table run (2026-12-21,
+# notes/proof-pricing/clockwise_n4.py): 231 at n = 3, the formula; 287 at
+# n = 4, one under it since the second climb column (3a214d708), the dense
+# witness among the tables reaching it.
 # The fold stays within three row bits. Its return clears the accumulator
 # and crosses at most T-1 pluses, so it still fits the positional cap.
 # From n = 5 the four-lane lookup takes 56n + 50 fixed bits (queue, output,
@@ -187,11 +187,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 cases = [
     { through = 1, expression = "113" },
     { through = 2, expression = "174" },
-    { through = 4, expression = "57n+53+bl(5T+8n+3)" },
+    { through = 3, expression = "57n+53+bl(5T+8n+3)" },
+    { through = 4, expression = "287" },
     { expression = "58n+54" },
 ]
-# n = 4: the lookup's rail takes a sixth column bit, 287 measured of 288.
-exact = [1, 2, 3, 5, 6, 7, 8]
+exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "bits"
