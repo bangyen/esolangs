@@ -596,8 +596,12 @@ Every line-local jump rule for ZTOALC L fails
 (Flajolet–Odlyzko).  A sweep over consecutive lines is not line-local and
 runs flat at about 450 characters an entry (every row through n = 10, 0
 wrong; sampled to 14), but its setup path is placed by a per-n scan, not a
-rule (2026-12-20, notes/removed-reattempt/ztoalc/gen2.py). Nopstacle's leveled tree needs `Omega(n 2^n)` under
-any layout. Vandevelo's source stays near 8 characters an entry through
+rule (2026-12-20, notes/removed-reattempt/ztoalc/gen2.py). Nopstacle's leveled tree needs `Omega(n 2^n)`, but the copy index is a
+counter: one read a bit into it and a decrement-and-test chain give about
+140 cells a row (every row through n = 6 on an independent interpreter,
+2026-12-20, notes/removed-reattempt/nopstacle/).  The embed ground stands:
+cells are blank or `#`, so two spellings differ on a blank, and moving a
+line break only moves that blank into padding. Vandevelo's source stays near 8 characters an entry through
 n = 15, but no linear construction is known and its cover-based leads
 failed (e22642ded); a fresh-read-only chain reaches 61 of the 256
 three-input functions and 293 of 65,536 at four (2026-12-20,

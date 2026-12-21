@@ -22,7 +22,10 @@ Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
 Excluded: Line (1,543 since 2026-12-20; a stroke keeps two blank pixels and
-20-pixel units). Rows under 20 left the list: kxgxyo 4.2 against its
+20-pixel units).  The unit is the lever: drawn and read at unit 8 the same
+construction is 78.9/79.6/78.8% smaller at n=7/8/12, every row right, but
+`run` reads unit 20 only, so it needs a reader contract (2026-12-21,
+notes/gap-reattempt/line/); margins and blank pixels are under 13%. Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
@@ -98,8 +101,13 @@ rows, counts against brute force).
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
   The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
   ones would save at most 9.1% (2026-12-20).  Through n=8 a Horner arm ships (array 0's sum doubles per read; n=8
-  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255, so a chain
-  over the high inputs feeding a Horner low eight is the open lever.
+  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255.  A chain over
+  the high inputs feeding a Horner low eight, through a ladder that adds a
+  block stride to array 0's sum (notes/gap-reattempt/sacv-hybrid/), wins
+  46.9/35.4/14.9% at n=9/10/11 and loses 1.8% at 12 under I/O 255: a block
+  must step a multiple of 255, so 510 addresses hold 256 rows and 3,810
+  dead SPRINTs fill n=12's table.  Under the bar.  I/O 256 tiles densely
+  (59.2/54.1/23.1% at n=9/10/12) but places array 0's residue by a search.
   Rows cannot share its slots either (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
