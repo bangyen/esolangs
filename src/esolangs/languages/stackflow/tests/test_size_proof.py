@@ -7,7 +7,6 @@ import pytest
 from esolangs import Language
 from esolangs._bindings import fill_spans
 from esolangs.languages.stackflow import _text, generator
-from esolangs.languages.stackflow.descriptor import PAIR
 from esolangs.languages.stackflow.interpreter import run
 from esolangs.languages.stackflow.proof_formulas import size_terms
 from esolangs.languages.stackflow.stored import stored_table
@@ -46,7 +45,7 @@ def test_stored_table_answers_every_row() -> None:
             assert len(layout.spans) == n
             for row, bits in enumerate(rows):
                 io = ScriptedIO()
-                run(fill_spans(layout.source, (PAIR,) * n, bits, layout.spans), io)
+                run(fill_spans(layout.source, layout.setters, bits, layout.spans), io)
                 assert io.getvalue() == table[row] + "\n"
 
 

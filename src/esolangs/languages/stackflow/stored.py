@@ -3,11 +3,13 @@
 A symbol costs 4 characters in a stack's contents and about 45 as a rule, so a
 block of 2, 4 or 8 rows is one symbol of the table stack and a rule a kind.
 
-    high inputs   every input above the low ones, ignored or not, on stacks 1
-                  and 2, read in turn; a read adds its bit to one pair of
+    high inputs   the read inputs above the low ones, on stacks 1 and 2,
+                  read in turn; a read adds its bit to one pair of
                   unary counters and pops the other, whose every token pushes
                   one on each stack of the first: the count doubles (Horner),
-                  with rules that do not grow with n
+                  with rules that do not grow with n.  An ignored input
+                  there renders as `g` whatever its bit, and its rule pops
+                  the next symbol unread, so it does not double the blocks
     table         its top is a gate: a token of the second pair pops it, and
                   it pops a flag stack that puts it back; once the stack
                   feeding the first pair runs dry, the flag drops it and adds
@@ -31,8 +33,13 @@ from esolangs.languages.stackflow._text import (
 
 def stored_table(truth_table: str, n: int, used: list[int], low: int) -> TemplateLayout:
     """Store ``2**low`` rows a symbol; ``used`` lists the essential inputs."""
-    high = used[-low]
-    first, second = (high + 1) // 2, high // 2
+    essential = used[:-low]
+    high = len(essential)
+    first = (high + 1) // 2
+    # Stacks 1 and 2 hold every input above the low ones in order, ignored
+    # ones included, split so stack 1's read inputs are the first ``first``:
+    # the boundary falls just after stack 1's last read input.
+    split = essential[first - 1] + 1 if first else used[-low]
     runs = input_runs(used[-low:])
     lows = range(3, 3 + low)
     x1, x2, y1, y2, flag, store, zero, one, out = range(3 + low, 12 + low)
@@ -43,7 +50,7 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
     order = [
         first - 1 - k // 2 if k % 2 == 0 else high - 1 - k // 2 for k in range(high)
     ]
-    full = read_at(truth_table, [*range(high), *used[-low:]], n)
+    full = read_at(truth_table, [*essential, *used[-low:]], n)
     size = 1 << low
     blocks = []
     for count in range(1 << high):
@@ -62,7 +69,8 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
         parts.extend(["\n\n"] if parts else [])
         parts.extend(define(number, contents, rules))
 
-    for stack, slots in ((1, first), (2, second)):
+    ignored = InputSlot(1, ("g", "g"))
+    for stack, span in ((1, range(split)), (2, range(split, used[-low]))):
         pair = target[stack - 1]
         into, source = (y1, x1) if pair == "Y" else (x1, y1)
         # The stack feeding X runs dry first and ends the doubling.
@@ -72,7 +80,10 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
             f"`0`: pop {source}",
             f"`1`: push `t` on {into}; pop {source}",
         ]
-        add(stack, ["h", *[INPUT] * slots], rules)
+        if any(i not in essential for i in span):
+            rules.append(f"`g`: pop {stack}")
+        slots = [INPUT if i in essential else ignored for i in span]
+        add(stack, ["h", *slots], rules)
     for number, run in zip(lows, runs, strict=True):
         reads = ["`h`: halt", f"`0`: pop {zero}", f"`1`: pop {one}"]
         add(number, ["h", *[INPUT] * len(run)], reads)
