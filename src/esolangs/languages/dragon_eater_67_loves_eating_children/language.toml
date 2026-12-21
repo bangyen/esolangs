@@ -123,7 +123,10 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # Load 17n-3 and tail 2n+3 around the tree.  A full branch adds 18.
 # The two height-two maxima pair 10 (6 chars) with 00 (2 chars).
 # n=4 is over every table.  From there the chunk lookup races it: R prices its fixed parts exactly and an
-# item's changes at 4 a chunk and 2 over a chain, which no path exceeds.
+# item's changes at 4 a chunk and 1 over a chain, attained only on 3, 1, 3, ...;
+# one item takes a character less, or the item inputs are ignored.  The
+# chunk lookup reaches R at n=5..7 (resource_witnesses._dearest); from n=8
+# the shared route undercuts those near-periodic tables.
 cases = [
     { through = 1, expression = "25" },
     { through = 3, expression = "11T+19n-18" },
@@ -131,7 +134,7 @@ cases = [
     { expression = "R" },
 ]
 source_terms = { names = ["R"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
+exact = [1, 2, 3, 4, 5, 6, 7]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 first = 1
 unit = "characters"

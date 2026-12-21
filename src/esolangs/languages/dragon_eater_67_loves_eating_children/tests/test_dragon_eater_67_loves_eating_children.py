@@ -128,7 +128,7 @@ def test_the_chunks_answer_at_every_width(
 
 
 def test_item_changes_stay_under_their_price() -> None:
-    """No run of chunks costs an item more than 4 a chunk and 2 over a chain.
+    """No run of chunks costs an item more than 4 a chunk and 1 over a chain.
 
     Relaxes over every reachable vector of costs by level, less 4 a chunk.
     """
@@ -155,7 +155,7 @@ def test_item_changes_stay_under_their_price() -> None:
                 if total > dearest.get(after, total - 1):
                     dearest[after] = total
                     changed.add(after)
-    assert max(dearest.values()) <= 2
+    assert max(dearest.values()) == 1
 
 
 @pytest.mark.medium

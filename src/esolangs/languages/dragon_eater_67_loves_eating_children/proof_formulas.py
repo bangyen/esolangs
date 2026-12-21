@@ -47,8 +47,10 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
 def _chunk_cap(n: int) -> int:
     """Price the chunk lookup with every input essential.
 
-    An item's changes cost at most 4 a chunk and 2 over a chain
-    (test_item_changes_stay_under_their_price).
+    An item's changes cost at most 4 a chunk and 1 over a chain, only on
+    3, 1, 3, 1, ... (test_item_changes_stay_under_their_price).  Were every
+    item on that one sequence the item inputs would be ignored, so one item
+    costs a character less.
     """
     forks, chunk, item = widths(n)
     chunks, items, forked = 1 << chunk, 1 << item, forks > 0
@@ -59,8 +61,8 @@ def _chunk_cap(n: int) -> int:
     # The fixed tail ends on seven empty queues, seven drops and four answers.
     chars += 63
     # X's empty queues, the items' and the nest, then every item's changes.
-    chain = items + 6 * chunks - 4 + items * (5 * chunks + 2)
+    chain = items + 6 * chunks - 4 + items * (5 * chunks + 1)
     if not forked:
-        return chars + chain + 2
+        return chars + chain + 1
     # A fork takes 18 characters, and a chain is reached through S.
-    return chars + 18 * ((1 << forks) - 1) + (chain + 2 * forks + 6) * (1 << forks)
+    return chars + 18 * ((1 << forks) - 1) + (chain + 2 * forks + 6) * (1 << forks) - 1
