@@ -89,7 +89,7 @@ def test_size_witness_runs(n: int) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [12, 16, 19])
+@pytest.mark.parametrize("n", [12, 16, pytest.param(19, marks=pytest.mark.slow)])
 def test_large_size_witness_runs(n: int) -> None:
     table = size_witness(n)
     program = esolangs.generate("SendStuff", table)

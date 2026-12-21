@@ -30,6 +30,7 @@ def test_emitted_witness(n: int) -> None:
         assert io.getvalue() == table[row] + "\n"
 
 
+@pytest.mark.medium
 def test_stored_table_answers_every_row() -> None:
     for ignored in [(), (0, 1), (3,), (6, 7), (0, 4, 7)]:
         n = 8
