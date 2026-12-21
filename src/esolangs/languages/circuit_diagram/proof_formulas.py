@@ -77,7 +77,8 @@ def _schedule(program: str) -> tuple[int, int, int]:
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
     """Price the worst rectangle: a lookup that uses every block."""
-    if n <= 2:
-        return {"F": (6, 187)[n - 1]}
+    if n <= 3:
+        # Exhaustive maxima: 0010 at two inputs, 00011001 at three.
+        return {"F": (6, 32, 396)[n - 1]}
     blocks = range(1, min(MAX_BLOCK, n) + 1)
     return {"F": min(prod(worst_bounds(n, n, b, best_room(n, n, b))) for b in blocks)}

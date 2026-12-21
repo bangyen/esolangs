@@ -66,10 +66,26 @@ one signal. Projection preserves the function because an ignored input cannot
 change its output. The physical input ports remain in their original read
 order.
 
+Each fold is drawn on horizontal tracks. Input $i$ leaves its port on row
+$2i$, and gates take three columns each in fold order: input junctions,
+glyph, output dash. A gate sits on the first row $r$ at or below its upper
+input's track with rows $r-1,r,r+1$ free, the upper input's own row counting
+free for $r-1$ and the lower input's for $r+1$. A vertical leg at the
+junction column joins each track to its slot, crossing others with `=`. When
+$r+1$ passes the lower track, that track first moves to row $r+1$ in a
+junction column of its own. The output runs right on row $r$, and a row
+frees after its signal's last read. Junction columns are at least two apart
+and a gate's slots two rows apart, so different signals' junctions never
+touch; an ignored port's row stays occupied until the first junction column
+is passed. The winning drawing is reparsed, and a wiring that joins two
+signals or a gate bound to the wrong ones raises rather than ships.
+
 The width of each block length's lookup is the one whose worst table is
 smallest, a function of $(m,n,k)$ alone. The race compares exact rectangle
 areas before rendering; only drawings tied at the least area are rendered,
-and the shortest ships. There is no order search or node-count cutoff. Where
+and the shortest ships. There is no order search or node-count cutoff. A
+fold is not drawn when its least possible area, $3G+2$ columns for $G$
+gates by the $2n-1$ port rows, exceeds the lookup's; it could not win. Where
 the lookup wins, both folds are strictly larger: a per-table instance of the
 average-larger canonical exemption in
 [Contributing](../CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping).
@@ -92,17 +108,17 @@ $M<T$ and $\log_2(M+n)<16$, which supplies a uniform constant bound for
 the finite initial band. Projection cannot increase this count: extending
 the projected order with ignored inputs gives the same reduced graph.
 
-Residuals use a native mux where needed. Its fixed definition is derived
-from NOT/AND/AND/OR gates. In the unbanded builder,
-gate rows increase, and a tap extends a bus from its last reached row.
-Consequently each column's new vertical interval follows its previous
-interval. A column is recycled only after the counted last read, and every
-later gate lies below that read. Glyph-column insertions append; a gate row
-contains a fixed number of horizontal intervals. These facts make interval
-insertion append and bound overlap inspections by a constant. Index
-bisection, glyph insertion searches and Fenwick column allocation take
-logarithmic time. The complete model costs
-$O((M+n)\log(M+n))=O(T)$ expected RAM work and $O(M+n)$ records.
+A residual that is neither a constant arm nor a plain-rail rule takes three
+native gates, NOT/AND/AND/OR with the complement shared per level. A
+counting pass over the fold gives every signal's reads and the gate count
+$G\le3M+n$. Tracks then advance column by column: a horizontal run starts
+where its track last ended and a leg occupies its own junction column, so
+interval insertion appends and overlap inspections are bounded by a
+constant. Rows live in a segment tree of $O(n+G)$ leaves; each placement
+asks it for the first three-row window from a start, or the nearest free
+row, in $O(\log(n+G))$ time. The complete drawing costs
+$O((M+n)\log(M+n))=O(T)$ expected RAM work and $O(M+n)$ records; the
+reparse is linear in the winner's area, which is at most the lookup's.
 
 The coefficients take $m$ shift-and-XOR passes over a $T$-bit integer, or
 $O(T)$ word operations. Cutting them into letters, naming the blocks and
@@ -115,14 +131,15 @@ already did. The lookup therefore halts after the table, its $m$ halvings,
 the output and the quiet generation: $O(n)$ commands. The wire widths halve,
 so the signals and latches sum to at most $O(T)$ bits.
 
-The longest gate path of a fold is at most $2n-1$; output and the quiet halt
-add two commands. Full parity uses a derived XOR ladder: execution is
+The longest gate path of a fold is at most $2n-1$: a mux at level $k$
+reads its children and a complement, each at depth at most $2k-1$, through
+at most two gates. Output and the quiet halt add two commands. Full parity uses a derived XOR ladder: execution is
 $n+1$ and written scalar values require at most $3n$ bits.
 
 ## Worst rectangle
 
-At one and two inputs the exhaustive maxima are 6 and 187 cells. From three
-inputs the maximum is at most
+At one, two and three inputs the exhaustive maxima are 6, 32 and 396 cells
+(`0010` and `00011001`). From four inputs the maximum is at most
 
 $$
 F(n)=\min_{k\le\min(5,n)} A_k(n),
@@ -136,6 +153,6 @@ table. `test_worst_price_bounds_smaller_supports` evaluates every support
 through twenty inputs; past that the table rows alone decrease by half.
 
 Random tables attain $F$: the fixed `Random(0).getrandbits(T)` table does at
-every arity from three through sixteen in the ledger, where both folds are
+every arity from four through sixteen in the ledger, where both folds are
 larger. The attained area is $1.19T$ at twelve inputs and $0.53T$ at sixteen,
 tending to at most $0.41T$.

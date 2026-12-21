@@ -20,16 +20,16 @@ narrow_output_margin_retry = { tables = [{ arity = 3, rule = "and" }], benchmark
 parity_ladder_controls = { tables = [{ arity = 7, rule = "parity" }, { arity = 8, rule = "parity" }], benchmark = true }
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 127 }
-"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 120 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 224 }
+"00000001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
+"00001100" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 28 }
+"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 245 }
 "0110" = { commands_by_row = { "0" = 3, "1" = 3, "2" = 3, "3" = 3 }, source_units = 12 }
 "01101001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 50 }
 "0110100110010110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5, "8" = 5, "9" = 5, "10" = 5, "11" = 5, "12" = 5, "13" = 5, "14" = 5, "15" = 5 }, source_units = 73 }
 "01101001100101101001011001101001100101100110100101101001100101101001011001101001011010011001011001101001100101101001011001101001" = { commands_by_row = { "0" = 8, "1" = 8, "64" = 8, "127" = 8 }, source_units = 142 }
 "0110100110010110100101100110100110010110011010010110100110010110100101100110100101101001100101100110100110010110100101100110100110010110011010010110100110010110011010011001011010010110011010010110100110010110100101100110100110010110011010010110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "128" = 9, "255" = 9 }, source_units = 165 }
 "1101001101101101" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7, "8" = 7, "9" = 7, "10" = 7, "11" = 7, "12" = 7, "13" = 7, "14" = 7, "15" = 7 }, source_units = 310 }
-"11111110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 127 }
+"11111110" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 29 }
 
 [catalogue]
 sharing_local = "_dag"  # hash-consed mux fold
@@ -96,7 +96,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 738
+size = 209
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
@@ -172,7 +172,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is the cheapest block length's full lookup from three inputs" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is the cheapest block length's full lookup from four inputs" }
 
 [semantic_evidence]
 version = 1

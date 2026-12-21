@@ -17,6 +17,11 @@ self-fed ``x``/``X`` gates. A
 as each is read, but only the essential port's row runs on to the
 ``:``, through a ``~`` when negated.
 
+Unconstrained, the fold is drawn on horizontal tracks (:mod:`.tracks`): each
+gate sits on a free row between its inputs' tracks and reads them across, so
+two-input AND is ``-.`` / ``  a-:`` / ``-.``.  An explicit width uses the bus
+drawing below, which bands.
+
 Wires are a *model* of segments rendered to characters afterwards, not
 painted in draw order.  Every signal owns a vertical bus column, every gate a
 three-row band: a gate at ``(c, r)`` reads ``.`` cells at ``(c - 1, r - 1)``
@@ -39,7 +44,7 @@ with the root gate negated (``A``, ``O``); physical ports retain read order.
 
 Size:
     One pass over the table. A lookup approaches 0.41 cells per entry beside
-    O(n) rows of definitions; n=8 and: 738 chars, n=10 parity: 211 chars,
+    O(n) rows of definitions; n=8 and: 209 chars, n=10 parity: 211 chars,
     n=10 random 1847: 1,708 chars, n=12 random 1847: 3,729 chars.
     Constants use 3(n+1) cells and 2n+3 chars; n=8 zero: 19 chars.
 
@@ -50,7 +55,7 @@ Decisions:
 """
 
 from functools import cache
-from typing import Any, Literal, NamedTuple
+from typing import Any, Literal, NamedTuple, Protocol
 
 from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.grid import grid_width, narrowest_grid
@@ -68,6 +73,7 @@ from esolangs.languages.circuit_diagram.generator.layout import (
     _layout_area,
     _resolve_order,
 )
+from esolangs.languages.circuit_diagram.generator.tracks import track_fold
 from esolangs.runtime._program import Program
 
 # Gate characters used by muxes and the two self-fed constant forms.
@@ -75,6 +81,21 @@ _GateGlyph = Literal["a", "o", "A", "O", "x", "X"]
 _ConstGlyph = Literal["x", "X"]
 
 __all__ = ["circuit_diagram"]
+
+
+class _GateSink(Protocol):
+    """What the fold emits gates into: the bus builder or the track layout."""
+
+    atomic_mux: bool
+    stride_of: dict[int, int]
+    pending: dict[int, int]
+
+    def gate(self, kind: _GateGlyph, left: int, right: int) -> int: ...
+
+    def function_mux(
+        self, selector: int, zero: int, one: int, *, flip: bool
+    ) -> int: ...
+
 
 # Spacing.  Buses are two columns apart and gate bands two rows apart, so
 # that no two junctions of different signals ever land within one cell of
@@ -415,7 +436,7 @@ def _signal(arm: _Value) -> int:
 
 
 def _mux(
-    builder: _Builder,
+    builder: _GateSink,
     selectors: list[int | None],
     zero: _Value,
     one: _Value,
@@ -465,7 +486,7 @@ def _glyph(kind: Literal["a", "o"], *, flip: bool) -> _GateGlyph:
 
 
 def _three_gate_mux(
-    builder: _Builder,
+    builder: _GateSink,
     selector: int,
     negated: int,
     zero: int,
@@ -544,7 +565,7 @@ def _dag(truth_table: str, n: int) -> _Dag:
 
 
 def _emit_dag(
-    builder: _Builder,
+    builder: _GateSink,
     selectors: list[list[int | None]],
     dag: _Dag,
     *,
@@ -700,34 +721,29 @@ def _linear_shared_layout(
     models: list[_Layout],
     *,
     analysis: _FoldAnalysis | None = None,
+    ceiling: int | None = None,
 ) -> None:
-    """Append the natural and complement folds to ``models`` for the race."""
+    """Append the natural and complement folds to ``models`` for the race.
+
+    Both are drawn on tracks (:mod:`.tracks`): never larger than the bus
+    drawing on any of 278 tables at n=3..6 or 24 structured ones at n=7..10,
+    and 3.5x-8x smaller on the latter (n=10 majority: 38,610 -> 8,877 cells).
+    A fold whose least possible area exceeds ``ceiling`` is not drawn.
+    """
     project = _essential_table if analysis is None else analysis.essential
+    graph = _dag if analysis is None else analysis.dag
     used, projected = project(table, inputs)
-    models.append(
-        _circuit_diagram_model(
-            projected,
-            None,
-            input_order=used,
-            port_inputs=inputs,
-            atomic_mux=True,
-            analysis=analysis,
-        )
-    )
     # Output polarity: a table costs 3.2x its complement when only the
     # complement is a plain-rail chain (NAND vs AND): fold it, negate the root gate.
-    flipped = projected.translate(_COMPLEMENT)
-    models.append(
-        _circuit_diagram_model(
-            flipped,
-            None,
-            input_order=used,
-            port_inputs=inputs,
-            invert=True,
-            atomic_mux=True,
-            analysis=analysis,
+    for folded, invert in (
+        (projected, False),
+        (projected.translate(_COMPLEMENT), True),
+    ):
+        drawn = track_fold(
+            graph(folded, len(used)), used, inputs, invert=invert, ceiling=ceiling
         )
-    )
+        if drawn is not None:
+            models.append(drawn)
 
 
 def _narrowest_present(*forms: str | None) -> str:
@@ -739,14 +755,18 @@ def _smallest_circuit(
     truth_table: str, inputs: int, *, analysis: _FoldAnalysis | None = None
 ) -> str:
     """Return the least-area drawing: a shared fold or a function-built lookup."""
-    models: list[_Layout] = []
-    _linear_shared_layout(truth_table, inputs, models, analysis=analysis)
     project = _essential_table if analysis is None else analysis.essential
     used, projected = project(truth_table, inputs)
-    candidates: list[_Layout | FoldedTable] = [
-        *models,
-        *folded_tables(projected, used, inputs),
-    ]
+    lookups = folded_tables(projected, used, inputs)
+    models: list[_Layout] = []
+    _linear_shared_layout(
+        truth_table,
+        inputs,
+        models,
+        analysis=analysis,
+        ceiling=min(map(_layout_area, lookups)),
+    )
+    candidates: list[_Layout | FoldedTable] = [*models, *lookups]
     least = min(map(_layout_area, candidates))
     ties = (drawing for drawing in candidates if _layout_area(drawing) == least)
     return min((drawing.render() for drawing in ties), key=len)

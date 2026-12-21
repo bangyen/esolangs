@@ -17,8 +17,8 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
 
 def area_tables(n: int) -> tuple[str, ...]:
     """Return a table filling the widest rectangle at each arity."""
-    if n <= 2:
-        return (("00", "1101")[n - 1],)
+    if n <= 3:
+        return (("00", "0010", "00011001")[n - 1],)
     # Random bits name every block; smaller tables need no letter past 0 and 1.
     bits = 1 << n
     return (f"{Random(0).getrandbits(bits):0{bits}b}",)
