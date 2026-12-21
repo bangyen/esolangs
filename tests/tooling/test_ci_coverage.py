@@ -163,18 +163,10 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
         if step.get("name") == "Scan one deadcode shard"
     )
     assert '--marker ""' in command
-    assert '--exclude-node "$node"' in command
-    assert '"${excluded[@]}"' in command
+    assert "--exclude-node" not in command
     assert "--cov-branch" in command
     assert "--duration-output notes/ci/test-durations.json" in command
-    serial_step = next(
-        step
-        for step in scan["steps"]
-        if step.get("name") == "Check serial deadcode nodes without competing workers"
-    )
-    assert "matrix.shard == 0" in serial_step["if"]
-    assert "--cov-branch --cov-append" in serial_step["run"]
-    assert "CI_DEADCODE_SERIAL_NODES" in scan["env"]
+    assert "CI_DEADCODE_SERIAL_NODES" not in scan["env"]
     arguments = shlex.split(command.split(" -- ", 1)[1])
     timings = tmp_path / "durations.json"
     arguments[arguments.index("--duration-output") + 1] = str(timings)
