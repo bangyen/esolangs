@@ -35,6 +35,21 @@ Shakespeare 20.3 (2026-12-20),
 and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
 2026-12-20, after its Horner counter; the table is a character a row) and
 BrainIf 8.2 (30.0).
+The 20 cut-off was a triage line, not a bar; the rows under it were
+reattempted 2026-12-21 (notes/gap-reattempt/round2/): only Markont's
+held lever clears 10%.
+Shakespeare: 83% is 820 `Remember` pushes at 4.98 of 5 bits; six-row words
+save 6.6% at best.  Lorry: unary depot steps (34%) and travel with fuel
+(36%) are at their floor; width and top level are optimal.  LaserFuck:
+cells cost 2.0 characters at the mod-4 minimum; padding, radix and reads
+together reach about 9%.  Dragon eater: the cell pass is 90%, at its level
+cap's optimum (top 15 saves 0.1%).  OwO: laps (61%) telescope and the
+counter's pad (32%) costs 7 a unit on the cyclic tape.  Piet: pushes are
+90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
+left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
+6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as
+2^(n/2)).  Markont: sixteen rows a count save 37% at n=12, the
+`sixteen_rows` ablation, held back for about 1M steps a run.
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
