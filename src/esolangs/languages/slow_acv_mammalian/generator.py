@@ -31,6 +31,9 @@ The table sits first, behind a jump sized against its own end
 (:func:`_emit`).  The branches leave a node with one sum, so a level
 merges at the first address both trampolines reach in time
 (:func:`_earliest_merge`), each trampoline's length computed, not built.
+Through eight inputs a Horner arm races them all: array 0's sum doubles
+per read and ACCEPT adds the bit, so the sum is the slot with no read
+levels (:mod:`._horner`).
 A constant leading or trailing half races a one-bit guard: its constant
 arm drains and prints, and the other arm enters a half-size table.  At
 cell modulus 255 a two-bit guard banks offsets into the live quarters.
@@ -38,7 +41,8 @@ cell modulus 255 a two-bit guard banks offsets into the live quarters.
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 48,865 chars, n=12 random 1847: 84,664 chars.
-    n=8 parity: 31,215 chars, n=8 and: 31,215 chars.
+    n=8 parity: 6,372 chars, n=8 and: 6,372 chars (any table at n=2..8 is the
+    same length: 3,220 at n=2).
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -66,6 +70,13 @@ from esolangs.languages.slow_acv_mammalian._banking import (
     _print_bank,
     _route,
     _w_raise,
+)
+from esolangs.languages.slow_acv_mammalian._horner import (
+    _CYCLE,
+    _LAUNCH,
+    _Z,
+    _launch,
+    _loop,
 )
 from esolangs.languages.slow_acv_mammalian._mammalian255 import decision_tree
 from esolangs.languages.slow_acv_mammalian._mammalian_compact import compact_chain
@@ -541,7 +552,15 @@ def _constant_half(truth_table: str, n: int) -> tuple[str, tuple[int, int]] | No
 
 
 def _program_256(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
-    """Cell modulus 256: a toggle table, or counted leaves for symmetric tables."""
+    """Cell modulus 256: the Horner arm, a toggle table or counted leaves."""
+    best = _toggle_or_counted(truth_table, n, io_modulus, resume)
+    if (horner := _horner(truth_table, n, io_modulus, resume)) is not None:
+        best = min(best, horner, key=len)
+    return best
+
+
+def _toggle_or_counted(truth_table: str, n: int, io_modulus: int, resume: str) -> str:
+    """A toggle table, or counted leaves for symmetric tables."""
     if n >= 2 and (outputs := counted_outputs(truth_table, n)) is not None:
         tokens, base = _emit([_LEAF_UNIT] * n, [_COUNT_POOL] * n, io_modulus=io_modulus)
         for count, entry in enumerate(outputs):
@@ -618,9 +637,11 @@ class _ToggleTail:
     prints it; a head of at least 49 makes the LEAPFROG after it halt.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, array: int = _W) -> None:
         self.room = _TOGGLE_ROOM
         self.split: tuple[int, int] = (0, 0)
+        # The dispatch array: 16, or 0 for the Horner arm.
+        self.array = array
 
     def close(self, st: _Sums) -> list[str]:
         """Return the print plants and the dispatch, replayed onto ``st``."""
@@ -630,7 +651,7 @@ class _ToggleTail:
             tokens += _exact_append(st, _ASCII_ZERO + digit)
             # The final LEAPFROG needs a nonzero last cell, of any value.
             tokens += _exact_append(st, 1, nonzero=st.thrifty)
-        tokens += _route(st, _W)
+        tokens += _route(st, self.array)
         dispatch = [*["SEED"] * self._solve(st), "DIGEST", "LEAPFROG"]
         _replay(st, dispatch)
         return tokens + dispatch
@@ -638,12 +659,13 @@ class _ToggleTail:
     def _solve(self, st: _Sums) -> int:
         best: tuple[int, int, int, int] | None = None
         p0, p1 = _PRINT
+        w, step = self.array, self.array + 1
         for d in range(_MODULUS):
-            h = (st.hw + _W_STEP * d) % _MODULUS
+            h = (st.heads[w] + step * d) % _MODULUS
             if h % _ARRAYS:
                 continue
             for s in range(self.room - 7):
-                if (_W + (h + _W_STEP * s) % _MODULUS) % _ARRAYS != p1:
+                if (w + (h + step * s) % _MODULUS) % _ARRAYS != p1:
                     continue
                 if any(
                     (st.heads[p] + (p + 1) * (d + s)) % _MODULUS <= _ASCII_ZERO
@@ -651,8 +673,8 @@ class _ToggleTail:
                 ):
                     continue
                 for s1 in range(s + 1):
-                    z = (_W + (h + _W_STEP * s1) % _MODULUS) % _ARRAYS
-                    if z in (_W, p0):
+                    z = (w + (h + step * s1) % _MODULUS) % _ARRAYS
+                    if z in (w, p0):
                         continue
                     head = (st.heads[z] + (z + 1) * (d + s)) % _MODULUS
                     if (z + head) % _ARRAYS == p0 and (best is None or d + s < best[0]):
@@ -783,6 +805,72 @@ def _toggle_256(
         odd ^= flip
     tokens[base - 1 if not shift else end - 1] = "SPRINT"
     tokens[end : end + toggle.room] = toggle.tokens()
+    return " ".join(tokens)
+
+
+def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | None:
+    """Return the table, its tail, then the Horner loop behind an opening jump.
+
+    ``None`` when the all-ones row's doublings wrap the I/O modulus: from
+    nine inputs (:mod:`._horner`), or with one, whose only read is at acc 48.
+    """
+    if n < 2:
+        return None
+    rows = len(truth_table)
+    model: dict[int, int] = {}
+    for bit in (0, 1):
+        st = _Sums(io_modulus=io_modulus)
+        _replay(st, ["SEED"])
+        st.ptr = _Z
+        loop = _loop(n, _LAUNCH[0])
+        # The launch array's cells never reach array 0, so no sum depends on it.
+        _replay(st, loop[loop.index("DIGEST") :], bit)
+        model[bit] = st.n0
+    base = model[0]
+    if model[1] != base + rows - 1:
+        return None
+    # Each read appends at most two cells to array 0; the dispatch sum
+    # ``A >= base`` must index past them so SPRINT ignores it.
+    if base <= 2 * n + 1:  # pragma: no cover - base is at least 49
+        raise AssertionError("the dispatch sum indexes array 0")
+    end = base + rows
+    # The first doubling past the table and a full tail.
+    target, array, doublings = min(
+        (target, array, doublings)
+        for array in _LAUNCH
+        for doublings in range(1, 16)
+        if (target := _launch(array, doublings, io_modulus)) >= end + 48
+    )
+    jump = [
+        "SEED",
+        *["SPRINT"] * _CYCLE.index(array),
+        *["DIGEST", "EXCRETE"] * doublings,
+        "DIGEST",
+        "LEAPFROG",
+    ]
+    if len(jump) >= base:  # pragma: no cover - at most 41 tokens
+        raise AssertionError("the opening jump reaches the table")
+    st = _Sums(io_modulus=io_modulus)
+    _replay(st, jump[:-1])
+    st.ptr = array
+    code = _loop(n, array)
+    _replay(st, code)
+    if st.n0 != base:  # pragma: no cover - the model above is the same loop
+        raise AssertionError(f"the dispatch sum is {st.n0}, not {base}")
+    tail = _ToggleTail(0)
+    tail.room = target - end
+    code += tail.close(st)
+    tokens = [*jump, *["SEED"] * (target - len(jump)), *code]
+    # Walk back from the tail: a slot runs DIGEST when the parity after it
+    # disagrees with its row; the ``A`` (even) run prints 1.
+    shift = resume == "at"
+    odd = False
+    for row in range(rows - 1, -1, -1):
+        flip = odd != (truth_table[row] == "0")
+        tokens[base + row - shift] = "DIGEST" if flip else "SPRINT"
+        odd ^= flip
+    tokens[base - 1 if not shift else end - 1] = "SPRINT"
+    tokens[end:target] = tail.tokens()
     return " ".join(tokens)
 
 

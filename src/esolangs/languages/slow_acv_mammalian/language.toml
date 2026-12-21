@@ -13,14 +13,14 @@ labels = ["linear lookup"]
 qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the slot address; up to eight pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of the stride; from its slot every later slot runs (two tokens guarded, or one when packed for the known LEAPFROG reading, 512 rows per 765 slots at I/O 255), and the DIGESTs toggle the printed sum"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 1685, "1" = 1686, "2" = 1688, "3" = 1689, "4" = 1688, "5" = 1689, "6" = 1691, "7" = 1692 }, source_units = 13838 }
-"00001100" = { commands_by_row = { "0" = 1674, "1" = 1676, "2" = 1675, "3" = 1677, "4" = 1676, "5" = 1678, "6" = 1677, "7" = 1679 }, source_units = 13802 }
-"00110110" = { commands_by_row = { "0" = 1685, "1" = 1686, "2" = 1688, "3" = 1689, "4" = 1688, "5" = 1689, "6" = 1691, "7" = 1692 }, source_units = 13838 }
-"0110" = { commands_by_row = { "0" = 1406, "1" = 1407, "2" = 1408, "3" = 1409 }, source_units = 10647 }
-"01101001" = { commands_by_row = { "0" = 1685, "1" = 1686, "2" = 1688, "3" = 1689, "4" = 1688, "5" = 1689, "6" = 1691, "7" = 1692 }, source_units = 13838 }
-"0110100110010110" = { commands_by_row = { "0" = 1989, "1" = 1986, "2" = 1990, "3" = 1987, "4" = 1992, "5" = 1989, "6" = 1993, "7" = 1990, "8" = 2248, "9" = 2245, "10" = 2249, "11" = 2246, "12" = 2251, "13" = 2248, "14" = 2252, "15" = 2249 }, source_units = 19709 }
-"1101001101101101" = { commands_by_row = { "0" = 1989, "1" = 1986, "2" = 1990, "3" = 1987, "4" = 1992, "5" = 1989, "6" = 1993, "7" = 1990, "8" = 2248, "9" = 2245, "10" = 2249, "11" = 2246, "12" = 2251, "13" = 2248, "14" = 2252, "15" = 2249 }, source_units = 19709 }
-"11111110" = { commands_by_row = { "0" = 1685, "1" = 1686, "2" = 1688, "3" = 1689, "4" = 1688, "5" = 1689, "6" = 1691, "7" = 1692 }, source_units = 13838 }
+"00000001" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
+"00001100" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
+"00110110" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
+"0110" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 570, "3" = 569 }, source_units = 3220 }
+"01101001" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
+"0110100110010110" = { commands_by_row = { "0" = 608, "1" = 607, "2" = 606, "3" = 605, "4" = 604, "5" = 603, "6" = 602, "7" = 601, "8" = 600, "9" = 599, "10" = 598, "11" = 597, "12" = 596, "13" = 595, "14" = 594, "15" = 593 }, source_units = 3500 }
+"1101001101101101" = { commands_by_row = { "0" = 608, "1" = 607, "2" = 606, "3" = 605, "4" = 604, "5" = 603, "6" = 602, "7" = 601, "8" = 600, "9" = 599, "10" = 598, "11" = 597, "12" = 596, "13" = 595, "14" = 594, "15" = 593 }, source_units = 3500 }
+"11111110" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
@@ -92,7 +92,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 31215
+size = 6372
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -100,7 +100,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 31215
+size = 6372
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -132,19 +132,19 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 [resource_evidence.scaling]
 # At cell modulus 256 a nonconstant table ships its toggle table, raced
 # against the toggle table over the other half when one half is constant
-# and against counted leaves when it is symmetric.  Slot tokens are SPRINT
-# or DIGEST, both six letters, so the toggle length depends only on the
-# essential set, and every race only shortens it.
+# and against counted leaves when it is symmetric, and through eight inputs
+# against the Horner arm.  Slot tokens are SPRINT or DIGEST, both six
+# letters, so the toggle length depends only on the essential set and the
+# Horner length on n alone, and every race only shortens it.
 #
-# n=1..3 are exhaustive.  For n=4..17 every essential set's projected
+# n=1 is exhaustive.  For n=2..8 the Horner arm bounds every table and the
+# witnesses' toggle tables exceed it (3,220 at n=2 to 6,372 at n=8, from
+# 11,363 and 32,523).  For n=9..17 every essential set's projected
 # parity (the positional witness, parity with row one flipped, for the full
 # set) reaches the maximum, enumerated over all 2^n sets after the
-# thrifty solves (notes/sacv-math/maxima.py, 2026-12-18).  The full set is
-# largest at n=4, 5, 7 and 9..17; a one-input set is 716 longer at n=2 and
-# 163 at n=3, a four-input set 1,766 at n=6 and a seven-input set 1,308 at
-# n=8, which _SMALL_MAXIMA keeps and the witnesses ship.  The positional
-# witness ships the full set: its halves are not constant and it is not
-# symmetric.
+# thrifty solves (notes/sacv-math/maxima.py, 2026-12-18), and the full set
+# is largest.  The positional witness ships the full set: its halves are
+# not constant and it is not symmetric.
 #
 # n>=19: the full packed table has T(n) = S(2^(n-f) - 1) + 2^f one-token
 # slots, f = min(15, (n+9)//2) free weights and S = 255 ceil(2^f / 255),
@@ -172,7 +172,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "essential-set maximum; full toggle table from n=8" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "Horner arm through n=8; full toggle table from n=9" }
 
 [semantic_evidence]
 version = 1
@@ -231,3 +231,16 @@ scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "The merge demanded equal hops, so the arm appended a ~253 tuning byte and the level padded a whole extra window: ~780 tokens a level, half never executed. A closing solve sets the head from the sum alone, so equal sums suffice: the 0-branch leads SEED DIGEST EXCRETE (appends 49) and the arm DIGEST EXCRETE (48), and the level merges at the earliest address both trampolines reach. Removes _settle's tuning byte and the window-end merge; adds no state. Size is table-independent; 200 random tables: n=7 45,258 -> 35,353 (21.9%), n=8 53,163 -> 38,330 (27.9%); n=12 -17.5%, n=16 -2.2%. Smaller at every n=1..16 in all four 256-cell dialects."
+
+[ablations.horner_arm_20261220]
+kind = "replay"
+baseline_revision = "a56a0c8f833911bb001a63fec3044616b363593d"
+witness = { arity = 8, rule = "parity" }
+source = { before = 31215, after = 6372, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 85, 255]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EXCRETE on array 0 appends its sum (doubling it) and ACCEPT at acc 48, the sum of array 2 doubled four times, appends the bit, so array 0's sum is base + row and the dispatch lands on the row's slot with no read levels or pools (16 tokens an input).  The table leads behind a jump that doubles one array (first doubling past the table and a 48-token tail); the toggle tail dispatches on array 0.  Table-independent: 3,220 chars at n=2 to 6,372 at n=8 (I/O 256: 6,330), against maxima 11,363..32,523; n=7 28,858 -> 5,033 (82.6%), n=8 79.6%.  Every row of two tables run at n=2..8 in all four 256-cell dialects (notes/gap-reattempt/sacv/arm_check.py).  From nine the all-ones row's doubled sums wrap the I/O modulus (258 distinct final sums for 512 rows), so n>=9 keeps the chain."

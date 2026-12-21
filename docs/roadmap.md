@@ -97,7 +97,9 @@ rows, counts against brute force).
   the ~4% saved lost in the chain's scatter.  Live array-0 solves are 20%
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
   The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
-  ones would save at most 9.1% (2026-12-20).
+  ones would save at most 9.1% (2026-12-20).  Through n=8 a Horner arm ships (array 0's sum doubles per read; n=8
+  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255, so a chain
+  over the high inputs feeding a Horner low eight is the open lever.
   Rows cannot share its slots either (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
