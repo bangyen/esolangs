@@ -1,18 +1,27 @@
 name: Weekly full suite
 
-# The whole suite on all supported interpreters, dispatched by hand.  The
-# `slow` band also runs per-PR now, sharded across four jobs in ci.yml;
-# what keeps this workflow is the `weekly` marker -- the two high-arity
-# probes nothing else runs -- plus a weekly full-suite pass at interpreters
-# the per-PR legs skip.  The slow tests here are the cheap part of the bill
+# The whole suite on all supported interpreters, on a schedule.  The `slow`
+# band also runs per-PR now, sharded across four jobs in ci.yml; what
+# keeps this workflow is the `weekly` marker -- the two high-arity probes
+# nothing else runs -- plus a weekly full-suite pass at interpreters the
+# per-PR legs skip.  The slow tests here are the cheap part of the bill
 # next to those probes.
 #
-# No `schedule:` trigger: GitHub fired it hours late and it bypassed the
-# push-CI-green gate on the hand dispatch, so 2026-12-21 got the same suite
-# twice on one head (runs 50777148771 and 50814731605).  Bangyen's gated
-# Monday job dispatches this instead, and only onto a green head.
+# Two things about `schedule:` worth knowing before relying on it.  It only
+# fires on the default branch, so this file does nothing until it is on
+# `main`.  And GitHub disables scheduled workflows after 60 days with no
+# repository activity, then emails the owner -- `workflow_dispatch` is here
+# so the suite can always be run by hand, including from a branch.  The
+# schedule also fires hours late (2026-12-21: 08:47 EST for a 06:00 UTC
+# cron), so nothing should dispatch a second copy on Mondays; the Monday
+# monitor only reports this run's outcome.
 
 on:
+  schedule:
+    # Mondays, 06:00 UTC.  Off the hour would be likelier to start on time --
+    # GitHub queues scheduled runs and the top of the hour is the busiest
+    # slot -- but nothing here is time-sensitive to the minute.
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 
 # Same trap as ci.yml: `.python-version` pins 3.14 and a bare `uv run`
