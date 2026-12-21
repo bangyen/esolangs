@@ -659,6 +659,14 @@ k >= n - 2 log n, n log n characters each.
 BOOMOP leaves the brightness metric, edge collisions and teleport
 ties open. Semqain leaves scheduling, empty-queue reads and several
 subcommands open. The table above records the rejected candidates.
+Re-read 2026-12-21 (notes/removed-reattempt/spec/): every spec ground
+stands.  Examples pin two partial readings only: Self-replicating
+marbles' Cat, truth machine and NAND fix travel-order sections and
+merge-before-execute, but collision timing stays open (a skewed-gap
+program prints [0], [1] or [1, 1], [1, 0]); Semqain's Hello fixes the
+dequeue-compensating pointer, not scheduling.  Minifuck's Cat echoes
+127 of 255 bytes under every reading; BOOMOP, 大白话 and Gifunk have no
+example with an output.
 
 ALEFL leaves function parameter scope unspecified. In
 `'=65;$_('){,(');}_(66);,(');`, local binding prints `BA` and shared binding
