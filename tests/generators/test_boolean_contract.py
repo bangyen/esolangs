@@ -96,6 +96,19 @@ def test_essential_inputs_after_ignoring_leading_halves() -> None:
     assert essential_inputs("0" * (1 << n), n) == []
 
 
+def test_essential_inputs_of_a_coded_table() -> None:
+    """Cells coded as characters, as Emblema and Minsky Swap pack them."""
+    n = 14
+    for inputs in ([1, 13], [3, 12, 13]):
+        table = "".join(
+            chr(
+                sum((row >> (n - 1 - index) & 1) << k for k, index in enumerate(inputs))
+            )
+            for row in range(1 << n)
+        )
+        assert essential_inputs(table, n) == inputs
+
+
 def test_the_tree_program_spends_its_permutation_on_the_tested_cell() -> None:
     """``perm`` reaches the emission in exactly one place, and it shows."""
     from itertools import permutations
