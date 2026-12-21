@@ -114,9 +114,13 @@ rows, counts against brute force).
   the columns, 22 rows or 11T again.  Merging `00` and `11` into one lane
   whose accumulator's parity is the answer saves a row but pads one step in
   eight: 3%, by price.  Strips chosen by the first inputs need the gadget
-  bands shared across strips; with no wiring rows at all two strips save
-  12.0% at n=12 and 9.0% at n=10, each wiring row costs 5%, and n=8 grows
-  (2026-12-20, notes/clockwise-strips/).  No doubling gadget has pitch 2: 0
+  bands shared across strips.  Packed freely, two strips would save 12.0%
+  at n=12 and 13.1% at n=14, and each wiring row costs 5%, but with none
+  each run of gadgets starts in the column where the last ended: the best
+  such layout of up to four runs a strip saves 2.5%/2.8% at n=12/14, the
+  same with or without the clockwise rule (2026-12-21,
+  notes/clockwise-strips/spiral.py; unchained, the same runs save
+  10.3%/10.8%).  No doubling gadget has pitch 2: 0
   of 7.56M 3- and 4-row patterns double (the pitch-3 control does).
 
 ## Small-n counting gap
