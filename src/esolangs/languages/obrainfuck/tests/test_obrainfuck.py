@@ -33,7 +33,7 @@ def test_kth_opener_pairs_with_kth_closer() -> None:
         _out(",")
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_every_lookup_answers_under_ordinal_pairing() -> None:
     """Each route answers its rows within the bounds, ignored inputs included."""
     for n in (1, 2, 3, 4, 5, 8, 9, 10):

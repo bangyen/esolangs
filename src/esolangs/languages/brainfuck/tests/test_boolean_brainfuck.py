@@ -107,7 +107,7 @@ def test_gapped_lookup_stays_within_its_size_bound(n: int) -> None:
             assert 0.75 * bound <= len(program) <= bound
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_a_wrapped_walk_stays_within_the_step_and_tape_bounds() -> None:
     """Leaving leading rows out walks 255 strides for the row before them."""
     from esolangs.languages.brainfuck.lookup import gapped_lookup

@@ -104,7 +104,7 @@ def _wrong_gaps(code: str, *, spare: bool) -> int:
     return wrong
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_a_fourth_number_lets_two_cods_race_for_the_third() -> None:
     assert _wrong_gaps(gap(), spare=True) == 0
     # Control: the ways that print 1 and 3 are 26 rows longer.
