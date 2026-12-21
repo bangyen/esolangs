@@ -133,7 +133,12 @@ n = 12 against 28,752, but 4.3x the area (195,278 cells against 45,232,
 47.7 an entry against 11.0): each flat band repeats its doubling gadgets
 and the wires leave an empty column block, and four-lane bands cannot be
 stacked, since their column 0 carries the lane merges
-(notes/clockwise-sqrt, 2026-12-19). Of the jump and random-access
+(notes/clockwise-sqrt, 2026-12-19). Tubes reaches it cheaply: a tree on the
+high inputs picks one writer row, which writes only its `2^m` entries,
+and the rows merge onto the shipped index over the low m.  Worst steps
+fall 321/555/5,931 to 122/131/418 at n = 7/8/12, for 3.4/6.0/20.3% more
+characters: never smaller, so not shipped (notes/tubes-sqrt, 2026-12-21).
+Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
