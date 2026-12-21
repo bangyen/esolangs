@@ -193,6 +193,7 @@ raises. So the class depends on the numbers read. All programs named here are in
 | one number `v >= 0` | exactly the eventually periodic sets |
 | two numbers `>= 0` | exactly the semilinear relations |
 | three numbers | the semilinear relations [whose boundaries fit one of three families](#three-numbers) for each residue of the first |
+| three numbers, then one ignored | the same, but [a ray may split the families](#a-spare-number) |
 | `k` numbers | only semilinear relations |
 
 A *strand* is the path of one cod, with one copy followed at each `+`. A value is
@@ -324,6 +325,22 @@ up to 23 within 3 of the boundary, and on all 14,400 up to 39.
 So `z = |x - y|` cannot be told, since every residue has points of types `y - x` and `x - y`, though `y = x + z` and `x = y + z`
 can. The union of two relations that COD tells need not be one. Nor can it tell `y >= x + z` for even `y` and `x > y + z` for odd `y`.
 
+<a id="a-spare-number"></a>
+**A spare number.** Read a fourth number `w` after `z`, and let the relation not depend on it. Then a program tells a relation of `x`,
+`y` and `z` **iff for each residue of `x` and of `y` its points are of types `x` and `y`, or `x` and `y - x`, or `y` and `x - y`, or a ray
+`y = m x` splits them into `x` and `y - x` above it and `y` and `x - y` below.** So `z < |x - y|` can be told now.
+
+*Only if.* Two reads are left after `y`, so two cods can race for them: the first gets `z`, and the other `w`, which
+it does not need. A third would read past the end, which raises. So, as in step 1 of the three-number proof, `z` is read at the
+smaller of two times from `b x`, `a x + s y` and just after `y`. Only `b x` against `a x + s y` gives a ray, with `b > a` as `y` is read
+first. Above it a strand of `x` reads `z`, and step 2 gives `x` and `y - x`; below it the reader of `y` does, and gives `y` and `x - y`. ∎
+
+*If.* Each candidate prints a tag when it reads, so the order of those tells which got `z`, and then runs the three-number construction for
+its side with tags of its own. [`gap`](../../src/esolangs/languages/cod/tests/cod_compiler.py)
+reads odd `x`, `y` and `z`: the strands of `x` and `y` each print a tag when they end, and the first to end reads `z`, counts it off and
+prints. Its print comes before the other's first iff `z < |x - y|`. It is right on all 1,728 odd triples below 24. The same program
+on three numbers raises, as the second cod reads past the end.
+
 **More than one stack.** [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
 reads three different odd numbers with three cods and prints which is the least, the
 middle and the greatest, in that order. Each loses 2 in a round of 44 ticks. All three
@@ -333,8 +350,8 @@ other, cannot do this: the triples with `i < j < k` would make a context-free la
 and they do not.
 
 So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Which
-semilinear relations on four or more numbers it can tell is open beyond single equations.
-There the order of reads also decides which cod gets which number.
+semilinear relations on four or more numbers it can tell is open beyond single equations
+and a spare number. There races for every read but the last decide which cod gets which number.
 The order of two ends can decide an equation on a part of the plane only: `x + w = y + z`, read as `x`, `y`, `z`, `w`,
 where `y <= x`.
 

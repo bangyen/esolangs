@@ -131,6 +131,36 @@ def total(low: int = 46) -> str:
     return draw(cells)
 
 
+def gap(low: int = 14) -> str:
+    """Return a program that reads odd ``x``, ``y`` and ``z`` and any ``w``.
+
+    Cods count ``x`` off on the left and ``y`` on the right.  At each end a copy
+    prints 1 on the left or 3 on the right, and another reads on: the first to
+    get there gets ``z`` and the other ``w``.  Each then counts its number off
+    and prints 2 or 4.  So ``z < |x - y|`` iff the first of 1 and 3 is followed
+    by its own side's second print before the other side's first.  ``low`` is
+    the row of the ways that print 1 and 3.
+    """
+    depth, wide = 8, 22
+    cells: Cells = {}
+    for nth in (0, 1):
+        half: Cells = {(2, 1): ">"}
+        down(half, 0, 2, "...")
+        right(half, 2, 3, " ")
+        shuttle(half, 2, 4, "<(", depth)
+        right(half, 2, 7, " +")
+        down(half, 0, 9, "...")
+        right(half, 2, 10, " ")
+        shuttle(half, 2, 11, "<(", depth)
+        right(half, 2, 14, (")" * (2 * nth + 2) + "---").rjust(wide - 13))
+        down(half, 3, 8, " " * (low - 3))
+        right(half, low, 8, (")" * (2 * nth + 1) + "---").rjust(wide - 7))
+        edge = max(col for _, col in half)
+        for (row, col), char in half.items():
+            cells[row, edge + 2 + col if nth else edge - col] = char
+    return draw(cells)
+
+
 def _mirrored(cells: Cells, top: int, right: int, code: str, depth: int) -> None:
     """Draw ``shuttle`` mirrored: a cod enters at the top right, leaves at the left."""
     part: Cells = {}

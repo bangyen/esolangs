@@ -7,7 +7,7 @@ from itertools import product
 
 import pytest
 
-from esolangs.exceptions import HaltError
+from esolangs.exceptions import HaltError, InputExhaustedError
 from esolangs.languages.cod.interpreter import _Machine, run
 from esolangs.languages.cod.tests.cod_circuit import circuit
 from esolangs.languages.cod.tests.cod_compiler import (
@@ -16,6 +16,7 @@ from esolangs.languages.cod.tests.cod_compiler import (
     automaton,
     classify,
     compare,
+    gap,
     parity,
     total,
 )
@@ -81,6 +82,28 @@ def test_the_parity_of_the_first_number_picks_how_the_third_is_read() -> None:
     assert _wrong_parities(parity()) == 0
     # Control: a shorter way for the copy that reads ``y``.
     assert _wrong_parities(parity(12)) > 10
+
+
+def _wrong_gaps(code: str) -> int:
+    wrong = 0
+    for x, y, z in product(range(1, 24, 2), repeat=3):
+        io = ScriptedIO(f"{x} {y} {z} {x % 3}")
+        run(code, io)
+        out = io.getvalue()
+        first, other = ("1", "3") if out.index("1") < out.index("3") else ("3", "1")
+        second = "2" if first == "1" else "4"
+        wrong += (out.index(second) < out.index(other)) != (z < abs(x - y))
+    return wrong
+
+
+@pytest.mark.medium
+def test_a_fourth_number_lets_two_cods_race_for_the_third() -> None:
+    assert _wrong_gaps(gap()) == 0
+    # Control: the ways that print 1 and 3 are 26 rows longer.
+    assert _wrong_gaps(gap(40)) > 10
+    # Control: with no fourth number the cod that comes second reads past the end.
+    with pytest.raises(InputExhaustedError):
+        run(gap(), ScriptedIO("3 7 1"))
 
 
 @pytest.mark.medium

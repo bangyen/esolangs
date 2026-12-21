@@ -191,7 +191,7 @@ def test_halting_is_decided_in_polynomial_time() -> None:
     assert blind_wrong > 2
 
 
-def test_huge_numbers_take_no_more_loops() -> None:
+def test_the_loop_count_depends_on_the_program_not_the_numbers() -> None:
     for power in (10, 300):
         big = 10**power
         cases = [
@@ -204,9 +204,7 @@ def test_huge_numbers_take_no_more_loops() -> None:
             got, loops = decide(code, numbers)
             assert got == end
             assert loops <= 10
-
-
-def test_a_value_cycling_near_zero_needs_the_wide_bound() -> None:
+    # A value cycling 0, 1, 2 is decided at once with the wide bound.
     hover = (
         "~~~~~~~~~\n~>))+(( ~\n~ ~~ ~~ ~\n~ ~~-~~ ~\n~ ~~~~~ ~\n~       ~\n~~~~~~~~~"
     )
