@@ -3,7 +3,7 @@
 from functools import cache
 
 from esolangs.languages.vines.descriptor import PAIR
-from esolangs.languages.vines.generator import _layout, _pairs, _shifted, _starts
+from esolangs.languages.vines.generator import _drawn, _grid, _pairs, _shifted, _starts
 from esolangs.languages.vines.interpreter import _advance, _Image, _Vine
 
 
@@ -50,7 +50,7 @@ def _tops(n: int) -> list[int]:
 
 
 def source_size(n: int, _program: str) -> int:
-    """Characters of OR's program, the longest at every n.
+    """Characters of OR's own layout, the longest of any table's.
 
     Only the writer columns depend on a table whose every input is essential,
     and a 1 never shortens one.  One entry must be 0: from two pairs OR's sits
@@ -104,7 +104,10 @@ def workspace_terms(n: int, _program: str) -> dict[str, int]:
 @cache
 def _launch_bits(n: int) -> int:
     """Bits of OR's vines on the ground or after one row, every input 1."""
-    image = _Image(_layout("0" + "1" * ((1 << n) - 1)).source.replace("$", PAIR[1]))
+    # OR's own layout, not the complement the race ships from n = 5.
+    image = _Image(
+        _drawn(*_grid("0" + "1" * ((1 << n) - 1))).source.replace("$", PAIR[1])
+    )
     above, _ = _advance(image.seeds, image.rows[-1], image.cells, {})
     return max(_vine_bits(image.seeds), _vine_bits(above))
 

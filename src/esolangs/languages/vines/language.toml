@@ -27,6 +27,17 @@ audited = 2026-12-19
 construction = "esolangs.languages.vines.generator:vines_request"
 notes = "pairs of writer columns share each newline, and the inputs sit two columns apart: against one writer column and three-column inputs (9b3a06008), 934 against 1927 at n=8 parity; means over 40 random tables 4499 against 7987 at n=11 and 8072 against 14321 at n=12 (43.7, 43.6%); the pairs rule alone saves 15.4 and 19.4% there over one pair (notes/vines/ablate_columns.py)"
 
+[ablations.complement_writers]
+kind = "measurement"
+witness = { arity = 8, rule = "or" }
+source = { value = 573, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-21
+construction = "esolangs.languages.vines.generator:vines_request"
+notes = "The writers paid an @ a 1, so a table of mostly ones cost more than random (OR 1,094 against 940 at n=8). The complement's layout with o above the reader's * now races: OR and NAND fall 41.6, 47.6, 73.8, 87.1% at n=7, 8, 10, 12 (n=8 1,094 -> 573), thresh2 27.2, 31.3, 45.5, 68.3%; AND, NOR, parity, majority unchanged; random tables (seed 5000+n, 200 to n=8) summed 0.63-1.33% at n=5..8. No program grows; n <= 4 unchanged (every n <= 3 table). Every row of the 313 changed programs checked (exhaustive to n=8, 64 sampled at 9..12). Script: notes/research-scan/vines_complement.py."
+
 [evidence]
 version = 1
 
@@ -48,13 +59,15 @@ witnesses = "esolangs.languages.vines.tests.resource_witnesses:resource_tables"
 # costs the program's H lines.  Through n = 3 the reader blooms after the
 # last write, so the second generation changes nothing; from n = 4 OR's
 # tallest writer ends later, the second fixes the answer and the third halts.
+# From n = 5 OR ships its complement's layout, so none need reach it: every
+# changed program stays under (n = 8: 327 against 402, 2026-12-21).
 expression = "G*H"
 source_terms = { names = ["G", "H"], provider = "esolangs.languages.vines.proof_formulas:execution_terms" }
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 8]
 first = 1
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: G generations (2 through n=3, then 3) of H lines" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: G generations (2 through n=3, then 3) of H lines" }
 
 [resource_evidence.workspace]
 # The memory plane and the one its generation started from: 64 cells a
@@ -65,24 +78,28 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # T-1 before the read, so two generations do.  The vines V peak on the
 # ground or a row above it: no row holds more of them, and from the second
 # row n >= 4 loses a vine or more while a pointer gains a bit.  Every table
-# n <= 3 run, and 130 to 240 an arity through n = 8 (2026-12-19).
+# n <= 3 run, and 130 to 240 an arity through n = 8 (2026-12-19).  From
+# n = 5 OR ships its complement's layout and writes one cell, so none need
+# reach it (n = 8: 1,741 against 2,462 on every changed program, 2026-12-21).
 expression = "6T+128ceil((T+2)/64)+2K+V+bl(H-2)+2"
 source_terms = { names = ["H", "K", "V"], provider = "esolangs.languages.vines.proof_formulas:workspace_terms" }
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: two planes, K chunk indices, V vine bits" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: two planes, K chunk indices, V vine bits" }
 
 [resource_evidence.scaling]
 # proof_formulas.source_size: only the writer columns depend on a table with
-# every input essential, and OR maximizes every one that shows.
+# every input essential, and OR maximizes every one that shows.  From n = 5
+# the race ships the complement's layout where shorter (OR's among them), so
+# OR's own layout bounds every program but none need reach it.
 provider = "esolangs.languages.vines.proof_formulas:source_size"
-exact = true
+exact = [1, 2, 3, 4]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "OR's layout" }
+description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "OR's layout" }
 
 [semantic_evidence]
 version = 1
