@@ -194,7 +194,7 @@ raises. So the class depends on the numbers read. All programs named here are in
 | two numbers `>= 0` | exactly the semilinear relations |
 | three numbers | the semilinear relations [whose boundaries fit one of three families](#three-numbers) for each residue of the first |
 | three numbers, then one ignored | the same, but [a ray may split the families](#a-spare-number) |
-| `k` numbers | only semilinear relations |
+| `k` numbers | exactly those [a race tree decides](#race-trees), all semilinear |
 
 A *strand* is the path of one cod, with one copy followed at each `+`. A value is
 *large* if its size is more than the number of states (cell and heading). A strand with
@@ -341,6 +341,31 @@ reads odd `x`, `y` and `z`: the strands of `x` and `y` each print a tag when the
 prints. Its print comes before the other's first iff `z < |x - y|`. It is right on all 1,728 odd triples below 24. The same program
 on three numbers raises, as the second cod reads past the end.
 
+<a id="race-trees"></a>
+**`k` numbers: race trees.** This is the class without the machine. A number's *class* is its value if that is below some
+threshold, and else its residue modulo some `M`. A *race tree* is a set of *attempts*, each at a time: a constant, or an *end*
+`t + r v + c` of an earlier attempt, with `t` that attempt's time, `v` its number, `r > 0` and `c` rational. The `i`-th attempt
+in time order gets `v_i`, ties in a fixed order, and there are never more than `k`. Which ends an attempt has, and which of
+them make attempts, depends only on its number's class. A program tells a relation **iff for some race tree whether a tuple
+is in it depends only on the classes of the numbers and the order of the ends.**
+
+*Only if.* Each read is an attempt. The cod that makes it descends from earlier reads along one chain and knows only their
+classes. A strand of a large value dies within a fixed time or ends at `t + r v`, up to a constant that depends on the class,
+so the times are ends. A read past the last number raises. Between ends nothing depends on the values, so which cods print,
+meet or read, and in what order, depends only on the classes and on the order of the ends, with constants as close as
+the program needs.
+
+*If.* Each attempt is a cod on its way to a read dot. It splits by class as in `classify`, and copies count the number off
+at the rates of its ends, as in `compare`. Each end prints a tag of its own or walks to the next read dot, so the
+tags print in the order of the ends. Ways cross as in [the circuit
+proof](halting-cost.md#cod), with a filter for each known value. In `gap` the two strands of `x` and `y` make the
+attempts that race for `z` and `w`: its first prints tell `z < |x - y|`, and its second ones `z < w + |x - y|`.
+That is right on the 1,588 odd `x`, `y` and `z` below 24 off its boundary. Read as `z < |x - y|` instead, the second
+prints give 145 wrong answers.
+
+The one-equation, three-number and spare-number theorems are this read in the plane. Which
+relations on four numbers some race tree decides is not worked out further.
+
 **More than one stack.** [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
 reads three different odd numbers with three cods and prints which is the least, the
 middle and the greatest, in that order. Each loses 2 in a round of 44 ticks. All three
@@ -349,9 +374,8 @@ is printed first. A one-stack machine that reads the numbers in unary, one after
 other, cannot do this: the triples with `i < j < k` would make a context-free language,
 and they do not.
 
-So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Which
-semilinear relations on four or more numbers it can tell is open beyond single equations
-and a spare number. There races for every read but the last decide which cod gets which number.
+So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Races for
+every read but the last decide which cod gets which number.
 The order of two ends can decide an equation on a part of the plane only: `x + w = y + z`, read as `x`, `y`, `z`, `w`,
 where `y <= x`.
 
