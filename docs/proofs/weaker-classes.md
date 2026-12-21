@@ -194,6 +194,7 @@ raises. So the class depends on the numbers read. All programs named here are in
 | two numbers `>= 0` | exactly the semilinear relations |
 | three numbers | the semilinear relations [whose boundaries fit one of three families](#three-numbers) for each residue of the first |
 | three numbers, then one ignored | the same, but [a ray may split the families](#a-spare-number) |
+| four numbers | the boundaries of [one cell of a table](#four-numbers) |
 | `k` numbers | exactly those [a race tree decides](#race-trees), all semilinear |
 
 A *strand* is the path of one cod, with one copy followed at each `+`. A value is
@@ -344,14 +345,15 @@ on three numbers raises, as the second cod reads past the end.
 <a id="race-trees"></a>
 **`k` numbers: race trees.** This is the class without the machine. A number's *class* is its value if that is below some
 threshold, and else its residue modulo some `M`. A *race tree* is a set of *attempts*, each at a time: a constant, or an *end*
-`t + r v + c` of an earlier attempt, with `t` that attempt's time, `v` its number, `r > 0` and `c` rational. The `i`-th attempt
+`t + r v + c` of an earlier attempt, with `t` that attempt's time, `v` its number, `r >= 0` and `c` rational. The `i`-th attempt
 in time order gets `v_i`, ties in a fixed order, and there are never more than `k`. Which ends an attempt has, and which of
-them make attempts, depends only on its number's class. A program tells a relation **iff for some race tree whether a tuple
+them make attempts, depends only on the classes of the numbers on its chain; a large number's class is known only at its
+ends with `r > 0`. A program tells a relation **iff for some race tree whether a tuple
 is in it depends only on the classes of the numbers and the order of the ends.**
 
 *Only if.* Each read is an attempt. The cod that makes it descends from earlier reads along one chain and knows only their
 classes. A strand of a large value dies within a fixed time or ends at `t + r v`, up to a constant that depends on the class,
-so the times are ends. A read past the last number raises. Between ends nothing depends on the values, so which cods print,
+so the times are ends; a cod that has not counted a large number off does not know its residue. A read past the last number raises. Between ends nothing depends on the values, so which cods print,
 meet or read, and in what order, depends only on the classes and on the order of the ends, with constants as close as
 the program needs.
 
@@ -363,8 +365,30 @@ attempts that race for `z` and `w`: its first prints tell `z < |x - y|`, and its
 That is right on the 1,588 odd `x`, `y` and `z` below 24 off its boundary. Read as `z < |x - y|` instead, the second
 prints give 145 wrong answers.
 
-The one-equation, three-number and spare-number theorems are this read in the plane. Which
-relations on four numbers some race tree decides is not worked out further.
+The one-equation, three-number and spare-number theorems are this read in the plane.
+
+<a id="four-numbers"></a>
+**Four numbers.** Read `x`, `y`, `z` and `w`, all large, with fixed classes. A *type* is a boundary's sign pattern, as for
+three numbers. A program tells a relation **iff its boundaries in `z` and in `w` fit one cell of this table, on each side
+of at most one ray in `x` and `y`**, with each choice made only from classes the reading cod knows:
+
+| `z` is read | `w` right after `z` | `w` at an end of `x` | of `y` | of `z` |
+| --- | --- | --- | --- | --- |
+| right after `y` (`z`: `x`, `y`) | `x`, `y`, `z` | `x`, `y - x`, `z - x` | `y`, `x - y`, `z - y` | `z`, `x - z`, `y - z` |
+| at an end of `x` (`x`, `y - x`) | `x`, `y - x`, `z` | `x`, `y - x`, `z - x` | ray | `z`, `x - z`, `y - x - z` |
+| at an end of `y` (`y`, `x - y`) | `y`, `x - y`, `z` | ray | `y`, `x - y`, `z - y` | `z`, `y - z`, `x - y - z` |
+
+*Ray:* an end of `x` and one of `y` race for `z`, as in `gap`. Where the end of `x` comes first `z` gets `x` and `y - x`
+and `w` gets `y`, `x - y` and `x + z - y`. Below, `z` gets `y` and `x - y` and `w` gets `x`, `y - x` and `y + z - x`.
+
+*Proof.* By the race-tree theorem each read is at the start, right after the one before, or at an end. With at most four
+attempts, an end of `x` and one of `y` are the only pair that can swap order for large numbers: the other times grow along
+one chain. A boundary in `w` is `w = (E - T) / r`, for an end `E` of `x`, `y` or `z` and the read time `T` of `w`; reading
+off `E - T` in each case gives the cell. ∎
+
+All boundaries in `w` share one `T`, so in a cell types of three numbers share the ratio of two coefficients: the ratio of `x` to `z`
+in `y - x - z`, for one. In the ray's cell, the `x` and `y` part of `x + z - y` or `y + z - x` vanishes on the ray. The types
+that never occur are `x + y`, `x + z`, `y + z`, `x + y + z`, `x + y - z` and `z - x - y`.
 
 **More than one stack.** [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
 reads three different odd numbers with three cods and prints which is the least, the
