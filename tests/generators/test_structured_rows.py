@@ -9,13 +9,11 @@ run 30-100 ms a row).
 """
 
 import random
-import time
 from typing import Any
 
 import pytest
 
 import esolangs
-from esolangs import ExecutionLimits
 from esolangs.registry import LANGUAGES
 from tests.support.witness_tables import (
     boundary_rows,
@@ -25,41 +23,35 @@ from tests.support.witness_tables import (
 )
 
 #: A step cap per row: a structured row runs far below it everywhere.
-_LIMITS = ExecutionLimits(max_steps=2 * 10**7)
-#: A table whose first row runs over a second stops after six rows: rows of
-#: ~10^6 steps (~2 s) overran the weekly ceiling (1,800 s) on both tests below.
-_SLOW_ROW = 1.0
-_SLOW_ROWS = 6
-
-
-def _check_rows(
-    artifact: Any, table: str, n: int, rows: list[int], *label: object
-) -> None:
-    """Fail on the first wrong row; a slow first row cuts the rest short."""
-    slow = False
-    for i, row in enumerate(rows):
-        if slow and i >= _SLOW_ROWS:
-            return
-        start = time.perf_counter()
-        answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
-        assert answer == table[row], (*label, row)
-        slow = slow or (not i and time.perf_counter() - start > _SLOW_ROW)
+#: Each id checks every sixth structured table and every other ignored input:
+#: rows of ~10^6 steps (~1.7 s native) took 2,350 s for all 1,767 structured
+#: rows at n=10, against a weekly ceiling of 1,800 s and CI up to 2.5x slower.
+_PARTS = 6
 
 
 def _generators() -> list[str]:
     return sorted(name for name, lang in LANGUAGES.items() if lang.backend)
 
 
-def check_structured_rows(name: str, n: int) -> int:
-    """Return how many tables built; fail on the first wrong answer."""
-    rng, built = random.Random(f"{name}:{n}"), 0
-    for table in structured(n):
+def check_structured_rows(name: str, n: int, part: int = 0, parts: int = 1) -> int:
+    """Return how many tables built; fail on the first wrong answer.
+
+    Checks the tables whose index is ``part`` modulo ``parts``.
+    """
+    built = 0
+    for i, table in enumerate(structured(n)):
+        if i % parts != part:
+            continue
         try:
             artifact = esolangs.generate(name, table)
         except esolangs.GeneratorCapError:
             continue
         built += 1
-        _check_rows(artifact, table, n, boundary_rows(table, rng), name, n, table)
+        rng = random.Random(f"{name}:{n}:{i}")
+        for row in boundary_rows(table, rng):
+            # The native runner: a step limit steps every row, ~1.8x slower.
+            answer = artifact.evaluate(row_bits(row, n)).answer
+            assert answer == table[row], (name, n, row, table)
     return built
 
 
@@ -68,13 +60,16 @@ def check_structured_rows(name: str, n: int) -> int:
     "wrong answers on run tables: Whitespace and CreativeScript v2 one-run "
     "fold (91f180836), APL ignored-input prefix (0af5dac0d)"
 )
+@pytest.mark.parametrize("part", list(range(_PARTS)))
+@pytest.mark.parametrize("n", [8, 10])
 @pytest.mark.parametrize("name", _generators())
-def test_structured_tables_answer_the_checked_rows(name: str) -> None:
+def test_structured_tables_answer_the_checked_rows(
+    name: str, n: int, part: int
+) -> None:
     """Eight inputs, and ten, where CreativeScript v2's fold first broke."""
     cap = LANGUAGES[name].backend.max_inputs
-    for n in (8, 10):
-        if cap is None or n <= cap:
-            check_structured_rows(name, n)
+    if cap is None or n <= cap:
+        check_structured_rows(name, n, part, _PARTS)
 
 
 #: (inputs, states, seed): few distinct subtables a level, where routes that
@@ -104,7 +99,7 @@ def test_large_narrow_tables_answer_sampled_rows(name: str) -> None:
         for options, rows in requests:
             artifact = esolangs.generate(name, table, **options)
             for row in rng.sample(range(len(table)), rows):
-                answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
+                answer = artifact.evaluate(row_bits(row, n)).answer
                 assert answer == table[row], (name, n, states, seed, options, row)
 
 
@@ -123,20 +118,22 @@ def _ignoring(n: int, at: int, seed: str) -> str:
     "wrong answers shipped only at n=12 with an ignored input in depots 2..7: "
     "Lorry's chunk digits (7bebb5a24, 179/4096 rows)"
 )
+@pytest.mark.parametrize("half", [0, 1])
+@pytest.mark.parametrize("n", [11, 12])
 @pytest.mark.parametrize("name", _generators())
-def test_an_ignored_input_answers_sampled_rows(name: str) -> None:
+def test_an_ignored_input_answers_sampled_rows(name: str, n: int, half: int) -> None:
     """Each input ignored in turn at 11 and 12 inputs, 24 random rows a table.
 
     The bug hit 2-6 of 48 rows and only inputs 1..6, so every position is
     checked; the whole registry takes about 13 minutes.
     """
     cap = LANGUAGES[name].backend.max_inputs
-    for n in (11, 12):
-        if cap is not None and n > cap:
-            continue
-        for at in range(n):
-            table = _ignoring(n, at, f"{name}:{n}:{at}")
-            artifact = esolangs.generate(name, table)
-            rng = random.Random(f"{name}:{n}:{at}:rows")
-            rows = rng.sample(range(len(table)), 24)
-            _check_rows(artifact, table, n, rows, name, n, at)
+    if cap is not None and n > cap:
+        return
+    for at in range(half, n, 2):
+        table = _ignoring(n, at, f"{name}:{n}:{at}")
+        artifact = esolangs.generate(name, table)
+        rng = random.Random(f"{name}:{n}:{at}:rows")
+        for row in rng.sample(range(len(table)), 24):
+            answer = artifact.evaluate(row_bits(row, n)).answer
+            assert answer == table[row], (name, n, at, row)
