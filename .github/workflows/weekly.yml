@@ -39,6 +39,9 @@ jobs:
     # Run 42665501725 reached 45m on 3.13 with a workspace proof unfinished;
     # run 48376187439 did with two shards, and 48397608997 with three, on
     # runners 1.7x and 1.5x slower.  `just refresh-ci-timings` balances them.
+    # Four shards stopped being enough in run 50827772717 (2026-12-21):
+    # two legs cancelled at the 45m cap and the rest ran 35-44m, about
+    # 160m of wall a version, so six legs put a leg near 27m.
     # Partition the whole collection; the referee below requires every node.
     timeout-minutes: 45
     strategy:
@@ -48,7 +51,7 @@ jobs:
       matrix:
         # Python 3.14 runs the full corpus in deadcode-scan below.
         python-version: ["3.12", "3.13", "3.15"]
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     # Band overruns in run 42675320187 match per-push CI's serial cohort.
     # Keep those bands and execute the same witnesses without workers.
     env:
@@ -80,7 +83,7 @@ jobs:
         read -r -a nodes <<< "$CI_SERIAL_NODES"
         excluded=()
         for node in "${nodes[@]}"; do excluded+=(--exclude-node "$node"); done
-        uv run python scripts/ci/shard.py shard --marker "" --durations snapshot.json --shard ${{ matrix.shard }} --shards 4 --manifest notes/ci/weekly.shard.json "${excluded[@]}" -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
+        uv run python scripts/ci/shard.py shard --marker "" --durations snapshot.json --shard ${{ matrix.shard }} --shards 6 --manifest notes/ci/weekly.shard.json "${excluded[@]}" -- -n auto -p scripts.ci.shard --duration-output notes/ci/test-durations.json
 
     - name: Check witnesses without competing workers
       if: ${{ !cancelled() && matrix.shard == 0 }}
@@ -136,7 +139,7 @@ jobs:
         pattern: test-durations-${{ matrix.python-version }}-*
         path: shard-evidence
     - name: Require complete selection and execution
-      run: uv run python checks/check_shard_manifests.py shard-evidence --marker "" --shards 4
+      run: uv run python checks/check_shard_manifests.py shard-evidence --marker "" --shards 6
 
   costs:
     runs-on: ubuntu-latest
@@ -278,10 +281,11 @@ jobs:
   # Sharded since 2026-10-27: the single run outgrew the 45-minute
   # budget -- 59:27 wall locally at 46cd51c38, ~4,972 s CPU, the suite
   # having outgrown the 2026-10-21 benchmark the single-run form was
-  # calibrated on (574 s wall, 1,980 s CPU).  Four legs run disjoint
+  # calibrated on (574 s wall, 1,980 s CPU).  Six legs run disjoint
   # node-id shards of the same whole suite under branch coverage
-  # (~1/4 of the CPU each, ~21 min a leg on the 4-core runner); the
-  # deadcode job below combines the four coverage files and runs
+  # (~1/6 of the CPU each; four legs ran 30-45m in run 50827772717,
+  # one cancelled at the cap, against ~25m a leg at six); the
+  # deadcode job below combines the six coverage files and runs
   # scripts/deadcode.py's unchanged report over the combined data, so
   # whole-tree exactness is preserved by construction.  A split-run
   # equivalence check against the single run at the same base was
@@ -293,7 +297,7 @@ jobs:
       # One failing leg should not cancel the evidence from the others.
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     env:
       COVERAGE_FILE: .coverage.deadcode-${{ matrix.shard }}
     steps:
@@ -312,7 +316,7 @@ jobs:
     # this repo uses; no durations file, so the split is the plain
     # round-robin over sorted node ids and is reproducible locally.
     - name: Scan one deadcode shard
-      run: uv run python scripts/ci/shard.py shard --marker "" --shard ${{ matrix.shard }} --shards 4 --manifest notes/ci/deadcode.shard.json -- -q -n 4 -p scripts.ci.shard --cov --cov-branch --cov-report= --duration-output notes/ci/test-durations.json
+      run: uv run python scripts/ci/shard.py shard --marker "" --shard ${{ matrix.shard }} --shards 6 --manifest notes/ci/deadcode.shard.json -- -q -n 4 -p scripts.ci.shard --cov --cov-branch --cov-report= --duration-output notes/ci/test-durations.json
     - name: Retain measured test durations
       if: always()
       uses: actions/upload-artifact@v7
@@ -376,7 +380,9 @@ jobs:
         test -f .coverage.deadcode-1
         test -f .coverage.deadcode-2
         test -f .coverage.deadcode-3
-        uv run coverage combine .coverage.deadcode-0 .coverage.deadcode-1 .coverage.deadcode-2 .coverage.deadcode-3
+        test -f .coverage.deadcode-4
+        test -f .coverage.deadcode-5
+        uv run coverage combine .coverage.deadcode-0 .coverage.deadcode-1 .coverage.deadcode-2 .coverage.deadcode-3 .coverage.deadcode-4 .coverage.deadcode-5
         uv run python scripts/deadcode.py --data .coverage
 
   # Off the per-push path: macOS runners stalled there (see ci.yml).
