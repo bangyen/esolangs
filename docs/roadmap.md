@@ -22,10 +22,11 @@ Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
 Excluded: Line (1,543 since 2026-12-20; a stroke keeps two blank pixels and
-20-pixel units).  The unit is the lever: drawn and read at unit 8 the same
-construction is 78.9/79.6/78.8% smaller at n=7/8/12, every row right, but
-`run` reads unit 20 only, so it needs a reader contract (2026-12-21,
-notes/gap-reattempt/line/); margins and blank pixels are under 13%. Rows under 20 left the list: kxgxyo 4.2 against its
+20-pixel units).  The unit is a wall: unit 8 would draw the same
+construction 78.9/79.6/78.8% smaller at n=7/8/12 (2026-12-21,
+notes/gap-reattempt/line/), but the wiki's two examples are drawn on the
+20-pixel grid and read no ops at unit 8, and a diagonal's units are
+`+`/`-`'s count.  Margins and blank pixels are under 13%. Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
