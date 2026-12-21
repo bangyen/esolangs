@@ -421,7 +421,7 @@ string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 106 languages.
+The collection has 107 languages.
 
 <!-- COLLECTION-SIZE:END -->
 

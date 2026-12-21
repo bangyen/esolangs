@@ -1,0 +1,72 @@
+"""| generator tests."""
+
+import random
+
+from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.languages.vertical_bar import generator
+from esolangs.languages.vertical_bar.descriptor import PAIR
+from esolangs.languages.vertical_bar.interpreter import run
+from esolangs.languages.vertical_bar.tests.vertical_bar_model import state_after
+from esolangs.runtime.io import ScriptedIO
+from tests.support.witness_tables import parity, row_bits
+
+
+def _source(table: str, row: int) -> str:
+    n = len(table).bit_length() - 1
+    return fill_runs(
+        generator._layout(table).source, TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n)
+    )
+
+
+def _answer(table: str, row: int) -> str:
+    io = ScriptedIO()
+    run(_source(table, row), io)
+    out = io.getvalue()
+    return out[out.index("[") + 1]
+
+
+def _settled(source: str, unwritten: int) -> int:
+    """Return the cell under the pointer, checking the run ends standing still.
+
+    One full pass past the program's width is enough to reach the final loop.
+    """
+    steps = 4 * len(source)
+    before = state_after(source, steps, unwritten)
+    for later in range(steps + 1, steps + 9):
+        # Every cycle state keeps the pointer and tape: any stop reads alike.
+        assert state_after(source, later, unwritten)[3:] == before[3:]
+    return int(before[3] in before[4])
+
+
+def test_every_small_table_is_right_on_every_row() -> None:
+    for n in (1, 2, 3):
+        for code in range(1 << (1 << n)):
+            table = f"{code:0{1 << n}b}"
+            for row in range(1 << n):
+                assert _answer(table, row) == table[row], (table, row)
+
+
+def test_answers_do_not_depend_on_the_tapes_start() -> None:
+    rng = random.Random(1221)
+    for n in (1, 2, 3, 4, 5):
+        for _ in range(8):
+            table = "".join(rng.choice("01") for _ in range(1 << n))
+            for row in rng.sample(range(1 << n), min(4, 1 << n)):
+                source = _source(table, row)
+                for unwritten in (0, 1):
+                    assert _settled(source, unwritten) == int(table[row])
+
+
+def test_larger_tables_on_sampled_rows() -> None:
+    rng = random.Random(1847)
+    for n in (6, 8):
+        table = "".join(rng.choice("01") for _ in range(1 << n))
+        for row in (0, 1, (1 << n) - 1, rng.randrange(1 << n)):
+            assert _answer(table, row) == table[row]
+
+
+def test_size_is_six_t_plus_sixteen_n_plus_ten() -> None:
+    for n in (1, 4, 7):
+        assert len(generator.vertical_bar(parity(n))) == 6 * (1 << n) + 16 * n + 10
+    # An ignored input costs two characters: here three of four inputs.
+    assert len(generator.vertical_bar("0011" * 4)) == 6 * 2 + 12 + 16 + 10

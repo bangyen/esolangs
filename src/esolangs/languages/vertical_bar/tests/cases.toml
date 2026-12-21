@@ -1,0 +1,20 @@
+oldid = 207943
+
+[[spec_triggers]]
+program = "1x"
+stdin = ""
+expect = "ProgramError"
+claim = "a character outside ><10?, space and newline"
+
+[[spec_triggers]]
+program = "\n"
+stdin = ""
+expect = "ProgramError"
+claim = "a grid with no cell"
+
+[[spec_triggers]]
+program = "?1?\n?1?"
+stdin = ""
+expect = "output"
+output = "[1]"
+claim = "the counter starts top-right facing right and ? turns clockwise on a 1"

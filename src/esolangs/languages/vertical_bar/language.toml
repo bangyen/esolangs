@@ -1,0 +1,99 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+# Wiki page "Vertical bar" (titled |), rev. 207943; 1 backlink
+# (User:Dragoneater67) on 2026-12-21.  Tagged Unimplemented in both
+# revisions, which link no implementation; no Talk page.
+backlinks = 1
+admitted = 2026-12-21T16:10:00+00:00
+
+[proof_status]
+labels = ["parameterized lookup"]
+qualification = "the table's complement is written one cell an index below the inputs' start; each input of weight w writes its bit and, on a 1, detours through the second row to move the pointer w cells down; the last ? reads the complement and enters a loop that writes the answer back and stands still"
+
+[catalogue]
+folding_constant = "not a tree: a constant table is one cell, and each input only writes its bit"
+
+[schemes]
+folds_without_tree = true
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.stride_one_table]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 1674, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-21
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+notes = "The table one cell an index, read one cell below the pointer, which every scratch write lies above: 6T+16n+10. A stride-3 table with scratch tracks and a three-row exit took 23.5 characters a row at n=6 (1,505 against 490; notes/vbar/proto.py)."
+
+[audits]
+blind_reimplementation = 2026-12-21
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 170
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+
+[resource_evidence]
+version = 2
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+witnesses = "esolangs.languages.vertical_bar.tests.resource_witnesses:resource_tables"
+
+[resource_evidence.execution]
+# Row 0 once, a detour per set input, and the loop to its first repeat.
+expression = "5T+18n+10"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
+unit = "commands"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.workspace]
+# T+2 tape cells and where they start, the pointer, and the counter's row,
+# column and heading.
+expression = "T+bl(T)+bl(3T+7n+5)+6"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
+first = 1
+unit = "bits"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[resource_evidence.scaling]
+# Every input read: two rows of 3T+7n+5 columns, the second without its last.
+expression = "6T+16n+10"
+exact = true
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+first = 1
+unit = "characters"
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/vertical_bar/tests/test_vertical_bar.py::test_random_programs_match_the_model",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 53, "1" = 67, "2" = 67, "3" = 81, "4" = 71, "5" = 85, "6" = 85, "7" = 104 }, source_units = 106 }
+"00001100" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 49, "3" = 49, "4" = 54, "5" = 54, "6" = 63, "7" = 63 }, source_units = 70 }
+"00110110" = { commands_by_row = { "0" = 53, "1" = 67, "2" = 72, "3" = 86, "4" = 71, "5" = 90, "6" = 90, "7" = 99 }, source_units = 106 }
+"0110" = { commands_by_row = { "0" = 33, "1" = 52, "2" = 52, "3" = 61 }, source_units = 66 }
+"01101001" = { commands_by_row = { "0" = 53, "1" = 72, "2" = 72, "3" = 81, "4" = 76, "5" = 85, "6" = 85, "7" = 104 }, source_units = 106 }
+"0110100110010110" = { commands_by_row = { "0" = 85, "1" = 104, "2" = 104, "3" = 113, "4" = 108, "5" = 117, "6" = 117, "7" = 136, "8" = 116, "9" = 125, "10" = 125, "11" = 144, "12" = 129, "13" = 148, "14" = 148, "15" = 157 }, source_units = 170 }
+"1101001101101101" = { commands_by_row = { "0" = 90, "1" = 104, "2" = 99, "3" = 118, "4" = 103, "5" = 117, "6" = 122, "7" = 136, "8" = 111, "9" = 130, "10" = 130, "11" = 139, "12" = 134, "13" = 148, "14" = 143, "15" = 162 }, source_units = 170 }
+"11111110" = { commands_by_row = { "0" = 58, "1" = 72, "2" = 72, "3" = 86, "4" = 76, "5" = 90, "6" = 90, "7" = 99 }, source_units = 106 }

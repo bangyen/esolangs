@@ -313,6 +313,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   Pushes only cells the essential inputs address.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
+- Vertical bar: Writes one tape cell per entry and moves the pointer down by
+  each set input's weight.
+  An ignored input costs its write and a `0` through `input_weights`.
 - Vines: Writes one memory cell per 1 row and reads the cell the inputs'
   hex digits address.
   Tabulates only essential inputs.
@@ -476,6 +479,7 @@ for the level counts. `tests/proofs/test_execution_formulas.py` and
 | Underload | parameterized tree | equal-width input programs leave one selector apiece; dense tables take a drop list whose selectors double into r drops over the essential inputs, an entry holding one answer or the code of four; in the promise tree each node stores both branches as strings and the selector evaluates exactly one, while a constant leaf discards unused selectors except in named AND/OR and threshold-2 tails; a repeated subtree is pushed once and carried above the next selector, and the plain tree stays a candidate | linear: worst 19 (n=1), 31 (n=2), 53 (n=3), 89 (n=4), 129 (n=5), 5T/4+n²+2n+56 (n≥6) characters | proved | linear: worst 3T+n²+2n+3 (n=3..7), 453 (n=8), 3T/4+n²-n+69 (n≥9) commands | linear: worst P bits. P counts splice, stack and cursor peaks |
 | Unlambda | tree | each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate; dense tables ship a flat list of one-character row pairs, indexed by doubling | linear: worst 24 (n=1), 62 (n=2), T+35n-2 (n≥3) characters | proved | linear: worst E steps. E counts the longest feasible continuation | linear: worst C*(32n+17)+W+R*(48P-96n-215)+F*max(216T+553,2473)+min(1,C+R+F)*bl(n) |
 | Unsquare | linear lookup | the first (n-3)//2 essential reads branch on a half of the table, each branch pushes one O/I per row, reversed, and the remaining reads pop their bit's weight in cells off the top of it | linear: worst T+T/2^max(0,⌊(n-3)/2⌋)+16·2^max(0,⌊(n-3)/2⌋)+10(n-max(0,⌊(n-3)/2⌋))+10 characters | proved | sqrt T: worst max(4T/2^max(0,⌊(n-3)/2⌋)+79n+3max(0,⌊(n-3)/2⌋)+26,E) commands past n=7: 12- or 14-cell loops, E a shared run | linear: worst max(25,W) (n=1), max(31,W) (n=2), max(37,W) (n=3), max(48,W) (n=4), max(53,W) (n=5), max(71,W) (n=6), max(82,W) (n=7), max(2^(n-floor((n-3)/2))+n-floor((n-3)/2)+8+(floor((n-3)/2)+2)n+2(n%2)+2bl(n),W) (n≥8) bits; W shared |
+| Vertical bar | parameterized lookup | the table's complement is written one cell an index below the inputs' start; each input of weight w writes its bit and, on a 1, detours through the second row to move the pointer w cells down; the last ? reads the complement and enters a loop that writes the answer back and stands still | linear: worst 6T+16n+10 | proved | linear: worst 5T+18n+10 | linear: worst T+bl(T)+bl(3T+7n+5)+6 |
 | Very logical esolang | tree | a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows | linear: worst 4T-1 (n=1..7), 699 (n=8), T+N+283 (n≥9) characters: the plain tree, then the lookup | proved | linear: worst 3 (n=1), E (n≥2) rewrites | linear: worst 34 (n=1), V (n≥2) bits |
 | Vines | parameterized lookup | writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it | linear: worst characters: OR's layout | proved | linear: worst G*H: G generations (2 through n=3, then 3) of H lines | linear: worst 6T+128ceil((T+2)/64)+2K+V+bl(H-2)+2: two planes, K chunk indices, V vine bits |
 | Whitespace | linear lookup | inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x. | linear: worst 58 (n=1), T+4n+70 (n≥2) characters, one literal and shared step | proved | poly n: worst 14 (n=1), 12n+7 (n=2..6), K+11n-11 (n≥7) commands, calls never nest | linear: worst 14 (n=1), 5T-3+bl(n+17)+bl(n+2)+bl(2n) (n=2..6), 5T-2+2*bl(L)+bl(2n) (n=7), 1295 (n=8), 5T-2+2*bl(L)+bl(2n) (n≥9) bits, stack, heap and cursors |
@@ -588,7 +592,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 101 theoretical totality arguments and
+Accordingly, this ledger records 102 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->
