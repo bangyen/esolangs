@@ -331,8 +331,13 @@ def _stacks(code: str, moves: str) -> str:
     return shown
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize(("moves", "new"), [("new", _Block), ("old", _OldBlock)])
+@pytest.mark.parametrize(
+    ("moves", "new"),
+    [
+        pytest.param("new", _Block, marks=pytest.mark.medium),
+        pytest.param("old", _OldBlock, marks=pytest.mark.slow),
+    ],
+)
 def test_compiled_machines_agree_with_a_simulator(
     moves: str, new: type[_Block]
 ) -> None:

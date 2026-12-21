@@ -19,7 +19,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import measure_run
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
+@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.slow)])
 def test_exhaustive_size(n: int) -> None:
     check_exhaustive_size("Bleh", n)
 

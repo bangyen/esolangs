@@ -159,6 +159,7 @@ def test_ignored_inputs_are_dropped_wherever_they_stand(
     assert _wrong(_shortest(table), table) == []
 
 
+@pytest.mark.medium
 def test_sixteen_rows_a_count() -> None:
     """A count of 16 rows ships from n=9, too slow to run whole; forced at n=5."""
     table = _random(5)
