@@ -70,14 +70,14 @@ notes = "Two rules, each over the 10% bar on 200 seeded random tables (notes/ref
 kind = "replay"
 baseline_revision = "c1667dbdf5c9fd036dd24380fb68892bafa588c8"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5286, after = 1593, unit = "chars" }
+source = { before = 5286, after = 1676, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.refractran.generator:refractran_request"
-notes = "One fraction holds a chunk of 4 to 64 rows: its numerator is the product of the marked columns' primes and its denominator that of the high inputs set, so supersets first, the first match is the address itself. A decoder of two fractions a column reads the low inputs the same way. Random tables: 11.0% n=3, 27.4% n=4, 42.3% n=5, 52.7% n=6, 60.3% n=7, 64.6% n=8, 70.8% n=10, 70.6% n=12, 67.6% n=14, 67.2% n=16. The diagram stays raced, so nothing grows. Mean commands fall from 731 to 209 at n=10. Scripts: notes/refr-bank/."
+notes = "One fraction holds a chunk of 4 to 64 rows: its numerator is the product of the marked columns' primes and its denominator that of the high inputs set, so supersets first, the first match is the address itself. A decoder of two fractions a column reads the low inputs the same way. Random tables: 11.0% n=3, 27.4% n=4, 42.3% n=5, 52.7% n=6, 60.3% n=7, 64.6% n=8, 70.8% n=10, 70.6% n=12, 67.6% n=14, 67.2% n=16. The diagram stays raced, so nothing grows. Mean commands fall from 731 to 209 at n=10. Scripts: notes/refr-bank/. Guards now take the least of the running maxima over heads of at least as many marks and over each marked column, not the exact superset maximum, which made generation quadratic (work x8.1 from n=12 to 14, to x3.2): n=10 random 1847 1,593 to 1,676 chars, +3.8/4.9/3.7/5.6% at n=8/10/12/14 on three random tables each."
 
 [interpreter_ablations]
 archive_refs = [
@@ -96,7 +96,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1593
+size = 1676
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.refractran.generator:refractran_request"

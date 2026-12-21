@@ -19,7 +19,6 @@ every later chunk whose columns include these, and no ``k`` divides an earlier
 one.
 """
 
-from collections.abc import Iterator
 from math import gcd, prod
 
 from esolangs.generation.fraction_templates import fraction_template
@@ -54,12 +53,6 @@ def bank_primes(n: int, low: int) -> tuple[list[int], int]:
 
 def _subset(primes: list[int], chosen: int) -> int:
     return prod(p for k, p in enumerate(primes) if chosen >> k & 1)
-
-
-def _bits(mask: int) -> Iterator[int]:
-    while mask:
-        yield (mask & -mask).bit_length() - 1
-        mask &= mask - 1
 
 
 def bank(table: str, n: int, used: list[int], low: int) -> TemplateLayout:
@@ -106,23 +99,25 @@ def bank(table: str, n: int, used: list[int], low: int) -> TemplateLayout:
             fractions.append(f"{taken}/{tag * z}")
     fractions += [f"{y}/{q}", f"{y}/{t * z}"]
 
-    guards: list[int] = []
     stored = []
-    # Of equal words only the latest chunk matters: its guard is the largest.
-    latest: dict[int, int] = {}
-    heads = 0
+    # A superset head has at least as many marks and is marked in every
+    # column of ``marks``, so the least of those running maxima bounds its
+    # guard: the exact superset query was quadratic in the chunks
+    # (generation work x8.1 from n=12 to 14).
+    above = [0] * (width + 2)
+    column_max = [0] * width
     for s in range(chunks):
         marks = [j for j in range(width) if columns[j] >> s & 1]
-        later = heads
-        for j in marks:
-            later &= columns[j]
         word = prod(data[j] for j in marks)
-        guard = 1 + max((guards[i] for i in _bits(later)), default=0)
+        guard = 1 + min([above[len(marks)], *(column_max[j] for j in marks)])
         while gcd(guard, 2 * own * (reserved // word)) > 1:
             guard += 1
-        guards.append(guard)
-        heads ^= 1 << s | (1 << latest[word] if word in latest else 0)
-        latest[word] = s
+        for count in range(len(marks), -1, -1):
+            if above[count] >= guard:
+                break
+            above[count] = guard
+        for j in marks:
+            column_max[j] = max(column_max[j], guard)
         stored.append(f"{word * guard}/{_subset(highs, s) if s else t}")
 
     slots = [1] * n

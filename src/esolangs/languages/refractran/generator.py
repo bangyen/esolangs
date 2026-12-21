@@ -9,7 +9,7 @@ Constants omit fractions. Parity exchanges pairs of factors of two for
 threes, leaving the result in the low bit. Inputs are ordered exponents.
 
 Size:
-    O(T) characters; n=10 random 1847: 1,593 chars. Constants: 4n + 1 chars.
+    O(T) characters; n=10 random 1847: 1,676 chars. Constants: 4n + 1 chars.
 """
 
 from esolangs.generation.algebraic import parity_bias
