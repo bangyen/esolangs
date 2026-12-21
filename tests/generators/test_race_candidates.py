@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 
 import esolangs
-from esolangs import ExecutionLimits, GeneratorCapError
+from esolangs import GeneratorCapError
 from esolangs.registry import LANGUAGES
 from tests.support.race_force import Site, corpus, forced, hooked, race_outcomes, spread
 from tests.support.witness_tables import (
@@ -24,8 +24,6 @@ from tests.support.witness_tables import (
     row_bits,
     structured,
 )
-
-_LIMITS = ExecutionLimits(max_steps=2 * 10**7)
 
 #: Length comparisons that are not a choice between two right programs.
 _GUARDS = {
@@ -100,7 +98,10 @@ def _wrong_row(
     if most is not None and len(rows) > most:
         rows = rng.sample(rows, most)
     for row in rows:
-        if artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer != table[row]:
+        # No step limit: one routes every row through the stepping controller,
+        # ~450x the native runner on brainfuck's table walk (~200k steps a row
+        # at n = 6).  A candidate that never halts fails at the band's ceiling.
+        if artifact.evaluate(row_bits(row, n)).answer != table[row]:
             return row
     return None
 
