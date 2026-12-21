@@ -10,8 +10,10 @@ are parity and its complement: at height one the two children must differ,
 and at each successive height the two full halves must differ. Replacing
 a pair of equal leaves by a skip saves six characters; a higher skip saves
 more. Flipping row 1 of parity creates exactly one equal leaf pair and
-breaks symmetry. Thus the tree maximum is $10T-7$ through three inputs
-and $10T-13$ once both parity programs select the list at four.
+breaks symmetry. Thus the unshared tree's maximum is $10T-7$ through three
+inputs and $10T-13$ once both parity programs select the list at four. The
+shared route undercuts it from two inputs: every table generated, the
+shipped maxima are 13, 29, 67 and 141, the ledger's $U$.
 
 The list stores one literal output per set count. Write $I=0K$, and
 $P(b,d)=S(S I(Kb))(Kd)$. On a selector $a$, three rewrites reach

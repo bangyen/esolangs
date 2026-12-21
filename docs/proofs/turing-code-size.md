@@ -69,3 +69,11 @@ projections, `m=n−1` attains the largest total. Compare it with `m=n`, using
 only the latter for one input. Repeating the witness table realizes the skip.
 A constant needs only its input tape, erase rules and optional write, shorter
 than the one-essential-input candidate.
+
+From sixteen inputs the race starts at depth `bl(n // 2) − 1`, skipping the
+shallower packings, so a projection pays the least price from that depth on
+and can pass `U(m)`: 2,362 characters against 1,462 at `m=10`, `n=16`, and
+21,730 against 21,292 at `m=15`. The comparison above then holds by
+emission only: on the balanced witnesses at `n=16, 17, 18` every projection
+stays below the full-support program (21,730, 36,420 and 65,798 against
+36,365, 65,743 and 124,497).

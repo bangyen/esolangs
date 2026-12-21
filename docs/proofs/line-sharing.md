@@ -223,7 +223,7 @@ gaps.
   counter's loops are fixed, below 300 and 800.
 
 This gives $122(71T+90n+300)$ and $300(37T+90n+800)$ pixels. Random tables
-take 28% of it at six inputs, 23% at eight and 14% at twelve, about 1,500
+take 45% of it at six inputs, 23% at eight and 14% at twelve, about 1,500
 pixels a row, because strands lean alike and nest. The trees took 16,300.
 
 ## Executed evidence

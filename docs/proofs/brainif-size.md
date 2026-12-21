@@ -1,6 +1,8 @@
 # BrainIf residual DAG size at eighteen through twenty-five inputs
 
-The default generator also considers the [suffix-word layout](brainif-banks.md) from eight inputs.
+These bound the DAG route alone. The default maximum is the
+[suffix-word layout's](brainif-banks.md) price, which races it from eight
+inputs: 683,622 characters at eighteen inputs against the DAG's 1,786,226.
 
 The upper layers have at most $2P-1$ nodes down through sixteen-row
 blocks, where $P=16384$. The eight-, four- and two-row layers add at

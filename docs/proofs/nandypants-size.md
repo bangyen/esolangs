@@ -85,14 +85,17 @@ prices these occurrences and exceeds $F$ at each $n=7,\ldots,1024$.
 At five and six inputs the native public generator attains 217 and 291
 characters on all three matching witnesses.
 
-For $n\ge1025$, $w\ge512$, $q=8$, $c\le T/w^2$ and $n/w<2.05$
-by maximality of $s$. There are fewer than $1.01c$ decoder words. Every
+For $n\ge1025$, $w\ge512$, $c\le T/w^2$ and $n/w<2.05$
+by maximality of $s$, and $q\le2^{n/3}$, $G<2^{2n/3}$. There are fewer than
+$1.01c$ decoder words. Every
 even label has at most $d=.302w+2$ digits. Each definition, body and
 separator costs at most $3d+6$. Each odd fork costs at most $2(.302n+1)+2$
 characters since its label is below $T$. Thus
 $$
-F\le 11n+200+(G+6)(.604n+4)+10G+Md+1.01c(3d+6)<.48T.
+F\le 11n+200+q(q+4)+(q+G)(.604n+4)+G(q+2)+Md+1.01c(3d+6)<.48T.
 $$
+Here $Gq=M=T/w$ and $Md\le.306T$; the terms in $q^2$ and $nG$ are below
+$n2^{2n/3+2}$. The formula gives $.304T$ at 1,025 inputs.
 For the chain put $A=\log_{10} P>.297n$. Summing $\log_{10}i$ by
 integration gives at least $(P-1)(A-1)$ digits in $P-1$ distinct names,
 and at least $(P-2)(A-1)$ in $P-2$ names. For $P\ge C$, at least
@@ -113,6 +116,8 @@ takes fifteen commands including both end labels. The total maximum is
 $$
 E=10n+2k+4q+3h+6s+27.
 $$
+The bank's flag scan is the $4q$: with $q=2^{\lfloor n/3\rfloor}$ the
+count grows as $T^{1/3}$, 354, 814 and 4,515 at 15, 21 and 30 inputs.
 Use the last selector, zero prefix and all-one suffix. XOR the selected
 word to the repeated pair 10: every higher pair is diagonal, the last bit
 takes the longer bottom path and prints zero. The chain ceiling $12n+16$
@@ -137,11 +142,11 @@ When chains win, their token count is at most their source size, at most
 $F\le(n+2)R$ by the largest bank label and its optional space.
 Their workspace is at most $b(R-2)+b(2(n+2))+b(n)+16$, below $V$.
 Projection adds $8(n-m)$ commands to an $m$-input bank.
-As $n$ increments, $s,k,h$ never decrease and at most one of them grows.
+As $n$ increments, $s$ and $k$ never decrease, and $h$ falls by one only
+when both grow (first at 23 to 24), where $2+4q$ more than repays its three.
 Thus $E$ grows by at least ten per input. The full token count also grows
-by at least ten: the setup adds ten, and all fork, bank and decoder
-counts are nondecreasing (there are always $M$ top references and each
-additional decoder level adds its own body and child references).
+by at least ten, by direct pricing at $n=5,\ldots,399$: the setup adds ten
+and the $M$ top references double every input or two.
 Projected pointers and tape extents fit the full bound, even if an omitted
 input reads into the final scratch cell. Through four inputs the chain formula is $b(r-1)+b(n)+16-C_0$ for
 $r$ tokens, where $C_0$ marks a constant prefix. The source maxima

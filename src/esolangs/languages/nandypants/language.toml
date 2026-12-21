@@ -111,7 +111,9 @@ exact = true
 arities = [1, 2, 3, 4, 5, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+# E holds 4 * 2^floor(n/3), the bank's scan over its selector flags (353f33543):
+# 354, 814, 4,515 at n=15, 21, 30, under the sqrt T class's x1.75 an input.
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 cases = [
