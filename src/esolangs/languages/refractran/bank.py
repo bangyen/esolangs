@@ -19,7 +19,8 @@ every later chunk whose columns include these, and no ``k`` divides an earlier
 one.
 """
 
-from math import gcd, prod
+from functools import cache
+from math import gcd, isqrt, prod
 
 from esolangs.generation.fraction_templates import fraction_template
 from esolangs.generation.projection import read_at
@@ -27,7 +28,17 @@ from esolangs.generation.template import TemplateLayout
 
 
 def primes_through(bound: int) -> list[int]:
-    """Sieve each composite once, at its least prime factor."""
+    """The primes up to ``bound``; a fresh list over a cached sieve."""
+    return list(_sieve(bound))
+
+
+@cache
+def _sieve(bound: int) -> tuple[int, ...]:
+    """Sieve each composite once, at its least prime factor.
+
+    The bound depends only on the arity, and the exhaustive n=4 size test
+    sieved five times a table (20,458 calls in 4,096 tables).
+    """
     composite = bytearray(bound + 1)
     primes: list[int] = []
     for value in range(2, bound + 1):
@@ -40,7 +51,7 @@ def primes_through(bound: int) -> list[int]:
             composite[multiple] = 1
             if value % prime == 0:
                 break
-    return primes
+    return tuple(primes)
 
 
 def bank_primes(n: int, low: int) -> tuple[list[int], int]:
@@ -85,17 +96,18 @@ def bank(table: str, n: int, used: list[int], low: int) -> TemplateLayout:
 
     reserved = prod(named)
     foreign = reserved // prod(lows)
-    tags: list[int] = []
+    # Every divisor of an earlier tag, so a tag dividing one is a set lookup.
+    taken_divisors: set[int] = set()
     fractions = []
     for j, (column, flip) in enumerate(zip(columns, common, strict=True)):
         for marked in range(1 + bool(column)):
             taken = _subset(lows, j) * (data[j] if marked else 1)
             tag = 1 + (marked == flip)
-            while gcd(tag, foreign * taken) > 1 or any(
-                earlier % tag == 0 for earlier in tags
-            ):
+            while gcd(tag, foreign * taken) > 1 or tag in taken_divisors:
                 tag += 2
-            tags.append(tag)
+            for d in range(1, isqrt(tag) + 1):
+                if tag % d == 0:
+                    taken_divisors.update((d, tag // d))
             fractions.append(f"{taken}/{tag * z}")
     fractions += [f"{y}/{q}", f"{y}/{t * z}"]
 
