@@ -36,7 +36,7 @@ same cells, so the first completed pass is already a fixed point.
 
 The scan emits $S=3M+11n+37$ commands and keeps its at most $2n+7$
 paint cells whatever the row: 170, 202, 239 bits at $n=6,7,8$. The
-folded scan keeps about $2\sqrt T+2n$ cells: at most 203, 289, 315 bits, set by the row alone.
+folded scan keeps about $2\sqrt T+2n$ cells: at most 203, 289, 328 bits, set by the row alone.
 
 From $n=7$ the east corridor, with $L$ lane cells and $a$ painted
 answers, has $4L+3a+3n+M-2$ characters. The folded scans have

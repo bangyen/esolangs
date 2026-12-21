@@ -108,7 +108,7 @@ exact = [1, 2]
 arities = [1, 2, 3, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Every cell the head can reach, layout cells as bytes.
@@ -122,7 +122,7 @@ exact = [1, 2]
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 expression = "F"

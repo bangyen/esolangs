@@ -1,32 +1,34 @@
 # Container worst-case source size
 
-The default maximum is 164, 239, 334, 465 and 633 characters at one
+The default maximum is 164, 239, 334, 356 and 453 characters at one
 through five inputs. From six inputs it is the packed price $P$ below.
-For example, the eight-input maximum is 1,451 characters.
+For example, the eight-input maximum is 1,072 characters.
 
 ## Pricing the packed lookup
 
 Let $T=2^n$, $s=\min(\max(1,\lfloor(n-2)/2\rfloor),\lceil\log_2(4n)\rceil)$,
 $S=2^s$, $e=n-s$ and $B=2^e$. Split the table into $B$ unsigned $S$-bit
-words. The high input counter is live for one tick. The word container
+words. Each packed input sits in IN for as many ticks as it counts, and one
+rule a counter adds the ones. The word container
 starts at the first word and adds each successive difference whose block
 address is at most the counter. The low inputs select a bit of that word
-by comparing successive binary place values. The selected word is live
-for decoding, and the program exits after $2n+2S+2$ ticks. Since $S<8n$,
-the default still takes linear time in the input count.
+by comparing successive binary place values. The program exits at the
+ledger's tick $E$, which doubles every two inputs: 64, 128, 512 and 1,538
+at 8, 10, 14 and 18.
 
 Put $M=2^S-1$, $d=\mathrm{digits}(M)$, $D=10^{d-1}$ and
 $q=\lfloor M/D\rfloor$. Let $H$ be the fixed text length, including all
 clock, input, counter, decoder and output rules, excluding the first
 word's digits and the difference lines. A nonzero difference at $i$
-costs its signed decimal length plus $5+\mathrm{digits}(i)$ characters.
+costs its signed decimal length plus $5+\mathrm{digits}(B+i)$ characters:
+the counter shows its sum plus the block count.
 The five characters are the newline, space and comparison with `b`.
 The initial word costs at most $d$. A difference costs at most $d+1$
 signed characters. Attaining that price requires descending by at least
 $D$, so at most $q$ consecutive differences can attain it. Thus
 
 $$
-P=H+d+(d+6)(B-1)+\sum_{i=1}^{B-1}\mathrm{digits}(i)
+P=H+d+(d+6)(B-1)+\sum_{i=1}^{B-1}\mathrm{digits}(B+i)
      -\lfloor(B-1)/(q+1)\rfloor.
 $$
 
@@ -49,9 +51,10 @@ words in order. For each final word and packed price keep the largest
 threshold price. An appended word adds its difference line, its internal
 bit transition and the boundary transition where present. With no
 ignored inputs these two prices are exact. With an ignored input the
-threshold emits at most fifteen change lines and already fits below 633.
-The resulting maximum of the smaller price is 633, attained by the table
-`b4d552d2` in hexadecimal. At six and seven inputs use bytes `d2`
+packed route emits at most seven word changes and fits below 453.
+Both prices reach 454 on one table only, `e4e4e4e4` in hexadecimal, which
+the tree ships at 349. The maximum is therefore 453, attained by
+`d24e4e44`. At six and seven inputs use bytes `d2`
 repeated up to the final byte `f5`. At eight through thirteen choose
 $u=\lfloor(M-qD)/(q+1)\rfloor$. The offset is the reversed $e$-bit
 block index plus the alternating $S$-bit mask starting with one,

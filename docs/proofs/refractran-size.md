@@ -3,7 +3,7 @@
 The default template's worst length is 13, 38, 75 and 111 characters at
 one through four inputs, by generating all 65,812 tables. From five inputs
 $S(n)$ below bounds it. The generator emits the shortest of a decision
-diagram and up to four banks, so the least of their bounds holds for every
+diagram and up to three banks, so the least of their bounds holds for every
 table.
 
 ## The bank

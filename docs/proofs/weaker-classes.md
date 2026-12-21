@@ -41,9 +41,10 @@ stack was never lower in between.**
 
 - If it does, no step in between read below the first `w` items. So the same steps
   follow the second time, and so on.
-- If the run goes on forever, either some height comes back infinitely often with
-  nothing lower after some point, or each height has a last visit. Take those
-  steps. There are infinitely many and finitely many keys, so two share one.
+- If the run goes on forever, take the steps whose height no later step goes
+  below. There are infinitely many: the least height reached from any point on
+  is reached at such a step. The stack is never lower between two of them, and
+  there are finitely many keys, so two share one.
 
 So a run that is followed until it halts or such a pair shows up always ends. The
 [check](../../tests/support/lasso.py) keeps the keys at the heights that nothing has

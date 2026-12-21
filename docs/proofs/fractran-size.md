@@ -101,7 +101,7 @@ Their three appearances alone cost more than $0.69T$. The words and their
 groups cost at most $(T/w+1)(0.302w+0.302(n+2)+8+\log_{10}n^2)$: the largest
 denominator exponent is below $4T$ and a bank prime is below $n^2$. The other
 fractions number at most $n^2$, each under $2n$ characters. Since
-$w\ge n-1$, the total is below $0.65T$. The diagram therefore cannot undercut the tagged lookup.
+$w\ge n-1$, the total is below $0.66T$. The diagram therefore cannot undercut the tagged lookup.
 
 ## Commands and written bits
 

@@ -1,8 +1,22 @@
 # Subleq and S*bleq worst-case source size
 
 Both maxima are attained on full-support tables. With $T=2^n$ rows,
-Subleq uses one cell per bit through nine inputs and S*bleq through ten.
-From the next arity the maximum is the packed decoder size.
+Subleq prices one cell per bit through nine inputs and S*bleq through ten,
+and the packed decoder from the next arity. A lookup of row pairs races
+both, and the maximum is the smaller price: the pairs set it at five
+through ten inputs for Subleq (1,356 against 1,788 at ten) and six through
+eleven for S*bleq (2,447 against 3,349 at eleven).
+
+## Row pairs
+
+A cell holds two rows as one digit, 0 to 3. The last essential input
+leaves the load address and picks a threshold or an interval test on the
+loaded value. The image depends only on the essential layout, so
+`pair_chars`, its full-support length, is exact on every full-support
+table: $T$ payload characters plus a reader of $O(n)$ operands. It is
+below the bit price from five inputs (Subleq) or six (S*bleq) and above
+the packed price from eleven or twelve, by direct pricing through 22 and
+by its payload against the $0.315T$ packed bound below thereafter.
 
 ## One cell per bit
 
@@ -21,7 +35,8 @@ weighted reads. The all-zero payload in the $m$-input packed layout gives
 a lower bound on every competing packed size, even before charging its
 ignored reads. The integer comparison in `test_projected_bit_lookup_dominates_small_packed_headers`
 covers every such pair. The public generators attain the bit price on
-$F(j)=\operatorname{popcount}(j^2)\bmod 2$ at each small arity. The
+$F(j)=\operatorname{popcount}(j^2)\bmod 2$ through four inputs (Subleq)
+or five (S*bleq), and the pair price on the same table above that. The
 tests run every row. For larger full-support tables, the bit lookup exceeds
 the packed ceiling by direct pricing through 255 inputs and by its payload
 alone thereafter, using the $0.315T$ bound below.
@@ -45,15 +60,14 @@ twice where the chunks saved outweigh the longer power table
 (`_chunk_shift`). Every check below prices the width the decoder uses, and the
 choice only lowers the price of the least width.
 
-For chunks of $n$ rows, if $H$ counts the header and, for S*bleq, its terminal triple, the price is
+If $H$ counts the header and, for S*bleq, its terminal triple, the price is
 
 $$
-H+\lfloor T/n\rfloor (2+d(2^n-1))
- +\mathbf{1}_{r>0}(2+d(2^r-1)),\qquad r=T\bmod n,
+H+(T/P)\,(2+d(2^P-1)),
 $$
 
 where $d$ counts decimal digits. Each negative literal adds a sign and
-a space. `packed_chars` assembles the header alone, including the indirect
+a space. $P$ divides $T$, so there is no partial tail: $r=0$ below. `packed_chars` assembles the header alone, including the indirect
 halt address past the payload. This counts each operand at its own width
 when a power of ten falls inside the header.
 
@@ -68,13 +82,13 @@ thus gives the upper bound.
 
 ## Forcing the trees to lose
 
-Let $f=n-\lfloor\log_2(2^n-10^{\lfloor\log_{10}2^n\rfloor})\rfloor$.
+Let $f=P-\lfloor\log_2(2^P-10^{\lfloor\log_{10}2^P\rfloor})\rfloor$.
 Fixing the last $f$ rows of each little-endian chunk to one gives its
 widest spelling. Set the partial tail entirely to one.
 
 Divide the table into $K=T/b$ aligned blocks of dyadic width $b$.
 Write $q=b/4$, $h=\lceil\log_2(K)/4\rceil$. Choose the smallest $b$
-with $q-f\ge h+3$ and $b-r>f$. We also require $q\le n-f$ and $K\ge128$.
+with $q-f\ge h+3$ and $b-r>f$. We also require $q\le P-f$ and $K\ge128$.
 The middle $30$ of the $32$ aligned groups of $K/32$ blocks use a
 different region bit from the two outside groups.
 
@@ -110,7 +124,8 @@ For $M=30K/32$ middle blocks, the group interiors supply $M-30$ branch
 targets and the blocks supply another $M$. A previously placed fallthrough
 half adds one relay. At most $n2^{2h}$ different fallthrough halves are
 possible: for a fixed orientation and region their two index slices and
-the block start modulo $n$ determine them. Counting one target, its two
+the block start modulo $P$ determine them, and a dyadic block has at most
+$\max(1,P/b)\le n$ starts. Counting one target, its two
 other operands and the separators per instruction gives the tree floor
 
 $$
@@ -119,8 +134,8 @@ $$
 
 ## Checking the arity ranges
 
-- At $n=10$ Subleq's registered witness attains the price. At
-  $n=11,12$ both generators attain it on their registered witnesses.
+- At $n=11$ Subleq's registered witness attains the packed price, and at
+  $n=12$ both generators' do. Below that the witnesses ship row pairs.
   For $13\le n\le24$, S*bleq's existing modular sequence supplies widest
   chunks and has full support. The finite check counts distinct split
   residuals at aligned widths 16, 32, 64, 128 and 256. Each emits a test.
@@ -134,26 +149,30 @@ $$
   complete construction runs on both machines.
 - For $n\ge256$, $f\le n/32$ as shown below. The smallest dyadic
   width at least $6n/5$ already has room for the tags, slices and
-  terminal zero, so the chosen $b<2.4n$. Hence $q<n-f$.
+  terminal zero, so the chosen $b<2.4n$. Hence $q<n-f\le P-f$.
   Since $K>2^n/(2.4n)$, $n2^{2h}+30\le K/64$ and
   $d(K/32-2)\ge0.28n$ (use $K/32-2\ge K/64$). The tree floor exceeds
-  $0.32T$. The packed price is below $0.315T$: there are at most
-  $T/n+1$ chunks of at most $0.302n+3$ characters each. The header has
+  $0.32T$. The packed price is below $0.315T$: there are
+  $T/P$ chunks of at most $0.302P+3$ characters each, and $P\ge n$. The header has
   fewer than $50n+210$ cells, all addresses below $50n+210$ except
   the one indirect terminal pointer. Even charging $n+1$ characters
   per header cell fits the stated bound throughout this range.
 
-For $256\le n<4096$ the test checks $32f\le n$ directly. For
-$4096\le n<10^{17}$, let $a/q=199573345342948375/662968302885398144$.
+$f$ depends on $n$ through $P$ alone, and $n\le P<8n$. For $256\le n<4096$,
+$P$ is a power of two from 256 to 16,384 and the test checks $f\le5$ at
+each. For $n\ge4096$ and $P<q/2$, let
+$a/q=199573345342948375/662968302885398144$.
 This reduced fraction satisfies $|\log_{10}2-a/q|<1/q^2$
-(the first 45 decimal places suffice). Since $n<q/2$,
-$\delta=n\log_{10}2-\lfloor n\log_{10}2\rfloor>1/(2q)$.
-Concavity gives $1-10^{-\delta}\ge\delta/2$ and $f\le\lceil\log_2(4q)\rceil$.
+(the first 45 decimal places suffice). Since $P<q/2$,
+$\delta=P\log_{10}2-\lfloor P\log_{10}2\rfloor>1/(2q)$.
+Concavity gives $1-10^{-\delta}\ge\delta/2$ and
+$f\le\lceil\log_2(4q)\rceil\le62<n/32$.
 
-For $n\ge10^{17}$ apply the real-field bound for two logarithms to
-$\Lambda=10^{\lfloor n\log_{10}2\rfloor}2^{-n}-1\ne0$.
+For $P\ge q/2$, so $n>4\cdot10^{16}$, apply the real-field bound for two
+logarithms to
+$\Lambda=10^{\lfloor P\log_{10}2\rfloor}2^{-P}-1\ne0$.
 Over the rationals the heights are $\ln10$ and $\ln2$ and the largest
-exponent is $n$. The coefficient $1.4\cdot30^5\cdot2^{4.5}\ln10\ln2$
-is below $10^{10}$. Thus $f\le1+10^{10}(1+\ln n)/\ln2\le n/32$,
-using monotonicity of $(1+\ln n)/n$.
+exponent is $P$. The coefficient $1.4\cdot30^5\cdot2^{4.5}\ln10\ln2$
+is below $10^{10}$. Thus $f\le1+10^{10}(1+\ln 8n)/\ln2\le n/32$,
+using monotonicity of $(1+\ln 8n)/n$.
 [Bugeaud, Mignotte and Siksek, Theorem 9.4, p. 989](https://annals.math.princeton.edu/wp-content/uploads/annals-v163-n3-p05.pdf#page=21)

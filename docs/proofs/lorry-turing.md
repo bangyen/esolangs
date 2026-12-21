@@ -52,5 +52,5 @@ sweep and each way out takes a constant. As `8^p = O(t^3)`, the sum is `O(t^3 lo
 
 ## Checks
 
-The test runs 24 random machines, of 5 to 11 steps, and one that needs two rounds, and compares all depots but the fuel. Ten random machines that do not halt ran against a simulator
+The test runs 24 random machines, of 6 to 11 steps, and one that needs two rounds, and compares all depots but the fuel. Ten random machines that do not halt ran against a simulator
 in a script not kept here, for 122 to 830 steps and four rounds each. The tape, the head and the state were right before each step.

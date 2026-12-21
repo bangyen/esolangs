@@ -20,7 +20,7 @@ tests = [
 [proof_status]
 labels = ["tree"]
 evidence = "docs/proofs/flipscript-size.md"
-qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words; sweeps combine exactly addressed groups above 62 retained inputs"
+qualification = "shorter of the shared decision diagram and a projected lookup with 48-bit words; a Gray-order scan answers above 62 retained inputs"
 
 [evidence]
 version = 1

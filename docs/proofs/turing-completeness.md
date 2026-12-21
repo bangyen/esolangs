@@ -32,7 +32,7 @@ like any other.
 
 **What is run.** Each language's `test_*_class.py` holds its compiler and
 runs seeded machines against a
-[simulator](../../tests/support/counter_machine.py). At most 300 are tried, and 161 of
+[simulator](../../tests/support/counter_machine.py). One fixed machine and at most 300 random ones are tried, and 162 of
 those halt within 300 steps. Slow languages try fewer, or only machines that halt
 within 6 steps. Some compilers take machines with [two stacks](efficiency.md), where a counter is
 a stack of 1s. States are added to print the halting counters. A language with no

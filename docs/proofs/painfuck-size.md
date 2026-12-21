@@ -38,7 +38,7 @@ more to mark the first. The rest of the program depends on $w$ alone: 56,
 $T+5n+30$, with equality of the two bounds at $n=7$. From twelve inputs
 $2^w>2n^2$ leaves $T/16$ above the forks, and the rest grows
 as $\log^2 n$. An ignored input halves $T$ and costs one character. Tables
-of fewer than two essential inputs stream in at most $n+4$.
+of fewer than two essential inputs stream in at most $2n+7$.
 
 A selected word may be dearer than the mean. A value takes at most four
 characters, only one does at either offset, and a repeated one is copied

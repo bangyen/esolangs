@@ -9,8 +9,8 @@ $$
 W(n)=1190+24(n-10)+206(G-2)+\operatorname{digits}(G)-1.
 $$
 
-Above 62 inputs, groups of exactly addressed banks attain the swept lookup
-price below. The source size is linear in $T$ at every arity.
+Above 62 inputs a Gray-order scan ships, bounded by $256T$ below. The
+source size is linear in $T$ at every arity.
 
 ## Beyond binary64 addressing
 
@@ -41,9 +41,9 @@ its entire line range fits the exact integer range.
 
 ## Packed lookup
 
-The generator races the diagram against a lookup for six or more inputs.
-The lookup reads every physical input and uses at least six positions,
-including every essential one. For $r$ retained bits let $g=\min(r,9)$.
+The generator races the diagram against a lookup for five or more inputs.
+The lookup reads every physical input and uses at least six positions
+(five at five inputs), including every essential one. For $r$ retained bits let $g=\min(r,9)$.
 The high $r-g$ bits select a bank. Of the $g$ low bits, the first $g-4$
 give $y$. Dividing $y$ by three gives a word index and a remainder.
 The last four bits give an offset $b$. Repeated squaring and multiplication
@@ -106,84 +106,25 @@ halt the line and input cursors reach $R$ and $2n$. Each one-letter
 numeric variable costs 96 bits, and the three indexed names cost an extra
 byte each. Packed paths reach halt with all their variables live.
 
-## Swept lookup
+## Gray scan
 
-For $n\ge63$ let $h=n-60$, $G=2^h$ and $B=2^{51}$. Read the first
-60 inputs into the direct decoder. Group $q$ contains the rows congruent
-to $q$ modulo $G$. Its $B$ banks can therefore use the same decoded
-prefix throughout the run. The longest skips over a group are $2B+7$
-and $2B+8$. These and every within-group jump are exact binary64 integers.
+Above 62 retained inputs no bank jump is an exact binary64 integer, and
+the generator scans the rows instead. Each retained input is stored
+inverted in a match flag, and tail $j$ is the product of the flags from
+$j$ up, so the first tail is one exactly when the row under the scan is
+the input row. Rows come in Gray order: a step that changes bit $c$
+toggles one flag and refreshes the $c+1$ tails below it. Three more
+lines a row stop, or print the row's answer, on the first tail. No jump
+is emitted, and each input is read once.
 
-Visit groups in bit-reversed suffix order. Adjacent groups differ in the
-first unread bit. Their parents differ in the next bit, and so on. Emit
-each parent just after its two children. Forward pass $j$ reads suffix
-bit $j$ into Q. On pass one each group looks up its prefix and writes
-the result to U or V according to its side. Subsequent passes skip its
-banks. Reverse passes skip every bank and leave the registers alone.
-
-A height-$j$ node has $j-1$ one-shot timers. Each early forward pass
-consumes one timer and skips the node body. On pass $j$ its two children
-have supplied U and V. The left-to-right expression `V-U*Q+U` selects
-the appropriate one. A nonroot node initializes a local decay with
-budget one plus the selected bit and executes it once. On the next pass
-it clears Z and the remaining budget sets Z exactly when the saved bit
-was one. It writes Z to the parent register for its side, then expires.
-Thus the root outputs the selected row on pass $h$. Each input is read once.
-
-Write $d(x)$ for decimal width and
-$C=206B+86+d(2B+7)+d(2B+8)$ for a widest group. Then
-
-$$
-W(n)=1947+57+GC+162(G-2)+83+36(G-h-1).
-$$
-
-The decoder costs 1,947 characters and the sweep framing costs 57.
-Each group contributes its banks and two skips. Each of the $G-2$
-nonroot nodes costs 162 before timers, and the root costs 83. Each
-timer costs 36 and there are $\sum_{j=1}^h(j-1)G/2^j=G-h-1$.
-A direct lookup with at most 62 retained bits costs at most
-$W(62)+12(n-62)$ by the discarded-read count above. This is smaller
-at 63 inputs and the swept price grows by more than 12 per input.
-Racing an eligible diagram can only shorten the result.
-
-To attain the price, split a row into a 56-bit tag $a$, a seven-bit
-selector $i$ and the extra $n-63$ bits. In each group, reserve the
-last three rows of every aligned 16-row block. Set them to `110` in
-even full words and `111` in odd or short words. This attains the
-198-character word lines as above. On free rows use bit $i$ of $a$
-for $i<56$, one for $i=56$, and zero otherwise. XOR this value with
-the parity of the extra bits. Selectors 0 through 103 are always free
-because the low four bits of the 60-bit prefix are $\lfloor i/8\rfloor$.
-
-With the extra bits zero the selectors distinguish $2^{56}$ different
-nonconstant subtables at depth 56. Their two lines per node already
-exceed the diagram cutoff. All tag bits matter by their selector.
-With $a=1$, selector zero differs from every one-bit selector.
-Every extra bit flips a free row. Thus projection retains all inputs
-and the generator emits the widest swept lookup at every $n\ge63$.
-
-For the command count each group costs eight steps on the first pass,
-three on each later forward pass and two on each return. At level $j$
-put $t=j-1$. Across $h$ forward passes, the node reaches timer bodies
-$ht-t(t-1)/2$ times, in addition to $h(2+t)$ timer tests and framing
-steps. Its other forward steps total $t+3$ at the root and
-$t+11+2(h-j-1)$ elsewhere. Each return visits all $6+2t$ root lines
-or $10+2t$ nonroot lines. Summing over $G/2^j$ nodes per level and
-adding the decoder and turns gives `sweep_steps`. The swept witness
-attains this count. A direct decoder with discarded reads or a diagram
-executes only $O(n)$ steps, at most $n+183$ or $2n+3$, respectively.
-
-Each visited decay retains its source line index and one budget bit.
-The run visits all decays, writes all decoder and reduction registers,
-and reaches the last line and input cursors at halt. This gives the
-written-state price in `workspace_terms`. There are $\Theta(G)$ counters,
-a constant fraction at indices requiring $\Theta(n)$ bits each. Both
-worst-case steps and written workspace therefore grow as $\Theta(nT)$.
-At 63 inputs the witness has 3,710,966,092,953,292,851 characters.
-Native execution with indexed bank lines reaches 611 commands and
-4,220 written bits. On the original counterexample it now prints zero
-at row 1,024. Reduced-width controls compare every indexed line with
-the materialized source.
+Bit $c$ changes on $T/2^{c+1}$ rows, so a row costs one toggle and two
+refreshes on average beside its three fixed lines: six commands and
+about 104 characters with one-letter name suffixes. A suffix gains a
+letter only from index 26, on a $2^{-26}$ share of the rows. The ledger's
+$256T$ characters and $6T+3n+4$ commands bound this at every $n\ge63$;
+neither is claimed attained. A diagram no longer than the scan ships
+instead. The $2n+1$ flags and tails are the written state.
+[Reduced-range run](../../src/esolangs/languages/flipscript/tests/test_sweeps.py)
 
 ## Counting the emitted jumps
 

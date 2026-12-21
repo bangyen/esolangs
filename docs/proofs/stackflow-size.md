@@ -42,7 +42,7 @@ takes two in its three mentions. So the spelling costs the mentions of the rest,
 which is most when all kinds are equally frequent. Fewer essential inputs give
 a smaller table and four characters an ignored input.
 
-The bound is the smallest of $l=1$ (through $n=9$), $l=2$ (through $n=15$) and
+The bound is the smallest of $l=1$ (through $n=9$), $l=2$ (through $n=14$) and
 $l=3$. A shuffled table with every kind equally often attains it, as the
 diagram and the packed columns are longer there. At four characters a block it
 is $\Theta(T)$.

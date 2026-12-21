@@ -2,8 +2,8 @@
 
 Let $n$ be the number of inputs, $T=2^n$, $s$ the number of positive rows
 and $w=12n+32$. The generator races the pruned tree, weighted lookup and
-shared layout; through three inputs the tree ships every nonconstant
-table, and from four the lookups ship 63,300 of 65,534. Below seven
+shared layout; through two inputs the tree ships every nonconstant
+table, at three the lookups ship 106 of 254, and at four 63,300 of 65,534. Below seven
 inputs the tree maxima below bound the race; from four they are not
 attained, the lookup winning their witnesses. At four to six inputs the
 plain lookup's ceiling $3(4T+53n+7)$ (the crossing's lookup area at one

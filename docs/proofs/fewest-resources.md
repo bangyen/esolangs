@@ -32,7 +32,7 @@ The last four multiply and find remainders. So one number `2^a 3^b` holds both c
 increment multiplies it by 2 or 3, and a test is whether it divides. No other value is kept from one step to the
 next.
 
-Each has a second compiler in its class test that does this. They run the 161 machines of
+Each has a second compiler in its class test that does this. They run the 162 machines of
 [the others](turing-completeness.md) that halt within 300 steps, and print or return the same counters.
 
 **Nothing bounded is needed besides,** but in Whitespace.

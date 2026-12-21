@@ -30,7 +30,8 @@ push of N can only narrow either. The area is at most
 
 Take the first pair 01, N/2−2 pairs 11 and the rest 00. Then D=7T/8 and
 F+1≥D. `lookup_witness` scatters the 11 pairs so that the shared
-route is wider; the measured area equals the bound at n=3..12.
+route is wider; the measured area equals the bound at n=4..12. At n=3 the
+witness measures 18 and `00000111` attains the bound, 46.
 
 ## Other layouts
 

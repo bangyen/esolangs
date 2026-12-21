@@ -115,10 +115,10 @@ The top entries need at most $.302w+3$ digits and $R<T$ gives at most
 $.302n+1$ digits for prefix targets. There are fewer than $1.01c$
 word blocks across the decoder. Each word costs at most $17+2d$
 characters, each dispatch at most $6+d$ and each prefix node at most
-$12+\operatorname{digits}(R)$. Setup and printers fit in 512 characters.
-Since $q=8$, the full price satisfies
+$12+\operatorname{digits}(R)$. Setup and printers fit in 1,024 characters.
+Since $q=32$, the full price satisfies
 $$
-F/T\le512/T+(.302w+9)/w+(13+.302n)/(8w)+1.01(23+.604w)/w^2<.405.
+F/T\le1024/T+(.302w+9)/w+(13+.302n)/(32w)+1.01(23+.604w)/w^2<.405.
 $$
 
 Let $A=\log_{10}P>.297n$. The prefix contributes at least $P(A-1)$
@@ -142,11 +142,12 @@ commands. A chain uses at most three commands per input and always has a
 fall-through at the first two levels. Its two setup and two output commands
 therefore give $3n+2$. On the four-residual witness the two initial zeros
 enter the path and every remaining one takes both jumps. At 7 through 13 inputs
-the native path tests attain the larger price. From 13 inputs the chain
-bound dominates. Its witness has at most four nodes per layer, hence
+the native path tests attain the larger price. The bank path stays the
+longer through 38 inputs (50 against 41 at 13, 70 against 47 at 15); from
+39 the chain bound dominates, since $q=32$ and $s\le n-35$. Its witness has at most four nodes per layer, hence
 costs at most $41+4n(17+2n)<6T/n$ characters, below the $M$ dispatch
 lines alone (the actual prelude covers the final newline). The inequality
-holds at 13 and $2^n$ grows faster than the cubic on multiplying by $n$.
+holds from 13, as $2^n$ grows faster than the cubic on multiplying by $n$.
 
 The bank's register file peaks at $270+\mathrm{bl}(q+3)$ bits. It writes
 three six-bit ASCII registers and one selector whose largest index is
