@@ -179,8 +179,15 @@ over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
 bit it reads (`01`) still needs its split: an eastbound wire cod sends a
 copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
 and a trap's exit valve passes only 0, so one arm cannot carry two
-answers (2026-12-18). See the archived measurements for
-the other trials.
+answers (2026-12-18). Qrain's lookup word keeps one empty scratch queue
+per two answer cells: the decoder's `[>>>]` jump exits only on an empty
+queue, and every group start is some address's landing.  Four answers a
+group would cut the word walk 3.2/3.6/6.8% at n = 8/10/12 before its
+two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
+skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
+`@` a one, 84% of n = 12; that scheme's floor leaves ~14% (newlines and
+wiring), so a cut needs cells holding several rows' bits and a new reader.
+See the archived measurements for the other trials.
 
 ### Searches
 
