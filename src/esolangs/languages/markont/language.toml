@@ -123,9 +123,10 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # floor(log2 n) and one slot input has runs of 2^(q+1) > n rows, each O(n)
 # characters.  A table with ignored inputs stays below it, since one more
 # input adds at least 12 (test_an_ignored_input_saves_more_than_it_costs).
+# Attained at n=1 and 2 (304, 330).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = false
+exact = [1, 2]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 1
 unit = "characters"

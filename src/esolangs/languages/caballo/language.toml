@@ -142,14 +142,15 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # + a branch costs 2 or 3, or 4 for the moves 01-11, 11-00, 00-10 and
 # their shortcuts; no cycle has them all, so at most three steps in four
 # cost 4. With 17 to count, the n pops and the outer ( + ) it totals
-# 27T/8+16n-14. Steps at every pair use three inputs, so it is not attained.
+# 27T/8+16n-14, attained at n=5..7 by tables found by hill-climbing emitted
+# size (resource_witnesses.longest); n=8 reached 976 of 978.
 cases = [
     { through = 2, expression = "31" },
     { through = 3, expression = "59" },
     { through = 4, expression = "105" },
     { expression = "27T/8+16n-14" },
 ]
-exact = [2, 3, 4, 5]
+exact = [2, 3, 4, 5, 6, 7]
 arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 2
 unit = "characters"
