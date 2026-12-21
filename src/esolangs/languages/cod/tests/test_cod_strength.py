@@ -88,7 +88,8 @@ def _wrong_gaps(code: str, *, spare: bool) -> int:
     """Wrong answers to ``z < |x - y|``, or with ``spare`` false ``z < w + |x - y|``."""
     wrong = 0
     for x, y, z in product(range(1, 24, 2), repeat=3):
-        w = (x * y) % 7 | 1
+        # The race for z ignores w; the second prints need an odd one.
+        w = (x * y) % 7 if spare else (x * y) % 7 | 1
         if z == w + abs(x - y):
             continue  # On the boundary the two second prints share a tick.
         io = ScriptedIO(f"{x} {y} {z} {w}")

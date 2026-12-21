@@ -227,6 +227,9 @@ copies the wrong way. They carry known values, so a `<` placed where that value 
 So COD cannot compare the numbers of 0s and 1s in its input, which a one-counter
 machine does.
 
+A program *tells* a relation if on every tuple it halts, raising on none, and no output it gives on a tuple in
+the relation is one it gives on a tuple outside.
+
 **One number.** `classify` prints 1 if `v` is in a given eventually periodic set and 0 if
 not, and halts. A copy of `v` for each residue `r` goes back and forth, and gets out iff it
 is 0 at one end, which is iff `v` has that residue. By the next paragraph no other set can be
@@ -296,9 +299,11 @@ proof](cod-emptiness-undecidable.md) do it: they start the next read at a time t
 
 <a id="three-numbers"></a>
 **Three numbers.** Read `x`, `y` and `z` in that order. Fix the residue of `x` modulo some `M` and that of `y`, and cut the plane of `x`
-and `y` into finitely many sectors by rays. Then whether a tuple is in the relation, for large `x` and `y`, changes with `z`
-only near finitely many points `z = p x + q y + c`, besides residues of `z`. Call such a point of type `x` if `q = 0`, `y` if `p = 0`,
-`y - x` if `p < 0 < q`, `x - y` if `q < 0 < p`, and `x + y` if both are positive.
+and `y` into finitely many sectors by rays. Then whether a tuple is in the relation, for `x` and `y` above some bound, changes
+with `z`, besides by the residue of `z`, only within a constant of finitely many points `z = p x + q y + c`, with `p`, `q` and
+`c` rational. (Below the bound a number's reader knows it exactly, and what is left is a relation of two numbers.) Call
+such a point of type `x` if `q = 0 < p`, `y` if `p = 0 < q`, `y - x` if `p < 0 < q`, `x - y` if `q < 0 < p`, and `x + y` if both
+are positive. A point with `p = q = 0` fits every family below.
 
 A program tells the relation **iff for each residue of `x` all its points, over every residue of `y` and every sector,
 are of types `x` and `y`, or `x` and `y - x`, or `y` and `x - y`.**
@@ -317,12 +322,13 @@ the numbers it descends from. There are three reads, and the reader of `z` has t
 
 *If.* The reader of `x` reads `y` when a strand of `x` ends, `a x` with `a` small, and so knows its
 residue. Then it takes the way that the residue needs. In each the relation is a combination of comparisons
-of a strand of `z` with one of `x` or `y`, of `y` with `x`, of residues and of thresholds, each a strand that prints a tag.
+of a strand of `z` with one of `x` or `y`, of `y` with `x`, of residues and of thresholds, each a strand that prints a tag. Each comparison
+counts off its own copy of `z`, at its own rate, so the boundaries of one way need not share a slope.
 A small number is known exactly to its reader, and the rest is a relation of two numbers.
 [`parity`](../../src/esolangs/languages/cod/tests/cod_compiler.py) reads `x >= 4` and odd `y` and `z`, and tells
 `y >= x + z` for even `x` and `x > y + z` for odd `x`. For an even `x` one strand of `x` reads `y` at the bottom, and
 another, twice as slow, reads `z`. For an odd one a cod reads all three in turn, as in `total`. It is right on the 328 tuples
-up to 23 within 3 of the boundary, and on all 14,400 up to 39.
+within 3 of the boundary with `x <= 19`, `y <= 23` and `z <= 15`, and on all 14,400 up to 39.
 
 So `z = |x - y|` cannot be told, since every residue has points of types `y - x` and `x - y`, though `y = x + z` and `x = y + z`
 can. The union of two relations that COD tells need not be one. Nor can it tell `y >= x + z` for even `y` and `x > y + z` for odd `y`.
@@ -335,7 +341,9 @@ can. The union of two relations that COD tells need not be one. Nor can it tell 
 *Only if.* Two reads are left after `y`, so two cods can race for them: the first gets `z`, and the other `w`, which
 it does not need. A third would read past the end, which raises. So, as in step 1 of the three-number proof, `z` is read at the
 smaller of two times from `b x`, `a x + s y` and just after `y`. Only `b x` against `a x + s y` gives a ray, with `b > a` as `y` is read
-first. Above it a strand of `x` reads `z`, and step 2 gives `x` and `y - x`; below it the reader of `y` does, and gives `y` and `x - y`. ∎
+first. Strands of `w` may be compared as well, but the answer does not depend on `w`: take `w` in a fixed class and larger than
+every end of `x`, `y` and `z`. By the race-tree theorem below, the answer then depends only on the classes and on the order of the ends,
+in which those of `w` come last, so as in step 2 the relation changes only where an end of `z` meets one of `x`, `y` or a constant. Above it a strand of `x` reads `z`, and step 2 gives `x` and `y - x`; below it the reader of `y` does, and gives `y` and `x - y`. ∎
 
 *If.* Each candidate prints a tag when it reads, so the order of those tells which got `z`, and then runs the three-number construction for
 its side with tags of its own. [`gap`](../../src/esolangs/languages/cod/tests/cod_compiler.py)
@@ -362,7 +370,8 @@ the program needs.
 at the rates of its ends, as in `compare`. Each end prints a tag of its own or walks to the next read dot, so the
 tags print in the order of the ends. Ways cross as in [the circuit
 proof](halting-cost.md#cod), with a filter for each known value. In `gap` the two strands of `x` and `y` make the
-attempts that race for `z` and `w`: its first prints tell `z < |x - y|`, and its second ones `z < w + |x - y|`.
+attempts that race for `z` and `w`: its first prints tell `z < |x - y|`, for every `w`, and its second ones `z < w + |x - y|` for odd `w`;
+an even `w` dies without its print.
 That is right on the 1,588 odd `x`, `y` and `z` below 24 off its boundary. Read as `z < |x - y|` instead, the second
 prints give 145 wrong answers.
 
