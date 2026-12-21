@@ -192,6 +192,11 @@ n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
 the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
 right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
 at n = 7/8/10/12, every row checked: declining, under 20%.
+Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
+most one, and a byte gives its bit only against a cell at 48, which the
+write consumes, so each input costs 47-48 writes and the print 46.  Its
+pointer walks (1,063 of n = 8's 2,175 chars) are near optimal: cells
+renumbered by use save 1.7% and 1.2% (2026-12-21).
 See the archived measurements for the other trials.
 
 ### Searches
