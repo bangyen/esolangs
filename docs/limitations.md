@@ -185,8 +185,10 @@ queue, and every group start is some address's landing.  Four answers a
 group would cut the word walk 3.2/3.6/6.8% at n = 8/10/12 before its
 two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
 skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
-`@` a one, 84% of n = 12; that scheme's floor leaves ~14% (newlines and
-wiring), so a cut needs cells holding several rows' bits and a new reader.
+`@` a one: 84% of n = 12, where the rest (~14%) is newlines and wiring, so
+a cut there needs cells holding several rows' bits and a new reader.  At
+n = 8 the table is 40% (380 of 940) and spaces 33%, so this rules out no
+layout lever at n = 7, 8.
 See the archived measurements for the other trials.
 
 ### Searches
