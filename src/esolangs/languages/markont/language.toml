@@ -16,26 +16,28 @@ archive_context = {}
 [ablations.packed_counts]
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
-witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 23954, after = 9358, unit = "chars" }
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 3087, after = 1094, unit = "chars" }
 budget = 30
 band = "fast"
-rows = [0, 1, 2047, 4095]
+rows = [0, 1, 127, 255]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. Sixteen rows a count save 19.0% more at n=10 and 37.0% at n=12 but run up to 990,000 steps (16 s), so a count stays below 2^n from n=8 and 16 rows wait for n=16."
+notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. Sixteen rows a count followed (sixteen_rows), so n=10 onwards is smaller still; this replay is pinned at n=8, which keeps eight rows."
 
 [ablations.sixteen_rows]
-kind = "measurement"
+kind = "replay"
+baseline_revision = "32d976d1fe21c1ac2aaa89cf0b379809afc5f84e"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { value = 9358, unit = "chars" }
-budget = 30
-band = "fast"
+source = { before = 9358, after = 5893, unit = "chars" }
+budget = 60
+band = "slow"
+rows = [0, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-21
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "With 16 rows a count the same construction is 2,158 characters at n=10 (2,718 shipped), 5,893 at n=12 (9,358) and 20,992 at n=14 (36,239): k=7 tail inputs, 8 slots, at most 899,003, 977,394 and 986,158 steps. With two slots (k=5) it is 7,037 at n=12 and 294,736 steps. Not shipped for the steps (notes/gap-20261220/markont)."
+notes = "A count holds sixteen rows (q=4) once 2^q <= n + 7, from n=9: 2,718 to 2,158 characters at n=10, 9,358 to 5,893 at n=12 and 36,239 to 20,992 at n=14 (random 1847). Over 20 random tables it wins on every one from n=9 (worst 7.4% at n=9, 21.7% at n=10, 31.6% at n=11, 37.4% at n=12, 42.2% at n=14) and on none below, where it stays out. A run takes up to about 10^6 steps (977,394 at n=12), from about 11,000; size outranks steps. Scripts: notes/gap-reattempt/round2/markont/."
 
 [audits]
 blind_reimplementation = 2026-12-02
@@ -57,7 +59,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 2718
+size = 2158
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -66,7 +68,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 9358
+size = 5893
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.markont.generator:markont_request"
@@ -96,7 +98,7 @@ construction = "esolangs.languages.markont.generator:markont_request"
 # E (proof_formulas): init, one run's bids, C's activation, then for the v
 # bids the slot leaves and row r, floor(v/2^r)+1 passes of 2^r+2 steps, half
 # as many parity passes of 3, the halt and the print.  v and init's absorbing
-# SELL are at most 8 slots of 2^2^q - 1, and 2^2^q is at most 2^n from n=8.
+# SELL are at most 8 slots of 2^2^q - 1, and 2^2^q is at most 2^(n+7).
 expression = "E"
 source_terms = { names = ["E"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
 exact = true

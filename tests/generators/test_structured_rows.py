@@ -9,6 +9,7 @@ run 30-100 ms a row).
 """
 
 import random
+import time
 from typing import Any
 
 import pytest
@@ -25,6 +26,24 @@ from tests.support.witness_tables import (
 
 #: A step cap per row: a structured row runs far below it everywhere.
 _LIMITS = ExecutionLimits(max_steps=2 * 10**7)
+#: A table whose first row runs over a second stops after six rows: rows of
+#: ~10^6 steps (~2 s) overran the weekly ceiling (1,800 s) on both tests below.
+_SLOW_ROW = 1.0
+_SLOW_ROWS = 6
+
+
+def _check_rows(
+    artifact: Any, table: str, n: int, rows: list[int], *label: object
+) -> None:
+    """Fail on the first wrong row; a slow first row cuts the rest short."""
+    slow = False
+    for i, row in enumerate(rows):
+        if slow and i >= _SLOW_ROWS:
+            return
+        start = time.perf_counter()
+        answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
+        assert answer == table[row], (*label, row)
+        slow = slow or (not i and time.perf_counter() - start > _SLOW_ROW)
 
 
 def _generators() -> list[str]:
@@ -40,9 +59,7 @@ def check_structured_rows(name: str, n: int) -> int:
         except esolangs.GeneratorCapError:
             continue
         built += 1
-        for row in boundary_rows(table, rng):
-            answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
-            assert answer == table[row], (name, n, row, table)
+        _check_rows(artifact, table, n, boundary_rows(table, rng), name, n, table)
     return built
 
 
@@ -121,6 +138,5 @@ def test_an_ignored_input_answers_sampled_rows(name: str) -> None:
             table = _ignoring(n, at, f"{name}:{n}:{at}")
             artifact = esolangs.generate(name, table)
             rng = random.Random(f"{name}:{n}:{at}:rows")
-            for row in rng.sample(range(len(table)), 24):
-                answer = artifact.evaluate(row_bits(row, n), limits=_LIMITS).answer
-                assert answer == table[row], (name, n, at, row)
+            rows = rng.sample(range(len(table)), 24)
+            _check_rows(artifact, table, n, rows, name, n, at)

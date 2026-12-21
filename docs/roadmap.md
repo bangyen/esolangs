@@ -30,14 +30,14 @@ notes/gap-reattempt/line/), but the wiki's two examples are drawn on the
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
-OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 11.8 (2026-12-20),
+OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 7.4 (2026-12-21),
 Shakespeare 20.3 (2026-12-20),
 and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
 2026-12-20, after its Horner counter; the table is a character a row) and
 BrainIf 8.2 (30.0).
 The 20 cut-off was a triage line, not a bar; the rows under it were
 reattempted 2026-12-21 (notes/gap-reattempt/round2/): only Markont's
-held lever clears 10%.
+held lever clears 10%, now shipped.
 Shakespeare: 83% is 820 `Remember` pushes at 4.98 of 5 bits; six-row words
 save 6.6% at best.  Lorry: unary depot steps (34%) and travel with fuel
 (36%) are at their floor; width and top level are optimal.  LaserFuck:
@@ -48,8 +48,8 @@ counter's pad (32%) costs 7 a unit on the cyclic tape.  Piet: pushes are
 90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
 left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
 6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as
-2^(n/2)).  Markont: sixteen rows a count save 37% at n=12, the
-`sixteen_rows` ablation, held back for about 1M steps a run.
+2^(n/2)).  Markont: sixteen rows a count from n=9 (`2^q <= n + 7`), 37% at n=12,
+shipped 2026-12-21 at up to about 10^6 steps a run.
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,

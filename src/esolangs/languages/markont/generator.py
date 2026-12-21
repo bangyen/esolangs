@@ -21,8 +21,8 @@ passes' parity, bit r.  O below 2 crosses two MARKET orders, which halts.
 The first active block runs, so blocks stand in reverse order of use.
 
 Size:
-    n=4 parity: 397 chars; n=10 random 1847: 2,718 chars,
-    n=12 random 1847: 9,358 chars.
+    n=4 parity: 397 chars; n=10 random 1847: 2,158 chars,
+    n=12 random 1847: 5,893 chars.
 """
 
 import re
@@ -90,11 +90,7 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
 
 
 def _shortest(truth_table: str) -> list[str | InputSlot]:
-    """Race the rows a count holds and the slots a run holds.
-
-    A count stays below ``2^n`` from n=8, which keeps the steps linear, and
-    ``2^q > n / 2`` keeps a run's threshold to O(1) characters a row.
-    """
+    """Race the rows a count holds and the slots a run holds."""
     n = len(truth_table).bit_length() - 1
     used = essential_inputs(truth_table, n)
     if not used:
@@ -104,12 +100,22 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
     return min(
         (
             _parts(truth_table, n, *spans)
-            for row in range(1, max(3, n.bit_length() - 1) + 1)
+            for row in range(1, _most_rows(n) + 1)
             for slot in range(_SLOT_INPUTS + 1)
             if (spans := _spans(used, row, slot))
         ),
         key=_length,
     )
+
+
+def _most_rows(n: int) -> int:
+    """The most row inputs q: ``2^q <= n + 7``.
+
+    A count stays below ``2^(n+7)``, so the steps stay linear: sixteen rows
+    (q=4) win on every random table from n=9 (7% there, 37% at n=12) and on
+    none below, for up to about 10^6 steps a run.
+    """
+    return (n + 7).bit_length() - 1
 
 
 def _length(parts: list[str | InputSlot]) -> int:

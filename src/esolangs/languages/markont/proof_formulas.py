@@ -5,6 +5,7 @@ from esolangs.languages.markont.generator import (
     _SLOT_INPUTS,
     _length,
     _level,
+    _most_rows,
     _order,
     _parts,
 )
@@ -94,7 +95,7 @@ def size(n: int) -> int:
     """
     return min(
         _split_size(n, row, slot)
-        for row in range(1, max(3, n.bit_length() - 1) + 1)
+        for row in range(1, _most_rows(n) + 1)
         for slot in range(_SLOT_INPUTS + 1)
         if row + slot <= n
     )

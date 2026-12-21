@@ -160,7 +160,7 @@ def test_ignored_inputs_are_dropped_wherever_they_stand(
 
 
 def test_sixteen_rows_a_count() -> None:
-    """A count of 16 rows ships from n=16 alone, so it is forced here."""
+    """A count of 16 rows ships from n=9, too slow to run whole; forced at n=5."""
     table = _random(5)
     parts = _parts(table, 5, range(0), range(1), range(1, 5))
     for row in (0, 1, 15, 30):
