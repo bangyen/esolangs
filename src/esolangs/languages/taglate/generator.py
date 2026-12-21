@@ -14,6 +14,7 @@ Size:
 """
 
 import re
+from collections.abc import Callable
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -191,39 +192,101 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     return shared if shared is not None and len(shared) < len(halving) else halving
 
 
-def _seed_commands(seed: str) -> str:
-    """Build a generator seed from the empty queue with bounded ASCII passes."""
-    targets = list(map(ord, seed))
-    count = len(targets)
+#: Pair commands a selection may spend on two adjacent URL characters.
+_PAIRS: dict[str, Callable[[int, int], int]] = {
+    "a": lambda x, y: x + y,
+    "b": lambda x, y: (x - y) % 65536,
+    "d": lambda x, y: x // y,
+}
+
+
+def _url_values(layers: int) -> list[int]:
+    """The queue after ``layers`` ``t``s from empty: nested URLs."""
     prefixes: list[str] = []
     suffixes: list[str] = []
-
     prefix, suffix = _PREFIX, _SUFFIX
-    enough = 0
-    while enough < count:
+    for _ in range(layers):
         prefixes.append(prefix)
         suffixes.append(suffix)
-        enough += sum(ord(c) >= 49 for c in prefix + suffix)
         prefix, suffix = percent_encode(prefix), percent_encode(suffix)
     # Encoding distributes over concatenation; nested URLs are these layers.
-    values = list(map(ord, "".join(prefixes + suffixes[::-1])))
-    parts: list[str] = ["t" * len(prefixes)]
-    selected: list[int] = []
-    for value in values:
-        keep = value >= 49 and len(selected) < count
-        parts.append("e" if keep else "f")
-        if keep:
-            selected.append(value)
-    # Each j/e rotates once, so a complete pass restores FIFO order.
-    # URL output is ASCII: at most 126 passes reach generator constants.
-    for _ in range(
-        max(v - target for v, target in zip(selected, targets, strict=True))
-    ):
-        for index, target in enumerate(targets):
-            decrement = selected[index] > target
-            parts.append("j" if decrement else "e")
-            selected[index] -= decrement
-    return "".join(parts)
+    return list(map(ord, "".join(prefixes + suffixes[::-1])))
+
+
+def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[int]]:
+    """Return the selection commands and kept cells, or empty if one misses.
+
+    Each target keeps the next value, or adjacent pair, within ``cap`` above
+    it, as a seven-bit cell; the values between and after are dropped.
+    """
+    commands: list[str] = []
+    kept: list[int] = []
+    index = 0
+    for target in targets:
+        while True:
+            if index >= len(values):
+                return "", []
+            value = values[index]
+            if target <= value <= min(target + cap, 127):
+                commands.append("e")
+                kept.append(value)
+                index += 1
+                break
+            if index + 1 < len(values):
+                pairs = [
+                    (result, command)
+                    for command, pair in _PAIRS.items()
+                    if target
+                    <= (result := pair(value, values[index + 1]))
+                    <= min(target + cap, 127)
+                ]
+                if pairs:
+                    result, command = min(pairs)
+                    commands.append(command)
+                    kept.append(result)
+                    index += 2
+                    break
+            commands.append("f")
+            index += 1
+    commands.append("f" * (len(values) - index))
+    return "".join(commands), kept
+
+
+def _seed_commands(seed: str) -> str:
+    """Build a generator seed from the empty queue with bounded ASCII passes.
+
+    Each cell is the next URL character, or ``a``/``b``/``d`` of an adjacent
+    pair, at most ``cap`` above it, then counted down: one pass a unit of
+    ``cap``.  More layers offer more characters but each costs one command,
+    so the layer count stops once the characters alone outweigh the best.
+    """
+    targets = list(map(ord, seed))
+    best = ""
+    for layers in range(1, len(targets) + 2):
+        values = _url_values(layers)
+        if best and len(values) >= len(best):
+            break
+        low, high = 0, 127
+        if not _select(values, targets, high)[0]:
+            continue
+        while low < high:
+            middle = (low + high) // 2
+            low, high = (
+                (low, middle)
+                if _select(values, targets, middle)[0]
+                else (middle + 1, high)
+            )
+        selection, kept = _select(values, targets, low)
+        parts = ["t" * layers, selection]
+        # Each j/e rotates once, so a complete pass restores FIFO order.
+        for _ in range(max(k - t for k, t in zip(kept, targets, strict=True))):
+            for index, target in enumerate(targets):
+                decrement = kept[index] > target
+                parts.append("j" if decrement else "e")
+                kept[index] -= decrement
+        if not best or len("".join(parts)) < len(best):
+            best = "".join(parts)
+    return best
 
 
 def _bootstrapped(program: str) -> str:

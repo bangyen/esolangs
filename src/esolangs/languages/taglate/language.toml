@@ -143,9 +143,6 @@ first = 3
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: eight-row leaves" }
 
-[balance_growth]
-open = "the seed is one line, about T/7 characters, and the only shorter side is the bootstrap, which counts URL characters down to a seed: 93,455 characters at n=12 against 919 plain; balanced side 152, 434, 700 at n=10, 12, 13 (T**1.51 from n=10 to 12, T**1.38 from 12 to 13, 2026-12-20); c96463fac's race only cut n=10 and 11 (side 256 to 152, 354 to 282), never raised one"
-
 [semantic_evidence]
 version = 1
 kind = "model"
