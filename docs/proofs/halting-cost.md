@@ -16,7 +16,7 @@ widely: some finite-state ones are the hardest.
 | IEBEL | in L | 256 registers of a byte |
 | Befunge-93 | [LOGDCFL-complete](#befunge-93) | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same, without a stack |
-| COD | [P-hard, in P^NP](#cod) | races to read evaluate a circuit; at most one cod a cell, and the times have polynomially many digits |
+| COD | [P-complete](#cod) | races to read evaluate a circuit; a value matters only near 0 |
 | CreativeScript v2, Deadfish, HQ9+, Nope. | always | total |
 
 PSPACE is what a polynomial amount of memory decides, EXPSPACE an exponential one, and L
@@ -141,27 +141,38 @@ IEBEL's state is a line number and 256 bytes, and each takes a logarithmic numbe
 
 ## COD
 
-P^NP is polynomial time with an oracle for NP. It lies between P and PSPACE.
+**Halting is in P.** Let the program have `n` open cells and `S = 4n` states (cell and
+heading), and let `B = S + 1`. A cod's *class* is its value if that lies in `-B..B`, and
+else its sign. Moves and commands only ask whether a value is 0, so the next state and
+class follow from the state and class: a graph `X` of `S (2B + 3)` nodes. It is exact until
+a cod of a signed class reaches 0, a *crossing*. An *event* is a failure, a read or a
+meeting ([the decidability proof](cod-halting-decidable.md)). [`decide`](../../src/esolangs/languages/cod/tests/cod_decide.py) loops:
 
-Take the *events* and the free run of [the proof that halting is decidable](cod-halting-decidable.md). Let the program have `n` cells, and let the phase between two reads
-start with cods whose values are at most `V`.
+1. Search `X` from the cods, and from pairs of them, for the first event. A failure or
+   read is a node, and a meeting a pair of nodes, so one comes within `|X|^2` ticks or
+   never. If one comes, run exactly up to it.
+2. Else no two cods share a cell, so at most `n` are alive at once. For each node and
+   each `j`, tables give the cods `2^j` ticks later, with the change in value and the
+   least change at a node of signed class. Jump by them to the tick before the first
+   crossing, and run that tick exactly. A cod falling round a cycle crosses within
+   `(V + |X|) |X|` ticks, for `V` the largest value, so there are polynomially many levels.
+3. With neither, the run halts iff no cod is left.
 
-**An event comes within `2^p(n) (V + 1)` ticks or never**, for a polynomial `p`. A one-counter machine's runs, with a letter for each tick and for each 1 of its value, are a
-context-free language with a grammar of polynomial size. So an existential Presburger formula of polynomial size says which values and
-times go with a state (Verma, Seidl and Schwentick 2005). That some cod fails or reads at time `t` is one such formula. That two meet is another, with the value at the `+` where they last split as one more
-unknown. `V` is a constant in it. If such a formula has a solution, it has one that is at most `2^p(n)` times the largest constant (von zur Gathen and Sieveking 1978).
+Each loop ends at a read, at the end, or at a crossing. A crossing ends a *fall*: the cod
+spent more than `S` ticks among the `S` signed states, so it falls round a cycle. The
+copies that cycle makes repeat one walk, so they die within `S` ticks, or two would meet.
+They cross only once the cod's value is at most `S`, and the next loop then gives the cod
+an exact class. A value climbs past `B` only round a rising cycle, which it never leaves.
+So a fall starts at a read, or as a copy made in another fall's first `S` ticks, which it
+lives alongside, and at most `n` cods are alive at once. That gives polynomially many
+loops between reads. Values grow by at most a factor of `|X| + 1` a loop, so they keep
+polynomially many digits. ∎
 
-**Numbers stay short.** A tick changes a value by at most 1. So after `k` reads all values and times are at most `(2^(p(n) + 1))^k` times the largest number in the input and 1. They have
-polynomially many digits, and there are at most as many reads as numbers in the input.
-
-**A phase takes polynomially many questions to NP.**
-
-1. Is there an event by time `t`? Asking this by bisection gives the first one. Two cods that meet or one that fails end the run.
-2. If it is a read, find the cods then. Two in one state would have met, so there are at most `4n`. For each state ask whether a cod is in it, and find its value by bisection.
-3. Cods that read on one tick do so in the order of their starts and splits. Which of two is first is asked as for a meeting: they last split at some `+`, and the heading there decides.
-4. If there is no event, every cod dies iff none is alive after `S (2 (V + S) + 1)` ticks, for `S = 4n`. That is one more question. ∎
-
-This upper bound is proved, not executed.
+The test checks `decide` against runs of 140 random programs and 5 compiled ones, with
+inputs up to 8,000, well past `B`. The control jumps past crossings and gets 5 wrong. Five
+compiled programs take 18 loops at every input size from 10^10 to 10^300. Programs whose
+value cycles 0, 1, 2 take a loop per lap with `B = 1`. The loop count is argued above, not
+proved line by line.
 
 **Halting is P-hard.** Whether a monotone circuit of ANDs and ORs outputs 1 is
 P-complete (Goldschlager 1977). [`circuit`](../../src/esolangs/languages/cod/tests/cod_circuit.py)
@@ -196,7 +207,7 @@ program can be drawn in logarithmic memory. For `g`
 gates it has about `17g` rows and `14g^2` columns (299 by 3,562 at `g = 16`). ∎
 
 The test runs 8 random circuits of 2 to 5 gates on every input and checks each ending.
-The control gives each race's 3 to the second reader. Whether halting is NP-hard is open.
+The control gives each race's 3 to the second reader.
 
 ## What is run
 
@@ -210,7 +221,7 @@ The control gives each race's 3 to the second reader. Whether halting is NP-hard
 | BFStack, Bifunge | 60 circuits each |
 | Clockwise | 300 graphs of 2 to 9 nodes |
 | Befunge-93 | 80 one-stack machines, all on one program |
-| COD | 8 monotone circuits of 2 to 5 gates, every input |
+| COD | 8 monotone circuits of 2 to 5 gates, every input; `decide` on 145 programs |
 
 Each ring machine ends with the cells that a [simulator](../../tests/support/ring_machine.py) gives,
 and an endless one runs on. Each [circuit](../../tests/support/gate_circuit.py) halts iff its value is 0,

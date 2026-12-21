@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+import random
 from collections import Counter
 from itertools import permutations
 
 import pytest
 
 from esolangs.exceptions import HaltError, ProgramError
-from esolangs.languages.cod.interpreter import _advance, _Cod, _Image, _parse, run
+from esolangs.languages.cod.interpreter import (
+    _advance,
+    _Cod,
+    _Image,
+    _parse,
+    _readers,
+    run,
+)
+from esolangs.languages.cod.tests.cod_compiler import classify, compare, parity, total
+from esolangs.languages.cod.tests.cod_decide import decide
 from esolangs.languages.cod.tests.cod_model import ponds
 from esolangs.runtime.io import ScriptedIO
 
@@ -121,3 +131,87 @@ def test_three_cods_sort_three_numbers() -> None:
     assert _orders(10) == 7 * 6 * 5
     # Control: rounds too short to make up for the longer ways out.
     assert _orders(1) < 7 * 6 * 5
+
+
+def _ends(code: str, numbers: list[int], ticks: int) -> str:
+    """Run for at most ``ticks``: "halt", "error" or "alive"."""
+    image, feed = _parse(code), list(numbers)
+    state = image.start
+    for _ in range(ticks):
+        if not state:
+            return "halt"
+        try:
+            k = _readers(state, image)
+            if k > len(feed):
+                return "error"
+            state, _ = _advance(state, image, feed[:k])
+            feed = feed[k:]
+        except (ProgramError, HaltError):
+            return "error"
+    return "alive"
+
+
+def _cases() -> list[tuple[str, list[int], int]]:
+    """Programs and inputs, many far past the exact bound, with a tick cap."""
+    rng = random.Random(1)
+    cases = []
+    for source, stdin in ponds(1, 150, [LOOP, BOUNCE]):
+        try:
+            _parse(source)
+        except ProgramError:
+            continue
+        scale = rng.choice((1, 3, 60, 400, 2000))
+        cases.append((source, [int(t) * scale for t in stdin.split()], 20_000))
+    for x in (3001,):
+        cases += [
+            (compare(1, 2, 3), [x, rng.randint(-50, 4000)], 10**6),
+            (classify("01", "110"), [x], 10**6),
+            (total(), [2 * x, 2 * x + 1, 2 * x + 3], 10**6),
+            (parity(), [x, 2 * x + 1, x | 1], 10**6),
+            (sorter(3, 5), [rng.randrange(1, x, 2) for _ in range(3)], 10**6),
+        ]
+    return cases
+
+
+@pytest.mark.medium
+def test_halting_is_decided_in_polynomial_time() -> None:
+    wrong = blind_wrong = 0
+    ends: Counter[str] = Counter()
+    for code, numbers, ticks in _cases():
+        end = _ends(code, numbers, ticks)
+        ends[end] += 1
+        for blind in (False, True):
+            got, _ = decide(code, numbers, blind=blind)
+            miss = got != end and not (end == "alive" and got != "halt")
+            wrong += miss and not blind
+            blind_wrong += miss and blind
+    assert wrong == 0
+    assert min(ends.values()) > 10
+    # Control: jumping past crossings, as if large values never came back to 0.
+    assert blind_wrong > 2
+
+
+def test_huge_numbers_take_no_more_loops() -> None:
+    for power in (10, 300):
+        big = 10**power
+        cases = [
+            (compare(1, 2, 3), [big + 1, big // 2], "halt"),
+            (total(), [2 * big, big + 1, big + 3], "halt"),
+            (sorter(3), [big + 1, big + 3, 3 * big + 1], "halt"),
+            (compare(1, 1, 0), [-big, 3], "forever"),
+        ]
+        for code, numbers, end in cases:
+            got, loops = decide(code, numbers)
+            assert got == end
+            assert loops <= 10
+
+
+def test_a_value_cycling_near_zero_needs_the_wide_bound() -> None:
+    hover = (
+        "~~~~~~~~~\n~>))+(( ~\n~ ~~ ~~ ~\n~ ~~-~~ ~\n~ ~~~~~ ~\n~       ~\n~~~~~~~~~"
+    )
+    assert _ends(hover, [], 5000) == "alive"
+    assert decide(hover, []) == ("forever", 0)
+    # Control: classes of only -1, 0 and 1 see a crossing every lap.
+    with pytest.raises(AssertionError, match="too many loops"):
+        decide(hover, [], bound=1, loops=100)
