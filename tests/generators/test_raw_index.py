@@ -38,7 +38,7 @@ def _run(code: str, tape: list[int], head: int, data: bytes = b"") -> int:
     return head
 
 
-@pytest.mark.parametrize("gap", [1, 2, 5])
+@pytest.mark.parametrize("gap", [1, 2, pytest.param(5, marks=pytest.mark.medium)])
 def test_every_add_form_adds(gap: int) -> None:
     for amount in range(-128, 128):
         for form in add_forms(amount, gap):

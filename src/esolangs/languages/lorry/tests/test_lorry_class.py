@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
 from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.lorry.interpreter import run
 from tests.interpreters.runner import native_runner
@@ -167,6 +169,7 @@ def _random(count: int, states: int, least: int) -> list[_Rules]:
     return found
 
 
+@pytest.mark.medium
 def test_compiled_turing_machines_agree_with_a_simulator() -> None:
     caught = 0
     # The last one goes out further than one round brings fuel.

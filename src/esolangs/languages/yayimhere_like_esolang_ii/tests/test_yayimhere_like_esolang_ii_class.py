@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.yayimhere_like_esolang_ii.generator import (
     _DIGITS,
     _PAIR,
@@ -100,5 +102,6 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Yayimhere-like esolang II", compile_machine)
 
 
+@pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run)

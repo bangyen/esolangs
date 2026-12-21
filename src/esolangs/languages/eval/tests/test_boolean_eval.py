@@ -209,6 +209,7 @@ class TestEvalBoolean:
             got = self.run_eval(self.instantiate(template, bits))
             assert got == str(int(table[combo])), f"inputs {bits}"
 
+    @pytest.mark.medium
     def test_every_drop_plan_drops_its_rows(self) -> None:
         """Each size and nesting pops exactly ``rows``, and the price is its length."""
         for rows in [1, 2, 8, 24, 32, 128, 1024, 3 << 12]:

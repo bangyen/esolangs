@@ -147,6 +147,7 @@ def _path(code: str, steps: int, prime: int = 0) -> list[int]:
     return places
 
 
+@pytest.mark.medium
 def test_a_run_modulo_a_prime_is_the_same() -> None:
     """Random loops whose numbers grow to hundreds of bits.
 

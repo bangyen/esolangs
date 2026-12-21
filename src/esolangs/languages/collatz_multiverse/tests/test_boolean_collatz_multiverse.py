@@ -508,7 +508,7 @@ def test_horner_cells_answer_every_repeat(n: int) -> None:
             assert written.bits <= workspace_terms(n + 1, program)["W"]
 
 
-@pytest.mark.parametrize("n", [3, 5, 8, 10])
+@pytest.mark.parametrize("n", [3, 5, 8, pytest.param(10, marks=pytest.mark.medium)])
 def test_quotient_cells_answer_and_keep_their_bounds(n: int) -> None:
     """One cell or several, repeated or not, under an ignored input."""
     from esolangs.languages.collatz_multiverse.interpreter import _Machine

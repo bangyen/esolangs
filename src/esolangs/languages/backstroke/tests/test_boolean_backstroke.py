@@ -51,6 +51,7 @@ def test_the_split_is_a_bijection_and_at_most_two_to_one(w: int) -> None:
         assert max(g.count(v) for v in set(g)) <= 2
 
 
+@pytest.mark.medium
 def test_reading_fewer_inputs_never_lengthens_the_blocks() -> None:
     """The size bound's premise for tables that ignore inputs."""
     for n in range(2, 23):
