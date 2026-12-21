@@ -71,6 +71,19 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "The table is one stack's initial contents, 4 characters a block of four rows, where a diagram node or a column chunk took a rule of 15 to 45. The high inputs push weights on a counter, each spending itself as two of the next on a pair of counters, and every unit pops a block, whose halves land on stacks 1 and 2's successors. Random tables: 19.7% n=7, 39.7% n=8, 53.6% n=9, 63.2% n=10, 73.3% n=12, 76.8% n=14, 78.3% n=16. Steps go from 2n+5 to 5T/4-n+5. The columns still win on 8 to 16 repeated subtables, by up to 24.5% at n=16, and stay raced."
 
+[ablations.horner_counter_20261220]
+kind = "replay"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 3058, after = 2072, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 85, 170, 255]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.stackflow.generator:stackflow_request"
+baseline_revision = "d4de5c8e24909eba344caaef1338efc42e752058"
+notes = "The stored table's high inputs pushed weights 2^j on a counter, a stack and a rule per input (107 chars each, 57% of n=8). Now they sit on two stacks read in turn into two pairs of unary counters, each read doubling the count and adding its bit (Horner), and a gate on the table lets the final count pop its block: about a dozen stacks whose rules do not grow with n. Blocks of 2 rows join the race (4 and 8 stay; 16 never wins). Random tables (3 seeds): 30.7-31.9% n=7, 32.2% n=8, 26.5% n=9, 19.6% n=10, 18.8% n=11, 15.9% n=12; random 1847 n=16 54,415 -> 52,331. Steps go from 5T/4-n+5 to floor((26T+6n+88)/12) through n=9. Scripts: notes/stackflow-horner/."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -91,7 +104,7 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4236
+size = 3407
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
@@ -109,7 +122,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from seven essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, the last block's halves then picked by the low ones"
+qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from six essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones"
 
 [resource_evidence]
 witnesses = "esolangs.languages.stackflow.tests.resource_witnesses:resource_tables"
@@ -118,13 +131,15 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
 [resource_evidence.execution]
 # The root's pop, then two pops per read input (the input, the child), then
-# the leaf's halting pop.  From n=7 the stored table's last row pops all 2^h
-# blocks, h = n-2: one pop an input, 5*2^h - 2h - 2 between the first block
-# and the last one's counters, then two a low input and the answer's halt.
-# Three-input blocks and the packed columns' 2n+5 stay below.
+# the leaf's halting pop.  From n=6 the stored table's all-ones row doubles
+# the most tokens and walks all 2^h blocks; measured on every row at h=3..11,
+# 12 steps = 52*2^h + 6h + 93 - (-1)^h, two more with two low inputs (h=4..11).
+# One low input wins only through n=9: it stores twice the blocks.  Three low
+# inputs and the packed columns' 2n+5 stay below.
 cases = [
-    { through = 6, expression = "2n + 2" },
-    { expression = "5T/4 - n + 5" },
+    { through = 5, expression = "2n + 2" },
+    { through = 9, expression = "floor((26T + 6n + 88)/12)" },
+    { expression = "floor((13T + 6n + 106)/12)" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
@@ -135,18 +150,19 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 [resource_evidence.workspace]
 # Each decision pops its own symbol, pushes both children, then pops one
 # input. Until consumed, every input can take its wider ID independently.
-# From n=7 a stored table is priced by its walk, every other stack at its
-# fullest: 322 against 282 at n=8, 588 against 537 at n=9.
+# From n=6 a stored table is priced by its walk, every other stack at its
+# fullest, four counter tokens a unit of the count: 935 against 661 at n=8,
+# 1831 against 1299 at n=9.
 expression = "W"
 source_terms = { names = ["W"], provider = "esolangs.languages.stackflow.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6]
+exact = [1, 2, 3, 4, 5]
 arities = [1, 2, 3, 5, 6, 7, 8, 9]
 first = 1
 unit = "bits"
 description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} per generated program. W maximizes the stack payload over every path" }
 
 [resource_evidence.scaling]
-# The diagram's worst case through n=6, then the stored table's, whose
+# The diagram's worst case through n=5, then the stored table's, whose
 # witness holds every block kind equally often (stackflow-size.md).
 expression = "S"
 source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }

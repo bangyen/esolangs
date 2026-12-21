@@ -14,8 +14,8 @@ ignored input is never read: those below every read input sit under stack
 between two read ones under the next read input's stack.  A leaf halts by
 popping an added stack holding only a halt symbol.
 
-From seven read inputs, where shorter, the table is the contents of one stack,
-popped down to the row (``stored.py``).
+From six read inputs, where shorter, the table is the contents of one stack,
+popped down to the row by a Horner counter (``stored.py``).
 
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
@@ -24,9 +24,9 @@ column stacks, and a tree over the remaining inputs pops one column.
 Size:
     One rule per node per continuation stack it is pushed onto, about 45
     chars each, and one stack definition per read input; raced from
-    n=7 against 4 chars per 4 or 8 rows and a rule a kind, and from n=9
-    against m-input chunk packing onto 2^c column stacks.
-    n=4 parity: 1,207 chars; n=10 random 1847: 4,236 chars.
+    n=6 against 4 chars per 2, 4 or 8 rows and a rule a kind, and from
+    n=9 against m-input chunk packing onto 2^c column stacks.
+    n=4 parity: 1,207 chars; n=10 random 1847: 3,407 chars.
 """
 
 from collections import Counter
@@ -424,11 +424,10 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     default = _layout(request.table)
     n = len(request.table).bit_length() - 1
     used = essential_inputs(request.table, n)
-    if len(used) < 7:
+    if len(used) < 6:
         return default
-    table = read_at(request.table, used, n)
     candidates = [default]
-    candidates += (stored_table(table, n, used, low) for low in (2, 3, 4))
+    candidates += (stored_table(request.table, n, used, low) for low in (1, 2, 3))
     if len(used) >= 9:
         candidates += (
             _packed_columns(request.table, m, c)

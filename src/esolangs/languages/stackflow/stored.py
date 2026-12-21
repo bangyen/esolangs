@@ -1,22 +1,24 @@
 """StackFlow's table as a stack's initial contents, popped down to the row.
 
 A symbol costs 4 characters in a stack's contents and about 45 as a rule, so a
-block of 4 or 8 rows is one symbol of the table stack and a rule a kind.
+block of 2, 4 or 8 rows is one symbol of the table stack and a rule a kind.
 
-    high inputs   `1` pushes its weight `2^j` on the second counter; both then
-                  pop the next input, the last one the table
-    table         a block pushes its halves on the last two stacks and pops the
-                  first counter, so the latest halves lie on top
-    counters      `2^0` pops the table; `2^j` pushes `2^(j-1)` on both, by way
-                  of a stack that only pops the first counter, as no rule may
-                  name a stack twice; the first one's floor pops the second,
-                  the second's the first low input
+    high inputs   every input above the low ones, ignored or not, on stacks 1
+                  and 2, read in turn; a read adds its bit to one pair of
+                  unary counters and pops the other, whose every token pushes
+                  one on each stack of the first: the count doubles (Horner),
+                  with rules that do not grow with n
+    table         its top is a gate: a token of the second pair pops it, and
+                  it pops a flag stack that puts it back; once the stack
+                  feeding the first pair runs dry, the flag drops it and adds
+                  a token, and from then on each token pops one block, the
+                  count's own, whose halves land on the last two stacks
     low inputs    `0` pops the first halves, `1` the second, as in the diagram
 """
 
 from collections import Counter
-from itertools import islice, pairwise
 
+from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.stackflow._text import (
     INPUT,
@@ -27,41 +29,72 @@ from esolangs.languages.stackflow._text import (
 )
 
 
-def stored_table(table: str, n: int, used: list[int], low: int) -> TemplateLayout:
-    """Store ``2**low`` rows a symbol.
-
-    ``table`` is read at the ``used`` inputs, more than ``low + 1`` of the ``n``.
-    """
-    high = len(used) - low
-    reads = input_runs(used)
-    reads[0] = [*range(used[0]), *reads[0]]
-    trail = n - used[-1] - 1
-    store, first, second, hop, zero, one = range(len(used) + 1, len(used) + 7)
-    # A run of one input leaves its floor, which halts, on top once read.
-    bare = next((at for at, run in enumerate(reads, 1) if len(run) == 1), 0)
-    halt = bare or one + 1
-    out = one + 1 + (not bare)
+def stored_table(truth_table: str, n: int, used: list[int], low: int) -> TemplateLayout:
+    """Store ``2**low`` rows a symbol; ``used`` lists the essential inputs."""
+    high = used[-low]
+    first, second = (high + 1) // 2, high // 2
+    runs = input_runs(used[-low:])
+    lows = range(3, 3 + low)
+    x1, x2, y1, y2, flag, store, zero, one, out = range(3 + low, 12 + low)
+    # Read k (from 0) comes from stack 1 when k is even and adds its bit to Y
+    # when high - k is odd, so the last read lands on Y.
+    target = ("Y", "X") if high % 2 else ("X", "Y")
+    feeds = {target[0]: 1, target[1]: 2}
+    order = [
+        first - 1 - k // 2 if k % 2 == 0 else high - 1 - k // 2 for k in range(high)
+    ]
+    full = read_at(truth_table, [*range(high), *used[-low:]], n)
+    size = 1 << low
+    blocks = []
+    for count in range(1 << high):
+        row = sum(
+            (count >> (high - 1 - k) & 1) << (high - 1 - at)
+            for k, at in enumerate(order)
+        )
+        blocks.append(full[row * size : (row + 1) * size])
+    names = symbols()
+    # The most frequent kinds take the one-letter names.
+    symbol = {kind: next(names) for kind, _ in Counter(blocks).most_common()}
+    gate = next(names)
     parts: list[str | InputSlot] = []
 
     def add(number: int, contents: list[str | InputSlot], rules: list[str]) -> None:
         parts.extend(["\n\n"] if parts else [])
         parts.extend(define(number, contents, rules))
 
-    weights = list(islice(symbols(), high))
-    for at, run in enumerate(reads):
-        rules = [f"`0`: pop {zero}", f"`1`: pop {one}"]
-        if at < high:
-            after = at + 2 if at < high - 1 else store
-            push = f"push `{weights[high - 1 - at]}` on {second}"
-            rules = [f"`0`: pop {after}", f"`1`: {push}; pop {after}"]
-        add(at + 1, ["h", *[INPUT] * len(run)], ["`h`: halt", *rules])
+    for stack, slots in ((1, first), (2, second)):
+        pair = target[stack - 1]
+        into, source = (y1, x1) if pair == "Y" else (x1, y1)
+        # The stack feeding X runs dry first and ends the doubling.
+        tail = f"push `e` on {flag}; pop {store}" if pair == "X" else f"pop {lows[0]}"
+        rules = [
+            f"`h`: push `h` on {stack}; {tail}",
+            f"`0`: pop {source}",
+            f"`1`: push `t` on {into}; pop {source}",
+        ]
+        add(stack, ["h", *[INPUT] * slots], rules)
+    for number, run in zip(lows, runs, strict=True):
+        reads = ["`h`: halt", f"`0`: pop {zero}", f"`1`: pop {one}"]
+        add(number, ["h", *[INPUT] * len(run)], reads)
+    for number, floor, other, after, spend in (
+        (x1, "f", (y1, y2), x2, x1),
+        (x2, "g", (y1, y2), feeds["X"], x2),
+        (y1, "f", (x1, x2), y2, store),
+        (y2, "g", (x1, x2), feeds["Y"], store),
+    ):
+        push = f"push `t` on {other[0]}; push `t` on {other[1]}"
+        rules = [
+            f"`{floor}`: push `{floor}` on {number}; pop {after}",
+            f"`t`: {push}; pop {spend}",
+        ]
+        add(number, [floor], rules)
+    rules = [
+        f"`c`: push `c` on {flag}; push `{gate}` on {store}; pop {y1}",
+        f"`e`: push `e` on {flag}; push `t` on {y2}; pop {y1}",
+    ]
+    add(flag, ["c"], rules)
 
-    size = 1 << low
-    blocks = [table[at : at + size] for at in range(0, len(table), size)]
-    kinds = [block for block, _ in Counter(blocks).most_common()]
-    symbol = dict(zip(kinds, symbols(), strict=False))
-    halves: dict[int, dict[str, str]] = {zero: {}, one: {}}
-    nodes: dict[str, str] = {"0": "0", "1": "1"}
+    nodes = {"0": "0", "1": "1"}
     spare = symbols()
     frontier: list[tuple[int, str]] = []
 
@@ -76,39 +109,24 @@ def stored_table(table: str, n: int, used: list[int], low: int) -> TemplateLayou
             pushes += f"push `{nodes[node]}` on {number}; "
         return f"{pushes}pop {read}"
 
-    add(
-        store,
-        ["h", *(symbol[block] for block in reversed(blocks))],
-        ["`h`: halt", *(f"`{symbol[kind]}`: {split(kind, first)}" for kind in kinds)],
-    )
-    for number, after, top in (
-        (first, second, high - 1),
-        (second, high + 1, high),
-    ):
-        rules = [
-            f"`h`: push `h` on {number}; pop {after}",
-            f"`{weights[0]}`: pop {store}",
-        ]
-        rules += [
-            f"`{weight}`: push `{half}` on {first}; push `{half}` on {second}; "
-            f"pop {hop}"
-            for half, weight in pairwise(weights[:top])
-        ]
-        add(number, ["h"], rules)
-    add(hop, ["r"], [f"`r`: push `r` on {hop}; pop {first}"])
-
-    for number, node in frontier:
+    kinds = [f"`{name}`: {split(kind, y1)}" for kind, name in symbol.items()]
+    contents: list[str | InputSlot] = ["h", *(symbol[b] for b in reversed(blocks))]
+    contents.append(gate)
+    add(store, contents, ["`h`: halt", f"`{gate}`: pop {flag}", *kinds])
+    halves: dict[int, dict[str, str]] = {zero: {}, one: {}}
+    while frontier:
+        number, node = frontier.pop(0)
         if node in halves[number]:
             continue
         if len(node) == 1:
-            body = f"push `{node}` on {out}; pop {halt}"
+            # The highest low input's stack holds it alone: read, it halts.
+            body = f"push `{node}` on {out}; pop {lows[0]}"
         else:
             # A half of 2^k rows reads the k-th lowest input.
-            body = split(node, len(used) + 2 - len(node).bit_length())
+            body = split(node, lows[-(len(node).bit_length() - 1)])
         halves[number][node] = f"`{nodes[node]}`: {body}"
     for number in (zero, one):
         add(number, ["h"], ["`h`: halt", *halves[number].values()])
-    if not bare:
-        add(halt, ["h"], ["`h`: halt"])
+    trail = n - used[-1] - 1
     add(out, [INPUT] * trail or ["0"], ["`0`: halt", "`1`: halt"])
     return layout_fragments(tuple(parts))

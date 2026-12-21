@@ -78,27 +78,28 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
 def _stored_peak(program: str) -> int:
     """At most this payload: the table's walk, above every other stack at its fullest.
 
-    Each popped block leaves its halves on the last two stacks.  A counter
-    holds one of each weight at most, and one more while a rule spends it.
+    Each popped block leaves its halves on the last two stacks.  A unit of the
+    count is at most four tokens on the two counter pairs: a popped token
+    pushes one on each stack of the other pair.
     """
     image = _Image(program.replace(TEMPLATE_CHAR, "1"))
     stacks = [_flat(stack) for stack in image.initial]
-    store = next(
-        at for at, names in enumerate(image.names) if not {"0", "1"} <= set(names)
-    )
-    total = sum(_width(symbol) for at, held in enumerate(stacks) for symbol in held)
+    store = max(range(len(stacks)), key=lambda at: len(stacks[at]))
+    total = sum(_width(symbol) for held in stacks for symbol in held)
     grown = peak = 0
     for symbol in stacks[store][:-1]:
         pushes, _ = image.rules[store][symbol]
         grown += sum(_width(half) for _, half in pushes) - _width(symbol)
         peak = max(peak, grown)
-    for counter in (store + 1, store + 2):
-        weights = range(1, len(image.names[counter]))
-        total += sum(map(_width, weights)) + max(map(_width, weights))
+    # The count runs to the number of blocks: the gate and the floor aside.
+    units = len(stacks[store]) - 2
+    counters = range(store - 5, store - 1)
+    token = max(_width(image.names[at].index("t")) for at in counters)
+    total += 4 * units * token
     # A half is replaced by its own halves, at most once a low input.
-    wide = max(_width(len(image.names[at]) - 1) for at in (store + 4, store + 5))
-    low = program.count(TEMPLATE_CHAR) - store
-    return total + peak + 2 * wide * max(low, 0) + _width(len(stacks))
+    wide = max(_width(len(image.names[at]) - 1) for at in (store + 1, store + 2))
+    low = store - 7
+    return total + peak + 2 * wide * low + _width(len(stacks))
 
 
 def _filled(program: str, bits: tuple[int, ...]) -> str:
@@ -114,7 +115,7 @@ def _text(number: int, contents: list[str], rules: list[str]) -> int:
 
 
 def _diagram_size(n: int) -> int:
-    """Exact worst case of the reduced diagram through six inputs.
+    """Exact worst case of the reduced diagram through five inputs.
 
     All names have one letter.  A height holds each nonconstant subtable
     once on each stack, and no more than its places.
@@ -132,46 +133,63 @@ def _diagram_size(n: int) -> int:
 
 
 def _stored_size(n: int, low: int) -> int:
-    """Worst case of ``stored_table`` at two or three rows' inputs a symbol.
+    """Worst case of ``stored_table`` at one to three low inputs.
 
-    Every block kind that fits is there, as often as the others, so the most
-    mentions take two letters.  Reading every input leaves a halt stack out.
+    Every input is read and every block kind is there, as often as the others,
+    so the most mentions take the one-letter names; halves have their own.
     """
     high = n - low
-    store, first, second, hop, zero, one, out = range(n + 1, n + 8)
-    pushes = f"push `x` on {zero}; push `x` on {one}; pop"
+    lows = list(range(3, 3 + low))
+    x1, x2, y1, y2, flag, store, zero, one, out = range(3 + low, 12 + low)
+    target = ("Y", "X") if high % 2 else ("X", "Y")
+    feeds = {target[0]: 1, target[1]: 2}
+    size = -2  # The first stack has no blank line before it.
+    for stack, slots in ((1, (high + 1) // 2), (2, high // 2)):
+        pair = target[stack - 1]
+        into, source = (y1, x1) if pair == "Y" else (x1, y1)
+        tail = f"push `e` on {flag}; pop {store}" if pair == "X" else f"pop {lows[0]}"
+        rules = [f"`h`: push `h` on {stack}; {tail}", f"`0`: pop {source}"]
+        rules.append(f"`1`: push `t` on {into}; pop {source}")
+        size += _text(stack, ["h", *TEMPLATE_CHAR * slots], rules)
+    for number in lows:
+        rules = ["`h`: halt", f"`0`: pop {zero}", f"`1`: pop {one}"]
+        size += _text(number, ["h", TEMPLATE_CHAR], rules)
+    for number, floor, other, after, spend in (
+        (x1, "f", (y1, y2), x2, x1),
+        (x2, "g", (y1, y2), feeds["X"], x2),
+        (y1, "f", (x1, x2), y2, store),
+        (y2, "g", (x1, x2), feeds["Y"], store),
+    ):
+        push = f"push `t` on {other[0]}; push `t` on {other[1]}"
+        rules = [f"`{floor}`: push `{floor}` on {number}; pop {after}"]
+        size += _text(number, [floor], [*rules, f"`t`: {push}; pop {spend}"])
+    rules = [f"`c`: push `c` on {flag}; push `x` on {store}; pop {y1}"]
+    rules.append(f"`e`: push `e` on {flag}; push `t` on {y2}; pop {y1}")
+    size += _text(flag, ["c"], rules)
+    split = f"push `x` on {zero}; push `x` on {one}; pop"
+    blocks = 1 << high
+    kinds = min(blocks, 1 << (1 << low))
+    rules = ["`h`: halt", f"`x`: pop {flag}", *[f"`x`: {split} {y1}"] * kinds]
+    size += _text(store, ["h", *"x" * (blocks + 1)], rules)
+    # A half of 2^k rows, k < low, is a node reading the k-th lowest input.
     halves = [
-        f"`x`: {pushes} {n + 1 - height}"
+        f"`x`: {split} {lows[-height]}"
         for height in range(1, low)
         for _ in range(2**2**height - 2)
     ]
-    halves += [f"`{bit}`: push `{bit}` on {out}; pop 1" for bit in "01"]
-    blocks = 1 << high
-    kinds = min(blocks, 1 << (1 << low))
-    size = -2  # The first stack has no blank line before it.
-    for at in range(1, n + 1):
-        after = at + 1 if at < high else store
-        rules = [f"`0`: pop {after}", f"`1`: push `x` on {second}; pop {after}"]
-        if at > high:
-            rules = [f"`0`: pop {zero}", f"`1`: pop {one}"]
-        size += _text(at, ["h", TEMPLATE_CHAR], ["`h`: halt", *rules])
-    size += _text(
-        store, ["h", *"x" * blocks], ["`h`: halt", *[f"`x`: {pushes} {first}"] * kinds]
-    )
-    spend = f"`x`: push `x` on {first}; push `x` on {second}; pop {hop}"
-    for number, after, top in ((first, second, high - 1), (second, high + 1, high)):
-        floor = f"`h`: push `h` on {number}; pop {after}"
-        size += _text(number, ["h"], [floor, f"`x`: pop {store}", *[spend] * (top - 1)])
-    size += _text(hop, ["r"], [f"`r`: push `r` on {hop}; pop {first}"])
+    halves += [f"`{bit}`: push `{bit}` on {out}; pop {lows[0]}" for bit in "01"]
     size += sum(_text(number, ["h"], ["`h`: halt", *halves]) for number in (zero, one))
     size += _text(out, ["0"], ["`0`: halt", "`1`: halt"])
     each, more = divmod(blocks, kinds)
     letter = min(kinds, len(POOL))
-    return size + blocks - letter * each - min(more, letter) + kinds - letter
+    # Two-letter kinds: their mentions in the contents and their rules; the
+    # gate, named after them, three mentions.
+    size += blocks - letter * each - min(more, letter) + kinds - letter
+    return size + 3 * (kinds >= len(POOL))
 
 
 def size_terms(n: int, _: str) -> dict[str, int]:
     """Upper bound on emitted StackFlow source length at n inputs."""
-    if n < 7:
+    if n < 6:
         return {"S": _diagram_size(n)}
-    return {"S": min(_stored_size(n, low) for low in (2, 3))}
+    return {"S": min(_stored_size(n, low) for low in (1, 2, 3))}

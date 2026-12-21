@@ -12,18 +12,18 @@ def _join(zero: str, one: str) -> str:
 
 def _stored(n: int) -> str:
     """Every kind of the shorter layout's block, equally often, in a seeded order."""
-    low = min((2, 3), key=lambda low: _stored_size(n, low))
+    low = min((1, 2, 3), key=lambda low: _stored_size(n, low))
     width = 1 << low
     blocks = [at % (1 << width) for at in range(1 << (n - low))]
     Random(1847).shuffle(blocks)
     # The last row walks the whole table, then reads on into this block.
-    last = blocks.index(6)
+    last = blocks.index((1 << width) // 2 - 1 if low == 1 else 6)
     blocks[last], blocks[-1] = blocks[-1], blocks[last]
     return "".join(format(block, f"0{width}b") for block in blocks)
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    return (_stored(n),) if n >= 7 else (cyclic(n),)
+    return (_stored(n),) if n >= 6 else (cyclic(n),)
 
 
 def cyclic(n: int) -> str:

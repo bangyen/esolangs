@@ -28,10 +28,9 @@ Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
 OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 11.8 (2026-12-20),
 Shakespeare 20.3 (2026-12-20),
-and against grammar floors StackFlow 2.9 (12.2 against `T / log2(A)`,
-2026-12-20; the table is a character a row, and a Horner counter with
-constant rules would save at most 400 of the 970 counter characters at
-n=12, 5%) and BrainIf 8.2 (30.0).
+and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
+2026-12-20, after its Horner counter; the table is a character a row) and
+BrainIf 8.2 (30.0).
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
@@ -119,7 +118,7 @@ The same ratio at n=8 (median 10.6 over 101 generators), re-measured
 2026-12-20 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
 Malbolge 248.7 / 19.2, Collatz Multiverse 64.0 / 19.0,
-StackFlow 66.4 / 10.5 and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
+StackFlow 45.2 / 8.8 (after its Horner counter, 2026-12-20) and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8.  The n=2
 program, a proxy for setup, is 50% of n=8 for Quassaunt (729 of 1,450,

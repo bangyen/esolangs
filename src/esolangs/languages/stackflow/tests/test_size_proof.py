@@ -36,16 +36,18 @@ def test_stored_table_answers_every_row() -> None:
         n = 8
         used = [i for i in range(n) if i not in ignored]
         rng = Random(len(ignored))
-        table = "".join(rng.choice("01") for _ in range(1 << len(used)))
-        for low in (2, 3):
+        sub = "".join(rng.choice("01") for _ in range(1 << len(used)))
+        rows = [[row >> (n - 1 - i) & 1 for i in range(n)] for row in range(1 << n)]
+        table = "".join(
+            sub[int("".join(str(bits[i]) for i in used), 2)] for bits in rows
+        )
+        for low in (1, 2, 3):
             layout = stored_table(table, n, used, low)
             assert len(layout.spans) == n
-            for row in range(1 << n):
-                bits = [row >> (n - 1 - i) & 1 for i in range(n)]
+            for row, bits in enumerate(rows):
                 io = ScriptedIO()
                 run(fill_spans(layout.source, (PAIR,) * n, bits, layout.spans), io)
-                at = int("".join(str(bits[i]) for i in used), 2)
-                assert io.getvalue() == table[at] + "\n"
+                assert io.getvalue() == table[row] + "\n"
 
 
 def test_names_beyond_width_63(monkeypatch: pytest.MonkeyPatch) -> None:
