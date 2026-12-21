@@ -39,7 +39,7 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
     # Stacks 1 and 2 hold every input above the low ones in order, ignored
     # ones included, split so stack 1's read inputs are the first ``first``:
     # the boundary falls just after stack 1's last read input.
-    split = essential[first - 1] + 1 if first else used[-low]
+    boundary = essential[first - 1] + 1 if first else used[-low]
     runs = input_runs(used[-low:])
     lows = range(3, 3 + low)
     x1, x2, y1, y2, flag, store, zero, one, out = range(3 + low, 12 + low)
@@ -70,7 +70,7 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
         parts.extend(define(number, contents, rules))
 
     ignored = InputSlot(1, ("g", "g"))
-    for stack, span in ((1, range(split)), (2, range(split, used[-low]))):
+    for stack, span in ((1, range(boundary)), (2, range(boundary, used[-low]))):
         pair = target[stack - 1]
         into, source = (y1, x1) if pair == "Y" else (x1, y1)
         # The stack feeding X runs dry first and ends the doubling.
