@@ -128,7 +128,7 @@ rows, counts against brute force).
 The same ratio at n=8 (median 10.6 over 101 generators), re-measured
 2026-12-20 with `notes/counting/gap.py`. Rows at 25 or more that the n=12
 list above does not already carry, with the n=12 ratio after the slash:
-Malbolge 248.7 / 19.2, Collatz Multiverse 64.0 / 19.0,
+Malbolge 217.5 / 19.2 (after its held-1 lanes, 2026-12-20), Collatz Multiverse 64.0 / 19.0,
 StackFlow 45.2 / 8.8 (after its Horner counter, 2026-12-20) and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8.  The n=2
@@ -140,9 +140,9 @@ Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
 Malbolge's n=8 is setup: 9,503 characters from n=2, with about 1,000 live
 code cells spread to address ~7,700, so the tables cannot start at 6,562 (the
 overflow goes to continuation pages: 9,948 at n=8).  Holding the fourth
-group at `111` starts them at 8,020: 9,116 at n=7 and 8 (4.6%, 6.2%), and no
-four stub lanes at or below 35 build, so a stub at lane 36 caps it near
-7.0%/8.6% (2026-12-20, notes/malbolge-price/).
+group at `111` starts them at 8,020; under the eleven-input hubs the stubs
+fit lanes 31-34, shipped at n=7-9 (8,387 / 8,497 / 8,742, 12-14%,
+2026-12-20, notes/gap-reattempt/malbolge/).
 Collatz Multiverse's n=8 has no lever over the bar either (2026-12-20,
 notes/cm-price-*.py): every line pays 11 characters of `,NOT PRINT.`
 (54% of n=8), and its 2,723 characters are a 23-line frame (25%), a

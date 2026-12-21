@@ -53,7 +53,7 @@
   "laserfuck": "linear: race A cells from the tree/lookup race; the shared and snaked routes only lower it (exact\u22643) (race=4..6)",
   "line": "linear: at most 122*(71T+90n+300) (n=6..7), 300*(37T+90n+800) (n\u22658) pixels",
   "lorry": "linear: at most 40 (n=1), 12*2^n+11+P (n=2..8), 4*2^n+11G+F (n\u22659) characters: P prefix chars, G chunks, F fixed chars (exact\u22648)",
-  "malbolge": "linear: worst R+3 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
+  "malbolge": "linear: worst R+1 (n=1..11), 11997 (n=12), 15260 (n=13), 21831 (n=14), 52480 (n=15), 59049 (n\u226516) characters",
   "markont": "linear: at most S characters. S prices every run distinct at the best split (exact\u22642)",
   "minsky_swap": "linear: worst R characters. R races the cascades and the diagram",
   "moar_cheese_3": "linear: worst 61 (n=1), 148 (n=2), T+20n+106 (n=3..9), 1204 (n=10), T+20n+682-4floor(T/6) (n\u226511) characters, n=1..14",

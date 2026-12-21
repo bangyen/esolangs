@@ -13,12 +13,12 @@ from esolangs.languages.malbolge.generator.digits import (
     _D_FLOOR,
     _ELEVEN_HUBS,
     _SHORT_MAX,
+    _digits,
     _digits_program,
     _full_layout,
     _hubs,
     _Layout,
     _longest_stub,
-    _readouts,
 )
 from esolangs.languages.malbolge.generator.packed_layout import _MARKER_SEED_CELL
 from esolangs.languages.malbolge.interpreter import _advance, _initial_memory, _op
@@ -142,5 +142,5 @@ def workspace_terms(n: int, _: str) -> dict[str, int]:
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the last readout table cell; compact builds end two past it."""
-    return {"R": max(_readouts(n)) + 1 if 1 <= n <= MAX_INPUTS - 1 else 0}
+    """Return the last source cell of a nonconstant build."""
+    return {"R": _digits(n).words - 1 if 1 <= n <= MAX_INPUTS - 1 else 0}

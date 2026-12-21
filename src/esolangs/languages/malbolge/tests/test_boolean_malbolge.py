@@ -160,9 +160,13 @@ def test_digit_readouts_are_distinct_and_clear_of_the_code() -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("n", range(1, 16))
 def test_lower_arities_reuse_sixteens_cells(n: int) -> None:
-    """Held reads make each arity's cells a subset of sixteen's."""
+    """Held reads make each arity's cells a subset of sixteen's.
+
+    Seven to nine inputs hold the second group from the top at 1, still a subset.
+    """
     cells = set(_digits._digits(n)[2])
     assert len(cells) == 2 ** (n - 1)
+    assert _digits._choice(n)[0] == (7 <= n <= 9)
     assert cells <= set(_digits._readouts_cells())
 
 
