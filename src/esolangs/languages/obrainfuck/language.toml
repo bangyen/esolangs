@@ -89,10 +89,11 @@ witnesses = "esolangs.languages.obrainfuck.tests.resource_witnesses:resource_tab
 cases = [
     { through = 1, expression = "389" },
     { through = 2, expression = "780" },
+    { through = 3, expression = "263343" },
     { expression = "E" },
 ]
 source_terms = { names = ["E"], provider = "esolangs.languages.obrainfuck.proof_formulas:step_terms" }
-exact = [1, 2]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "commands"
@@ -103,10 +104,11 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 cases = [
     { through = 1, expression = "23" },
     { through = 2, expression = "31" },
+    { through = 3, expression = "548" },
     { expression = "V+bl(P)+bl(n)+bl(L)" },
 ]
 source_terms = { names = ["V", "P"], provider = "esolangs.languages.obrainfuck.proof_formulas:tape_terms" }
-exact = [1, 2]
+exact = [1, 2, 3]
 arities = [1, 2, 3, 6, 8]
 first = 1
 unit = "bits"

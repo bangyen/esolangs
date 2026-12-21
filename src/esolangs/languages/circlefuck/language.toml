@@ -117,13 +117,18 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 [resource_evidence.workspace]
 # Only the digits, counters and at most eight inserted cells outgrow their
 # initial bytes.  There are at most n digits and counters that grow.
-expression = "B+2bl(R)+bl(n)+8n+66"
+cases = [
+    { through = 1, expression = "244" },
+    { through = 2, expression = "346" },
+    { through = 3, expression = "370" },
+    { expression = "B+2bl(R)+bl(n)+8n+66" },
+]
 source_terms = { names = ["B", "R"], provider = "esolangs.languages.circlefuck.proof_formulas:workspace_terms" }
-exact = false
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. B is initial tape bits and R its extent" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}; B initial tape bits, R their extent" }
 
 [resource_evidence.scaling]
 # A character holds six rows; a backslash takes two, and complementing the

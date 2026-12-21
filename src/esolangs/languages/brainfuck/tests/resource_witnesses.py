@@ -20,8 +20,10 @@ def resource_tables(n: int) -> tuple[str, ...]:
     size = _size_table(n)
     if n < 3:
         return (size,) if n == 1 else (size, "1001", "1110")
+    # Every table at n = 3: 01101101 reaches 229,577 commands and 548 bits.
+    extra = ("01101101",) if n == 3 else ()
     # Rows left out at the start make an index wrap round.
-    return size, "0" * (1 << n - 2) + size[1 << n - 2 :]
+    return *extra, size, "0" * (1 << n - 2) + size[1 << n - 2 :]
 
 
 def large_size_tables(n: int) -> tuple[str, ...] | None:

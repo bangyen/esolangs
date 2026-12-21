@@ -116,13 +116,18 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # W (proof_formulas): four prices, the book with every order that ever
 # rests, all blocks active and the widest cursor.  Counts and prices have
 # O(n) bits and the blocks are O(T/n), so the active set's O(T) bits lead.
-expression = "W"
+cases = [
+    { through = 1, expression = "57" },
+    { through = 2, expression = "68" },
+    { through = 3, expression = "95" },
+    { expression = "W" },
+]
 source_terms = { names = ["W"], provider = "esolangs.languages.markont.proof_formulas:workspace_terms" }
-exact = false
+exact = [1, 2, 3]
 arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}: prices, book, active blocks and cursor at their widest" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: prices, book, blocks and cursor at their widest" }
 
 [resource_evidence.scaling]
 # The least over the splits of every run distinct and every count as wide as
