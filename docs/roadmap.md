@@ -155,6 +155,15 @@ weight lines go.  A pool of K constants against cells carrying 2 log2 K
 bits a line is at best ~9 lines (~7%) under the swept pool size, so the
 two together stay near 13%/12%, under the 20% declining bar.
 
+Reattempted 2026-12-20 (notes/gap-reattempt/), no lever over the bar:
+Quassaunt's low-input loop leaves ~11% (no Dup; ~35-40 characters a global
+access); Bitdeque's address-digit layout <=1.7%; Chicken's loop costs ~260
+chickens, alignment plus sub-reads ~13-15%; artppeice's rename block and
+free refill 21.7%/18.2% at n=7/8, a ceiling, not a construction; Backstroke's
+best rebuild 5.3%/16.3% at n=7/8 (peak at 8); Clockwise one free row 9.1% at
+every n, two need a construction none gives; COD dense label codes 0.3-1.2%;
+StackFlow stack renumbering 0.2%, flag drop <=6.4%.
+
 Four rows left at n=8 against grammar floors (2026-12-19,
 `notes/counting/grammar/small.py`, checked on 448 canonicalized shipped
 rows): Chicken 4.2 (from 39.2; a line of k words costs 8k characters),
@@ -244,7 +253,9 @@ only from an idea those walls do not cover.
 - **Vandevelo:** its generator took `O(T log n)`. Whether `O(T)` is possible is
   open, and ruling it out would beat the best known DNF-of-parities bound.
 - **WII2D:** no near-optimal fold rule.
-- **ZTOALC L:** every line-local jump rule fails.
+- **ZTOALC L:** every line-local jump rule fails; a consecutive-line sweep
+  is flat (~450 characters an entry) but scans for its setup path, so the
+  lead is a closed-form short Collatz-compatible setup path (2026-12-20).
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 

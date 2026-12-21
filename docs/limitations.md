@@ -554,7 +554,9 @@ admission. The archive gives those implementations and dates.
 Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
 rungs made the construction linear within its 40-input cap. It left
-again because that cap remained. Interprogck8 can return with an uncapped
+again because that cap remained; padding lines lift it to about 43 + 10k
+for k lines of padding, but the one-byte accumulator still caps it near
+213 (2026-12-20, notes/removed-reattempt/interprogck8/). Interprogck8 can return with an uncapped
 linear construction, but not from flights: `{values/=/=X/=X}` tests the
 accumulator and the slot can carry a flight's identity, yet a flight
 crossing a stretch of main-program lines is fixed by its landing line, its
@@ -587,12 +589,19 @@ characters an entry at D = 12, 30631e3bc).  Each input is embedded once, so
 the accumulator carries all state; every op but `s` is monotone and `s`
 at most doubles the monotone laps, so reading an alternating colouring of
 D values takes at least log2(D/2) squarings (every string of up to 7 ops,
-97,655, notes/wii2d-return/laps.py).
+97,655, notes/wii2d-return/laps.py); a fold rule's decode grows from 5.3
+ops a point at D = 24 to 40 at D = 128 (2026-12-20,
+notes/removed-reattempt/wii2d/decode_growth.py).
 Every line-local jump rule for ZTOALC L fails
-(Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
+(Flajolet–Odlyzko).  A sweep over consecutive lines is not line-local and
+runs flat at about 450 characters an entry (every row through n = 10, 0
+wrong; sampled to 14), but its setup path is placed by a per-n scan, not a
+rule (2026-12-20, notes/removed-reattempt/ztoalc/gen2.py). Nopstacle's leveled tree needs `Omega(n 2^n)` under
 any layout. Vandevelo's source stays near 8 characters an entry through
 n = 15, but no linear construction is known and its cover-based leads
-failed (e22642ded).  Conditional reads add no table state: `==`, `!=` and
+failed (e22642ded); a fresh-read-only chain reaches 61 of the 256
+three-input functions and 293 of 65,536 at four (2026-12-20,
+notes/removed-reattempt/vandevelo/fresh_tail.py).  Conditional reads add no table state: `==`, `!=` and
 negation bind affine values, `::` ANDs only within a statement whose value
 is dropped, and a read under a guard only shifts later reads, an offset of
 at most n + 1 values seen only through input bits.  A program is a DNF of
