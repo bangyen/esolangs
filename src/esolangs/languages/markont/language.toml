@@ -5,6 +5,11 @@
 folding_constant_local = "_parts"  # a run of equal chunks is one block: a constant half costs 24 at n=8
 folding_ignored_read = "the inputs are the digits of three literals in input order: one ignored at an end or between two literals costs 12, one within a literal is read as an essential one"
 
+[deep_arities]
+# Sixteen rows a count from n=9 (1d7593423): dense commands jump 5,233 ->
+# 1,046,197, then hold near 1.0M through n=16 (~16 s a rung).
+execution = 13
+
 [curation]
 backlinks = 0
 admitted = 2026-12-02T12:00:00+00:00
