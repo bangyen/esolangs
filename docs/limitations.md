@@ -187,8 +187,11 @@ two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
 skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
 `@` a one: 84% of n = 12, where the rest (~14%) is newlines and wiring, so
 a cut there needs cells holding several rows' bits and a new reader.  At
-n = 8 the table is 40% (380 of 940) and spaces 33%, so this rules out no
-layout lever at n = 7, 8.
+n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
+`/` and `\`, a column a row, and a digit vine enters `^` from the right, so
+the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
+right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
+at n = 7/8/10/12, every row checked: declining, under 20%.
 See the archived measurements for the other trials.
 
 ### Searches
