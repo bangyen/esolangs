@@ -127,6 +127,12 @@ keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
 is sharing and packing that grow with n (notes/counting/small-n/curve.py).
 Chicken's n=8 is mostly unrolled reads (about 300 characters an input).
+Malbolge's n=8 is setup: 9,503 characters from n=2, with about 1,000 live
+code cells spread to address ~7,700, so the tables cannot start at 6,562 (the
+overflow goes to continuation pages: 9,948 at n=8).  Holding the fourth
+group at `111` starts them at 8,020: 9,116 at n=7 and 8 (4.6%, 6.2%), and no
+four stub lanes at or below 35 build, so a stub at lane 36 caps it near
+7.0%/8.6% (2026-12-20, notes/malbolge-price/).
 
 Four rows left at n=8 against grammar floors (2026-12-19,
 `notes/counting/grammar/small.py`, checked on 448 canonicalized shipped
