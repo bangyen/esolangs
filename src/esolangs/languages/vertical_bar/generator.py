@@ -15,6 +15,9 @@ enters by writing 1.  Either loop keeps the pointer still, on the answer.
 Every cell is written before it is read, so the answers do not depend on
 the tape's unstated starting value.
 
+Balanced, a decision tree folded square (:func:`_tree`) replaces it once
+squarer: the detours are straight runs of up to T/2 cells.
+
 Size:
     O(T) characters: 4*2^k+12k+4n+14 for k >= 1 inputs of nonzero weight,
     2 less for each ignored input after the last read one (2n+18 for
@@ -30,6 +33,7 @@ from esolangs.generation.template import (
     TemplateToken,
     layout_fragments,
 )
+from esolangs.generation.token_balance import rendered_side
 from esolangs.languages.vertical_bar.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
@@ -80,6 +84,100 @@ def vertical_bar_request(request: GenerationRequest) -> TemplateLayout:
     return _layout(request.table)
 
 
+# Tree leaves: write 0 to pass the first ``?``, then a loop whose ``?``s read
+# 1.  The run first repeats at the cell after the last write: a 0 leaf
+# writes 0 there and 1 after, so the pointer's cell is the leaf's bit.
+_LEAVES = {"0": ("0?01?", " ?  ?"), "1": ("0?11?", " ?  ?")}
+
+
+def _shapes(n: int) -> list[tuple[int, int, bool]]:
+    """Height, width and stacking of a subtree over ``h`` inputs, by ``h``.
+
+    Its entry is the node ``?`` at (0, 0), heading right; column -1 holds
+    counter-clockwise bends below row 0.  Stacked, the 1-child sits under
+    the 0-child; otherwise beside it, under a row-0 corridor.  Each depth
+    takes the squarer, so the area grows as T.
+    """
+    shapes = [(2, 5, False)]
+    for _ in range(n):
+        height, width, _ = shapes[-1]
+        stacked = (2 * height, width + 2, True)
+        beside = (height + 1, 2 * width + 5, False)
+        shapes.append(min(stacked, beside, key=lambda s: rendered_side(s[1], s[0])))
+    return shapes
+
+
+def _tree(truth_table: str) -> TemplateLayout:
+    """A decision tree: input i's bit is read once, so its cell is free scratch.
+
+    The inputs go on cells 0..n-1; each node reads one and moves right.  A
+    turn after a read needs only that cell set to 1, and a counter-clockwise
+    bend is three ``?``s in a 2x2 block.  The 1-branch turns down at the
+    node and is already on a 1.
+    """
+    n = _validate_truth_table(truth_table)
+    shapes = _shapes(n)
+    prefix = len(">".join("$" * n)) + n - 1
+    height, width, _ = shapes[n]
+    grid = [[" "] * (prefix + 1 + width) for _ in range(height)]
+
+    def cell(row: int, col: int, char: str) -> None:
+        grid[row][col] = char
+
+    def place(h: int, row: int, col: int, index: int) -> None:
+        if not h:
+            for dr, line in enumerate(_LEAVES[truth_table[index]]):
+                for dc, char in enumerate(line):
+                    cell(row + dr, col + dc, char)
+            return
+        child_height, child_width, _ = shapes[h - 1]
+        stacked = shapes[h][2]
+        zero, one = 2 * index, 2 * index + 1
+        cell(row, col, "?")
+        if stacked:
+            cell(row, col + 1, ">")
+            place(h - 1, row, col + 2, zero)
+            bend = row + child_height + 1
+            for r, c in ((bend, col), (bend, col - 1), (bend - 1, col - 1)):
+                cell(r, c, "?")
+            cell(bend - 1, col + 1, ">")
+            place(h - 1, bend - 1, col + 2, one)
+            return
+        for r, c in ((row + 2, col), (row + 2, col - 1), (row + 1, col - 1)):
+            cell(r, c, "?")
+        cell(row + 1, col + 1, ">")
+        place(h - 1, row + 1, col + 2, one)
+        turn = col + child_width + 3
+        cell(row, col + 1, "1")
+        for r, c in (
+            (row, turn),
+            (row + 2, turn),
+            (row + 2, turn - 1),
+            (row + 1, turn - 1),
+        ):
+            cell(r, c, "?")
+        cell(row + 1, turn + 1, ">")
+        place(h - 1, row + 1, turn + 2, zero)
+
+    place(n, 0, prefix + 1, 0)
+    lines = ["".join(row).rstrip() for row in grid]
+    head: list[TemplateToken] = []
+    for i in range(n):
+        head += [">"] * bool(i) + [_INPUT]
+    head.append("<" * (n - 1) + lines[0][prefix:])
+    # The start cell runs first: it must be a no-op.
+    if len(lines[0]) == max(map(len, lines)):
+        head.append(" ")
+    return layout_fragments((*head, "\n", "\n".join(lines[1:])))
+
+
 def vertical_bar_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The default layout: both rows' columns are fixed by the detours."""
-    return request.template_source()
+    """The default layout or a decision tree folded square, whichever is squarer."""
+    default = request.template_source()
+    tree = _tree(request.table)
+
+    def score(layout: TemplateLayout) -> tuple[int, int]:
+        rows = layout.source.split("\n")
+        return rendered_side(max(map(len, rows)), len(rows)), len(layout.source)
+
+    return min(default, tree, key=score)

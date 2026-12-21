@@ -2,6 +2,7 @@
 
 import random
 
+import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.languages.vertical_bar import generator
 from esolangs.languages.vertical_bar.descriptor import PAIR
@@ -70,3 +71,49 @@ def test_size_is_four_t_plus_sixteen_n_plus_fourteen() -> None:
         assert len(generator.vertical_bar(parity(n))) == 4 * (1 << n) + 16 * n + 14
     # An ignored input costs four characters, two after the last read one.
     assert len(generator.vertical_bar("0011" * 4)) == 4 * 2 + 12 + 16 + 14 - 2
+
+
+def _tree_source(table: str, row: int) -> str:
+    n = len(table).bit_length() - 1
+    return fill_runs(
+        generator._tree(table).source, TEMPLATE_CHAR, [PAIR] * n, row_bits(row, n)
+    )
+
+
+def test_the_balanced_tree_is_right_on_every_row() -> None:
+    rng = random.Random(1222)
+    for n in (1, 2, 3, 6):
+        for code in range(1 << (1 << n)) if n < 3 else range(12):
+            table = (
+                f"{code:0{1 << n}b}"
+                if n < 3
+                else "".join(rng.choice("01") for _ in range(1 << n))
+            )
+            for row in range(1 << n):
+                io = ScriptedIO()
+                run(_tree_source(table, row), io)
+                out = io.getvalue()
+                assert out[out.index("[") + 1] == table[row], (table, row)
+
+
+def test_the_balanced_tree_reads_no_unwritten_cell() -> None:
+    """Both tapes take the same path into the same loop."""
+    rng = random.Random(1223)
+    for n in (2, 4, 5):
+        table = "".join(rng.choice("01") for _ in range(1 << n))
+        for row in rng.sample(range(1 << n), 4):
+            source = _tree_source(table, row)
+            steps = 4 * len(source)
+            for later in range(steps, steps + 8):
+                assert (
+                    state_after(source, later, 0)[:4]
+                    == state_after(source, later, 1)[:4]
+                )
+
+
+def test_balance_takes_the_squarer_layout() -> None:
+    rng = random.Random(1224)
+    table = "".join(rng.choice("01") for _ in range(1 << 8))
+    rows = str(esolangs.generate("Vertical bar", table, balance=True).source)
+    # 2^8 leaves in 78 rows of 144 columns, against 2 rows of 2T+8n+8.
+    assert [len(rows.split("\n")), max(map(len, rows.split("\n")))] == [78, 144]
