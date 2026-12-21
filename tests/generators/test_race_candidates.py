@@ -37,6 +37,14 @@ _GUARDS = {
     ("languages/stackflow/generator.py", "_stack_names"),
 }
 
+#: Races whose every candidate a cheaper test runs exhaustively, each named.
+#: Forcing ``add``'s up to 126 forms and the reader's 4 through whole programs
+#: took brainfuck and oBrainfuck past the 30-minute ceiling (2026-12-20).
+_EXHAUSTED = {
+    ("generation/raw_index.py", "add"): "tests/generators/test_raw_index.py",
+    ("languages/brainfuck/generator.py", "_bits"): "tests/generators/test_raw_index.py",
+}
+
 #: Past the corpus: the sites it misses are forced at this arity.
 _LARGE = 11
 #: Tables, and rows of each, a race keyed by more than a length runs: COD's
@@ -118,7 +126,7 @@ def test_forced_race_candidates_answer(name: str) -> None:
             skipped = set(small) if large else set()
             small |= {site for site, _ in outcomes}
             for (site, index), reached in sorted(outcomes.items()):
-                if site[:2] in _GUARDS or site in skipped:
+                if site[:2] in _GUARDS or site[:2] in _EXHAUSTED or site in skipped:
                     continue
                 keyed = site in races.keyed
                 with forced(races, site, index):

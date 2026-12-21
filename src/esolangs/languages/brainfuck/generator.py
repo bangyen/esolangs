@@ -96,23 +96,25 @@ def _flipped_ordered(complement: str, perm: tuple[int, ...]) -> str:
     return _tree_for(complement, perm, _FLIPPED)
 
 
+def bits_forms(n: int) -> list[str]:
+    """Every way :func:`_bits` reads: 6, 8, 12 or 16 passes, each dividing 48."""
+    back = "<" * (2 * n - 1)
+    return [
+        ">>".join("," * n)
+        + f">{'+' * passes}["
+        + "<"
+        + "<<".join(["-" * (_ASCII_ZERO // passes)] * n)
+        + f"{back.replace('<', '>')}-]<"
+        for passes in (6, 8, 12, 16)
+    ]
+
+
 def _bits(n: int) -> str:
     """Read every input to its cell ``2i`` and reduce all to bits in passes.
 
     The counter is the last flag, left zero; the head ends on the last bit.
     """
-    back = "<" * (2 * n - 1)
-    return min(
-        (
-            ">>".join("," * n)
-            + f">{'+' * passes}["
-            + "<"
-            + "<<".join(["-" * (_ASCII_ZERO // passes)] * n)
-            + f"{back.replace('<', '>')}-]<"
-            for passes in (6, 8, 12, 16)
-        ),
-        key=len,
-    )
+    return min(bits_forms(n), key=len)
 
 
 def _tree_for(truth_table: str, perm: tuple[int, ...], tail: str) -> str:

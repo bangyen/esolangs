@@ -12,12 +12,8 @@ def signed(amount: int) -> int:
     return (amount + 128) % 256 - 128
 
 
-@cache
-def add(amount: int, gap: int = 1) -> str:
-    """Add to the cell, through the zero cell ``gap`` right of it if shorter.
-
-    A loop adds a multiple, and units outside it the rest.
-    """
+def add_forms(amount: int, gap: int = 1) -> list[str]:
+    """Every way :func:`add` writes ``amount``: units, or a loop and units."""
     amount = signed(amount)
     size, sign = abs(amount), "+" if amount > 0 else "-"
     right, left = ">" * gap, "<" * gap
@@ -27,7 +23,16 @@ def add(amount: int, gap: int = 1) -> str:
         rest -= passes // 2
         units = sign * rest if rest > 0 else "+-"[sign == "+"] * -rest
         forms.append(f"{right}{'+' * passes}[{left}{sign * step}{right}-]{left}{units}")
-    return min(forms, key=len)
+    return forms
+
+
+@cache
+def add(amount: int, gap: int = 1) -> str:
+    """Add to the cell, through the zero cell ``gap`` right of it if shorter.
+
+    A loop adds a multiple, and units outside it the rest.
+    """
+    return min(add_forms(amount, gap), key=len)
 
 
 #: Print the bit under the head, the cell right of it zero.
