@@ -18,6 +18,9 @@ folding_constant = "not a tree: a constant table is one cell, and each input onl
 [schemes]
 folds_without_tree = true
 
+[balance_growth]
+open = "both rows run the whole program, 3T+7n+5 columns, so the balanced side is the width and the area grows as T**2 (T**1.97 from n=10 to 12, 2026-12-21); row 0 could wrap onto more rows with the same write-and-turn the detours use, but no such layout is built"
+
 [ablations]
 version = 1
 archive_context = {}

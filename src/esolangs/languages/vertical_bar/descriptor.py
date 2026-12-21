@@ -60,5 +60,5 @@ LANGUAGE = LanguageDeclaration(
         note="| has no output and no halt: at a repeated configuration the "
         "tape prints, and the answer is the bracketed cell under the pointer",
     ),
-    example=Example(expected="[1]"),
+    example=Example(expected="1[0]01"),
 )

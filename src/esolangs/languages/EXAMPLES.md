@@ -117,7 +117,7 @@ don't edit by hand.
 | `underload/underload.txt` | Underload | `0001` | `01` | embedded 01 | '0' |
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
-| `vertical_bar/vertical-bar.txt` | Vertical bar | `0001` | `01` | embedded 01 | '[1]' |
+| `vertical_bar/vertical-bar.txt` | Vertical bar | `0001` | `01` | embedded 01 | '1[0]01' |
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
 | `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | '000F00' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |

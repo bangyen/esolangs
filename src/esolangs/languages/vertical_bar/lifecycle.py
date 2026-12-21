@@ -6,5 +6,5 @@ from esolangs.runtime._lifecycle import Completion
 CAPABILITIES = MachineCapabilities(
     # The interpreter halts itself on the first repeated configuration.
     completion=Completion.HALTED,
-    debug=DebugSpec(ip="ip", memory="memory"),
+    debug=DebugSpec(ip="ip", memory="memory", ip_shape="grid"),
 )
