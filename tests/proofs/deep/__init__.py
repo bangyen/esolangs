@@ -9,7 +9,9 @@ rationale, formerly the ledger's comments:
 
 - linearity: builds are measured in seconds; each override is the lowest
   arity that still clears ``MIN_RUNGS`` past its last route change.
-- execution: loading, not command count, sets the measured ceilings.
+- execution: a ceiling above the default reaches ``MIN_RUNGS`` past the
+  last route change or a plateau the default window ends inside; one
+  below it caps loading time.  It applies to the dense pass too.
 - workspace: written state is recounted every step, so a rung costs about
   four times the last; overrides are lowered where a generator's top rung
   passed about three seconds.  FALSE and BFStack keep 9, since their

@@ -5,6 +5,14 @@
 backlinks = 0
 admitted = 2026-12-01T21:00:00+00:00
 
+[deep_arities]
+# Dense commands double to 59,418 at n=15, then hold (59,313 at 17).
+execution = 18
+# Dense written bits level at 16,720-19,585 from n=14 (18,754 at 16).
+# n=15 is the lowest top whose increments clear STEP_GROWTH (x1.23);
+# its rung takes 26 s.
+workspace = 15
+
 [ablations]
 version = 1
 archive_context = {}

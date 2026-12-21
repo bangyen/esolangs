@@ -5,6 +5,11 @@
 backlinks = 0
 admitted = 2026-12-13T19:15:00-05:00
 
+[deep_arities]
+# Every cell is raised by T/4 + 48 from n=10 (66 -> 84 bits), then gains
+# 8 bits an input (116 at 14).
+workspace = 14
+
 [audits]
 blind_reimplementation = 2026-12-19
 

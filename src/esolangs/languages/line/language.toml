@@ -6,8 +6,9 @@
 generation_work = 12
 # Line uses the default twelve for linearity: the six-input cap mixed
 # small-tree and tree layouts.
-# Loading through n=12 costs 99s.
-execution = 6
+# The dense route starts at n=9 (1,195 -> 5,374 commands) and doubles;
+# n=13 is 77,924 in 2.7 s.
+execution = 13
 workspace = 7
 
 [curation]

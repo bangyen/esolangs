@@ -5,6 +5,11 @@
 backlinks = 0
 admitted = 2026-12-01T18:00:00+00:00
 
+[deep_arities]
+# The dense route starts at n=6 (34 -> 173 bits) and doubles from there;
+# parity changes route again at n=12.
+workspace = 12
+
 [catalogue]
 folding_constant_local = "collapse"  # a constant subtable is a leaf at any depth
 

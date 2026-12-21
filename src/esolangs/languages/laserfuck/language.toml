@@ -8,9 +8,9 @@ tree_to_weighted_lookup = { tables = [{ arity = 6, rule = "dense" }, { arity = 7
 sparse_tree_race = { tables = [{ arity = 7, rule = "and" }, { arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_sparse_tables_race_the_tree" }
 
 [deep_arities]
-# The weighted route starts at n = 7 (75 -> 1,493 bits on parity), so the
-# fit needs n = 7..11 for its five rungs; n = 10, 11 add 1.9 s.
-workspace = 11
+# The lookup route starts at n = 8 (291 -> 115 bits on a dense table), so the
+# fit needs n = 8..12 for its five rungs.
+workspace = 12
 
 [curation]
 backlinks = 1

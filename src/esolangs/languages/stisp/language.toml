@@ -4,6 +4,11 @@
 [construction_boundaries]
 constant_scalar_to_list_head = { tables = [{ arity = 1, rule = "zero" }, { arity = 2, rule = "zero" }], benchmark = false, test = "test_boolean_stisp.py::test_the_and_template_is_the_documented_one" }
 
+[deep_arities]
+# The nested lookup's first halving doubles its list at n=15 (8,353 ->
+# 16,569 bits); then 8 bits an input until the second at n=23.
+workspace = 18
+
 [curation]
 backlinks = 1
 admitted = 2026-10-20T08:45:53-04:00

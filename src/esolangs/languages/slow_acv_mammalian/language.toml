@@ -4,6 +4,11 @@
 [construction_boundaries]
 mod255_tree_to_chain = { tables = [{ arity = 1, rule = "parity" }, { arity = 2, rule = "parity" }], benchmark = false, test = "test_boolean_slow_acv_mammalian.py::test_coprime_chain_generates_asymmetric_tables" }
 
+[deep_arities]
+# The Horner arm starts at n=9 (943 -> 4,779 dense commands, 29558802a);
+# five rungs past it need n=13 (14,327; 147,901 at 17).
+execution = 13
+
 [curation]
 backlinks = 1
 admitted = 2026-08-14T22:09:07-04:00

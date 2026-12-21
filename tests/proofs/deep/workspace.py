@@ -42,7 +42,7 @@ from tests.support.witness_tables import row_bits
 
 #: Cost band; see ``__main__.py``.
 BAND = "by-hand"
-COST = 88.0
+COST = 129.0
 
 #: Quadratic is x4 an input; the margin matches the other classes'.
 QUADRATIC_GROWTH = 4.5

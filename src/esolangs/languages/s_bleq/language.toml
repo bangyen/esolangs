@@ -4,6 +4,11 @@
 [construction_boundaries]
 packed_decoder_race_cutoff = { tables = [{ arity = 10, rule = "dense" }, { arity = 11, rule = "dense" }], benchmark = false, test = "test_boolean_s_bleq.py::test_packed_race_cutoff_and_parity_tree" }
 
+[deep_arities]
+# Dense commands jump at each chunk-width doubling (n=12, 15, 17: 513,
+# 903, 1,706), then hold near 1,700 through n=23.
+execution = 20
+
 [curation]
 backlinks = 4
 admitted = 2026-08-12T17:01:43-04:00

@@ -4,6 +4,11 @@
 [curation]
 backlinks = 2031
 
+[deep_arities]
+# Dense commands alternate x3.2/x1.4 through n=12 (84,290 to 704,582) and
+# settle near x1.9 (1,288,424 at 13); n=14's worst row passes STEP_CAP.
+execution = 13
+
 [proof_status]
 labels = ["tree"]
 qualification = "a raw input sum walks over pairs of rows or counts, or tests parity; a zero-pruned tree and a chunk updated between two counters race"

@@ -5,6 +5,11 @@
 backlinks = 2
 admitted = 2026-10-20T08:59:29-04:00
 
+[deep_arities]
+# Dense commands double to 1,171 at n=12, then add about 13 an input
+# (1,211 at 15); n=12 alone read the doubling as a hidden T.
+execution = 15
+
 [proof_status]
 labels = ["tree"]
 qualification = "nested lazy selectors over the reduced diagram race literals of four answers per byte. Both validate every input in order"

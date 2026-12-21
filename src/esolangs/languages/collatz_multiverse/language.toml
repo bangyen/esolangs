@@ -5,6 +5,10 @@
 width_rotation_order_cutoff = { tables = [{ arity = 2, rule = "and" }, { arity = 3, rule = "and" }], benchmark = false, test = "test_boolean_collatz_multiverse.py::TestCollatzMultiverse::test_numbered_constants_narrow_complete_statements" }
 endpoint_chunk_width = { tables = [{ arity = 6, rule = "and" }, { arity = 7, rule = "and" }, { arity = 7, rule = "majority" }], benchmark = false, test = "test_boolean_collatz_multiverse.py::test_named_routes_improve_the_four_row_lookup" }
 
+[deep_arities]
+# Dense written bits jump to 144,442 at n=9 and hold (149,515 at 12).
+workspace = 12
+
 [curation]
 backlinks = 2
 admitted = 2026-08-13T21:46:33-04:00

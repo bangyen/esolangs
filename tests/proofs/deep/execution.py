@@ -28,7 +28,7 @@ from tests.support.witness_tables import row_bits
 #: Cost band; see ``__main__.py``.  It steps every generator's program at
 #: rising arity, which is tens of seconds and so cannot sit in CI.
 BAND = "by-hand"
-COST = 73.0
+COST = 90.0
 
 #: Most per-added-input growth in commands a settled generator may show.
 #: Shared with ``linearity.py``: a single pass over the table doubles.

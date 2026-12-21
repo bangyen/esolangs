@@ -2,7 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [deep_arities]
-workspace = 6
+# The pair route starts at n=3 (467 -> 2,475 bits); five rungs need n=7.
+workspace = 8
 
 [catalogue]
 sharing_exempt = "a flat list spends one character on a pair of rows whether or not subtrees repeat, and T+35n-2 is its whole cost; the bound promises that share a subtree race it and win sparse and structured tables"

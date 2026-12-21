@@ -4,6 +4,11 @@
 [curation]
 backlinks = 82
 
+[deep_arities]
+# Dense commands jump at each chunk-width doubling (n=11, 15, 17: 293,
+# 857, 1,654), then hold near 1,650 through n=23.
+execution = 20
+
 [proof_status]
 labels = ["finite lookup"]
 qualification = "shared direct-jump residual DAG or projected bit or packed lookup"
