@@ -64,6 +64,13 @@ rows, counts against brute force).
   reaches only 9.53/9.95/9.78% at n=12/14/16 (exact area model,
   notes/cod-price/tapfold.py).  Reading raw bits into an index saves nothing: each of the T/4
   values still needs its own tap and arm.
+  Two lanes on one wire, the second reading from the bottom edge, net
+  about 0% (2026-12-20, notes/cod-construction/): the wire already holds
+  0.85 ops a column at n=7, 8 and 1.15 at n=12, so halving the columns
+  adds a fold row (ceiling 12.5%/15%), and a bottom trap hangs away from
+  the wire, so its arm's 3-10 ops run sideways (~30% wider lane).  Traps
+  above the read row would give 8 + rise rows, but a south arm cannot
+  reach the wire without crossing the bit-0 run on row 2.
 - **SLOW ACV MAMMALIAN 86.2:** 37x at n=16 (2026-12-18), after the toggle table (316,678 to 190,695 chars at n=12), seven free weights
   per stride block (to 132,570; n=16 1,962,555 to 1,028,435), exact
   minimum ballast chunks (to 126,220; n=16 1,017,005), packed one-token
