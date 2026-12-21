@@ -19,7 +19,8 @@ as each is read, but only the essential port's row runs on to the
 
 Unconstrained, the fold is drawn on horizontal tracks (:mod:`.tracks`): each
 gate sits on a free row between its inputs' tracks and reads them across, so
-two-input AND is ``-.`` / ``  a-:`` / ``-.``.  An explicit width uses the bus
+two-input AND is ``-.`` / ``  a-:`` / ``-.``.  A table with one ``1`` or one
+``0`` is also drawn as a balanced AND/OR tree.  An explicit width uses the bus
 drawing below, which bands.
 
 Wires are a *model* of segments rendered to characters afterwards, not
@@ -44,7 +45,7 @@ with the root gate negated (``A``, ``O``); physical ports retain read order.
 
 Size:
     One pass over the table. A lookup approaches 0.41 cells per entry beside
-    O(n) rows of definitions; n=8 and: 209 chars, n=10 parity: 211 chars,
+    O(n) rows of definitions; n=8 and: 113 chars, n=10 parity: 211 chars,
     n=10 random 1847: 1,708 chars, n=12 random 1847: 3,729 chars.
     Constants use 3(n+1) cells and 2n+3 chars; n=8 zero: 19 chars.
 
@@ -73,7 +74,10 @@ from esolangs.languages.circuit_diagram.generator.layout import (
     _layout_area,
     _resolve_order,
 )
-from esolangs.languages.circuit_diagram.generator.tracks import track_fold
+from esolangs.languages.circuit_diagram.generator.tracks import (
+    balanced_and_or,
+    track_fold,
+)
 from esolangs.runtime._program import Program
 
 # Gate characters used by muxes and the two self-fed constant forms.
@@ -754,7 +758,7 @@ def _narrowest_present(*forms: str | None) -> str:
 def _smallest_circuit(
     truth_table: str, inputs: int, *, analysis: _FoldAnalysis | None = None
 ) -> str:
-    """Return the least-area drawing: a shared fold or a function-built lookup."""
+    """Return the least-area drawing: a fold, balanced AND/OR or a lookup."""
     project = _essential_table if analysis is None else analysis.essential
     used, projected = project(truth_table, inputs)
     lookups = folded_tables(projected, used, inputs)
@@ -766,6 +770,10 @@ def _smallest_circuit(
         analysis=analysis,
         ceiling=min(map(_layout_area, lookups)),
     )
+    # One literal per input: a fold chains n - 1 gates, the tree is
+    # ceil(log2 n) levels (n=8 AND 345 -> 165 cells, n=7 260 -> 143).
+    if (tree := balanced_and_or(truth_table, inputs)) is not None:
+        models.append(tree)
     candidates: list[_Layout | FoldedTable] = [*models, *lookups]
     least = min(map(_layout_area, candidates))
     ties = (drawing for drawing in candidates if _layout_area(drawing) == least)

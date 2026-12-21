@@ -96,7 +96,7 @@ version = 1
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 209
+size = 113
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"

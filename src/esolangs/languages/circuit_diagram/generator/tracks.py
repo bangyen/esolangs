@@ -429,3 +429,77 @@ def _runs_at(layout: _Layout, col: int, row: int) -> set[int]:
     found = {s for a, b, s in layout.horizontal.get(row, ()) if a <= col < b}
     found |= {s for a, b, s in layout.vertical.get(col, ()) if a <= row < b}
     return found
+
+
+def balanced_and_or(table: str, inputs: int) -> TrackLayout | None:
+    """Draw a table with one ``1`` or one ``0`` as a balanced gate tree.
+
+    Such a table is ``[NOT] AND`` of one literal per input, so every input
+    is essential.  By De Morgan it is also ``[NOT] OR`` of the complements;
+    the form with fewer ``~`` leaves wins.  Each level pairs adjacent
+    subtrees, gate on the row below the upper one, and shares one
+    three-column group; an odd one out runs on.  The tree is ``ceil(log2 n)``
+    levels deep instead of the fold's ``n - 1``: n=8 AND is 15x11 cells, the
+    chain's 15x23.
+    """
+    ones = table.count("1")
+    if inputs < 2 or 1 not in (ones, len(table) - ones):
+        return None
+    lone = "1" if ones == 1 else "0"
+    bits = format(table.index(lone), f"0{inputs}b")
+    # AND of literals (x_i where bit i is 1) negates the 0 bits; the OR of
+    # their complements negates the 1 bits.
+    kind = "a" if bits.count("0") <= bits.count("1") else "o"
+    negated = "0" if kind == "a" else "1"
+    root = {"a1": "a", "a0": "A", "o1": "O", "o0": "o"}[kind + lone]
+
+    layout = TrackLayout()
+    end: dict[int, int] = {}
+    signal = inputs
+    junction = 3 if negated in bits else 1
+    level: list[tuple[int, int]] = []
+    for i, bit in enumerate(bits):
+        row = 2 * i
+        layout.ports.append(row)
+        layout.glyph(0, row, "-")
+        layout.port_owner[row] = i
+        end[i] = 0
+        if bit == negated:
+            layout.glyph(1, row, "~")
+            layout.expected[(1, row)] = ((i,), signal)
+            end[signal] = 1
+            level.append((signal, row))
+            signal += 1
+        else:
+            level.append((i, row))
+
+    def reach(source: int, row: int) -> None:
+        layout.run_horizontal(end[source], junction, row, source)
+        layout.junction(junction, row, source)
+        end[source] = junction
+
+    while len(level) > 1:
+        paired: list[tuple[int, int]] = []
+        for (upper, top), (lower, bottom) in zip(
+            level[::2],
+            level[1::2],
+            strict=False,  # an odd one out runs on
+        ):
+            reach(upper, top)
+            reach(lower, bottom)
+            row = top + 1
+            if bottom != row + 1:
+                layout.run_vertical(junction, bottom, row + 1, lower)
+                layout.junction(junction, row + 1, lower)
+            glyph = root if len(level) == 2 else kind
+            layout.glyph(junction + 1, row, glyph)
+            layout.expected[(junction + 1, row)] = ((upper, lower), signal)
+            end[signal] = junction + 1
+            paired.append((signal, row))
+            signal += 1
+        level = paired + level[len(paired) * 2 :]
+        junction += _GATE_COLUMNS
+    ((result, row),) = level
+    layout.run_horizontal(end[result], junction, row, result)
+    layout.glyph(junction, row, ":")
+    return layout

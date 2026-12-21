@@ -80,6 +80,15 @@ touch; an ignored port's row stays occupied until the first junction column
 is passed. The winning drawing is reparsed, and a wiring that joins two
 signals or a gate bound to the wrong ones raises rather than ships.
 
+A table with one `1` or one `0` is `[NOT] AND` of one literal per input, or by
+De Morgan `[NOT] OR` of their complements; the race adds it as a balanced
+tree, taking the form with fewer `~` leaves. Each level pairs adjacent
+subtrees, the gate on the row below the upper one with the lower one's leg
+rising to meet it, and shares one three-column group; an odd one out runs
+on. It has $\lceil\log_2 n\rceil$ levels in $2n-1$ rows, so its area is
+$O(n\log n)$ and its gate path $\lceil\log_2 n\rceil+1$, both within the
+fold's bounds.
+
 The width of each block length's lookup is the one whose worst table is
 smallest, a function of $(m,n,k)$ alone. The race compares exact rectangle
 areas before rendering; only drawings tied at the least area are rendered,
@@ -138,7 +147,7 @@ $n+1$ and written scalar values require at most $3n$ bits.
 
 ## Worst rectangle
 
-At one, two and three inputs the exhaustive maxima are 6, 32 and 396 cells
+At one, two and three inputs the exhaustive maxima are 6, 21 and 396 cells
 (`0010` and `00011001`). From four inputs the maximum is at most
 
 $$
