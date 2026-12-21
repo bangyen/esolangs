@@ -90,7 +90,7 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 [resource_evidence.execution]
 # Every row runs every token but a level's one skipped loop, and its passes
 # shrink by half: the all-zero row is worst, with a base for a leaf of zeros.
-# K: narrow and balanced layouts keep four-row leaves and their parity loop.
+# K: narrow layouts, and some balanced, keep four-row leaves and their parity loop.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
 # The eight-row tail has fewer than three levels to fold on below n = 6.
 cases = [
@@ -142,6 +142,9 @@ arities = [3, 4, 5, 6, 7, 8, 9, 10]
 first = 3
 unit = "characters"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula}: eight-row leaves" }
+
+[balance_growth]
+open = "the seed is one line, about T/7 characters, and the only shorter side is the bootstrap, which counts URL characters down to a seed: 93,455 characters at n=12 against 919 plain; balanced side 152, 434, 700 at n=10, 12, 13 (T**1.51 from n=10 to 12, T**1.38 from 12 to 13, 2026-12-20); c96463fac's race only cut n=10 and 11 (side 256 to 152, 354 to 282), never raised one"
 
 [semantic_evidence]
 version = 1

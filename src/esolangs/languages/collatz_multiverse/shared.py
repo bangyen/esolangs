@@ -27,7 +27,7 @@ Size:
 from __future__ import annotations
 
 from esolangs.generation.helpers import subtree_ids
-from esolangs.languages.collatz_multiverse.generator import _cm_constants
+from esolangs.languages.collatz_multiverse._constants import _cm_constants
 
 _PAD = "z=z x+z,NOT PRINT."
 #: Lines a subtable's slot spans in its level's table.

@@ -197,7 +197,7 @@ def compile_ring(ring: Ring, size: int) -> tuple[str, int]:
     return c.draw(), 16 ** (digits - 1)
 
 
-@pytest.mark.medium
+@pytest.mark.slow
 def test_every_ring_machine_compiles() -> None:
     for ring, cells in cases(16, 6, least=20, cap=40):
         code, start = compile_ring(ring, 1)

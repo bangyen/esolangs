@@ -5,6 +5,40 @@ public API; see [the compatibility policy](usage.md#compatibility).
 Releases before 0.10.0 are described on the
 [GitHub releases page](https://github.com/bangyen/esolangs/releases).
 
+## 2.9.0
+
+- Add `Vines` and `Would you rather read IRC logs while dying in a trench or
+  die in a trench while reading IRC logs?`, and readmit `Backstroke` and
+  `COD`, each with a Boolean generator.
+- **Interpreter fix.** `Qrain` reads nothing at end of input, as its page
+  now says; it used to read byte 0.
+- Shrink generated programs on a random 12-input table at least 2x in 39
+  languages: `Circuit Diagram` 38.1x, `Taglate` 15.5x, `Hot` 13.4x, `Pilas`
+  8.9x, `B-tapemark` 8.6x, `Line` 8.4x, `Unlambda` 7.6x, `Underload` 6.2x,
+  `Kiss` 6.1x, `SendStuff` 5.8x, `Combientièm` 5.6x, `Inject` 5.0x, `kxgxyo`
+  4.8x, `Boolfuck` 4.1x, `StackFlow` 4.0x, `Retrograde` 3.8x, `Very logical
+  esolang` 3.6x, `brainfuck` 3.5x, `LaserFuck` 3.4x, `Painfuck` 3.3x,
+  `artppeice` 3.2x, `6-5` 3.2x, `Tubes` 3.0x, `Dimensional` 2.9x,
+  `Circlefuck` 2.9x, `Trml` 2.8x, `A Painter Ant` 2.8x, `Yayimhere-like
+  esolang II` 2.8x, `oBrainfuck` 2.7x, `2D-Reverse` 2.6x, `Bifunge` 2.5x,
+  `1-866-025-4037` 2.5x, `Nybbleist` 2.4x, `Back` 2.4x, `BFStack` 2.3x,
+  `SLOW ACV MAMMALIAN` 2.3x, `IEBEL` 2.1x, `Caballo` 2.1x, and `Piet` 2.0x.
+- Shrink 27 more by 1.2x to 2x: `!dragon!eater!67!loves!eating!children!`,
+  `Qrain`, `_@/"`, `Markont`, `Smallfuck`, `Bruijndejx`, `moar cheese :3`,
+  `///`, `Monotonic Boolfuck`, `ROTfuck`, `Suffolk`, `Thue`, `Sonata`, `3x`,
+  `Collatz Multiverse`, `Eval`, `Emblema`, `Quassaunt`, `REFRACTRAN`, `EGL`,
+  `1 + i`, `FALSE`, `Algebraic Programming Language`, `Lorry`, `bit~`,
+  `Clockwise`, and `Malbolge`. From 16 inputs, `Fargo` 1.40x, `Subleq`
+  1.22x, and `S*bleq` 1.20x.
+- **Slower programs.** Some smaller programs run more commands, `brainfuck`,
+  `IEBEL`, `Lorry` and `Combientièm` most of all.
+- `SendStuff` programs read their inputs as one record.
+- Faster `Circuit Diagram` interpreter on large programs.
+- **Ledger corrections.** Fix resource bounds that some table exceeded, and
+  mark more of them exact.
+- **Proofs.** Classify all 105 languages: 88 are Turing complete, each with
+  a compiler that runs, and 17 are weaker.
+
 ## 2.8.1
 
 - **Fixes.** `B-tapemark`'s workspace bound understated its worst row

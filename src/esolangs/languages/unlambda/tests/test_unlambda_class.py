@@ -34,5 +34,6 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Unlambda", compile_machine)
 
 
+@pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run, count=10, long=8)

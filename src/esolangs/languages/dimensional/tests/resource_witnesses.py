@@ -25,19 +25,26 @@ def _guarded_worst(n: int) -> str:
     """Odd entries 1, even entry 2j the parity of the pair index j.
 
     Every byte is nonzero and all n inputs are essential, so it attains
-    the scaling maximum: T/2+20n+33 through n = 10, the guarded byte
-    lookup's T/2+16B+20(n-p)+17 from n = 11 (1437 at n=11, 131861 at 18).
+    the scaling maximum T/2+20n+33 through n = 10.
     """
     return "".join(
         "1" if i % 2 else str((i // 2).bit_count() % 2) for i in range(1 << n)
     )
 
 
+def _chain_worst(n: int) -> str:
+    """Every nonzero byte in turn, so a chain clears every dimension.
+
+    Attains the guarded lookup's scaling maximum from n = 11.
+    """
+    return _bytes([1 + i % 255 for i in range((1 << n) // 8)])
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     tables = (_dimensional_worst(n), _decode_worst(n)) if n >= 4 else ()
     if 3 <= n <= 18:
-        tables += (_guarded_worst(n),)
+        tables += (_guarded_worst(n) if n <= 10 else _chain_worst(n),)
     if n in (3, 4, 5):
         # 255s, then byte 247: the workspace maximum, 115, 145 and 187 bits.
         tables += (_bytes([255] * ((1 << n) // 8 - 1) + [247]),)

@@ -46,13 +46,13 @@ archive_context = { audited = "2026-10-20" }
 [ablations.bit_lookup]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 748, unit = "chars" }
+source = { value = 522, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.subleq.generator:subleq_request"
-notes = "One complement cell per projected row and a patched load address replace packed division on short tables. 200 seeded tables per arity saved 37.0%, 36.7% and 22.1% at n=7..9. The packed route won again at n=10. Across all three-input tables, 38,100 chars and 29,396 row-steps fell to 30,018 and 22,928."
+notes = "One complement cell per projected row and a patched load address replace packed division on short tables. 200 seeded tables per arity saved 37.0%, 36.7% and 22.1% at n=7..9. The packed route won again at n=10. Across all three-input tables, 38,100 chars and 29,396 row-steps fell to 30,018 and 22,928. Two rows a one-digit cell (0 to 3) then race it: the last input picks a threshold or an interval test on the loaded value, the interval route falling into the threshold one. 200 seeded tables: 21.7% and 30.2% shorter at n=7 and 8 (465 -> 364, 748 -> 522); 40 tables: 37.3% at n=9, 23.7% at n=10."
 
 [ablations.wider_chunks]
 kind = "measurement"
@@ -86,7 +86,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1779
+size = 1356
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.subleq.generator:subleq_request"
@@ -111,7 +111,8 @@ cases = [
     { expression = "8n+14W+9" },
 ]
 source_terms = { names = ["E", "W"], provider = "esolangs.languages.subleq.proof_formulas:execution_terms" }
-exact = true
+# Row pairs undercut the tree at n=7 and packed chunks at n=10.
+exact = [1, 2, 3, 4, 5, 6, 8, 9, 12]
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
 first = 1
 unit = "steps"
@@ -134,7 +135,7 @@ exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. Bit table through n=9, then packed chunks" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. Bit table or row pairs through n=9, then packed chunks or row pairs" }
 
 [semantic_evidence]
 version = 1

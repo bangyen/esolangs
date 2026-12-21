@@ -1,15 +1,19 @@
 # Decleq worst-case source size
 
-The shared tree attains 108, 148, 196, 269, 396, 606 and 900 characters
-at one through seven inputs. The first four maxima follow by exhaustion.
-The manifest gives the four-row recurrence for the next three. From eight
-inputs the exact maximum is the full-support packed price $D(n)$, including
-1,143 at eight, 1,785 at ten and 932,343 at twenty-one.
+The shared tree attains 108, 148, 196 and 269 characters at one through
+four inputs, by exhaustion. From five inputs $D(n)$ bounds the maximum: the
+manifest's four-row tree recurrence, 396, 606 and 900, at five through
+seven, and the full-support packed price from eight, including 1,143 at
+eight, 1,785 at ten and 932,343 at twenty-one. The bound is attained from
+eleven inputs. At five through ten a lookup of four-row words undercuts the
+witnesses, which ship 366, 459, 623, 762, 1,164 and 1,597.
 [Integer price](../../src/esolangs/languages/decleq/proof_formulas.py)
 
 ## Packed price
 
-Use words of $w=8$ bits through twenty inputs and $w=16$ thereafter. A
+$D$ prices words of $w=8$ bits through twenty inputs and $w=16$ thereafter.
+A four-row lookup also races, from three essential inputs: it only shortens
+programs, so $D$ still bounds them. A
 binary de Bruijn cycle with its first $w-1$ bits repeated contains every
 word once. Store zeros as 1 and ones as 2. Rotate the cycle so cells 48
 and 49 hold 1 and 2. Each ASCII input then supplies the address of a
@@ -44,9 +48,7 @@ dictionary alone.
 
 ## Attainment in the race
 
-At eight inputs take the first 32 words in numeric order having three-digit
-pointers. The tree costs 1,304 characters and the lookup 1,143. For larger
-arities form an alphabet from $2^{w-1}$ nonconstant words whose pointers
+From eleven inputs form an alphabet from $2^{w-1}$ nonconstant words whose pointers
 have maximum decimal width. At least 170 eight-bit or 55,558 sixteen-bit
 words qualify before excluding constants. Both popcount parities occur.
 Put an opposite-parity word at rank $2^{w-2}$ relative to rank zero.
@@ -63,9 +65,10 @@ every higher input essential. A threshold or its complement has at most
 $n+1$ distinct cofactors at a level. These tables have $K>n+1$.
 [Witness construction](../../src/esolangs/languages/decleq/tests/resource_witnesses.py)
 
-Through fifteen inputs the emitted trees on these witnesses have lengths
-1,517, 2,526, 4,606, 8,628, 9,437, 18,205 and 35,374 at nine through fifteen.
-Each exceeds the packed price. For $n\ge16$, the tree visits the marked
+The emitted trees on these witnesses have lengths 4,606, 8,628, 9,437,
+18,205 and 35,374 at eleven through fifteen. Each exceeds the packed price.
+The four-row lookup is compared by emission only: the witnesses ship
+exactly $D$ at eleven through sixteen, eighteen and twenty-one. For $n\ge16$, the tree visits the marked
 rightmost group first. Its $K/32$ distinct blocks force subsequent new
 targets to addresses at least $K/32$. The remaining $M=31K/32$ blocks
 occupy 31 aligned subtrees. Their interiors have $M-31$ branches above

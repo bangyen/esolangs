@@ -1,17 +1,20 @@
-"""Two-counter machines in one Qrain cell: docs/proofs/turing-completeness.md."""
+"""Machines in Qrain, in one cell and on a tape: docs/proofs/turing-completeness.md."""
 
 from __future__ import annotations
 
-from itertools import groupby
+from collections import deque
+from itertools import count, groupby, takewhile
 
 from esolangs.languages.qrain.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
+from tests.support.bit_tape import Tape, lower
 from tests.support.counter_machine import (
     REPORTING,
     Machine,
     check_compiler,
     check_endless,
 )
+from tests.support.two_stacks import check_stacks
 
 #: Move a run of 1s to the back, or one 0.
 _ONES, _ZERO = "[+-]", "+-"
@@ -75,13 +78,18 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
     return _setup(runs) + (f"[+{code}{_ZERO}]" if halt else "")
 
 
-def _run(code: str) -> str:
-    """Return the counters as the simulator prints them."""
-    assert not set(code) & set("<>")
+def _queues(code: str) -> dict[int, deque[int]]:
+    """Run the program and return its queues."""
     machine = _Machine(code, ScriptedIO())
     while not machine.halted:
         machine.step()
-    [queue] = machine.queues.values()
+    return machine.queues
+
+
+def _run(code: str) -> str:
+    """Return the counters as the simulator prints them."""
+    assert not set(code) & set("<>")
+    [queue] = _queues(code).values()
     _, ones, twos = [len([*run]) - 1 for bit, run in groupby(queue) if bit]
     return "1" * ones + "0" + "1" * twos
 
@@ -93,3 +101,26 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 def test_a_machine_that_never_halts_runs_forever() -> None:
     # The setup moves five bytes through the output.
     check_endless("Qrain", compile_machine, output="\xfe\1\xfe\1\xfe")
+
+
+def test_two_stacks_agree_with_a_simulator() -> None:
+    # No output, so ``+`` adds the inverse of the front: 0 or nothing becomes 1.
+    flip = "+-+[-++]--"
+    tape = Tape(">", "<", flip, flip, "[", "]", str)
+
+    def show(code: str) -> str:
+        queues = _queues(code)
+        assert max(map(len, queues.values())) == 1
+        cells = {at for at, queue in queues.items() if any(queue)}
+        home = len(code) - len(code.lstrip(">"))
+        shown = ""
+        for at in range(home + 4, home + 6):
+            items = takewhile(cells.__contains__, count(at, 4))
+            shown += "".join(str(int(item + 2 in cells)) for item in items) + " "
+        return shown
+
+    check_stacks(
+        lambda machine, start: lower(machine[:-REPORTING], start, tape),
+        show,
+        final=lambda first, second: f"{first} {second} ",
+    )

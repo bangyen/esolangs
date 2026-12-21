@@ -266,7 +266,7 @@ class TestSlowAcvMammalian:
         )
 
         table = "00101001"
-        program = boolean.slow_acv_mammalian(table)
+        program = boolean._toggle_or_counted(table, 3, 255, "after")
         # The packed table wins at n=3: one-token slots, weights 1, 2, 4.
         weights = _weights(3, stride=3 * 255, unit=1, free=3)
         # The table leads, behind the jump from the empty machine.
@@ -292,11 +292,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [8_358, 10_647, 13_838]
+        assert sizes == [8_358, 3_220, 3_329]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [8_378, 9_407, 12_803]
+        assert sizes == [8_378, 3_220, 3_329]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -1133,8 +1133,11 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
+        counted = boolean._toggle_or_counted(table, 8, io_modulus, leapfrog_resume)
+        assert len(counted) == 33405
+        # The Horner arm beats it through eight inputs.
         program = language.generate(table, settings=settings)
-        assert len(program.source) == (31215 if io_modulus == 255 else 33405)
+        assert len(program.source) == 6330
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
 

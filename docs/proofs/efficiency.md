@@ -7,23 +7,23 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 88 Turing complete languages 73 are efficient, 8 are not unless two complexity classes
-are equal, and 7 are not worked out.
+Of the 89 Turing complete languages 76 are efficient, and 13 are not unless two complexity classes
+are equal.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 65 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 66 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
 `///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5,
 `_@/"`, A Painter Ant, Algebraic Programming Language, B-tapemark, Back, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx,
 Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE, Fargo, Fish,
 Forbin, Hot, Inject, INTERCAL, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
-oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
+oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
 Underload, Unlambda, Very logical esolang, Whitespace, Yayimhere-like esolang II.
 
-Of these, 47 are tested with two stacks. The other 18 only spell the steps of a program that one of the 47
+Of these, 48 are tested with two stacks. The other 18 only spell the steps of a program that one of the 48
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
@@ -43,6 +43,8 @@ pushes the other bit.
   and 0 is empty. 1 + i has no remainder, and tells the bit by `(-1)^n`.
 - *Tapes, strings and queues.* Each bit is a cell or a character. A queue holds both
   stacks, one from each end or with a mark between them.
+- *Qrain* has a bit in each queue of its tape. With no output `+` adds the inverse of the front, where an empty queue
+  counts as 0, so `+-+[-++]--` turns 0 or nothing into 1, and 1 into nothing.
 - *Functions.* A stack is a function that picks one of three arguments, for a 1, a 0 and the bottom.
 - *Calls.* FALSE returns to one of two places, and INTERCAL stashes one of three values.
 - *6-5* names a jump's target by one character, so it has about a million. A machine needs a fixed
@@ -50,14 +52,17 @@ pushes the other bit.
 - *Unary*'s source is a count of zeros, exponential in what it spells. So its program is fixed
   and reads the input.
 
-The other eight:
+The other ten:
 
 - **Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** are cyclic tag systems, and these run Turing machines in
   polynomial time, [as below](#cyclic-tag-systems). **Monotonic Boolfuck** runs them too: [the word](turing-completeness.md#monotonic-boolfuck) only
   grows. Each one's test compares every bit read by 40
   random systems.
+- **im a queue** runs [cyclic tag systems](turing-completeness.md#im-a-queue) with three bits to each of theirs, and
+  at least half of what a pass removes is the system's. So the slowdown is by a constant that the system fixes.
 - **SLOW ACV MAMMALIAN** runs [a ring in two arrays](#arrays-that-lose-their-middle).
 - **Globe** takes [a logarithmic factor](globe-turing.md).
+- **Lorry** [brings its fuel](lorry-turing.md) in loads that grow with the way.
 - **SendStuff** runs any [one-dimensional cellular automaton](turing-completeness.md#sendstuff) with a blank
   background, a fixed number of commands for each generation.
 - **Line** [draws Brainfuck programs](turing-completeness.md#bits-on-a-tape), and follows a constant number of lines for each
@@ -123,6 +128,15 @@ time `2^q(n)` and halts iff the answer is yes. Compile it, and run the program f
 | Container | the containers, which rules add constants to |
 | Markont | how many orders of each kind the book holds |
 | EGL | the grid |
+| Backstroke | the place of each instruction |
+| Suffolk | the cells and the accumulator |
+
+Backstroke's instructions [permute those around them](turing-completeness.md#steps-that-can-be-undone), so a program of `n` always has
+the same `n`, and one step moves each by less than the longest one's length.
+
+Suffolk's pointer goes back to the start at each `<` and `!`. So it stays within the first `n + 1` cells, or the program has neither
+and never changes one. `!` makes a cell at most 1 more. So after `t` steps each cell is at most `t`, and the accumulator
+at most `t^2`.
 
 EGL's grid is declared in digits, so it can have exponentially many cells. The same argument one level up then gives
 2EXP = EXPSPACE.
@@ -169,7 +183,107 @@ is split at the deepest node that holds the gap and has more than `h / 2` steps.
 Now take a problem in EXP, as above. The compiled program runs for `2^p(n)` steps, for a polynomial `p`. So `s` is
 polynomial in `n`, and the problem is in PSPACE. ∎
 
-## Not worked out
+### Unsquare
 
-Backstroke, Caballo, kxgxyo, Lorry, Qrain, Suffolk and Unsquare. Their
-data can grow in more ways than the claims allow, and no fast compiler is known here.
+**Claim.** If Unsquare is efficient then EXP = PSPACE.
+
+It has one stack of integers, an accumulator, and a list of open loops that is no longer than the program. A number is only used
+by `+`, `-` and `x` on the accumulator, which add 2, take off 2 and double, and by a loop, which asks if
+it is 0 or 1. If `m` steps are left and a number is more than `2m + 1` from 0, then one step later it is still more than
+`2(m - 1) + 1` from 0, on the same side. So no loop will find it to be 0 or 1, and only its sign has to be known. The others take
+`O(log t)` bits. So a run of `t` steps is that of a machine with one stack and `O(n log n + log t)` bits besides, as
+[above](#irc-trench). Output changes nothing. ∎
+
+<a id="kxgxyo"></a>
+### kxgxyo
+
+**Claim.** If kxgxyo is efficient then EXP = PSPACE.
+
+It has one stack of integers. `x` adds the top to the number below, so two numbers with as many bits as the run has steps can be
+compared, and the argument for Unsquare does not do. But they are only compared for being equal: `z` asks if the top is 0, and nothing else looks
+at a number but `y`, which fails if it is not a character.
+
+Let a program of length `n` run for `T` steps. Each number is below `10^n 2^T`. Take a random prime `p` with a fixed multiple of `n + log T` bits, and keep
+all numbers modulo `p`. At a `z` the run goes wrong only if `p` divides a number that is not 0, and at a `y` only if it divides the number's difference to one of
+1,114,112 characters. Each of these has at most `O(n + T)` prime factors, and there are at most `1,114,113 T` of them. So for enough bits nearly all `p` make no mistake.
+
+Modulo `p` this is a machine with one stack and `O(n + log T)` bits besides, two numbers and the place in the program and the input. Its stack has a symbol for each number, which
+is part of the surface. So [as above](#irc-trench) a run takes polynomial memory, and a majority over all `p` gives the answer. ∎
+
+The prime has to be random. Modulo `2^61 - 1` a number that is doubled comes back after 61 times, and [some of the test's](../../src/esolangs/languages/kxgxyo/tests/test_kxgxyo_class.py)
+400 random programs go wrong. Modulo a random prime of 128 bits none do.
+
+### Caballo
+
+**Claim.** If Caballo is efficient then EXP = PSPACE.
+
+Its data gives integers to stacks of naturals, and there can be exponentially many stacks. But each command acts on one stack at
+a time and adds up the results, so it is a *linear* map. So is `(x+y)`, and so is `[x]`, which is the sum of `x^k` over all `k`
+up to the first for which nothing is left.
+
+**Paths.** Take a run of `T` steps. No loop goes round more than `T` times in it. Let each loop always add up its first `T` rounds. Then
+nothing changes: once nothing is left, all further rounds give nothing, as the map is linear. So the data at a place in the run is a sum over
+*paths*. A path goes through the program with one stack. It picks a branch at each `(x+y)` and a number of
+rounds at each loop, and counts as 1 or -1 by how many `-` it meets.
+
+A path needs the top nine numbers, as `2` to `9` swap with those, how often each open loop has gone round, and
+one stack of naturals. All numbers are at most `T`. So it is a run of a machine with one stack and `s` bits besides, for `s`
+polynomial in `n` and `log T`, and takes at most `2^s` steps.
+
+**Is anything left?** Let stack `w` get the number `c(w)`. Something is left iff the sum of all `c(w)^2` is not 0. That is the sum
+over pairs of paths that end in the same stack. Such a pair is one path, then the other one backwards, so it is a run from the
+empty stack to the empty stack. It remains to add up the signs of all these runs, in memory polynomial in `s`.
+
+**Adding up.** Let `V(P, Q, h)` be the sum over the runs of `h` steps between surfaces `P` and `Q`, of the first kind
+[above](#irc-trench), and `G` that for the runs with a gap. A run is in just one way a first step and the rest, or a push, what is
+above it, the pop and the rest. So it is one tree with at most two branches at a node, and the split above is in one
+place only. Then `V` is a sum, over all surfaces and lengths at that place, of products of at most three values of `V` and `G`
+for at most `h / 2` steps. The same holds for `G`, but for one `V` that is split next. So the recursion is `O(s)` deep. Each level
+keeps the surfaces it is at and one partial sum.
+
+The sums are below `2^(2^q)` for a polynomial `q` in `s`. So count modulo `m`, for each `m` up to `2^(2q)`. A number that is 0 modulo all of those is a
+multiple of all primes up to there, whose product is larger, so it is 0. Then all numbers take polynomially many bits.
+
+**The run.** Keep the place in the program, with how often each open loop has gone round, and a count of steps. At each
+command and at the end of each round ask whether anything is left, which is all that decides what is next. So whether a program halts
+within `T` steps takes memory polynomial in `n` and `log T`. Now take a problem in EXP, as above. ∎
+
+On random programs the sums over `T` rounds agree with the interpreter.
+
+### How hard these are
+
+Ask if a program halts within `T` steps, with `T` in binary. For an efficient language this is EXP-hard, by the argument above. It is easier
+for twelve of the thirteen here, unless EXP = PSPACE.
+
+**Claim.** It is EXP-complete for EGL, and PSPACE-complete for the others.
+
+**EGL.** `T` steps can be run one by one in time exponential in the length of `T`, and they reach at most `T` cells. The other way, take a
+[ring machine](halting-cost.md#the-hard-machine) with `m` bits, for `m` in digits. It runs a Turing machine for exponentially many steps, if `m` is
+at least as large. EGL has a block of cells for each bit, and the head's block also holds the state. A loop tests the cell on which it was opened, wherever the
+pointer is by then. So `(->>>)` moves on if that cell is 1, and the main loop goes on while a cell in the first block is 1.
+A mark on the last block tells the head to go around, and `|` gets there from the first block and back. So only the declared width depends on `m`.
+[The test](../../src/esolangs/languages/egl/tests/test_egl_class.py) runs rings of 1, 5 and 40 bits. This does not make EGL efficient, as one grid has to do for every `t`.
+
+**In PSPACE.** The proofs above run `T` steps in memory polynomial in the program and `log T`.
+
+**PSPACE-hard.** Take a machine with `n` bits of memory, that halts iff the answer is yes. Its program tests and flips bits, and has polynomially
+many states. If it halts then within `2^q(n)` steps, so `T` has polynomially many digits. Hold bits `x_1, ..., x_n` as
+
+    N = p_1^x_1 ... p_n^x_n
+
+with the first `n` primes. Then `N` is at most `2^O(n log n)`. A bit is tested by dividing by `p_i`, and flipped by dividing or multiplying.
+
+- *Two counters* do that in `O(N)` steps, with `O(p_i)` states. [The compilers](turing-completeness.md) for Caballo, Container, EGL, FRACTRAN, Markont, OwO,
+  Suffolk and Unsquare give programs of polynomial size, and a step of the two-counter machine takes polynomially many in the counters' size.
+- **Emblema** holds one number, and multiplies and divides it by 2 and 3. It can do so by `n` primes.
+- **kxgxyo** holds one number too, and [divides](turing-completeness.md#kxgxyo) by `D` with a number of states polynomial in `D`.
+- **Backstroke** and **REFRACTRAN** only take steps that can be undone. The compilers keep a history as a number, which grows exponentially
+  with each step. But polynomial memory is as strong if each step can be undone (Lange, McKenzie and Tapp 2000). Then one bit tells the two ways into a state apart, so
+  no history is needed. Each bit has a track in Backstroke and a prime in REFRACTRAN.
+  [Two](../../src/esolangs/languages/backstroke/tests/test_backstroke_class.py) [tests](../../src/esolangs/languages/refractran/tests/test_refractran_class.py)
+  run such a program, which counts through all values of `n` bits in about `2^n` rounds.
+- **IRC trench**'s [compiler](turing-completeness.md#irc-trench) holds one number and multiplies and divides it by 2 and 3, or by `n` primes. But it needs a new layer for each three
+  operations, which takes 30 times as long. If the number stays below `30^k`, then `k` layers on the ring are enough, with one more on a ring of its own. That one's has `1`s on it
+  too, so layer 0 finds the next stretch of `30^k` ticks again and again. From the ramp the last layer goes down the left side of the common ring, whose
+  corner turns it away to the left. There it passes a `1`, and a wide tick takes it over a corner onto its ring. `N` needs `k` polynomial in `n`, and an operation takes `2^O(k)` steps.
+  [The test](../../src/esolangs/languages/irc_trench/tests/test_irc_trench_class.py) counts through all values of two and three bits. ∎

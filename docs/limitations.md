@@ -129,8 +129,8 @@ n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
 against their [`sqrt T` floors](proofs/index.md#execution-locality).
 Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
 under a flat lookup of the high k that walks to one: 2,948 worst steps at
-n = 12 against 28,540, but 3.4x the area (195,278 cells against 57,540,
-47.7 an entry against 14.0): each flat band repeats its doubling gadgets
+n = 12 against 28,752, but 4.3x the area (195,278 cells against 45,232,
+47.7 an entry against 11.0): each flat band repeats its doubling gadgets
 and the wires leave an empty column block, and four-lane bands cannot be
 stacked, since their column 0 carries the lane merges
 (notes/clockwise-sqrt, 2026-12-19). Of the jump and random-access
@@ -162,18 +162,16 @@ seventeen a per-trit symbolic planner works (8,366 against static taint's
 8,608) but saves no characters. Line's per-operation outline packing
 lost to box packing at n = 8 (0.86x), limited by the greedy pair choice
 per fork (2026-12-12). Clockwise's descent through the countdown cut area
-1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). OwO's 8-character laps
-in index blocks of 256 or more saved nothing through n = 9 and 9.6% at
-n = 16 (e80026012, reverted); Unlambda's last-input echo saved 8.3% and
+1.4% and 0.7% at n = 7 and 8 (b0645b386, reverted). Unlambda's last-input echo saved 8.3% and
 8.9% at n = 7 and 8 and nothing after the `K^j` selector (7b5d74ae8).
 Smallfuck's root band cell and band 4 saved nothing at n = 7..11;
 Dimensional's first-read doubling saved 2.2% at n = 8 (2026-10-17).
+_@/"'s three-row tile, four columns for eight cells, saved 9.0% at n = 5
+and 6 but 6.4% and 4.3% at n = 7 and 8, and a 16-cell tile does not exist
+within 8 rows, 8 columns and 14-step paths (notes/leads-20261220c, 2026-12-20).
 REFRACTRAN cannot take FRACTRAN's packed bank: its fractions are decimal
-integer pairs, so the bank's `3^w/5^k` exponents are spelled out, and its
-plain routes need three fractions a node to FRACTRAN's two (5,286 against
-4,397 characters at n = 10, 2026-12-16).  Ranking its label primes by
-use (smallest to the most-referenced keys) saves 3.1%, 5.8%, 5.1% and
-6.7% at n = 8, 12, 14 and 16 (notes/slack-survey/refr.py, 2026-12-18).
+integer pairs, so the bank's `3^w/5^k` exponents are spelled out
+(2026-12-16).  Its own bank spells an address as a product of input primes.
 Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
@@ -280,7 +278,7 @@ Counting gives a floor for every generator: the 2^T tables at n inputs need
 distinct programs, so some table needs at least T/log2(A) symbols over the
 A the generator emits.  Worst random-table size over that floor, at n=16
 or the largest n measured (2026-12-15, `notes/counting/gap.py`): Line
-1,860 (n=14, area over 2 colours, 2026-12-19), SLOW ACV MAMMALIAN 65;
+1,461 (n=14, area over 2 colours, 2026-12-20), SLOW ACV MAMMALIAN 65;
 Fish 1.03, Befunge 1.26 (n=12), Super SNUSP
 1.35, Q-BAL 1.39.
 
@@ -311,8 +309,8 @@ outgrow the table must stop at the size it has to beat.
 A row's time should grow as its steps do, about 4x from 14 to 16 inputs;
 on random tables only Line grows faster:
 
-- Line's time is loading, 5.5x from 14 to 16 inputs. A 16-input drawing is
-  325,861 by 366 pixels, loads and runs a row in 25 s and takes 2.3 GB.
+- Line's time is loading, 5.1x from 14 to 16 inputs. A 16-input drawing is
+  313,668 by 300 pixels, loads and runs a row in 28 s and takes 2.1 GB.
 
 - Circuit Diagram’s exact worst-case rectangle grows linearly in table length.
   Its area per entry tends to at most 0.41 cells, two per five-bit letter.
@@ -321,7 +319,7 @@ on random tables only Line grows faster:
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
   `Theta(T)` worst-case source. The packed maximum is attained from five
   inputs. Each run uses `O(n)` commands and stores input factors, a row
-  address and at most one bank of answers. [Proof](proofs/fractran-size.md)
+  address and at most `n - 7` words of answers, two at least. [Proof](proofs/fractran-size.md)
 
 #### Sharing repeated subtables
 
@@ -371,17 +369,18 @@ individual maxima cannot all occur together. Exact fenced ranges and
 current formulas live in the ledger. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
-- Bleh reaches its packed source length from five inputs. A zero suffix
-  retains the full literal and attains worst workspace from six inputs.
-  [Source and workspace proof](proofs/bleh-size.md).
+- Bleh reaches its packed source length at five through 23 inputs. Its
+  workspace is linear in T, since pending arguments hold the unread
+  literals. [Source and workspace proof](proofs/bleh-size.md).
 - SMU's packed dictionary attains the size ceiling from ten inputs.
   [All-arity size proof](proofs/smu-size.md).
-- IEBEL's first six source maxima are 47, 74, 138, 208, 342 and 587
-  characters. Ten inputs reach 5,151. One family attains the maximum read and jump counts together
+- IEBEL's first five source maxima are 47, 74, 138, 208 and 342
+  characters. Register banks then undercut the chains, whose ten-input maximum
+  is 5,151. One family attains the maximum read and jump counts together
   at every arity, within O(T/n) characters of the source ceiling.
   [Jump and address proof](proofs/iebel-size.md).
 - B-tapemark peaks at 746 written bits on the one-input counted lookup.
-  From two inputs onward the full positional lookup attains the maximum.
+  From two inputs onward the full in-place lookup attains the maximum.
   Its `T log T` class is the model's floor, not the layout's: every mark
   is charged its coordinate widths, so any program of Ω(T) cells costs
   Ω(T log T) bits. [Workspace proof](proofs/b-tapemark-workspace.md).
@@ -398,28 +397,31 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 62 non-`poly n` workspace rows in the
-[generator ledger](proofs/index.md#generator-ledger) (`2D-Reverse`,
-`B-tapemark` and `Tubes` `T log T`, `Kiss` `T**2`, 58 `linear`), 38 are forced by mutable program/tape/grid state
-or string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
-`A Painter Ant`, `artppeice`, `B-tapemark`, `bit~`, `Bitwise Cyclic Tag`,
-`Chicken`, `Circlefuck`, `Circuit Diagram`, `Combientièm`, `Cyclic tag`,
-`Dimensional`, `EGL`, `Globe`, `Hot`, `Inject`, `Kiss`, `LaserFuck`,
-`moar cheese :3`, `oBrainfuck`, `Piet`, `REFRACTRAN`, `ROTfuck`, `S*bleq`,
-`Smallfuck`, `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`,
-`Turing Code`, `Underload`, `Unlambda`, `Very logical esolang`), and the
-remaining 24 (`1 + i`, `3x`, `6-5`, `Back`, `Bifunge`, `Blindfolded Arithmetic`,
-`Collatz Multiverse`, `Container`, `CreativeScript v2`, `Decleq`, `Eval`,
-`Fargo`, `Forbin`, `INTERCAL`, `kxgxyo`, `Markont`, `Monotonic Boolfuck`,
-`Nybbleist`, `Quassaunt`, `Shakespeare`, `SLOW ACV MAMMALIAN`, `Super SNUSP`,
-`Unsquare`, `Whitespace`) ship packed lookups or shared routes over a
-larger `poly n` tree.
+Of the 73 non-`poly n` workspace rows in the [generator
+ledger](proofs/index.md#generator-ledger) (`2D-Reverse`, `B-tapemark`, `Line`,
+`SendStuff` and `Tubes` `T log T`, `Kiss` `T**2`, `A Painter Ant` `sqrt T`, 66
+`linear`), 41 are forced by mutable program/tape/grid state or
+string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
+`A Painter Ant`, `artppeice`, `B-tapemark`, `Backstroke`, `Bitwise Cyclic Tag`,
+`bit~`, `Chicken`, `Circlefuck`, `Circuit Diagram`, `Combientièm`,
+`Cyclic tag`, `Dimensional`, `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`,
+`Kiss`, `LaserFuck`, `moar cheese :3`, `oBrainfuck`, `Piet`, `REFRACTRAN`,
+`ROTfuck`, `S*bleq`, `Smallfuck`, `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`,
+`Trml`, `Tubes`, `Turing Code`, `Underload`, `Unlambda`,
+`Very logical esolang`, `Vines`), and the remaining 32 (`1 + i`, `3x`, `6-5`,
+`Back`, `Bifunge`, `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`,
+`Caballo`, `Collatz Multiverse`, `Container`, `CreativeScript v2`, `Decleq`,
+`Eval`, `Fargo`, `Forbin`, `INTERCAL`, `kxgxyo`, `Line`, `Markont`,
+`Monotonic Boolfuck`, `Nybbleist`, `Pilas`, `Quassaunt`, `Retrograde`,
+`SendStuff`, `Shakespeare`, `SLOW ACV MAMMALIAN`, `StackFlow`, `Super SNUSP`,
+`Unsquare`, `Whitespace`) ship packed lookups or shared routes over a larger
+`poly n` tree.
 
 ## Curation
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 105 languages.
+The collection has 106 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -552,7 +554,9 @@ admission. The archive gives those implementations and dates.
 Interprogck8 was removed when its generator was blocked on non-nesting
 capture. It returned with a `Theta(T log T)` lane build, then shared window
 rungs made the construction linear within its 40-input cap. It left
-again because that cap remained. Interprogck8 can return with an uncapped
+again because that cap remained; padding lines lift it to about 43 + 10k
+for k lines of padding, but the one-byte accumulator still caps it near
+213 (2026-12-20, notes/removed-reattempt/interprogck8/). Interprogck8 can return with an uncapped
 linear construction, but not from flights: `{values/=/=X/=X}` tests the
 accumulator and the slot can carry a flight's identity, yet a flight
 crossing a stretch of main-program lines is fixed by its landing line, its
@@ -585,12 +589,19 @@ characters an entry at D = 12, 30631e3bc).  Each input is embedded once, so
 the accumulator carries all state; every op but `s` is monotone and `s`
 at most doubles the monotone laps, so reading an alternating colouring of
 D values takes at least log2(D/2) squarings (every string of up to 7 ops,
-97,655, notes/wii2d-return/laps.py).
+97,655, notes/wii2d-return/laps.py); a fold rule's decode grows from 5.3
+ops a point at D = 24 to 40 at D = 128 (2026-12-20,
+notes/removed-reattempt/wii2d/decode_growth.py).
 Every line-local jump rule for ZTOALC L fails
-(Flajolet–Odlyzko). Nopstacle's leveled tree needs `Omega(n 2^n)` under
+(Flajolet–Odlyzko).  A sweep over consecutive lines is not line-local and
+runs flat at about 450 characters an entry (every row through n = 10, 0
+wrong; sampled to 14), but its setup path is placed by a per-n scan, not a
+rule (2026-12-20, notes/removed-reattempt/ztoalc/gen2.py). Nopstacle's leveled tree needs `Omega(n 2^n)` under
 any layout. Vandevelo's source stays near 8 characters an entry through
 n = 15, but no linear construction is known and its cover-based leads
-failed (e22642ded).  Conditional reads add no table state: `==`, `!=` and
+failed (e22642ded); a fresh-read-only chain reaches 61 of the 256
+three-input functions and 293 of 65,536 at four (2026-12-20,
+notes/removed-reattempt/vandevelo/fresh_tail.py).  Conditional reads add no table state: `==`, `!=` and
 negation bind affine values, `::` ANDs only within a statement whose value
 is dropped, and a read under a guard only shifts later reads, an offset of
 at most n + 1 values seen only through input bits.  A program is a DNF of

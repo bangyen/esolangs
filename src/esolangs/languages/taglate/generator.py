@@ -243,32 +243,35 @@ def taglate(truth_table: str, width: int | None = None) -> str:
 
 
 def _wide_seed(seed: str) -> bool:
-    """Whether ``seed`` holds wide leaves, which no bootstrap or fold can build."""
+    """Whether ``seed`` holds wide leaves, which no bootstrap can build."""
     return any(ord(c) >= _ASTRAL for c in seed)
 
 
 def balance_taglate(default: str, table: str) -> str:
-    """Compare literal and bootstrapped folds of one queue construction.
+    """Compare literal and bootstrapped folds of the queue constructions.
 
-    A wide seed cannot wrap or bootstrap (URL characters only count
-    down to a seed), so balance folds the nibble construction instead.
+    A wide seed cannot bootstrap (URL characters only count down to a
+    seed), so the nibble construction is folded beside it.
     """
+    programs = [default]
     if _wide_seed(default.partition("\n")[0]):
-        default = _taglate_raw(table, wide=False)
-    seed, _, commands = default.partition("\n")
-    candidates = [default]
-    regimes = [(default, len(seed), max(len(seed), len(commands)))]
+        programs.append(_taglate_raw(table, wide=False))
+    candidates = list(programs)
+    regimes = []
+    for program in programs:
+        seed, _, commands = program.partition("\n")
+        regimes.append((program, len(seed), max(len(seed), len(commands))))
     if seed:  # A one-input table may need none.
-        regimes.append((_bootstrapped(default), 1, len(seed) - 1))
+        regimes.append((_bootstrapped(programs[-1]), 1, len(seed) - 1))
     for program, lower, upper in regimes:
         length = len(program.partition("\n")[2])
         # The seed adds one row: W=w, H=1+ceil(length/w); the floor of
-        # w*w-A*w=A*length (A=CELL_ASPECT).  Its upper neighbour as a second
-        # candidate saved under 1% (seed 4242, n=1..10).
+        # w*w-A*w=A*length (A=CELL_ASPECT), or one more: XOR is 10 at 8, 9 at 9.
         crossing = (CELL_ASPECT + isqrt(CELL_ASPECT**2 + 4 * CELL_ASPECT * length)) // 2
-        candidates.append(
-            wrap_program(program, "taglate", min(upper, max(lower, crossing)))
-        )
+        candidates += [
+            wrap_program(program, "taglate", min(upper, max(lower, width)))
+            for width in (crossing, crossing + 1)
+        ]
     return min(candidates, key=balance_score)
 
 

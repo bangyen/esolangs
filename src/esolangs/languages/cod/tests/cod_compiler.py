@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Sequence
 
 type Cells = dict[tuple[int, int], str]
@@ -128,6 +129,103 @@ def total(low: int = 46) -> str:
             right(cells, 2, left + 4, " ")
     right(cells, 2, 13 + 10 + 3, "))---".rjust(wide - 26))
     return draw(cells)
+
+
+def gap(low: int = 14) -> str:
+    """Return a program that reads odd ``x``, ``y`` and ``z`` and any ``w``.
+
+    Cods count ``x`` off on the left and ``y`` on the right.  At each end a copy
+    prints 1 on the left or 3 on the right, and another reads on: the first to
+    get there gets ``z`` and the other ``w``.  Each then counts its number off
+    and prints 2 or 4.  So ``z < |x - y|`` iff the first of 1 and 3 is followed
+    by its own side's second print before the other side's first.  ``low`` is
+    the row of the ways that print 1 and 3.
+    """
+    depth, wide = 8, 22
+    cells: Cells = {}
+    for nth in (0, 1):
+        half: Cells = {(2, 1): ">"}
+        down(half, 0, 2, "...")
+        right(half, 2, 3, " ")
+        shuttle(half, 2, 4, "<(", depth)
+        right(half, 2, 7, " +")
+        down(half, 0, 9, "...")
+        right(half, 2, 10, " ")
+        shuttle(half, 2, 11, "<(", depth)
+        right(half, 2, 14, (")" * (2 * nth + 2) + "---").rjust(wide - 13))
+        down(half, 3, 8, " " * (low - 3))
+        right(half, low, 8, (")" * (2 * nth + 1) + "---").rjust(wide - 7))
+        edge = max(col for _, col in half)
+        for (row, col), char in half.items():
+            cells[row, edge + 2 + col if nth else edge - col] = char
+    return draw(cells)
+
+
+def _mirrored(cells: Cells, top: int, right: int, code: str, depth: int) -> None:
+    """Draw ``shuttle`` mirrored: a cod enters at the top right, leaves at the left."""
+    part: Cells = {}
+    shuttle(part, top, 0, code, depth)
+    cells |= {(row, right - col): char for (row, col), char in part.items()}
+
+
+def _path(cells: Cells, corners: Sequence[tuple[int, int]]) -> None:
+    """Open the cells along straight lines through ``corners``."""
+    for start, end in itertools.pairwise(corners):
+        at = start
+        step = [(e > s) - (e < s) for s, e in zip(start, end, strict=True)]
+        while at != end:
+            cells[at] = " "
+            at = (at[0] + step[0], at[1] + step[1])
+        cells[end] = " "
+
+
+def parity(short: int = 0) -> str:
+    """Return a program that reads ``x >= 4`` and odd ``y`` and ``z``.
+
+    For an even ``x`` it prints 43 if ``y >= x + z`` and 34 if not, and for an odd one
+    21 if ``x > y + z`` and 12 if not.  Each lane lets through one parity of ``x``.
+    For an odd ``x`` one cod counts ``x``, ``y`` and ``z`` off in turn along the top,
+    reading each when it is done with the one before, and prints 2; a copy takes
+    twice as long over ``x`` and prints 1.  For an even ``x`` one copy counts ``x``
+    off, reads ``y`` at the bottom and prints 3 after it; another takes twice as
+    long over ``x``, then reads ``z`` and prints 4 after it.  ``short`` takes that
+    many ticks off the way of the copy that reads ``y``.
+    """
+    unit, slow, wide, bottom = 8, 17, 38, 80
+    cells: Cells = {(2, 1): ">"}
+    down(cells, 0, 2, "...")
+    right(cells, 2, 3, " +   +   +))))")
+    for k, left in enumerate((17, 22, 27)):
+        shuttle(cells, 2, left, "<(", unit)
+        if k < 2:
+            down(cells, 0, left + 3, "...")
+            right(cells, 2, left + 4, " ")
+    right(cells, 2, 30, "))---".rjust(wide - 30))
+    down(cells, 3, 12, "))".ljust(10))
+    shuttle(cells, 13, 12, "<(", slow)
+    right(cells, 13, 15, ")---".rjust(wide - 15))
+    # The copies for an even ``x`` read at the bottom: the others' ways out pass above.
+    down(cells, 3, 8, ")".ljust(30))
+    shuttle(cells, 33, 8, "<(", unit)
+    turn = 40 + short
+    _path(cells, [(33, 11), (33, 14), (bottom, 14), (bottom, 18), (turn, 18)])
+    _path(cells, [(turn, 18), (turn, 20), (turn + 1, 20)])
+    shuttle(cells, turn + 2, 20, "<(", unit)
+    _path(cells, [(turn + 1, 22), (turn, 22)])
+    right(cells, turn, 23, ")))---".rjust(wide - 23))
+    down(cells, 3, 4, ")".ljust(41))
+    shuttle(cells, 44, 4, "<(", slow)
+    _path(cells, [(44, 7), (44, 12), (bottom, 12), (bottom, 8), (64, 8), (64, 6)])
+    _path(cells, [(64, 6), (69, 6)])
+    _mirrored(cells, 70, 6, "<(", unit)
+    down(cells, 64, 4, " )))) ")
+    right(cells, 64, 0, "--- ")
+    for col in (10, 16):
+        down(cells, bottom, col, "...")
+    return "\n".join(
+        "".join(cells.get((row, col), "~") for col in range(wide))
+        for row in range(bottom + 3)
+    )
 
 
 def automaton(states: Automaton) -> str:

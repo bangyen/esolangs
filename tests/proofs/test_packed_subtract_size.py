@@ -1,5 +1,7 @@
 """Check the two packed source maxima across the finite and numbered-block regimes."""
 
+from decimal import Decimal
+
 import pytest
 
 from esolangs.generation.bit_lookup import bit_lookup
@@ -63,6 +65,13 @@ def test_numbered_block_inequalities() -> None:
             packed_chars(n, direct=d) for d in (True, False)
         )
     assert all(32 * forced_ones(n) <= n for n in (256, 512, 1024, 2048, 4095))
+    # 256 <= n < 4096 packs a power of two from 256 to 16,384 rows a chunk,
+    # and the forced run depends on that width alone: 32 * 5 <= 256.
+    for shift in range(8, 15):
+        width = 1 << shift
+        size = 1 << width
+        spare = size - 10 ** Decimal(size).adjusted()
+        assert width + 1 - spare.bit_length() <= 5
 
 
 def test_projected_bit_lookup_dominates_small_packed_headers() -> None:

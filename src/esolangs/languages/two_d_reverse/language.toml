@@ -43,6 +43,18 @@ audited = 2026-12-04
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 notes = "Canonical repeated-subtree rule: the quasi-reduced decision diagram from subtree_ids (MSB first, flowing east) races the lookup on characters, the lookup winning ties, at node pitch 3 and 4 (3 can run out of join rows: 1-2% of tables). Never larger: 50 random tables at each of n=6/7/8/10 (seed 1847 + arity) keep their size, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 27.3%/42.9%/64.3%/84.7% at n=6/7/8/10; 2n-one sparse tables 0.0%/0.0%/0.3%/4.1%. All arity-3 tables total 32,991 to 25,655 chars. Paths in this reversible language meet only on an x that tells them apart, so each merge tags the spent input cell: + on the lowest edge, C on the others, + between joins. Added state: none beyond the per-level subtable map."
 
+[ablations.paired_cells_20261220]
+kind = "replay"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 9191, after = 7121, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
+notes = "two rows a cell, as (0, 0), (+-1, 0), (0, -1) or (+-2, 0), written by 0, 2, 3 or 3 commands: at most 2 a cell and a step for two rows, where each row took a step and, for a one, 2.  The first essential input is reached last and picks one of two lanes; each swaps the pair in and tests out its own answer, so no path has to join.  Random tables: 13.0% n=7, 13.9% n=8, 22.7% n=9, 21.1% n=10, 26.0% n=11, 24.5% n=12, 24.6% n=14; 90% dense 69.4% at n=12.  The worst case halves: 103,975 chars against 201,227 at n=16."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -63,7 +75,7 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 arity = 10
 rule = "random"
 seed = 1847
-size = 2589
+size = 2086
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
@@ -90,7 +102,7 @@ qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memo
 arity = 14
 rule = "random"
 seed = 1847
-size = 34869
+size = 26284
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
@@ -115,6 +127,9 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 # The exit and dump add at most five. R, B and m are nondecreasing
 # with essential count, so the maximum is at m=n.
 #
+# A paired lookup reads one input fewer, so B rows of A=2^(n-1)/B cells; its
+# decoder's longest path costs E=34 or, on two rows, 35 in place of 4.  From
+# n=9 none of 200 tables a shape shipped one row a cell.
 # D is a diagram's longest run (proof_formulas). Below n=5 the diagram wins on every full-row table, so the
 # lookup's maximum is only a bound there. The exact maxima at n=1, 2 are
 # 14 and 65 (proved by exhaustion over all tables).
@@ -124,10 +139,10 @@ cases = [
     { through = 2, expression = "65" },
     { through = 3, expression = "87" },
     { through = 4, expression = "121" },
-    { expression = "max((B+2)*R+13B/2+2n+4,D)" },
+    { expression = "max((B+2)*R+13B/2+2n+E,D)" },
 ]
-# B rows turn at column R; D a diagram's longest run.
-source_terms = { names = ["B", "R", "D"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
+# B rows turn at column R and leave in E; D a diagram's longest run.
+source_terms = { names = ["B", "R", "E", "D"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
@@ -143,8 +158,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # at the far side of the last table row. Only the exit can exceed them.
 # Maximize their joint price over addressed cells, setting ignored inputs
 # to one. The program pointer reaches both width maxima on its return.
-# A diagram's W sums component bounds instead; below n=5 every program
-# measured is a diagram.
+# A diagram's W sums component bounds instead, as does a paired lookup's; below
+# n=5 every program measured is a diagram.
 # n = 1: every table run (2026-12-19).
 cases = [
     { through = 1, expression = "21" },
@@ -159,27 +174,36 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 
 [resource_evidence.scaling]
 # Rows end at their last cell: the top row and the index line reach the
-# exit column R+1, each lower memory row is a mirror and at most 3A-1
-# commands, each turn row one 2, the input row 2n+4 and the row above the
-# line 1+3n+A.  The rows below the line are <=1+n+2m+A, and the vertical
-# detours reach all B/2 remaining rows at <=2+n-m+3V, V=log2(B).  With the
-# B-1 lower rows full and the top row keeping every input essential
-# (B-1 full rows differ from it), m=n attains the lookup's maximum.
-# Constants use at most 2n+3 chars. A diagram ships when shorter: the
-# full-lower-rows witness ships its lookup at n=4..9 (n=3: exhaustive
-# maximum 99, table 11111001); from n=10 its diagram is shorter, so the
-# formula only bounds the shipped program there. Exhaustive maxima 25
-# and 69 at n=1, 2 (tables 10 and 1001).
+# exit column R+1.  One row a cell, B rows of A cells: each lower memory row is
+# a mirror and at most 3A-1 commands, each turn row one 2, the input row 2n+4
+# and the row above the line 1+3n+A.  The rows below the line are <=1+n+2m+A,
+# and the vertical detours reach all B/2 remaining rows at <=2+n-m+3V,
+# V=log2(B).  That is the maximum through n=6: the full-lower-rows witness
+# ships its lookup at n=4 and bounds n=5, 6, where dense tables ship paired
+# cells (n=3: exhaustive maximum 99, table 11111001).
+#
+# From n=7 the paired lookup bounds the shipped program, B rows of A cells over
+# n-1 inputs.  The two commonest pairs take the codes of none and two commands,
+# the others three, so the AB=T/2 cells cost at most 2 commands each, at equal
+# counts, beside a step each.  The top row is padded to R=4A, the widest row,
+# whose cells all take three; it costs nothing more when its own are empty.
+# The decoder's 14 rows overlap the detours' B/2+1, all of them from n=13.
+# Constants use at most 2n+3 chars. Exhaustive maxima 25 and 69 at n=1, 2
+# (tables 10 and 1001).
 cases = [
     { through = 1, expression = "25" },
     { through = 2, expression = "69" },
-    { expression = "2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2" },
+    { through = 6, expression = "2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2" },
+    { through = 8, expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+70" },
+    { through = 10, expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+60" },
+    { through = 12, expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+27" },
+    { expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+10" },
 ]
-source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:geometry" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-# n=10..16 race: the formula is the lookup route's maximum, which the
-# full-lower-rows witness reaches while its diagram ships.
-race = { provider = "esolangs.languages.two_d_reverse.proof_formulas:route_sizes", arities = [10, 11, 12, 13, 14, 15, 16], routes = { lookup = [3651, 7051, 13419, 26355, 51419, 101859, 201227] } }
+source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:scaling_terms" }
+exact = [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+# n=5, 6 race: the formula is the one-row lookup's maximum, which the
+# full-lower-rows witness reaches while its paired lookup ships.
+race = { provider = "esolangs.languages.two_d_reverse.proof_formulas:route_sizes", arities = [5, 6], routes = { lookup = [239, 361] } }
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 first = 1
 unit = "characters"

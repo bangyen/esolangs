@@ -11,8 +11,9 @@ and fixed thresholds 3..6 give each shared node a fall-through parent
 ([ablations.fallthrough_owner_families_20261102]); other tables keep DFS order.
 
 Size:
-    O(T) characters and O(n) steps. From eight inputs a packed lookup races
-    the tree ([ablations.packed_words_20261203]); n=10 random 1847: 1,745 chars.
+    O(T) characters and O(n) steps. A packed lookup of four-row words races
+    the tree from three essential inputs, eight-row words from eight inputs
+    ([ablations.packed_words_20261203]); n=10 random 1847: 1,597 chars.
     Constants: n+3 commands; n=8: 102 chars.
 """
 
@@ -63,12 +64,13 @@ def decleq(truth_table: str) -> str:
     reduced = read_at(truth_table, essential, n)
     builder = _OwnerBuilder if _owner_family(truth_table, n) else _CodeBuilder
     tree = builder(reduced, n, essential).build()
-    if n < 8 or len(tree) <= 2 * (1 << word_bits(n)):
-        return tree
-    # A word needs three or four selector bits, and a table past the return
-    # has them: at two essential inputs a tree is at most 351 of 512 chars.
-    lookup = Lookup(n, essential).emit(reduced)
-    return min((tree, lookup), key=len)
+    # Four-row words race from three essential inputs: their 19-cell cycle,
+    # tiled to reach cell 49, costs 90 chars against 530 for eight-row words.
+    widths = [4] if len(essential) >= 3 else []
+    if n >= 8 and len(tree) > 2 * (1 << word_bits(n)):
+        widths.append(word_bits(n))
+    lookups = (Lookup(n, essential, width).emit(reduced) for width in widths)
+    return min((tree, *lookups), key=len)
 
 
 def _finish(cells: list[int], digit: int) -> str:

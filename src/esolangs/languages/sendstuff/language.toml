@@ -7,7 +7,7 @@ admitted = 2026-10-15T12:02:36-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail"
+qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail; from seven inputs one number may carry all of them, each digit turned into a factor of a power, and the table is one constant divided by it"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 169 }
@@ -38,6 +38,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.one_constant_20261220]
+kind = "replay"
+witness = { arity = 12, rule = "random", seed = 1847 }
+source = { before = 10451, after = 2266, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
+baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+notes = "InputNumber reads all the bits as one decimal number V, and seven sends an input turn V*S + 1 into 10^(5a) 2^b for row 16a+b: a 1 multiplies by F and reduces modulo (F-1)S, a 0 survives a double reflection. A five-digit word per 16 rows, solved from the top, then answers as the parity of constant // y. Random tables: 27.9% n=8, 51.5% n=9, 65.3% n=10, 73.5% n=11, 78.3% n=12, 81.3% n=14, 83.3% n=16. Steps go from 4n+2 to 7n+7."
 
 [ablations.ranked_wide_names_20261217]
 kind = "measurement"
@@ -78,7 +91,7 @@ construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3319
+size = 1153
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
@@ -89,37 +102,40 @@ construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
 witnesses = "esolangs.languages.sendstuff.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "U*(n+1+R) + (1-U)*(4n+2)"
-source_terms = { names = ["U", "R"], provider = "esolangs.languages.sendstuff.proof_formulas:execution_terms" }
+# One constant takes seven sends an input whichever bit it is; an ignored
+# input left out of it costs one.
+expression = "U*(n+1+R) + (1-U-P)*(4n+2) + P*M"
+source_terms = { names = ["U", "R", "P", "M"], provider = "esolangs.languages.sendstuff.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 6]
+arities = [1, 2, 3, 6, 8, 9]
 first = 1
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: unary U adds R sends" }
+description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: unary U adds R sends, one constant P takes M" }
 
 [resource_evidence.workspace]
 # Anonymous roots preserve parser order, so include every other snapshot index.
-expression = "U*(10+bl(n+R))+(1-U)*(10n+12+W)+bl(n)"
-source_terms = { names = ["U", "R", "W"], provider = "esolangs.languages.sendstuff.proof_formulas:workspace_terms" }
-exact = true
-arities = [3, 4, 5, 6, 7]
+expression = "U*(10+bl(n+R))+(1-U-P)*(10n+12+W)+(1-P)*bl(n)+P*C"
+source_terms = { names = ["U", "R", "W", "P", "C"], provider = "esolangs.languages.sendstuff.proof_formulas:workspace_terms" }
+exact = [3, 4, 5, 6]
+arities = [3, 4, 5, 6, 7, 8, 9]
 first = 3
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. U marks unary readers, R counts their extra sends and W sums frame index widths" }
+description = { growth = "T log T", claim = "at most", template = "{claim} {formula} {unit}. U marks unary readers, W sums index widths, P and C price one constant's frames" }
 
 [resource_evidence.scaling]
-# Ranked 64-character names: see tests/formulas.py.  Depth d holds at
-# most min(2^d, 2^(2^(n-d))) nodes, each 9 characters besides its
+# Ranked 64-character names through n=6: see tests/formulas.py.  Depth d holds
+# at most min(2^d, 2^(2^(n-d))) nodes, each 9 characters besides its
 # names; the names past the 64 most referenced carry at most their share
 # of the occurrences when every layer spreads its references evenly; a skip
-# node (``Input>``) has one reference.  Exhaustive at n=1..4; from n=5 the
-# balanced witness attains it.
+# node (``Input>``) has one reference.  Exhaustive at n=1..4; the balanced
+# witness attains it at n=5, 6.  From n=7 one constant is shorter there, and
+# any dense table with a five-digit last word attains its price.
 provider = "esolangs.languages.sendstuff.tests.formulas:_chars"
 exact = true
 arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 18, 19, 20, 21]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "widest layers at ranked name widths" }
+description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "the widest diagram, or one constant of 5T/16 digits" }
 
 [semantic_evidence]
 version = 1

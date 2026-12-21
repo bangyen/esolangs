@@ -1,80 +1,61 @@
-"""Exact workspace terms for Shakespeare plays from n=10, and raced pack routes."""
+"""Cost terms of Shakespeare plays: commands, loop passes and held bits."""
 
 from __future__ import annotations
 
-from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.projection import essential_inputs, read_at
-from esolangs.languages.shakespeare.generator import (
-    _HEAD,
-    _naf,
-    _pack,
-    _pack_runs,
-    _program,
-    _windowed_pack,
-    _windowed_pow_pack,
-    shakespeare,
-)
-from esolangs.languages.shakespeare.interpreter import (
-    _eval,
-    _listener,
-    _prepare_source,
-    _stage,
-    _State,
-)
+from esolangs.languages.shakespeare.interpreter import _eval, _Machine
+from esolangs.runtime.io import ScriptedIO
 
 
-def execution_terms(_n: int, program: str) -> dict[str, int]:
-    """Return executed command count ``C`` for a straight-line Shakespeare play."""
-    _, ops = _prepare_source(program)
-    return {"C": len(ops)}
+def _opening(program: str) -> tuple[_Machine, list[int]]:
+    """Return a machine at its first read, and the words its stack then holds."""
+    machine = _Machine(program, ScriptedIO(""))
+    while machine.ops[machine.ip].kind != "num_in":
+        machine.step()
+    held: list[int] = []
+    stack = next((s for s in machine.state.stacks if s is not None), None)
+    while stack is not None:
+        value, stack = stack
+        held.append(value)
+    return machine, held
 
 
-def workspace_terms(_n: int, program: str) -> dict[str, int]:
-    """Return command count ``C`` and constant cast+stage bit overhead ``W``."""
-    size, ops = _prepare_source(program)
-    state = _State(0, (0,) * size, (None,) * size, (), flag=False)
-    cast: dict[int, int] = {}
-    for op in ops:
-        if op.speaker < 0:
-            state = _stage(state, op)
-        elif op.kind == "set":
-            target = _listener(state, op.speaker)
-            if target >= 3:
-                value = _eval(op.a, state, op.speaker)
-                cast[target] = value
-                values = list(state.values)
-                values[target] = value
-                state = _State(0, tuple(values), state.stacks, state.stage, flag=False)
-    cast_bits = sum(v.bit_length() + (1 if v < 0 else 0) for v in cast.values())
-    # Juliet's 1-bit answer + stage ({0, size-1}: 1 + bl(size-1) bits) + cast constants.
-    return {"C": len(ops), "W": 2 + (size - 1).bit_length() + cast_bits}
+def _rows_a_word(machine: _Machine) -> int:
+    """Return what a pass of the pop loop takes off the counter."""
+    return next(
+        _eval(op.a[3], machine.state, op.speaker)
+        for op in machine.ops
+        if op.kind == "set" and op.a[:3] == ("bin", "sub", ("you",))
+    )
 
 
-def route_sizes(table: str) -> dict[str, int]:
-    """Return the play's length with the width-4 pack in place of the chosen pack.
+def execution_terms(n: int, program: str) -> dict[str, int]:
+    """Return written commands ``C`` and the passes ``P`` after each loop's first.
 
-    The generator ships the shortest pack, so this is never below the play.  A
-    table it does not pack (constant, parity, fewer than 256 kept rows) gives
-    the play itself.
+    Every loop is four commands.  The row heading the bottom word pops all the
+    words, then halves ``k - 1`` times.
     """
-    n = len(table).bit_length() - 1
-    shipped = len(shakespeare(table))
-    essential = essential_inputs(table, n)
-    kept = read_at(table, essential, n) if essential else ""
-    if not essential or len(kept) < 256 or parity_bias(kept) is not None:
-        return {"width 4": shipped}
-    invert = 2 * kept.count("1") > len(kept)
-    stored = "".join("1" if c == ("0" if invert else "1") else "0" for c in kept)
-    value = int(stored[::-1], 2)
-    packs = [len(_HEAD) + len(_pack(_naf(value)))]
-    if (runs := _pack_runs(stored)) is not None:
-        packs.append(len(_HEAD) + len(runs))
-    packs += [sum(map(len, _windowed_pack(value, width))) for width in (3, 4)]
-    if len(stored) >= 1024:
-        packs += [
-            len(built[0]) + len(built[1])
-            for width in (5, 6, 7, 8)
-            if (built := _windowed_pow_pack(value, width)) is not None
-        ]
-    play = len(_program(kept, n, essential, invert=invert))
-    return {"width 4": play - min(packs) + sum(map(len, _windowed_pack(value, 4)))}
+    machine, held = _opening(program)
+    written = len(machine.ops)
+    if not held:
+        return {"C": written, "P": 0}
+    # A read loop of r inputs holds one read and passes r times; the rest are plain.
+    reads = n - sum(op.kind == "num_in" for op in machine.ops)
+    return {"C": written, "P": reads + len(held) - 1 + _rows_a_word(machine) - 1}
+
+
+def workspace_terms(n: int, program: str) -> dict[str, int]:
+    """Return bits held: ``H`` on the stack and ``W`` in the cast and the rest.
+
+    The two actors peak at ``2 ** (n + 1) - 1``, a word or one named value; in
+    a play of one number the divisor alone reaches ``2 ** (2 ** n - 1)``.
+    """
+    machine, held = _opening(program)
+    size = len(machine.state.values)
+    named = sum(max(1, value.bit_length()) for value in machine.state.values[2:])
+    stage = 2 * size.bit_length()
+    rest = len(machine.ops).bit_length() + 1 + stage + (2 * n).bit_length()
+    if not held:
+        return {"H": 0, "W": (1 << n) + 1 + named + rest}
+    actor = max(n + 1, _rows_a_word(machine) + 1)
+    words = sum(max(1, word.bit_length()) for word in held)
+    return {"H": words, "W": 2 * actor + named + rest}

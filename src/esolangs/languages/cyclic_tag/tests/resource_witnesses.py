@@ -10,6 +10,9 @@ from tests.support.witness_tables import asymmetric
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional truth tables for the resource ledger."""
     tables = asymmetric(n)
+    if n == 6:
+        # Few zeros keep the padded index, and one in the last row is deleted last.
+        tables += ("1" * 54 + "01111110" + "10",)
     if n == 7:
         tables += (("0" * 63 + "1") * 2,)
     return tables

@@ -1,8 +1,11 @@
 """FRACTRAN Boolean programs race a reduced decision diagram and packed exponents.
 
+From eight essential inputs the packed exponents are several words a fraction
+([ablations.chunked_words_20261220]).
+
 Size:
     Worst-case Theta(T) text; n=10 parity: 342 chars,
-    n=10 random 1847: 1,736 chars. Constants at n=8 take 71/75 chars.
+    n=10 random 1847: 1,491 chars. Constants at n=8 take 71/75 chars.
 """
 
 from __future__ import annotations
@@ -17,12 +20,13 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fractran.interpreter.index import SMALL_BASE
-from esolangs.languages.fractran.packed import packed
+from esolangs.languages.fractran.packed import bank_count, chunked, packed
 
 
 @dataclass(frozen=True)
@@ -156,7 +160,12 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         if _widest(narrow.source) < floor:
             layout = narrow
     if n >= 5:
-        lookup = packed(truth_table, n, _primes(n + 2)[3:])
+        essential = len(essential_inputs(truth_table, n))
+        if essential >= 8:
+            primes = _primes(bank_count(essential) + essential + 4)[3:]
+            lookup = chunked(truth_table, n, primes)
+        else:
+            lookup = packed(truth_table, n, _primes(n + 2)[3:])
         if len(lookup.source) < len(layout.source) and (
             width is None
             or _widest(lookup.source) <= max(width, _widest(layout.source))

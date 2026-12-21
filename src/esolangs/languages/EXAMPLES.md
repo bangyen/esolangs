@@ -67,6 +67,7 @@ don't edit by hand.
 | `globe/globe.txt` | Globe | `0001` | `01` | embedded 01 | '0' |
 | `hot/hot.txt` | Hot | `0001` | `01` | 01 | '0' |
 | `iebel/iebel.txt` | IEBEL | `0001` | `01` | 01 | '0' |
+| `im_a_queue/im-a-queue.txt` | im a queue | `0001` | `01` | embedded 01 | '0' |
 | `inject/inject.txt` | Inject | `0001` | `01` | 0 1 | '0\n' |
 | `intercal/intercal.txt` | INTERCAL | `0001` | `01` | embedded 01 | '_\n\n' |
 | `irc_trench/irc-trench.txt` | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | `0001` | `01` | 01 | '0' |
@@ -76,7 +77,7 @@ don't edit by hand.
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
-| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'C 1\nA 5\nB 5\nD 0\nE 0\nF 0\nO 0\n' |
+| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'A 1\nO 0\nC 11\nB 0\n' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '0 0' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
@@ -117,7 +118,7 @@ don't edit by hand.
 | `unlambda/unlambda.txt` | Unlambda | `0001` | `01` | 01 | '0' |
 | `unsquare/unsquare.txt` | Unsquare | `0001` | `01` | 01 | '0' |
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
-| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | '34' |
+| `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | '000F00' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
 | `yayimhere_like_esolang_ii/yayimhere-like-esolang-ii.txt` | Yayimhere-like esolang II | `0001` | `01` | '\x00\x01' | '0' |
 
@@ -142,6 +143,7 @@ don't edit by hand.
 - **fargo** -- Fargo reads one number whose bits are the inputs, so the committed input is the row index rather than a bit per line
 - **fractran** -- FRACTRAN has neither input nor output: the inputs are the exponents in the starting product, and the answer is the value the run stops on -- 1 for a zero and 2 for a one
 - **globe** -- Inputs are A or B symbols in the initial string; the program prints the answer as '0' or '1'.
+- **im-a-queue** -- im a queue has no I/O: each input is the bit one 1x enqueues, and the answer is the last bit removed before the halt, which the interpreter prints alone
 - **inject** -- send terminates each line, so the answer ends in a newline
 - **intercal** -- INTERCAL READ OUT prints a lone overbar for zero and I for one
 - **kxgxyo** -- Bytes 0/1 encode inputs; the program prints its answer, then spins in a loop that only an exact repeat ends.
@@ -155,6 +157,7 @@ don't edit by hand.
 - **piet** -- the committed example is drawn at 80 pixels per codel; generate draws 1 unless --scale says otherwise
 - **refractran** -- Inputs are ordered prime exponents in the initial integer; the final binary state ends in the answer bit.
 - **retrograde** -- Inputs are ordered one-instruction setters; the final current tape bit is the whole answer dump.
+- **sendstuff** -- InputNumber reads the whole record as one decimal number
 - **slashes** -- Inputs fill the binary row index before unary selection; constant tables parse the input letters as a nonmatching rule pattern.
 - **smallfuck** -- Smallfuck defines no I/O; this implementation prints final cell 2
 - **smu** -- Smu reads one bit a run, low bit of each byte first, and packs its output bits into bytes the same way

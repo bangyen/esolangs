@@ -21,6 +21,7 @@ def _random(n: int, seed: int) -> str:
     return f"{random.Random(seed).getrandbits(1 << n):0{1 << n}b}"
 
 
+@pytest.mark.medium
 def test_every_block_length_reads_past_ignored_ports() -> None:
     core = _random(5, 3)
     for kept in ([0, 1, 2, 3, 4], [1, 2, 4, 5, 7], [0, 3, 4, 5, 6], [2, 3, 5, 6, 7]):

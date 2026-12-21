@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from esolangs.languages.decleq.lookup import Lookup
+from esolangs.languages.decleq.lookup import Lookup, dictionary
 from esolangs.runtime.memory import format_integer, parse_int_memory
 
 
@@ -53,7 +53,10 @@ def workspace_terms(n: int, program: str) -> dict[str, int]:
     else:
         start = cells[2]
         inputs = [i for i in range(n) if cells[start + 3 * i + 1] != 4]
-        growth = _lookup_growth(Lookup(n, inputs), cells, len(inputs), n)
+        # The dictionary's length names the word width.
+        width = next(w for w in (4, 8, 16) if len(dictionary(w)[0]) == start - 5)
+        layout = Lookup(n, inputs, width)
+        growth = _lookup_growth(layout, cells, len(inputs), n)
     return {"W": base + growth + len(cells).bit_length() + n.bit_length()}
 
 

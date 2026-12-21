@@ -1,68 +1,22 @@
-"""Witnesses for the packed table bounds."""
+"""Witnesses for the play's length, commands and held bits."""
 
-# n=8: a dense table whose windowed pack uses all six digit casts (Ford, Ajax,
-# Puck, Page, Venus, Paris), attaining the execution formula (46 commands) and
-# the tightened workspace formula (547 bits). Found by a random hunt (seed 31337).
-_WIDE_N8 = (
-    "1001101010001000101011111010111100011110000001001111000111110011"
-    "1101101010011011111011000101011010110111100001000010101100100100"
-    "1011000110111010101101101011111100101011001001011000111001101100"
-    "0101000010100000011001100110111110000100000001010000010110100111"
-)
+import random
 
-# n=8: the longest play, 5434 characters: width-3 and width-4 packs both 3571,
-# the maximum of their minimum over every stored value (tests/packed_max.py).
-_SIZE_N8 = (
-    "0110101101101110101101101101011010110110111010110110110101001001"
-    "0010101101101010101101101010101101101010101101101010101101101010"
-    "1011011010101011011010101011011010101011011010101011011010101011"
-    "0110101010110110101010110110101010110110101010110110101010110110"
-)
+#: Longest plays, exhaustive over every table.
+_LONGEST = {1: "10", 2: "1101", 3: "00101011", 4: "0010101010101011"}
 
 
-def _width4_peak(n: int) -> str:
-    """The width-4 route's longest play from n=9 (8667, 14811, 26833 chars).
-
-    The stored value is the complement (fewer ones, so the play inverts);
-    it maximises the width-4 pack over every stored value
-    (tests/packed_max.py route_max).
-    """
-    return "0110" + "1110" * ((1 << n) // 4 - 6) + "11010011001010010100"
-
-
-# n=10: a dense table whose windowed pack uses all six digit casts, attaining
-# the tightened workspace formula (2084 bits) and the execution formula
-# (62 commands). Found by a random hunt (seed 99).
-_WIDE_N10 = (
-    "1111011000110101101001000111110010001101000001110111111010111101"
-    "0010000111111100001011101110111100011100100100110110100000010100"
-    "1000011010001010000101110110010110010000011110011000100011111100"
-    "1011100100100111111111000001101111011010111101000010001100100000"
-    "1110111100110101100100001111110001111101110100001011001001010101"
-    "1011010110000101101010101101010100000100101101101111111010101111"
-    "1101100111100111001111001100010011011100111101101000101000011010"
-    "1101100010001010011010000010011101011100110010011001111000100010"
-    "1011111001100100111011101011110000000000000010111000011000101111"
-    "1100100100110011110101100100000011011101010110010110001001000100"
-    "1011101000010001111110011001100110110110011100100010111101111100"
-    "0100110101100001111010111011011101000010110010011110100001001111"
-    "0111010100010100110001101011101011110001001011011001101100000011"
-    "1111000101100110011111000101111010001110111111111100100111000110"
-    "1001100000010010101111110000011111101001111010010111110111100110"
-    "0001000001000000001100110100111000110111010010111010011100100010"
-)
+def _even_words(n: int, size: int) -> str:
+    """Use every word of ``size`` rows equally often, in a seeded order."""
+    rows = 1 << n
+    words = [at % (1 << size) for at in range(-(-rows // size))]
+    random.Random(size).shuffle(words)
+    return "".join(f"{word:0{size}b}" for word in words)[:rows]
 
 
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Reach the signed-digit length and retain both wide registers."""
-    if n == 1:
-        return ("10",)
-    longest = "1110" if n == 2 else "1111" + "01" * ((1 << (n - 1)) - 3) + "00"
-    tables = (longest, "0" * ((1 << n) - 1) + "1")
-    if n == 8:
-        tables += (_WIDE_N8, _SIZE_N8)
-    if n in (9, 10, 11):
-        tables += (_width4_peak(n),)
-    if n == 10:
-        tables += (_WIDE_N10,)
-    return tables
+    """Return the longest plays known, and a sparse table for the number."""
+    sparse = "0" * ((1 << n) - 1) + "1"
+    if n in _LONGEST:
+        return (_LONGEST[n], sparse)
+    return (_even_words(n, 4), _even_words(n, 5), sparse)

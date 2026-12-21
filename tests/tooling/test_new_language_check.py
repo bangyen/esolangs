@@ -5,6 +5,7 @@ import importlib
 import inspect
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -148,6 +149,21 @@ def test_quick_tests_spell_ids_as_pytest_does() -> None:
     ids = new_language.quick_tests(name)
     assert all(node.isascii() for node in ids)
     assert any(name.encode("unicode_escape").decode() in node for node in ids)
+
+
+@pytest.mark.medium
+def test_quick_tests_exist_for_unsampled_languages() -> None:
+    """One id outside a test's sample was "not found", and check ran nothing."""
+    ids = {i for name in sorted(LANGUAGES)[1:3] for i in new_language.quick_tests(name)}
+    command = [sys.executable, "-m", "pytest", "-qq", "-m", "", "--collect-only"]
+    done = subprocess.run(
+        [*command, *sorted(ids)],
+        cwd=new_language.ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
 
 
 @pytest.mark.usefixtures("retired_source_adapters")

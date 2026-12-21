@@ -1,6 +1,6 @@
 # Turing completeness by two-counter machines
 
-The wiki lists Collatz Multiverse, EGL, Fargo, IRC trench, Monotonic Boolfuck,
+The wiki lists Collatz Multiverse, EGL, Fargo, im a queue, IRC trench, Monotonic Boolfuck,
 SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
 "Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
@@ -10,9 +10,9 @@ be Turing complete, and its page asks how few cells that takes. kxgxyo's
 page says its instructions are "not established to be Turing-complete".
 
 [The other languages](#the-other-languages) are the rest of the registry, apart from
-Globe, whose [own proof](globe-turing.md) runs Turing machines, and the
+Globe and Lorry, whose own proofs ([1](globe-turing.md), [2](lorry-turing.md)) run Turing machines, and the
 [weaker ones](weaker-classes.md).
-Each language here runs every two-counter machine.
+Each language here runs every two-counter machine, or the cyclic tag systems that do.
 
 A two-counter machine has counters `a, b >= 0` and finitely many states. A
 state either increments a counter and goes to `j`, or tests one: if it is
@@ -32,7 +32,7 @@ like any other.
 
 **What is run.** Each language's `test_*_class.py` holds its compiler and
 runs seeded machines against a
-[simulator](../../tests/support/counter_machine.py). At most 300 are tried, and 161 of
+[simulator](../../tests/support/counter_machine.py). One fixed machine and at most 300 random ones are tried, and 162 of
 those halt within 300 steps. Slow languages try fewer, or only machines that halt
 within 6 steps. Some compilers take machines with [two stacks](efficiency.md), where a counter is
 a stack of 1s. States are added to print the halting counters. A language with no
@@ -123,6 +123,36 @@ which the page's truth machine needs. `> a` doubles and `< a` halves.
 makes one further call if `s` is a state, and none if the machine has halted.
 When that call returns, the arms after it still test the old `s` and `a`, and do
 nothing.
+
+## im a queue
+
+The page lists its class as unknown. The program is one endless pass that enqueues the same bits each time,
+so there is no place for an input that is read once. It runs every cyclic tag system all the same.
+
+Let the system have `k` productions and the word `w`. Each of its bits `c` is spelled `0c0`. A pass enqueues a
+*block*, a 1 and `3k - 1` zeros, and then goes twice through `3k` *phases*. A phase enqueues a fixed
+string if the first bit is 1, and removes that bit:
+
+| Phase | String |
+| --- | --- |
+| 0 | `0`, then `w` spelled |
+| `3i + 2` | production `i` spelled |
+| any other | none |
+
+**Invariant.** The bit removed as number `m`, from 0, meets phase `m` mod `3k`. The first block is bits `0` to `3k - 1`, so its 1 meets
+phase 0. That enqueues `3|w| + 1` bits from number `3k` on: a 0, which meets phase 0, and then `w`. Every string after
+that, and every block, has a multiple of three bits. So each later triple starts at a phase that is 1 mod 3,
+and its middle bit meets a phase that is 2 mod 3. The 1 of a later block is the first of a triple and meets no string.
+
+So a later block is `k` zeros to the system. They append nothing and leave the turn of the productions as it was. A
+pass never splits a string, so each block is between two words. Without the blocks, the middle bits are those the
+system reads, in order.
+
+**Halting.** If the system never halts, its word is never empty, so the queue is not either. If it halts, only blocks are left.
+Each pass adds one and removes two until a `;` finds nothing. A string met on the way has no first bit to be 1, so it
+enqueues nothing, which is how this reads the page. ∎
+
+[The test](../../src/esolangs/languages/im_a_queue/tests/test_im_a_queue_class.py) compares every bit that 40 random systems read.
 
 ## IRC trench
 
@@ -365,6 +395,8 @@ The page asks: "since the queues in Qrain can be infinitely long, how few cells 
 it need for a Turing-completeness proof?" One, which is the least possible, as every
 command but a move acts on the current cell. The program has no `>` or `<`.
 
+On a tape it is [simpler and faster](efficiency.md#efficient), with a bit in each cell.
+
 **Copying.** With one bit in the output bitstream, `+` enqueues the front bit if that
 bit is 1 and its inverse if it is 0. While the queue holds at least 8 bits, `.` drops 8,
 leaves the last of them as the output's one bit, and prints a byte. The setup uses
@@ -463,7 +495,6 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | FALSE | `a` is how many 1s lie on the stack, `b` how deep a function has called itself | reaching a 0, and returning |
 | Fish | the stack | `?` skips an arrow down; `.` jumps |
 | INTERCAL | how often a variable is stashed | the variable is 1 on the first copy and 2 on the others, and `RESUME` by it returns to one of two places |
-| Lorry | fuel in depots | taking 1 from an empty depot leaves the tank empty |
 | Markont | how many orders buy a symbol at 2 | one more buys at 1, so a sale sets the price to 2 or 1 |
 | OwO | cells 0 and 1 of seven | a flag is set by a loop that a 0 skips |
 | Piet | the stack, under the state | `not`; each state's work is multiplied by whether it is the state, in one loop |
@@ -550,7 +581,7 @@ Languages that jump use the same cells with a list of steps
 ### Functions
 
 A stack is a function that picks one of three arguments, for a 1, a 0 and the bottom, and gives it the
-rest. A counter is a stack of 1s, or in the last three a function that picks one of two. The states are in a table that is given to itself, so each step ends in a
+rest. A counter is a stack of 1s, or in the last two a function that picks one of two. The states are in a table that is given to itself, so each step ends in a
 call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
 
 - **Bruijndejx** writes the term as it is. **Kiss**, **Hot** and **1-866-025-4037** have
@@ -559,14 +590,14 @@ call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
   an argument, and the translation keeps them waiting.
 - **Yayimhere-like esolang II** has no combinator that drops an argument. What is not used goes into a
   chain that is passed along and ends up behind the end of the output.
-- **Underload** has a counter as a program that takes two others off the stack and runs one.
+- **Underload** has a stack as a program that takes three others off its own and runs one.
 - **Forbin** has a counter as a chain of functions `cell 1, (cell 1, ... (cell 0, 0))`. Each
   returns its flag for a 0 and the rest for a 1.
 
 ### Tag systems
 
 **Cyclic tag**, **Bitwise Cyclic Tag**, **artppeice** and **Monotonic Boolfuck** run cyclic tag systems as they are,
-which the tests check on random ones. These systems run [two stacks of bits](efficiency.md#cyclic-tag-systems).
+and [im a queue](#im-a-queue) with blocks of 0s between, which the tests check on random ones. These systems run [two stacks of bits](efficiency.md#cyclic-tag-systems).
 
 ### Steps that can be undone
 

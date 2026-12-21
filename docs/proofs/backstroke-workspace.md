@@ -8,7 +8,7 @@ and output flags.
 From seven inputs the bound is the source's cell count $C$ times
 $\lceil\log_2(C+1)\rceil$: an ID never exceeds the number of distinct
 instructions. The block route over $2^H$ blocks of $L=2^w$ rows has
-$C=3(n+L)+2^H+2$ cells, with $T=2^{H+k}wL$ for $k=\log_2 w$.
+$C=3(n+L)+2^H+2$ cells, with $T=2^{H+k}L$ for $k=\log_2 w$.
 Charge each cell group $\log_2$ of the largest group plus two bits.
 The $2^H$ block cells cost $O(2^H(H+w))$: the depth-zero block
 routers list all of them, so $2^H H=O(S)$, and $2^H w\le T/L$. The $3L$

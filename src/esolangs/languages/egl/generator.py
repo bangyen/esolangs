@@ -5,18 +5,26 @@ Each three-row block holds reads, counters and painted table cells; each input's
 or down three rows per high block, with no branch per level; a symmetric
 table walks one cell a 1 over m + 1 entries ([ablations.symmetric_count]).
 A constant reads into a scratch cell and prints a literal cell; a constant
-half of the first input is raced as a guard over the other half's grid, and a
-constant quarter of the first two as nested guards over three quarters.
+half of the first input is raced as a guard over the other half's grid.  A
+constant quarter's own fold stopped winning once cells held two rows.
+
+A grid cell can instead hold two rows, as 0, 1, -1 or 2 (:func:`_pairing`).
+The last live input then adds 1 to the cell rather than walking, and a nest
+of four guards counts it down, writing the answer under the read cell.
+Balanced tables ship it from six inputs.
 
 Size:
-    O(T) grid cells.  n=10 parity: 288 chars, n=10 and: 284
-    chars, n=10 random 1847: 1,936 chars.
+    O(T) chars: at most one a row and the decoder's, from n=6.  n=10 parity:
+    288 chars, n=10 and: 284 chars, n=10 random 1847: 1,367 chars.
 
 Decisions:
-    An indexed row is a cell, with no subtrees to fold or share.
+    An indexed row is a cell or half of one, with no subtrees to fold or share.
+    Three rows a cell cost as much: eight values average 2 in magnitude.
 """
 
+from collections import Counter
 from collections.abc import Sequence
+from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
@@ -24,6 +32,9 @@ from esolangs.generation.projection import input_weights, symmetric_lookup
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score, balance_width
 from esolangs.runtime._program import Program
+
+#: The commands raising a cell to -1, 0, 1 and 2.
+_CELLS = ("-", "", "+", "++")
 
 
 def egl(truth_table: str, width: int | None = None) -> str:
@@ -40,15 +51,15 @@ def egl(truth_table: str, width: int | None = None) -> str:
         for k, build in enumerate(builds)
         if build is not None
     ]
+    if len(projected[1]) >= 4:
+        programs.append(_grid(*projected, width, folded=True, paired=True))
     for rest, lead in _constant_halves(truth_table, n):
         live = input_weights(rest, n - 1)
         # Projection can leave the live grid under the lead's four columns.
         if len(live[1]) >= 4:
             programs.append(_grid(*live, width, folded=True, lead=lead))
-    programs.extend(
-        _wrap(_quartered(truth_table, n, q), width)
-        for q in _constant_quarters(truth_table, n)
-    )
+        if len(live[1]) >= 8:
+            programs.append(_grid(*live, width, folded=True, lead=lead, paired=True))
     return min(programs, key=len)
 
 
@@ -70,51 +81,30 @@ def _constant_halves(truth_table: str, n: int) -> list[tuple[str, tuple[int, str
     ]
 
 
-def _constant_quarters(truth_table: str, n: int) -> list[int]:
-    """Each constant quarter of the first two inputs, when neither half is."""
-    quarter = len(truth_table) // 4
-    constant = constant_span_test(truth_table)
-    if n < 4 or constant(0, 2 * quarter) or constant(2 * quarter, 4 * quarter):
-        return []
-    return [q for q in range(4) if constant(q * quarter, (q + 1) * quarter)]
+def _pairing(table: str) -> tuple[list[str], str]:
+    """Return the cells holding two rows each, and their decoder.
 
-
-def _quartered(truth_table: str, n: int, q: int) -> str:
-    """Paint the other half and the live quarter; steer quarter q to its digit.
-
-    b0 sets (1,1) = [b0 == s] and (0,1) = [b0 != s] for q = 2s + t.  Under
-    (1,1), b1 sets (1,1) = [b1 == t] and (1,2) = [b1 != t]: the constant arm
-    reads the rest and prints the digit, ending at (1,1); the quarter arm
-    walks from offset 2Q and ends on a cleared counter cell.  Either way the
-    cell above is 0, so only b0 != s enters the last arm, which walks the
-    other half.  EGL has no halt, so only the last arm may end anywhere.
+    A pair is the window at v + 1 of a de Bruijn word, so the last input
+    reads the second answer by adding one.  Each of the four words starting
+    anew puts another pair at v = 0; take the one shortest in all.
     """
-    quarter = len(truth_table) // 4
-    side, half = divmod(q, 2)
-    digit = truth_table[q * quarter]
-    other = truth_table[(1 - side) * 2 * quarter : (2 - side) * 2 * quarter]
-    own = truth_table[side * 2 * quarter : (side + 1) * 2 * quarter]
-    table = other + own[(1 - half) * quarter : (2 - half) * quarter]
-    m = len(table).bit_length() - 1
-    # The three quarters split into whole rows: at most Q columns.
-    columns = min(1 << min(m, (m + 3) // 2), quarter)
-    pieces = [*_paint(table, columns)]
-    sub = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
-    outer = ">+<(-v>+^-<)" if side else "v>+<^(-v>-^+<)"
-    inner = "v>>+<<^(-v>+>-<<^)" if half else "v>+<^(-v>->+<<^)"
-    reads = "x" * (n - 2) + "v" + "+" * int(digit) + "=>"
-    pieces += [
-        f"x{sub}{outer}v>(-<^x{sub}{inner}v>(-<^{reads})>(-<<^",
-        _move(2 * quarter, columns),
-        _walk([1 << (n - 3 - i) for i in range(n - 2)], columns),
-        "vv=^))^(-<",
-        _walk([1 << (n - 2 - i) for i in range(n - 1)], columns),
-        "vv=)",
-    ]
-    return "".join(pieces)
+    rows = [table[i : i + 2] for i in range(0, len(table), 2)]
+    counts = Counter(rows)
+    options = []
+    for word in ("00110", "01100", "11001", "10011"):
+        steps = "".join(
+            "(-" + ("" if a == b else "^+v" if b == "1" else "^-v")
+            for a, b in pairwise(word)
+        )
+        decoder = "vv+" + "^+v" * (word[0] == "1") + steps + "))))^="
+        cell = dict(zip(map("".join, pairwise(word)), _CELLS, strict=True))
+        paint = sum(len(cell[pair]) * count for pair, count in counts.items())
+        options.append((paint + len(decoder), decoder, cell))
+    _, decoder, cell = min(options, key=lambda option: option[0])
+    return [cell[row] for row in rows], decoder
 
 
-def _paint(table: str, columns: int) -> list[str]:
+def _paint(table: Sequence[str], columns: int) -> list[str]:
     """Header and three-row blocks of ``table``, returning to (0,0)."""
     blocks = len(table) // columns
     pieces = [f"{columns},{3 * blocks}:", "vv"]
@@ -123,7 +113,7 @@ def _paint(table: str, columns: int) -> list[str]:
         if row % 2:
             cells = cells[::-1]
         step = "<" if row % 2 else ">"
-        pieces.append(step.join("+" if bit == "1" else "" for bit in cells))
+        pieces.append(step.join(cells))
         if row + 1 < blocks:
             pieces.append("vvv")
     # An even block count ends in column0, row3R-1: reflection lands at row1;
@@ -132,13 +122,13 @@ def _paint(table: str, columns: int) -> list[str]:
     return pieces
 
 
+def _units(table: str) -> list[str]:
+    """One cell a row: an increment for a one."""
+    return ["+" if bit == "1" else "" for bit in table]
+
+
 def _move(weight: int, columns: int) -> str:
     return "v" * (3 * (weight // columns)) if weight >= columns else ">" * weight
-
-
-def _walk(weights: Sequence[int], columns: int) -> str:
-    sub = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
-    return "".join(f"x{sub}(-{_move(weight, columns)})" for weight in weights)
 
 
 def _grid(
@@ -148,6 +138,7 @@ def _grid(
     *,
     folded: bool = False,
     lead: tuple[int, str] | None = None,
+    paired: bool = False,
 ) -> str:
     """Paint three-row blocks, then walk by binary or population-count weights.
 
@@ -156,13 +147,17 @@ def _grid(
     constant arm reads the rest and prints the digit from (1,0), then the live
     arm walks.  Walk reads land on read rows and its counters return to 0, so
     the flags stay clear.
+
+    ``paired`` cells hold two rows (:func:`_pairing`); the last live input,
+    of weight 1, picks between them once every input is read.
     """
-    size = len(truth_table)
+    cells, decoder = _pairing(truth_table) if paired else (_units(truth_table), "vv=")
+    size = len(cells)
     m = size.bit_length() - 1
     # [ablations.trick_prototype_20261102_folded_rows]: minimize W+5R
     # over power-of-two widths analytically; the count reader has one block.
     columns = 1 << min(m, (m + 3) // 2) if folded else size
-    pieces = _paint(truth_table, columns)
+    pieces = _paint(cells, columns)
     sub = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
     if lead is not None:
         side, digit = lead
@@ -176,9 +171,18 @@ def _grid(
         if not weight:
             pieces.append("x")
             continue
-        move = _move(weight, columns)
+        if not paired:
+            move = _move(weight, columns)
+        elif weight > 1:
+            move = _move(weight // 2, columns)
+        else:
+            move = "vv+^^"
         pieces.append(f"x{sub}(-{move})")
-    pieces.append("vv=" if lead is None else "vv=)")
+    if lead is not None:
+        # A paired answer may sit on the live arm's flag: clear it, or the arm
+        # runs again.
+        decoder += "(-))" if paired else ")"
+    pieces.append(decoder)
     return _wrap("".join(pieces), width)
 
 

@@ -20,6 +20,18 @@ audited = 2026-12-02
 construction = "esolangs.languages.globe.generator:globe_request"
 notes = "compact four-row decoder: 769 chars, previously 797 against 1378 unpacked and 2488 for the screen's read/keep-even/keep-odd states (n=10 random 1847); 298, 310 and 992 at n=6"
 
+[ablations.octet_names]
+kind = "replay"
+baseline_revision = "c96463fac6bba5c92870022ddb2d51b954e04713"
+witness = { arity = 16, rule = "random", seed = 1847 }
+source = { before = 19692, after = 12280, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.globe.generator:globe_request"
+notes = "A name is a cased letter and an optional subscript. Only 48 blocks had a bare letter, so most of the 240 eight-row blocks took two characters and saved nothing on four-row ones. Accented Latin letters name all of them in one. Random tables save 8.0, 37.6, 40.5 and 42.4% at n=15..18, toward 50%; smaller tables are unchanged."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -62,7 +74,7 @@ qualification = "every input is an A or B symbol; one level per essential input 
 arity = 16
 rule = "random"
 seed = 1847
-size = 19692
+size = 12280
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
@@ -97,21 +109,13 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # From ten essential inputs the compact four-row candidate always runs.
 # The octet witness fills its dictionary and stops the greedy route at
 # that same depth; see tests/resource_witnesses.py.
-# From sixteen inputs the generator seeds depth three, so the four-row
-# candidate is never built and the n <= 15 branch undercounts (S(16) =
-# 17,089 against a 19,697 corpus max). The n >= 16 branch prices the
-# depth-three packing instead: T/8 octet cells over the saturated
-# 240-octet dictionary, T/4 - 48 string chars plus 4,396 decode-rule
-# chars and the control states. The skew witness attains it (21,268
-# at n = 16, 37,687 at n = 17, 70,490 at n = 18, 136,061 at n = 19,
-# 267,168 at n = 20, 529,347 at n = 21, 1,053,670 at n = 22); past
-# n = 19 the pairs cycle (distinct pairs cap at 36,864) and the deepen
-# still stops at depth three — the cycled table attains S through
-# n = 25 by direct measurement, but the checked arities stop at 22:
-# the full test-table set doubles per arity (5.5s at n = 20, 89.6s at
-# n = 24). At n >= 32 depth seeds at four and 32T stays a loose bound.
+# From fifteen inputs eight-row blocks cost less: T/8 cells and 3,552 rule
+# characters over the saturated 240-octet dictionary.  The pair witness
+# attains it: its sixteen-row blocks are distinct, so a deeper layout would
+# need more rules than it saves cells.  Past n = 19 its 57,600 pairs cycle.
+# The checked arities stop at 22, as the test-table set doubles per arity.
+# At n >= 32 depth seeds at four and 32T stays a loose bound.
 cases = [
-    { through = 15, expression = "S" },
     { through = 31, expression = "S" },
     { expression = "32T" },
 ]

@@ -1,8 +1,15 @@
 # Unlambda workspace
 
-The resource formula charges the term and at most one copy of its
+Three routes ship, and the ledger prices each; all are linear in $T$.
+The pair list peaks at $216T+553$ bits on its worst row whatever the
+table (14,380 with the input cursor at six-input majority). The pair
+tree holds its term three times at the peak, $48P-96n-215$ bits for
+weighted term size $P=O(T)$. The rest of this note bounds the remaining
+route, the tree of bound shares.
+
+That tree charges the term and at most one copy of its
 largest bound share for each of the $n$ active input levels. With
-weighted term size $P$ and largest bound share $S$, that contribution
+largest bound share $S$, that contribution
 is $16(P+nS)$ bits. The continuation and input cursor terms outside
 it cost $O(n\log(n+1))$ bits.
 

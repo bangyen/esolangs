@@ -99,18 +99,21 @@ def check_compiler(
     assert moved > count // 10
 
 
-def short_cases(
-    count: int, *, printing: bool = True
-) -> list[tuple[Machine, tuple[int, int], str]]:
-    """Return small machines that halt within 6 steps, and what they print.
+def check_short(
+    compiler: Compiler,
+    run: Callable[[Any], str],
+    *,
+    count: int,
+    printing: bool = True,
+) -> None:
+    """``check_compiler`` for a language whose compiled machines run slowly.
 
-    Each prints something else if counter 0 starts at 1 instead of 0, or 0 of 1.
-    Without ``printing`` they only report their counters.
+    The machines halt within 6 steps, and each prints something else if counter 0
+    starts at 1 instead of 0, or 0 of 1.  Without ``printing`` they only report.
     """
     rng = random.Random(0)
     kinds = ("inc", "dec", "dec", *(("out",) if printing else ()))
-    cases: list[tuple[Machine, tuple[int, int], str]] = []
-    while len(cases) < count:
+    while count:
         size = rng.randint(2, 4)
         machine: Machine = []
         for _ in range(size):
@@ -126,20 +129,8 @@ def short_cases(
             machine = reporting(machine)
         expected = simulate(machine, start, 50)
         if expected and simulate(machine, (1 - start[0], start[1]), 50) != expected:
-            cases.append((machine, start, expected))
-    return cases
-
-
-def check_short(
-    compiler: Compiler,
-    run: Callable[[Any], str],
-    *,
-    count: int,
-    printing: bool = True,
-) -> None:
-    """``check_compiler`` for a language whose compiled machines run slowly."""
-    for machine, start, expected in short_cases(count, printing=printing):
-        assert run(compiler(machine, start)) == expected, (machine, start)
+            assert run(compiler(machine, start)) == expected, (machine, start)
+            count -= 1
 
 
 def check_endless(

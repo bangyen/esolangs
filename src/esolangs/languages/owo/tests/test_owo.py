@@ -35,8 +35,41 @@ def test_commands_skip_wrap_and_eof() -> None:
         esolangs.run("OwO", ",!", stdin="").unwrap()
 
 
+def test_the_pages_increment_needs_the_clamp() -> None:
+    """The page's INCA, on its 5 cells, decrements a 0 and still adds one."""
+    program = _compile(">->-/>->-/>->->>->->->/->->->-->->->-" * 3)
+    state = _State(0, 0, (0,) * 5, done=False)
+    at_zero = 0
+    while True:
+        zero = program.ops[state.pc] == "-" and not state.cells[state.pointer]
+        at_zero += zero
+        before = state.pc
+        state, _ = _advance(state, program)
+        if state.pc < before:
+            break
+    assert at_zero
+    assert state.cells == (3, 0, 0, 0, 0)
+
+
+def test_ignored_inputs_and_both_index_forms() -> None:
+    """Ignored inputs anywhere, and the raised cells that win from n=10."""
+    core = format(Random(5).getrandbits(16), "016b")
+    for low in range(5):  # rows ignore the input worth 2^low
+        wide = "".join(core[r >> low + 1 << low | r % (1 << low)] for r in range(32))
+        program = owo(wide)
+        for row in range(32):
+            result = esolangs.run("OwO", program, stdin=format(row, "05b"))
+            assert result.observation.output == wide[row]
+    table = format(Random(1847).getrandbits(1 << 10), "01024b")
+    program = owo(table)
+    assert program.startswith(">" * 7 * 256)
+    for row in (0, 1, 2, 3, 7, 341, 515, 1022, 1023):
+        result = esolangs.run("OwO", program, stdin=format(row, "010b"))
+        assert result.observation.output == table[row]
+
+
 def test_all_truth_tables_through_n3_and_open_edge_independence() -> None:
-    """Tables through n=3 run without decrementing 0 or wrapping /."""
+    """Tables through n=3 run without wrapping /."""
     for n in (1, 2, 3):
         rows = 1 << n
         masks = range(1 << rows) if n <= 2 else range(0, 1 << rows, 17)
@@ -51,8 +84,6 @@ def test_all_truth_tables_through_n3_and_open_edge_independence() -> None:
                 out: list[str] = []
                 while not state.done:
                     op = compiled.ops[state.pc]
-                    if op == "-":
-                        assert state.cells[state.pointer] > 0
                     if op == "/" and state.cells[state.pointer] == 0:
                         assert compiled.next_slash[state.pc] > state.pc
                     byte = ord(bits[cursor]) if op == "," else None

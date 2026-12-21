@@ -12,15 +12,15 @@ widely: some finite-state ones are the hardest.
 | BFStack, Bifunge | P-complete | one stack |
 | Circuit Diagram, without functions | P-complete | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
 | Minsky Swap | L-complete | one large counter |
-| Clockwise | in L | one counter |
+| Clockwise | L-complete | one counter; `?` joins two ways |
 | IEBEL | in L | 256 registers of a byte |
-| Befunge-93 | in P | one stack; the program has bounded size, so only the input grows |
+| Befunge-93 | [LOGDCFL-complete](#befunge-93) | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same, without a stack |
-| COD | open | decidable; no bound is worked out |
+| COD | [P-complete](#cod) | races to read evaluate a circuit; a value matters only near 0 |
 | CreativeScript v2, Deadfish, HQ9+, Nope. | always | total |
 
 PSPACE is what a polynomial amount of memory decides, EXPSPACE an exponential one, and L
-a logarithmic one. EXPSPACE is strictly larger than PSPACE, and PSPACE than L. So no
+a logarithmic one. LOGDCFL is L with a stack, in polynomial time. It lies between L and P. EXPSPACE is strictly larger than PSPACE, and PSPACE than L. So no
 method decides Decleq or Vines in polynomial memory, and for Flipscript or Smallfuck a
 polynomial-time one would mean P = PSPACE.
 
@@ -106,6 +106,21 @@ settles the gate, or the second input does and is asked for instead. It halts if
 it is 1. The [compilers](weaker-classes.md#one-stack-in-full) turn it into programs of polynomial size, with
 the names in binary where a byte is too small.
 
+## Befunge-93
+
+There are finitely many programs, as a grid has 80x25 bytes. Without `?` each is a deterministic pushdown
+automaton on its input, so the inputs on which it halts are a deterministic context-free language, and those are in
+LOGDCFL.
+
+**One program is LOGDCFL-hard.** Take a machine with logarithmic memory and a stack of bits that runs for `t` steps,
+for a polynomial `t` (Sudborough 1978). On a given input it is a one-stack machine with polynomially many states. Its table lists
+them in order: what each does, and the next states as numbers in unary. Write the table `t + 1` times.
+
+The program has the stack of that machine, then a 0 and the state's number in 1s on top. For each entry of the table it
+takes off a 1. The entry at which it finds the 0 instead is the state's. It does the push or the pop, copies the next state's number
+onto the stack and skips the rest of this table. So each copy is one step. It halts at a halting state, and goes on forever after
+the last copy. ∎
+
 ## One counter
 
 Let the control of a one-counter machine have `K` keys in the sense of [one
@@ -118,9 +133,81 @@ logarithmic number of bits, so halting is in L.
   `L` the other is part of the control, so `K <= 2 L^2`. Following a path in a graph
   with one way out of each place is L-complete, and increments with jumps do it.
 - **Clockwise.** The accumulator starts at 0 and the place in the input is part of the control.
-  A step with it not 0 can be undone, so the L-hardness above does not carry over as it stands.
+  It follows a path as well. Two ways into a node join at a `?`: one comes down with a 1 and turns left there, and the other
+  comes from the right with a 0 and goes straight on. Then `S` makes it 0. Ways cross where the grid is empty. The goal leads back
+  to the first cell, where the run halts, and a path that misses it ends in a cycle.
 
 IEBEL's state is a line number and 256 bytes, and each takes a logarithmic number of bits or fewer.
+
+## COD
+
+**Halting is in P.** Let the program have `n` open cells and `S = 4n` states (cell and
+heading), and let `B = S + 1`. A cod's *class* is its value if that lies in `-B..B`, and
+else its sign. Moves and commands only ask whether a value is 0, so the next state and
+class follow from the state and class: a graph `X` of `S (2B + 3)` nodes. It is exact until
+a cod of a signed class reaches 0, a *crossing*. An *event* is a failure, a read or a
+meeting ([the decidability proof](cod-halting-decidable.md)). [`decide`](../../src/esolangs/languages/cod/tests/cod_decide.py) loops:
+
+1. Search `X` from the cods, and from pairs of them, for the first event. A failure or
+   read is a node, and a meeting a pair of nodes, so one comes within `|X|^2` ticks or
+   never. If one comes, run exactly up to it.
+2. Else no two cods share a cell, so at most `n` are alive at once. For each node and
+   each `j`, tables give the cods `2^j` ticks later, with the change in value and the
+   least change at a node of signed class. Jump by them to the tick before the first
+   crossing, and run that tick exactly. A cod falling round a cycle crosses within
+   `(V + |X|) |X|` ticks, for `V` the largest value, so there are polynomially many levels.
+3. With neither, the run halts iff no cod is left.
+
+Each loop ends at a read, at the end, or at a crossing. A crossing ends a *fall*: the cod
+spent more than `S` ticks among the `S` signed states, so it falls round a cycle. The
+copies that cycle makes repeat one walk, so they die within `S` ticks, or two would meet.
+They cross only once the cod's value is at most `S`, and the next loop then gives the cod
+an exact class. A value climbs past `B` only round a rising cycle, which it never leaves.
+So a fall starts at a read, or as a copy made in another fall's first `S` ticks, which it
+lives alongside, and at most `n` cods are alive at once. That gives polynomially many
+loops between reads. Values grow by at most a factor of `|X| + 1` a loop, so they keep
+polynomially many digits. ∎
+
+The test checks `decide` against runs of 140 random programs and 5 compiled ones, with
+inputs up to 8,000, well past `B`. The control jumps past crossings and gets 5 wrong. Five
+compiled programs take 18 loops at every input size from 10^10 to 10^300. Programs whose
+value cycles 0, 1, 2 take a loop per lap with `B = 1`. The loop count is argued above, not
+proved line by line.
+
+**Halting is P-hard.** Whether a monotone circuit of ANDs and ORs outputs 1 is
+P-complete (Goldschlager 1977). [`circuit`](../../src/esolangs/languages/cod/tests/cod_circuit.py)
+draws, in logarithmic memory, a program and input that fail iff it does, and halt otherwise.
+
+- *A wire* is one cod, at its next read on tick `e` for a 1 and `e + 2u` for a 0, with
+  `u = 6`. Cods never compare values, so the bit is in the time.
+- *A gate* is a race to read. The input is `3 1` for each race, so the first reader gets 3. Its
+  wires `x` and `y` reach their dots at `R + {0, 2u}` and `R + {u, 3u}`. After the read a
+  shuttle passing odd values holds a cod `u` ticks for each 1 of its value. `x`'s cod reads
+  first unless `x = 0` and `y = 1`, so it leaves at `R + 3u` if `x` or `y` is 1, and else at
+  `R + 5u`. `y`'s cod leaves at `R + 2u` if both are 1, and else at `R + 4u`. These are OR and
+  AND, again `2u` apart. The other cod is removed.
+- *Fan-out*: a row of `+` copies the cod. Each copy passes `v` cells of `)` and a shuttle of
+  period `p`, then turns up and back down at an adjustable height. That delays it by
+  `(v - 1) p` plus any even amount below `2p`, enough to reach its next race on time.
+- *Crossing*: copies run east on tracks, one row each, below the gates. They turn north into
+  a gate. Later sources' tracks are higher, so the only crossings are a cod going north over
+  a track going east. There a track holds value 0 and a wire value 1. Two `+` share one
+  cell between them, and each copy that turns the wrong way is removed by a `<` beside the
+  `+`, after a `(` for a 1.
+- *The end*: the output races a 1. It reads 3 iff it is 1; `(<` removes a 1 and a 3 swims
+  off the grid. Every other cod reaches a `-` or a `<` at 0.
+
+Race `j` reads at `R_0 + jW`, plus 1 if a dot needs the other parity. `W` is a band's width
+and the grid's height with room to spare. So each race's reads come `u` apart in their own
+window, and race `j` (from 0) gets numbers `2j + 1` and `2j + 2`. At a crossing the track's cod is
+bound for a later race, so it passes long after the wire's cod. In one band the two wires
+are far enough apart that the track to the far one passes first. No two cods meet. Every path
+length is a sum of fixed segments (the test measures them by running one cod), so the
+program can be drawn in logarithmic memory. For `g`
+gates it has about `17g` rows and `14g^2` columns (299 by 3,562 at `g = 16`). ∎
+
+The test runs 8 random circuits of 2 to 5 gates on every input and checks each ending.
+The control gives each race's 3 to the second reader.
 
 ## What is run
 
@@ -132,6 +219,9 @@ IEBEL's state is a line number and 256 bytes, and each takes a logarithmic numbe
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
 | Circuit Diagram | 150 circuits |
 | BFStack, Bifunge | 60 circuits each |
+| Clockwise | 300 graphs of 2 to 9 nodes |
+| Befunge-93 | 80 one-stack machines, all on one program |
+| COD | 8 monotone circuits of 2 to 5 gates, every input; `decide` on 145 programs |
 
 Each ring machine ends with the cells that a [simulator](../../tests/support/ring_machine.py) gives,
 and an endless one runs on. Each [circuit](../../tests/support/gate_circuit.py) halts iff its value is 0,

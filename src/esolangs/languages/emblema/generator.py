@@ -17,20 +17,29 @@ majority bit.  A halt line leaves both registers at its bit, ``on*+!*+on``
 or ``zr*!*zr``, so the answer does not depend on which register ``!`` makes
 current.
 
+The last 1 to 3 inputs can be held back until after the count, so that a
+test names 2, 4 or 8 answers ([ablations.held_inputs]).  Each distinct cell
+of answers has a line that puts its place in a de Bruijn sequence in ``a``.
+One shared line adds the held inputs' row to it in the same way and counts
+along the sequence.
+
 The template races a shared route (shared.py), one line a level holding
 4 times the subtable index, taken where strictly shorter.
 
 Size:
-    Theta(T): 1 char a row, 2 more a non-default row
-    ([ablations.halved_index]); n=4 parity: 89 chars,
-    n=10 parity: 563 chars by the shared route (2,155 by the lookup).
+    Theta(T): 3 chars a test, of 2^h rows with h inputs held; n=4 parity:
+    89 chars, n=10 parity: 563 chars by the shared route (2,155 by the lookup).
     The shared route is poly n on narrow tables (mod3_narrow n=16:
     1,402 chars against the lookup's 174,912).
 """
 
+import re
+import string
+from collections import Counter
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -47,61 +56,123 @@ _NAME = {"0": "zr", "1": "on"}
 _HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
 
 
-def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
-    """Lay the program out on lines of at most ``width`` chars (0: one line).
+#: Labels for cells; the other lines' are lower case.
+_CELLS = [a + b for a in "ABCDE" for b in string.ascii_letters]
 
-    A break ends a line on a fresh label that the next line starts with: no
-    block spans one, and every mid-line label names a halt line.  The index
-    is built, and the rows counted, in ``a``, so a reading that makes ``a``
-    current at each line start answers alike.
+type _Line = list[str | InputSlot]
+
+
+def _number(value: int) -> str:
+    """Raise the current register from 0, by ``+`` or by doubling."""
+    if not value:
+        return ""
+    doubled = "+" + "".join(_DOUBLE + "+" * int(bit) for bit in f"{value:b}"[1:])
+    return min("+" * value, doubled, key=len)
+
+
+def _count(names: list[str], default: str) -> list[str]:
+    """Count one a name, with a jump at each but ``default``, up to the last."""
+    last = len(names)
+    while last and names[last - 1] == default:
+        last -= 1
+    units: list[str] = []
+    for i, name in enumerate(names[:last]):
+        if name != default:
+            units.append(name)
+        if i < last - 1:
+            units.append("+")
+    return units
+
+
+def _layout(truth_table: str, held: int = 0, width: int = 0) -> TemplateLayout | None:
+    """Lay the program out, its last ``held`` inputs read after the count.
+
+    None if no input before those is essential.  The first line breaks at
+    ``width`` chars (0: never) on a fresh label that the next line starts
+    with; no block spans one.  Every line starts with ``a`` current, so a
+    reading that makes it so at each line start answers alike.
     """
     n = _validate_truth_table(truth_table)
-    essential = essential_inputs(truth_table, n)
-    table = read_at(truth_table, essential, n)
+    lead = n - held
+    size = 1 << held
+    texts = [truth_table[at : at + size] for at in range(0, 1 << n, size)]
+    # A cell is a character, so a row of cells is a table of ``lead`` inputs.
+    codes = {text: chr(i) for i, text in enumerate(dict.fromkeys(texts))}
+    coded = "".join(map(codes.__getitem__, texts))
+    essential = essential_inputs(coded, lead)
+    table = read_at(coded, essential, lead)
     m = len(essential)
-    units: list[str | InputSlot] = ["+"]
+    if held and not m:
+        return None
+    uses = Counter(table)
+    default = max(uses, key=lambda code: (uses[code], code == table[-1]))
+    cells = {code: text for text, code in codes.items()}
+    names = {
+        code: _CELLS[ord(code)] if held else _NAME[text] for code, text in cells.items()
+    }
+    units: _Line = ["+"]
     kept = set(essential)
-    for i in range(n):
-        if i in kept:
-            units += [_DOUBLE, _INPUT]
-        else:
-            units += ["!", _INPUT, "*!"]
-    ones = table.count("1")
-    default = (
-        "1" if 2 * ones > len(table) else "0" if 2 * ones < len(table) else table[-1]
-    )
-    last = len(table)
-    while last and table[last - 1] == default:
-        last -= 1
-    if last:
-        half = 1 << (m - 1)
-        doubled = ["+", *[_DOUBLE] * (m - 1)]
-        short = half <= sum(map(len, doubled))
-        units += [_HALVE, "*", *(["+"] * half if short else doubled)]
-    for row, bit in enumerate(table[:last]):
-        if bit != default:
-            units.append(_NAME[bit])
-        if row < last - 1:
-            units.append("+")
-    lines: list[list[str | InputSlot]] = [["st"]]
-    size = 2
+    for i in range(lead):
+        units += [_DOUBLE, _INPUT] if i in kept else ["!", _INPUT, "*!"]
+    if tests := _count([names[code] for code in table], names[default]):
+        offset = re.findall(r"\{\+\}|\+", _number(1 << (m - 1)))
+        units += [_HALVE, "*", *offset, *tests]
+    lines: list[_Line] = [["st"]]
+    filled = 2
     for unit in units:
         label = f"c{len(lines) - 1}"
         end = len(unit) + len(label) + 1
-        if width and len(lines[-1]) > 1 and size + end > width:
+        if width and len(lines[-1]) > 1 and filled + end > width:
             lines[-1].append(label)
             lines.append([label])
-            size = len(label)
+            filled = len(label)
         lines[-1].append(unit)
-        size += len(unit)
-    lines[-1].append(_NAME[default])
-    used = {default, *table[:last]}
-    rows: list[list[str | InputSlot]] = [*map(_spaced, lines)]
-    rows += [[str(_HALT[bit])] for bit in "10" if bit in used]
-    parts: list[str | InputSlot] = []
-    for text in rows:
+        filled += len(unit)
+    lines[-1].append(names[default])
+    answers = set(cells.values())
+    if held:
+        more, answers = _held_lines({names[c]: cells[c] for c in cells}, held)
+        lines += more
+    lines += [[_HALT[bit]] for bit in "10" if bit in answers]
+    parts: _Line = []
+    for text in map(_spaced, lines):
         parts += ["\n", *text] if parts else text
     return layout_fragments(tuple(parts))
+
+
+def _held_lines(cells: dict[str, str], held: int) -> tuple[list[_Line], set[str]]:
+    """Return each cell's line and the shared one, and the answers they name.
+
+    A cell's line zeroes ``a``, which the count left at the index, and raises
+    it to the cell's place in a de Bruijn sequence.  The shared line adds the
+    held inputs' row and counts ``b`` along the sequence.  With 256 cells, the
+    16 lines of a place's low four bits are shared too.
+    """
+    sequence = de_bruijn(1 << held)
+    places = {name: sequence.index(cell) for name, cell in cells.items()}
+    start = max(1, (1 << held) // 4)
+    lines: list[_Line] = []
+    if held < 3:
+        lines += [[name, "*", _number(at), "zz"] for name, at in places.items()]
+    else:
+        # A block needs its register above 0, so the high part is one more.
+        start += 16
+        lines += [
+            [name, "*", _number(at // 16 + 1), f"d{at % 16:x}"]
+            for name, at in places.items()
+        ]
+        lines += [
+            [f"d{low:x}", _DOUBLE * 4, "+" * low, "zz"]
+            for low in sorted({at % 16 for at in places.values()})
+        ]
+    # The index is even before it is halved: one held input needs a ``+``.
+    shared: _Line = ["zz", "!*+", "+" * (held == 1), _INPUT]
+    shared += [_DOUBLE, _INPUT] * (held - 1)
+    answers = sequence[: max(places.values()) + (1 << held)]
+    end = _NAME[answers[-1]]
+    tests = _count([_NAME[bit] for bit in answers], end)
+    lines.append([*shared, _HALVE, "*", _number(start), *tests, end])
+    return lines, set(answers)
 
 
 def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
@@ -122,12 +193,19 @@ def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
     return out
 
 
+def _lookups(truth_table: str, width: int = 0) -> list[TemplateLayout]:
+    """The lookup holding 0 to 3 inputs back."""
+    n = _validate_truth_table(truth_table)
+    layouts = [_layout(truth_table, held, width) for held in range(min(n, 4))]
+    return [layout for layout in layouts if layout is not None]
+
+
 def emblema_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface.
 
-    The lookup races the shared route (shared.py) and keeps ties.
+    The lookups race the shared route (shared.py), which loses ties.
     """
-    lookup = _layout(request.table)
+    lookup = min(_lookups(request.table), key=lambda layout: len(layout.source))
     shared = shared_emblema(request.table, len(lookup.source))
     if shared is not None and len(shared.source) < len(lookup.source):
         return shared
@@ -138,7 +216,7 @@ def emblema_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest layout over line widths from the longest unit up."""
     best = request.template_source()
     for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
-        layout = _layout(request.table, width)
-        if balance_score(layout.source) < balance_score(best.source):
-            best = layout
+        for layout in _lookups(request.table, width):
+            if balance_score(layout.source) < balance_score(best.source):
+                best = layout
     return best

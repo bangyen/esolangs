@@ -2,6 +2,7 @@
 
 from esolangs.generation.decision import residual_count_bound
 from esolangs.generation.reachable import all_row_bounds
+from esolangs.languages.quassaunt.generator import _BIND_BYTES
 
 
 def node_cap(n: int) -> int:
@@ -14,7 +15,12 @@ _DISCARD = "%%Inputchar %%Empty %%Store"
 
 def _named(words: list[str]) -> bool:
     """Whether ``words`` are the named-chunk route: its root body opens a name."""
-    return "@@@@[" in words
+    return "@@@@[" in words or _binds_bytes(words)
+
+
+def _binds_bytes(words: list[str]) -> bool:
+    """Whether the root body binds the 256 byte symbols before it opens one."""
+    return "@@" + _BIND_BYTES in words
 
 
 def _tail_steps(k: int) -> int:
@@ -31,15 +37,19 @@ def named_steps(n: int, program: str) -> int:
 
     Each stored triple costs 26 words through the store loop, each high bit
     two, and each conditional tail read eight plus its tails when the bit
-    is one.  Every ignored input is a three-word discard.
+    is one.  Every ignored input is a three-word discard.  Byte symbols drop
+    the sixteen digits and add a 256-round loop.
     """
     ignored = program.count(_DISCARD)
     u = n - ignored
     high = min(4, (u - 1) // 3 + 1)
     b = u - high
-    triples = (1 << high) + 18 + max(0, b - 6)
-    reads = sum(8 + _tail_steps(k) for k in (*range(b - 3, -1, -1), 1, 0))
-    return 59 + 26 * triples + 2 * high + reads + 3 * ignored
+    octets = _binds_bytes(program.split())
+    digit = 3 if octets else 2
+    triples = (1 << high) + (2 if octets else 18) + max(0, b - digit - 4)
+    reads = sum(8 + _tail_steps(k) for k in (*range(b - digit), *range(digit)))
+    fixed = 59 + 13056 * octets
+    return fixed + 26 * triples + 2 * high + reads + 3 * ignored
 
 
 def execution_terms(n: int, program: str) -> dict[str, int]:

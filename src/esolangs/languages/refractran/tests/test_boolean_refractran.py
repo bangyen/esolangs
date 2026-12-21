@@ -10,7 +10,9 @@ import pytest
 import esolangs
 from esolangs import run
 from esolangs.generation.decision import reduced_diagram
+from esolangs.generation.projection import essential_inputs
 from esolangs.languages.refractran import generator
+from esolangs.languages.refractran.bank import bank
 from esolangs.languages.refractran.interpreter import _Machine
 from esolangs.languages.refractran.proof_formulas import _peaks
 from esolangs.runtime.io import ScriptedIO
@@ -134,10 +136,13 @@ def _check_marked_paths() -> None:
 
     table = "00110110"
     marks = generator.edge_marks
-    with patch.object(
-        generator,
-        "edge_marks",
-        side_effect=lambda d, v: [(False, False) for _ in marks(d, v)],
+    with (
+        patch.object(
+            generator,
+            "edge_marks",
+            side_effect=lambda d, v: [(False, False) for _ in marks(d, v)],
+        ),
+        patch.object(generator, "bank_widths", return_value=range(0)),
     ):
         template = language.generate(table)
     caught = False
@@ -153,3 +158,49 @@ def _check_marked_paths() -> None:
         else:
             caught |= esolangs.read_answer("REFRACTRAN", result.output) != table[row]
     assert caught
+
+
+def _answers(source: str, n: int) -> tuple[str, int, int]:
+    """Every row's answer, then the most commands and written bits."""
+    answers, longest, widest = "", 0, 0
+    for bits in product("01", repeat=n):
+        values = iter(bits)
+        program = "".join(next(values) if c == "$" else c for c in source)
+        machine = _Machine(program, ScriptedIO(""))
+        steps, measured = measure_run(machine, limit=4 * len(source))
+        answers += str(machine.state.value & 1)
+        longest, widest = max(longest, steps), max(widest, measured.bits)
+    return answers, longest, widest
+
+
+@pytest.mark.medium
+def test_bank_rows_and_costs() -> None:
+    """Every row, commands and bits of a bank, ignored inputs among them."""
+    rng = Random(1848)
+    for n in (3, 4, 5, 6):
+        for weight in (1, 4, 7):
+            table = "".join("01"[rng.randrange(8) < weight] for _ in range(1 << n))
+            for text in (table, "".join(bit * 2 for bit in table[: 1 << (n - 1)])):
+                used = essential_inputs(text, n)
+                for low in generator.bank_widths(len(used)):
+                    source = bank(text, n, used, low).source
+                    answers, *costs = _answers(source, n)
+                    assert answers == text
+                    assert _peaks(source) == tuple(costs)
+
+
+def test_bank_needs_its_guards_and_turn() -> None:
+    """Equal chunks misfire unguarded, and a run leaves through chunk 0 unturned."""
+    table = "0110" * 3 + "1011"
+    source = bank(table, 4, [0, 1, 2, 3], 2).source
+    assert _answers(source, 4)[0] == table
+    root, *fractions = source.split()
+    values = [Fraction(f) for f in fractions]
+    words = [f.numerator for f in values[-3:]]
+    assert words[0] % words[2] == words[1] % words[2] == 0
+    assert len(set(words)) == 3
+    plain = [f"{words[2]}/{f.denominator}" for f in values[-3:]]
+    unguarded = " ".join([root, *fractions[:-3], *plain])
+    unturned = " ".join([root, *fractions[:-6], *fractions[-4:]])
+    for broken in (unguarded, unturned):
+        assert _answers(broken, 4)[0] != table

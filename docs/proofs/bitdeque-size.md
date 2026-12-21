@@ -7,7 +7,7 @@ uniform suffix-word price $F$ below.
 ## Unary dispatch and source price
 
 Write $T=2^n$. Use the largest $s$ with $w=2^s$ and $w+2s\le n+1$.
-Set $k=\min(3,\max(1,n-6))$, $h=n-k-s$, $q=2^k$, $G=2^h$ and
+Set $k=\min(6,\max(1,n-6),\lfloor(n-s+2)/3\rfloor)$, $h=n-k-s$, $q=2^k$, $G=2^h$ and
 $M=qG=T/w$. The load leaves the input bits in order, with alternating
 positions complemented. Relabel the table by the same mask.
 The first $k$ bits select a rank $i$. Push a one and $i$ zeroes.
@@ -82,14 +82,14 @@ bank for each $n=9,\ldots,1024$. At six, seven and eight inputs the
 actual trees use 892, 1,384 and 2,130 characters against bank prices
 810, 1,278 and 1,792.
 
-For $n\ge1025$, $q=8$, $w\ge512$, $n/w<2.05$ and $c\le2T/w^2$.
+For $n\ge1025$, $q=64$, $w\ge512$, $n/w<2.05$ and $c\le2T/w^2$.
 There are fewer than $1.01c$ dictionary entries, so their addresses
 have at most $d=.302w+2$ digits. The whole bank has fewer than $T$
 commands and prefix targets have at most $.302n+1$ digits. Setup, selectors
-and tail cost at most $20n+500$ (there are only eight selector leaves).
+and tail cost at most $60n+20000$ (there are only 64 selector leaves).
 Consequently
 $$
-F\le20n+500+G(13+.302n)+M(10+d)+1.01c(25+2d)<.42T.
+F\le60n+20000+G(13+.302n)+M(10+d)+1.01c(25+2d)<.42T.
 $$
 For the tree, $A=\log_{10}P>.297n$. Distinct upper targets alone cost
 at least $(P-1)(A-1)$ digits by summing $\log_{10}i$ by integration.
@@ -102,14 +102,16 @@ Hence this witness attains the public maximum at every arity.
 
 ## Execution and written workspace
 
-The public command maximum stays $7n+10$ from three inputs. A bank
+The public command maximum is $7n+10$ from three through eleven inputs. A bank
 executes three startup commands, $2n$ setter commands, $2k$ selector
 tests, at most $q+3$ commands to write the flags, $2h$ prefix commands
 and at most $2q$ dispatch commands. Higher word bodies cost at most
 four each and a last-bit handler at most seven through the final INVERT.
-This gives $4n+2s+3q+9\le7n+10$ from six inputs (check six through
-twelve directly; thereafter $2s\le n$ and $q=8$). Each projected-away
-input adds five commands. The legacy longest-path witness has at most
+This gives $4n+2s+3q+9$, at most $7n+10$ from six through eleven inputs.
+Each projected-away input adds five commands. From twelve inputs $E$ is the
+largest of $7n+10$ and these paths over every count of kept inputs; with
+$q\le64$ it is linear in $n$. Native replay attains $E$ at twelve, thirteen,
+fourteen, sixteen and seventeen inputs. The legacy longest-path witness has at most
 two nonconstant nodes per level and uses every input. Its tree wins
 through twelve by native replay. From thirteen inputs it costs at most
 $2n(25+2n)+40n+120<11T/n$: each node needs at most four commands and
@@ -129,13 +131,14 @@ $$
 A projection adds five filled commands per omitted input to an
 $m$-input bank. The full count gains at least five per input: increasing
 $h$ adds an entire prefix level, increasing $s$ adds a decoder level,
-and increasing $k$ at fixed $h,s$ doubles the bank width.
+and increasing $k$ at fixed $h,s$ doubles the bank width. One more input
+never lowers $h$, $k$ or $s$ except where $s$ rises, which adds a decoder level.
 At six, seven and eight inputs the old caps of 135, 199 and 299 commands
 fit the same cursor widths as the bank counts 131, 197 and 281.
-Thereafter $q-k=5$. The legacy cap below is at most
+Thereafter $q-k\ge5$. The legacy cap below is at most
 $4n+21+4(2P+2C)<32R$: the sum of the layer populations is at most
 $2P+2C$, $C\le2P$, and $R\ge2M\ge4P$.
-The five extra deque bits therefore cover any larger legacy cursor.
+The extra deque bits therefore cover any larger legacy cursor.
 
 ## Shared-tree command count and workspace
 

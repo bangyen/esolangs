@@ -16,18 +16,18 @@ admitted = 2026-08-21T23:40:31-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the inputs move the pointer to their row, one strand writes the table and a scan finds it; small trees and complete ordered residual folds race it by area"
+qualification = "the inputs move the pointer to their row, the first four of nine or more by strides a counter repeats; one strand writes the table and a scan finds the marked cell; small trees and complete ordered residual folds race it by area"
 evidence = "docs/proofs/line-sharing.md"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 8, "3" = 9, "4" = 8, "5" = 9, "6" = 8, "7" = 8 }, source_units = 126852 }
-"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 122694 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 9, "3" = 8, "4" = 8, "5" = 8, "6" = 9, "7" = 9 }, source_units = 126852 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7 }, source_units = 62868 }
-"01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 8, "7" = 8 }, source_units = 126852 }
-"0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 10, "7" = 10, "8" = 11, "9" = 11, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 11, "15" = 11 }, source_units = 255750 }
-"1101001101101101" = { commands_by_row = { "0" = 11, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 11, "6" = 11, "7" = 10, "8" = 10, "9" = 10, "10" = 11, "11" = 11, "12" = 11, "13" = 10, "14" = 10, "15" = 10 }, source_units = 255750 }
-"11111110" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 9, "3" = 8, "4" = 9, "5" = 8, "6" = 9, "7" = 9 }, source_units = 126852 }
+"00000001" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 55, "3" = 59, "4" = 57, "5" = 61, "6" = 62, "7" = 63 }, source_units = 97234 }
+"00001100" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 37, "3" = 37, "4" = 35, "5" = 35, "6" = 39, "7" = 39 }, source_units = 82228 }
+"00110110" = { commands_by_row = { "0" = 62, "1" = 66, "2" = 64, "3" = 65, "4" = 63, "5" = 64, "6" = 62, "7" = 66 }, source_units = 96624 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7 }, source_units = 48800 }
+"01101001" = { commands_by_row = { "0" = 62, "1" = 63, "2" = 61, "3" = 65, "4" = 60, "5" = 64, "6" = 65, "7" = 66 }, source_units = 98210 }
+"0110100110010110" = { commands_by_row = { "0" = 112, "1" = 113, "2" = 111, "3" = 115, "4" = 110, "5" = 114, "6" = 115, "7" = 116, "8" = 108, "9" = 112, "10" = 113, "11" = 114, "12" = 112, "13" = 113, "14" = 111, "15" = 115 }, source_units = 132004 }
+"1101001101101101" = { commands_by_row = { "0" = 117, "1" = 118, "2" = 119, "3" = 120, "4" = 118, "5" = 122, "6" = 120, "7" = 121, "8" = 116, "9" = 117, "10" = 115, "11" = 119, "12" = 114, "13" = 115, "14" = 116, "15" = 117 }, source_units = 139812 }
+"11111110" = { commands_by_row = { "0" = 71, "1" = 72, "2" = 70, "3" = 71, "4" = 66, "5" = 67, "6" = 65, "7" = 69 }, source_units = 98210 }
 
 [ablations]
 archive_refs = [
@@ -52,7 +52,7 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "a084ad9af2a20bda8f3e21e1fc9fb8f248e489ee"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 5896000, after = 458964, unit = "codels" }
+source = { before = 5896000, after = 297752, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -65,7 +65,7 @@ notes = "Reuse the inline graph. A layout flag shortens straight leads and tails
 kind = "replay"
 baseline_revision = "1b5ff8aa1e42227820b5f89b3b6eaca6e70c33c7"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 3608000, after = 458964, unit = "codels" }
+source = { before = 3608000, after = 297752, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -78,7 +78,7 @@ notes = "Drop the move before each inline test read: the fork consumes its bit, 
 kind = "replay"
 baseline_revision = "1d5eb4d8ea8f7e57869af811e5a2ba967c7fab1f"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 2614400, after = 458964, unit = "codels" }
+source = { before = 2614400, after = 297752, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -91,7 +91,7 @@ notes = "Race a pixel-packed layout of the inline tree: each fork child goes str
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 1031610, after = 458964, unit = "codels" }
+source = { before = 1031610, after = 297752, unit = "codels" }
 budget = 45
 band = "medium"
 rows = [0, 1, 21, 63]
@@ -99,6 +99,19 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.line.generator:line_request"
 notes = "The trees drew a fork and a leaf for each row. One strand now writes the table, two rows a cell, as a move and a run of 0 to 3; the inputs move the pointer, and a constant loop scans back to the marked cell. Random tables save 28.5% at n=5, 70.2% at n=7, 79.2% at n=8 and 86% at n=10; balanced sides 39.4% at n=8. Runs take O(T) commands where the trees took O(n)."
+
+[ablations.marked_row_20261220]
+kind = "replay"
+baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
+witness = { arity = 6, rule = "random", seed = 1847 }
+source = { before = 458964, after = 297752, unit = "codels" }
+budget = 45
+band = "medium"
+rows = [0, 1, 21, 63]
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.line.generator:line_request"
+notes = "Through seven inputs a tape cell holds one row: the marked cell prints itself after two decrements, so the scan takes two tests for eight and 110 rows for 286. From nine the first four address bits are counted into one cell, which hops T/32 cells a pass: five strides are drawn for fifteen, for 45T/16 more commands. The margin is 3 pixels for 20. Random 1847, pixels: n=3 136,854 to 82,228, n=5 352,406 to 192,028, n=6 458,964 to 297,752, n=7 576,368 to 465,610, n=8 829,344 to 754,800, n=9 1,411,256 to 1,215,040, n=10 2,376,072 to 1,938,880, n=12 7,954,644 to 6,328,000. Corners face at four columns: at three, 13 of 23,604 drawings were refused. Scripts: notes/line-bit/."
 
 [interpreter_ablations]
 archive_refs = [
@@ -121,7 +134,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 1691396
+size = 1393800
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -138,7 +151,7 @@ construction = "esolangs.languages.line.generator:line_request"
 arity = 8
 rule = "random"
 seed = 1847
-size = 829344
+size = 754800
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -150,15 +163,16 @@ witnesses = "esolangs.languages.line.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Folds have at most n-1 joins because root edges are first arrivals.
-# Through n=4 the maxima cover every table.  From n=5 the lookup ships: an
-# entry v writes in at most 2 commands and is scanned past in 3v+3, and the
-# first row scans past every entry but its own.
+# Through n=4 the maxima cover every table; from n=3 the lookup attains them.  A cell
+# of one row writes a 1 in 2 commands and is scanned past in 2v+3; a cell of
+# two writes an entry v in at most 2 and is scanned past in 3v+3, and from
+# n=9 its dearest row hops 15 times (line-sharing.md).
 cases = [
     { through = 1, expression = "5" },
     { through = 2, expression = "8" },
-    { through = 3, expression = "13" },
-    { through = 4, expression = "19" },
-    { expression = "7T+2n+9" },
+    { through = 7, expression = "8T+2n+5" },
+    { through = 8, expression = "7T+2n+9" },
+    { expression = "157T/16+2n+515" },
 ]
 exact = [1, 2, 3, 4, 5, 6, 7, 8]
 arities = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -167,13 +181,14 @@ unit = "commands"
 description = { growth = "linear", claim = "worst", template = "{claim} {formula} by default" }
 
 [resource_evidence.workspace]
-# Exhaustive through n=4.  From n=5 the peak is the written table: T/2 cells
-# of 2 bits and the marked one of 4, each with its address.
+# Exhaustive through n=4.  From n=5 the peak is the written table: T cells of
+# a bit, or T/2 of 2 bits, and the marked one, each with its address.
 cases = [
     { through = 1, expression = "10" },
     { through = 2, expression = "12" },
-    { through = 3, expression = "18" },
-    { through = 4, expression = "23" },
+    { through = 3, expression = "57" },
+    { through = 4, expression = "108" },
+    { through = 7, expression = "T(n+1)+3n+17" },
     { expression = "T(n+1)/2+3n+8+bl(2n-1)+bl(3n-2)" },
 ]
 exact = true
@@ -183,14 +198,17 @@ unit = "bits"
 description = { growth = "T log T", claim = "worst", template = "{claim} {formula} by default ([proof](#line-workspace))" }
 
 [resource_evidence.scaling]
-# The least of three heights, 326 rows, with every strand past the last
-# (line-sharing.md, "Worst rectangle"); random tables take 0.15 to 0.32 of it.
-expression = "326*(38T+180n+900)"
+# The least height, with every strand past the last (line-sharing.md, "Worst
+# rectangle"); random tables take 0.2 to 0.3 of it.
+cases = [
+    { through = 7, expression = "122*(71T+90n+300)" },
+    { expression = "300*(37T+90n+800)" },
+]
 exact = false
 arities = [6, 7, 8, 9, 10, 11, 12, 13, 14]
 first = 6
 unit = "pixels"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

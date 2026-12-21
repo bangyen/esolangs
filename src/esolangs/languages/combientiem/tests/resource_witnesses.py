@@ -1,8 +1,13 @@
 """Build diagrams attaining both early leaves and the capped node count."""
 
 from itertools import chain, islice, product
+from random import Random
 
-from esolangs.languages.combientiem.proof_formulas import layer_caps, node_terms
+from esolangs.languages.combientiem.proof_formulas import (
+    block_inputs,
+    layer_caps,
+    node_terms,
+)
 
 
 def _widths(depth: int, nodes: int) -> list[int]:
@@ -55,6 +60,22 @@ def _table(n: int, nodes: int) -> str:
     return "".join(bit * (1 << (n - depth)) for bit in table)
 
 
+def every_block(n: int, k: int) -> str:
+    """Return a table holding every block of ``2^k`` answers, shuffled.
+
+    The dearest comes first: at index zero every digit is rewritten.
+    """
+    first = {1: "11", 2: "1110", 3: "10" * 4}[k]
+    blocks = [f"{i:0{1 << k}b}" for i in range(1 << (1 << k))]
+    blocks.remove(first)
+    rng = Random(1847)
+    blocks += rng.choices(blocks, k=(1 << (n - k)) - len(blocks) - 1)
+    rng.shuffle(blocks)
+    return first + "".join(blocks)
+
+
 def resource_tables(n: int) -> tuple[str, ...]:
-    """Return a table with a full-length path through the available nodes."""
-    return (_table(n, node_terms(n, "")["C"]),)
+    """Return a full-length path through a full diagram, or a full table."""
+    if n < 6:
+        return (_table(n, node_terms(n, "")["C"]),)
+    return (every_block(n, max(2, block_inputs(n))),)

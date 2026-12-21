@@ -6,19 +6,24 @@ A ``~`` cascade routes row pairs to four fixed leaves. Symmetric tables keep
 their popcount reader ([ablations.symmetric_count]); a narrow ``width``
 switches to RMSN, one command per line.
 
-The quasi-reduced diagram races both (:func:`_diagram`): the node sits in
+The last two or three inputs can stay in the other register instead, so a
+``~`` routes 4 or 8 rows (:func:`_held_cascade`, [ablations.held_rows]):
+its target enters a ladder that adds the rows' place in a shared sequence
+of answers to the held inputs' row, and one more cascade reads the sum.
+
+The quasi-reduced diagram races them all (:func:`_diagram`): the node sits in
 the second register, each input's run adds its bit there, and one cascade
 per input jumps to a ladder setting the child; it ships when shorter
 ([ablations.shared_subtables]).
 
 Size:
-    O(T): one ``~`` per row pair; n=8 random 1847: 684 chars, n=10 random 1847:
-    2,343 chars, n=12 random 1847: 8,913 chars. Constants: n=8: 20/23
-    chars, two/five commands including the dump.
+    O(T): one ``~`` per 2, 4 or 8 rows; n=8 random 1847: 535 chars, n=10
+    random 1847: 1,498 chars, n=12 random 1847: 4,801 chars. Constants:
+    n=8: 20/23 chars, two/five commands including the dump.
 
 Decisions:
     Pair leaves target 2, 4, 9 or 13, independent of T. Trailing ignored
-    slots preserve the held bit without changing setter order.
+    inputs follow the last cascade, which every path leaves by a jump.
     A zero leaf may leave scratch at 2; the answer is still the second register.
 """
 
@@ -27,7 +32,12 @@ from collections.abc import Sequence
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.projection import input_weights, symmetric_lookup
+from esolangs.generation.lookup import de_bruijn
+from esolangs.generation.projection import (
+    essential_inputs,
+    input_weights,
+    symmetric_lookup,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -75,9 +85,10 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             tokens, resolved = _cascade(*symmetric)
         else:
             tokens, resolved = _pair_cascade(*input_weights(truth_table, n))
-        diagram = _diagram(truth_table)
-        if len(_render(*diagram).source) < len(_render(tokens, resolved).source):
-            tokens, resolved = diagram
+        routes = [(tokens, resolved), _diagram(truth_table)]
+        last = essential_inputs(truth_table, n)[-1]
+        routes += [_held_cascade(truth_table, n, k) for k in (2, 3) if k <= last]
+        tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
     program = _render(tokens, resolved)
     if width is None or grid_width(program.source) <= width:
         return program
@@ -234,19 +245,81 @@ def _pair_cascade(
         pos = skip - 1
     tokens.append(run)
     pos += len(run)
-    for _ in weights[held + 1 :]:
-        # Rescale held 0/2 to 0/4, read the ignored bit, then erase its
-        # contribution; neither the index register nor the pointer changes.
-        run_start, plus_start, end = pos + 7, pos + 15, pos + 17
-        tokens += ["~~++++", run, "~~~~~~++"]
-        targets += [run_start, run_start, end, end, end, end, plus_start, plus_start]
-        pos += 16
     tokens.append("*")
     pos += 1
     tokens += ["~"] * len(pairs)
     leaves = {"00": 2, "11": 4, "01": 9, "10": 13}
     targets += [leaves[pair] for pair in pairs]
-    end = pos + len(pairs) + 1
+    # Every path has jumped by now: the trailing ignored runs never execute.
+    ignored = len(weights) - held - 1
+    tokens += [run] * ignored
+    end = pos + len(pairs) + len(run) * ignored + 1
+    return tokens, [end if target is None else target for target in targets]
+
+
+def _places(size: int) -> tuple[str, dict[str, int]]:
+    """Return a string of answers and each cell's place in it.
+
+    A cell of ``size`` answers is read at every second character, as an input
+    adds 0 or 2: the string interleaves two halves of a de Bruijn sequence.
+    """
+    sequence = de_bruijn(size)
+    half = (1 << size) // 2
+    first, second = sequence[: half + size - 1], sequence[half:]
+    answers = "".join(a + b for a, b in zip(first, second, strict=True))
+    return answers, {answers[at : at + 2 * size : 2]: at for at in range(2 * half)}
+
+
+def _held_cascade(
+    truth_table: str, n: int, held: int
+) -> tuple[list[TemplateToken], list[int]]:
+    """Route 2^held rows a ``~``; the last inputs' row stays in the scratch.
+
+    The index register is 0 at a jump.  The target enters a ladder whose rungs
+    ``*+*`` add a cell's place to the scratch, which holds twice the row of
+    the held inputs; the cascade after it has a leaf for each answer.
+    """
+    run = InputSlot(len(MINSKY_SWAP_PAIR[0]))
+    stop = essential_inputs(truth_table, n)[-1] + 1
+    table = truth_table[:: 1 << (n - stop)]
+    size = 1 << held
+    texts = [table[at : at + size] for at in range(0, len(table), size)]
+    # A cell is a character, so a row of cells is a table of the other inputs.
+    codes = {text: chr(i) for i, text in enumerate(dict.fromkeys(texts))}
+    coded = "".join(map(codes.__getitem__, texts))
+    weights, index = input_weights(coded, stop - held)
+    answers, places = _places(size)
+    place = {code: places[text] for text, code in codes.items()}
+    top = max(place.values())
+    answers = answers[: top + 2 * size - 1]
+    # Line 1 jumps to the stages.  Lines 2-4 set ``reg[1]`` and fall into line
+    # 5, which halts: both registers are 0 when either leaf is entered.
+    ladder = 6
+    tokens: list[TemplateToken] = ["~*+*~", "*+*" * top, "*", "~" * len(answers)]
+    body = ladder + 3 * top + 1 + len(answers)
+    targets: list[int | None] = [body, None]
+    targets += [2 if answer == "1" else 5 for answer in answers]
+    pos = body - 1
+    for weight in weights:
+        skip = pos + len(run) + (4 + weight if weight else 2) + 1
+        tokens += [run, "~~"]
+        if weight:
+            tokens += ["*", "+" * weight, "*"]
+        targets += [skip, skip]
+        pos = skip - 1
+    for before in range(held):
+        # Double the scratch, 0, 2, ... or ``most``, to make room for a bit:
+        # a ``~`` on 0 skips all but twice its value of the ``+`` run.
+        most = 2 * ((1 << before) - 1)
+        tokens += ["~" * most, "+" * (2 * most), run]
+        done = pos + 3 * most + 1
+        # An odd test never sees 0.
+        targets += [1 if at % 2 else done - 2 * at for at in range(most)]
+        pos = done - 1 + len(run)
+    ignored = n - stop
+    tokens += ["*", "~" * len(index), *[run] * ignored]
+    targets += [ladder + 3 * (top - place[code]) for code in index]
+    end = pos + 1 + len(index) + len(run) * ignored + 1
     return tokens, [end if target is None else target for target in targets]
 
 

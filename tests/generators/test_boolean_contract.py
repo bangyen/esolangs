@@ -96,6 +96,19 @@ def test_essential_inputs_after_ignoring_leading_halves() -> None:
     assert essential_inputs("0" * (1 << n), n) == []
 
 
+def test_essential_inputs_of_a_coded_table() -> None:
+    """Cells coded as characters, as Emblema and Minsky Swap pack them."""
+    n = 14
+    for inputs in ([1, 13], [3, 12, 13]):
+        table = "".join(
+            chr(
+                sum((row >> (n - 1 - index) & 1) << k for k, index in enumerate(inputs))
+            )
+            for row in range(1 << n)
+        )
+        assert essential_inputs(table, n) == inputs
+
+
 def test_the_tree_program_spends_its_permutation_on_the_tested_cell() -> None:
     """``perm`` reaches the emission in exactly one place, and it shows."""
     from itertools import permutations
@@ -108,19 +121,19 @@ def test_the_tree_program_spends_its_permutation_on_the_tested_cell() -> None:
         perm: len(_bf_ordered("00010111", perm)) for perm in permutations(range(3))
     }
     assert lengths == {
-        (0, 1, 2): 270,
-        (0, 2, 1): 286,
-        (1, 0, 2): 280,
-        (1, 2, 0): 290,
-        (2, 0, 1): 286,
-        (2, 1, 0): 286,
+        (0, 1, 2): 138,
+        (0, 2, 1): 154,
+        (1, 0, 2): 148,
+        (1, 2, 0): 158,
+        (2, 0, 1): 154,
+        (2, 1, 0): 154,
     }
 
     # One and two inputs, where the tape is short enough that an off-by-one
     # in the move would still land inside it.
-    assert len(_bf_ordered("01", (0,))) == 108
-    assert len(_bf_ordered("0110", (0, 1))) == 186
-    assert len(_bf_ordered("0110", (1, 0))) == 198
+    assert len(_bf_ordered("01", (0,))) == 54
+    assert len(_bf_ordered("0110", (0, 1))) == 94
+    assert len(_bf_ordered("0110", (1, 0))) == 106
 
     # Include an asymmetric table: majority and parity alone hide wrong maps.
     for table in ("01", "0110", "00010111", "00110110"):
@@ -160,15 +173,30 @@ _ONE_DEPENDENCY = (
 _PARITY = "01101001"
 
 
-@pytest.mark.parametrize(
-    "name",
-    sorted(
-        name
-        for name, lang in LANGUAGES.items()
-        if lang.backend is not None and lang.backend.shape is not Shape.LOOKUP
-    )[::10],
+_FOLDING = sorted(
+    name
+    for name, lang in LANGUAGES.items()
+    if lang.backend is not None and lang.backend.shape is not Shape.LOOKUP
 )
+#: Every tenth generator per push; the weekly sweep takes the rest.
+_SAMPLED = _FOLDING[::10]
+
+
+@pytest.mark.parametrize("name", _SAMPLED)
 def test_generator_shape_is_what_the_catalogue_says(name: str) -> None:
+    _check_shape(name)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence(
+    "the sample hid Inject, declared a tree after 9ed8785d7 made it a lookup"
+)
+@pytest.mark.parametrize("name", sorted(set(_FOLDING) - set(_SAMPLED)))
+def test_every_unsampled_generator_shape(name: str) -> None:
+    _check_shape(name)
+
+
+def _check_shape(name: str) -> None:
     """A tree folds ignored inputs; a reducing sum drops them."""
     fn = generator_for(name)
     assert fn is not None

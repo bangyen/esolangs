@@ -10,7 +10,7 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
-#: An input is the copy count of a BUY at 9 on its symbol.
+#: An input is a binary digit of a price.
 PAIR = ("0", "1")
 
 
@@ -52,5 +52,5 @@ LANGUAGE = LanguageDeclaration(
         note="The page has no I/O; every last trade price is printed at exit, "
         "and the generated programs leave O's at 0 or 1",
     ),
-    example=Example(expected="C 1\nA 5\nB 5\nD 0\nE 0\nF 0\nO 0\n"),
+    example=Example(expected="A 1\nO 0\nC 11\nB 0\n"),
 )

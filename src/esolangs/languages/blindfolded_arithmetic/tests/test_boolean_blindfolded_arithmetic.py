@@ -1,11 +1,12 @@
 """Tests for the Blindfolded Arithmetic Boolean generator."""
 
+from functools import cache
 from math import log2
 
 import pytest
 
 import esolangs
-from esolangs.languages.blindfolded_arithmetic.generator import _RADIX_32, _terms
+from esolangs.languages.blindfolded_arithmetic.generator import _MIXED, _windows
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
 from tests.proofs._locality import worst_commands
@@ -46,21 +47,24 @@ def test_the_input_is_the_row_number() -> None:
                     assert state.bits <= n + 8
 
 
-def test_the_radices_tell_rows_apart_and_race() -> None:
-    """Both radices answer every row; the shorter ships, radix 32 on dense n=8."""
+def test_both_bases_tell_rows_apart_and_race() -> None:
+    """Both bases answer every row; the shorter ships, the mixed one on dense n=8."""
     from esolangs.languages.blindfolded_arithmetic import generator as boolean
 
-    table = "".join(str(row * row % 37 % 2) for row in range(256))
+    dense = "".join(str(row * row % 37 % 2) for row in range(256))
+    # Runs of both bits, entered mid-window, reach the power shift.
+    broken = dense[:21] + "1" * 90 + dense[111:130] + "0" * 101 + dense[231:]
     language = esolangs.Language("Blindfolded Arithmetic")
-    sizes = {}
-    for base in (boolean._OCTAL, boolean._RADIX_32):
-        code = boolean._table_integer(table, base)
-        sizes[base.width] = len(code)
-        program = ";".join([*code, *boolean._lookup(8, list(range(8)))])
-        for row in (0, 1, 127, 128, 254, 255):
-            result = language.run(program, stdin=f"{row + 1}\n").unwrap()
-            assert result.output == table[row]
-    assert sizes[5] < sizes[3]
+    for table in (dense, broken):
+        sizes = []
+        for base in ("octal", "mixed"):
+            code = boolean._table_integer(table, base)
+            sizes.append(len(code))
+            program = ";".join([*code, *boolean._lookup(8, list(range(8)))])
+            for row in (0, 1, 20, 21, 110, 127, 128, 130, 231, 254, 255):
+                result = language.run(program, stdin=f"{row + 1}\n").unwrap()
+                assert result.output == table[row]
+        assert sizes[1] < sizes[0]
 
 
 def _check_alternating_rounds() -> None:
@@ -98,58 +102,53 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Blindfolded Arithmetic", 1007)
+    assert_interior_prefix_lookup("Blindfolded Arithmetic", 953)
 
 
-@pytest.mark.medium
-def test_six_inputs_take_at_most_105_instructions() -> None:
-    """The shorter of a table and its complement needs 33 radix-32 additions.
+def test_the_table_takes_at_most_25_instructions_for_36_rows() -> None:
+    """Windows kept inside six-row blocks bound the parse, which may cross them.
 
-    One pass over the 13 digits keeps, for each gap vector between both
-    tables' carry costs, the dearest common part: both final costs grow with
-    it alone.  Setup, shifts and lookup take 72, so 629 characters.
+    A block maps the costs of its carries out to those of its carries in, so
+    the dearest table is a longest path over the costs' gaps, 311 of them.
     """
-    cost = {value: len(terms) for value, terms in _terms(_RADIX_32.width).items()}
-    unreached = 99
+    sums, shifts, moves = _windows("mixed")
+    carries = range(-_MIXED.carry, _MIXED.carry + 1)
+    block = max(shifts)
+    far = 99
 
-    def advance(carries: tuple[int, int], digit: int) -> tuple[int, int]:
-        low, high = carries
-        return (
-            min(low + cost[digit], high + cost[digit + 1]),
-            min(low + cost[digit - 32], high + cost[digit - 31]),
-        )
+    def gaps(costs: list[int]) -> tuple[int, tuple[int, ...]]:
+        least = min(costs)
+        return least, tuple(cost - least for cost in costs)
 
-    front = {((0, unreached), (0, unreached)): 0}
-    for place in range(13):
-        digits = 16 if place == 12 else 32
-        after: dict[tuple[tuple[int, int], tuple[int, int]], int] = {}
-        for (table, complement), common in front.items():
-            for digit in range(digits):
-                left = advance(table, digit)
-                right = advance(complement, digits - 1 - digit)
-                least = min(*left, *right)
-                gaps = (
-                    (left[0] - least, left[1] - least),
-                    (right[0] - least, right[1] - least),
+    @cache
+    def below(above: tuple[int, ...], digit: int) -> tuple[int, tuple[int, ...]]:
+        costs = {block: list(above)}
+        for at in range(block - 1, -1, -1):
+            costs[at] = [
+                min(
+                    costs[at + width][out + _MIXED.carry] + price
+                    for width in shifts
+                    if at + width <= block
+                    for out, price in moves[width][
+                        (digit >> at & ((1 << width) - 1)) + carry
+                    ]
                 )
-                after[gaps] = max(after.get(gaps, -1), common + least)
-        front = after
-    most = max(
-        common
-        + min(
-            left[0],
-            left[1] + cost[1],
-            # The complement's answer is negated by one more instruction.
-            right[0] + 1,
-            right[1] + cost[1] + 1,
-        )
-        for (left, right), common in front.items()
-    )
-    assert most == 33
-    from .resource_witnesses import resource_tables
+                for carry in carries
+            ]
+        return gaps(costs[0])
 
-    sizes = [
-        len(esolangs.generate("Blindfolded Arithmetic", table).source)
-        for table in resource_tables(6)
-    ]
-    assert max(sizes) == 6 * (most + 72) - 1 == 629
+    for n in range(6, 11):
+        blocks, top = divmod((1 << n) - 1, block)
+        front: dict[tuple[int, ...], int] = {}
+        for digit in range(2 << top):
+            least, state = gaps([len(sums.get(digit + c, "?" * far)) for c in carries])
+            front[state] = max(front.get(state, 0), least)
+        for _ in range(blocks):
+            after: dict[tuple[int, ...], int] = {}
+            for state, common in front.items():
+                for digit in range(1 << block):
+                    least, following = below(state, digit)
+                    after[following] = max(after.get(following, 0), common + least)
+            front = after
+        worst = max(common + state[_MIXED.carry] for state, common in front.items())
+        assert worst <= 25 * (1 << n) // 36 + 3

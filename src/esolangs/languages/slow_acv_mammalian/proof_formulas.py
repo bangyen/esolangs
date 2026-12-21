@@ -2,11 +2,11 @@
 
 from functools import cache, lru_cache
 
-from esolangs.languages.slow_acv_mammalian.generator import _toggles
+from esolangs.languages.slow_acv_mammalian.generator import _horner, _toggles
 from esolangs.languages.slow_acv_mammalian.interpreter import _OPCODE, _advance, _State
 
-#: Exhaustive through n=3; the essential-set maxima at n=4..8.
-_SMALL_MAXIMA = (8358, 11363, 14001, 19709, 23309, 25804, 28858, 32523)
+#: Exhaustive: the one-input maximum, below the Horner arm.
+_ONE_INPUT_MAXIMUM = 8358
 
 
 @cache
@@ -15,9 +15,19 @@ def _toggle_full(n: int) -> int:
     return len(_toggles("0" * (1 << n), n, 255, list(range(n)), "after"))
 
 
+@cache
+def _horner_size(n: int) -> int:
+    # Slot bits change nothing here either; every other arm is longer somewhere.
+    program = _horner("0" * (1 << n), n, 255, "after")
+    assert program is not None
+    return len(program)
+
+
 def source_size(n: int, _program: str) -> int:
-    """The shorter all-essential toggle table from n=9; the measured maxima below."""
-    return _SMALL_MAXIMA[n - 1] if n <= 8 else _toggle_full(n)
+    """The Horner arm at n=2..8, the all-essential toggle table from n=9."""
+    if n == 1:
+        return _ONE_INPUT_MAXIMUM
+    return _horner_size(n) if n <= 8 else _toggle_full(n)
 
 
 def _width(value: int) -> int:

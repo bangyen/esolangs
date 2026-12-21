@@ -1,5 +1,8 @@
 """ROTfuck Boolean program generator: a tape lookup spelled against the rotation.
 
+The strip holds one row a cell, or two (:func:`_paired`), which balanced tables
+ship from n = 4.
+
 ROTfuck turns every command one step around its cycle after each executed
 command, so a character's meaning depends on how many commands have run.
 The generator writes brainfuck and :class:`_Builder` spells each command
@@ -28,18 +31,21 @@ quarter under the next two inputs, each read as matching its side, indexes
 past the other three the same way.
 
 Size:
-    O(T): two ``>`` and half a ``+`` per entry, the rest O(n) plus walk
-    strides; n=10 random 1847: 3,341 chars, n=10 and: 281 chars.
+    O(T): two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
+    rest O(n) plus walk strides; n=10 random 1847: 2,148 chars, n=10 and:
+    281 chars.
     Constants: n+26+b chars, n+106+b commands in either rotation, b the answer.
-    At n=16 a zero half takes 105,192 chars against 170,643 unfolded, a
-    zero first quarter 146,298.
+    At n=16 a zero half takes 61,256 chars against 110,136 unfolded, a
+    zero first quarter 85,865.
 
 Decisions:
     A repeated block is not shared: a brainfuck copy is at least 19 commands
     a cell against 2.5 for an entry.
 """
 
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Sequence
+from itertools import pairwise
 from math import isqrt
 
 from esolangs.generation.helpers import (
@@ -307,21 +313,71 @@ def _walk(stride: int, toward: str = "<", back: str = ">") -> str:
     return f"[[-{left}+{right}]{left}-]"
 
 
-def _strip(table: str) -> str:
-    """Brainfuck writing the table's ones two cells apart, ending past the last slot.
+def _strip(cells: Sequence[str]) -> str:
+    """Brainfuck writing the cells two apart, ending past the last slot.
 
-    Entry ``e`` sits at cell ``2 * (size - 1 - e)`` with a zero carrier above
-    it; the pointer starts on entry 0's carrier.
+    Cell ``e`` sits at ``2 * (size - 1 - e)`` with a zero carrier above it;
+    the pointer starts on cell 0's carrier.
     """
-    size = len(table)
+    size = len(cells)
     out = []
     at = 0  # the cell the pointer stands on
     for slot in range(size):
-        if table[size - 1 - slot] == "1":
-            out.append(">" * (2 * slot - at) + "+")
+        if run := cells[size - 1 - slot]:
+            out.append(">" * (2 * slot - at) + run)
             at = 2 * slot
     out.append(">" * (2 * size - 1 - at))
     return "".join(out)
+
+
+def _units(table: str) -> list[str]:
+    """One cell a row: an increment for a one."""
+    return ["+" if bit == "1" else "" for bit in table]
+
+
+def _paired(
+    n: int,
+    used: list[int],
+    table: str,
+    *,
+    raw: bool,
+    negated: frozenset[int] | None = None,
+) -> str:
+    """Brainfuck holding two rows a cell, as -1, 0, 1 or 2.
+
+    A pair is the window at v + 1 of a de Bruijn word, so the last input
+    reads the second answer by adding one to the cell the others select.
+    Four nested loops then walk the word, flipping the answer on the carrier.
+    A fold (``negated`` given) walks past the strip onto zeros, so there 00
+    must be the pair at v = 0.
+    """
+    rows = [table[i : i + 2] for i in range(0, len(table), 2)]
+    counts = Counter(rows)
+    words = ("10011",) if negated is not None else ("00110", "01100", "11001", "10011")
+    options = []
+    for word in words:
+        cell = dict(
+            zip(map("".join, pairwise(word)), ("-", "", "+", "++"), strict=True)
+        )
+        cost = sum(len(cell[pair]) * count for pair, count in counts.items())
+        options.append((cost + int(word[0]), word, cell))
+    _, word, cell = min(options, key=lambda option: option[:2])
+    *high, last = used
+    groups = _groups(len(high), raw=raw)
+    select = _select(last, high, groups, raw=raw, negated=negated or frozenset())
+    # Six trips move the read's ASCII bias from the cell to the answer.
+    unbias = ">>++++++[<<++++++++<-------->>>-]<<"
+    flips = ("" if a == b else ">+<" if b == "1" else ">-<" for a, b in pairwise(word))
+    walk = "".join("[-" + flip for flip in flips) + "]" * 4
+    answer = "+" * int(word[0]) + "<+" + walk + ">."
+    return (
+        _strip([cell[row] for row in rows])
+        + select
+        + ",[-<+>]"
+        + unbias
+        + answer
+        + ">,<" * (n - 1 - last)
+    )
 
 
 def _unbias(weight: int, *, raw: bool) -> str:
@@ -418,7 +474,7 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
     texts = []
     for entries, select, multiply in lookups:
         out = _Builder(cycle)
-        out.emit(_parse(_strip(entries)))
+        out.emit(_parse(_strip(_units(entries))))
         if multiply:
             # Full symmetry clears the declining gate in both rotations:
             # see [ablations.constant_runs_by_multiplication]. Projected cores
@@ -433,6 +489,10 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
             out.emit_shortest(("<" + "+" * _ASCII_ZERO + ".", "++++++[<++++++++>-]<."))
         else:
             out.emit(_parse(select + "<" + "+" * _ASCII_ZERO + "."))
+        texts.append(out.text())
+    if len(used) >= 2:
+        out = _Builder(cycle)
+        out.emit(_parse(_paired(n, used, table, raw=raw)))
         texts.append(out.text())
     texts += filter(
         None, (_folded(truth_table, cycle, quarter=q) for q in (False, True))
@@ -481,10 +541,16 @@ def _folded(truth_table: str, cycle: str, *, quarter: bool = False) -> str | Non
     raw = n >= _RAW_FROM
     groups = _groups(len(used), raw=raw)
     select = _select(n, used, groups, raw=raw, negated=frozenset(negated))
-    out = _Builder(cycle)
-    out.emit(_parse(_strip(entries)))
-    out.emit(_parse(select + "<" + "+" * _ASCII_ZERO + "."))
-    return out.text()
+    programs = [_strip(_units(entries)) + select + "<" + "+" * _ASCII_ZERO + "."]
+    # The last input must index the strip's rows, not a fold.
+    if used[-1] > depth - 1 + 2 * quarter:
+        programs.append(_paired(n, used, entries, raw=raw, negated=frozenset(negated)))
+    texts = []
+    for program in programs:
+        out = _Builder(cycle)
+        out.emit(_parse(program))
+        texts.append(out.text())
+    return min(texts, key=len)
 
 
 def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] | None:

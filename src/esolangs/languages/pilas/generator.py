@@ -12,11 +12,14 @@ A symmetric table races a sum of its bits, then one equality test per
 count that prints that count's output (:func:`_counted`); it is shorter
 than the tree for every symmetric table from n=4.  The shared route
 (shared.py) holds the subtable id on line one's stack and merges points
-with equal children; all three race, the first of equal lengths kept.
+with equal children.  The lookup (lookup.py) stores the table as digits on
+line one's stack and counts on line two; it ships random tables from n=5.
+All four race, the first of equal lengths kept.
 
 Size:
-    At most 20 chars at n=1, 20T-22 otherwise; n=4 parity: 101 chars,
-    n=12 random 1847: 10,253 chars.
+    At worst 20 and 53 chars at n=1, 2, then the lookup's length, 3T/8 +
+    O(sqrt T), the same for every table that reads all its inputs;
+    n=4 parity: 101 chars, n=12 random 1847: 2,547 chars.
     A shared merge is ``:c-{w+1}`` or ``g-:{w+1}`` plus two literals, ``2m - m'`` a
     level of ``m`` subtables with ``m'`` children: poly n on narrow
     tables (mod3_narrow n=16: 547 chars against the tree's 1,157,788)
@@ -34,6 +37,7 @@ Decisions:
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.pilas.lookup import lookup_pilas
 from esolangs.languages.pilas.shared import shared_pilas
 from esolangs.runtime._program import Program
 
@@ -64,7 +68,9 @@ def pilas(truth_table: str) -> str:
     shared = shared_pilas(truth_table)
     assert shared is not None  # None only for a constant table
     candidates.append(shared)
-    # min keeps the first of equal lengths: tree, then counted, then shared.
+    if (lookup := lookup_pilas(truth_table)) is not None:
+        candidates.append(lookup)
+    # min keeps the first of equal lengths: tree, counted, shared, then lookup.
     return min(candidates, key=len)
 
 

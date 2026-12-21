@@ -303,11 +303,38 @@ _ELEVEN_LANES = {"1": 33, "n": 35, "x": 34, "0": 32}
 #: builds; of 1,680 layouts over 33-35 and 42-46 with either hub set, this
 #: one ends lowest.
 _TWELVE_LANES = {"1": 44, "n": 33, "x": 34, "0": 43}
+#: Holding the group below the top at ``111`` starts the tables at 8,020, not
+#: 6,562, so the stubs fit lanes 31-34 under the eleven hubs: one of these two
+#: orders builds at seven inputs, the other at eight and nine, all three 12-14%
+#: shorter; neither builds below seven or at ten (notes/gap-reattempt/malbolge).
+_ONES_LANES = (
+    {"1": 31, "n": 33, "x": 34, "0": 32},
+    {"1": 31, "n": 32, "x": 33, "0": 34},
+)
 
 
 def _compact(n: int) -> bool:
     """Return whether ``n`` inputs build the compact layout."""
     return n <= _COMPACT_MAX
+
+
+def _compact_layouts(n: int) -> list[tuple[bool, _Layout]]:
+    """The compact layout, then those holding the second group from the top at 1.
+
+    Each is ``(ones, layout)``; the second-from-top group's reads are held at
+    ``'1'`` when ``ones``.
+    """
+    layouts = [(False, _compact_layout(n))]
+    if _held(n, _D_GROUPS - 2) == _READS:
+        layouts += [
+            (True, _Layout(dict(_ELEVEN_HUBS), _lane_stubs(lanes)))
+            for lanes in _ONES_LANES
+        ]
+    return layouts
+
+
+def _lane_stubs(lanes: dict[str, int]) -> dict[str, tuple[int, str]]:
+    return {lab: _lane_mid_stub(lane) for lab, lane in lanes.items()}
 
 
 def _compact_layout(n: int) -> _Layout:
@@ -316,8 +343,7 @@ def _compact_layout(n: int) -> _Layout:
         11: (_ELEVEN_HUBS, _ELEVEN_LANES),
         12: (_ELEVEN_HUBS, _TWELVE_LANES),
     }.get(n, (_COMPACT_HUBS, _COMPACT_LANES))
-    stubs = {lab: _lane_mid_stub(lane) for lab, lane in lanes.items()}
-    return _Layout(dict(hubs), stubs)
+    return _Layout(dict(hubs), _lane_stubs(lanes))
 
 
 def _full_layout() -> _Layout:
@@ -345,8 +371,10 @@ def _longest_stub(n: int) -> int:
 
     A ``1`` or ``n`` stub runs every character; ``0`` and ``x`` run three.
     """
-    first, last = min(_readouts(n)) + 1, max(_readouts(n)) + 1
-    layout = _compact_layout(n) if _compact(n) else _short_layout(first, last)
+    ones, layout = _choice(n)
+    first, last = min(_readouts(n, ones=ones)) + 1, max(_readouts(n, ones=ones)) + 1
+    if not _compact(n):
+        layout = _short_layout(first, last)
     hubs, cells = _hubs(layout), _operand_cells()
     return max(
         len(_operand_stub(_hub_landing(hubs[lab][0]) + 1, cells[lab])) for lab in "01n"
@@ -367,8 +395,13 @@ def _short(n: int) -> bool:
     return n <= _SHORT_MAX
 
 
-def _held_read(group: int, held: int, index: int) -> int:
-    """Choose the held bit that keeps the top digit's range low."""
+def _held_read(group: int, held: int, index: int, *, ones: bool = False) -> int:
+    """Choose the held bit that keeps the top digit's range low.
+
+    ``ones`` holds a fully held second-from-top group at ``'1'``.
+    """
+    if ones and group == _D_GROUPS - 2 and held == _READS:
+        return ord("1")
     # Holding only x=1 would allow digit 8 at (x,y,z)=(1,1,0).
     # Holding x=0 caps it at 7. Once y can also be held at 0, use
     # the prefix of the lowest digit's preimage.
@@ -549,7 +582,7 @@ def _fold_state(
 
 
 @cache
-def _readouts(n: int) -> tuple[int, ...]:
+def _readouts(n: int, *, ones: bool = False) -> tuple[int, ...]:
     """Return each ``n - 1``-bit prefix's readout, by prefix.
 
     Built group by group over the distinct states, so each group's work is
@@ -563,7 +596,7 @@ def _readouts(n: int) -> tuple[int, ...]:
         for s in states:
             for bits in range(1 << free):
                 reads = iter(
-                    [_held_read(group, held, k) for k in range(held)]
+                    [_held_read(group, held, k, ones=ones) for k in range(held)]
                     + [ord("0") + ((bits >> k) & 1) for k in reversed(range(free))]
                 )
                 following.append(_fold_state(init, reads, group, s))
@@ -581,21 +614,46 @@ class _Digits(NamedTuple):
 
 
 @cache
+def _choice(n: int) -> tuple[bool, _Layout | None]:
+    """The shortest compact layout that builds, else ``(False, None)``."""
+    if not _compact(n):
+        return False, None
+    built = []
+    for ones, layout in _compact_layouts(n):
+        try:
+            built.append((_build(n, layout, ones=ones).words, ones, layout))
+        except AssertionError:
+            continue
+    if not built:
+        raise AssertionError("no compact layout builds")
+    _, ones, layout = min(built, key=lambda b: b[0])
+    return ones, layout
+
+
+@cache
 def _digits(n: int) -> _Digits:
-    """Return ``(code, data, table cell per prefix, words)`` for ``n`` inputs.
+    """Return ``(code, data, table cell per prefix, words)`` for ``n`` inputs."""
+    ones, layout = _choice(n)
+    return _build(n, layout, ones=ones)
+
+
+def _build(n: int, layout: _Layout | None, *, ones: bool = False) -> _Digits:
+    """Build ``n`` inputs over ``layout``, or the short or full one if ``None``.
 
     Raises if any code, stub, hub or data cell collides with another or
     with a table cell, or if the readouts are not distinct.
     """
-    tables = _readouts_cells() if n == _DIGITS_N else tuple(s + 1 for s in _readouts(n))
+    tables = (
+        _readouts_cells()
+        if n == _DIGITS_N
+        else tuple(s + 1 for s in _readouts(n, ones=ones))
+    )
     first_table, last_table = min(tables), max(tables)
     if len(set(tables)) != len(tables) or last_table >= _WORDS:
         raise AssertionError("readouts collide or wrap")
     short = _short(n)
-    compact = _compact(n)
-    if compact:
-        layout = _compact_layout(n)
-    else:
+    compact = layout is not None
+    if layout is None:
         layout = _short_layout(first_table, last_table) if short else _full_layout()
     cells = _allocate_cells(layout)
     occupied = set(tables)
@@ -613,7 +671,7 @@ def _digits(n: int) -> _Digits:
     _emit_digit_setup(main, cells)
     walked = _continuation_cells(cells)
     _paginate(main, cells, walked, n, first_table, claimed | occupied)
-    _emit_digit_groups(main, n, cells)
+    _emit_digit_groups(main, n, cells, ones=ones)
     swap_cell = None if short else walked()
     _emit_digit_jump(main, cells, pointer, layout, swap_cell=swap_cell)
     code = _merge_code(main.code, stubs, main.data, occupied, claimed)
@@ -804,7 +862,7 @@ def _emit_ascii_digit(main: _Planner, cells: _DCells, digit: int) -> None:
 
 
 def _emit_gadget_reads(
-    main: _Planner, n: int, group: int, cell: list[int], cells: _DCells
+    main: _Planner, n: int, group: int, cell: list[int], cells: _DCells, *, ones: bool
 ) -> None:
     """Emit one group's gadget ops over its three cells.
 
@@ -815,7 +873,7 @@ def _emit_gadget_reads(
         if op == "/" and taken == held:
             main.read()
         elif op == "/":
-            _emit_ascii_digit(main, cells, _held_read(group, held, taken))
+            _emit_ascii_digit(main, cells, _held_read(group, held, taken, ones=ones))
             taken += 1
         elif op[0] == "K":
             main.op("*", cells.helper[_K_CELL[op]])
@@ -823,7 +881,7 @@ def _emit_gadget_reads(
             main.op("p", cell[int(op)])
 
 
-def _emit_digit_groups(main: _Planner, n: int, cells: _DCells) -> None:
+def _emit_digit_groups(main: _Planner, n: int, cells: _DCells, *, ones: bool) -> None:
     """Emit the five gadget groups, folding one digit per group into ``S``.
 
     ``S`` starts in the s cell and each group rotates it through its own
@@ -832,7 +890,7 @@ def _emit_digit_groups(main: _Planner, n: int, cells: _DCells) -> None:
     helper = cells.helper
     s = cells.s_cell
     for group, cell in enumerate(cells.gadget):
-        _emit_gadget_reads(main, n, group, cell, cells)
+        _emit_gadget_reads(main, n, group, cell, cells, ones=ones)
         if group == _D_SWAP_V:
             _emit_swap12(main, cell[2], cells.two, helper)
         main.op("p", s)

@@ -14,12 +14,15 @@ characters a byte, where that is shorter: every table but sparse ones.
 
 A painted slot's key costs about n workspace bits, so from eleven inputs a
 lookup sets at most T/n slots; past that, coordinate guards select the
-block a byte lookup paints before a common suffix read.
+block a byte lookup paints before a common suffix read.  From thirteen a
+block may instead be a chain, three characters a byte (:func:`_chain_paint`):
+a bare ``>`` after a byte steps along the dimension the byte names.  Clearing
+those dimensions costs at most 910 characters once.
 
 Size:
     O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 745 chars,
     n=10 and: 298 chars, n=10 majority: 687 chars.
-    n=11 random 1847: 1,435 chars.
+    n=11 random 1847: 1,435 chars, n=14: 7,513 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
 
@@ -30,7 +33,7 @@ Decisions:
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from itertools import groupby, pairwise
 from math import isqrt
 
@@ -61,6 +64,8 @@ _BYTE_BASE = 0x100
 _HALVE = "[-[->9+<9<8]>8]"
 # P+(5:1) holds '0' and P+(8:1,5:1) holds '1' for the last halving's landing.
 _LANDINGS = ">5:0>8:1<8<5"
+# The 3-pointer's origin holds the chain's tape and its next place the index's.
+_TO_CHAIN, _FROM_CHAIN = "$3<0$2", "$3>0$2"
 
 
 def dimensional(truth_table: str, width: int | None = None) -> str:
@@ -114,15 +119,25 @@ def _program(truth_table: str, width: int | None = None) -> str:
 
 
 def _guarded_lookup(table: str, n: int) -> str:
-    """Paint only the prefix-selected block, then read the common suffix."""
+    """Paint only the prefix-selected block, then read the common suffix.
+
+    The shorter of byte slots along dimension 1 and a chain of bytes.
+    """
     prefix = (n - 1).bit_length()
     suffix = n - prefix
     weights = tuple(1 << (suffix - 1 - i) for i in range(suffix))
+    slots = _guarded(table, prefix, _byte_paint) + _byte_read(weights)
+    chain = _guarded(table, prefix, _chain_paint)
+    return min(slots, chain + _chain_read(table, weights), key=len)
+
+
+def _guarded(table: str, prefix: int, paint: Callable[[str], str]) -> str:
+    """Branch on ``prefix`` inputs, painting one block at each leaf."""
     parts: list[str] = []
 
     def branch(start: int, stop: int, depth: int) -> None:
         if depth == prefix:
-            parts.append(_byte_paint(table[start:stop]))
+            parts.append(paint(table[start:stop]))
             return
         mid = (start + stop) // 2
         parts.append("d>{!")
@@ -132,7 +147,37 @@ def _guarded_lookup(table: str, n: int) -> str:
         parts.append("}")
 
     branch(0, len(table), 0)
-    return "".join(parts) + _byte_read(weights)
+    return "".join(parts)
+
+
+def _chain_paint(block: str) -> str:
+    """Link each byte to the next by a bare ``>``, along the byte's own dimension.
+
+    Coordinates only grow, so no slot repeats.  The guards above retest
+    dimensions 0 and 1, so those are cleared here.
+    """
+    links = (f":{chr(_BYTE_BASE + v)}>" if v else ">" for v in _bytes(block))
+    return "".join(links) + "!!1"
+
+
+def _chain_read(table: str, weights: Sequence[int]) -> str:
+    """Return to the chain's start, follow it to the indexed byte and decode.
+
+    The index counts down as a coordinate of a second tape, which then takes
+    the byte: the decoder's slots would run into the chain's.
+    """
+    reset = "".join(f"!{value}" for value in sorted({*_bytes(table)} - {0, 1}))
+    follow = f"{{1<1{_TO_CHAIN}>{_FROM_CHAIN}}}"
+    fetch = f"{_TO_CHAIN}[-{_FROM_CHAIN}+{_TO_CHAIN}]{_FROM_CHAIN}"
+    return (
+        reset
+        + _FROM_CHAIN
+        + _index_reads(weights[:-3])
+        + follow
+        + f">{_PLANE}"
+        + fetch
+        + _byte_decode(weights[-3:])
+    )
 
 
 def _byte_lookup(truth_table: str, weights: Sequence[int]) -> str | None:
@@ -147,20 +192,24 @@ def _byte_lookup(truth_table: str, weights: Sequence[int]) -> str | None:
     return _byte_paint(truth_table) + _byte_read(weights)
 
 
-def _byte_paint(truth_table: str) -> str:
-    """Store bit a+2b+4c of each eight-entry block in one ':' byte."""
-    cells = [
+def _bytes(truth_table: str) -> list[int]:
+    """Return each eight-entry block as a byte, its entry abc at bit a+2b+4c."""
+    return [
         sum(
             int(truth_table[j + (s & 1) * 4 + (s & 2) + (s >> 2)]) << s
             for s in range(8)
         )
         for j in range(0, len(truth_table), 8)
     ]
+
+
+def _byte_paint(truth_table: str) -> str:
+    """Store eight entries in one ':' byte along dimension 1."""
     paint = [
         _advance(len(run))
         if value == 0
         else f":{chr(_BYTE_BASE + value)}>{_INDEX}" * len(run)
-        for value, group in groupby(cells)
+        for value, group in groupby(_bytes(truth_table))
         for run in [list(group)]
     ]
     return f">{_PLANE}" + "".join(paint) + f"!{_INDEX}<{_PLANE}"
@@ -169,21 +218,24 @@ def _byte_paint(truth_table: str) -> str:
 def _byte_read(weights: Sequence[int]) -> str:
     """Index a byte by all but the last three kept inputs, then decode its bit."""
     kept = [i for i, weight in enumerate(weights) if weight]
+    return (
+        _index_reads(weights[: kept[-3]])
+        + f">{_PLANE}"
+        + _byte_decode(weights[kept[-3] :])
+    )
+
+
+def _byte_decode(weights: Sequence[int]) -> str:
+    """Print the bit of the byte here that the last three kept inputs pick."""
     low, reads = 0, []
-    for weight in weights[kept[-3] :]:
+    for weight in weights:
         if not weight:
             reads.append(">6d<6")
         else:
             # S at P+(7:1) takes a; b and c are added twice and four times.
             reads.append(">7d" if low == 0 else f">9d[-<9{'+' * (1 << low)}>9]<9")
             low += 1
-    return (
-        _index_reads(weights[: kept[-3]])
-        + f">{_PLANE}"
-        + _LANDINGS
-        + "".join(reads)
-        + f"[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5."
-    )
+    return f"{_LANDINGS}{''.join(reads)}[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5."
 
 
 def _index_reads(weights: Sequence[int]) -> str:

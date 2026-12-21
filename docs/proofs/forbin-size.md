@@ -8,7 +8,7 @@ separators. [Price](../../src/esolangs/languages/forbin/tests/formulas.py)
 ## Pricing the lookup
 
 Let $n$ be the physical input count, $T=2^n$,
-$k=\max(2,\min(6,\lfloor\log_2 n\rfloor-1))$, and $v=2^k$.
+$k$ the largest value at most 6 with $2^k+2k\le n$, or 2 if there is none, and $v=2^k$.
 Each $v$-row word denotes a function of the last $k$ retained inputs.
 The four two-row functions are the two literal bits, the last input and
 its complement. At each higher level a word with equal halves reuses its

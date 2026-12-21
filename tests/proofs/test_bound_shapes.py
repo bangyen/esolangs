@@ -41,6 +41,7 @@ def _check_run(name: str, n: int, table: str, rows: list[int], shape: str) -> No
             )
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("name", sorted(SCALING.keys() - SHAPES_REFUSED))
 def test_size_bounds_hold_on_every_shape(name: str) -> None:
     first = resource_bounds(name)["scaling"].first

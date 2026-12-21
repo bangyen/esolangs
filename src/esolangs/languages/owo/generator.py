@@ -1,27 +1,30 @@
-"""OwO Boolean program generator: an unnested ``/`` index builder and pair dispatch.
+"""OwO Boolean program generator: four answer cells rewritten by one lap a chunk.
 
-A constant table reads and discards all ``n`` inputs into cell 0, increments all
-7 cells 48 times plus one extra step to cell 1 (holding 49 = ``'1'``), optionally
-decrements for ``'0'``, prints, and halts.
+A constant table reads its inputs into cell 0 and prints a cell counted to
+``'1'`` (one ``-`` for ``'0'``).
 
-Otherwise the last essential input ``b`` picks a row within a pair and the
-others index the ``T/2`` pairs.  Cells: ``c0`` the index, ``c1`` K (prints
-``'1'``, or ``'0'`` after one ``-``), ``c2``/``c3`` print ``b`` and ``1-b``
-(swapped when ``10`` pairs outnumber ``01``), ``c4`` a zero flag, ``c5`` the
-read cell, ``c6`` spare.  Each index input reads into ``c5``, subtracts 48,
-and skips ``2^(m-2-i)`` laps that add one to ``c0`` and undo the arrival on
-c1-c4; ``b`` skips one lap that moves the answer cells.  Dispatch tests
-``c0`` per pair: nonzero decrements it, walks to the flag and jumps over the
-pair's print+halt leaf; zero jumps into the leaf.  Each lap passes all seven
-cells, so a pair costs two laps.  A wider group needs a ``/`` test among
-its leaves, and the miss path's flag hop lands just past that ``/``.
-Generated programs never decrement 0 and pair every ``/`` strictly forward.
+Otherwise the last two essential inputs pick a row within a chunk of four and
+the others index the ``M = T/4`` chunks.  Cells: ``c0`` the chunk index,
+``c1``-``c4`` the chunk's answers as digits, ``c5`` spare, ``c6`` reads the
+index inputs.  Laps joined by ``/`` then start and end on ``c0``, each taking
+one off it.  At 0 a ``/`` jumps past the next one, skipping a lap and landing
+inside the one after, which leaves ``c0`` at 0 since ``-`` keeps a 0.  So index
+``i`` runs laps ``1..i, i+2, i+4, ...``, and a cell holds ``V[i]`` plus a
+constant when lap ``j`` adds ``V[j+1] - V[j-1]``: at most 1, which the arrival
+gives.  A last lap that keeps the answers brings both parities together.
+
+``-`` on 0 must keep it: the page's own ``INCA`` counts right only then.
+
+The index takes one of two forms, whichever is shorter.  The first input read
+into ``c0`` is 48 of it already, and more is added by laps that keep the
+answers; or every cell is raised past ``M``, the answers by 256 at a time,
+which ``.`` ignores.  Each other index input skips a run of ``-``.
 
 Size:
-    Linear in ``T = 2^n``: worst ``63T/4 + 51n + 430`` characters, attained
-    with every input essential and tied ``01``/``10`` pairs.
-    n=4 parity: 886 chars (down from 903); n=14 random 1847: 255,014 chars
-    (down from 291,783).
+    Linear in ``T = 2^n``, worst ``11T/2 + 63n + 381`` characters from n=10,
+    attained with every input essential.
+    n=4 parity: 614 chars; n=14 random 1847: 91,360 chars
+    (down from 255,014).
 """
 
 from __future__ import annotations
@@ -31,20 +34,85 @@ from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
-# Seven cells to 48, then c0 to 0 and the pointer to K.
-_SETUP = ">" * 336 + "-" * 48 + ">-"
-# After the answer cells: the flag to 0, the pointer on the read cell c5.
-_SETUP_END = ">" + "-" * 49 + ">"
-# Answer cells (b, 1-b): stored 47 and 48 by setup; the lap from c5 passes
-# c6, c0 and K first, then adds 1 to the b-cell and takes 1 from the other.
-_B_CELL = (">--", ">")
-_NOT_B_CELL = (">-", ">--")
-# From c5: c0 +1, K, both answer cells and the flag kept.
-_LAP = ">>>->->->->"
-# From c0: c0 -1, K and answer cells kept, stop on the flag.
-_DEC = "->->->->-"
-# From the flag back to c0, undoing its arrival.
-_TAIL = ">>>-"
+#: Answers in a chunk.
+_CELLS = 4
+_DIGIT = 48
+#: From c0 to c0, or c6 to c6, less the cells named: the answers kept.
+_KEEP = ">-" * _CELLS
+_READ = "," + "-" * _DIGIT
+
+
+def _chain(chunks: list[str]) -> tuple[str, list[int]]:
+    """Return the laps, from and to ``c0``, and what they add to each cell.
+
+    A cell ends on that constant plus its digit in chunk ``c0``.
+    """
+    last = len(chunks) - 1
+    digits = [[int(digit) for digit in chunk] for chunk in (*chunks, chunks[-1])]
+    laps = [
+        "".join(
+            ">" + "-" * (1 - after + before)
+            for before, after in zip(digits[j - 1], digits[j + 1], strict=True)
+        )
+        + ">>>--"
+        for j in range(1, last + 1)
+    ]
+    added = [
+        end - first - second
+        for first, second, end in zip(digits[0], digits[1], digits[last], strict=True)
+    ]
+    return "/" + "/".join(laps) + "/" + _KEEP + ">>>/", added
+
+
+def _build(reads: list[str], chunks: list[str], *, digit_index: bool) -> str:
+    """Emit the program up to the answer's ``.``.
+
+    ``digit_index`` starts the index from the first input's character.
+    ``chunks`` are in input order.
+    """
+    count = len(chunks)
+    bits = count.bit_length() - 1
+    index_reads, select = reads[:bits], reads[bits:]
+    kept = index_reads[1:] if digit_index else index_reads
+    # Every input but a leading digit takes its weight off the index.
+    weights = [1 << j for j in reversed(range(digit_index, bits))]
+    order = [""] * count
+    for at, chunk in enumerate(chunks):
+        rest = at % (count >> 1) if digit_index else at
+        index = count - 1 - (rest << digit_index)
+        if digit_index:
+            index -= 1 - at // (count >> 1)
+        order[index] = chunk
+
+    if bits:
+        laps, added = _chain(order)
+    else:
+        laps, added = "", [-int(digit) for digit in chunks[0]]
+    # The walk to c6 and the last step to the answer add one each.
+    start = [_DIGIT - 1 - bool(kept) - extra for extra in added]
+    height = max(start)
+    if bits and not digit_index:
+        while height < count - 1:
+            height += 256
+    # c5 and c6 only have to stay off 0.
+    out = [">" * (7 * height - 7)]
+    out += [">" + "-" * (max(start) - value) for value in start]
+    out.append(">>>")
+    if digit_index:
+        spare = count - 2 - _DIGIT
+        out += [index_reads[0][:-_DIGIT], "-" * -spare, (_KEEP + ">>>") * spare]
+    elif bits:
+        out.append("-" * (height - count + 1))
+    if kept:
+        out.append(">" * 6)
+        for read, weight in zip(kept, weights, strict=True):
+            out += [read, "/>", "-" * (weight + 1), _KEEP, ">>/"]
+        out.append(">-")
+    out.append(laps)
+    # The first choice moves two cells, the second one; each reads where it is.
+    for at, read in enumerate(select):
+        out += [read, "/", ">" * (len(select) - at), "/"]
+    return "".join(out)
 
 
 def owo(truth_table: str) -> str:
@@ -55,30 +123,19 @@ def owo(truth_table: str) -> str:
         suffix = ".!" if truth_table[0] == "1" else "-.!"
         return "," * n + ">" * 337 + suffix
 
-    m = len(used)
     reduced = read_at(truth_table, used, n)
-    pairs = [reduced[i : i + 2] for i in range(0, len(reduced), 2)]
-    # The nearer answer cell serves the more frequent of 01 and 10.
-    swap = pairs.count("10") > pairs.count("01")
-    near, far = ("10", "01") if swap else ("01", "10")
-    leaf = {"00": ">-.!", "11": ">.!", near: ">>.!", far: ">>>.!"}
-    cells = (_NOT_B_CELL, _B_CELL) if swap else (_B_CELL, _NOT_B_CELL)
-    setup = _SETUP + "".join(c[0] for c in cells) + _SETUP_END
-    bump = ">>->-" + "".join(c[1] for c in cells) + ">->"
-    rank = {pos: i for i, pos in enumerate(used)}
-    parts = [setup]
-    for pos in range(n):
-        r = rank.get(pos)
-        if r is None:
-            parts.append(",")
-        elif r < m - 1:
-            parts.append("," + "-" * 48 + "/" + _LAP * (1 << (m - 2 - r)) + "/")
-        else:
-            parts.append("," + "-" * 48 + "/" + bump + "/")
-    parts.append(">>-")
-    parts.extend(f"/{_DEC}/{leaf[p]}/{_TAIL}" for p in pairs[:-1])
-    parts.append(leaf[pairs[-1]])
-    return "".join(parts)
+    reads = [
+        "," * (at - before - 1) + _READ
+        for before, at in zip([-1, *used], used, strict=False)
+    ]
+    chunks = [
+        reduced[at : at + _CELLS].ljust(_CELLS, "0")
+        for at in range(0, len(reduced), _CELLS)
+    ]
+    body = _build(reads, chunks, digit_index=False)
+    if len(chunks) > 1:
+        body = min(body, _build(reads, chunks, digit_index=True), key=len)
+    return body + "," * (n - 1 - used[-1]) + ">.!"
 
 
 def owo_request(request: GenerationRequest) -> Program:

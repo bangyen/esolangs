@@ -11,7 +11,6 @@ from esolangs.languages.line.generator import (
     _projected_booleans,
     _raster,
     _smallest_tree,
-    balance,
     line,
 )
 from esolangs.languages.line.generator.layout import Node
@@ -76,11 +75,17 @@ def test_every_row_with_leading_middle_trailing_and_scattered_ignores(
     kept, balanced
 ) -> None:
     table = _lift("00010111", 6, kept)
-    image = balance(table, line(table)) if balanced else tree_line(table)
-    _execute(table, image, range(64))
-    if kept == (0, 1, 2):
-        from esolangs.languages.line.tests.inline_support import check_inline_readers
+    from esolangs.languages.line.tests.inline_support import (
+        _native,
+        check_inline_readers,
+    )
 
+    if balanced:
+        # The lookup wins some of these, past the trees' command bound.
+        _native(table, balanced=True)
+    else:
+        _execute(table, tree_line(table), range(64))
+    if kept == (0, 1, 2):
         check_inline_readers(balanced=balanced)
 
 
@@ -143,7 +148,7 @@ def test_stem_drains_preserve_the_ignored_final_read() -> None:
     table = "".join(bit * 2 for bit in dense(7))
     image = tree_line(table)
     width, height = image.dimensions
-    assert width * height == 2404 * 1844
+    assert width * height == 2371 * 1818
     _execute(table, image, range(256))
 
 
@@ -174,9 +179,9 @@ def test_multiple_returns_reduce_mixed_residual_area() -> None:
     assert len(image.rows) * len(image.rows[0]) == 23496000 < 47454400 < 4031899200
     rows = [row | fill for row in range(512) for fill in (0, 127 << 9)]
     assert _execute(table, image, rows) == 32
-    # The packed inline tree is smaller here: 8,296,482 pixels.
+    # The packed inline tree is smaller here: 8,128,155 pixels.
     width, height = tree_line(table).dimensions
-    assert width * height == 3018 * 2749
+    assert width * height == 2985 * 2723
 
 
 @pytest.mark.parametrize("n", [1, 3, 6, 12])

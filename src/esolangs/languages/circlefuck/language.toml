@@ -2,7 +2,8 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-individual_to_batched_input_reader = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_circlefuck.py::test_constant_reads_into_spent_code_and_prints_a_literal_tail" }
+row_entries_to_packed = { tables = [{ arity = 6, rule = "dense" }, { arity = 7, rule = "dense" }], benchmark = false, test = "test_boolean_circlefuck.py::test_entries_and_readers_change_where_they_are_shorter" }
+bit_reader_to_byte_sum = { tables = [{ arity = 7, rule = "dense" }, { arity = 8, rule = "dense" }], benchmark = false, test = "test_boolean_circlefuck.py::test_entries_and_readers_change_where_they_are_shorter" }
 
 [deep_arities]
 workspace = 6
@@ -12,20 +13,23 @@ backlinks = 5
 admitted = 2020-07-07T19:17:20-04:00
 bf_derivative = true
 
+[catalogue]
+folding_ignored_read = "projection drops the input from the table, leaving one skipped read: 3, -1 and 1 chars at n=8, dense. A real input costs -1 there because the raw reader starts at eight digits (128 chars against 129 at n=7); a shorter digit's 48(2^k-1) offset would count past a 2^k-row table"
+
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits at the ring's end; `}` deletes the cell under the pointer and slides the digits down into it, so counting the index out against one `}` apiece leaves the entry it names under the pointer; from eight inputs an entry holds four answers, halved out by the last two inputs"
-definitions = ["U = parsed byte n+1 from n=3, otherwise the sum of parsed bytes 1 through n", "B = sum of initial tape-byte bit widths; h = halt @ offset", "D = packed index-digit walks"]
+qualification = "the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits; `}` deletes the cell under the pointer and slides the digits down into it; from seven inputs a character holds six rows, halved out one a unit of the low digit, while the high digits delete whole blocks"
+definitions = ["B = sum of initial tape-byte bit widths; R = initial tape cells", "D = reader, digit and print code plus block padding"]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
-"00001100" = { commands_by_row = { "0" = 573, "1" = 580, "2" = 591, "3" = 598, "4" = 608, "5" = 615, "6" = 626, "7" = 633 }, source_units = 122 }
-"00110110" = { commands_by_row = { "0" = 576, "1" = 596, "2" = 615, "3" = 635, "4" = 653, "5" = 673, "6" = 692, "7" = 712 }, source_units = 137 }
-"0110" = { commands_by_row = { "0" = 552, "1" = 575, "2" = 573, "3" = 596 }, source_units = 114 }
-"01101001" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
-"0110100110010110" = { commands_by_row = { "0" = 639, "1" = 661, "2" = 659, "3" = 681, "4" = 657, "5" = 679, "6" = 677, "7" = 699, "8" = 655, "9" = 677, "10" = 675, "11" = 697, "12" = 673, "13" = 695, "14" = 693, "15" = 715 }, source_units = 165 }
-"1101001101101101" = { commands_by_row = { "0" = 645, "1" = 667, "2" = 688, "3" = 710, "4" = 730, "5" = 752, "6" = 773, "7" = 795, "8" = 814, "9" = 836, "10" = 857, "11" = 879, "12" = 899, "13" = 921, "14" = 942, "15" = 964 }, source_units = 179 }
-"11111110" = { commands_by_row = { "0" = 572, "1" = 592, "2" = 590, "3" = 610, "4" = 588, "5" = 608, "6" = 606, "7" = 626 }, source_units = 129 }
+"00000001" = { commands_by_row = { "0" = 841, "1" = 859, "2" = 859, "3" = 877, "4" = 859, "5" = 877, "6" = 877, "7" = 895 }, source_units = 51 }
+"00001100" = { commands_by_row = { "0" = 568, "1" = 568, "2" = 581, "3" = 581, "4" = 591, "5" = 591, "6" = 604, "7" = 604 }, source_units = 55 }
+"00110110" = { commands_by_row = { "0" = 847, "1" = 860, "2" = 870, "3" = 883, "4" = 890, "5" = 903, "6" = 913, "7" = 926 }, source_units = 58 }
+"0110" = { commands_by_row = { "0" = 563, "1" = 581, "2" = 581, "3" = 599 }, source_units = 50 }
+"01101001" = { commands_by_row = { "0" = 841, "1" = 859, "2" = 859, "3" = 877, "4" = 859, "5" = 877, "6" = 877, "7" = 895 }, source_units = 51 }
+"0110100110010110" = { commands_by_row = { "0" = 1119, "1" = 1137, "2" = 1137, "3" = 1155, "4" = 1137, "5" = 1155, "6" = 1155, "7" = 1173, "8" = 1137, "9" = 1155, "10" = 1155, "11" = 1173, "12" = 1155, "13" = 1173, "14" = 1173, "15" = 1191 }, source_units = 52 }
+"1101001101101101" = { commands_by_row = { "0" = 1127, "1" = 1140, "2" = 1150, "3" = 1163, "4" = 1170, "5" = 1183, "6" = 1193, "7" = 1206, "8" = 1210, "9" = 1223, "10" = 1233, "11" = 1246, "12" = 1253, "13" = 1266, "14" = 1276, "15" = 1289 }, source_units = 66 }
+"11111110" = { commands_by_row = { "0" = 841, "1" = 859, "2" = 859, "3" = 877, "4" = 859, "5" = 877, "6" = 877, "7" = 895 }, source_units = 51 }
 
 [schemes]
 folds_without_tree = true
@@ -69,7 +73,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 770
+size = 315
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
@@ -77,7 +81,7 @@ construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 423
+size = 58
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
@@ -85,7 +89,7 @@ construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 753
+size = 66
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
@@ -96,40 +100,45 @@ construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 witnesses = "esolangs.languages.circlefuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# C: a constant program reads, moves twice, prints and halts.
-expression = "(1-C)*((2n+13)T + 68n + 232 + 2U + min(1,max(0,3-n))*(26n-143)) + C*(n+4)"
-source_terms = { names = ["C", "U"], provider = "esolangs.languages.circlefuck.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
+# An entry a row costs ten commands a row deleted.  Packed, the high digits
+# delete entries at five each and the low digit runs at most 256 units, 300
+# each averaged over an entry's six (the dearest, 126, takes 1,800).
+cases = [
+    { through = 1, expression = "93" },
+    { through = 6, expression = "10T+283n-3" },
+    { expression = "T+400n+77000" },
+]
+exact = [1, 2, 3, 4, 5, 6]
+arities = [1, 2, 3, 4, 5, 6, 7, 8]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} to n=7, with U the reader tally" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# On bit inputs each writable bank loses five bits before the index can grow.
-expression = "B+bl(R-1)+bl(A)+bl(n)+1"
-source_terms = { names = ["B", "R", "A"], provider = "esolangs.languages.circlefuck.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 5]
+# Only the digits, counters and at most eight inserted cells outgrow their
+# initial bytes.  There are at most n digits and counters that grow.
+expression = "B+2bl(R)+bl(n)+8n+66"
+source_terms = { names = ["B", "R"], provider = "esolangs.languages.circlefuck.proof_formulas:workspace_terms" }
+exact = false
+arities = [1, 2, 3, 4, 5, 6]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. B is initial tape bits, R its extent and A the data origin" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. B is initial tape bits and R its extent" }
 
 [resource_evidence.scaling]
-# One digit indexes through n=7.  From n=8 an entry holds four answers, so
-# c=ceil((n-2)/7) digits of b=ceil((n-2)/c) bits index T/4 of them; D prices
-# their walks, carries and the unpacking loop (equal at every n=8..58).
+# A character holds six rows; a backslash takes two, and complementing the
+# table leaves at most half of them: T/6 + T/12.
 cases = [
-    { through = 2, expression = "T+52n+10" },
-    { through = 7, expression = "T+34n+27" },
-    { expression = "T/4+34n+D" },
+    { through = 1, expression = "T+33" },
+    { through = 6, expression = "T+50" },
+    { expression = "T/4+D" },
 ]
 source_terms = { names = ["D"], provider = "esolangs.languages.circlefuck.proof_formulas:size_terms" }
 exact = true
-arities = [1, 2, 3, 5, 8, 9]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, clamped reads, digit-cell walks" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, one input loop, digit code" }
 
 [semantic_evidence]
 version = 1
@@ -143,10 +152,22 @@ tests = [
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1449, after = 770, unit = "chars" }
+source = { before = 1449, after = 315, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-20
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
-notes = "An entry was a character holding one answer. Characters 0 to ? hold four, so the last two inputs leave the index, and as a number k they run k+1 halvings of the entry, whose last parity prints. The loop and its spare cells cost about 80 characters, so one answer an entry still ships through n=7. Random tables save 20.5, 36.4, 57.5, 64.8 and 69.2% at n=8, 9, 11, 12 and 13; none of some 900 sampled tables grew. Steps fall with the entries to delete."
+notes = "An entry was a character holding one answer, then four. It now holds six, as the bijective base-2 numerals 63 to 126: a unit of the low digit halves the front entry, which is spent exactly when it reaches zero, so no row index within an entry is needed. The high digits delete whole blocks. Only the backslash among these characters needs an escape."
+
+[ablations.input_loop]
+kind = "replay"
+baseline_revision = "c1667dbdf5c9fd036dd24380fb68892bafa588c8"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 473, after = 128, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-20
+construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
+notes = "Reading cost 34 characters an input. One loop of 37 now banks each byte's parity and doubles the digit under it, in cells it inserts and deletes; a full byte-wide digit takes the raw bytes in 15, their offset of 48 a rotation of the table. Any byte still lands in the table. With six rows an entry, random tables save 63, 64, 60, 67, 73, 61, 59, 54, 48, 43, 38, 36, 34 and 33% at n=4..17; none of some 600 sampled tables grew. The archived dropped clamp and eight-bit digit let a stray byte leave the table; this reader does not."

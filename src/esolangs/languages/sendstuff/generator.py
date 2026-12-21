@@ -1,4 +1,4 @@
-"""SendStuff Boolean program generator: a shared decision diagram.
+"""SendStuff Boolean program generator: a shared diagram or one constant.
 
 Distinct subtables share named nodes; the single-use root is anonymous.
 Definitions precede their users.  A node is an
@@ -14,9 +14,13 @@ most nodes take one; a macro argument ends at ``!``, so ``!z`` needs no
 space before it.
 Last-input identity and negation use the constant reader with a unary tail.
 
+From seven inputs, where shorter, one ``InputNumber`` reads them all and
+the table is one constant (``_constant.py``).
+
 Size:
-    O(T) size and build time: at most T - 1 diagram nodes and 2n chain nodes;
-    n=8 constant zero: 87 chars; n=10 parity: 339 chars, n=10 random 1847: 3,319 chars.
+    O(T) size and build time: at most T - 1 diagram nodes and 2n chain nodes,
+    or 5 digits per 16 rows;
+    n=8 constant zero: 87 chars; n=10 parity: 339 chars, n=10 random 1847: 1,153 chars.
     Last-input identity/negation: 8n+9 / 8n+30 chars.
 """
 
@@ -24,7 +28,12 @@ from collections import Counter
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.requests import BalanceRequest, GenerationRequest
+from esolangs.generation.token_balance import balanced_token_width
+from esolangs.generation.wrap import _join_tokens, _tokens, balance_score
+from esolangs.languages.sendstuff._constant import constant_table, split_constant
+from esolangs.languages.sendstuff.descriptor import WORDS
 from esolangs.runtime._program import Program
 
 _MACROS = "@o(>(Subtract 49>%))@z(>(Divide 48>(Subtract 1>%)))@y(Input!o %)"
@@ -46,6 +55,18 @@ def _short(rank: int) -> str:
 def sendstuff(truth_table: str) -> str:
     """Build a SendStuff program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
+    candidates = [_diagram(truth_table, n)]
+    if n >= 7:
+        candidates.append(constant_table(truth_table, n, list(range(n))))
+        used = essential_inputs(truth_table, n)
+        # Dropping an ignored input costs more than halving a short constant saves.
+        if 7 <= len(used) < n:
+            inner = read_at(truth_table, used, n)
+            candidates.append(constant_table(inner, n, used))
+    return min(candidates, key=len)
+
+
+def _diagram(truth_table: str, n: int) -> str:
     constant = truth_table.count(truth_table[0]) == len(truth_table)
     last_input = not constant and truth_table == truth_table[:2] * (
         len(truth_table) // 2
@@ -106,3 +127,12 @@ def sendstuff(truth_table: str) -> str:
 def sendstuff_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     return sendstuff(request.table)
+
+
+def sendstuff_balance_request(request: BalanceRequest) -> Program:
+    """Fold between words, a long constant first spelled in macros."""
+    default = request.text_source()
+    source = split_constant(default) if "InputNumber" in default else default
+    tokens = _tokens(source, WORDS)
+    folded = _join_tokens(tokens, balanced_token_width(tokens), "")
+    return min(default, folded, key=balance_score)

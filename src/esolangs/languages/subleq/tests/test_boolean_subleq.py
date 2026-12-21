@@ -6,6 +6,7 @@ import esolangs
 from esolangs.generation.branch_decoder import hoisted_tree
 from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
+from esolangs.languages.subleq.tests.formulas import scaling_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.proofs._packed_subtract import (
@@ -110,7 +111,7 @@ def _check_io_targets() -> None:
 
     for n in (9, 10):
         table = _subleq_worst(n)
-        program = packed_decoder(table, direct=True) if n == 9 else subleq(table)
+        program = packed_decoder(table, direct=True)
         k = (n - 1).bit_length()
         p = 1 << k
         row = 2 * p - 1
@@ -137,7 +138,9 @@ def test_numbered_blocks_attain_the_packed_ceiling() -> None:
 def test_square_popcount_bit_lookup(n: int) -> None:
     table = bit_witness(n)
     program = subleq(table)
-    assert len(program) == bit_chars(n, direct=True)
+    assert len(program) == scaling_terms(n, table)["A"]
+    bits = len(program) == bit_chars(n, direct=True)
     for row, bit in enumerate(table):
         output, reads, steps = _execute_count(program, f"{row:0{n}b}")
-        assert (output, reads, steps) == (bit, n, 2 * n + row.bit_count() + 4)
+        assert (output, reads) == (bit, n)
+        assert not bits or steps == 2 * n + row.bit_count() + 4

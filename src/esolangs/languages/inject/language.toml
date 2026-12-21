@@ -8,7 +8,6 @@ shared_tree_race = { tables = [{ arity = 10, rule = "and" }], benchmark = false,
 
 [catalogue]
 folding_ignored_read = "the input loop halves the full table, so an ignored input doubles T as a real one does (128 chars against 128 at n=8, dense); the projecting halving drops it but pays about 70 chars a level, 721 against 281 with one ignored input at n=8 random, and ships only from n=14 (2,620 against 2,678)"
-sharing_exempt = "the packed loop holds several rows a character and beats the shared tree on every table probed through n=11; the tree still races it and wins parity from n=12 (861 against 1,023) and AND from n=10 (460 against 480)"
 
 [curation]
 backlinks = 4

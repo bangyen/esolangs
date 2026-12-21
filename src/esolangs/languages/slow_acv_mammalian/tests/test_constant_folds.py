@@ -36,10 +36,8 @@ def test_constant_halves_race_the_toggle_table() -> None:
                         resume,
                         constant_half=(side, digit),
                     )
-                    shipped = boolean.slow_acv_mammalian(
-                        table, io_modulus=io, leapfrog_resume=resume
-                    )
-                    assert shipped == min(whole, folded, key=len)
+                    raced = boolean._toggle_or_counted(table, 4, io, resume)
+                    assert raced == min(whole, folded, key=len)
                     _check_table(folded, table, io_modulus=io, leapfrog_resume=resume)
                     _check_table(
                         compact,
@@ -49,7 +47,8 @@ def test_constant_halves_race_the_toggle_table() -> None:
                         leapfrog_resume=resume,
                     )
     table = "0" * 128 + dense(7)
-    assert len(boolean.slow_acv_mammalian(table)) == 31098
+    assert len(boolean._toggle_or_counted(table, 8, 255, "after")) == 31098
+    assert len(boolean.slow_acv_mammalian(table)) == 6372
     assert len(boolean.slow_acv_mammalian(table, cell_modulus=255)) == 171587
 
 

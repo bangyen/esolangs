@@ -1,11 +1,11 @@
 """S*bleq Boolean program generator: a shared branch tree or a projected lookup.
 
-Reads every input once. Short projections use one cell per output bit;
-larger tables use packed chunks. Either lookup races the shared tree.  A constant
-consumes all inputs before printing.
+Reads every input once. Short projections use one cell per output bit or a
+digit per row pair; larger tables use packed chunks. Either lookup races the
+shared tree.  A constant consumes all inputs before printing.
 
 Size:
-    n=10 random 1847: 2,371 chars, n=10 parity: 477 chars,
+    n=10 random 1847: 1,369 chars, n=10 parity: 477 chars,
     n=10 and: 322 chars. Constants use 7n+7 chars,
     n+1 commands and bl(3n+3)+bl(n) written bits.
 """

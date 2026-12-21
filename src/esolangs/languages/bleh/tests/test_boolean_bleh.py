@@ -16,10 +16,7 @@ TABLES = [format(i, f"0{2**n}b") for n in (1, 2) for i in range(1, 2**2**n - 1)]
 def test_every_row_prints_its_answer() -> None:
     assert_analysis_complement("Bleh", "decision_layers")
     for table in [*TABLES, "00010111", "01101001", "11101000"]:
-        from esolangs.languages.bleh.tests.ablations import ablate
-
         program = esolangs.generate("Bleh", table).source
-        assert program == ablate(table, "default")
         assert_every_row("Bleh", table, program=program)
 
 
@@ -56,7 +53,7 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("Bleh", format(v, "08b")).source) for v in range(256))
-        == 49108
+        == 27424
     )
 
     from esolangs.languages.bleh.tests.oracle_checks import check_accounting_bleh
@@ -70,24 +67,13 @@ def test_skipped_reads_reject_eof() -> None:
             run("Bleh", esolangs.generate("Bleh", table).source, stdin=stdin).unwrap()
 
 
-def test_entrypoint_name_is_escaped_without_widening(monkeypatch) -> None:
-    from esolangs.generation import decision
-    from esolangs.languages.bleh import generator
+def test_node_names_avoid_the_entrypoint_and_the_selectors() -> None:
+    from esolangs.languages.bleh.generator import _LETTERS, _name
 
-    ids = decision.subtree_ids
-
-    def reserved_id(truth_table: str) -> list[list[int]]:
-        return [
-            [1831090 if node == 2 else node for node in level]
-            for level in ids(truth_table)
-        ]
-
-    assert generator._name(1831090, 0) == "mai0"
-    monkeypatch.setattr(decision, "subtree_ids", reserved_id)
-    for table in ["01", "10", "0110", "0011"]:
-        program = generator.bleh(table)
-        n = len(table).bit_length() - 1
-        for row in range(len(table)):
-            assert (
-                run("Bleh", program, stdin=f"{row:0{n}b}").unwrap().output == table[row]
-            )
+    index = 0
+    for letter in "main":
+        index = index * len(_LETTERS) + _LETTERS.index(letter) + 1
+    assert _name(index - 1) == "mai0"
+    names = [_name(i) for i in range(5000)]
+    assert len(set(names)) == len(names)
+    assert not {"o", "q", "s", "u", "z"} & set(names)

@@ -42,11 +42,22 @@ def _parent_row(
 def _residual_ids(truth_table: str, n: int) -> ResidualDiagram:
     """Canonical residual IDs, children and constant values in O(T) RAM work."""
     levels: list[tuple[int, ...]] = [()] * (n + 1)
-    ids: Sequence[int] = str.encode(truth_table, "ascii").translate(_LEAF_BITS)
+    symbols = dict.fromkeys(truth_table)
+    ids: Sequence[int]
+    if symbols.keys() <= {"0", "1"}:
+        ids = str.encode(truth_table, "ascii").translate(_LEAF_BITS)
+        constants: dict[int, int | None] = {0: 0, 1: 1}
+    else:
+        # Coded tables (a cell of held inputs a character, as Emblema and
+        # Minsky Swap build) need one leaf ID a symbol, below every node ID:
+        # read as bytes, chr(6) was taken for node 6 (KeyError on structured
+        # tables, tests/generators/test_structured_rows.py).
+        code = {symbol: i for i, symbol in enumerate(symbols)}
+        ids = [code[symbol] for symbol in truth_table]
+        constants = {i: i for i in code.values()}
     levels[n] = tuple(dict.fromkeys(ids))
     children: dict[int, tuple[int, int]] = {}
-    constants: dict[int, int | None] = {0: 0, 1: 1}
-    serial = 2
+    serial = max(2, len(constants))
     for k in range(n - 1, -1, -1):
         parents, names, serial = _parent_row(ids, serial, keep_constant_ids=False)
         for pair, node in names.items():

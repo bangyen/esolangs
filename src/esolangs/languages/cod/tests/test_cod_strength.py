@@ -7,13 +7,17 @@ from itertools import product
 
 import pytest
 
+from esolangs.exceptions import HaltError, InputExhaustedError
 from esolangs.languages.cod.interpreter import _Machine, run
+from esolangs.languages.cod.tests.cod_circuit import circuit
 from esolangs.languages.cod.tests.cod_compiler import (
     Automaton,
     accepts,
     automaton,
     classify,
     compare,
+    gap,
+    parity,
     total,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -59,6 +63,59 @@ def test_a_first_number_is_compared_with_the_sum_of_two_later_ones() -> None:
     assert _wrong_totals(total(14)) > 10
 
 
+def _wrong_parities(code: str) -> int:
+    wrong = 0
+    for x, y, z in product(range(4, 20), range(1, 24, 2), range(1, 16, 2)):
+        form = y - x - z if x % 2 == 0 else x - y - z
+        if abs(form) > 3:
+            continue  # Far from the boundary.
+        inside = form >= 0 if x % 2 == 0 else form > 0
+        expected = (
+            ("43" if inside else "34") if x % 2 == 0 else "21" if inside else "12"
+        )
+        wrong += _answer(code, x, y, z) != expected
+    return wrong
+
+
+@pytest.mark.medium
+def test_the_parity_of_the_first_number_picks_how_the_third_is_read() -> None:
+    assert _wrong_parities(parity()) == 0
+    # Control: a shorter way for the copy that reads ``y``.
+    assert _wrong_parities(parity(12)) > 10
+
+
+def _wrong_gaps(code: str, *, spare: bool) -> int:
+    """Wrong answers to ``z < |x - y|``, or with ``spare`` false ``z < w + |x - y|``."""
+    wrong = 0
+    for x, y, z in product(range(1, 24, 2), repeat=3):
+        w = (x * y) % 7 | 1
+        if z == w + abs(x - y):
+            continue  # On the boundary the two second prints share a tick.
+        io = ScriptedIO(f"{x} {y} {z} {w}")
+        run(code, io)
+        out = io.getvalue()
+        first, other = ("1", "3") if out.index("1") < out.index("3") else ("3", "1")
+        mine, theirs = ("2", "4") if first == "1" else ("4", "2")
+        if spare:
+            wrong += (out.index(mine) < out.index(other)) != (z < abs(x - y))
+        else:
+            told = out.index(mine) < out.index(theirs)
+            wrong += told != (z < w + abs(x - y))
+    return wrong
+
+
+@pytest.mark.slow
+def test_a_fourth_number_lets_two_cods_race_for_the_third() -> None:
+    assert _wrong_gaps(gap(), spare=True) == 0
+    # Control: the ways that print 1 and 3 are 26 rows longer.
+    assert _wrong_gaps(gap(40), spare=True) > 10
+    # Control: with no fourth number the cod that comes second reads past the end.
+    with pytest.raises(InputExhaustedError):
+        run(gap(), ScriptedIO("3 7 1"))
+    # The second prints compare ``z`` with ``w + |x - y|``.
+    assert _wrong_gaps(gap(), spare=False) == 0
+
+
 @pytest.mark.medium
 def test_every_finite_automaton_compiles() -> None:
     rng = random.Random(0)
@@ -87,3 +144,39 @@ def test_every_finite_automaton_compiles() -> None:
                 caught += machine.halted != accepts(swapped, bits)
     assert min(halted, endless) > 100
     assert caught > 30
+
+
+def _wrong_circuits(*, swap: bool) -> int:
+    """Count runs whose ending differs from the circuit's value, over all inputs."""
+    rng = random.Random(1)
+    wrong = 0
+    for _ in range(8):
+        n, size = rng.randint(2, 3), rng.randint(2, 5)
+        gates = [
+            (rng.choice(("and", "or")), rng.randrange(n + k), rng.randrange(n + k))
+            for k in range(size)
+        ]
+        for bits in product((0, 1), repeat=n):
+            wires = list(bits)
+            for kind, x, y in gates:
+                wires.append(
+                    wires[x] & wires[y] if kind == "and" else wires[x] | wires[y]
+                )
+            code, text = circuit(list(bits), gates)
+            if swap:
+                text = text.translate(str.maketrans("13", "31"))
+            io = ScriptedIO(text)
+            try:
+                run(code, io)
+                failed = False
+            except HaltError:
+                failed = True
+            wrong += failed != wires[-1] or io.getvalue() != ""
+    return wrong
+
+
+@pytest.mark.medium
+def test_halting_evaluates_a_monotone_circuit() -> None:
+    assert _wrong_circuits(swap=False) == 0
+    # Control: the second reader of each race gets the 3.
+    assert _wrong_circuits(swap=True) > 10

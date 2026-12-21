@@ -87,7 +87,8 @@ five. A run that goes on is the same for all programs that share its choices, so
 takes 1,478,707,200 of them instead of 3 × 10^13 programs. A written entry that changes nothing can only
 add errors, so leaving it out loses no run. For 1 to 4 it gives the page's numbers.
 
-**6 to 8.** These come from simulated annealing, which also finds 33 for `N = 5`, and each is run
+**6 to 8.** The same search for 6 has about 3.5 × 10^15 choices, by the estimate of Knuth (1975), which gives 1.5 × 10^9 for 5. That is some 400
+CPU-days, so it was not run. The numbers here come from simulated annealing, which also finds 33 for `N = 5`, and each is run
 by a test. Nothing shows that they are the longest. They do show that the page's family, with `2^N - 1` steps, is
 not the best for 6 to 8 either. For 5 the page has a better one itself.
 

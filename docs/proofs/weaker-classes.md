@@ -41,9 +41,10 @@ stack was never lower in between.**
 
 - If it does, no step in between read below the first `w` items. So the same steps
   follow the second time, and so on.
-- If the run goes on forever, either some height comes back infinitely often with
-  nothing lower after some point, or each height has a last visit. Take those
-  steps. There are infinitely many and finitely many keys, so two share one.
+- If the run goes on forever, take the steps whose height no later step goes
+  below. There are infinitely many: the least height reached from any point on
+  is reached at such a step. The stack is never lower between two of them, and
+  there are finitely many keys, so two share one.
 
 So a run that is followed until it halts or such a pair shows up always ends. The
 [check](../../tests/support/lasso.py) keeps the keys at the heights that nothing has
@@ -130,8 +131,25 @@ the second down. Suppose a program does that.
 5. So the program halts on `x^p y x^(p + M!) z` too, for large `p`. Contradiction.
 
 The proof needs characters of equal length. The interpreter gives a character past ASCII 8 bits or
-more, so for `x = \xaa` two runs of `x` can change `k` by different amounts: a program in the test
-halts with `p = q` and no bound on the accumulator. Whether one tells `p = q` there is open.
+more, and then a program can tell. For `x = \xaa`, `y = !` and `z = "` this one halts on `x^p y x^q z` iff `p = q`:
+
+```text
+.S      R
+ R    ..?.......!-?+R
+        -         R R
+        -
+        -
+        .
+        .
+        +
+ R+..+..R
+R               R
+```
+
+A round of the ring has eight reads, so `x` always meets them at the same bits. Each adds 4 in the first run. The `y` has 7 bits, so in the second run the bits
+are one read off, and each `x` takes off 4. The accumulator is 0 at the `?` near the end of the `p`th `x` there. If `q > p` the next character is an `x` and not `z`, and
+a bit tells which. If `q < p` it is never 0. A round of the input has an even number of bits more than a multiple of 8, so after four the ring is where it was, and has gained `16 (p - q) - 4 > 0`. Within
+these the tests see the same numbers for each `p - q`, and 4 more or the same if that is one more. So it is enough that none is 0 for `p - q = 1`, which the test checks.
 
 Both the machine and the program may go on forever when `p` and `q` differ. The
 machine can also be given the input again and again.
@@ -175,7 +193,10 @@ raises. So the class depends on the numbers read. All programs named here are in
 | numbers from a finite set, then an end mark | exactly the regular languages |
 | one number `v >= 0` | exactly the eventually periodic sets |
 | two numbers `>= 0` | exactly the semilinear relations |
-| `k` numbers | only semilinear relations, and from three on [not all of them](#one-linear-equation) |
+| three numbers | the semilinear relations [whose boundaries fit one of three families](#three-numbers) for each residue of the first |
+| three numbers, then one ignored | the same, but [a ray may split the families](#a-spare-number) |
+| four numbers | the boundaries of [one cell of a table](#four-numbers) |
+| `k` numbers | exactly those [a race tree decides](#race-trees), all semilinear |
 
 A *strand* is the path of one cod, with one copy followed at each `+`. A value is
 *large* if its size is more than the number of states (cell and heading). A strand with
@@ -273,6 +294,103 @@ proof](cod-emptiness-undecidable.md) do it: they start the next read at a time t
    `r v_1` and `v_d` after `s v_1` and `v_2`, or after just `v_2`, which is earlier. Contradiction. If `v_3` has the sign
    of `v_2`, take `|a_2| v_2` much larger. ∎
 
+<a id="three-numbers"></a>
+**Three numbers.** Read `x`, `y` and `z` in that order. Fix the residue of `x` modulo some `M` and that of `y`, and cut the plane of `x`
+and `y` into finitely many sectors by rays. Then whether a tuple is in the relation, for large `x` and `y`, changes with `z`
+only near finitely many points `z = p x + q y + c`, besides residues of `z`. Call such a point of type `x` if `q = 0`, `y` if `p = 0`,
+`y - x` if `p < 0 < q`, `x - y` if `q < 0 < p`, and `x + y` if both are positive.
+
+A program tells the relation **iff for each residue of `x` all its points, over every residue of `y` and every sector,
+are of types `x` and `y`, or `x` and `y - x`, or `y` and `x - y`.**
+
+*Only if.* A cod knows of a large number only the residue, once a strand of it has ended, and only of
+the numbers it descends from. There are three reads, and the reader of `z` has to know when to read.
+
+1. The cod that reads `x` decides, from its residue, how `y` and `z` are read. Either the reader of `y` reads `z` just after,
+   at once, which leaves it no time to learn anything of `y`. Or a strand of `x` reads `z`, at `b x` up to a constant. Or the
+   reader of `y` does, at `t + s y` if it read `y` at `t`. The rates may depend on the residue of `y` in the last case only.
+2. Let `y` be read at `a x`, or at a constant time with `a = 0`. A strand of `z` ends at `t_z + r z`, and other strands at
+   `r' x` or `a x + r' y`, with any rates. By step 2 of the equation proof a point where the relation changes is one where
+   two of them meet, so `z` is a fixed multiple of the difference of their starts. With `z` read just after `y` that gives
+   types `x` and `y`. With `t_z = b x`, `b > a`, it gives `x` and `y - x`, and with `t_z = a x + s y` it gives
+   `y` and `x - y`. Two linear functions that are not the same agree within a constant only near a line. ∎
+
+*If.* The reader of `x` reads `y` when a strand of `x` ends, `a x` with `a` small, and so knows its
+residue. Then it takes the way that the residue needs. In each the relation is a combination of comparisons
+of a strand of `z` with one of `x` or `y`, of `y` with `x`, of residues and of thresholds, each a strand that prints a tag.
+A small number is known exactly to its reader, and the rest is a relation of two numbers.
+[`parity`](../../src/esolangs/languages/cod/tests/cod_compiler.py) reads `x >= 4` and odd `y` and `z`, and tells
+`y >= x + z` for even `x` and `x > y + z` for odd `x`. For an even `x` one strand of `x` reads `y` at the bottom, and
+another, twice as slow, reads `z`. For an odd one a cod reads all three in turn, as in `total`. It is right on the 328 tuples
+up to 23 within 3 of the boundary, and on all 14,400 up to 39.
+
+So `z = |x - y|` cannot be told, since every residue has points of types `y - x` and `x - y`, though `y = x + z` and `x = y + z`
+can. The union of two relations that COD tells need not be one. Nor can it tell `y >= x + z` for even `y` and `x > y + z` for odd `y`.
+
+<a id="a-spare-number"></a>
+**A spare number.** Read a fourth number `w` after `z`, and let the relation not depend on it. Then a program tells a relation of `x`,
+`y` and `z` **iff for each residue of `x` and of `y` its points are of types `x` and `y`, or `x` and `y - x`, or `y` and `x - y`, or a ray
+`y = m x` splits them into `x` and `y - x` above it and `y` and `x - y` below.** So `z < |x - y|` can be told now.
+
+*Only if.* Two reads are left after `y`, so two cods can race for them: the first gets `z`, and the other `w`, which
+it does not need. A third would read past the end, which raises. So, as in step 1 of the three-number proof, `z` is read at the
+smaller of two times from `b x`, `a x + s y` and just after `y`. Only `b x` against `a x + s y` gives a ray, with `b > a` as `y` is read
+first. Above it a strand of `x` reads `z`, and step 2 gives `x` and `y - x`; below it the reader of `y` does, and gives `y` and `x - y`. ∎
+
+*If.* Each candidate prints a tag when it reads, so the order of those tells which got `z`, and then runs the three-number construction for
+its side with tags of its own. [`gap`](../../src/esolangs/languages/cod/tests/cod_compiler.py)
+reads odd `x`, `y` and `z`: the strands of `x` and `y` each print a tag when they end, and the first to end reads `z`, counts it off and
+prints. Its print comes before the other's first iff `z < |x - y|`. It is right on all 1,728 odd triples below 24. The same program
+on three numbers raises, as the second cod reads past the end.
+
+<a id="race-trees"></a>
+**`k` numbers: race trees.** This is the class without the machine. A number's *class* is its value if that is below some
+threshold, and else its residue modulo some `M`. A *race tree* is a set of *attempts*, each at a time: a constant, or an *end*
+`t + r v + c` of an earlier attempt, with `t` that attempt's time, `v` its number, `r >= 0` and `c` rational. The `i`-th attempt
+in time order gets `v_i`, ties in a fixed order, and there are never more than `k`. Which ends an attempt has, and which of
+them make attempts, depends only on the classes of the numbers on its chain; a large number's class is known only at its
+ends with `r > 0`. A program tells a relation **iff for some race tree whether a tuple
+is in it depends only on the classes of the numbers and the order of the ends.**
+
+*Only if.* Each read is an attempt. The cod that makes it descends from earlier reads along one chain and knows only their
+classes. A strand of a large value dies within a fixed time or ends at `t + r v`, up to a constant that depends on the class,
+so the times are ends; a cod that has not counted a large number off does not know its residue. A read past the last number raises. Between ends nothing depends on the values, so which cods print,
+meet or read, and in what order, depends only on the classes and on the order of the ends, with constants as close as
+the program needs.
+
+*If.* Each attempt is a cod on its way to a read dot. It splits by class as in `classify`, and copies count the number off
+at the rates of its ends, as in `compare`. Each end prints a tag of its own or walks to the next read dot, so the
+tags print in the order of the ends. Ways cross as in [the circuit
+proof](halting-cost.md#cod), with a filter for each known value. In `gap` the two strands of `x` and `y` make the
+attempts that race for `z` and `w`: its first prints tell `z < |x - y|`, and its second ones `z < w + |x - y|`.
+That is right on the 1,588 odd `x`, `y` and `z` below 24 off its boundary. Read as `z < |x - y|` instead, the second
+prints give 145 wrong answers.
+
+The one-equation, three-number and spare-number theorems are this read in the plane.
+
+<a id="four-numbers"></a>
+**Four numbers.** Read `x`, `y`, `z` and `w`, all large, with fixed classes. A *type* is a boundary's sign pattern, as for
+three numbers. A program tells a relation **iff its boundaries in `z` and in `w` fit one cell of this table, on each side
+of at most one ray in `x` and `y`**, with each choice made only from classes the reading cod knows:
+
+| `z` is read | `w` right after `z` | `w` at an end of `x` | of `y` | of `z` |
+| --- | --- | --- | --- | --- |
+| right after `y` (`z`: `x`, `y`) | `x`, `y`, `z` | `x`, `y - x`, `z - x` | `y`, `x - y`, `z - y` | `z`, `x - z`, `y - z` |
+| at an end of `x` (`x`, `y - x`) | `x`, `y - x`, `z` | `x`, `y - x`, `z - x` | ray | `z`, `x - z`, `y - x - z` |
+| at an end of `y` (`y`, `x - y`) | `y`, `x - y`, `z` | ray | `y`, `x - y`, `z - y` | `z`, `y - z`, `x - y - z` |
+
+*Ray:* an end of `x` and one of `y` race for `z`, as in `gap`. Where the end of `x` comes first `z` gets `x` and `y - x`
+and `w` gets `y`, `x - y` and `x + z - y`. Below, `z` gets `y` and `x - y` and `w` gets `x`, `y - x` and `y + z - x`.
+
+*Proof.* By the race-tree theorem each read is at the start, right after the one before, or at an end. With at most four
+attempts, an end of `x` and one of `y` are the only pair that can swap order for large numbers: the other times grow along
+one chain. A boundary in `w` is `w = (E - T) / r`, for an end `E` of `x`, `y` or `z` and the read time `T` of `w`; reading
+off `E - T` in each case gives the cell. ∎
+
+All boundaries in `w` share one `T`, so in a cell types of three numbers share the ratio of two coefficients: the ratio of `x` to `z`
+in `y - x - z`, for one. In the ray's cell, the `x` and `y` part of `x + z - y` or `y + z - x` vanishes on the ray. The types
+that never occur are `x + y`, `x + z`, `y + z`, `x + y + z`, `x + y - z` and `z - x - y`.
+
 **More than one stack.** [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
 reads three different odd numbers with three cods and prints which is the least, the
 middle and the greatest, in that order. Each loses 2 in a round of 44 ticks. All three
@@ -281,8 +399,8 @@ is printed first. A one-stack machine that reads the numbers in unary, one after
 other, cannot do this: the triples with `i < j < k` would make a context-free language,
 and they do not.
 
-So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Which
-semilinear relations on three or more numbers it can tell is open beyond single equations.
+So COD is neither weaker nor stronger than a one-counter or a one-stack machine. Races for
+every read but the last decide which cod gets which number.
 The order of two ends can decide an equation on a part of the plane only: `x + w = y + z`, read as `x`, `y`, `z`, `w`,
 where `y <= x`.
 

@@ -325,7 +325,9 @@ class TestInProcess:
         pytest.param(["--width", "20", REFERENCE, TABLE3], 20, True, id="first"),
         pytest.param([REFERENCE, TABLE3, "--width=20"], 20, False, id="equals"),
         # A bare ``--width`` wraps to the conventional default.
-        pytest.param([REFERENCE, TABLE3, "--width"], "default", False, id="bare"),
+        pytest.param(
+            [REFERENCE, "0110100010110111", "--width"], "default", False, id="bare"
+        ),
         # A following word is an argument, not a width.
         pytest.param(["--width", REFERENCE, TABLE3], None, True, id="bare_first"),
     ],

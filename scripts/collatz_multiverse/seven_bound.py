@@ -5,11 +5,10 @@ import tempfile
 from math import comb
 from pathlib import Path
 
+from esolangs.languages.collatz_multiverse._constants import _cm_constants, _cm_plan
 from esolangs.languages.collatz_multiverse.generator import (
     _CM_PAD,
     _cm_cells,
-    _cm_constants,
-    _cm_plan,
     collatz_multiverse,
 )
 
@@ -23,7 +22,7 @@ def _parameters(n: int = 7) -> str:
         for invert in (False, True)
     ]
     rows = [" ".join(map(str, base))]
-    for value in range(3, 64 if n == 10 else 61):
+    for value in range(3, 61):
         factor, addend = _cm_plan(value)
         build = sum(len(line) + 1 for line in _cm_constants({value}, pending={value}))
         capture = len(f"k{value}=z x+lineNumber,NOT PRINT.") - len(_CM_PAD)

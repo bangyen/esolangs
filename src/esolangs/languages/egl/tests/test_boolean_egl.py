@@ -94,10 +94,11 @@ def _check_folded() -> None:
     execution = bounds["execution"].formula
     workspace = bounds["workspace"].formula
 
-    for n in (4, 7):
+    for n in (4, 5):
         rng = random.Random(n)
         table = "".join(rng.choice("01") for _ in range(1 << n))
-        program = tools.egl(table)
+        weights, projected = tools.input_weights(table, n)
+        program = tools._grid(weights, projected, None, folded=True)
         assert program == ablate(table, "default")
         assert len(program) < len(ablate(table, "folded_rows"))
         for text in (program, _wrap(program, 1)):
@@ -120,26 +121,25 @@ def _check_folded() -> None:
 
 
 @pytest.mark.medium
-def test_quarter_folds_steer_every_constant_quarter() -> None:
-    from tests.proofs.measurement import measure
-    from tests.proofs.workspace import FORMULAS
-    from tests.support.evaluation import _evaluate
-
-    bound = FORMULAS["EGL"][0]
-    for n in (4, 6):
-        quarter = 1 << (n - 2)
-        # Parity keeps every other quarter, and so both halves, live.
-        live = "".join(str(i.bit_count() & 1) for i in range(3 * quarter))
-        for q in range(4):
-            for digit in "01":
-                table = live[: q * quarter] + digit * quarter + live[q * quarter :]
-                assert tools._constant_quarters(table, n) == [q]
-                program = tools._quartered(table, n, q)
-                assert _evaluate("EGL", program, inputs=n) == table
-                # Both open frames are priced: the term over-counts here by
-                # at most 2 bits, and is exact on the n=10 programs it wins.
-                _, bits = measure("EGL", table, written=True, program=program)
-                assert bound(n, program) - 2 <= bits <= bound(n, program)
-    # The race picks it at n=10: 1,907 chars against the 2,064-char grid.
-    parity = "".join(str(i.bit_count() & 1) for i in range(768))
-    assert "vv=^))^(-<" in tools.egl("1" * 256 + parity)
+def test_paired_cells_decode_under_folds_and_idle_inputs() -> None:
+    """A fold clears its answer, which can sit on the live arm's flag."""
+    rng = random.Random(1847)
+    live = "".join(rng.choice("01") for _ in range(32))
+    idle = "".join(live[row >> 1] for row in range(64))
+    for table in ("0" * 32 + live, live + "1" * 32, idle, live[::-1] + live):
+        programs = [
+            tools._grid(*tools.input_weights(table, 6), None, folded=True, paired=True)
+        ]
+        programs += [
+            tools._grid(
+                *tools.input_weights(rest, 5), None, folded=True, lead=lead, paired=True
+            )
+            for rest, lead in tools._constant_halves(table, 6)
+        ]
+        for program in programs:
+            got = ""
+            for row in range(64):
+                io = ScriptedIO(f"{row:06b}")
+                run(program, io)
+                got += io.getvalue()
+            assert got == table

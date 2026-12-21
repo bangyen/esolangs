@@ -212,9 +212,24 @@ def _prove_halt(vm: object) -> bool:
     return run_until_halt_or_cycle(vm)
 
 
-@pytest.mark.parametrize("name", sorted(BOOLEAN_EXAMPLES)[::10])
+#: Every tenth example per push; the weekly sweep takes the rest.
+_SAMPLED = sorted(BOOLEAN_EXAMPLES)[::10]
+
+
+@pytest.mark.parametrize("name", _SAMPLED)
 @pytest.mark.medium
 def test_boolean_example(name: str) -> None:
+    _check_example(name)
+
+
+@pytest.mark.weekly
+@pytest.mark.cost_evidence("the sample hid Vines' stale expected output (8712706b5)")
+@pytest.mark.parametrize("name", sorted(set(BOOLEAN_EXAMPLES) - set(_SAMPLED)))
+def test_every_unsampled_boolean_example(name: str) -> None:
+    _check_example(name)
+
+
+def _check_example(name: str) -> None:
     _module, _inputs, expected, _splitlines, _kwargs = BOOLEAN_EXAMPLES[name]
     path = BASE_DIR / "src/esolangs" / esolangs.describe(name).examples[0]
     stdin = BOOLEAN_GENERATED[name].stdin

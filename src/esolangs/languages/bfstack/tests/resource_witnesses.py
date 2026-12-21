@@ -27,4 +27,6 @@ def resource_corpus(n: int) -> tuple[str, ...] | None:
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return additional cases in the order used for resource measurement."""
     small = (_LONGEST[n], _WIDEST[n]) if n in _LONGEST else ()
-    return (_bfstack_worst(n), *_named_witnesses(n), *small)
+    # The slowest over every four-input table.
+    slow = ("1001000100010011",) if n == 4 else ()
+    return (_bfstack_worst(n), *_named_witnesses(n), *small, *slow)

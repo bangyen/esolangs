@@ -1,11 +1,13 @@
 """Tests for the Quassaunt Boolean generator."""
 
+import random
 from unittest.mock import patch
 
 import pytest
 
 import esolangs
 from esolangs.languages.quassaunt import generator
+from esolangs.languages.quassaunt.generator import _BIND_BYTES, quassaunt
 from esolangs.languages.quassaunt.interpreter import _Machine, run
 from esolangs.languages.quassaunt.tests.formulas import _chars
 from esolangs.languages.quassaunt.tests.resource_witnesses import balanced_size_witness
@@ -136,3 +138,30 @@ def test_balanced_size_witness_runs(n: int) -> None:
             esolangs.run("Quassaunt", program.source, stdin=stdin).unwrap().output
             == table[row]
         )
+
+
+@pytest.mark.parametrize("ignored", [None, 0, 12])
+def test_byte_symbols_answer_from_twelve_inputs(ignored: int | None) -> None:
+    """The table holds every byte value."""
+    n = 13 if ignored is not None else 12
+    rng = random.Random(12)
+    cells = [*range(256), *(rng.randrange(256) for _ in range(256))]
+    rows = "".join(f"{cell:08b}" for cell in rng.sample(cells, 512))
+    table = rows
+    if ignored is not None:
+        low = n - 1 - ignored
+        table = "".join(
+            rows[(row >> low + 1 << low) | row & (1 << low) - 1]
+            for row in range(1 << n)
+        )
+    program = quassaunt(table)
+    assert _BIND_BYTES in program
+    for row in (0, (1 << n) - 1, *rng.sample(range(1 << n), 6)):
+        io = ReadFirstIO(f"{row:0{n}b}!", expected=n)
+        machine = _Machine(program, io)
+        for _ in range(20_000):
+            if machine.halted:
+                break
+            machine.step()
+        assert machine.halted
+        assert io.getvalue() == table[row]

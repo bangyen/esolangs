@@ -139,6 +139,34 @@ def bit_chars(n: int, *, direct: bool) -> int:
     )
 
 
+def pair_chars(n: int, *, direct: bool) -> int:
+    """Price the two-rows-a-cell lookup over ``n`` essential inputs, n >= 2."""
+    half = 1 << (n - 1)
+    weights = [1 << (n - 2 - i) for i in range(n - 1)]
+    if direct:
+        code = 8 + n
+        load = code + 9 * (n - 1) + 3
+        tokens = [0, 0, code, 48, 0, 0, 2, -1, -1, *(-w for w in weights)]
+        for i in range(n - 1):
+            tokens += [-1, 4, 0, 3, 4, code + 9 * i + 9, 9 + i, load, 0]
+        tokens += [-1, 5, 0, load + 24, 0, load + 3, 3, 5, load + 12, 0, 1]
+        tokens += [load + 15, 6, 1, load + 18, 0, 7, load + 18, 8, 3, load + 18]
+        tokens += [3, -1, 0, 0, 0, -1]
+    else:
+        code = 14 + 3 * (n - 1) + half
+        load = code + 6 * (n - 1) + 3
+        tokens = [0, 0, 3, code, 48, 51, 2, -1, 9, 9, 8, load + 12, load + 15]
+        tokens.append(load + 18)
+        for i, weight in enumerate(weights):
+            tokens += [49, weight, code + 6 * (i + 1)]
+        for i in range(n - 1):
+            slot = 14 + 3 * i
+            tokens += [slot, -2, slot + 2, load + 1, slot + 1, 0]
+        tokens += [5, -2, 0, 8, code - 1, 0, 5, 6, 11, 9, 8, 12, 9, 6, 13]
+        tokens += [10, 8, 13, 4, 7, 0, -3, 4, 0]
+    return sum(len(str(token)) + 1 for token in tokens) + 2 * half - 1
+
+
 def bit_witness(n: int) -> str:
     """Square-popcount parity attains the bit-table ceiling at every small arity."""
     return "".join(str((row * row).bit_count() % 2) for row in range(1 << n))

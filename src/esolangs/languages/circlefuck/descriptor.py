@@ -9,10 +9,13 @@ from esolangs.registry._language import (
 )
 from esolangs.runtime._definition import RuntimeSpec
 
+#: An escape is one cell: its digits cannot be split.
+_TOKEN = r"\\(?:\d{3}|.)|."
+
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.generation.wrap import wrap_chars
+    from esolangs.generation.wrap import TokenWrapper
     from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
@@ -22,7 +25,7 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.circlefuck.generator", "circlefuck_request"
         ),
         layout=SourceLayout(
-            wrap=wrap_chars,
+            wrap=TokenWrapper(_TOKEN),
         ),
         # A sum, not a tree: a lookup over the essential inputs only.
         shape=Shape.REDUCING,

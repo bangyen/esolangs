@@ -58,15 +58,18 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
 
 @pytest.mark.medium
 def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
-    """Size is exactly ``13T/2 + 2n + 3`` for the positional lookup.
+    """Size is the blocks' from three inputs, the walk's below.
 
-    A narrow table compiles the shared tag diagram instead from n=12.
+    A narrow table compiles the shared tag diagram instead from n=14.
     """
     _check_diagram_terms()
-    _check_diagram_at_n12()
+    _check_diagram_at_n14()
     for n in (1, 2, 3, 4, 8):
         rows = 2**n
-        size = 13 * rows // 2 + 2 * n + 3
+        d, b = 1 << (n + 2) // 3, 1 << n - (n + 2) // 3
+        size = 2 * rows + d * d + 6 * d + 4 * b + 2 * n + 6
+        if n < 3:
+            size = 13 * rows // 2 + 2 * n + 3
         # A zero second-last row leaves the table asymmetric from two inputs.
         table = "1" * (rows - 2) + "01"
         assert len(boolean.bitwise_cyclic_tag(table)) == size
@@ -74,7 +77,10 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
 
 
 def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
-    """Linear in the table, wrapping only to eat a 0 answer, ending on its row."""
+    """Linear in the table, wrapping only to eat a 0 answer.
+
+    Below three inputs a run ends on its row; the blocks end a delay after it.
+    """
     for n in (1, 2, 3, 6):
         # Flipping row 1 keeps the positional lookup from two inputs.
         table = _parity(n)
@@ -92,8 +98,12 @@ def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
                 machine.step()
                 steps += 1
             counts.append(steps)
-        assert max(counts) <= 19 * rows // 4 + n + 2, (n, counts)
-        assert counts == sorted(counts), (n, counts)
+        if n < 3:
+            assert max(counts) <= 19 * rows // 4 + n + 2, (n, counts)
+            assert counts == sorted(counts), (n, counts)
+        else:
+            d, b = 1 << (n + 2) // 3, 1 << n - (n + 2) // 3
+            assert max(counts) == rows + d * (d + 1) // 2 + 3 * d + 3 * b + n + 3
 
 
 @pytest.mark.parametrize("n", [1, 3, 8])
@@ -154,19 +164,18 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
     assert worst_commands("Bitwise Cyclic Tag", n) >= t / 3
 
 
-def _check_diagram_at_n12() -> None:
-    """Twice the tag productions plus one ``0`` each beats 13T/2."""
+def _check_diagram_at_n14() -> None:
+    """Twice the tag productions plus one ``0`` each beats the blocks."""
     from esolangs.generation.tag_diagram import TagDiagram
     from esolangs.languages.bitwise_cyclic_tag.tests import formulas
     from tests.support.generator_support import measure_run
     from tests.support.witness_tables import mod3_narrow
 
-    n = 12
+    n = 14
     table = mod3_narrow(n)
     plan = TagDiagram(n, list(range(n)), table, boolean._INPUT)
     template = esolangs.generate("Bitwise Cyclic Tag", table)
-    assert template.source == boolean._compiled(plan).source
-    assert len(template.source) < 13 * (1 << n) // 2 + 2 * n + 3
+    assert template.source == boolean._compiled(plan.productions(), plan.queue()).source
     k = formulas.execution_terms(n, template.source)["K"]
     for row in (0,):
         bits = [row >> (n - 1 - i) & 1 for i in range(n)]
@@ -190,7 +199,7 @@ def _check_diagram_terms() -> None:
         n = 4
         used = essential_inputs(table, n)
         plan = TagDiagram(n, used, read_at(table, used, n), boolean._INPUT)
-        source = boolean._compiled(plan).source
+        source = boolean._compiled(plan.productions(), plan.queue()).source
         head, _, queue = source.partition(",")
         worst = (0, 0)
         for row in range(1 << n):

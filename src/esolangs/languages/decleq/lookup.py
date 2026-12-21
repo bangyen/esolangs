@@ -34,15 +34,17 @@ def dictionary(width: int) -> tuple[tuple[int, ...], tuple[int, ...]]:
     necklaces(1, 1)
     # Five cells precede the cycle. Raw ASCII 48/49 must address 1/2 so a
     # decrement branches on the input bit without the tree's 47 passes.
-    start = (cycle.index(1) - 1 - (48 - 5)) % len(cycle)
+    # A cycle shorter than that repeats until it reaches cell 49.
+    period = len(cycle)
+    start = (cycle.index(1) - 1 - (48 - 5)) % period
     cycle = cycle[start:] + cycle[:start]
-    cycle += cycle[: width - 1]
+    cycle = (cycle * (45 // period + 2))[: max(period + width - 1, 45)]
     mask = (1 << width) - 1
     pointers = [0] * (mask + 1)
     word = 0
     for offset, bit in enumerate(cycle):
         word = ((word << 1) | bit) & mask
-        if offset >= width - 1:
+        if offset >= width - 1 and not pointers[word]:
             pointers[word] = 5 + offset + 2
     return tuple(bit + 1 for bit in cycle), tuple(pointers)
 
@@ -50,16 +52,16 @@ def dictionary(width: int) -> tuple[tuple[int, ...], tuple[int, ...]]:
 class Lookup:
     """The decoder and directory addresses, independent of the word literals."""
 
-    def __init__(self, n: int, inputs: Sequence[int]) -> None:
+    def __init__(self, n: int, inputs: Sequence[int], width: int = 0) -> None:
         """Lay out code for the retained inputs and price the physical addresses."""
-        self.width = word_bits(n)
+        self.width = width or word_bits(n)
         low = self.width.bit_length() - 1
         size = 1 << len(inputs)
         page_bits = min(len(inputs) - low, (4 * n - 1).bit_length())
         self.page = 1 << page_bits
         high = len(inputs) - low - page_bits
         self.groups = 1 << high
-        self.start = 5 + (1 << self.width) + self.width - 1
+        self.start = 5 + len(dictionary(self.width)[0])
         code: list[int] = []
 
         def pc() -> int:

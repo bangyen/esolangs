@@ -99,7 +99,7 @@ exact = true
 arities = [1, 2, 3, 7]
 first = 1
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts through the scheduled exit tick" }
+description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}. E counts through the scheduled exit tick" }
 
 [resource_evidence.workspace]
 expression = "W + 2bl(n)"

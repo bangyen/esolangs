@@ -87,7 +87,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from threading import Lock
 from types import MappingProxyType
-from typing import Any, NamedTuple, cast
+from typing import Any, NamedTuple
 
 from esolangs.languages.circuit_diagram.interpreter._functions import (
     _BufferedClock,
@@ -296,7 +296,7 @@ def _drive(
         return []  # pragma: no cover - step() skips these before firing
     if gate.kind in (_ZERO, _ONE, _CLOCK):
         return []  # pragma: no cover - sources are loaded before generation one
-    return [(gate.outputs[0], _apply_gate(cast(_LogicGate, gate.kind), inputs))]
+    return [(gate.outputs[0], _apply_gate(gate.kind, inputs))]
 
 
 def _seconds_since_2000() -> int:

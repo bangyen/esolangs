@@ -262,6 +262,32 @@ def test_projected_zero_unit_and_short_banks() -> None:
     assert peak_bits == workspace_terms(9, template)["W"]
 
 
+@pytest.mark.medium
+@pytest.mark.parametrize("repeat", [1, 2])
+def test_chunked_words_answer_every_row(repeat: int) -> None:
+    """Every row of an eight-input table, at the claimed steps and bits.
+
+    Doubling each answer adds an ignored last input.
+    """
+    from scripts.docs.evidence import TableWitness
+
+    table = TableWitness(8, "random", 1847).table()
+    table = "".join(answer * repeat for answer in table)
+    n = len(table).bit_length() - 1
+    template = fractran(table)
+    assert template.split()[1] == "5/13"  # the guard's restoring prime
+    peak_steps = peak_bits = 0
+    for row, answer in enumerate(table):
+        code = fill_runs(template, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, _bits(row, n))
+        io = ScriptedIO()
+        steps, written = measure_run(_Machine(code, io), limit=1000)
+        assert io.getvalue() == str(1 + int(answer)), row
+        peak_steps = max(peak_steps, steps)
+        peak_bits = max(peak_bits, written.bits)
+    assert peak_steps == execution_terms(n, template)["E"]
+    assert peak_bits == workspace_terms(n, template)["W"]
+
+
 def test_distinct_state_cost_exceeds_the_packed_ceiling() -> None:
     from esolangs.languages.fractran.proof_formulas import scaling_terms
     from esolangs.languages.fractran.tests.resource_witnesses import tag_shape

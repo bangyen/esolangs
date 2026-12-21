@@ -88,23 +88,6 @@ def _suffolk_worst(n: int) -> str:
     return "01" * (h // 2) + "".join(map(str, seq[::-1]))
 
 
-# language-owners: ["Suffolk"]
-def _suffolk_deep(n: int) -> str:
-    """From n = 13 the DAG takes one- and two-skip tables: skip three rounds.
-
-    Two skipped sweep rounds in the first half, one in the second, at
-    different offsets, so the mixed blocks stay distinct (3n - 5 nodes).
-    """
-    m = 1 << (n - 1)
-
-    def half(skips: tuple[int, ...]) -> str:
-        return "".join(
-            str((r + 1 - sum(s <= r for s in skips)) & 1) for r in range(m - 1, -1, -1)
-        )
-
-    return half((m // 4 + 1, 3 * m // 4 + 4)) + half((m // 2 + 7,))
-
-
 # language-owners: ["BFStack"]
 def _bfstack_block(i: int, e: int) -> str:
     """2^e rows alternating from 1, repeating once: the worst block, distinct by ``i``.

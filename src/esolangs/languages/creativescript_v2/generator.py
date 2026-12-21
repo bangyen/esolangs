@@ -2,19 +2,19 @@
 
 Straight-line code, no jump.  ``set! N`` holds the table, read at its
 essential inputs, as one integer with bit ``r`` the answer for row ``r``.
-Each essential input ``x`` (least significant first) multiplies a divisor
-``p`` by ``1 + x(Q - 1)`` with ``Q = 2**2**m`` kept by squaring, so ``p`` ends
-as ``2**row``; ``N // p mod 2`` is the answer.  An ignored input is read
-into a scratch variable.  A constant run of 64 or more rows is computed,
-``2**L`` by squaring, when that is shorter than its digits.
+Each essential input ``x``, most significant first, squares a divisor ``p``
+and multiplies it by ``1 + x``, so ``p`` ends as ``2**row`` by Horner's rule;
+``N // p mod 2`` is the answer.  An ignored input is read and overwritten.
+A constant run of 64 or more rows is computed, ``2**L`` by squaring, when
+that is shorter than its digits.
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
 Size:
-    Theta(T) text for the literal plus 5 lines an essential input;
-    n=4 parity: 320 chars, n=10 parity: 1,025 chars; n=16 zero half:
-    11,181 chars against 20,860 random.  Commands: 6n+5, plus O(log T) a
+    Theta(T) text for the literal plus 3 lines an essential input past the
+    first; n=4 parity: 207 chars, n=10 parity: 756 chars; n=16 zero half:
+    10,558 chars against 20,422 random.  Commands: 4n+4, plus O(log T) a
     folded run.
     Constants use 6n+6 chars, n+1 commands and 1+bl(n+1)+bl(2n-1) written bits.
 """
@@ -100,21 +100,22 @@ def creativescript_v2(truth_table: str) -> str:
 
 
 def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:
-    name = {k: f"x{k}" for k in essential}
-    reads = [f"in! {name.get(k, 'z')}" for k in range(n)]
     head = [f"set! N {format_integer(int(table[::-1], 2))}", "set! one 1", "set! two 2"]
     folded = _folded_literal(table)
     if folded is not None and len("\n".join(folded)) < len("\n".join(head)):
         head = folded
-    lines = [*head, "set! q 2", *reads]
-    for count, k in enumerate(reversed(essential)):
-        # t = 1 + x(Q - 1): 1 for a zero bit, Q for a one.
-        lines += ["sub! q one t", f"mul! t {name[k]} t"]
-        # q - x*(q - 1) uses the same operations for a complemented bit.
-        factor = "sub! q t" if mask & (1 << count) else "add! t one"
-        lines += [f"{factor} p"] if not count else [f"{factor} t", "mul! p t p"]
-        if count < len(essential) - 1:
-            lines.append("mul! q q q")
+    lines = head
+    place = {k: len(essential) - 1 - at for at, k in enumerate(essential)}
+    for k in range(n):
+        lines.append("in! t")
+        if k not in place:
+            continue
+        # 2**x for a bit, 2**(1 - x) for a complemented one.
+        factor = "sub! two t t" if mask >> place[k] & 1 else "add! t one t"
+        if k == essential[0]:
+            lines.append(factor[:-1] + "p")
+        else:
+            lines += [factor, "mul! p p p", "mul! p t p"]
     return "\n".join([*lines, "div! N p N", "mod! N two N", "out! N"])
 
 

@@ -1,9 +1,22 @@
-"""Size bound for the ranked-name SendStuff diagram."""
+"""Size bounds for the ranked-name diagram and the one-constant program."""
 
+from esolangs.languages.sendstuff._constant import constant_table
 from esolangs.languages.sendstuff.generator import _MACROS
 
 
 def _chars(n: int, _: str) -> int:
+    """The shorter layout's worst case, both raced from seven inputs.
+
+    The constant is the program's only part that depends on the table: five
+    digits per 16 rows, all there when the last word is 10000 or more.
+    """
+    if n < 7:
+        return _diagram_chars(n)
+    blank = len(constant_table("0" * (1 << n), n, list(range(n)))) - 1
+    return min(_diagram_chars(n), blank + (5 << n) // 16)
+
+
+def _diagram_chars(n: int) -> int:
     """Bound the diagram by its widest layers and its ranked name widths.
 
     Depth d holds at most min(2^d, 2^(2^(n-d))) nodes (I in all, the root

@@ -1,11 +1,11 @@
-"""kxgxyo Boolean program generator: a decision tree no branch ever leaves.
+"""kxgxyo Boolean program generator: a decision tree races two other routes.
 
-Each node reads its input byte (0 or 1) and tests it: ``a z <one> r
-<zero>``.  A tree pushes no negative literal, so a value never returns
+Each node of the tree reads its input byte (0 or 1) and tests it: ``a z <one>
+r <zero>``.  A tree pushes no negative literal, so a value never returns
 to zero and the one-branch is never left: every leaf prints its answer and then spins in
 an empty loop on a nonzero top (``z r``), ending the run by an exact
 repeat.  Hence no ``r`` closing a node is ever reached and the zero test
-is never run on a zero that is read again, so the answers do not depend
+is never run on a zero that is read again, so a tree's answers do not depend
 on whether ``z`` pops the zero it skips on (the page leaves it open).
 A leaf pushes its own nonzero value (``k 48 g y z r``).  A last-level
 node whose halves are ``01`` answers its input: it prints 48 plus the
@@ -13,14 +13,16 @@ byte read and spins on that (``a k 48 x g y z r``).  A constant subtable
 reads the inputs it ignores (output follows the last read) and is then a
 leaf; a node whose halves agree reads its input untested.
 
+The stored lookup (lookup.py) pushes the table first and lets the inputs dig
+into it; it ships random tables from n=5.  The shared route (shared.py) keeps
+the subtable id as a value: about 34 chars a merge, and ``2m - m'`` merges a
+level of ``m`` subtables with ``m'`` children, so poly n on narrow tables.
+
 Size:
-    61T/4 - 7 chars at most for n>=2, reached by parity through n=4 (31
-    at n=1, by ``10``); n=4 parity: 237 chars.  The shared route
-    (shared.py) is taken where shorter: about 34 chars a merge, and
-    ``2m - m'`` merges a level of ``m`` subtables with ``m'`` children,
-    so poly n on narrow tables (mod3_narrow n=16: 1,455 chars against the
-    tree's 895,656), from n=5 on parity, and from about n=8 on random
-    tables (n=10 random 1847: 7,667 chars against the tree's 11,203).
+    At most 3T/4 + O(sqrt T log T) chars, the lookup's; through n=4 the worst
+    is 31, 54, 98 and 156.
+    n=4 parity: 150 chars; n=10 random 1847: 1,652 chars;
+    n=12 random 1847: 5,079 chars.
 
 Decisions:
     The tree writes a repeated subtree once per place it is reached: a
@@ -32,6 +34,7 @@ Decisions:
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.kxgxyo.lookup import lookup_kxgxyo
 from esolangs.languages.kxgxyo.shared import shared_kxgxyo
 from esolangs.runtime._program import Program
 
@@ -39,11 +42,11 @@ from esolangs.runtime._program import Program
 def kxgxyo(truth_table: str) -> str:
     """Build a kxgxyo program printing ``truth_table[row]`` for the inputs.
 
-    The tree races the shared route and wins ties.
+    The tree races the shared route and the stored lookup and wins ties.
     """
-    tree = _tree(truth_table)
-    shared = shared_kxgxyo(truth_table)
-    return shared if len(shared) < len(tree) else tree
+    routes = (_tree(truth_table), shared_kxgxyo(truth_table))
+    lookup = lookup_kxgxyo(truth_table)
+    return min((*routes, lookup) if lookup else routes, key=len)
 
 
 def _tree(truth_table: str) -> str:

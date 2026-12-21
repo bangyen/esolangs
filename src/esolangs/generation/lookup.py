@@ -145,3 +145,20 @@ def near_unanimity(table: str, n: int) -> bool:
         and table[-1] == bit
         and all(table[len(table) - 1 - (1 << i)] == bit for i in range(n))
     )
+
+
+def de_bruijn(order: int) -> str:
+    """Return the least cyclic string holding every ``order``-bit word, unrolled.
+
+    It joins the Lyndon words whose length divides ``order``, in order.
+    """
+    word, out = [0], ""
+    while word:
+        if order % len(word) == 0:
+            out += "".join(map(str, word))
+        word = [word[i % len(word)] for i in range(order)]
+        while word and word[-1]:
+            word.pop()
+        if word:
+            word[-1] = 1
+    return out + out[: order - 1]

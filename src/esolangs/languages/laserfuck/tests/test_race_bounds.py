@@ -3,6 +3,7 @@
 import pytest
 
 from esolangs.generation.grid import grid_area
+from esolangs.languages.laserfuck._chunks import chunk_splits, laserfuck_chunks
 from esolangs.languages.laserfuck.generator import (
     _laserfuck_default,
     _laserfuck_pool,
@@ -32,10 +33,12 @@ def test_crossing_witnesses(n: int) -> None:
         table = spread_table(n, ones)
         tree, lookup = _laserfuck_pool(table, None), _laserfuck_weighted(table)
         assert (grid_area(tree), grid_area(lookup)) == race_areas(n, ones)
-        snaked = _laserfuck_snaked(table)
+        others = [_laserfuck_snaked(table)]
+        if n >= 8:
+            others += [laserfuck_chunks(table, n, split) for split in chunk_splits(n)]
         source = _laserfuck_default(table, len(table).bit_length() - 1)
-        assert source in (tree, lookup, snaked)
-        assert grid_area(source) == min(map(grid_area, (tree, lookup, snaked)))
+        assert source in (tree, lookup, *others)
+        assert grid_area(source) == min(map(grid_area, (tree, lookup, *others)))
         sizes.append(grid_area(source))
         stream = ScriptedIO("1" * n + "Q")
         machine = _Machine(source.splitlines(), stream, FirstDraw(0))
@@ -49,7 +52,7 @@ def test_crossing_witnesses(n: int) -> None:
             assert written.bits <= workspace(n, source)
             if n >= 8:
                 assert steps <= execution(n, source)
-    # The snaked lookup undercuts the plain one, so the bound holds loosely.
+    # The other lookups undercut the plain one, so the bound holds loosely.
     assert max(sizes) <= area(n, "")
 
 

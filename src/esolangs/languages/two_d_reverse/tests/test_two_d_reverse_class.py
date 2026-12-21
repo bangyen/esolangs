@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.two_d_reverse.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.bit_steps import lower
@@ -91,6 +93,7 @@ def _stacks(code: str) -> str:
     return shown
 
 
+@pytest.mark.medium
 def test_compiled_machines_agree_with_a_simulator() -> None:
     check_stacks(
         compile_machine,

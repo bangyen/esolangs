@@ -1,9 +1,15 @@
 """Tests for the Markont interpreter: the page example and one test per rule."""
 
+import re
+from random import Random
+
 import pytest
 
 from esolangs.exceptions import ProgramError
+from esolangs.generation.template import InputSlot
+from esolangs.languages.markont.generator import _parts, _shortest, _spans, _wrap
 from esolangs.languages.markont.interpreter import run
+from esolangs.languages.markont.proof_formulas import size
 from esolangs.runtime.io import ScriptedIO
 
 _PAGE = """
@@ -82,7 +88,6 @@ def test_the_first_active_block_runs_and_repeats_while_active() -> None:
         "when(A<5){BUY1A LIMIT9}"
     )
     assert _out(code) == "Z 1\nA 6\n"
-    _check_interval_parts_cutoff()
 
 
 @pytest.mark.parametrize("code", ["when(A<1){BUY1a LIMIT1}", "when(A=1){}", "BUY1A"])
@@ -91,204 +96,96 @@ def test_text_outside_the_grammar_is_rejected(code: str) -> None:
         run(code, ScriptedIO())
 
 
-@pytest.mark.parametrize("n", [6, 10, 11])
-def test_ordered_pairs_respect_the_sweep_bound(n: int) -> None:
-    from esolangs import Language
-    from esolangs.languages.markont.interpreter import _Machine
-    from esolangs.languages.markont.proof_formulas import execution_terms
-    from esolangs.languages.markont.tests.resource_witnesses import resource_tables
-
-    language = Language("Markont")
-    template = language.generate(resource_tables(n)[0])
-    source = language.instantiate(template, [0] * n).source
-    machine = _Machine(source, ScriptedIO())
-    steps = 0
-    while not machine.halted:
-        machine.step()
-        steps += 1
-    assert "O 1" in machine.io.getvalue().splitlines()
-    assert steps <= execution_terms(n, template.source)["E"]
+def _wrong(parts: list[str | InputSlot], table: str) -> list[int]:
+    """Rows the template misses."""
+    n = len(table).bit_length() - 1
+    wrong = []
+    for row in range(1 << n):
+        bits = iter(f"{row:0{n}b}")
+        out = _out("".join(p if isinstance(p, str) else next(bits) for p in parts))
+        if f"O {table[row]}" not in out.splitlines():
+            wrong.append(row)
+    return wrong
 
 
-@pytest.mark.parametrize("n", range(7, 11))
-def test_each_interval_route_attains_its_bound(n: int) -> None:
-    from esolangs.generation.projection import essential_inputs
-    from esolangs.languages.markont.generator import _interval_parts
-    from esolangs.languages.markont.proof_formulas import route_bound
-    from esolangs.languages.markont.tests.resource_witnesses import route_table
-
-    for k in range(1, 6):
-        table = route_table(n, k)
-        parts = _interval_parts(table, n, essential_inputs(table, n), k)
-        size = sum(len(p) if isinstance(p, str) else 1 for p in parts)
-        assert size == route_bound(n, k), k
+def _random(n: int) -> str:
+    return f"{Random(1847).getrandbits(1 << n):0{1 << n}b}"
 
 
-@pytest.mark.parametrize("n", range(1, 6))
-def test_single_letter_size_profiles(n: int) -> None:
-    from functools import cache
-
-    from esolangs.languages.markont.proof_formulas import level_caps, size_terms
-    from esolangs.languages.markont.tests.resource_witnesses import _size_table
-
-    caps = level_caps(n)
-
-    @cache
-    def upper(depth: int, parents: int) -> int:
-        if not parents:
-            return 0
-        best = 0
-        for nodes in range(min(caps[depth + 1], 2 * parents) + 1):
-            for leaf in (0, 1):
-                children = nodes + leaf
-                if not 1 <= children <= 2 * parents:
-                    continue
-                prices = (
-                    [50] * (children * (children - 1))
-                    + [38, 37] * children
-                    + [25] * nodes
-                )
-                if len(prices) >= parents:
-                    block = 36 * parents + sum(sorted(prices, reverse=True)[:parents])
-                    sweep = 72 + 37 * children + 61 * leaf
-                    best = max(best, block + sweep + upper(depth + 1, nodes))
-        return best
-
-    from esolangs.languages.markont.generator import markont
-
-    assert len(markont(_size_table(n))) <= 61 + 37 * n + upper(0, 1)
-    # `upper` is the pre-round-4 bound (it prices both sweeps over the
-    # union of their targets); the provider was tightened below it in
-    # round 4 (per-side sweep pricing) and again at n=6 in round 7
-    # (transition sweep 316, not 320), so S now sits strictly under it.
-    # Attainment of S is enforced by the scaling formula tests.
-    assert size_terms(n, "")["S"] <= 61 + 37 * n + upper(0, 1)
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_every_small_table_is_answered(n: int) -> None:
+    size = 1 << n
+    for table in range(1 << size):
+        bits = f"{table:0{size}b}"
+        assert _wrong(_shortest(bits), bits) == []
 
 
-@pytest.mark.parametrize("short", range(15))
-def test_transition_pair_cover(short: int) -> None:
-    from itertools import islice
-
-    from esolangs.languages.markont.tests.resource_witnesses import (
-        _pairs,
-        _transition_cover,
-    )
-
-    # Fifteen nonzero masks, with the width boundary at every possible rank.
-    wide = 15 - short
-    widths = [1] * short + [2] * wide
-    for parents in (8, 16, 32, 64, 128):
-        cover = _transition_cover(short, wide, parents)
-        seen = set(cover)
-        fill = (p for p in _pairs(widths, 1, 14) if p not in seen)
-        pairs = [*cover, *islice(fill, parents - len(cover))]
-        assert len(set(pairs)) == parents
-        assert all(i >= 0 and j >= 0 and i != j for i, j in pairs)
-        names = dict.fromkeys(i for pair in pairs for i in pair if i != 14)
-        assert list(names) == list(range(14))
-        assert any(14 in pair for pair in pairs)
-        excess = parents - wide * (wide - 1)
-        loss = sum(i < short for pair in pairs for i in pair)
-        assert loss == max(short, excess, 2 * excess - 2 * wide * short)
+@pytest.mark.parametrize(
+    ("row", "slot"), [(1, 0), (1, 3), (2, 0), (2, 2), (3, 0), (3, 1), (3, 2)]
+)
+def test_every_split_answers_every_row(row: int, slot: int) -> None:
+    """Random, repeating and sparse chunks, whether or not the split ships."""
+    for table in (_random(6), "0110" * 8 + "0" * 24 + "1" * 8, "0" * 63 + "1"):
+        spans = _spans(list(range(6)), row, slot)
+        assert spans is not None
+        assert _wrong(_parts(table, 6, *spans), table) == []
 
 
-def _check_interval_parts_cutoff() -> None:
-    """Exercise both sides of the n=7 split-price-interval switch."""
-    import esolangs
-    from scripts.docs import evidence
-
-    language = esolangs.Language("Markont")
-    for witness in evidence.construction_boundaries("Markont")["interval_parts_cutoff"]:
-        n = witness.arity
-        table = witness.table()
-        template = esolangs.generate("Markont", table)
-        for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
-            inst = language.instantiate(template, [int(b) for b in f"{row:0{n}b}"])
-            out = esolangs.run("Markont", inst.source).unwrap()
-            assert esolangs.read_answer("Markont", out.output) == table[row]
+def test_a_count_off_by_one_misses_a_row() -> None:
+    """Positive control for the sweeps above."""
+    table = _random(4)
+    parts = _parts(table, 4, range(1), range(1, 1), range(1, 4))
+    assert _wrong(parts, table) == []
+    last = parts[-1]
+    assert isinstance(last, str)
+    count = re.search(r"BUY(\d+)A", last)
+    assert count is not None
+    parts[-1] = last.replace(count[0], f"BUY{int(count[1]) + 1}A", 1)
+    assert _wrong(parts, table)
 
 
-@pytest.mark.parametrize(("ignored", "k", "q"), [(5, 1, 1), (4, 2, 1)])
-def test_an_ignored_input_before_the_tail_splits_at_the_gap(
-    ignored: int, k: int, q: int
+@pytest.mark.parametrize(
+    "ignored", [(0,), (1,), (2,), (3,), (4,), (5,), (0, 5), (2, 3)]
+)
+def test_ignored_inputs_are_dropped_wherever_they_stand(
+    ignored: tuple[int, ...],
 ) -> None:
-    """A gap just before the last ``k`` inputs ships a ``k``-bit split.
-
-    Its A-span skips the ignored input, which reads and drops a slot.
-    Random 1847 over the other six inputs.
-    """
-    import random
-
-    import esolangs
-    from esolangs.languages.markont import generator
-
-    base = format(random.Random(1847).getrandbits(64), "064b")
-    low = 6 - ignored
     table = "".join(
-        base[(r >> (low + 1)) << low | r & ((1 << low) - 1)] for r in range(128)
+        _random(6)[
+            sum(1 << 5 - i for i in range(6) if row >> 5 - i & 1 and i not in ignored)
+        ]
+        for row in range(64)
     )
-    used = [i for i in range(7) if i != ignored]
-    split = generator._interval_parts(table, 7, used, k, q)
-    assert generator._best_parts(table) == split
-    language = esolangs.Language("Markont")
-    template = esolangs.generate("Markont", table)
-    for row in range(128):
-        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
-        out = esolangs.run("Markont", inst.source).unwrap()
-        assert esolangs.read_answer("Markont", out.output) == table[row]
+    assert _wrong(_shortest(table), table) == []
 
 
-def test_four_read_inputs_race_only_splits_with_an_a_span() -> None:
-    """With four of seven inputs read, ``k = 4`` and ``5`` leave no A-span."""
-    import random
-    from unittest.mock import patch
-
-    import esolangs
-    from esolangs.languages.markont import generator
-
-    base = format(random.Random(1847).getrandbits(16), "016b")
-    kept = [0, 2, 4, 6]
-    table = "".join(
-        base[sum(((r >> (6 - i)) & 1) << (3 - j) for j, i in enumerate(kept))]
-        for r in range(128)
-    )
-    built: set[int] = set()
-    split = generator._interval_parts
-
-    def record(table: str, total: int, used: list[int], k: int, q: int) -> object:
-        built.add(k)
-        return split(table, total, used, k, q)
-
-    with patch.object(generator, "_interval_parts", record):
-        generator._best_parts(table)
-    assert built == {1, 2, 3}
-    language = esolangs.Language("Markont")
-    template = esolangs.generate("Markont", table)
-    for row in range(128):
-        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
-        out = esolangs.run("Markont", inst.source).unwrap()
-        assert esolangs.read_answer("Markont", out.output) == table[row]
+def test_sixteen_rows_a_count() -> None:
+    """A count of 16 rows ships from n=16 alone, so it is forced here."""
+    table = _random(5)
+    parts = _parts(table, 5, range(0), range(1), range(1, 5))
+    for row in (0, 1, 15, 30):
+        source = "".join(
+            p if isinstance(p, str) else f"{row:05b}"[sum(map(_slot, parts[:i]))]
+            for i, p in enumerate(parts)
+        )
+        assert f"O {table[row]}" in _out(source).splitlines()
 
 
-@pytest.mark.parametrize(("k", "q"), [(3, 1), (4, 2), (5, 3)])
-def test_slot_splits_answer_every_row(k: int, q: int) -> None:
-    """A run activating ``2^q``-row slots answers every row, forced at n=7.
+def _slot(part: str | InputSlot) -> bool:
+    return not isinstance(part, str)
 
-    q=3 ships only from n=17 (1.07x there, 1.40x at n=20), so it is forced.
-    """
-    import random
-    from unittest.mock import patch
 
-    import esolangs
-    from esolangs.generation.projection import essential_inputs
-    from esolangs.languages.markont import generator
+def test_an_ignored_input_saves_more_than_it_costs() -> None:
+    """The size bound charges every input as essential; one ignored adds 12."""
+    assert all(size(n + 1) - size(n) >= 12 for n in range(1, 40))
 
-    table = format(random.Random(1847).getrandbits(128), "0128b")
-    split = generator._interval_parts(table, 7, essential_inputs(table, 7), k, q)
-    language = esolangs.Language("Markont")
-    with patch.object(generator, "_best_parts", lambda _: split):
-        template = esolangs.generate("Markont", table)
-    for row in range(128):
-        inst = language.instantiate(template, [int(b) for b in f"{row:07b}"])
-        out = esolangs.run("Markont", inst.source).unwrap()
-        assert esolangs.read_answer("Markont", out.output) == table[row]
+
+def test_line_breaks_keep_the_answer() -> None:
+    """Every width leaves each literal whole."""
+    table = _random(5)
+    parts = _shortest(table)
+    whole = "".join(p if isinstance(p, str) else "1" for p in parts)
+    for width in range(1, 60):
+        source = _wrap(parts, width).source.replace("$", "1")
+        assert source.replace("\n", "") == whole
+        assert _out(source) == _out(whole)

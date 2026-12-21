@@ -1,86 +1,54 @@
 """Collatz Multiverse source-size terms and attaining tables."""
 
-import math
 import random
 import re
-from collections import Counter
-from fractions import Fraction
-from functools import cache
+from itertools import product
 
-from esolangs.generation.lookup import packed_cells
-from esolangs.languages.collatz_multiverse.generator import (
-    _cm_chunk_table,
-    _cm_constants,
-    _cm_emit_address,
+from esolangs.languages.collatz_multiverse.horner import (
+    RENAMED,
+    cell_bits,
+    horner_lines,
 )
 
-#: Proved worst sizes at n = 5..10; language.toml cites each certificate.
-_PROVED = {5: 2082, 6: 3412, 7: 4126, 8: 5238, 9: 7427, 10: 11685}
+#: Proved worst sizes at n = 5..9; language.toml cites each certificate.
+_PROVED = {5: 2082, 6: 3412, 7: 4126, 8: 5238, 9: 7427}
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price four-row lookup overhead, the proved n = 5..10 maxima P, and the
-    upper bound G from thirteen inputs."""
-    proved = _PROVED.get(n, 0)
-    needed = {48, *range(4, 61, 4), *(1 << j for j in range(n - 2))}
-    lines = _cm_constants(needed)
-    _cm_emit_address(lines, n, list(range(n)), n - 2, 1)
-    overhead = len("\n".join(lines))
-    return {"F": overhead, "G": _chunk_race(n) if n >= 13 else 0, "P": proved}
+    """The proved n = 5..9 maxima P and the cells' bound H from ten inputs."""
+    return {"P": _PROVED.get(n, 0), "H": _cells_bound(n) if n >= 10 else 0}
 
 
-@cache
-def _chunk_race(n: int) -> int:
-    """Bound the shorter polarity of the eight-bit chunk table.
+def _cells_bound(n: int) -> int:
+    """The frame around the cells, then their lines, every name at its longest.
 
-    Only names vary: every byte takes a line, every constant's name one
-    character or two, and the 45 most used take one.  Those 45 occur at least
-    as often as any weighting of total 45 and at most 1 each.  Weigh the
-    constants the decoder repeats fully and the rest of 1..127 evenly: a byte
-    or its complement is at most 127, so each cell counts in one polarity,
-    and the two lengths average to a bound.  A byte of 0 or 255 saves more on
-    its empty line than it adds.
+    A byte used u times takes min(2u, 2 + u) lines, concave in u, so 256 bytes
+    used alike take the most.  Longer repeated blocks are constants only where
+    that saves lines, and a multiplier a size takes three.
     """
-    cells = 1 << (n - 3)
-    words = [f"{byte:08b}" for byte in range(1, 255)]
-    table = "".join(words[i % 254] for i in range(cells))
-    lengths, uses = Fraction(0), Counter[int]()
-    for invert in (False, True):
-        program = _cm_chunk_table(table, n, list(range(n)), invert=invert)
-        names = re.findall(r"\bk(\d+)\b", program)
-        lengths += len(program) - sum(map(len, names)) + len(names)
-        uses.update(map(int, names))
-    # The cells' own share of those uses: every byte once a polarity.
-    for i in range(cells):
-        code = ord(packed_cells(words[i % 254], 8)[0])
-        uses.subtract((code, 255 - code))
-    ranked = sorted(range(1, 128), key=lambda value: -uses[value])
-    least = max(
-        sum(uses[value] for value in ranked[:full])
-        + Fraction(45 - full, 127 - full)
-        * (sum(uses[value] for value in ranked[full:]) + cells)
-        for full in range(45)
+    digits = "".join(map("".join, product("01", repeat=4)))
+    lines = horner_lines(digits * (1 << (n - 6)), n, list(range(n)))
+    repeats = [at for at, line in enumerate(lines) if line.startswith("u")]
+    cells = lines.index("i=z x+k1,NOT PRINT.")
+    reads = lines.index("w0=z x+input,NOT PRINT.")
+    frame = lines[: min([*repeats, cells])] + lines[reads:]
+    # Constants past 2,752 names take three characters.
+    bytes_, blocks = 1 << (n - 3), 272 + ((1 << n) // 16)
+    width = 2 if blocks < 2700 else 3
+    stored = f"A[i]=z x+{'a' * width},NOT PRINT.\ni={'a' * width} x+aa,NOT PRINT.\n"
+    pushed = f"{'a' * width}={'a' * width} x+{'a' * width},NOT PRINT.\n"
+    return (
+        sum(len(re.sub(RENAMED, "a" * width, line)) + 1 for line in frame)
+        + len("i=z x+aa,NOT PRINT.\n")
+        + (1 << (n - cell_bits(n))) * len(stored)
+        + min(2 * bytes_, bytes_ + 515 + 3 * cell_bits(n)) * len(pushed)
+        - 1
     )
-    return math.floor((lengths - least) / 2)
 
 
 def size_witness(n: int) -> str:
-    """Return an attaining table from nine inputs onward."""
-    assert n >= 9
-    if n <= 12:
-        counts = (6, 9, 9, 6, 7, 9, 10, 6, 10, 6, 8, 8, 8, 8, 10, 8)
-        extra = (1 << (n - 6)) - 8
-        table = "".join(
-            f"{mask:04b}"[::-1] * (count + extra) for mask, count in enumerate(counts)
-        )
-        if n == 12:
-            # Its sorted cells repeat whole subtables, which the shared route
-            # takes; this fixed shuffle keeps the address weights out of
-            # array pads and leaves the packed lookup shorter.
-            cells = [table[i : i + 4] for i in range(0, len(table), 4)]
-            random.Random(4).shuffle(cells)
-            table = "".join(cells)
-        return table
-    rare = (0, 0, 8, 9, 9, 10, 11, 12, 13, 13, 15)
-    table = "".join(f"{mask:04b}"[::-1] for mask in rare)
-    return table + "0111" * ((1 << (n - 2)) - len(rare))
+    """Every byte as often, shuffled: few repeats longer than a byte."""
+    assert n >= 11
+    cells = [f"{byte % 256:08b}" for byte in range(1 << (n - 3))]
+    random.Random(4).shuffle(cells)
+    return "".join(cells)

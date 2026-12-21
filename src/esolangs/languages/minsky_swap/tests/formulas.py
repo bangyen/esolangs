@@ -1,29 +1,55 @@
 """Minsky Swap's emitted characters: the commands line, then the jump targets."""
 
-import re
 from decimal import Decimal
 from math import comb
 
-#: Maxima at n = 1..7, whose proofs language.toml cites.
+#: Maxima at n = 1..7 of the pair cascade and the diagram, whose proofs
+#: language.toml cites.
 _PROVED = {1: 25, 2: 38, 3: 57, 4: 92, 5: 163, 6: 263, 7: 436}
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """R: the most the shorter of the pair cascade and the diagram takes.
+    """R: the most the shortest of the cascades and the diagram takes.
 
     With p ``10`` pairs the cascade takes a constant plus p, so it wants many,
     while every other pair a block holds is what tells it from the next: p
     caps each level's distinct nodes, and the diagram's length with them.
     """
-    if n < 8:
+    if n < 7:
         return {"R": _PROVED[n]}
+    held = min(held_chars(n, 2), held_chars(n, 3))
+    if n == 7:
+        return {"R": min(_PROVED[n], held)}
     rows = 1 << (n - 1)
     cascade = _full_chars(n, "") - (rows - 1)
-    return {
-        "R": max(
-            min(cascade + p, diagram_chars(level_widths(n, p))) for p in range(rows)
-        )
-    }
+    race = max(min(cascade + p, diagram_chars(level_widths(n, p))) for p in range(rows))
+    return {"R": min(race, held)}
+
+
+def held_chars(n: int, held: int) -> int:
+    """The longest cascade with ``held`` inputs kept back, all of them essential.
+
+    One ``~`` takes the top place, whose target is 6, so that the ladder and
+    its answers are whole; every other target is as wide as place 0's.
+    """
+    size, rows = 1 << held, 1 << (n - held)
+    top = (1 << size) - 1
+    answers = top + 2 * size - 1
+    bottom = 6 + 3 * top
+    body = bottom + 1 + answers
+    targets = [body, *[2] * answers]
+    at = body - 1
+    for i in range(n - held):
+        at += 6 + (rows >> (i + 1))
+        targets += [at + 1] * 2
+    for before in range(held):
+        most = 2 * ((1 << before) - 1)
+        done = at + 3 * most + 1
+        targets += [1 if i % 2 else done - 2 * i for i in range(most)]
+        at = done + 1
+    at += 1 + rows
+    targets += [at + 1, 6, *[bottom] * (rows - 1)]
+    return at + sum(len(str(target)) + 1 for target in targets)
 
 
 def level_widths(n: int, p: int) -> list[int]:
@@ -116,18 +142,17 @@ def _diagram_commands(program: str) -> int:
     return len(commands) if commands.startswith("~~+*~*$") else 0
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """K: a diagram's longest path over (line, second register) at each input.
+def _diagram_run(program: str) -> tuple[int, int]:
+    """A diagram's most steps and largest second register, over every input.
 
-    A ``~`` on 0 jumps, else it decrements; an input's run adds 0 or 2.
-    The one leaf swaps to the first register, always 0, for its last jump.
+    Walks the reachable (line, second register) at each input.  A ``~`` on 0
+    jumps, else it decrements; an input's run adds 0 or 2.  The one leaf
+    swaps to the first register, always 0, for its last jump.
     """
-    if not _diagram_commands(program):
-        return {"K": 0}
     commands, targets = program.split("\n", 1)
     jumps = iter(map(int, targets.split()))
     target = {at: next(jumps) for at, ch in enumerate(commands, 1) if ch == "~"}
-    worst = 0
+    worst = most = 0
     # Line 1 jumps the leaves to line 6, whose ``*`` holds the second register.
     paths = {(7, 0): 2}
     while paths:
@@ -135,6 +160,7 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
         for (start, held), taken in paths.items():
             for register in (held, held + 2):
                 line, value, steps = start + 2, register, taken + 2
+                most = max(most, value)
                 holds = True
                 while line <= len(commands) and commands[line - 1] != "$":
                     steps += 1
@@ -143,6 +169,7 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
                         holds = not holds
                     elif ch == "+":
                         value += holds
+                        most = max(most, value)
                     elif holds and value:
                         value -= 1
                     else:
@@ -155,17 +182,21 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
                     key = line, value
                     reached[key] = max(reached.get(key, 0), steps)
         paths = reached
-    return {"K": worst}
+    return worst, most
+
+
+def execution_terms(_: int, program: str) -> dict[str, int]:
+    """K: a diagram's most steps."""
+    return {"K": _diagram_run(program)[0] if _diagram_commands(program) else 0}
 
 
 def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """W: a diagram's line, pointer, registers, dump flag and input cursor.
+    """W: a diagram's exact peak.
 
-    The line stays within count + 1; the first register within 1; a level's
-    sums fit its ``~`` cascade, so the second within the longest one.
+    Every run ends on the command count; the pointer, the first register,
+    always 0, and the dump flag take a bit each.
     """
     count = _diagram_commands(program)
     if not count:
         return {"W": 0}
-    sums = max(map(len, re.findall("~+", program.split("\n", 1)[0])))
-    return {"W": (count + 1).bit_length() + sums.bit_length() + 4}
+    return {"W": count.bit_length() + _diagram_run(program)[1].bit_length() + 3}

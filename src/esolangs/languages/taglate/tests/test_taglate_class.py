@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.taglate.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.counter_machine import REPORTING, Machine
@@ -127,6 +129,7 @@ def _run(code: str) -> str:
     return (first + second).translate(str.maketrans("12", "01"))
 
 
+@pytest.mark.medium
 def test_compiled_machines_agree_with_a_simulator() -> None:
     check_stacks(
         compile_machine,

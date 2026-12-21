@@ -13,20 +13,20 @@ bits on a closed two-column ring.  A ``width`` exceeded rotates the
 program counterclockwise (two columns for n <= 2; otherwise the rail
 width includes trailing ignored inputs).
 ``balance`` may instead split the table into strips the first inputs select
-(:func:`_clockwise_banded`): n=6 random
-184 -> 106 on a side, n=9 1107 -> 270.  The default is
+(:func:`_clockwise_banded`): n=8 random
+272 -> 174 on a side, n=9 528 -> 270.  The default is
 :func:`_clockwise_flat`, which lays the gadgets in one band
 (five rows, ``5T + 8n + 4`` wide when every input is essential):
 area ``25T + 40n + 20`` where the stack
 costs ``(2T + 9n + 2)(2n + 15)`` ([ablations.flat_band]).
 
-From five essential inputs, :func:`_four_lane` splits the doubling gadgets
+From four essential inputs, :func:`_four_lane` splits the doubling gadgets
 across two bands and shares four westbound tail lanes (``00``, ``01``, ``10``,
-``11``) for the last essential input: 14 rows, ``14T + 196`` cells from
-``n = 6`` (``756`` cells at ``n = 5``).
+``11``) for the last essential input: 11 rows, ``11T + 176`` cells from
+``n = 6`` (484 and 616 at ``n = 4`` and 5).
 Size:
-    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,874 chars,
-    n=10 random 1847: 10,970 chars, n=12 random 1847: 43,258 chars.
+    O(T) cells, T=2**n over all inputs; n=8 random 1847: 2,886 chars,
+    n=10 random 1847: 10,982 chars, n=12 random 1847: 43,270 chars.
     Symmetric tables from two inputs count set bits in 15n² + 45n + 50 cells.
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
@@ -84,8 +84,10 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
         counted = _clockwise_flat(indexed, [_READS] * total, 0, count_ones=True)
         if width is None or grid_width(counted) <= width:
             best = counted
-    if best is None:
-        best = _Lookup(truth_table, total, used).render(width)
+    if best is None or width is None:
+        # Counting loses to the lanes at n=5 alone, 650 cells to 616.
+        lookup = _Lookup(truth_table, total, used).render(width)
+        best = min(best or lookup, lookup, key=lambda p: (grid_area(p), len(p)))
     shared = _diagram(truth_table, total, used, width, beat=grid_area(best))
     if shared is None or (width is not None and grid_width(shared) > width):
         return best
@@ -208,8 +210,8 @@ class _Lookup:
         """Choose the flat, four-lane, or narrower stacked layout."""
         if width is None:
             best = self.flat
-            if len(self.reads) >= 5:
-                # The four-lane lookup beats flat from n=5 ([ablations.compact_bands]).
+            if len(self.reads) >= 4:
+                # The four-lane lookup beats flat from n=4 ([ablations.adjacent_lanes]).
                 four = _four_lane(self.indexed, self.reads, self.trailing)
                 best = min(best, four, key=lambda p: (grid_area(p), len(p)))
             return best
@@ -218,7 +220,7 @@ class _Lookup:
         candidates = [_fit_width(self.table, layout, program, width)]
         if grid_width(flat) <= width:
             candidates.append(flat)
-        if len(self.reads) >= 5:
+        if len(self.reads) >= 4:
             four = _four_lane(self.indexed, self.reads, self.trailing)
             if grid_width(four) <= width:
                 candidates.append(four)
@@ -335,9 +337,13 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
 
     Each pair of entries shares one of four westbound lanes (``00``, ``01``,
     ``10``, ``11``) that read the last essential input once, print the
-    selected bit, and merge onto column 0.  The first band runs east on rows
-    0-2; the last gadget runs west under the lanes, turned half a turn, so
-    its rail reads the next input and climbs straight into the countdown.
+    selected bit, and merge onto column 0.  A lane can only join a climb that
+    carries a nonzero value, which the row between two joins adds, so lanes
+    ``01`` and ``11`` climb column 0 past ``00`` and ``10``, and those climb
+    column 2 past ``01``, then turn round above the countdown to join column 0.
+    The first band runs east on rows 0-2; the last gadget runs west under the
+    lanes, turned half a turn, so its rail reads the next input and climbs
+    straight into the countdown.
     """
     m = len(reads)
     grid = _Grid()
@@ -361,7 +367,7 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
     cd_row = top + 2
     # Each lane reads the trailing inputs after printing, west of its ``;``.
     tail = _READS * trailing
-    climb_col = 5 + tail + reads[-1]
+    climb_col = 7 + tail + reads[-1]
     cd_start = climb_col + 1
     half = 1 << (m - 1)
 
@@ -378,7 +384,7 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
     band.place(rail_end, 0, "R")
     for k in range(reads[m - 2]):
         band.place(rail_end - 1 - k, 0, ".")
-    rail_row = cd_row + 10
+    rail_row = cd_row + 7
     for (x, y), char in band.cells.items():
         grid.place(descent - x, rail_row - y, char)
     for x, y in ((descent, top - 1), (climb_col, cd_row)):
@@ -391,27 +397,43 @@ def _four_lane(indexed: str, reads: list[int], trailing: int) -> str:
         if j + 1 < half:
             grid.place(x + 1, cd_row, "-")
         c = int(indexed[2 * j : 2 * j + 2], 2)
-        ly = cd_row + 1 + 2 * c
+        ly = cd_row + 1 + c
         grid.place(x, ly, "!")
         if seen[c]:
             grid.place(x - 1, ly, "+")
         seen[c] = True
 
+    # Column 2 turns round above the countdown, zeroed for its join.
+    for x, y, char in (
+        (2, cd_row - 1, "R"),
+        (3, cd_row - 1, "R"),
+        (3, cd_row, "R"),
+        (1, cd_row, "S"),
+        (0, cd_row, "!"),
+    ):
+        grid.place(x, y, char)
     for c in range(4):
-        ly = cd_row + 1 + 2 * c
-        grid.place(0, ly, "R" if c == 3 else "!")
-        if c:
-            grid.place(0, ly - 1, "+")
-        grid.place(1, ly, "S")
+        ly = cd_row + 1 + c
+        # Each column's lowest lane needs no test, and the other column's "+"
+        # is undone by the "S" west of it.
+        if c % 2:
+            grid.place(0, ly, "R" if c == 3 else "!")
+            grid.place(1, ly, "S")
+            if c == 1:
+                grid.place(2, ly, "+")
+        else:
+            grid.place(0, ly, "+")
+            grid.place(2, ly, "R" if c else "!")
+            grid.place(3, ly, "S")
         for k in range(tail):
-            grid.place(2 + k, ly, ".")
-        grid.place(2 + tail, ly, ";")
+            grid.place(4 + k, ly, ".")
+        grid.place(4 + tail, ly, ";")
         if c in (2, 3):
-            grid.place(3 + tail, ly, "+")
+            grid.place(5 + tail, ly, "+")
         if c in (0, 3):
-            grid.place(4 + tail, ly, "S")
+            grid.place(6 + tail, ly, "S")
         for k in range(reads[-1]):
-            grid.place(5 + tail + k, ly, ".")
+            grid.place(7 + tail + k, ly, ".")
     return grid.render()
 
 

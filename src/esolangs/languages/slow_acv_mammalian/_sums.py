@@ -170,11 +170,12 @@ def _apply(st: _Sums, tok: str, bit: int) -> None:
         st.append(st.ptr, st.acc % st.io_modulus)
         st.acc = 0
     elif tok == "ACCEPT":
-        if st.acc % _MODULUS != 48:
+        # At 48 it appends the bit; at 0, the digit (the Horner arm's last read).
+        if st.acc % _MODULUS not in (0, 48):
             raise AssertionError(
                 f"ACCEPT entered with acc % {_MODULUS} == {st.acc % _MODULUS}"
             )
-        st.n0 += bit
+        st.n0 += (48 + bit) ^ st.acc % _MODULUS
     elif tok == "CONSUME":
         cells = st.cells[st.ptr]
         mid = len(cells) // 2

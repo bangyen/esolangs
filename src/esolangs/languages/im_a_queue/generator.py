@@ -1,0 +1,123 @@
+"""im a queue Boolean program generator: a marker bit fires one word of the table.
+
+Every input is enqueued first, so each stands at the front once.  An input of
+weight ``w`` then enqueues ``w`` zeros if it is 1.  The first ``h`` inputs put
+their row ``r`` in zeros before a marker 1, and one cell per row follows: ``0b``
+for each of its ``g`` entries, then ``;``.  The marker is at the front in cell
+``r`` alone, so only that word is enqueued, whole, at two characters an entry.
+
+The word sits ``r`` places late.  Either cell ``j`` enqueues ``G - 1 - j``
+zeros before its word, which cancels that, or a run of ``G - 1`` ones ahead of
+the marker does: ``00;`` that often meets ``G - 1 - r`` of them.
+
+The other inputs' zeros come before the word, stored backwards with a 0 behind
+it, so ``g - 1`` removals leave its entry in front; ``01`` copies a 1 to the
+end, and what is left is removed.  The 0s that start a word are left out: the
+queue then runs dry early, and the last bit removed is a 0 all the same.
+
+With ``h = 0`` the word is enqueued outright.  The smallest split and way of
+cancelling ships.  A symmetric table is ``h = 0`` with one entry per count and
+every weight 1.
+
+Size:
+    2T + 4g + 11G + O(n) chars with G = 2^floor((n-1)/2) rows of g = T/G;
+    n=4 parity: 43 chars, n=8 random 1847: 727 chars,
+    n=12 random 1847: 9,041 chars.
+"""
+
+from collections.abc import Iterable, Sequence
+
+from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.languages.im_a_queue.descriptor import PAIR
+
+_INPUT = InputSlot(1, PAIR)
+
+
+def im_a_queue(truth_table: str) -> str:
+    """Return the template computing ``truth_table``."""
+    return _layout(truth_table).source
+
+
+def _layout(truth_table: str) -> TemplateLayout:
+    n = _validate_truth_table(truth_table)
+    reads = ("1", _INPUT) * n
+    if (bit := constant_output(truth_table)) is not None:
+        return layout_fragments((*reads, "1" + bit + ";" * (n + 2)))
+    used = essential_inputs(truth_table, n)
+    table = read_at(truth_table, used, n)
+    if (counts := counted_outputs(table, len(used))) is not None:
+        weights = dict.fromkeys(used, 1)
+        return layout_fragments((*reads, _outright(weights, n, counts)))
+    splits = [(high, ones) for high in range(len(used)) for ones in (False, True)]
+    high, ones = min(splits, key=lambda split: _cost(table, split[0], ones=split[1]))
+    return layout_fragments((*reads, _body(table, used, n, high, ones=ones)))
+
+
+def _words(table: str, width: int) -> tuple[list[str], str]:
+    """Return each row's word without the 0s it starts with, and what picks.
+
+    Where a word is two short, some entry's removals just empty the queue.  The
+    page leaves ``0x`` on an empty queue open, so a ``10`` goes before ``01``.
+    """
+    words = [table[at : at + width] for at in range(0, len(table), width)]
+    cut = [word.lstrip("0") for word in words]
+    guarded = sum(max(0, width - 1 - len(word)) for word in cut) > 1
+    if not guarded:
+        cut = [word.zfill(width - 1) for word in cut]
+    guard = "10" if guarded else ""
+    left = max(map(len, cut)) + 3 + guarded
+    return cut, "10" + ";" * (width - 1) + guard + "01" + ";" * left
+
+
+def _cost(table: str, high: int, *, ones: bool) -> tuple[int, int]:
+    """Return what a split adds in characters, then in instructions."""
+    rows, width = 1 << high, len(table) >> high
+    words, pick = _words(table, width)
+    pairs, removals = width + sum(map(len, words)), pick.count(";")
+    if high:
+        run = rows - 1 if ones else 0
+        pairs += rows + 3 * run + (0 if ones else rows * (rows - 1) // 2)
+        removals += rows + 2 * run
+    size = 2 * pairs + removals + len(pick) - pick.count(";")
+    return size, pairs + removals
+
+
+def _body(table: str, used: Sequence[int], n: int, high: int, *, ones: bool) -> str:
+    """Return all that follows the inputs, with ``high`` of them picking a row."""
+    rows, width = 1 << high, len(table) >> high
+    weights = {
+        place: size >> depth + 1
+        for size, places in ((rows, used[:high]), (width, used[high:]))
+        for depth, place in enumerate(places)
+    }
+    if high == 0:
+        return _outright(weights, n, table)
+    split, (words, pick) = used[high], _words(table, width)
+    run = rows - 1 if ones else 0
+    body = _take(weights, range(split)) + "11" * run + "10" * run + "11"
+    body += _take(weights, range(split, n)) + "00;" * run + ";" * run
+    for left, word in zip(reversed(range(rows)), words, strict=True):
+        zeros = 0 if ones else left
+        body += "00" * zeros + "".join("0" + bit for bit in reversed(word)) + ";"
+    return body + pick
+
+
+def _outright(weights: dict[int, int], n: int, entries: str) -> str:
+    """Enqueue ``entries`` as one word, behind the inputs' zeros."""
+    (word,), pick = _words(entries, len(entries))
+    body = _take(weights, range(n))
+    return body + "".join("1" + bit for bit in reversed(word)) + pick
+
+
+def _take(weights: dict[int, int], places: Iterable[int]) -> str:
+    """Remove each input, after its weight in zeros; an ignored one adds none."""
+    return "".join("00" * weights.get(place, 0) + ";" for place in places)
+
+
+def im_a_queue_request(request: GenerationRequest) -> TemplateLayout:
+    """Emit source through the declared generation request interface."""
+    return _layout(request.table)

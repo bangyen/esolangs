@@ -5,11 +5,14 @@ A shared program (:mod:`.shared`) gets its own exact worst steps and bits.
 
 from esolangs.generation.grid import grid_area
 from esolangs.generation.lookup import constant_output
+from esolangs.languages.laserfuck._chunks import chunk_splits
 from esolangs.languages.laserfuck.generator import _laserfuck_weighted, laserfuck
 from esolangs.languages.laserfuck.shared import shared_bounds
 
 #: Only the shared route moves to its first hot cell and sets it first.
 _SHARED = " }}}>>>+"
+#: Only the chunked lookup reads at once, on cell 0.
+_CHUNKED = " }}},"
 
 
 def race_areas(n: int, ones: int) -> tuple[int, int]:
@@ -56,12 +59,35 @@ def execution(n: int, program: str) -> int:
     if program.startswith(" }}" + "," * n + "}-#/)"):
         return n + 488 + program.partition("\n")[0].endswith("+x")
     rows = program.split("\n")
+    if rows[0].startswith(_CHUNKED):
+        return _chunk_steps(n, rows)
     if rows[0].startswith(" }}}v"):
         # The snaked lookup has no ring: no run meets a cell twice.
         return len(rows) * max(map(len, rows))
     # A lookup's width plus four steering steps per taken arm, where
     # projection only shrinks T and removes arms.
     return max(_tree_steps(n, rows), 4 * (1 << n) + 57 * n + 8)
+
+
+def _chunk_steps(n: int, rows: list[str]) -> int:
+    """The beam crosses a row once, but for the ring, and its turns."""
+    laps = max(
+        ((1 << (split - 1)) - 1) * (2 * (1 << (n - 1 - split)) + 18)
+        for split in chunk_splits(n)
+    )
+    return len(rows) * (max(map(len, rows)) + 4) + laps
+
+
+def _chunk_bits(n: int, rows: list[str]) -> int:
+    """A cell's depth takes three bits, its sign and touched flag two.
+
+    Past the cells lie the sum, two counters, the cell read into and the one
+    before it; pointer, cursors, beam, jump and dump latch come last.
+    """
+    cells, split = 1 << (n - 1 - (n - 1) // 2), n // 2
+    beam = (len(rows) - 1).bit_length() + (max(map(len, rows)) - 1).bit_length()
+    tape = 5 * cells + 3 * (split + 2) + 16
+    return tape + (cells + 4).bit_length() + 2 * n.bit_length() + 5 + beam
 
 
 def _tree_steps(n: int, rows: list[str]) -> int:
@@ -131,6 +157,8 @@ def workspace(n: int, program: str) -> int:
     first = crossing(n) if n >= 7 else 1
     lookup = 4 * (1 << n) - first + 2 * n + 2 * n.bit_length() + 16
     lines = program.split("\n")
+    if lines[0].startswith(_CHUNKED):
+        return _chunk_bits(n, lines)
     if lines[0].startswith(" }}}v"):
         # Snaked: the beam spans the grid's rows and columns, the pointer
         # the presets, each of which keeps its depth, sign and touched bit.

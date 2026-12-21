@@ -143,7 +143,7 @@ def test_exhaustive_four_input_size() -> None:
 
 
 def test_packed_price_fits_the_private_tree_witness() -> None:
-    from esolangs.languages.stisp._packed import PackedLookup
+    from esolangs.languages.stisp._packed import NestedLookup
 
     for n in range(21, 1024):
         rows = 1
@@ -154,7 +154,7 @@ def test_packed_price_fits_the_private_tree_witness() -> None:
         lower = 15 * total // 52 + 2 * blocks - 3
         if rows == 16:
             lower = max(lower, (5 * 65536 - 40000) * blocks // 65536 + 3 * (blocks - 1))
-        assert PackedLookup.tail(n).size() <= lower
+        assert NestedLookup.plan(n).size() <= lower
 
 
 def test_packed_address_wraps_between_input_bits() -> None:

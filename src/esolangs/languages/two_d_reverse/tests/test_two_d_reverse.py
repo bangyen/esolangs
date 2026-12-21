@@ -1,8 +1,11 @@
 """Tests for the 2D-Reverse interpreter: the page's examples and commands."""
 
+from itertools import permutations
+
 import pytest
 
 from esolangs.exceptions import ProgramError
+from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
 from esolangs.languages.two_d_reverse.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 
@@ -88,3 +91,21 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
         assert machine.io.getvalue().splitlines()[0] == f"{answer} 0"
         peak = max(peak, written.bits)
     assert workspace_terms(3, template.source)["W"] == peak
+
+
+@pytest.mark.parametrize("commonest", list(permutations(("00", "01", "10", "11"), 2)))
+def test_every_choice_of_cheap_pairs_decodes(commonest: tuple[str, str]) -> None:
+    """Each two commonest pairs pick their own polarities and lanes."""
+    from esolangs.languages.two_d_reverse.generator import _lookup, _render
+
+    rows = ["00", "01", "10", "11", commonest[0], commonest[0], commonest[0]]
+    rows = [*rows, commonest[1]]
+    table = "".join(row[k] for k in (0, 1) for row in rows)
+    template = _render(_lookup(table, 4, [0, 1, 2, 3], paired=True))
+    for row in range(16):
+        bits = iter(f"{row:04b}")
+        code = "".join(
+            ("+" if next(bits) == "1" else ".") if ch == TEMPLATE_CHAR else ch
+            for ch in str(template.source)
+        )
+        assert _out(code).startswith(f"{table[row]} 0\n")

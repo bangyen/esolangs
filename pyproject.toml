@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "esolangs"
-version = "2.8.1"
+version = "2.9.0"
 description = "A curated collection of esoteric programming language interpreters"
 authors = [{name = "Bangyen Pham", email = "bangyenp@gmail.com"}]
 license = "GPL-3.0-or-later"
@@ -39,8 +39,8 @@ dev = [
     "pytest-cov>=4.0.0",
     "pytest-xdist>=3.8.0",
     "pytest-timeout>=2.3",
-    "ruff==0.17.6",
-    "mypy==2.4.1",
+    "ruff==0.17.8",
+    "mypy==2.5.0",
     "pre-commit>=3.0.0",
     "Pillow>=11.3.0",
     "actionlint-py>=1.7.12.25",

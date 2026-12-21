@@ -1,16 +1,19 @@
 """Force a generator's size races to ship each candidate in turn.
 
-A size race (``min(..., key=len)`` or ``sorted(..., key=len)``) ships its
-shortest candidate without running it, so a candidate that rarely wins is
-rarely executed.  :func:`race_outcomes` finds every (call site, candidate
-index) a corpus reaches; :func:`forced` makes one site pick one index,
-whatever the lengths, so the program it shipped can be run.
+A size race (``min`` under any key or over tuples, or ``sorted(...,
+key=len)``) ships its shortest candidate without running it, so a candidate
+that rarely wins is rarely executed.  :func:`race_outcomes` finds every (call
+site, candidate index) a corpus reaches; :func:`forced` makes one site pick
+one index, whatever the lengths, so the program it shipped can be run.
 
 The hooks replace the module globals ``min`` and ``sorted`` in every
 generator module and clear their ``functools`` caches, which would replay
-an unforced choice.  A comparison with ``len`` on both sides is a race of
-two, 0 for False and 1 for True: the hooks swap in function code whose
-comparisons report to them.
+an unforced choice.  A comparison with ``len``, or one other function, on
+both sides is a race of two, 0 for False and 1 for True: the hooks swap in
+function code whose comparisons report to them.
+
+Races were once seen only under ``len``.  COD picks by ``min((area, rise,
+i))``, so its test forced nothing and passed while it shipped wrong answers.
 """
 
 from __future__ import annotations
@@ -79,6 +82,17 @@ def _measures(node: ast.AST) -> bool:
     )
 
 
+def _same_call(left: ast.expr, right: ast.expr) -> bool:
+    """Whether both sides are calls of one plain function, as in f(a) < f(b)."""
+    names = [
+        side.func.id
+        for side in (left, right)
+        if isinstance(side, ast.Call) and isinstance(side.func, ast.Name)
+    ]
+    plain = {"min", "max", "abs", "int", "ord", "sum"}
+    return len(names) == 2 and names[0] == names[1] and names[0] not in plain
+
+
 class _Compared(ast.NodeTransformer):
     """Pass each ordering of two lengths through ``__race__``; build losers.
 
@@ -94,8 +108,10 @@ class _Compared(ast.NodeTransformer):
         if not (
             len(node.ops) == 1
             and isinstance(node.ops[0], ordered)
-            and _measures(node.left)
-            and _measures(node.comparators[0])
+            and (
+                (_measures(node.left) and _measures(node.comparators[0]))
+                or _same_call(node.left, node.comparators[0])
+            )
         ):
             return node
         hook = ast.Name("__race__", ast.Load())
@@ -138,6 +154,8 @@ class _Races:
 
     def __init__(self, caches: list[Any]) -> None:
         self.seen: dict[Site, int] = {}
+        #: Sites racing on anything but plain lengths, far more numerous.
+        self.keyed: set[Site] = set()
         self.force: tuple[Site, int] | None = None
         self.fired = 0
         self.caches = caches
@@ -147,12 +165,14 @@ class _Races:
         for cache in self.caches:
             cache.cache_clear()
 
-    def _pick(self, lengths: Sequence[int]) -> int:
+    def _pick(self, lengths: Sequence[Any], *, keyed: bool = False) -> int:
         frame = sys._getframe(2)  # _pick <- min/sorted <- the race
         code = frame.f_code
         path = code.co_filename.split("src/esolangs/")[-1]
         site = (path, code.co_qualname, frame.f_lineno)
         self.seen[site] = max(self.seen.get(site, 0), len(lengths))
+        if keyed:
+            self.keyed.add(site)
         if self.force and self.force[0] == site and self.force[1] < len(lengths):
             self.fired += 1
             return self.force[1]
@@ -162,12 +182,11 @@ class _Races:
         return bool(self._pick([1, 0] if result else [0, 1]))
 
     def min(self, *args: Any, key: Callable[..., Any] | None = None, **kw: Any) -> Any:
-        if key is not len:
-            return _min(*args, key=key, **kw) if key else _min(*args, **kw)
         items = list(args[0]) if len(args) == 1 else list(args)
-        if not items:
-            return _min(items, key=len, **kw)
-        return items[self._pick([len(item) for item in items])]
+        if not items or (key is None and not isinstance(items[0], tuple)):
+            return _min(items, key=key, **kw)
+        keys = [key(item) for item in items] if key else items
+        return items[self._pick(keys, keyed=key is not len)]
 
     def sorted(self, items: Any, /, *, key: Any = None, reverse: bool = False) -> Any:
         if key is not len or reverse:
@@ -220,6 +239,17 @@ def hooked() -> Generator[_Races]:
         races.clear()
 
 
+#: Candidates forced a site: searches over widths or states weigh hundreds.
+_OUTCOMES = 8
+
+
+def spread[T](found: Sequence[T], most: int) -> list[T]:
+    """At most ``most`` of ``found``, evenly spaced and both ends kept."""
+    if len(found) <= most:
+        return list(found)
+    return [found[round(i * (len(found) - 1) / max(1, most - 1))] for i in range(most)]
+
+
 def race_outcomes(
     races: _Races, build: Callable[[str], object], tables: Sequence[str], per: int
 ) -> dict[tuple[Site, int], list[str]]:
@@ -233,14 +263,9 @@ def race_outcomes(
         except GeneratorCapError:
             continue
         for site, count in races.seen.items():
-            for index in range(count):
+            for index in spread(range(count), _OUTCOMES):
                 reach[site, index].append(table)
-    return {
-        key: [found[round(i * (len(found) - 1) / max(1, per - 1))] for i in range(per)]
-        if len(found) > per
-        else found
-        for key, found in reach.items()
-    }
+    return {key: spread(found, per) for key, found in reach.items()}
 
 
 @contextlib.contextmanager

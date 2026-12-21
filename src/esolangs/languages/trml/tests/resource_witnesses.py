@@ -13,7 +13,20 @@ _SMALL = {
 
 def resource_tables(n: int) -> tuple[str, ...]:
     """Return the maxima's tables, from n = 8 one that names each level."""
-    return _SMALL.get(n, ()) if n < 8 else (named_path(n),)
+    if n < 8:
+        return _SMALL.get(n, ())
+    return (named_path(n), *((even_blocks(n),) if n in _EVEN_SEED else ()))
+
+
+#: Shuffles whose eight-row subtables repeat too little to be worth a name.
+_EVEN_SEED = {8: 1, 9: 192}
+
+
+def even_blocks(n: int) -> str:
+    """Return every four-row block equally often: all 14 names, both constants."""
+    blocks = [f"{i % 16:04b}" for i in range(1 << (n - 2))]
+    random.Random(_EVEN_SEED[n]).shuffle(blocks)
+    return "".join(blocks)
 
 
 def named_path(n: int) -> str:

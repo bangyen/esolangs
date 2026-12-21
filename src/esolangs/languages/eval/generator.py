@@ -1,6 +1,7 @@
 """Eval Boolean program generator: a literal table halved once per input.
 
-The table is stored in Gray order. A zero discards the top half; a one
+The table is stored in Gray order, two rows an entry where that is shorter
+(:func:`_paired`). A zero discards the top half; a one
 reverses then discards it, leaving that half reversed. Carried reversals
 complement the lower index bits, which the Gray layout compensates. Each
 halving consumes its input copy without a restoring reversal.
@@ -23,13 +24,13 @@ is the lookup; a dynamic program over each group's characters picks them.
 All race on characters, the earlier build winning ties.
 
 Size:
-    About T chars: n=10 random 1847: 1,276 chars, n=16 and: 242 chars
+    At most about 3T/4 chars: n=10 random 1847: 924 chars, n=16 and: 242 chars
     (15n+2 counted).  All drops together take about T^(1/3).
     A diagram group of r reads and w-bit ids costs 2^r w + 5r chars and drops.
     Constants: n + 2 chars, n + 3 commands including frame completion.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from functools import cache
 from operator import attrgetter
 from typing import NamedTuple
@@ -75,9 +76,9 @@ def _layout(truth_table: str) -> TemplateLayout:
     table = permute_truth_table(truth_table, tuple(reversed(range(n))))
     used = essential_inputs(table, n)
     built = _ordered(table, n, used)
-    diagram = _diagram(table, n)
-    if len(diagram.source) < len(built.source):
-        built = diagram
+    for other in (_paired(table, n, used), _diagram(table, n)):
+        if other is not None and len(other.source) < len(built.source):
+            built = other
     if (outputs := counted_outputs(truth_table, n)) is None:
         return built
     return min(built, _counted(outputs), key=lambda layout: len(layout.source))
@@ -169,21 +170,67 @@ def _ordered(truth_table: str, n: int, used: list[int]) -> TemplateLayout:
     """Render a validated table with its already known essential inputs."""
     reduced = read_at(truth_table, used, n)
     values = "".join("`" if bit == "1" else "0" for bit in _gray_order(reduced))
-    remaining = len(reduced)
-    used_set = set(used)
-    sizes = []
-    for level in range(n):
-        if level in used_set:
-            remaining //= 2
-            sizes.append(remaining)
-        elif used_set:
-            # A constant's drains are dead weight: no halving step swaps
-            # back to the read stack, so staged inputs sit until ``.``
-            # (5n+2 -> 2n+2, measured n = 2..8).  With an essential input
-            # the drains stay -- dropping them would let a reordered
-            # build win (n = 3, 00001111: 24 vs 27), breaking no-reorder.
-            sizes.append(0)
-    return layout_fragments((*(_EVAL_INPUT,) * n, values, _halvings(sizes), "."))
+    # A constant's drains are dead weight: no halving step swaps back to the
+    # read stack, so staged inputs sit until ``.`` (5n+2 -> 2n+2, measured
+    # n = 2..8).
+    levels = range(n if used else 0)
+    steps = _halvings(_drops(levels, used, len(reduced)))
+    return layout_fragments((*(_EVAL_INPUT,) * n, values, steps, "."))
+
+
+def _drops(levels: Iterable[int], used: list[int], entries: int) -> Iterator[int]:
+    """Yield the entries each level drops, zero for an ignored input.
+
+    The drains stay: dropping them would let a reordered build win (n = 3,
+    00001111: 24 vs 27), breaking no-reorder.
+    """
+    for level in levels:
+        if level in used:
+            entries //= 2
+            yield entries
+        else:
+            yield 0
+
+
+#: The value v holding a pair's rows: on v plus the last input, 0 and 1 answer
+#: 1, and -1, 2 and 3 answer 0.
+_PAIRS = {"01": -1, "11": 0, "10": 1, "00": 2}
+
+
+def _push(value: int, above: int | None) -> str:
+    """Return the shortest push of ``value``, perhaps off a copy of ``above``."""
+    starts = [("0", 0), ("`", 1), *([] if above is None else [("^", above)])]
+    return min(
+        (char + "+-"[value < start] * abs(value - start) for char, start in starts),
+        key=len,
+    )
+
+
+def _paired(truth_table: str, n: int, used: list[int]) -> TemplateLayout | None:
+    """Hold two rows an entry and add the last essential input to the one left.
+
+    ``^?-`` folds 1 onto 0, the two values answering 1; the test for zero then
+    picks an end of the two answers.  Complementing both swaps the cheap
+    values with the dear ones, so the shorter takes at most 3/4 a row.
+    """
+    if len(used) < 2:
+        return None
+    reduced = read_at(truth_table, used, n)
+    last = used[-1]
+    built = []
+    for answers, rows in (
+        ("0`", reduced),
+        ("`0", reduced.translate(str.maketrans("01", "10"))),
+    ):
+        pairs = [rows[at : at + 2] for at in range(0, len(rows), 2)]
+        values = [_PAIRS[pairs[i ^ (i >> 1)]] for i in range(len(pairs))]
+        pushes = "".join(map(_push, values, (None, *values)))
+        pick = f"~=~?+^?-={answers}~=~?*"
+        steps = _halvings(_drops(range(last), used, len(pairs))) + pick
+        steps += _halvings(0 for _ in range(last + 1, n))
+        built.append((pushes, steps.replace("~~", "")))
+    pushes, steps = min(built, key=lambda parts: len(parts[0]))
+    return layout_fragments((*(_EVAL_INPUT,) * n, pushes, steps, "."))
 
 
 def _diagram(table: str, n: int) -> TemplateLayout:

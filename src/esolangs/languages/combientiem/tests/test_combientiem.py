@@ -1,9 +1,13 @@
 """Tests for the Combientièm interpreter: one test per stated rule."""
 
+from random import Random
+
 import pytest
 
 from esolangs.exceptions import HaltError
+from esolangs.languages.combientiem import generator
 from esolangs.languages.combientiem.interpreter import run
+from esolangs.languages.combientiem.lookup import lookup
 from esolangs.runtime.io import ScriptedIO
 
 
@@ -55,37 +59,36 @@ def test_removing_from_an_empty_continuation_halts(code: str) -> None:
         run(code, ScriptedIO())
 
 
-@pytest.mark.parametrize("nodes", [5, 9, 32])
-def test_name_limited_witness(nodes: int, monkeypatch: pytest.MonkeyPatch) -> None:
-    from esolangs import Language
-    from esolangs.languages.combientiem import proof_formulas
-    from esolangs.languages.combientiem.interpreter import _Machine
-    from esolangs.languages.combientiem.tests.resource_witnesses import resource_tables
-    from scripts.benchmark import WrittenState
+@pytest.mark.parametrize("k", [1, 2, 3])
+@pytest.mark.parametrize("width", [0, 17])
+def test_stored_table_answers_every_row(k: int, width: int) -> None:
+    """Idle inputs, constant blocks and line breaks inside the table."""
+    rng = Random(1847)
+    idle = "".join(rng.choice("01") for _ in range(64))
+    tables = [idle * 2, "0" * 60 + "0110" + idle, "01" * 64]
+    tables.append("".join(idle[r & 31] for r in range(128)))
+    for table in tables:
+        names = iter(generator._names(generator._TABLE_NAMES))
+        units = lookup(table, k, generator._INPUT, names)
+        template = generator._layout(units, table=True, width=width).source
+        assert template.count("$") == 7
+        if width:
+            assert max(map(len, template.split("\n"))) <= width
+        got = ""
+        for row in range(128):
+            source = template
+            for bit in f"{row:07b}":
+                source = source.replace("$", "ab"[int(bit)], 1)
+            got += _out(source)
+        assert got == table
 
-    # A reduced budget exercises partial layers and a path shorter than n.
-    monkeypatch.setattr(proof_formulas, "_name_capacity", lambda: nodes)
-    n = 8
-    depth = min(n, nodes)
-    stride = 1 << (n - depth)
-    (table,) = resource_tables(n)
-    row = next(
-        i for i in range(0, len(table), 2 * stride) if table[i] != table[i + stride]
-    )
-    language = Language("Combientièm")
-    template = language.generate(table)
-    source = language.instantiate(template, list(map(int, f"{row:08b}"))).source
-    io = ScriptedIO()
-    machine = _Machine(source, io)
-    written = WrittenState(machine.workspace_snapshot())
-    steps = 0
-    while not machine.halted:
-        machine.step()
-        steps += 1
-        written.sample(machine.workspace_snapshot())
-    assert io.getvalue() == table[row]
-    assert len(source) == 7 * nodes + n + 29
-    assert steps <= 6 * nodes + 11 * depth + 3 * n + 34
-    assert (
-        written.bits == 8 * (11 * nodes + n + 44) + (2 * (nodes + 12)).bit_length() + 2
-    )
+
+def test_stored_table_takes_over_by_length() -> None:
+    from esolangs.languages.combientiem.tests.resource_witnesses import every_block
+
+    for n, size in ((6, 32), (8, 128), (9, 128), (12, 1024), (15, 4096)):
+        k = 1 if n <= 8 else 2 if n <= 14 else 3
+        units, stored = generator._units(every_block(n, max(k, 2)))
+        assert stored
+        fixed = {1: 75, 2: 203, 3: 2923}[k]
+        assert generator._size(units) == size + 19 * n + fixed

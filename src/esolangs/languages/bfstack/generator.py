@@ -4,13 +4,13 @@ Up to eight essential inputs are summed into a byte starting at zero.
 The decoder tests before each decrement and applies the differences between
 entries while unwinding.  An entry is an answer, or a code for the 2 or 4 rows
 that the last one or two inputs pick from: its place in a sequence holding
-every such pattern once, so those inputs add their own place to it and one
+every such pattern, so those inputs add their own place to it and one
 shared lookup answers (:func:`_bfstack_coded`).  Wider tables branch on the
 leading inputs into blocks, which rejoin before the last inputs are read.
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 665 chars,
-    n=10 and: 638 chars, n=10 random 1847: 3,677 chars.
+    n=10 and: 638 chars, n=10 random 1847: 3,191 chars.
     Constants use L=2n+50+b chars/commands;
     written workspace 6+bl(L)+bl(n) bits.
     A projected identity retains its raw input byte: 2n chars/commands.
@@ -86,24 +86,57 @@ def _bfstack_small(
     )
 
 
-#: Sequences holding each pattern of 2^h rows once, by h.
-_PATTERNS = {1: "01100", 2: "0000100110101111000"}
+#: Cyclic sequences holding each pattern of 2^h rows once, by h.
+_PATTERNS = {1: "0110", 2: "0000100110101111"}
 
 
-def _bfstack_coded(weights: Sequence[int], table: str, held: int) -> str:
+def _sequence(held: int, places: int) -> str:
+    """Return the shared lookup with ``places`` places, repeating its period."""
+    return (_PATTERNS[held] * 4)[: places + (1 << held) - 1]
+
+
+def _codes(patterns: Sequence[str], places: dict[str, list[int]]) -> list[int]:
+    """Return a place for each pattern, moving least from one to the next.
+
+    A best path to every place of the current pattern is kept, so the work is
+    linear in the patterns.
+    """
+    best = {place: place for place in places[patterns[0]]}
+    steps = []
+    for pattern in patterns[1:]:
+        back = {
+            place: min(best, key=lambda old: best[old] + abs(place - old))
+            for place in places[pattern]
+        }
+        best = {place: best[old] + abs(place - old) for place, old in back.items()}
+        steps.append(back)
+    codes = [min(best, key=best.__getitem__)]
+    for back in reversed(steps):
+        codes.append(back[codes[-1]])
+    return codes[::-1]
+
+
+def _bfstack_coded(
+    weights: Sequence[int], table: str, held: int, *, spread: int = 0
+) -> str:
     """Branch to a code for ``2^held`` rows, then read the last inputs once.
 
-    A code is its rows' place in a pattern sequence, so the ``held`` last
+    A code is a place of its rows in a pattern sequence, so the ``held`` last
     essential inputs add their own place and one lookup answers.  It is built
     in the cell over the answer: each block of at most eight inputs indexes
     its codes, and the branches above rejoin.  ``weights`` and the projected
     ``table`` are :func:`input_weights`'; more than ``held`` inputs matter.
+    ``spread`` adds places past the sequence's period, so a code may move to
+    the nearest of several.
     """
     essential = [i for i, weight in enumerate(weights) if weight]
     # The ignored inputs read before each essential one, and after the last.
     skips = [",<" * (b - a - 1) for a, b in pairwise([-1, *essential, len(weights)])]
-    size, sequence = 1 << held, _PATTERNS[held]
-    codes = [sequence.index(table[i : i + size]) for i in range(0, len(table), size)]
+    size, sequence = 1 << held, _sequence(held, (1 << (1 << held)) + spread)
+    places: dict[str, list[int]] = {}
+    for at in range(len(sequence) - size + 1):
+        places.setdefault(sequence[at : at + size], []).append(at)
+    patterns = [table[i : i + size] for i in range(0, len(table), size)]
     depth = len(essential) - held
     ids = subtree_ids(table)
     # The levels each node's codes depend on.
@@ -118,24 +151,40 @@ def _bfstack_coded(weights: Sequence[int], table: str, held: int) -> str:
                 needs[level][node] = (*here, *sorted(below))
     parts = [f">{'+' * (_ASCII_ZERO + int(sequence[0]))}>"]
 
+    def block(level: int, first: int, free: Sequence[int], *, raw: bool = False) -> str:
+        """Index the codes by the ``free`` inputs.
+
+        ``raw`` takes the first character read as the index itself: its offset
+        only turns a full block's entries round the byte.
+        """
+        order = [*free[1:], free[0]] if raw else free
+        weight = {j: 1 << k for k, j in enumerate(reversed(order))}
+        reads = "".join(
+            skips[j]
+            + ("," if raw and j == free[0] else _bfstack_index([weight.get(j, 0)]))
+            for j in range(level, depth)
+        )
+        rows = [first]
+        for j in order:
+            rows = [row + bit for row in rows for bit in (0, 1 << (depth - 1 - j))]
+        if raw:
+            rows = rows[-_ASCII_ZERO:] + rows[:-_ASCII_ZERO]
+        codes = _codes([patterns[row] for row in rows], places)
+        opening = "+" * codes[0] + ">" * (not raw)
+        return f"{opening}{reads}{_bfstack_decoder(codes)}<"
+
     def emit(level: int, index: int) -> None:
         free = needs[level][ids[level][index]]
         first = index << (depth - level)
         if len(free) <= _BLOCK_INPUTS:
-            parts.append("+" * codes[first])
-            places = {j: 1 << k for k, j in enumerate(reversed(free))}
-            reads = "".join(
-                skips[j] + _bfstack_index([places.get(j, 0)])
-                for j in range(level, depth)
-            )
             if not free:
-                parts.append(reads)
+                parts.append("+" * places[patterns[first]][0])
+                parts.extend(skips[j] + ",<" for j in range(level, depth))
                 return
-            rows = [first]
-            for j in free:
-                rows = [row + bit for row in rows for bit in (0, 1 << (depth - 1 - j))]
-            decoder = _bfstack_decoder([codes[row] for row in rows])
-            parts.append(f">{reads}{decoder}<")
+            forms = [block(level, first, free)]
+            if len(free) == _BLOCK_INPUTS:
+                forms.append(block(level, first, free, raw=True))
+            parts.append(min(forms, key=len))
             return
         parts.append(skips[level])
         if level not in free:
@@ -187,6 +236,10 @@ def _bfstack_plain(truth_table: str, *, projected: WeightedLookup | None = None)
     forms = [
         _bfstack_coded(weights, table, held) for held in _PATTERNS if held < essential
     ]
+    if essential >= _BLOCK_INPUTS:
+        # The wider shared lookup pays for itself over enough entries.
+        spread = min(32, 4 * (essential - 7))
+        forms.append(_bfstack_coded(weights, table, 2, spread=spread))
     if essential <= _BLOCK_INPUTS:
         forms.append(_bfstack_small(truth_table, n, (weights, table)))
     return min(forms, key=len)

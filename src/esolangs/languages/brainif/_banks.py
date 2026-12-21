@@ -5,6 +5,21 @@ from collections import Counter
 from esolangs.languages.brainif._assembly import _climb, _resolve
 
 
+def bank_widths(n: int) -> tuple[int, int]:
+    """Selector and suffix widths for a table with at least eight inputs.
+
+    A suffix of ``s`` inputs costs a dictionary of ``2^2^s`` words, which pays
+    once every word may stand for eight others.  The selector then widens as
+    groups outnumber words: each group saves its fork, each word reads once
+    more a rank.  A rank must stay below 48, the first input byte.
+    """
+    suffix = n.bit_length() - 1
+    while (1 << suffix) + 2 * suffix > n:
+        suffix -= 1
+    spare = n - (1 << suffix) - 2 * suffix
+    return min(5, min(3, suffix) + (spare + 1) // 3), suffix
+
+
 def _output_lines() -> list[str]:
     return [
         "if 0 goto @selector",

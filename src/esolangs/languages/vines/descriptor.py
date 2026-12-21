@@ -60,5 +60,5 @@ LANGUAGE = LanguageDeclaration(
         note="Vines reports only through its memory plane, printed at the "
         "halt one hex digit a cell; the answer is the last cell",
     ),
-    example=Example(expected="34"),
+    example=Example(expected="000F00"),
 )

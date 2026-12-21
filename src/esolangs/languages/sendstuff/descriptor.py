@@ -11,21 +11,31 @@ from esolangs.runtime._definition import RuntimeSpec
 
 
 def _backend() -> BackendDefinition:
-    from esolangs.generation.requests import GenerationRequest
+    from esolangs.generation.requests import BalanceRequest, GenerationRequest
     from esolangs.generation.wrap import TokenWrapper
     from esolangs.registry._backend import BooleanBackend, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
-    _wrap = TokenWrapper(r"[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]")
     return BooleanBackend(
         entrypoint=OperationRef[GenerationRequest, Program](
             "esolangs.languages.sendstuff.generator", "sendstuff_request"
         ),
         layout=SourceLayout(
-            wrap=_wrap,
+            wrap=TokenWrapper(WORDS),
+            balance=OperationRef[BalanceRequest, Program](
+                "esolangs.languages.sendstuff.generator", "sendstuff_balance_request"
+            ),
         ),
     )
+
+
+#: A run of digits may come from several macros: no break falls between them, or
+#: at either end of their bodies.
+WORDS = (
+    r"@(?:S|[rp][0-9]+)\([^()]*\)|(?:[0-9%]*!(?:S|r0*%?)(?: [0-9%])?)+"
+    r"|![A-Za-z0-9]+(?: ?:;)|[|<>!@]?[A-Za-z0-9_.%]+|[\s\S]"
+)
 
 
 LANGUAGE = LanguageDeclaration(
@@ -39,5 +49,9 @@ LANGUAGE = LanguageDeclaration(
         eof="an exhausted Input or InputNumber sends nothing, as the spec says",
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
-    contract=BooleanContract(input_shape="char_stream"),
+    contract=BooleanContract(
+        input_shape="char_stream",
+        frame_stdin=True,
+        note="InputNumber reads the whole record as one decimal number",
+    ),
 )

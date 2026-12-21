@@ -1,7 +1,7 @@
 """Exact REFRACTRAN path costs on feasible inputs of each template."""
 
 from functools import lru_cache
-from math import isqrt, prod
+from math import gcd, isqrt, prod
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.refractran.interpreter import _parse
@@ -22,6 +22,8 @@ def _peaks(program: str) -> tuple[int, int]:
         turns = exponent // 2
         bits = 3 + (exponent + 3 if turns else 0)
         return 3 + 2 * turns, bits
+    if fractions[2][0] != 1:
+        return _bank_peaks(root, prod(inputs), fractions)
 
     # Every input outside the requirements of the path can be one.
     # Reaching a child fixes the tested bit; either arm then has no input
@@ -41,6 +43,37 @@ def _peaks(program: str) -> tuple[int, int]:
     longest = max(detours[2], detours[3])
     bits = len(fractions).bit_length() + 3 + peak.bit_length()
     return len(fractions) + longest + 1, bits
+
+
+def _bank_peaks(
+    root: int, inputs: int, fractions: tuple[tuple[int, int], ...]
+) -> tuple[int, int]:
+    """Follow every chunk and column through the bank's reflections."""
+    turn = next(i for i, (_, under) in enumerate(fractions) if under % root == 0)
+    (turned, spent), last = fractions[turn], len(fractions) - 1
+    # Each decoder fraction and the column prime its marked sibling needs.
+    lows = inputs // gcd(inputs, prod(under for _, under in fractions[turn + 1 :]))
+    columns = []
+    for i, (taken, tag) in enumerate(fractions[: turn - 1]):
+        low = gcd(taken, lows)
+        sibling, _ = fractions[i + 1]
+        marked = sibling % taken == 0 and gcd(sibling, lows) == low and taken == low
+        columns.append((i, taken, tag, low, sibling // taken if marked else 0))
+    longest = peak = 0
+    for at in range(turn + 1, last + 1):
+        word, high = fractions[at]
+        for i, taken, tag, low, sibling in columns:
+            if word % (taken // low) or (sibling and word % sibling == 0):
+                continue
+            kept = 1 if at == last else root
+            value = low * kept * word
+            peak = max(peak, low * kept * high, value, value // taken * tag)
+            steps = 2 * at - 2 * i + 1 + last + (2 if at < last else 0)
+            if at < last:
+                value = value // taken * tag // spent * turned
+                peak = max(peak, value, value // turned * fractions[turn - 1][1])
+            longest = max(longest, steps)
+    return longest + 1, len(fractions).bit_length() + 3 + peak.bit_length()
 
 
 def _child(edge: int, counters: set[int]) -> int:

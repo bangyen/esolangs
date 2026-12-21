@@ -5,7 +5,7 @@ from decimal import Decimal
 from functools import partial
 
 from esolangs.generation.decision import bank_bits, ordered_address_digits
-from esolangs.languages.brainif._banks import _output_lines
+from esolangs.languages.brainif._banks import _output_lines, bank_widths
 
 
 def _digits(value: int) -> int:
@@ -23,8 +23,8 @@ class _Layout:
     end: int
 
 
-def _layout(n: int) -> _Layout:
-    selector, suffix = bank_bits(n)
+def _layout(n: int, widths: tuple[int, int] | None = None) -> _Layout:
+    selector, suffix = widths or bank_widths(n)
     choices = 1 << selector
     groups = 1 << (n - selector - suffix)
     top = 56 + 4 * sum(1 << (1 << j) for j in range(1, suffix))
@@ -68,8 +68,16 @@ def _stride_digits(start: int, stride: int, count: int) -> int:
 
 
 def bank_price(n: int) -> int:
+    """The shorter full bank of the two pairs of widths that race from ten inputs."""
+    return min(_full_price(_layout(n, widths)) for widths in _raced(n))
+
+
+def _raced(n: int) -> set[tuple[int, int]]:
+    return {bank_widths(n), bank_bits(n)} if n > 9 else {bank_widths(n)}
+
+
+def _full_price(layout: _Layout) -> int:
     """Price every suffix word with equally many references to each top entry."""
-    layout = _layout(n)
     q, groups = 1 << layout.selector, layout.groups
     # Replace the three symbolic goto operands in the fixed output block.
     total = sum(len(line) + 1 for line in _output_lines() if not line.startswith("@"))
@@ -88,6 +96,9 @@ def bank_price(n: int) -> int:
     )
     total += q * (44 + _digits(layout.prefix_start)) + 15 * q * (q - 1) // 2
     total += 17 * groups + 11 * q * groups
+    # A rank of two digits: in each top word, each group and the selector's leaves.
+    wide = max(0, q - 10)
+    total += wide * ((1 << (1 << layout.suffix)) + groups) + wide * (wide + 1) // 2
 
     start, child_digits = 56, _digits(2) + _digits(53)
     for height in range(1, layout.suffix + 1):
@@ -109,10 +120,13 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
 
 def execution_terms(n: int, _: str) -> dict[str, int]:
     """The longest bank path reads all ones and prints zero."""
-    selector, suffix = bank_bits(n) if n >= 8 else (0, 0)
+    selector, suffix = bank_widths(n) if n >= 8 else (0, 0)
     return {"E": max(4 * n + 49, 3 * n + suffix + 3 * (1 << selector) + 53)}
 
 
 def workspace_terms(n: int, _: str) -> dict[str, int]:
     """Price the longest cursor and the three ASCII cells on the zero tail."""
-    return {"V": 20 + _layout(n).end.bit_length() + n.bit_length() if n >= 8 else 0}
+    if n < 8:
+        return {"V": 0}
+    end = max(_layout(n, widths).end for widths in _raced(n))
+    return {"V": 20 + end.bit_length() + n.bit_length()}

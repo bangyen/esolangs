@@ -5,11 +5,12 @@ import random
 import pytest
 
 import esolangs
-from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
+from esolangs.languages.shakespeare.generator import _cast_pool, _packed
+from esolangs.languages.shakespeare.interpreter import run
+from esolangs.languages.shakespeare.stored import _play
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.event_io import ReadFirstIO, count_steps
+from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_interior_prefix_lookup,
     assert_saved_rows,
@@ -19,8 +20,6 @@ from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 def _wrong_rows(table: str, program: str) -> int:
     n = len(table).bit_length() - 1
-    from esolangs.languages.shakespeare.interpreter import run
-
     wrong = 0
     for row in range(len(table)):
         bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
@@ -44,51 +43,55 @@ def test_every_row_prints_its_answer() -> None:
                     len(esolangs.generate("Shakespeare", f"{v:08b}").source)
                     for v in range(256)
                 )
-                == 215909
+                == 133431
             )
 
 
 @pytest.mark.parametrize("n", [5, 6])
-def test_random_tables_past_the_chunk_width_compute_their_rows(n: int) -> None:
-    """A 64-row table packs in one sentence; 128 and up need several."""
+def test_random_tables_compute_their_rows(n: int) -> None:
     rng = random.Random(n)
     for table in (format(rng.getrandbits(2**n), f"0{2**n}b"), "01" * 2 ** (n - 1)):
         assert _wrong_rows(table, esolangs.generate("Shakespeare", table).source) == 0
 
-    if n == 6:
-        _check_large_packing_bounds()
 
-
-def test_windowed_signed_digits_compute_their_rows() -> None:
+def test_stored_words_compute_their_rows() -> None:
     language = esolangs.Language("Shakespeare")
-    for witness in construction_boundaries(language.name)["windowed_signed_digits"]:
-        n, table = witness.arity, witness.table()
+    for witness in construction_boundaries(language.name)["stored_words"]:
+        table = witness.table()
         program = language.generate(table)
         assert isinstance(program.source, str)
-        assert "[Enter Ajax]" in program.source
-        assert ("[Enter Paris]" in program.source) == (n == 10)
+        assert "Remember" in program.source
         assert_saved_rows(
             language, program, table, (0, 1, len(table) // 3, len(table) - 1)
         )
 
 
-def _check_large_packing_bounds() -> None:
-    from esolangs.languages.shakespeare.interpreter import _Machine
+@pytest.mark.parametrize("size", range(2, 10))
+def test_every_word_size_computes_its_rows(size: int) -> None:
+    """Padding, ignored inputs and both ends of the naming fee."""
+    rng = random.Random(size)
+    for n, fee in ((2, 0), (4, 0), (5, 45)):
+        table = format(rng.getrandbits(1 << n) | 1, f"0{1 << n}b")
+        play = _play(table, [True] * n, size, fee, _cast_pool())
+        assert _wrong_rows(table, play) == 0
+        split = [True, False, *[True] * (n - 1)]
+        half = len(table) // 2
+        doubled = table[:half] * 2 + table[half:] * 2
+        assert _wrong_rows(doubled, _play(table, split, size, fee, _cast_pool())) == 0
 
-    # All inputs matter; the sparse signed form still crosses sixteen chunks.
-    # A flipped row every 31 keeps each 32-row span mixed, so no run folds.
-    table = "".join(
-        ("1" if r % 31 == 0 else "0") if r < 513 else ("0" if r % 31 == 1 else "1")
-        for r in range(1024)
-    )
-    program = esolangs.generate("Shakespeare", table).source
-    io = ScriptedIO("1\n" * 10)
-    machine = _Machine(program, io)
-    written = WrittenState(machine.workspace_snapshot())
-    steps = count_steps(machine, 42, written=written)
-    assert steps == 42
-    assert written.bits == 2136
-    assert io.getvalue() == "1"
+
+def test_one_number_holds_a_table_of_runs() -> None:
+    """Both polarities fold constant runs of both bits."""
+    table = "0" * 200 + "1" * 100 + "0110" * 5 + "1" * 120 + "01" * 4 + "0" * 64
+    plays = [_packed(table, [True] * 9, invert=invert) for invert in (False, True)]
+    for play in plays:
+        assert play is not None
+        assert "the product of the sum of joy and " in play
+        assert _wrong_rows(table, play) == 0
+
+
+def test_a_number_nested_past_the_parser_is_refused() -> None:
+    assert _packed("0110" * 256, [True] * 10, invert=False) is None
 
 
 def test_a_flipped_bit_is_caught() -> None:
@@ -100,13 +103,24 @@ def test_a_flipped_bit_is_caught() -> None:
     assert _wrong_rows(flipped, esolangs.generate("Shakespeare", table).source) > 0
 
 
+def test_reads_loop_between_ignored_inputs() -> None:
+    """Each run of four used inputs loops; the ignored one is a sentence."""
+    kept = format(random.Random(8).getrandbits(256) | 1, "0256b")
+    used = [True] * 4 + [False] + [True] * 4
+    play = _play(kept, used, 4, 20, _cast_pool())
+    assert play.count("Listen to your heart.") == 3
+    for row in (0, 15, 16, 31, 240, 497, 511):
+        bits = format(row, "09b")
+        io = ReadFirstIO("".join(f"{bit}\n" for bit in bits) + "Q", expected=9)
+        run(play, io)
+        assert io.getvalue() == kept[int(bits[:4] + bits[5:], 2)]
+
+
 def test_the_majority_polarity_packs_the_complement() -> None:
     """OR has one zero: its complement is the number 1, not 255 set bits."""
-    from esolangs.languages.shakespeare.generator import _program
-
-    assert len(esolangs.generate("Shakespeare", "01111111").source) < len(
-        _program("01111111", 3, [0, 1, 2], invert=False)
-    )
+    play = _packed("01111111", [True] * 3, invert=False)
+    assert play is not None
+    assert len(esolangs.generate("Shakespeare", "01111111").source) < len(play)
 
 
 def test_constant_audit_read_first_and_sentinel() -> None:
@@ -120,7 +134,7 @@ def test_constant_audit_read_first_and_sentinel() -> None:
                     "Shakespeare", bit * (1 << n), **options
                 ).source
                 if not options:
-                    assert len(program) == 29 * n + 155 - 4 * int(bit)
+                    assert len(program) == 21 * n + 89 - int(bit)
                 for row in rows:
                     io = ReadFirstIO(
                         esolangs.encode_inputs(
@@ -142,4 +156,4 @@ def test_constant_audit_read_first_and_sentinel() -> None:
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Shakespeare", 4100)
+    assert_interior_prefix_lookup("Shakespeare", 2814)

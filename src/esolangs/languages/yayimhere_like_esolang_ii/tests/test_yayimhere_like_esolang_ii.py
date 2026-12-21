@@ -470,7 +470,8 @@ def test_shared_emitter_costs(bit, extra_steps, extra_apps) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("held", [1, 2])
+# Four-row codes take 59 s on Python 3.12, past the medium band's hard stop on CI.
+@pytest.mark.parametrize("held", [1, pytest.param(2, marks=pytest.mark.slow)])
 def test_every_code_answers_its_rows_at_its_proved_cost(held: int) -> None:
     """One tree of every code: each row's answer, and the worst of each resource."""
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _CODES, _pairs

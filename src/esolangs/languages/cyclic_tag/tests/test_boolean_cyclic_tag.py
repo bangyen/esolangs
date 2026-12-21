@@ -177,6 +177,7 @@ def _check_diagram_terms() -> None:
 
 def _check_diagram_at_n14() -> None:
     """Size 3P(m-1) + (2P-1)N' + 2N'' + 3m + 2 + 2N beats the blocks."""
+    from esolangs.generation.tag_blocks import tag_blocks
     from esolangs.generation.tag_diagram import TagDiagram
     from esolangs.languages.cyclic_tag import generator
     from esolangs.languages.cyclic_tag.interpreter import run
@@ -194,7 +195,8 @@ def _check_diagram_at_n14() -> None:
     size += 3 * n + 2 + 2 * (inner + last)
     template = esolangs.generate("Cyclic tag", table)
     assert len(template.source) == size
-    assert size < len(generator._blocks(n, list(range(n)), table).source)
+    rules, queue = tag_blocks(n, list(range(n)), table, generator._INPUT)
+    assert size < sum(map(len, rules)) + len(rules) + len(queue)
     k = formulas.execution_terms(n, template.source)["K"]
     for row in (0, 1 << (n - 1), (1 << n) - 1):
         bits = [row >> (n - 1 - i) & 1 for i in range(n)]

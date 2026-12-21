@@ -58,15 +58,22 @@ def _named_chars(n: int) -> int:
 
     2^h globals of 2^(n-h)/4 hex digits each (T/4 in all), one 67-char
     conditional tail read per hex and nibble index bit, and a doubling
-    ``_t{k}`` helper per k from 4.
+    ``_t{k}`` helper per k from 4.  From n = 12 bytes take T/8 symbols: a
+    read moves past them, and the binding loop and its strings cost more
+    than the sixteen digits.
     """
     high = min(4, (n - 1) // 3 + 1)
-    b = n - high
-    reads = sum(67 + _tails_chars(k) for k in (*range(b - 3, -1, -1), 1, 0))
-    helpers = sum(15 + len(str(k)) + 2 * _tails_chars(k - 1) for k in range(4, b - 2))
-    return (
-        788 + 26 * high + (1 << high) * (high + 12) + (1 << (n - 2)) + reads + helpers
-    )
+
+    def price(digit: int, fixed: int) -> int:
+        b = n - high - digit
+        reads = sum(67 + _tails_chars(k) for k in (*range(b), *range(digit)))
+        helpers = sum(15 + len(str(k)) + 2 * _tails_chars(k - 1) for k in range(4, b))
+        return fixed + (1 << (n - digit)) + reads + helpers
+
+    best = price(2, 788)
+    if n >= 12:
+        best = min(best, price(3, 1393))
+    return 26 * high + (1 << high) * (high + 12) + best
 
 
 def _chars(n: int, _: str) -> int:

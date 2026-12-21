@@ -1,4 +1,7 @@
-"""Clockwise is weaker than one counter: docs/proofs/weaker-classes.md#clockwise."""
+"""Clockwise is weaker than one counter: docs/proofs/weaker-classes.md#clockwise.
+
+Its halting is L-hard: docs/proofs/halting-cost.md#one-counter.
+"""
 
 from __future__ import annotations
 
@@ -94,3 +97,102 @@ def test_the_bound_needs_characters_of_seven_bits() -> None:
     # Control: ASCII characters.
     for char in "%.4AGNRTXgi":
         assert _peak(char, 100) == _peak(char, 20) <= 5
+
+
+def compile_path(to: list[int], goal: int) -> list[str]:
+    """Return a program that halts iff the path from node 0 comes to ``goal``.
+
+    ``to`` has the one way out of each node.  A node is a row that runs left.  An edge
+    comes down on it with a 1, so ``?`` turns it there, and one that came in further
+    right goes straight on with a 0.
+    """
+    edges = [(None, 0), *((node, to[node]) for node in range(len(to)) if node != goal)]
+    first, left = 2 * len(to) + 3, len(to) + 2
+    cells = {(first + goal, 0): "R"}
+    for at, (node, into) in enumerate(edges):
+        col, row = left + 2 * at, 0 if node is None else 2 * node + 2
+        cells |= {(row, col): "R", (row + 1, col): "+"}
+        cells |= {(first + into, col): "?", (first + into, col - 1): "S"}
+        if node is not None:
+            cells |= {(first + node, node + 1): "R", (row, node + 1): "R"}
+    width = left + 2 * len(edges)
+    return [
+        "".join(cells.get((row, col), " ") for col in range(width))
+        for row in range(first + len(to))
+    ]
+
+
+def test_a_path_in_a_graph_compiles() -> None:
+    rng = random.Random(0)
+    count = [0, 0]
+    for _ in range(300):
+        size = rng.randint(2, 9)
+        to = [rng.randrange(size) for _ in range(size)]
+        goal, at = rng.randrange(size), 0
+        for _ in range(size):
+            at = at if at == goal else to[at]
+        machine = _Machine(compile_path(to, goal), ScriptedIO())
+        seen = set()
+        while not machine.halted and machine.state not in seen:
+            seen.add(machine.state)
+            machine.step()
+        assert machine.halted == (at == goal), (to, goal)
+        count[at == goal] += 1
+    assert min(count) > 100, count
+
+
+#: Eight reads a round.  It goes on round the ring on the left while the accumulator
+#: is not 0, and then halts if the seventh bit from there is a 0.
+EQUAL = [
+    ".S      R            ",
+    " R    ..?.......!-?+R",
+    "        -         R R",
+    "        -            ",
+    "        -            ",
+    "        .            ",
+    "        .            ",
+    "        +            ",
+    " R+..+..R            ",
+    "R               R    ",
+]
+
+
+def test_it_tells_equal_runs_of_an_8_bit_character() -> None:
+    """With p > q the tests see the same numbers for each p - q, and more for more."""
+
+    def halts(p: int, q: int, steps: int) -> bool:
+        text = "\xaa" * p + "!" + "\xaa" * q + '"'
+        end = run_machine(_Machine(EQUAL, ScriptedIO(text)), steps)
+        assert end in ("halt", "limit")
+        return end == "halt"
+
+    for p in range(1, 11):
+        for q in range(1, 11):
+            assert halts(p, q, 5000) == (p == q), (p, q)
+    assert halts(100, 100, 20_000)
+
+
+def test_a_longer_first_run_gains_in_every_round_of_the_input() -> None:
+    """After four rounds of the input the program is at the same place again."""
+    for more in (1, 2, 5):
+        text = "\xaa" * (1 + more) + '!\xaa"'
+        machine = _Machine(EQUAL, ScriptedIO(text))
+        bits = len(machine.inp)
+        seen: list[list[tuple[int, int]]] = [[]]
+        offset = 0
+        while len(seen) <= 9:
+            row, col, heading, value, _, now = machine._core
+            if now < offset:
+                seen.append([])
+            offset = now
+            if (row, col, heading) == (1, 8, 0):
+                assert value > 0
+                seen[-1].append((now, value))
+            machine.step()
+        assert 4 * bits % 8 == 0
+        for early, late in zip(seen[1:5], seen[5:9], strict=True):
+            gains = {
+                (then[0] - was[0], then[1] - was[1])
+                for was, then in zip(early, late, strict=True)
+            }
+            assert gains == {(0, 16 * more - 4)}

@@ -3,11 +3,10 @@
 from collections import Counter
 from itertools import combinations, combinations_with_replacement
 
+from esolangs.languages.collatz_multiverse._constants import _cm_chain, _cm_constants
 from esolangs.languages.collatz_multiverse.generator import (
     _cm_cells,
-    _cm_chain,
     _cm_codes,
-    _cm_constants,
     _cm_emit_address,
     _cm_emit_cells,
     _cm_emit_decoder,

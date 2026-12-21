@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [construction_boundaries]
-windowed_signed_digits = { tables = [{ arity = 8, rule = "random", seed = 1847 }, { arity = 10, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_shakespeare.py::test_windowed_signed_digits_compute_their_rows" }
+stored_words = { tables = [{ arity = 8, rule = "random", seed = 1847 }, { arity = 10, rule = "random", seed = 1847 }], benchmark = true, test = "test_boolean_shakespeare.py::test_stored_words_compute_their_rows" }
 
 [curation]
 backlinks = 54
@@ -10,24 +10,26 @@ backlinks = 54
 [proof_status]
 labels = ["linear lookup"]
 definitions = [
-    "C = executed play commands",
-    "W = 2 + bl(cast - 1) + sum of signed cast-constant widths",
+    "C = written play commands",
+    "P = passes each loop makes after its first",
+    "H = bits of the words on the stack",
+    "W = bits of the cast, stage, cursors and flag at their widest",
 ]
-qualification = "parity sums retained inputs modulo two; otherwise the table is one number packed by Horner's rule; each input multiplies a running power of two by 1 + bit * (2^w - 1), and the answer is the number divided by that power, mod 2. Prefix inputs can be complemented inside the multipliers"
+qualification = "parity sums retained inputs modulo two; a table is words of 2 to 9 rows on a character's stack, popped down to the row and halved to its bit, or, when shorter, one number packed by Horner's rule, divided by two to the row, mod 2"
 [schemes]
 folds_without_tree = true
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 855 }
-"00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 672 }
-"00110110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 893 }
-"0110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8 }, source_units = 378 }
-"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 451 }
-"0110100110010110" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 524 }
-"0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 34, "1" = 34, "128" = 34, "255" = 34 }, source_units = 4971 }
-"1001000001101010001101000101111100110001011110000100011101110101001100110101111001001000000101010110001101010010101101011110010001101110001001110100011011110001001111011011110101001010110001010111100010000111001000111110010011010001011101010000011011000010000111011001010100010110010010101011001000000111100100011110000010001011110001111101010010111011000101010101111000011111111000011010110111101011011101010010110101110010010110011110010011110010010000110110010010111111001111010110010000011110001010100110001110001011000110000010010001011001111000011101000110011110101011010101011010100000101111000111000010001101101001101111101110010101011101100000111011100000011011011001110110101111010100011100110111001100110100100101000001010000110001111101101010000001110000110111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 94, "1" = 94, "512" = 94, "1023" = 94 }, source_units = 12390 }
-"1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 1219 }
-"11111110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 886 }
+"00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 515 }
+"00001100" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 414 }
+"00110110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 553 }
+"0110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7 }, source_units = 258 }
+"01101001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 318 }
+"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 378 }
+"0111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 149, "1" = 145, "128" = 309, "255" = 489 }, source_units = 2163 }
+"1001000001101010001101000101111100110001011110000100011101110101001100110101111001001000000101010110001101010010101101011110010001101110001001110100011011110001001111011011110101001010110001010111100010000111001000111110010011010001011101010000011011000010000111011001010100010110010010101011001000000111100100011110000010001011110001111101010010111011000101010101111000011111111000011010110111101011011101010010110101110010010110011110010011110010010000110110010010111111001111010110010000011110001010100110001110001011000110000010010001011001111000011101000110011110101011010101011010100000101111000111000010001101101001101111101110010101011101100000111011100000011011011001110110101111010100011100110111001100110100100101000001010000110001111101101010000001110000110111100100011100011110001000010000111001001100111010011110111100001111000011011111000100110000110010010110111101010100000010110101111001110000100101000011010110111111111110110100101110001011101101001101101101010010000010010100001100000001111011011101010010" = { commands_by_row = { "0" = 347, "1" = 343, "512" = 859, "1023" = 1355 }, source_units = 5106 }
+"1101001101101101" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12, "8" = 12, "9" = 12, "10" = 12, "11" = 12, "12" = 12, "13" = 12, "14" = 12, "15" = 12 }, source_units = 780 }
+"11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 534 }
 
 [audits]
 trick_prototype = 2026-11-01
@@ -47,17 +49,29 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
 
 [ablations.windowed_pow_pack]
-kind = "replay"
-baseline_revision = "cd7ecf81b6946a9874140ead54ddcca484b33e86"
+kind = "measurement"
+audited = 2026-12-13
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 13673, after = 12390, unit = "chars" }
+source = { unit = "chars", value = 12390 }
+scale = 1
+rows = [0, 1, 341, 1023]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
+notes = "Added path: _windowed_pow_pack (raced for width in {5, 6, 7, 8} from 1,024 retained rows) assigns the shortest off-stage character names to the most frequent power-of-two shifts and odd signed digits, replacing repeated twice chains with single products. Existing width-4 signed-digit route stays below 1,024 retained rows. Added state: off-stage character map for shifts and odd digits. Reduces n=10 random 1847 from 13,673 to 12,390 chars (1.10x), n=12 from 45,590 to 34,622 chars (1.32x), and n=16 from 624,266 to 371,988 chars (1.68x; zero half 2.12x). Replaced by stored words, 2026-12-20."
+
+[ablations.stored_words_20261220]
+kind = "replay"
+baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 12390, after = 5106, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
 scale = 1
-audited = 2026-12-13
+audited = 2026-12-20
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
-notes = "Added path: _windowed_pow_pack (raced for width in {5, 6, 7, 8} from 1,024 retained rows) assigns the shortest off-stage character names to the most frequent power-of-two shifts and odd signed digits, replacing repeated twice chains with single products. Existing width-4 signed-digit route stays below 1,024 retained rows. Added state: off-stage character map for shifts and odd digits. Reduces n=10 random 1847 from 13,673 to 12,390 chars (1.10x), n=12 from 45,590 to 34,622 chars (1.32x), and n=16 from 624,266 to 371,988 chars (1.68x; zero half 2.12x)."
+notes = "A word of 2 to 9 rows is one `Remember X.`, its value an actor's own, a named character's or spelled out; loops read the inputs, pop to the row's word and halve it. Fees of 0, 10, 20 and 45 characters a name are raced. The number stays for small and structured tables, spelled inline without windows, and every play drops the spaces after full stops and takes the shortest names. Random 1847: n=8 4,971 to 2,156, n=10 12,390 to 5,106, n=12 34,622 to 14,629. Steps become linear in the words. Scripts: notes/shk-stack/."
 
 [interpreter_ablations]
 archive_refs = [
@@ -74,7 +88,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 524
+size = 378
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
@@ -83,7 +97,7 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 12390
+size = 5106
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
@@ -92,7 +106,7 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 34622
+size = 14629
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
@@ -103,60 +117,43 @@ construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 witnesses = "esolangs.languages.shakespeare.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Every play is straight-line: all rows execute all C = len(ops) commands.
-cases = [
-    { through = 1, expression = "6" },
-    { through = 7, expression = "2n+⌈T/64⌉+6" },
-    { through = 9, expression = "2n+⌈T/64⌉+26" },
-    { expression = "C" },
-]
-source_terms = { names = ["C"], provider = "esolangs.languages.shakespeare.proof_formulas:execution_terms" }
+# Every loop is four commands; the row heading the bottom word pops every word.
+expression = "C+4P"
+source_terms = { names = ["C", "P"], provider = "esolangs.languages.shakespeare.proof_formulas:execution_terms" }
 exact = true
-arities = [1, 2, 3, 5, 7, 8, 10]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 10]
 first = 1
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, reads, multiplies and packing assignments" }
+description = { growth = "linear", claim = "worst", template = "{claim} {formula}, at the first row of the bottom word" }
 
 [resource_evidence.workspace]
-# The values tuple peaks with the packed value and the row divisor at T bits each,
-# plus Juliet's one-bit answer, the stage ({0, cast-1}: 1+bl(cast-1) bits), cast
-# constants, pc (bl(C) bits) and input cursor (bl(2n-1) bits). Stacks stay empty.
-cases = [
-    { through = 1, expression = "9" },
-    { through = 7, expression = "2T+bl(2n+ceil(T/64)+6)+bl(2n-1)+4" },
-    { through = 9, expression = "2T+bl(2n+ceil(T/64)+26)+bl(2n-1)+25" },
-    { expression = "2T+bl(C)+bl(2n-1)+W" },
-]
-source_terms = { names = ["C", "W"], provider = "esolangs.languages.shakespeare.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 5, 7, 8, 10]
+# The words are on the stack before the actors reach 2^(n+1) - 1, so the sum
+# of the peaks is a few bits above the peak.
+expression = "H+W"
+source_terms = { names = ["H", "W"], provider = "esolangs.languages.shakespeare.proof_formulas:workspace_terms" }
+exact = false
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 10]
 first = 1
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}: the words and the cast at their widest" }
 
 [resource_evidence.scaling]
-# Each signed digit costs six characters plus 19 when nonzero.
-# Inversion adds 31 characters and lowers the maximum digit weight by one.
+# Exhaustive through four inputs.  S is the least over 2 to 7 rows a word of
+# the play naming every value: 1182, 2437, 5467 and 15813 at n=5, 8, 10 and
+# 12, where tables using every word equally often reach 924, 2158, 5142 and 14775.
 cases = [
-    { through = 1, expression = "336" },
-    { through = 2, expression = "680" },
-    { through = 7, expression = "31T/2+7n^2+147n+284+18ceil(T/64)" },
-    { through = 8, expression = "5434" },
-    { through = 9, expression = "8667" },
-    { through = 10, expression = "14811" },
-    { through = 11, expression = "26833" },
-    { expression = "31T/2+7n^2+147n+284+18ceil(T/64)" },
+    { through = 1, expression = "215" },
+    { through = 2, expression = "419" },
+    { through = 3, expression = "578" },
+    { through = 4, expression = "799" },
+    { expression = "S" },
 ]
-# n=8: decoder 1863 + max min(width-3, width-4 pack) 3571 (tests/packed_max.py).
-# n=9..11: the width-4 route's exact maximum, decoder + max E4 (6538, 12402,
-# 24130 by packed_max.py route_max), inverted;
-# the shipped play is the shortest pack, so never longer.  Best n=9 table: 8593.
-exact = [1, 2, 3, 5, 7, 8]
-race = { provider = "esolangs.languages.shakespeare.proof_formulas:route_sizes", arities = [9, 10, 11], routes = { "width 4" = [8667, 14811, 26833] } }
-arities = [1, 2, 3, 5, 7, 8, 9, 10, 11]
+source_terms = { names = ["S"], provider = "esolangs.languages.shakespeare.tests.source_size:scaling_terms" }
+exact = [1, 2, 3, 4]
+arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 first = 1
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
+description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S names every word value" }
 
 [semantic_evidence]
 version = 1

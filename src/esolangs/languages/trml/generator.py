@@ -3,7 +3,9 @@
 The object text is a prefix tree of ``P(zero)(one)`` with the bits behind
 it.  The root is leftmost, so it meets each bit first:
 ``P(a)(b)0:(a)`` and ``P(a)(b)1:(b)`` keep one child, and a constant
-subtable is its digit, which eats a bit by ``0(b):0``.  A repeated subtree
+subtable is its digit, which eats a bit by ``0(b):0``.  ``Q``, ``R`` and
+``S`` are nodes over the next two to four bits: a bit leaves the node over one
+less.  A repeated subtree
 may be named by one character, ``E;E:X;``, expanded once it is the root.
 An ignored bit follows a ``D`` and goes by ``(a)D(b):(a)``.
 
@@ -15,11 +17,12 @@ per minority-answer row races both.
 Size:
     The tree has at most 2T-1 characters, and at most T/2-1 once every
     distinct four-row subtable is named: O(T).  n=4 parity: 25 chars,
-    n=10 random 1847: 670 chars, n=10 majority: 212 chars.
+    n=10 random 1847: 576 chars, n=10 majority: 212 chars.
 """
 
 from collections.abc import Iterator
 from itertools import chain
+from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs, read_at
@@ -33,7 +36,8 @@ from esolangs.generation.template import (
 from esolangs.languages.trml.descriptor import PAIR
 
 _SLOT = InputSlot(1, PAIR)
-_TREE_RULES = "P(a)(b);P(a)(b)0:(a);P(a)(b)1:(b);"
+#: Nodes over the next one to four bits, with 2 to 16 children.
+_KINDS = "PQRS"
 _SKIP = "(a)D(b):(a);"
 #: Characters that may name a subtree, all assigned in every supported
 #: Python's Unicode tables.
@@ -46,7 +50,7 @@ _NAMES = [
         range(0xAC00, 0xD7A4),
         range(0x20000, 0x2A6D7),
     )
-    if chr(code) not in "01PD();:$@"
+    if chr(code) not in f"01D();:$@{_KINDS}"
 ]
 
 
@@ -110,7 +114,78 @@ def _reduce(table: str) -> tuple[_Nodes, int, str]:
     return nodes, row[0], "".join(f"{bit}(b):{bit};" for bit in sorted(folded))
 
 
-def _name_repeats(nodes: _Nodes, root: int) -> set[int]:
+def _kind_rules(top: int) -> str:
+    """Declare the nodes over ``top`` bits down to one; a bit keeps a half.
+
+    The half kept is a node over one bit less.
+    """
+    text = ""
+    for bits in range(top, 0, -1):
+        children = [f"({chr(ord('a') + i)})" for i in range(1 << bits)]
+        node = _KINDS[bits - 1] + "".join(children)
+        half = len(children) // 2
+        below = _KINDS[bits - 2] if bits > 1 else ""
+        text += node + ";"
+        for bit, kept in enumerate((children[:half], children[half:])):
+            text += f"{node}{bit}:{below}{''.join(kept)};"
+    return text
+
+
+def _below(nodes: _Nodes, key: int, bits: int) -> list[int]:
+    """Return the ``2**bits`` subtrees left after ``bits`` bits."""
+    row = [key]
+    for _ in range(bits):
+        row = [child for above in row for child in nodes[above]]
+    return row
+
+
+class _Layout(NamedTuple):
+    """Each node's length and bits, given the named subtrees."""
+
+    length: list[int]
+    bits: list[int]
+
+
+def _lay_out(nodes: _Nodes, named: set[int], top: int) -> _Layout:
+    """Give each node the bits, at most ``top``, that write it shortest."""
+    length, kinds = [1, 1], [0, 0]
+    for key in range(2, len(nodes)):
+        best, bits = min(
+            (
+                1 + sum(1 if at in named else length[at] for at in row),
+                bits,
+            )
+            for bits in range(1, top + 1)
+            for row in [_below(nodes, key, bits)]
+        )
+        length.append(best)
+        kinds.append(bits)
+    return _Layout(length, kinds)
+
+
+def _uses(
+    nodes: _Nodes, root: int, layout: _Layout, named: set[int] | None
+) -> tuple[list[int], set[int]]:
+    """Count each node's occurrences and return the subtrees worth naming.
+
+    A subtree is worth a name when its references save more than its two
+    statements; ``named`` fixes the names instead.
+    """
+    uses = [0] * len(nodes)
+    uses[root] = 1
+    chosen = set()
+    for key in range(len(nodes) - 1, 1, -1):
+        if not uses[key]:
+            continue
+        length = layout.length[key]
+        if uses[key] * (length - 1) > length + 5 if named is None else key in named:
+            chosen.add(key)
+        for child in _below(nodes, key, layout.bits[key]):
+            uses[child] += 1 if key in chosen else uses[key]
+    return uses, chosen
+
+
+def _name_repeats(nodes: _Nodes, root: int, top: int) -> set[int]:
     """Name each subtree whose references save more than its two statements.
 
     Lengths need the names below and counts the names above, so the passes
@@ -118,38 +193,19 @@ def _name_repeats(nodes: _Nodes, root: int) -> set[int]:
     """
     named = set(range(2, len(nodes)))
     for _ in range(4):
-        length = _lengths(nodes, named)
-        uses = [0] * len(nodes)
-        uses[root] = 1
-        chosen = set()
-        for key in range(len(nodes) - 1, 1, -1):
-            if uses[key] * (length[key] - 1) > length[key] + 5:
-                chosen.add(key)
-            for child in nodes[key]:
-                uses[child] += 1 if key in chosen else uses[key]
+        _, chosen = _uses(nodes, root, _lay_out(nodes, named, top), None)
         if chosen == named:
             break
         named = chosen
     return set(sorted(named)[: len(_NAMES)])
 
 
-def _lengths(nodes: _Nodes, named: set[int]) -> list[int]:
-    length = [1, 1]
-    for pair in nodes[2:]:
-        length.append(1 + sum(1 if key in named else length[key] for key in pair))
-    return length
-
-
-def _size(nodes: _Nodes, root: int, named: set[int]) -> int:
-    length = _lengths(nodes, named)
-    return length[root] + sum(length[key] + 5 for key in named)
-
-
 def _tree(table: str) -> str:
     """Return the tree's statements and object text, shortest naming first.
 
     Naming every distinct four-row subtable and nothing above bounds the
-    size at T/2 plus a constant; naming none wins the smallest tables.
+    size at T/2 plus a constant; naming none wins the smallest tables.  Wider
+    nodes drop most of the node characters for rules of a fixed length.
     """
     nodes, root, constants = _reduce(table)
     low: set[int] = set()
@@ -161,16 +217,36 @@ def _tree(table: str) -> str:
             and key != root
             and all(child < 2 or child in low for child in pair)
         }
-    choices = [set[int](), low, _name_repeats(nodes, root)]
-    named = min(choices, key=lambda choice: _size(nodes, root, choice))
+    best = None
+    for top in range(1, len(_KINDS) + 1):
+        for choice in (set[int](), low, _name_repeats(nodes, root, top)):
+            layout = _lay_out(nodes, choice, top)
+            uses, named = _uses(nodes, root, layout, choice)
+            widest = max(
+                bits for bits, use in zip(layout.bits, uses, strict=True) if use
+            )
+            length = layout.length
+            size = length[root] + sum(length[key] + 5 for key in named)
+            size += len(_kind_rules(widest))
+            if best is None or size < best[0]:
+                best = size, widest, layout, uses, named
+    assert best is not None
+    _, widest, layout, uses, named = best
     names = dict(zip(sorted(named), _NAMES, strict=False))
     text = ["0", "1"]
     statements = []
-    for key, pair in enumerate(nodes[2:], 2):
-        text.append("P" + "".join(names.get(child) or text[child] for child in pair))
+    for key in range(2, len(nodes)):
+        if not uses[key]:
+            text.append("")
+            continue
+        bits = layout.bits[key]
+        row = _below(nodes, key, bits)
+        node = "".join(names.get(child) or text[child] for child in row)
+        text.append(_KINDS[bits - 1] + node)
         if key in names:
             statements.append(f"{names[key]};{names[key]}:{text[key]};")
-    return f"0;1;{_TREE_RULES}{constants}{''.join(statements)}${text[root]}"
+    rules = _kind_rules(widest) + constants
+    return f"0;1;{rules}{''.join(statements)}${text[root]}"
 
 
 #: Through this many inputs, rules for the minority answer's rows race the

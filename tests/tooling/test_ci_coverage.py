@@ -107,7 +107,7 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     assert sorted([*versions, "3.14"]) == ["3.12", "3.13", "3.14", "3.15"]
     full = jobs["slow"]
     assert full["timeout-minutes"] == 45
-    assert full["strategy"]["matrix"]["shard"] == [0, 1, 2, 3]
+    assert full["strategy"]["matrix"]["shard"] == [0, 1, 2, 3, 4, 5]
     full_command = next(
         step["run"]
         for step in full["steps"]
@@ -121,7 +121,7 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     )
     assert '--exclude-node "$node"' in full_command
     assert '"${excluded[@]}"' in full_command
-    assert "--shards 4" in full_command
+    assert "--shards 6" in full_command
     assert "--manifest notes/ci/weekly.shard.json" in full_command
     assert "-p scripts.ci.shard --duration-output" in full_command
     serial = next(
@@ -137,7 +137,7 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     assert census["if"] == "always()"
     assert census["steps"][0]["run"] == 'test "$RESULT" = success'
     assert census["strategy"]["matrix"]["python-version"] == versions
-    assert census["steps"][-1]["run"].endswith('--marker "" --shards 4')
+    assert census["steps"][-1]["run"].endswith('--marker "" --shards 6')
     upload = next(
         step["with"]
         for step in full["steps"]
@@ -156,25 +156,17 @@ def test_coverage_gate_requires_success_and_both_artifacts(tmp_path) -> None:
     assert download["pattern"] == "test-durations-${{ matrix.python-version }}-*"
     assert upload["if-no-files-found"] == "error"
     scan = jobs["deadcode-scan"]
-    assert scan["strategy"]["matrix"]["shard"] == [0, 1, 2, 3]
+    assert scan["strategy"]["matrix"]["shard"] == [0, 1, 2, 3, 4, 5]
     command = next(
         step["run"]
         for step in scan["steps"]
         if step.get("name") == "Scan one deadcode shard"
     )
     assert '--marker ""' in command
-    assert '--exclude-node "$node"' in command
-    assert '"${excluded[@]}"' in command
+    assert "--exclude-node" not in command
     assert "--cov-branch" in command
     assert "--duration-output notes/ci/test-durations.json" in command
-    serial_step = next(
-        step
-        for step in scan["steps"]
-        if step.get("name") == "Check serial deadcode nodes without competing workers"
-    )
-    assert "matrix.shard == 0" in serial_step["if"]
-    assert "--cov-branch --cov-append" in serial_step["run"]
-    assert "CI_DEADCODE_SERIAL_NODES" in scan["env"]
+    assert "CI_DEADCODE_SERIAL_NODES" not in scan["env"]
     arguments = shlex.split(command.split(" -- ", 1)[1])
     timings = tmp_path / "durations.json"
     arguments[arguments.index("--duration-output") + 1] = str(timings)

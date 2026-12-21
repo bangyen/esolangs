@@ -23,15 +23,31 @@ def _merged(plans: list[DropPlan]) -> int:
     return 2 * sum(plan.outer > 0 for plan in plans)
 
 
+def _paired(n: int) -> bool:
+    """Whether the worst table holds two rows an entry: from four inputs."""
+    return n >= 4
+
+
+def _pushes(n: int) -> int:
+    """Return the characters, and stack bits, of the worst table's entries.
+
+    A pair's value costs one character in one of two complementary codings,
+    or in both if it repeats the value above, and two otherwise.  The shorter
+    coding so takes at most three a two entries, when half the values are
+    dear in each; the dear ones are also the two-bit ones.
+    """
+    return 3 * (1 << n) // 4 if _paired(n) else 1 << n
+
+
 def drop_terms(n: int, _source: str) -> dict[str, int]:
     """Return D, the characters of every drop."""
-    plans = _plans(n)
+    plans = _plans(n - _paired(n))
     return {"D": sum(len(plan.text) for plan in plans) - _merged(plans)}
 
 
 def command_terms(n: int, _source: str) -> dict[str, int]:
     """Return R, the commands every drop runs."""
-    plans = _plans(n)
+    plans = _plans(n - _paired(n))
     return {"R": sum(map(_commands, plans)) - _merged(plans)}
 
 
@@ -48,16 +64,20 @@ def _strings(plan: DropPlan) -> tuple[list[str], int]:
 
 def workspace_terms(n: int, _source: str) -> dict[str, int]:
     """Return W: both stacks' peak, the call frames' peak and the active-stack bit."""
-    length = (1 << n) + 7 * n + 1 + drop_terms(n, "")["D"]
-    stacks = [(1 << n) + n]
+    paired, pushes = _paired(n), _pushes(n)
+    plans = _plans(n - paired)
+    length = pushes + 7 * n + 1 + 11 * paired + drop_terms(n, "")["D"]
+    stacks = [pushes + n]
     frames = [8 * length + length.bit_length()]
-    cursor = 2 * n + (1 << n)
-    for level, plan in enumerate(_plans(n)):
+    cursor = 2 * n + pushes
+    for level, plan in enumerate(plans):
         strings, held = _strings(plan)
         # A halving after a string drop starts on the read stack.
-        cursor += 5 - (level > 0 and _plans(n)[level - 1].outer > 0)
+        cursor += 5 - (level > 0 and plans[level - 1].outer > 0)
         cursor += len(plan.text) - (plan.outer > 0)
-        stacks.append((1 << n - level) + n - level - 1 + 8 * held)
+        # Past the first halving every entry left may take two bits.
+        entries = (1 << n - level) if level else pushes
+        stacks.append(entries + n - level - 1 + 8 * held)
         frames.append(
             8 * length
             + cursor.bit_length()

@@ -24,12 +24,15 @@ All-but-one thresholds build the mirror westward from its wall too
 
 The source scan holds the index in the ant's coordinate, one column per
 row, and reads it in one ``w`` and one letter a row.  From five inputs
-it races the corridors (from six, those with at most 2T/n paint commands,
-keeping workspace linear in T). Generated templates can reverse setters to move a
-contrasting prefix block next to the start of the corridor.
+it races the corridors (from six, those with at most 2T/n paint commands).
+From six it also races the folded scan (folded.py), which spreads the index
+over rows and columns and spends a letter only on one answer's rows.  That
+ships balanced tables from seven, and no corridor over about 6 sqrt T cells
+beats it.  Generated templates can reverse setters to move a contrasting
+prefix block next to the start of the corridor.
 
 Size:
-    O(T) characters. n=10 parity: 3,219 chars. n=10 and: 1,063 chars.
+    O(T) characters. n=10 parity: 2,195 chars. n=10 and: 1,063 chars.
 
 Decisions:
     Interior runs stay: the ant counts through every row, so no subtree
@@ -50,6 +53,7 @@ from esolangs.generation.template import (
     layout_fragments,
 )
 from esolangs.languages.a_painter_ant.descriptor import PAIR
+from esolangs.languages.a_painter_ant.folded import folded
 
 __all__ = ["a_painter_ant"]
 
@@ -84,6 +88,9 @@ def _program(truth_table: str, *, reindex: bool = False) -> TemplateLayout:
             <= paint_limit
         )
         candidates = chain(candidates, (_coordinate(table, weights),))
+        if sum(map(bool, weights)) >= 3:
+            scans = (folded(table, weights, _INPUT, marked=bit) for bit in "01")
+            candidates = chain(candidates, scans)
         if reindex:
             candidates = chain(
                 candidates, _prefix_corridors(table, weights, paint_limit)
