@@ -19,7 +19,9 @@ Where shorter, :func:`lookup` stores the table's runs instead, or
 
 Size:
     31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
-    paired lookup); n=10 and: 38 chars, n=10 random 1847: 2,774 chars.
+    paired lookup), about 64T/19+16n-13 from n=8 (the lesser lookup,
+    proof_formulas.size_terms); n=10 and: 38 chars, n=10 random 1847:
+    2,774 chars.
     Where shorter, a shared route (:mod:`.shared`)
     replaces the tree: n=8 parity 390 chars against 2,116, mod3_narrow n=16
     1,131 against 409,608.

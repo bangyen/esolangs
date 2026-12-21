@@ -28,6 +28,8 @@ def resource_tables(n: int) -> tuple[str, ...]:
     }
     if n in longest and n not in (5, 6):
         return (*witnesses, longest[n])
+    if n in (8, 9):
+        return (*witnesses, _balanced(n))
     if n not in (5, 6):
         return witnesses
     flip = str.maketrans("01", "10")
@@ -50,3 +52,18 @@ def resource_tables(n: int) -> tuple[str, ...]:
         )
     )
     return (*witnesses, size, inverse[:half] + varied, longest[n])
+
+
+def _balanced(n: int) -> str:
+    """Blocks 10011100 and 100100, four to one from a half: size_terms' U.
+
+    The first is the paired lookup's costliest cycle, the second the plain
+    lookup's; four to one is the 64/19 balance (16 rows in 19 of the first).
+    """
+    table, acc = "", 5
+    while len(table) < 1 << n:
+        acc += 8
+        table += "10011100" if acc >= 10 else "100100"
+        acc -= 10 * (acc >= 10)
+    table = table[: 1 << n]
+    return table[:-2] + "10" if table.endswith("00") else table
