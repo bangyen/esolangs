@@ -185,7 +185,12 @@ integer pairs, so the bank's `3^w/5^k` exponents are spelled out
 Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
-0 fit (exhaustive at w = 2: 64 of 256).  A COD leaf whose answer is the
+0 fit (exhaustive at w = 2: 64 of 256).  Its first-input table cannot drain
+once: an input swaps only the two instructions after it, so x1's router
+pair sits beside it, and the one that runs carries the answer past every
+later input and its two nops, one index a cell (`[1 23 (0) 2 .. 22]` at
+n = 8, 255 chars against 199 for the last input).  A relay costs more
+than an index (2026-12-22).  A COD leaf whose answer is the
 bit it reads (`01`) still needs its split: an eastbound wire cod sends a
 copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
 and a trap's exit valve passes only 0, so one arm cannot carry two
