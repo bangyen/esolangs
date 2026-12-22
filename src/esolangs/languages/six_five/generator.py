@@ -8,11 +8,12 @@ two rows a cell, whose first inputs run to a block's mark
 (:func:`_six_five_packed`).  Where its labels overflow, past 29 inputs, a
 plain walk (:func:`_six_five_walk`) takes over, and past 35 one with
 conditional strides (:func:`_six_five_guarded`), so it is total.
-Every route ends at an explicit halt.
+Every route ends at an explicit halt.  A table symmetric in its essential
+inputs races a pointer that counts their ones (:func:`_six_five_counted`).
 
 Size:
-    O(T) worst case, small for structured tables; n=10 parity: 207 chars,
-    n=10 and: 118 chars (NAND the same), n=10 random 1847: 1,139 chars.
+    O(T) worst case, small for structured tables; n=10 parity: 113 chars,
+    n=10 and: 105 chars (NAND 114), n=10 random 1847: 1,139 chars.
     About 7T/8 chars at most from six inputs.
     Constants: n + 11/12 chars and commands.
 
@@ -35,6 +36,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
     subtree_slot,
 )
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -103,6 +105,38 @@ def _drop_final_halt(program: str) -> str:
 
 
 def _six_five(truth_table: str) -> str:
+    plain = _six_five_plain(truth_table)
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    counts = symmetric_outputs(read_at(truth_table, essential, n), len(essential))
+    if counts is None or len(essential) < 2:
+        return plain
+    return min(plain, _six_five_counted(counts, essential, n), key=len)
+
+
+def _six_five_counted(counts: str, essential: Sequence[int], n: int) -> str:
+    """Return the program whose pointer counts the essential inputs' ones.
+
+    The answers by count stand in every other cell left of the origin, the
+    count of all ones nearest it; a read in the cells between steps right
+    on a 1, and the last step lands one cell right, on the count's answer.
+    Majority at n=12: 3,431 -> 125 chars.
+    """
+    # Ones as 1 over blank zeros, or every answer as 5 or 6: the shorter.
+    marks, lift = min(
+        (["62" if bit == "1" else "" for bit in counts], 48),
+        (["6" if bit == "1" else "5" for bit in counts], 43),
+        key=lambda pair: sum(map(len, pair[0])),
+    )
+    paint = "3" + "33".join(reversed(marks)) + "3"
+    reads = "".join(
+        "B" + _SIX_FIVE_TREE_NORMALIZE + "7V1" if k in essential else "B"
+        for k in range(n)
+    )
+    return paint + reads + "13" + _six_five_const(lift) + "A0"
+
+
+def _six_five_plain(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     ones = truth_table.count("1")
     if ones in (0, len(truth_table)):

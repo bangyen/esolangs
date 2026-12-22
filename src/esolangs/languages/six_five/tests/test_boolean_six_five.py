@@ -25,6 +25,7 @@ from esolangs.languages.six_five.generator import (
     _six_five_hoisted,
     _six_five_markers,
     _six_five_packed,
+    _six_five_plain,
     _six_five_walk,
 )
 from esolangs.languages.six_five.tests.resource_witnesses import resource_tables
@@ -83,7 +84,7 @@ class TestSixFive:
         assert program.endswith("A")  # running off the end halts
         # The right half is NOT of the last input, with nothing left to
         # read: a node, whose leaves add 18 to the 31 and 16 to the 32.
-        assert boolean.six_five("0110").endswith("7V83666A04655A")
+        assert _six_five_plain("0110").endswith("7V83666A04655A0")
 
         from esolangs.generation.helpers import stored_inputs
         from esolangs.generation.projection import input_weights
@@ -392,7 +393,7 @@ class TestSixFiveSharing:
 
     def test_a_left_leaf_is_one_copy(self) -> None:
         """AND's 0 leaves are one: each later test jumps to the first."""
-        program = boolean.six_five("0" * 15 + "1")
+        program = _drop_final_halt(_six_five_plain("0" * 15 + "1"))
         assert program.count("665A04") == 1
         assert _markers(program) == 2
         _check_and_label_boundary()
@@ -431,7 +432,7 @@ def test_the_walk_carries_a_table_when_no_tree_order_fits(
         return ""
 
     monkeypatch.setattr(module, "_six_five_hoisted", over_budget)
-    program = boolean.six_five(table)
+    program = _drop_final_halt(module._six_five_plain(table))
     assert program == _drop_final_halt(_six_five_walk(table))
     for row in range(8):
         assert run_six_five(program, list(format(row, "03b"))) == table[row]
@@ -691,3 +692,15 @@ def test_short_shared_tree_size() -> None:
     assert len(source) == upper
     for row, bit in enumerate(table):
         assert run_six_five(source, list(f"{row:0{n}b}")) == bit
+
+
+def test_a_symmetric_table_counts_its_ones_with_the_pointer() -> None:
+    """Majority of 12 is 133 chars, and a count over inputs 0, 2, 3 of 4 is right."""
+    majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
+    assert len(boolean.six_five(majority)) == 133
+    for profile in range(16):
+        answers = format(profile, "04b")
+        table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
+        program = boolean.six_five(table)
+        for row in range(16):
+            assert run_six_five(program, list(format(row, "04b"))) == table[row]
