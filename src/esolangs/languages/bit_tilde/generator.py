@@ -9,14 +9,19 @@ a group of blocks, and later weighted jumps select a block; the last input
 clears the cell it does not select. The minority ``e0`` is
 planted, the print windows swapped
 when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
-into one window instead ([ablations.xor_window]). Constants drain that window
+into one window instead ([ablations.xor_window]).  A table symmetric in its
+essential inputs races a counted walk (:func:`_counted`): the tested bit of
+one read window moves 3 cells a 1, so the position is the one-count.
+Constants drain the affine window
 and print from the untouched next one. A constant half of the first input
 guards the other half's program behind flags left of the origin; with
 neither half constant, a constant quarter branches to each half's program.
 
 Size:
     O(T) cells, three per entry pair; n=10 random 1847: 2,583 chars, n=10 and:
-    717 chars. Constants: n+17+9b characters and commands,
+    304 chars. A counted walk over m essential inputs is 24m+63 characters
+    and 1 a one output; an ignored input is 3, or 16 and 1 each after the last
+    essential one. Constants: n+17+9b characters and commands,
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
 """
 
@@ -24,8 +29,12 @@ from functools import partial
 from itertools import pairwise
 
 from esolangs.generation.algebraic import affine_form
-from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.helpers import (
+    _validate_truth_table,
+    constant_span_test,
+    move_text,
+)
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -65,7 +74,54 @@ def bit_tilde(truth_table: str) -> str:
     An opening move is dropped: on a uniform two-way tape it only
     relabels cells.
     """
-    return _program(truth_table).lstrip("<>")
+    best = _program(truth_table).lstrip("<>")
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    if outputs := counted_outputs(read_at(truth_table, kept, n), len(kept)):
+        best = min(best, _counted(outputs, n, kept), key=len)
+    return best
+
+
+#: From the output at the count: a 1 runs the lane of ones and sets its
+#: terminator; then both run the lane, a 0 stopping at the terminator and a 1
+#: nine cells on, each eight cells left of its ASCII window.
+_COUNTED_FINISH = ">{>{>>>}~<}>{>>>}>>>>>>>>("
+
+
+def _counted(outputs: str, n: int, essential: list[int]) -> str:
+    """Step 3 cells an essential 1, onto the output at the one-count.
+
+    Every essential read XORs into the window whose low bit is cell
+    ``7 + 3c`` after ``c`` ones.  A read leaves ones at window offsets 2 and
+    3 and a set low bit behind; none reaches offset 7 again, so nothing is
+    cleaned.  An ignored byte goes into the window eight cells left, which
+    holds only cells of lower counts.  Planted first, right to left: the
+    ASCII windows, the lane at ``9 + 3i`` with its terminator after ``m + 1``
+    ones and two more ones beyond, and ``outputs`` at ``8 + 3c``.
+    """
+    m = len(essential)
+    end = 3 * m + 12
+    cells = {8 + 3 * c for c, bit in enumerate(outputs) if bit == "1"}
+    cells |= {9 + 3 * i for i in range(m + 1)}
+    cells |= {end + 3, end + 6, end + 10, end + 11, end + 19, end + 20, end + 24}
+    parts, at = [], end + 24
+    for cell in sorted(cells, reverse=True):
+        parts.append("<" * (at - cell) + "~")
+        at = cell
+    # The pointer rests on the low bit, cell 0 of this relabelling.
+    at -= 7
+    for i in range(n):
+        offset = -7 if i in essential else -8
+        parts.append(_move(at, offset) + ")")
+        at = offset
+        if i in essential:
+            parts.append(_move(at, 0) + "{>>>}")
+            at = 0
+    return "".join(parts) + _move(at, 0) + _COUNTED_FINISH
+
+
+def _move(here: int, there: int) -> str:
+    return move_text(here, there, ">", "<")
 
 
 def _program(truth_table: str, *, branch: bool = True) -> str:
