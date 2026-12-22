@@ -22,14 +22,13 @@ def hoisted_tree(
     stays in input order, so the program consumes its input stream exactly
     as the node-read build did.  A subtree already emitted is jumped to,
     not repeated.  ``direct`` renders byte I/O and immediate jump targets
-    from the same folded instructions.  ``flip`` (indirect only) branches
-    on a 0 bit instead of a 1: the test ``-48 - (-x)`` runs on a per-input
-    copy of the constant, spent with the path, and the one half falls
-    through, so a repeated zero half is a jump target, not a relay jump.
+    from the same folded instructions.  ``flip`` branches on a 0 bit
+    instead of a 1 and the one half falls through, so a repeated zero half
+    is a jump target, not a relay jump.  Indirect, the test ``-48 - (-x)``
+    runs on a per-input copy of the constant, spent with the path; direct,
+    it is ``x - 48`` on the byte as read (:func:`_direct_flip_tree`).
     """
     n = _validate_truth_table(truth_table)
-    if flip and direct:
-        raise ValueError("flip is the indirect tree's test")
     neg49 = 0
     vbase = 4
     nxtbase = vbase + n
@@ -78,7 +77,7 @@ def hoisted_tree(
     emit(0, 0)
 
     if direct:
-        return _direct_tree(instructions, n)
+        return (_direct_flip_tree if flip else _direct_tree)(instructions, n)
 
     onebase = cbase + n * flip
     # One target cell per distinct target: two branches to one copy share it.
@@ -143,4 +142,29 @@ def _direct_tree(instructions: list[tuple[int, int, str, int]], n: int) -> str:
             cells += [0, 0, address(arg)]
         else:
             cells += [data_base + b, data_base + a, address(arg)]
+    return " ".join(map(str, cells))
+
+
+def _direct_flip_tree(instructions: list[tuple[int, int, str, int]], n: int) -> str:
+    """Render the 0-branching tree: one instruction a read, no negation.
+
+    The reader takes +byte and ``48 x target`` leaves 0 on a ``0``, so the
+    read lands in the value cell as it is (AND n=8 362 -> 174 chars
+    against the 1-branching tree's three instructions a read).
+    """
+    zero = 3  # cells 3, 4: the bytes 48 and 49, the test's and the prints'
+    value = 5 - 4  # a value offset (vbase 4) to its cell
+    code_base = 5 + n
+    cells = [0, 0, code_base, _ASCII_ZERO, _ASCII_ONE] + [0] * n
+    for a, b, kind, arg in instructions:
+        if kind == "nxt":
+            cells += [-1, value + a, 0]
+        elif kind == "out":
+            cells += [zero + b - 1, -1, 0]
+        elif kind == "halt":
+            cells += [0, 0, -1]
+        elif kind == "jump":
+            cells += [0, 0, code_base + 3 * arg]
+        else:
+            cells += [zero, value + b, code_base + 3 * arg]
     return " ".join(map(str, cells))

@@ -1,6 +1,7 @@
 """Subleq Boolean program generator: a shared tree or a projected lookup.
 
-Hoisted reads normalize bytes before direct branches. Equal residuals share
+Hoisted reads feed direct branches: on a 0 bit the byte is tested as read,
+on a 1 bit it is negated first; the shorter tree ships. Equal residuals share
 one entry; constant subtrees and ignored tests disappear. O(T/n) distinct
 residuals have O(n)-digit addresses. A lookup stores a bit a row or a digit
 a row pair; large tables use packed chunks.
@@ -8,9 +9,11 @@ Unused byte-I/O branch operands are zero; literal-bearing constant cells stay.
 
 Size:
     O(T) text, the shortest lookup or tree; n=10 random 1847: 1,356
-    chars, n=10 parity: 537 chars. Constants use 7n+7 chars and n+1 commands;
+    chars, n=10 parity: 352 chars. Constants use 7n+7 chars and n+1 commands;
     written bits are loaded-image bits + 4 + bl(3n+3) + bl(n).
 """
+
+from functools import partial
 
 from esolangs.generation.branch_decoder import hoisted_tree
 from esolangs.generation.helpers import _validate_truth_table, in_input_order
@@ -26,12 +29,16 @@ def subleq(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit, direct=True)
     lookup = _packed_nonconstant(truth_table, n, direct=True, race_bits=True)
-    return min(lookup, in_input_order(truth_table, _subleq_shared), key=len)
+    trees = (
+        in_input_order(truth_table, partial(_subleq_shared, flip=flip))
+        for flip in (False, True)
+    )
+    return min(lookup, *trees, key=len)
 
 
-def _subleq_shared(table: str, perm: tuple[int, ...]) -> str:
+def _subleq_shared(table: str, perm: tuple[int, ...], *, flip: bool = False) -> str:
     """Fold constants and equal halves; emit each residual once."""
-    return hoisted_tree(table, perm, direct=True)
+    return hoisted_tree(table, perm, direct=True, flip=flip)
 
 
 def subleq_request(request: GenerationRequest) -> Program:
