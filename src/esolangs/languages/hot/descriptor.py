@@ -12,7 +12,7 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.generation.wrap import wrap_chars
+    from esolangs.generation.wrap import TokenWrapper
     from esolangs.registry._backend import BooleanBackend, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
@@ -22,7 +22,9 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.hot.generator", "hot_request"
         ),
         layout=SourceLayout(
-            wrap=wrap_chars,
+            # Whitespace is ignored; an innermost group like ``(DDC)`` stays on
+            # one line.
+            wrap=TokenWrapper(r"\([^()]*\)|[\s\S]"),
         ),
     )
 
