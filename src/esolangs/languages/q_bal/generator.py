@@ -10,6 +10,9 @@ input is read as ``in\0``. A constant table prints ``b+0\(in+...+in)``.
 Projected parity uses ``(in+...+in)|2->out``, adding one for its
 complement. Both forms read every input in source order.
 
+A sparse integer is shorter as signed powers of two, its non-adjacent
+form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
+
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
@@ -58,6 +61,26 @@ def _number(table: str) -> str:
     return f"({'+'.join(plus)}{''.join('-' + term for term in minus)})"
 
 
+def _powers(value: int) -> str:
+    """``value`` > 0 as signed powers of two, its non-adjacent form.
+
+    Every ``+`` term precedes the ``-`` terms: ``-`` binds looser than ``+``.
+    """
+    # Digit i is bit i+1 of 3v less that of v; peeling digits off v instead
+    # shifts a T-bit integer T times.
+    tripled = 3 * value
+    plus_bits = f"{(tripled & ~value) >> 1:b}"[::-1]
+    minus_bits = f"{(value & ~tripled) >> 1:b}"[::-1]
+
+    def word(k: int) -> str:
+        return "1" if k == 0 else "2" if k == 1 else f"2^{k}"
+
+    plus = [word(k) for k in reversed(range(len(plus_bits))) if plus_bits[k] == "1"]
+    minus = [word(k) for k in reversed(range(len(minus_bits))) if minus_bits[k] == "1"]
+    spelled = "+".join(plus) + "".join("-" + term for term in minus)
+    return spelled if len(plus) + len(minus) == 1 else f"({spelled})"
+
+
 def _emit(projection: InputProjection) -> str:
     n, kept, table = projection
     if not kept:
@@ -78,9 +101,11 @@ def _emit(projection: InputProjection) -> str:
 
 
 def _lookup(table: str, weights: tuple[int, ...], mask: int) -> str:
-    number = format_integer(int(table[::-1], 2))
-    if len(folded := _number(table)) < len(number):
-        number = folded
+    value = int(table[::-1], 2)
+    number = format_integer(value)
+    for spelled in (_number(table), _powers(value) if value else number):
+        if len(spelled) < len(number):
+            number = spelled
     terms = []
     for weight in weights:
         read = "(1-in)" if weight & mask else "in"
