@@ -9,6 +9,9 @@ that is shorter than the literal.  An ignored
 input is read as ``in\0``. A constant table prints ``b+0\(in+...+in)``.
 Projected parity uses ``(in+...+in)|2->out``, adding one for its
 complement. Both forms read every input in source order.
+A table symmetric in its essential inputs weights each ``in`` by one: the
+exponent is the count of ones and ``N`` the ``m + 1`` answers by count
+(majority at n=12: 1,295 -> 44 chars).
 
 A sparse integer is shorter as signed powers of two, its non-adjacent
 form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
@@ -19,7 +22,7 @@ Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
 Size:
-    Worst-case Theta(T) characters. Parity takes O(n) characters.
+    Worst-case Theta(T) characters. Symmetric tables take O(n) characters.
     n=4 parity: 20 chars, n=10 random 1847: 376 chars.
     At n=16 a constant half takes 9,993 chars against 19,847 random.
 
@@ -32,6 +35,7 @@ Decisions:
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import constant_spans
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import InputProjection, background_prefixes
 from esolangs.generation.requests import GenerationRequest, project_inputs
 from esolangs.runtime._program import Program
@@ -96,8 +100,16 @@ def _emit(projection: InputProjection) -> str:
     weights = projection.weighted().weights
     best = _lookup(table, weights, 0)
     # ``-`` binds looser than ``|``: ``1-`` prints the complement's NOT.
-    flipped = table.translate(str.maketrans("01", "10"))
-    best = min(best, "1-" + _lookup(flipped, weights, 0), key=len)
+    flip = str.maketrans("01", "10")
+    best = min(best, "1-" + _lookup(table.translate(flip), weights, 0), key=len)
+    if (counts := symmetric_outputs(table, len(kept))) is not None:
+        unit = tuple(int(weight > 0) for weight in weights)
+        best = min(
+            best,
+            _lookup(counts, unit, 0),
+            "1-" + _lookup(counts.translate(flip), unit, 0),
+            key=len,
+        )
     prefix = background_prefixes(table) if len(table) >= 256 else ()
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))

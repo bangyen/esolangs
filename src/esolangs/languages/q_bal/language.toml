@@ -10,7 +10,7 @@ admitted = 2026-11-17T19:00:00-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one attachment shifts the projected table integer by the row or sums the essential inputs for parity, then returns the remainder modulo two Complemented inputs can shift the contrasting prefix to the low end."
+qualification = "one attachment shifts the projected table integer by the row, shifts the answers by count by the count of ones for a table symmetric in its essential inputs, or sums the essential inputs for parity, then returns the remainder modulo two Complemented inputs can shift the contrasting prefix to the low end."
 
 [semantic_evidence]
 version = 1
@@ -88,14 +88,14 @@ construction = "esolangs.languages.q_bal.generator:q_bal_request"
 notes = "Test the projected table for parity or its complement. A sum gives the parity modulo two, and the bias adds one for the complement. Zero weights consume ignored inputs. Both forms use one attachment. Full parity falls from 86 to 29 chars at n=7 and from 131 to 32 at n=8. The 64 random tables at each arity use the integer lookup, with seed 1847 + arity. Arity-3 source totals fall from 6743 to 6677 chars."
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 27 }
+"00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 21 }
 "00001100" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 25 }
 "00110110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 27 }
 "0110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1 }, source_units = 14 }
 "01101001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 17 }
 "0110100110010110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1, "8" = 1, "9" = 1, "10" = 1, "11" = 1, "12" = 1, "13" = 1, "14" = 1, "15" = 1 }, source_units = 20 }
 "1101001101101101" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1, "8" = 1, "9" = 1, "10" = 1, "11" = 1, "12" = 1, "13" = 1, "14" = 1, "15" = 1 }, source_units = 34 }
-"11111110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 27 }
+"11111110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 21 }
 
 [ablations.signed_powers]
 kind = "replay"
