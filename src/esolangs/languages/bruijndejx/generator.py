@@ -143,60 +143,99 @@ def bruijndejx(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` after reading every input."""
     n = _validate_truth_table(truth_table)
     diagram = _residual_ids(truth_table, n)
+    root = diagram.levels[0][0]
+    shared = min((_shared(diagram, n, echo=echo) for echo in (False, True)), key=len)
+    if root >= 2 and diagram.constants[root] is None:
+        listed = min(_lists(diagram, n), key=len, default="")
+        if listed and len(listed) < len(shared):
+            return listed
+    return shared
+
+
+def _echoes(diagram: ResidualDiagram, n: int) -> dict[int, tuple[int, int]]:
+    """Map each node over two constants of height h >= 1 to (one's bit, h)."""
+    constants = diagram.constants
+    found = {}
+    for level, nodes in enumerate(diagram.levels[: n - 1]):
+        for node in nodes:
+            zero, one = diagram.children[node]
+            low, high = constants.get(zero), constants.get(one)
+            if low is not None and high is not None and low != high:
+                found[node] = (high, n - 1 - level)
+    return found
+
+
+def _shared(diagram: ResidualDiagram, n: int, *, echo: bool) -> str:
+    """Return the tree, multi-parent residuals named where that is shorter.
+
+    With ``echo`` a node over two constants of height h prints whichever
+    leaf its read picks after a named drain of h ``I`` reads, so both
+    constants' reads stand once (x1 at n=12: 80 -> 69 chars).
+    """
     children = diagram.children
     root = diagram.levels[0][0]
+    echoes = _echoes(diagram, n) if echo else {}
     order = [node for level in reversed(diagram.levels[:n]) for node in level]
     parents = dict.fromkeys(order, 0)
     for node in order:
-        for child in set(children[node]):
-            if child >= 2:
-                parents[child] += 1
+        if node not in echoes:
+            for child in set(children[node]):
+                if child >= 2:
+                    parents[child] += 1
+    reached = {root}
+    for node in reversed(order):
+        if node in reached and node not in echoes:
+            reached.update(children[node])
+    order = [node for node in order if node in reached]
     # Names in node order: ranking by parent count saved 0% at n = 7, 8 and
     # 0.46% at n = 11 (retired 2026-11-27); names stay one letter to n = 10.
     rank = {node: k for k, node in enumerate(n for n in order if parents[n] >= 2)}
+    heights = sorted({h for node, (_, h) in echoes.items() if node in reached})
+    drains = {h: _name(len(rank) + k) for k, h in enumerate(heights)}
+    return min(
+        (_emit(diagram, order, named, echoes, drains) for named in ({}, rank)), key=len
+    )
 
-    def price(named: dict[int, int]) -> tuple[int, bool, bool]:
-        """Return total chars and whether ``Q`` and ``I`` are used."""
-        size = {0: 3, 1: 3}
-        branch = ignore = False
-        total = 0
-        for node in order:
-            zero, one = children[node]
-            cost = [
-                _name_length(named[c]) + 1 if c in named else size[c]
-                for c in (zero, one)
-            ]
-            if zero == one:
-                size[node] = cost[0] + 2
-                ignore = True
-            else:
-                size[node] = cost[0] + cost[1] + 2
-                branch = True
-            if node in named:
-                total += _name_length(named[node]) + 2 + size[node]
-        total += size[root] + len(_BRANCH) * branch + len(_IGNORE) * ignore
-        return total, branch, ignore
 
-    named = min(({}, rank), key=lambda names: price(names)[0])
-    shared, branch, ignore = price(named)
-    if root >= 2 and diagram.constants[root] is None:
-        listed = min(_lists(diagram, n), key=len, default="")
-        if listed and len(listed) < shared:
-            return listed
+def _emit(
+    diagram: ResidualDiagram,
+    order: list[int],
+    named: dict[int, int],
+    echoes: dict[int, tuple[int, int]],
+    drains: dict[int, str],
+) -> str:
+    """Spell the residuals in ``order``, declaring the ``named`` ones."""
+    children = diagram.children
     texts = {0: _LEAF[0], 1: _LEAF[1]}
+    branch = bool(echoes) or any(
+        children[node][0] != children[node][1] for node in order if node >= 2
+    )
+    ignore = bool(drains) or any(
+        children[node][0] == children[node][1] for node in order if node >= 2
+    )
     declarations = [_BRANCH * branch, _IGNORE * ignore]
+    declarations += [f"{name}=[0 {'I.' * h}];" for h, name in drains.items()]
 
     def ref(child: int) -> str:
         return _name(named[child]) + " " if child in named else texts[child]
 
     for node in order:
+        if node < 2:
+            continue
         zero, one = children[node]
-        text = ref(zero) + "I." if zero == one else ref(one) + ref(zero) + "Q:"
+        if node in echoes:
+            bit, height = echoes[node]
+            drain = drains[height]
+            text = f"{_LEAF[bit]}{drain}.{_LEAF[1 - bit]}{drain}.Q:"
+        elif zero == one:
+            text = ref(zero) + "I."
+        else:
+            text = ref(one) + ref(zero) + "Q:"
         if node in named:
             declarations.append(f"{_name(named[node])}={text};")
         else:
             texts[node] = text
-    return "".join(declarations) + texts[root]
+    return "".join(declarations) + texts[diagram.levels[0][0]]
 
 
 def bruijndejx_request(request: GenerationRequest) -> Program:
