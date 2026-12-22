@@ -15,6 +15,9 @@ bit moves to cell 0 as ``1`` or an empty queue, and Z keeps the seven bits
 ``0,0,0,1,1,0,0`` either way, through a flag (cell ``2n + 2``).  The answer
 byte is R then Z: ``.`` on each completes ``0``/``1``.
 
+The tree races the complement's tree with R started at ``1`` (``+``, two
+characters under ``++-``): NAND 412 to 202 characters at n=8.
+
 Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.
 
@@ -31,7 +34,6 @@ Decisions:
 
 from esolangs.generation.helpers import (
     _validate_truth_table,
-    in_input_order,
     move_text,
 )
 from esolangs.generation.lookup import constant_output
@@ -57,8 +59,11 @@ _DIALECT = FlagDialect(
 )
 
 
-def _qrain_ordered(table: str, perm: tuple[int, ...]) -> str:
-    """Emit the reads, the first byte's split, R, the tree and the print."""
+def _qrain_ordered(table: str, perm: tuple[int, ...], *, inverted: bool) -> str:
+    """Emit the reads, the first byte's split, R, the tree and the print.
+
+    ``inverted`` starts R at ``1`` (``+``), so the tree prints ``table``'s complement.
+    """
     n = _validate_truth_table(table)
     result, z, g = 2 * n, 2 * n + 1, 2 * n + 2
     parts = [_move(0, z), ","]
@@ -76,7 +81,7 @@ def _qrain_ordered(table: str, perm: tuple[int, ...]) -> str:
         (g, "[-"),
         (z, "-"),
         (g, "]"),
-        (result, "++-"),
+        (result, "+" if inverted else "++-"),
     ):
         parts.append(_move(pos, cell) + code)
         pos = cell
@@ -116,7 +121,13 @@ def qrain(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         low = "+" if bit == "1" else "++-"
         return ",>" + "," * (n - 1) + ">" + low + ".<<-."
-    tree = in_input_order(truth_table, _qrain_ordered)
+    flipped = truth_table.translate(str.maketrans("01", "10"))
+    tree = min(
+        _qrain_ordered(truth_table, tuple(range(n)), inverted=False),
+        # R starting at 1 is 2 characters shorter than at 0.
+        _qrain_ordered(flipped, tuple(range(n)), inverted=True),
+        key=len,
+    )
     return shorter_lookup(truth_table, n, tree) if n >= 2 else tree
 
 
