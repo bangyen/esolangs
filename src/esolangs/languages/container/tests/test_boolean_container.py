@@ -213,7 +213,7 @@ class TestContainer:
                 )
         tables = [format(i, "08b") for i in range(256)]
         # The threshold sum wins 215 of them: 114,994 for the tree alone.
-        assert sum(len(boolean.container(t)) for t in tables) == 78_589
+        assert sum(len(boolean.container(t)) for t in tables) == 78_081
         assert sum(len(_container_tree(t, prune=False)) for t in tables) == 164_976
 
     def test_no_line_restores_what_nothing_reads(self) -> None:
@@ -324,7 +324,7 @@ def test_balanced_parity_is_the_block_program() -> None:
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     balanced = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(balanced) == (240, 940, 9)
+    assert balance_score(balanced) == (240, 938, 9)
     assert _evaluate("Container", balanced, inputs=8) == table
     from esolangs.languages.container.interpreter import _Machine
 
@@ -430,7 +430,7 @@ def test_output_gate_rests_at_two_for_the_smallest_peak() -> None:
     same length, so only the exact text pins it.
     """
     assert boolean.container("01") == (
-        "T:\n1 T>=T\n:\n1 T>=0\n-2 T>=1\n1 T>=2\nIN:\nc=47:\n1 T>=0\n"
+        "T:\n1 T>=\n:\n1 T>=\n-2 T>=1\n1 T>=2\nIN:\nc=47:\n1 T>=0\n"
         "-2 T>=1\n1 T>=2\na=2:\n-1 a>=1\nb:\n2 a>=1\n-2 a>=2\n-2 c>=IN\n"
         "d=2:\n-1 T>=1\nOUT=48:\n1 b>=d\nPRINT:\n1 T>=2\nEXIT=1:\n-1 T>=3"
     )
@@ -458,4 +458,4 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert io.getvalue() == bit
             assert steps == 2 * n
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Container") == 78589
+    assert three_input_corpus_size("Container") == 78081

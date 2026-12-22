@@ -149,7 +149,7 @@ def test_chunks_answer_with_ignored_inputs(live: int) -> None:
 
 
 def test_swinging_levels_ship_their_sizes() -> None:
-    for n, shipped in ((10, 3191), (12, 4449)):
+    for n, shipped in ((10, 3189), (12, 4447)):
         source = str(esolangs.generate("lorry", swinging_levels(n)).source)
         assert len(source) == shipped
 

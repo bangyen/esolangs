@@ -21,7 +21,7 @@ a one-hot selector on tape A dispatches to a shared suffix word by even label.
 
 Size:
     Theta(T / log T) blocks of O(log T) digits: Theta(T) characters; n=4
-    parity: 130 chars. n=10 random 1847: 1,355 chars.
+    parity: 129 chars. n=10 random 1847: 1,355 chars.
     Constants: 8n+11+2b characters and commands, b the answer.
 
 Decisions:
@@ -217,6 +217,10 @@ def _chains(truth_table: str, n: int, *, keep: bool = False) -> str:
         tokens.append("/" * ((7 if key[0] else 0) + 1))
         for move, target in plan[key]:
             tokens += [move, label[target]] if move else [label[target]]
+    if tokens[1].startswith("/"):
+        # ``^`` sets a = 0 NAND b = 1 whatever b holds, and the read then
+        # overwrites b: the leading ``v`` stores nothing anyone reads.
+        tokens[0] = "^>v<"
     out: list[str] = []
     for token in tokens:
         if out and out[-1][-1].isdigit() and token[0].isdigit():

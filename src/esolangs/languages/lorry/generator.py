@@ -13,20 +13,20 @@ the withdrawn units.  Each change adjusts the answer in depot 2 by
 (unless the chain reached the last index) and the answer moved there.
 Inputs the table cannot tell apart share a weight: a group of g is one
 digit of g + 1 values, so a symmetric table's index is its count of ones
-(n=8 parity 2,770 to 322 chars).
+(n=8 parity 2,770 to 320 chars).
 
 Size:
     O(n^2) prefix plus at most 12 chars per row below e = 11, or chunks
     of 16 to 64 rows from e = 11, raced from e = 9, at most 4 a row: a
-    chunk is digits of four rows, each a depot's Gray level; n=4 parity: 134
-    chars; n=10 random 1847: 4,868 chars; n=12 random 1847: 12,880 chars.
+    chunk is digits of four rows, each a depot's Gray level; n=4 parity: 132
+    chars; n=10 random 1847: 4,866 chars; n=12 random 1847: 12,878 chars.
     Steps: O(T), about 16 a row for the index trips once the scratch is
     depot 2; the chunks' decoder takes up to 200,000.
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
     2^(n+1) chars but no loop, each Horner stage 12d+35+4k for scratch d,
-    so unary wins through n = 7. At n = 8 random 1847: 2,310 chars.  Depot
+    so unary wins through n = 7. At n = 8 random 1847: 2,308 chars.  Depot
     n+1 as the only scratch costs 4n steps an index unit (T log T).  A
     decision tree refuelling at a staged hub was about 20 times larger.
 """
@@ -220,7 +220,20 @@ def lorry(truth_table: str) -> str:
     counted = _counted(_project(truth_table, n, essential), n, essential)
     if counted is not None:
         candidates.append(counted)
-    return min(candidates, key=len)
+    return min(map(_last_move, candidates), key=len)
+
+
+#: A final one-unit move to depot 1 need not come home: nothing runs after
+#: it, so it takes fuel for ``>`` and ``+`` only, and ``]`` finds the tank
+#: empty and leaves (``[->+]`` lacks fuel for ``+``).
+_LAST, _LAST_SHORT = "[" + _INC1 + "]", "[-->+]"
+
+
+def _last_move(program: str) -> str:
+    """Shorten a program-ending single move to depot 1."""
+    if program.endswith(_LAST):
+        return program[: -len(_LAST)] + _LAST_SHORT
+    return program
 
 
 def _project(truth_table: str, n: int, essential: list[int]) -> list[int]:

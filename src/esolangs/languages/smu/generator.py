@@ -22,7 +22,7 @@ each use.
 
 Size:
     O(T) worst case; from ten inputs a four-row dictionary caps the source.
-    O(n) steps, one run per input bit.  n=10 parity: 280 chars, n=10 and: 238 chars,
+    O(n) steps, one run per input bit.  n=10 parity: 223 chars, n=10 and: 238 chars,
     n=10 random 1847: 1,237 chars. Constants: n=8: 106 chars; 55n-1 commands.
 
 Decisions:
@@ -38,6 +38,7 @@ Decisions:
     ([ablations.constant_fold]).
 """
 
+import re
 from collections import Counter
 from functools import cache
 from string import ascii_letters
@@ -60,6 +61,7 @@ _LEAVES = ("z()=(||||++||)z", "o()=(+|||++||)o")
 _FINAL_NODE = "0u(+)=(|)=()+kkkkkk()0u"
 _FINAL_PAD = "0v(+)=(+)()+(|)=()+kkkkkk()0v"
 _MACROS = _SKIP + _NODE + _PAD + "".join(_LEAVES) + _FINAL_NODE + _FINAL_PAD
+_FIXED = (_SKIP, _NODE, _PAD, *_LEAVES, _FINAL_NODE, _FINAL_PAD)
 
 #: Delimiter macros, each defined only where its uses pay the 4 characters.
 _DELIMS = {"X": "X)(X", "Y": "Y)nY", "W": "W)mW"}
@@ -152,10 +154,30 @@ def smu(truth_table: str) -> str:
             + ")0v"
             + close * (n - 1)
         )
-    shared = _shared_tree(truth_table, n)
+    shared = _drop_unused(_shared_tree(truth_table, n))
     if n >= 10 and packed_size(n) < len(shared):
         return _packed(truth_table, n)
     return shared
+
+
+#: A macro name: digits, then one ASCII letter.
+_NAME = re.compile(r"\d*[A-Za-z]")
+
+
+def _drop_unused(program: str) -> str:
+    """Remove fixed macro definitions no other text names.
+
+    A table with no inner node never names ``n``, one with no pad ``m``;
+    a definition is its name, its body and its name again, so a name seen
+    only twice is defined and never expanded.
+    """
+    while True:
+        counts = Counter(_NAME.findall(program))
+        dead = [d for d in _FIXED if counts[d[: d.index("(")]] == 2 and d in program]
+        if not dead:
+            return program
+        for definition in dead:
+            program = program.replace(definition, "", 1)
 
 
 def _shared_tree(truth_table: str, n: int) -> str:

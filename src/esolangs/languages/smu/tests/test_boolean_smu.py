@@ -38,8 +38,8 @@ def test_sharing_totals() -> None:
     _check_constants()
     _check_terminal_leaves()
     three = [format(value, "08b") for value in range(256)]
-    assert sum(len(tools.smu(table)) for table in three) == 45116
-    assert sum(len(tools.smu(table)) for table in five_input_sample()) == 47646
+    assert sum(len(tools.smu(table)) for table in three) == 40590
+    assert sum(len(tools.smu(table)) for table in five_input_sample()) == 47142
     # Past 44 macros names take a digit, so which ones earn the short names
     # and whether a long name still pays both show in the length.
     wide = format(random.Random(3).getrandbits(1 << 11), f"0{1 << 11}b")
@@ -95,7 +95,8 @@ def test_an_ignored_input_is_one_pad() -> None:
         program = tools.smu(table)
         for row in range(32):
             assert execute(program, row, 5) == (table[row], 5), (at, row)
-    assert len(tools.smu(inner + inner)) - len(tools.smu(inner)) == 3
+    # The first pad also defines ``m``; each further one costs three.
+    assert len(tools.smu(inner * 4)) - len(tools.smu(inner * 2)) == 3
 
 
 def _check_terminal_leaves() -> None:

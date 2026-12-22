@@ -18,7 +18,7 @@ Size:
     O(T): at most T + 2n + 106 chars at n=6..8, T/2 + 2n + 240 at n=9..14 and
     359T/1024 + 2n + 3260 beyond, from the list (docs/proofs/bruijndejx-size.md).
     A fold saves at least a 3-char leaf and the ``I`` header costs 13.
-    n=4 parity: 69 chars, n=10 random 1847: 772 chars.  Constant
+    n=4 parity: 62 chars, n=10 random 1847: 744 chars.  Constant
     tables: 2n + 16.
 
 Decisions:
@@ -28,6 +28,7 @@ Decisions:
     named 1,218 ([ablations.named_sharing_20261117]).
 """
 
+import re
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -135,12 +136,25 @@ def bruijndejx(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     diagram = _residual_ids(truth_table, n)
     root = diagram.levels[0][0]
-    shared = min((_shared(diagram, n, echo=echo) for echo in (False, True)), key=len)
+    shared = min(
+        (_implicit_dots(_shared(diagram, n, echo=echo)) for echo in (False, True)),
+        key=len,
+    )
     if root >= 2 and diagram.constants[root] is None:
-        listed = min(_lists(diagram, n), key=len, default="")
+        listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")
         if listed and len(listed) < len(shared):
             return listed
     return shared
+
+
+#: The page adds "sufficient trailing ``.``" to an expression short of them,
+#: so the applications closing a body, a declaration or the root are implicit.
+_TRAILING_DOTS = re.compile(r"[.:]+(?=[\];]|$)")
+
+
+def _implicit_dots(program: str) -> str:
+    """Drop the applications that end an expression."""
+    return _TRAILING_DOTS.sub("", program)
 
 
 def _echoes(diagram: ResidualDiagram, n: int) -> dict[int, tuple[int, int]]:

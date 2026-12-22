@@ -12,7 +12,7 @@ Every route ends at an explicit halt.
 
 Size:
     O(T) worst case, small for structured tables; n=10 parity: 207 chars,
-    n=10 and: 119 chars (NAND the same), n=10 random 1847: 1,140 chars.
+    n=10 and: 118 chars (NAND the same), n=10 random 1847: 1,139 chars.
     About 7T/8 chars at most from six inputs.
     Constants: n + 11/12 chars and commands.
 
@@ -90,6 +90,19 @@ def six_five(truth_table: str) -> str:
 
     Node and leaf shapes: ``_NodeEmitter.emit``, :func:`_six_five_leaf`.
     """
+    return _drop_final_halt(_six_five(truth_table))
+
+
+def _drop_final_halt(program: str) -> str:
+    """Drop a closing ``0`` instruction: running off the end also halts."""
+    i = last = 0
+    while i < len(program):
+        last = i
+        i += 2 if program[i] in "78" else 1  # ``7n`` and ``8n`` take an operand
+    return program[:-1] if program[last:] == "0" else program
+
+
+def _six_five(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     ones = truth_table.count("1")
     if ones in (0, len(truth_table)):

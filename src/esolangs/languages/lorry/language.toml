@@ -93,7 +93,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 134
+size = 132
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -102,7 +102,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 4868
+size = 4866
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -111,7 +111,7 @@ construction = "esolangs.languages.lorry.generator:lorry_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 12880
+size = 12878
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -156,11 +156,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 44, "1" = 51, "2" = 51, "3" = 58, "4" = 44, "5" = 51, "6" = 51, "7" = 76 }, source_units = 76 }
-"00001100" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 41, "3" = 41, "4" = 63, "5" = 63, "6" = 74, "7" = 74 }, source_units = 81 }
-"00110110" = { commands_by_row = { "0" = 46, "1" = 79, "2" = 73, "3" = 108, "4" = 79, "5" = 110, "6" = 108, "7" = 121 }, source_units = 128 }
-"0110" = { commands_by_row = { "0" = 26, "1" = 53, "2" = 46, "3" = 57 }, source_units = 64 }
-"01101001" = { commands_by_row = { "0" = 40, "1" = 67, "2" = 67, "3" = 78, "4" = 60, "5" = 71, "6" = 71, "7" = 96 }, source_units = 96 }
-"0110100110010110" = { commands_by_row = { "0" = 58, "1" = 85, "2" = 85, "3" = 96, "4" = 85, "5" = 96, "6" = 96, "7" = 123, "8" = 78, "9" = 89, "10" = 89, "11" = 116, "12" = 89, "13" = 116, "14" = 116, "15" = 127 }, source_units = 134 }
-"1101001101101101" = { commands_by_row = { "0" = 79, "1" = 86, "2" = 100, "3" = 133, "4" = 96, "5" = 103, "6" = 135, "7" = 142, "8" = 100, "9" = 133, "10" = 139, "11" = 152, "12" = 135, "13" = 142, "14" = 154, "15" = 179 }, source_units = 179 }
-"11111110" = { commands_by_row = { "0" = 55, "1" = 62, "2" = 62, "3" = 76, "4" = 55, "5" = 69, "6" = 69, "7" = 80 }, source_units = 87 }
+"00000001" = { commands_by_row = { "0" = 44, "1" = 51, "2" = 51, "3" = 58, "4" = 44, "5" = 51, "6" = 51, "7" = 74 }, source_units = 74 }
+"00001100" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 41, "3" = 41, "4" = 61, "5" = 61, "6" = 74, "7" = 74 }, source_units = 79 }
+"00110110" = { commands_by_row = { "0" = 46, "1" = 79, "2" = 71, "3" = 106, "4" = 79, "5" = 108, "6" = 106, "7" = 121 }, source_units = 126 }
+"0110" = { commands_by_row = { "0" = 26, "1" = 51, "2" = 44, "3" = 57 }, source_units = 62 }
+"01101001" = { commands_by_row = { "0" = 40, "1" = 65, "2" = 65, "3" = 78, "4" = 58, "5" = 71, "6" = 71, "7" = 94 }, source_units = 94 }
+"0110100110010110" = { commands_by_row = { "0" = 58, "1" = 83, "2" = 83, "3" = 96, "4" = 83, "5" = 96, "6" = 96, "7" = 121, "8" = 76, "9" = 89, "10" = 89, "11" = 114, "12" = 89, "13" = 114, "14" = 114, "15" = 127 }, source_units = 132 }
+"1101001101101101" = { commands_by_row = { "0" = 77, "1" = 84, "2" = 100, "3" = 131, "4" = 96, "5" = 103, "6" = 133, "7" = 140, "8" = 100, "9" = 131, "10" = 137, "11" = 152, "12" = 133, "13" = 140, "14" = 154, "15" = 177 }, source_units = 177 }
+"11111110" = { commands_by_row = { "0" = 53, "1" = 60, "2" = 60, "3" = 74, "4" = 53, "5" = 67, "6" = 67, "7" = 80 }, source_units = 85 }

@@ -14,8 +14,8 @@ linear in n.
 
 Size:
     Tree up to 2**n lines in the worst case, threshold one line per table
-    step; n=8 constant zero: 88 chars; n=6 random 1847: 589 chars,
-    n=10 parity: 1,884 chars, n=10 random 1847: 2,141 chars.
+    step; n=8 constant zero: 88 chars; n=6 random 1847: 587 chars,
+    n=10 parity: 1,882 chars, n=10 random 1847: 2,139 chars.
 """
 
 from collections.abc import Iterable, Iterator, Sequence
@@ -516,7 +516,28 @@ def _narrow_rules(program: str, width: int) -> str:
 
 def container(truth_table: str, width: int | None = None) -> str:
     """Build Container rules; narrow widths factor constants and deltas."""
-    return _program(truth_table, width)
+    return _bare_clock(_program(truth_table, width))
+
+
+#: The tick ``T`` and the empty-named reader ``""`` that every non-constant
+#: program opens with.
+_CLOCK = "T:\n1 T>=T\n:\n"
+
+
+def _bare_clock(program: str) -> str:
+    """Compare the clock with the reader instead of a constant or itself.
+
+    ``T>=`` is ``T`` against the empty-named container.  The reader's rules
+    are +1, -2, +2, ... at rising ticks, so the ones firing are a prefix
+    summing to at most 1: it starts at 0 with ``T`` and gains at most what
+    ``T`` gains, so ``T>=`` holds on every tick, as ``T>=T`` and ``T>=0`` do.
+    """
+    if not program.startswith(_CLOCK):
+        return program
+    rest = program[len(_CLOCK) :]
+    if rest.startswith("1 T>=0\n"):
+        rest = "1 T>=\n" + rest[len("1 T>=0\n") :]
+    return "T:\n1 T>=\n:\n" + rest
 
 
 def _program(
@@ -745,5 +766,5 @@ def balance_container(table: str, default: str, *, threshold: str | None = None)
 def container_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     if request.balance:
-        return _program(request.table, balance=True)
+        return _bare_clock(_program(request.table, balance=True))
     return container(request.table, request.width)
