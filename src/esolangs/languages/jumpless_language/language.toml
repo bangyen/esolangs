@@ -10,7 +10,7 @@ folding_constant = "there is no branch to skip a span, and a constant span is al
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the inputs fold into one index I = idx + 48(2^n - 1) by doubling and adding, each copied onto an absolute 0 so that either reading of Input gives absolute 48 or 49; Copy +1 |1 1 runs table instruction I, a Move 1 for a minority entry, and Output prints the majority or minority character the pointer then names."
+qualification = "the inputs fold into one index I = idx + 48(2^n - 1) by doubling and adding, each copied onto an absolute 0 so that either reading of Input gives absolute 48 or 49; Copy +1 |1 1 runs table instruction I, a Move 1 for a minority entry, and Output prints the majority or minority character the pointer then names. A table symmetric in its essential inputs adds without doubling, so I is the count of ones over a table of the answers by count."
 
 [ablations]
 version = 1
@@ -18,14 +18,14 @@ archive_context = {}
 
 [ablations.instruction_table]
 kind = "measurement"
-witness = { arity = 10, rule = "parity" }
+witness = { arity = 10, rule = "random", seed = 1847 }
 source = { value = 4583, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-22
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
-notes = "The instruction table past Halt costs a newline a majority entry and 7 chars a minority one; the cell table writing minority entries as Set k 1 took 5,590 chars here and 290 at n=4 (279 now)."
+notes = "The instruction table past Halt costs a newline a majority entry and 7 chars a minority one; the cell table writing minority entries as Set k 1 took 5,590 chars on n=10 parity and 290 at n=4 (279 with the instruction table). Parity now counts, so the witness is random 1847, the same 4,583 chars."
 
 [audits]
 blind_reimplementation = 2026-12-22
@@ -36,7 +36,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 279
+size = 205
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
@@ -70,11 +70,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 185 }
+"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 161 }
 "00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 143 }
 "00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 203 }
-"0110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15 }, source_units = 135 }
-"01101001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 204 }
-"0110100110010110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 279 }
+"0110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13 }, source_units = 115 }
+"01101001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 161 }
+"0110100110010110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22, "8" = 22, "9" = 22, "10" = 22, "11" = 22, "12" = 22, "13" = 22, "14" = 22, "15" = 22 }, source_units = 205 }
 "1101001101101101" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 267 }
-"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 186 }
+"11111110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 161 }
