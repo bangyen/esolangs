@@ -1,6 +1,6 @@
 """Algebraic Programming Language Boolean program generator: a reduced ``!x`` diagram.
 
-A zero-valued reads prefix names every input in order, since a variable is
+A reads prefix ``0&ab..|`` names every input in order, since a variable is
 bound by appearing on an executed line; the rest is a reduced decision
 diagram selecting subtrees with ``x`` and ``!x``, so every result stays 0 or
 1 (an arithmetic XOR temporarily reaches 3). Default is spaceless and
@@ -9,13 +9,13 @@ parenthesizes only where ``&`` (tighter than ``|``) needs it
 repeated expressions named once and, from five inputs, a fixed-length lookup
 ([ablations.mask_lookup_20261202]). Complementary halves use arithmetic XOR,
 so the child is written once.  The complement's diagram under ``1-(...)``
-races the table's: NAND 56 to 37 characters at n=8.
+races the table's: NAND 49 to 30 characters at n=8.
 With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
-    O(T) chars.  n=10 parity: 77 chars, n=10 and: 41 chars, n=10 random
-    1847: 472 chars. Constants: 2n + 1/3 chars and 4n + 3/7 steps.
+    O(T) chars.  n=10 parity: 68 chars, n=10 and: 32 chars, n=10 random
+    1847: 472 chars. Constants: n + 2 chars.
 
 Decisions:
     A greedy input order saves 4.8% at n=8, under the 10% bar, so the order
@@ -57,8 +57,12 @@ _NOT_TIGHT = _NOT.replace(" ", "")
 
 
 def _reads(n: int, sep: str) -> str:
-    """Join the input names ``a``.. in order, then ``0``."""
-    return sep.join([*_NAMES[:n], "0"])
+    """Return ``0`` and the input names ``a``.. in order, juxtaposed.
+
+    ``&`` skips the product, so naming binds each input without using it:
+    the wiki's multiplication shorthand makes ``ab`` ``a * b``.
+    """
+    return "0" + sep + "".join(_NAMES[:n])
 
 
 def algebraic_programming_language(truth_table: str, width: int | None = None) -> str:
@@ -68,7 +72,8 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     """
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
-        literal = _reads(n, "&") + ("|1" if truth_table[0] == "1" else "")
+        # ``|`` skips its right side as ``&`` does, so ``1|ab`` binds too.
+        literal = ("1|" if truth_table[0] == "1" else "0&") + _NAMES[:n]
         if width is None or len(literal) <= width:
             return literal
     if width is not None:
@@ -89,7 +94,7 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         # input through the last ignored one; the lookup names the rest in
         # order.  Naming only the ignored ones would shift every input.
         last = max(i for i in range(n) if i not in used)
-        prefix = "0" + "".join("&" + name for name in _NAMES[: last + 1]) + "|"
+        prefix = _reads(last + 1, "&") + "|"
         if lookup_size(len(used)) + len(prefix) < min(lookup_size(n), len(diagram)):
             return lookup(read_at(truth_table, used, n), names, prefix)
     if lookup_size(n) < len(diagram):

@@ -142,7 +142,7 @@ class TestAlgebraicProgrammingLanguage:
         executed = [line for line in lines[4:] if "=" not in line]
         assert len(executed) == 1, executed
         line = executed[0]
-        assert line.startswith("(a&b&c&d&0)|"), line
+        assert line.startswith("(0&abcd)|"), line
         # and every input is still read exactly once, in order
         assert sorted({ch for ch in line if ch in "abcd"}) == ["a", "b", "c", "d"]
         for row, output in enumerate(table):
@@ -233,26 +233,26 @@ class TestAlgebraicProgrammingLanguageShapes:
         }
         for table, expression in tail.items():
             program = boolean.algebraic_programming_language(table)
-            assert program.endswith(f"a&b&0|{expression}")
+            assert program.endswith(f"0&ab|{expression}")
             self._check(table, 2)
         total = sum(
             len(_apl_tree_ordered(f"{value:08b}", (0, 1, 2))) for value in range(256)
         )
-        assert total == 18201
+        assert total == 16665
 
     @pytest.mark.medium
     def test_the_reduced_diagram_skips_idle_tests_and_complements(self) -> None:
         """The fixed-order reduced diagram stays within the retirement budget."""
         assert boolean.algebraic_programming_language("00011110").endswith(
-            "a&b&c&0|(a+(b&c))%2"
+            "0&abc|(a+(b&c))%2"
         )
         assert boolean.algebraic_programming_language("0101010100110011").endswith(
-            "a&b&c&d&0|!a&d|a&c"
+            "0&abcd|!a&d|a&c"
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 18201, 8308),
-            (five_input_sample(), 47399, 13195),
+            (three, 16665, 7794),
+            (five_input_sample(), 44999, 13184),
         ):
             inline = [
                 len(_apl_tree_ordered(t, tuple(range(len(t).bit_length() - 1))))
@@ -398,7 +398,7 @@ def test_default_beats_shared_frames_on_tiled_table() -> None:
     plain = _apl_reduced_ordered(table, tuple(range(8)))
     program = boolean.algebraic_programming_language(table)
     shared = boolean._apl_shared_ordered(table, tuple(range(8)))
-    assert (len(plain), len(shared), len(program)) == (1019, 341, 160)
+    assert (len(plain), len(shared), len(program)) == (998, 334, 160)
     assert (
         execute(
             "Algebraic Programming Language",
@@ -416,7 +416,7 @@ def test_a_wide_table_keeps_its_one_line_tail_under_the_frame_floor() -> None:
     lang = "Algebraic Programming Language"
     table = "10" * 64  # NOT of the last input; the other six are ignored
     program = esolangs.generate(lang, table, width=1).source
-    assert len(program) == 35
+    assert len(program) == 29
     for combo in (0, 1, 2, 127):
         stdin = "\n".join(format(combo, "07b")) + "\n"
         assert (

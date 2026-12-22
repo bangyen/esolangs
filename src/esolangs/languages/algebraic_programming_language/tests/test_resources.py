@@ -131,7 +131,7 @@ def _check_ignored_last_input(lookup_commands) -> None:
     """The ignored-input prefix binds inputs in order: here f is ignored."""
     table = "110011" * 10 + "1100"  # period 6: the last input never matters
     program = str(esolangs.generate(NAME, table).source)
-    assert program.rsplit("\n", 1)[1].startswith("0&a&b&c&d&e&f|")
+    assert program.rsplit("\n", 1)[1].startswith("0&abcdef|")
     commands = lookup_commands(6, program)
     for row in range(64):
         bits = list(map(int, f"{row:06b}"))
