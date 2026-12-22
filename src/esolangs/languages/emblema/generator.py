@@ -201,25 +201,12 @@ def _lookups(truth_table: str, width: int = 0) -> list[TemplateLayout]:
 
 
 def emblema_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit the table's route or, where strictly shorter, its reversal's.
+    """Emit source through the declared generation request interface.
 
-    Swapping every slot's pair reads each input inverted at no cost, so the
-    reversed table's layout computes this one: AND runs NOR's
-    ([ablations.inverted_inputs]).
+    The lookups race the shared route (shared.py), which loses ties.
     """
-    layout = _route(request.table)
-    flipped = _route(request.table[::-1])
-    if len(flipped.source) < len(layout.source):
-        pairs = flipped.setters or (PAIR,) * len(flipped.spans)
-        swapped = tuple((one, zero) for zero, one in pairs)
-        return TemplateLayout(flipped.source, flipped.spans, swapped)
-    return layout
-
-
-def _route(table: str) -> TemplateLayout:
-    """The shortest lookup, raced by the shared route, which loses ties."""
-    lookup = min(_lookups(table), key=lambda layout: len(layout.source))
-    shared = shared_emblema(table, len(lookup.source))
+    lookup = min(_lookups(request.table), key=lambda layout: len(layout.source))
+    shared = shared_emblema(request.table, len(lookup.source))
     if shared is not None and len(shared.source) < len(lookup.source):
         return shared
     return lookup

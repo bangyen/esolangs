@@ -101,26 +101,15 @@ tests = [
     "src/esolangs/languages/emblema/tests/test_emblema.py::test_generated_programs_answer_alike_under_both_readings_of_swap",
 ]
 
-[ablations.inverted_inputs]
-kind = "measurement"
-witness = { arity = 8, rule = "and" }
-source = { value = 95, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-22
-construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "Slots carry per-slot pairs, so the reversed table's route with each pair swapped (++ for 0) reads every input inverted at no cost, taken where strictly shorter. AND 150 -> 87, 190 -> 95, 328 -> 111, 693 -> 127 chars at n=7, 8, 10, 12 (42.0, 50.0, 66.2, 81.7%); NAND 186 -> 87, 232 -> 95 (53.2, 59.1%); OR, NOR, parity, majority, thresh2 unchanged; 200 seeded random tables summed 0.38/0.34% at n=7/8. Corpus 11,403 programs (every n<=3 table, every 7th at n=4): 4,007 shorter, none longer; every row of them checked (exhaustive to n=8, 64 sampled above; 83,748 rows); unswapped pairs fail n=7 row 2. Script: notes/research-scan/emblema_flip.py."
-
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 107, "1" = 102, "2" = 93, "3" = 88, "4" = 75, "5" = 70, "6" = 61, "7" = 57 }, source_units = 52 }
-"00001100" = { commands_by_row = { "0" = 58, "1" = 58, "2" = 53, "3" = 53, "4" = 45, "5" = 45, "6" = 39, "7" = 39 }, source_units = 51 }
-"00110110" = { commands_by_row = { "0" = 115, "1" = 110, "2" = 102, "3" = 95, "4" = 83, "5" = 74, "6" = 63, "7" = 64 }, source_units = 63 }
+"00000001" = { commands_by_row = { "0" = 63, "1" = 68, "2" = 77, "3" = 82, "4" = 95, "5" = 100, "6" = 109, "7" = 115 }, source_units = 59 }
+"00001100" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 45, "3" = 45, "4" = 55, "5" = 55, "6" = 59, "7" = 59 }, source_units = 52 }
+"00110110" = { commands_by_row = { "0" = 65, "1" = 70, "2" = 73, "3" = 80, "4" = 97, "5" = 101, "6" = 112, "7" = 116 }, source_units = 64 }
 "0110" = { commands_by_row = { "0" = 36, "1" = 40, "2" = 51, "3" = 55 }, source_units = 49 }
 "01101001" = { commands_by_row = { "0" = 55, "1" = 72, "2" = 81, "3" = 78, "4" = 99, "5" = 99, "6" = 110, "7" = 118 }, source_units = 64 }
 "0110100110010110" = { commands_by_row = { "0" = 120, "1" = 106, "2" = 117, "3" = 139, "4" = 138, "5" = 157, "6" = 166, "7" = 161, "8" = 180, "9" = 193, "10" = 202, "11" = 203, "12" = 220, "13" = 224, "14" = 235, "15" = 239 }, source_units = 89 }
-"1101001101101101" = { commands_by_row = { "0" = 238, "1" = 233, "2" = 221, "3" = 219, "4" = 200, "5" = 193, "6" = 192, "7" = 187, "8" = 158, "9" = 165, "10" = 156, "11" = 135, "12" = 138, "13" = 133, "14" = 104, "15" = 119 }, source_units = 84 }
-"11111110" = { commands_by_row = { "0" = 109, "1" = 104, "2" = 95, "3" = 90, "4" = 77, "5" = 72, "6" = 63, "7" = 55 }, source_units = 52 }
+"1101001101101101" = { commands_by_row = { "0" = 120, "1" = 125, "2" = 114, "3" = 139, "4" = 135, "5" = 142, "6" = 166, "7" = 171, "8" = 177, "9" = 193, "10" = 202, "11" = 200, "12" = 220, "13" = 225, "14" = 231, "15" = 239 }, source_units = 85 }
+"11111110" = { commands_by_row = { "0" = 65, "1" = 70, "2" = 79, "3" = 84, "4" = 97, "5" = 102, "6" = 111, "7" = 113 }, source_units = 59 }
 
 [audits]
 blind_reimplementation = 2026-12-03
