@@ -1,5 +1,7 @@
 """suffolk generator tests."""
 
+from unittest.mock import patch
+
 import pytest
 
 import esolangs
@@ -20,7 +22,9 @@ class TestSuffolk:
         sizes = []
         for n in (8, 9, 10):
             table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(2**n))
-            sizes.append(len(boolean.suffolk(table)))
+            # Parity of all but the last input: the counted sweep would ship.
+            with patch.object(boolean, "counted_outputs", return_value=None):
+                sizes.append(len(boolean.suffolk(table)))
         assert sizes == [1641, 2087, 2951]
         assert sizes[2] < 2 * sizes[1]
 
@@ -58,7 +62,7 @@ class TestSuffolk:
                             written.bits
                             == 15 + (length - 1).bit_length() + n.bit_length()
                         )
-        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 173_237
+        assert sum(len(boolean.suffolk(f"{v:08b}")) for v in range(256)) == 166_362
 
     def test_size_tracks_steps_rather_than_ones(self) -> None:
         """Cost is one op per *step* of a half-table, not per one-row."""

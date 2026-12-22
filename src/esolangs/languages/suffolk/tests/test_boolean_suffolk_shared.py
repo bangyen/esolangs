@@ -45,7 +45,9 @@ def _witness_rows(n):
 
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [9, 10])
-def test_changed_scaling_controls_execute_witness_rows(n) -> None:
+def test_changed_scaling_controls_execute_witness_rows(n, monkeypatch) -> None:
+    # The table is parity of all but the last input; these are its rivals.
+    monkeypatch.setattr(boolean, "counted_outputs", lambda *_: None)
     table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(1 << n))
     sweep, shared = _suffolk_lookup(table), boolean.shared_dag(table, n)
     assert shared is not None
@@ -70,7 +72,8 @@ def test_shared_parity_executes_both_ignored_input_fills(start) -> None:
     _execute(table, program, rows)
 
 
-def test_workspace_refusal_preserves_lookup() -> None:
+def test_workspace_refusal_preserves_lookup(monkeypatch) -> None:
+    monkeypatch.setattr(boolean, "counted_outputs", lambda *_: None)
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     assert boolean.shared_dag(table, 8) is None
     quarter = boolean.quarter_sweep(table, 8, list(range(8)))

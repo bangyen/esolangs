@@ -7,17 +7,17 @@ admitted = 2020-07-13T01:25:59-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "workspace-limited NOR cofactors share computed values; fallbacks count down from the row, in half or a quarter of the rows; a flag from the last byte suppresses incomplete records"
+qualification = "workspace-limited NOR cofactors share computed values; fallbacks count down from the row, in half or a quarter of the rows, or for a table symmetric in its essential inputs from their one-count over its outputs by count; a flag from the last byte suppresses incomplete records"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 735, "1" = 735, "2" = 735, "3" = 735, "4" = 735, "5" = 735, "6" = 735, "7" = 735 }, source_units = 680 }
+"00000001" = { commands_by_row = { "0" = 554, "1" = 554, "2" = 554, "3" = 554, "4" = 554, "5" = 554, "6" = 554, "7" = 554 }, source_units = 493 }
 "00001100" = { commands_by_row = { "0" = 668, "1" = 668, "2" = 668, "3" = 668, "4" = 668, "5" = 668, "6" = 668, "7" = 668 }, source_units = 613 }
 "00110110" = { commands_by_row = { "0" = 744, "1" = 744, "2" = 744, "3" = 744, "4" = 744, "5" = 744, "6" = 744, "7" = 744 }, source_units = 689 }
-"0110" = { commands_by_row = { "0" = 681, "1" = 681, "2" = 681, "3" = 681 }, source_units = 626 }
-"01101001" = { commands_by_row = { "0" = 756, "1" = 756, "2" = 756, "3" = 756, "4" = 756, "5" = 756, "6" = 756, "7" = 756 }, source_units = 701 }
-"0110100110010110" = { commands_by_row = { "0" = 876, "1" = 876, "2" = 876, "3" = 876, "4" = 876, "5" = 876, "6" = 876, "7" = 876, "8" = 876, "9" = 876, "10" = 876, "11" = 876, "12" = 876, "13" = 876, "14" = 876, "15" = 876 }, source_units = 815 }
+"0110" = { commands_by_row = { "0" = 493, "1" = 493, "2" = 493, "3" = 493 }, source_units = 432 }
+"01101001" = { commands_by_row = { "0" = 563, "1" = 563, "2" = 563, "3" = 563, "4" = 563, "5" = 563, "6" = 563, "7" = 563 }, source_units = 502 }
+"0110100110010110" = { commands_by_row = { "0" = 624, "1" = 624, "2" = 624, "3" = 624, "4" = 624, "5" = 624, "6" = 624, "7" = 624, "8" = 624, "9" = 624, "10" = 624, "11" = 624, "12" = 624, "13" = 624, "14" = 624, "15" = 624 }, source_units = 563 }
 "1101001101101101" = { commands_by_row = { "0" = 876, "1" = 876, "2" = 876, "3" = 876, "4" = 876, "5" = 876, "6" = 876, "7" = 876, "8" = 876, "9" = 876, "10" = 876, "11" = 876, "12" = 876, "13" = 876, "14" = 876, "15" = 876 }, source_units = 815 }
-"11111110" = { commands_by_row = { "0" = 742, "1" = 742, "2" = 742, "3" = 742, "4" = 742, "5" = 742, "6" = 742, "7" = 742 }, source_units = 687 }
+"11111110" = { commands_by_row = { "0" = 553, "1" = 553, "2" = 553, "3" = 553, "4" = 553, "5" = 553, "6" = 553, "7" = 553 }, source_units = 492 }
 
 [ablations]
 archive_refs = [
@@ -56,7 +56,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 2476
+size = 920
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
@@ -64,7 +64,7 @@ construction = "esolangs.languages.suffolk.generator:suffolk_request"
 [[evidence.anchors]]
 arity = 10
 rule = "majority"
-size = 3710
+size = 920
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
