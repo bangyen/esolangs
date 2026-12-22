@@ -1,4 +1,4 @@
-"""Underload Boolean generator: the shorter of two drop lists, or a narrow promise tree.
+"""Underload Boolean generator: drop lists or a list tree; narrow, a promise tree.
 
 Drop list.  One four-character slot per input holds ``(~~)`` for 0 or
 ``(~!)`` for 1.  Over the essential inputs, each selector is swapped up,
@@ -16,6 +16,10 @@ Coded entries ([ablations.coded_entries]).  From three essential inputs an
 entry may instead hold a program of at most three commands; between
 ``_PREPARE`` and ``_UNPACK`` it leaves four answers on the stack.  The
 last two inputs become drops among those, the rest drops among the entries.
+
+List tree ([ablations.list_tree]).  A decision tree on the same pair: a node
+``(B)~(!A)~()~^!^`` runs ``A`` or ``B`` by the selector on top; a leaf pushes
+its bit and ends the run, so the drop before a leaf child goes.
 
 Every default-width table, constants included, embeds the list pair: one
 pair a mode, never a table's (docs/limitations.md "Parameterized
@@ -44,7 +48,7 @@ Size:
     Coded entries are at most 5T/4+n^2+2n+56 chars, the worst case from
     n=6.  Tree carries are priced before terminal drops are erased; halves
     are copied into enclosing nodes, O(T * n) construction work.
-    n=10 parity: 859 chars, n=10 and: 438 chars, n=10 random 1847:
+    n=10 parity: 859 chars, n=10 and: 197 chars, n=10 random 1847:
     1,138 chars.
     Constants push/drop each selector: 5n+4 chars, 2n+2 commands;
     written workspace 16n+bl(5n+4) bits.
@@ -56,7 +60,11 @@ Decisions:
 import re
 from functools import cache
 
-from esolangs.generation.helpers import SubtreeDiagram, _validate_truth_table
+from esolangs.generation.helpers import (
+    SubtreeDiagram,
+    _validate_truth_table,
+    constant_span_test,
+)
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import essential_inputs, read_at, reflected_table
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -211,6 +219,31 @@ def _coded_list(truth_table: str, n: int) -> str:
     return steps + "(" + "".join(entries) + "())~*^!S"
 
 
+def _list_tree(truth_table: str, n: int) -> str:
+    """Return a decision tree on the list pair, run as ``(tree)^S``.
+
+    A node ``(B)~(!A)~()~^!^`` with the input's ``(~~)``/``(~!)`` on top runs
+    ``A`` or ``B`` (notes/uniform-pairs/node_search.py: the shortest node on
+    this pair).  A leaf pushes its bit and ends the run, so ``S`` prints it
+    over any selectors left beneath: a leaf child skips the drop, and equal
+    halves around a leaf skip the node.
+    """
+    reflected = reflected_table(truth_table, n)
+    constant = constant_span_test(reflected)
+
+    def tree(lo: int, hi: int) -> str:
+        if constant(lo, hi):
+            return f"({reflected[lo]})"
+        mid = (lo + hi) // 2
+        zero, one = tree(lo, mid), tree(mid, hi)
+        leaf = len(zero) == 3
+        if zero == one:
+            return zero if leaf else "!" + zero
+        return f"({one})~({'' if leaf else '!'}{zero})~()~^!^"
+
+    return f"({tree(0, len(reflected))})^S"
+
+
 def underload(truth_table: str, width: int | None = None) -> str:
     """Return a promise tree; narrow selectors defer execution to their node."""
     return _layout(truth_table, width).source
@@ -239,7 +272,9 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         layout = layout_fragments((*slots, "!" * n + f"({bit})S"))
     else:
-        bodies = [_drop_list(truth_table, n)]
+        # The tree before the coded list: on a size tie it runs fewer steps
+        # (n=6 NOR: 126 chars both, 81 against 135 steps).
+        bodies = [_drop_list(truth_table, n), _list_tree(truth_table, n)]
         if len(essential_inputs(truth_table, n)) >= 3:
             bodies.append(_coded_list(truth_table, n))
         layout = min(
