@@ -197,6 +197,14 @@ def _check_constant_templates() -> None:
                     sizes.add(len(program.source))
                     io = ScriptedIO()
                     machine = _Machine(program.source, io)
+                    if options.get("width") == 1 and n <= 2:
+                        # The decision chain, one pair for every n <= 2 table.
+                        output = esolangs.run("Minsky Swap", program.source)
+                        answer = esolangs.read_answer(
+                            "Minsky Swap", output.unwrap().output
+                        )
+                        assert answer == bit
+                        continue
                     written = WrittenState(machine.workspace_snapshot())
                     steps = count_steps(machine, 1 + 3 * int(bit), written=written)
                     assert steps == 1 + 3 * int(bit)
