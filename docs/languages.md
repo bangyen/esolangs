@@ -119,6 +119,7 @@ Languages that use registers to store and manipulate data.
 - [Decleq](https://esolangs.org/wiki/Decleq) ([code](../src/esolangs/languages/decleq/interpreter.py))
 - [Emblema](https://esolangs.org/wiki/Emblema) ([code](../src/esolangs/languages/emblema/interpreter.py))
 - [IEBEL](https://esolangs.org/wiki/IEBEL) ([code](../src/esolangs/languages/iebel/interpreter.py))
+- [Jumpless Language](https://esolangs.org/wiki/Jumpless_Language) ([code](../src/esolangs/languages/jumpless_language/interpreter.py))
 - [Minsky Swap](https://esolangs.org/wiki/Minsky_Swap) ([code](../src/esolangs/languages/minsky_swap/interpreter.py))
 - [REFRACTRAN](https://esolangs.org/wiki/REFRACTRAN) ([code](../src/esolangs/languages/refractran/interpreter.py))
 

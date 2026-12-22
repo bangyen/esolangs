@@ -1,0 +1,32 @@
+oldid = 208032
+
+[[spec_triggers]]
+program = "Jump 1"
+stdin = ""
+expect = "ProgramError"
+claim = "a name outside the nine instructions"
+
+[[spec_triggers]]
+program = "Toggle 0\nOutput 0"
+stdin = ""
+expect = "HaltError"
+claim = "Output: If the value is not absolue ... it is Runtime Error"
+
+[[spec_triggers]]
+program = "Copy 1 1 *1"
+stdin = ""
+expect = "HaltError"
+claim = "Copy: l must be relative ... Otherwise, Runtime Error"
+
+[[spec_triggers]]
+program = "Input 0"
+stdin = ""
+expect = "InputExhaustedError"
+claim = "a read past the end of input"
+
+[[spec_triggers]]
+program = "Set 0 *72\nSet 0 1\nOutput 0\nHalt"
+stdin = ""
+expect = "output"
+output = "I"
+claim = "Set writes an absolute value and adds a relative one"

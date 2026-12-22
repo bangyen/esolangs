@@ -1,0 +1,80 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+backlinks = 0
+admitted = 2026-12-22T08:00:00+00:00
+
+[catalogue]
+folding_constant = "there is no branch to skip a span, and a constant span is already a run of majority entries at a newline each: a constant half averages 909 chars against 1,387 for random at n=8"
+
+[proof_status]
+labels = ["linear lookup"]
+qualification = "the inputs fold into one index I = idx + 48(2^n - 1) by doubling and adding, each copied onto an absolute 0 so that either reading of Input gives absolute 48 or 49; Copy +1 |1 1 runs table instruction I, a Move 1 for a minority entry, and Output prints the majority or minority character the pointer then names."
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.instruction_table]
+kind = "measurement"
+witness = { arity = 10, rule = "parity" }
+source = { value = 4583, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
+notes = "The instruction table past Halt costs a newline a majority entry and 7 chars a minority one; the cell table writing minority entries as Set k 1 took 5,590 chars here and 290 at n=4 (279 now)."
+
+[audits]
+blind_reimplementation = 2026-12-22
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 279
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
+
+[resource_evidence]
+version = 3
+construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
+
+[resource_evidence.execution]
+# Straight-line but for one Copy: 5n - 2 lines of reads, then the offset,
+# the Copy, the copied entry, Output and Halt.
+growth = "poly n"
+unit = "steps"
+
+[resource_evidence.workspace]
+# The stored instructions are state: up to T lines past Halt, plus O(n)
+# cells holding numbers below 49 * 2^n.
+growth = "linear"
+unit = "bits"
+
+[resource_evidence.scaling]
+growth = "linear"
+unit = "characters"
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/jumpless_language/tests/test_jumpless_language.py::test_random_programs_match_the_model",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 185 }
+"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 143 }
+"00110110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 203 }
+"0110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15 }, source_units = 135 }
+"01101001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 204 }
+"0110100110010110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 279 }
+"1101001101101101" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 267 }
+"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 186 }
