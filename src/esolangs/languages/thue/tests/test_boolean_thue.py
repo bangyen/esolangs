@@ -11,7 +11,8 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_width
-from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.thue import generator as boolean
@@ -138,7 +139,7 @@ def test_short_tree_executes_one_and_two_input_tables() -> None:
 
 def test_thue_counts_the_emitted_rules() -> None:
     """The plain layout emits 19 rules, 23 with pairs."""
-    for table, count in (("0110" * 4, 19), (dense(7), 23)):
+    for table, count in (("0010" * 4, 19), (dense(7), 23)):
         lines = boolean.thue(table).splitlines()
         assert len(lines[: lines.index("::=")]) == count, table
 
@@ -151,19 +152,26 @@ def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
 
 
 def test_one_rule_a_row_through_three_inputs() -> None:
-    """Asymmetric tables take ``(n + 7)T + 18n - 4`` characters; counts are shorter."""
+    """Asymmetric tables take ``(n + 7)T + 18n - 4`` characters; counts are no longer.
+
+    A table symmetric on its essential inputs counts them; through two inputs
+    the count loses and the row rules tie.
+    """
     for n in (1, 2, 3):
         width = 1 << n
         rows, counted = set(), set()
         for value in range(1, (1 << width) - 1):
             table = f"{value:0{width}b}"
+            used = essential_inputs(table, n)
             # Every one-input table is symmetric, but counting loses there.
-            plain = n == 1 or symmetric_outputs(table, n) is None
+            plain = (
+                n == 1 or counted_outputs(read_at(table, used, n), len(used)) is None
+            )
             (rows if plain else counted).add(len(boolean.thue(table)))
         assert rows == {(n + 7) * width + 18 * n - 4}
-        assert all(size < (n + 7) * width + 18 * n - 4 for size in counted)
+        assert all(size <= (n + 7) * width + 18 * n - 4 for size in counted)
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 32312
+    assert total == 31838
 
 
 @pytest.mark.parametrize("table", _TABLES)

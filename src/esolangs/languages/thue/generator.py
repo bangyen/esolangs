@@ -23,7 +23,8 @@ Size:
     random 1847: 203 chars, n=10 random 1847: 623 chars, n=10 and: 193 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
-    Symmetric tables count set bits from two inputs: n=8 parity: 154 chars,
+    Symmetric tables, also on their essential inputs alone, count set bits
+    from two inputs: n=8 parity: 154 chars,
     n=8 and: 154 chars.
 
 Decisions:
@@ -224,11 +225,22 @@ def thue(truth_table: str, width: int | None = None) -> str:
     return _render(truth_table, width)
 
 
-def _count_ones(outputs: str, n: int) -> str:
-    """Read a queue and append one X per set bit before matching the count."""
-    rules = ["SR::=:::", "0::=R", "1::=RX"]
+def _count_ones(outputs: str, n: int, used: list[int]) -> str:
+    """Read a queue and append one X per set bit before matching the count.
+
+    An ignored input is a ``T``: it reads through ``M`` like a table
+    layout's ``S`` round and its digit, beside ``R``, is deleted.  A counted
+    digit then rewrites only beside ``X`` or ``E``, so no state matches two
+    rules.  The rightmost marker reads first.
+    """
+    if len(used) == n:
+        rules = ["SR::=:::", "0::=R", "1::=RX"]
+    else:
+        rules = ["SR::=:::", "0X::=RX", "0E::=RE", "1X::=RXX", "1E::=RXE"]
+        rules += ["TR::=MR", "M::=:::", "0R::=R", "1R::=R"]
     rules.extend(f"LR{'X' * i}E::=~{bit}" for i, bit in enumerate(outputs))
-    return "\n".join([*rules, "::=", "L" + "S" * n + "RE"])
+    queue = "".join("S" if i in used else "T" for i in reversed(range(n)))
+    return "\n".join([*rules, "::=", f"L{queue}RE"])
 
 
 def _render(
@@ -243,8 +255,11 @@ def _render(
         if limit is None or n > 3 or grid_width(constant) <= limit:
             return constant
     counted = None
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        counted = _count_ones(outputs, n)
+    used = essential_inputs(truth_table, n)
+    if (
+        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
+    ) is not None:
+        counted = _count_ones(outputs, n, used)
     if tables is None:
         tables = _tables(truth_table)
     layouts = [_thue_layout(*layout, width) for layout in tables]
