@@ -18,13 +18,19 @@ byte is R then Z: ``.`` on each completes ``0``/``1``.
 The tree races the complement's tree with R started at ``1`` (``+``, two
 characters under ``++-``): NAND 412 to 202 characters at n=8.
 
+A table symmetric in its essential inputs races a counted walk
+(:func:`_counted`): each read steps the pointer 3 cells on a 0 and 6 on a 1,
+so the position is the one-count and the output for it is a fixed step away.
+
 Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.
 
 Size:
     O(T) characters. A prefix can mark one word for a shared suffix to read
     ([ablations.word_flags_20261203]), walked back over once
-    ([ablations.one_way_words]); n=4 parity: 177 chars.
+    ([ablations.one_way_words]); n=4 parity: 95 chars.
+    A counted walk over m essential inputs is 17m+21 characters and 2 a
+    zero output; an ignored input is at most 5.
     Constants: n+10-2b characters and commands, b the answer.
 
 Decisions:
@@ -32,11 +38,14 @@ Decisions:
     the first byte's low bit only when it is 1; the split frees that.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import (
     _validate_truth_table,
     move_text,
 )
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import repeated_block, repeated_blocks
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
@@ -115,6 +124,29 @@ def _qrain_ordered(table: str, perm: tuple[int, ...], *, inverted: bool) -> str:
     return header + best + "." + tail
 
 
+#: After the last counted read at cell p, its flag at p - 1: a 1 clears the flag
+#: and prints the answer at p - 5; a 0 leaves the flag to drop the byte's low
+#: bit and print the answer at p - 2.  The byte's seven-bit tail follows.
+_LAST = "<+>[-<-<<<<.>>>>>]<[->-<<.>]>."
+
+
+def _counted(outputs: str, n: int, essential: Sequence[int]) -> str:
+    """Walk left 3 cells an essential 0 and 6 a 1, onto the output at the count.
+
+    Three tracks: each read takes a fresh queue on the first, so ``[-<<<]``
+    ends on an empty one; ``outputs`` sit on the second, count ``m`` at
+    cell 0 and one fewer every 3 cells; the third holds the last read's flag
+    and, two cells right of a read, the ignored bytes before it or, for the
+    last read, after it: every input is read before the answer prints.
+    """
+    sets = ">>>".join("+" if bit == "1" else "++-" for bit in reversed(outputs))
+    body = "".join(
+        ",[-<<<]<<<" if i in essential else ">>,<<" for i in range(essential[-1])
+    )
+    body += "," + ">>,<<" * (n - 1 - essential[-1])
+    return sets + ">" * (3 * len(essential) - 1) + body.replace("<<>>", "") + _LAST
+
+
 def qrain(truth_table: str) -> str:
     """Return a Qrain program for an MSB-first truth table.
 
@@ -132,7 +164,11 @@ def qrain(truth_table: str) -> str:
         _qrain_ordered(flipped, tuple(range(n)), inverted=True),
         key=len,
     ).lstrip("<>")
-    return (shorter_lookup(truth_table, n, tree) if n >= 2 else tree).lstrip("<>")
+    best = (shorter_lookup(truth_table, n, tree) if n >= 2 else tree).lstrip("<>")
+    kept = essential_inputs(truth_table, n)
+    if outputs := counted_outputs(read_at(truth_table, kept, n), len(kept)):
+        best = min(best, _counted(outputs, n, kept), key=len)
+    return best
 
 
 def qrain_request(request: GenerationRequest) -> Program:

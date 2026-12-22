@@ -22,7 +22,7 @@ def test_every_row_prints_its_answer() -> None:
         if table == "00":
             _check_constants()
             _check_shared_residual_admission()
-            assert_analysis_complement("Qrain", "flag_tree_body")
+            assert_analysis_complement("Qrain", "flag_tree_body", "0010")
         assert_every_row("Qrain", table)
 
 
@@ -67,5 +67,5 @@ def _check_constants() -> None:
             assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("Qrain", f"{v:08b}").source) for v in range(256))
-        == 29100
+        == 27825
     )
