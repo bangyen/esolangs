@@ -140,12 +140,16 @@ def _folded_quarter(live: str, q: int, digit: str, n: int) -> str:
 
 
 def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
+    weights, table = projected
+    # Through four inputs one line wins: n=3 random area -28%.
+    plain = min(plain, _inline(_lookup_reads(weights), table), key=grid_rank)
     symmetric = symmetric_lookup(projected)
     if symmetric is not None:
         # A symmetric table adds its bits and indexes m + 1 entries
         # ([ablations.symmetric_count]).
         counts = "".join("i68*-+" if weight else "i~" for weight in symmetric.weights)
         plain = min(
+            plain,
             "0" + counts + "1g68*-n;\n" + symmetric.table,
             _inline(counts, symmetric.table),
             key=grid_rank,
@@ -154,16 +158,16 @@ def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
     return min(packed, plain, key=grid_rank)
 
 
-def _inline(counts: str, table: str) -> str:
-    """Hold the count's outputs on the code's own line, after the ``;``.
+def _inline(reads: str, table: str) -> str:
+    """Hold the table on the code's own line, after the ``;``.
 
     One line of ``code + table`` cells against two of the longer: 66 cells
-    against 108 for threshold-2 on seven of eight inputs.
+    against 108 for a count of threshold-2 on seven of eight inputs.
     """
     # The literal's length moves the column, so pad with no-op spaces to the
     # first column whose code fits.
-    column = len(f"0{counts}+0g68*-n;")
-    while len(code := f"0{counts}{_small(column)}+0g68*-n;") > column:
+    column = len(f"0{reads}+0g68*-n;")
+    while len(code := f"0{reads}{_small(column)}+0g68*-n;") > column:
         column += 1
     return code.ljust(column) + table
 
