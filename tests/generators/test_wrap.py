@@ -519,16 +519,35 @@ def test_wrap_grid_sizes_cells_to_the_bulk_not_the_outlier() -> None:
     """A lone wide token does not pad every other cell out to its width."""
     tokens = ["321"] * 20 + ["1000000000"]
     assert _cell_width(tokens) == 3
-    # Without the outlier rule this would be 21 cells of width 10.
+    # Without the outlier rule this would be 21 cells of width 10.  The 20
+    # cells that fit floor to 18, six whole a-b-c instructions.
     wrapped = wrap_grid(" ".join(tokens), 80)
-    assert wrapped.split("\n")[0] == " ".join(["321"] * 20)
+    assert wrapped.split("\n")[0] == " ".join(["321"] * 18)
+
+
+def test_wrap_grid_keeps_common_two_digit_operands_in_their_cells() -> None:
+    """A width held by many tokens is the bulk, not an outlier to span."""
+    # {1, 2} once dropped the 2-digit cell, so operands stopped stacking.
+    tokens = ["0", "0", "8", "48", "0", "49", "-2", "-1", "-1", "4", "0", "3"]
+    assert _cell_width(tokens) == 2
+    assert wrap_grid(" ".join(tokens), 17).split("\n") == [
+        " 0  0  8 48  0 49",
+        "-2 -1 -1  4  0  3",
+    ]
+
+
+def test_wrap_grid_rows_hold_whole_instructions() -> None:
+    """Five cells fit, but a row takes three so a b c never splits."""
+    wrapped = wrap_grid("1 2 3 4 5 6", 9)
+    assert wrapped.split("\n") == ["1 2 3", "4 5 6"]
 
 
 def test_wrap_grid_spans_an_outlier_across_whole_cells() -> None:
     """A token too wide for one cell takes several, keeping the lattice."""
     assert _span(10, 3) == 3
-    wrapped = wrap_grid("111 222 1000000000 333 444", 80)
-    assert wrapped == "111 222  1000000000 333 444"
+    # One outlier among twelve tokens: under a tenth of them.
+    wrapped = wrap_grid("111 222 1000000000 " + " ".join(["333"] * 9), 80)
+    assert wrapped == "111 222  1000000000 " + " ".join(["333"] * 9)
     # "111 222 " is 8 columns, the span covers the next 11, so the token
     # after it starts at column 20 -- a multiple of the 4-column cell.
     assert wrapped.index("333") == 20
@@ -537,11 +556,11 @@ def test_wrap_grid_spans_an_outlier_across_whole_cells() -> None:
 
 def test_wrap_grid_never_straddles_a_row_boundary() -> None:
     """A spanning token starts a new row rather than breaking across two."""
-    # Cell width 2, so three cells (11 columns) to a row.  The 7-character
+    # Cell width 2, so three cells (8 columns) to a row.  The 7-character
     # token needs three of them, which the first row cannot spare after
     # "11 22", so it opens the second row rather than breaking across both.
-    wrapped = wrap_grid("11 22 1234567 33", 11)
-    assert wrapped.split("\n") == ["11 22", " 1234567 33"]
+    wrapped = wrap_grid("11 22 1234567 " + " ".join(["33"] * 9), 11)
+    assert wrapped.split("\n")[:3] == ["11 22", " 1234567", "33 33 33"]
     # The token stayed whole -- that is the guarantee being made here.
     assert "1234567" in wrapped.split("\n")[1]
 

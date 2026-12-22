@@ -49,13 +49,22 @@ def wrap_grid(program: str, width: int) -> str:
 
     Cells of :func:`_cell_width` line the subleq OISCs' columns up so a
     changed operand stays in its column; a wide token spans whole cells
-    (:func:`_span`) and never straddles a row.  Left padding only, and the
+    (:func:`_span`) and never straddles a row.  A row holds whole ``a b c``
+    instructions when three cells fit.  Left padding only, and the
     interpreters split on whitespace runs.
     """
     tokens = program.split()
     if not tokens:
         return program
-    return _wrap_grid(tokens, width, _cell_width(tokens))
+    cell = _cell_width(tokens)
+    cells = (width + 1) // (cell + 1)
+    if cells >= _INSTRUCTION:
+        width = cells // _INSTRUCTION * _INSTRUCTION * (cell + 1) - 1
+    return _wrap_grid(tokens, width, cell)
+
+
+#: Operands per subleq-family instruction; grid rows hold whole instructions.
+_INSTRUCTION = 3
 
 
 def _wrap_grid(
@@ -91,11 +100,19 @@ def _wrap_grid(
 def _cell_width(tokens: list[str]) -> int:
     """Return the cell width the bulk of ``tokens`` fits in.
 
-    An outlier at least twice the next distinct width is dropped and spans
-    cells instead, so a few long literals do not pad the whole file.
+    An outlier at least twice the next distinct width, held by under a tenth
+    of the tokens, is dropped and spans cells instead, so a few long literals
+    do not pad the whole file.  The share test keeps 2-digit operands in
+    their own cells: without it ``{1, 2}`` fired on every subleq-family
+    program measured, dropping 31-60% of the tokens and breaking the columns.
     """
-    widths = sorted({len(token) for token in tokens}, reverse=True)
-    while len(widths) > 1 and widths[0] >= 2 * widths[1]:
+    lengths = [len(token) for token in tokens]
+    widths = sorted(set(lengths), reverse=True)
+    while (
+        len(widths) > 1
+        and widths[0] >= 2 * widths[1]
+        and 10 * sum(length >= widths[0] for length in lengths) < len(lengths)
+    ):
         widths.pop(0)
     return widths[0]
 
