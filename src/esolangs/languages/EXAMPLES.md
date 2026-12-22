@@ -78,7 +78,7 @@ don't edit by hand.
 | `line/line.png` | Line | `0001` | `01` | 0 1 | '0' |
 | `lorry/lorry.txt` | Lorry | `0001` | `01` | 0 1 | '0 0\n' |
 | `malbolge/malbolge.txt` | Malbolge | `0001` | `01` | 01 | '0' |
-| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'A 1\nO 0\nC 11\nB 0\n' |
+| `markont/markont.txt` | Markont | `0001` | `01` | embedded 01 | 'A 1\nO 0\n' |
 | `minsky_swap/minsky-swap.txt` | Minsky Swap | `0001` | `01` | embedded 01 | '0 0' |
 | `moar_cheese_3/moar-cheese-3.txt` | moar cheese :3 | `0001` | `01` | embedded 01 | '0' |
 | `monotonic_boolfuck/monotonic-boolfuck.txt` | Monotonic Boolfuck | `0001` | `01` | 01 | '0' |
