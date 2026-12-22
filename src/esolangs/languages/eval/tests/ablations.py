@@ -10,7 +10,7 @@ def ablate(truth: str, rule: Literal["default", "orientation_carry"]) -> str:
     """Return a Gray-carried or restoring lookup that drops one entry a character."""
     n = len(truth).bit_length() - 1
     if len(set(truth)) == 1:
-        return "$" * n + ("0" if truth[0] == "0" else "`") + "."
+        return "$" * (2 * n) + ("0" if truth[0] == "0" else "`") + "."
     table = permute_truth_table(truth, tuple(reversed(range(n))))
     used = essential_inputs(table, n)
     reduced = read_at(table, used, n)

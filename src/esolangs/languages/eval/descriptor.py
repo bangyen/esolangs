@@ -15,7 +15,6 @@ def _backend() -> BackendDefinition:
     from esolangs.generation.template import TemplateLayout
     from esolangs.generation.wrap import _quote_literal
     from esolangs.registry._backend import BooleanBackend, SourceLayout, TemplateSpec
-    from esolangs.registry._functions import FunctionRef
     from esolangs.registry._operations import OperationRef
 
     return BooleanBackend(
@@ -26,11 +25,7 @@ def _backend() -> BackendDefinition:
             wrap=_quote_literal,
         ),
         # Print through a literal that must not be broken.
-        template=TemplateSpec(
-            setters=FunctionRef(
-                "esolangs.languages.eval.generator", "eval_setters", ("template", "n")
-            )
-        ),
+        template=TemplateSpec(pair=("0=", "`=")),
     )
 
 

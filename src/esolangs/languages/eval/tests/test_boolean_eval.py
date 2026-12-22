@@ -12,7 +12,7 @@ import esolangs
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import permute_truth_table
 from esolangs.languages.eval import generator as boolean
-from esolangs.languages.eval.generator import PAIR, eval_setters
+from esolangs.languages.eval.generator import PAIR
 from esolangs.languages.eval.tests.eval_support import (
     _eval_ordered,
     _eval_stack_programs,
@@ -63,7 +63,7 @@ class TestEvalBoolean:
         full = boolean.eval("10010110")
         folded = boolean.eval("11111111")
         assert len(folded) < len(full)
-        assert folded == TEMPLATE_CHAR * 3 + "`."
+        assert folded == TEMPLATE_CHAR * 6 + "`."
 
     def test_folding_keeps_both_bits_equal_width(self) -> None:
         """Folding shrinks the template, never one instantiation."""
@@ -93,7 +93,7 @@ class TestEvalBoolean:
             assert boolean.eval(table) == ablate(table, "default")
             dispatched = len(boolean.eval(table))
             staged = len(_eval_ordered(permute_truth_table(table, free), ""))
-            assert dispatched == staged - (3 if len(set(table)) == 1 else 0), table
+            assert dispatched == staged, table
 
     @pytest.mark.medium
     def test_reorder_cost_selects_the_emitted_template(self) -> None:
@@ -106,7 +106,7 @@ class TestEvalBoolean:
                     permuted = permute_truth_table(table, tuple(reversed(arrangement)))
                     costs.append(len(_eval_ordered(permuted, ops)))
                 if len(set(table)) == 1:
-                    costs.append(n + 2)
+                    costs.append(2 * n + 2)
                 assert len(boolean.eval(table)) == min(costs)
 
     def test_reorder_ops_run_outside_the_placeholders(self) -> None:
@@ -249,8 +249,8 @@ def _check_constants() -> None:
     from esolangs.languages.eval.interpreter import run
 
     for n, bit, _options, template in constant_artifacts("Eval", range(1, 13)):
-        assert template.source.count("$") == n
-        assert eval_setters(template.source, n) == (("0", "`"),) * n
+        assert template.source.count("$") == 2 * n
+        assert template.bindings.setters == (PAIR,) * n
         for bits in ([0] * n, [1] * n):
             program = esolangs.Language("Eval").instantiate(template, bits)
             io = ScriptedIO("7")
