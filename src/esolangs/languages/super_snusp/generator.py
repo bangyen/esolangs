@@ -14,7 +14,8 @@ Size:
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
     n=2 parity: 16 chars, n=16 and: 136 chars, n=16 parity: 136 chars.
     At n=16 a zero half takes 10,035 chars against 19,875 random.
-    Symmetric tables count set bits: n=8 parity: 78 chars,
+    Symmetric tables, also on their essential inputs alone, count set
+    bits: n=8 parity: 78 chars,
     n=8 and: 78 chars.
 
 Decisions:
@@ -32,7 +33,12 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import background_prefixes, input_weights
+from esolangs.generation.projection import (
+    background_prefixes,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -119,12 +125,14 @@ def _folded(value: int, rows: int) -> str | None:
 
 def _lookup_plan(truth_table: str, n: int) -> _Lookup:
     """Prepare the row reader and the shorter decimal polarity."""
-    outputs = counted_outputs(truth_table, n)
+    used = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
     if outputs is None:
         weights, projected = input_weights(truth_table, n)
         read = "*>,%{<+$"
     else:
-        weights, projected = (1,) * n, outputs
+        # An ignored input weighs nothing: it is read into scratch.
+        weights, projected = tuple(int(i in used) for i in range(n)), outputs
         read = ">,%{<+$"
     lookup = _indexed_lookup(projected, weights, read, 0)
     if outputs is None and len(projected) >= 256:
