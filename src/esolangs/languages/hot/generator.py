@@ -72,14 +72,21 @@ def _split(count: int, one: int) -> str:
     return min(written, shared, key=len)
 
 
-def _profile_list(outputs: str) -> str:
-    """Read into a list cursor, then frame and print its selected head."""
+def _profile_list(outputs: str, used: list[int] | None = None) -> str:
+    """Read into a list cursor, then frame and print its selected head.
+
+    Each level of the reader reads one input; an ignored one before the last
+    counted input is a level ``S(K(A0A0))``, which reads and drops a bit.
+    """
     n = len(outputs) - 1
+    used = list(range(n)) if used is None else used
     # pair b d = S (S I (K b)) (K d); the final cell only needs a head.
     cells = "".join(f"S(S(0K)(K{bit}))(K(" for bit in outputs[:-1])
     data = cells + "K" + outputs[-1] + "))" * n
     # H1 f = f data; H(i+1) f = f (Hi f). AA0 selects tail or identity.
-    reader = "S(0K)(" * (n - 1) + f"S(0K)(K({data}))" + ")" * (n - 1)
+    reader = f"S(0K)(K({data}))"
+    for i in reversed(range(used[-1])):
+        reader = f"S(0K)({reader})" if i in used else f"S(K(A0A0))({reader})"
     return reader + "(AA0(S(0K)(K0))(0K))K(DDC)(DCC)"
 
 
@@ -175,10 +182,15 @@ def _unshared(truth_table: str, n: int) -> str:
     """Return the constant, the tree or the profile list."""
     if (bit := constant_output(truth_table)) is not None:
         return "A0A0" * n + _LEAVES[bit]
-    if n >= 4 and (outputs := counted_outputs(truth_table, n)) is not None:
-        listed = _profile_list(outputs)
+    used = essential_inputs(truth_table, n) or [0]
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
+    # An ignored input after the last counted one has no level to wrap.
+    if n >= 4 and outputs is not None and used[-1] == n - 1:
+        listed = _profile_list(outputs, used)
         # Even an endpoint test needs a growing constant sibling per tree level.
-        if n >= 10:
+        # The tree stays in the race while an input is ignored: a few
+        # essential inputs make it small (49 chars against the list's 103).
+        if n >= 10 and len(used) == n:
             return listed
         return min(_tree(truth_table), listed, key=len)
     return _tree(truth_table)
