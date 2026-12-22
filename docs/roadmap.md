@@ -148,7 +148,10 @@ rows, counts against brute force).
   such layout of up to four runs a strip saves 2.5%/2.8% at n=12/14, the
   same with or without the clockwise rule (2026-12-21,
   notes/clockwise-strips/spiral.py; unchained, the same runs save
-  10.3%/10.8%).  No doubling gadget has pitch 2: 0
+  10.3%/10.8%).  That ceiling is the wall: free packing tops out at
+  -0.8/3.5/9.0/12.0/13.1/13.2% at n=7/8/10/12/14/16 (notes/clockwise-strips/model.py),
+  a wiring row costs 1/19 (5.3%), and travel inside a bin takes the bin's
+  columns, so it is a chained piece made wider (2026-12-21).  No doubling gadget has pitch 2: 0
   of 7.56M 3- and 4-row patterns double (the pitch-3 control does).
 
 ## Small-n counting gap
