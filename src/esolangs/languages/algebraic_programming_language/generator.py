@@ -10,11 +10,13 @@ repeated expressions named once and, from five inputs, a fixed-length lookup
 ([ablations.mask_lookup_20261202]). Complementary halves use arithmetic XOR,
 so the child is written once.  The complement's diagram under ``1-(...)``
 races the table's: NAND 49 to 30 characters at n=8.
+A table symmetric in its essential inputs races one mask of its answers by
+count, bit ``a+b+..`` read by the lookup's extractor or inline.
 With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
-    O(T) chars.  n=10 parity: 68 chars, n=10 and: 32 chars, n=10 random
+    O(T) chars.  n=10 parity: 54 chars, n=10 and: 32 chars, n=10 random
     1847: 472 chars. Constants: n + 2 chars.
 
 Decisions:
@@ -24,6 +26,7 @@ Decisions:
     characters.
 """
 
+from collections.abc import Sequence
 from functools import cached_property
 from string import ascii_uppercase
 
@@ -35,10 +38,12 @@ from esolangs.generation.helpers import (
     in_input_order,
     short_name,
 )
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.algebraic_programming_language._lookup import (
+    _EXTRACT,
     lookup,
     lookup_size,
 )
@@ -85,9 +90,12 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         _complemented(truth_table, n),
         key=len,
     )
+    used = essential_inputs(truth_table, n)
+    counts = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if counts is not None and len(used) > 1:
+        diagram = min(diagram, _counted(counts, used, n), key=len)
     if n < 5:
         return diagram
-    used = essential_inputs(truth_table, n)
     if 5 <= len(used) < n:
         names = "".join(_NAMES[i] for i in used)
         # Input binds in first-appearance order, so the prefix names every
@@ -100,6 +108,23 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     if lookup_size(n) < len(diagram):
         return lookup(truth_table, _NAMES)
     return diagram
+
+
+def _counted(counts: str, used: Sequence[int], n: int) -> str:
+    """Return the program reading bit ``sum`` of the answers by count.
+
+    The mask's bit c answers c ones among the essential inputs; the shorter
+    of the lookup's extractor and the same test inline.  Majority at n=12:
+    601 -> 76 chars.
+    """
+    mask = int(counts[::-1], 2)
+    total = "+".join(_NAMES[i] for i in used)
+    # Input binds in first-appearance order: name through the last ignored one.
+    ignored = [i for i in range(n) if i not in used]
+    prefix = _reads(ignored[-1] + 1, "&") + "|" if ignored else ""
+    called = f"{_EXTRACT}{prefix}F({mask},2**({total}))"
+    inline = f"{prefix}({mask}%2**({total}+1)-{mask}%2**({total}))&1"
+    return min(called, inline, key=len)
 
 
 def _complemented(table: str, n: int) -> str:

@@ -73,7 +73,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 68
+size = 54
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"

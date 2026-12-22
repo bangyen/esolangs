@@ -251,7 +251,7 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 16665, 7794),
+            (three, 16665, 7743),
             (five_input_sample(), 44999, 13184),
         ):
             inline = [
@@ -468,3 +468,15 @@ def _check_arithmetic_twins() -> None:
     while not machine.halted:
         machine.step()
     assert io.getvalue() == "2\n"
+
+
+def test_a_symmetric_table_reads_one_bit_of_its_answers_by_count() -> None:
+    """Majority of 12 is 59 chars; a count over inputs 0, 2, 3 of 4 is right."""
+    majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
+    assert len(boolean.algebraic_programming_language(majority)) == 59
+    for profile in range(16):
+        answers = format(profile, "04b")
+        table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
+        program = boolean.algebraic_programming_language(table)
+        for row in range(16):
+            assert _run_apl(program, list(format(row, "04b"))) == table[row] + "\n"
