@@ -424,7 +424,8 @@ def test_the_walk_carries_a_table_when_no_tree_order_fits(
 ) -> None:
     """With every tree order over the label budget, the walk takes over."""
     module = importlib.import_module("esolangs.languages.six_five.generator")
-    table = "00000101"
+    # Not an AND on its essential inputs, which the chain would take.
+    table = "00000110"
 
     def over_budget(_rows: str, _order: tuple[int, ...], **_kwargs: bool) -> str:
         return ""

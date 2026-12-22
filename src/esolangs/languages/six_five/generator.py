@@ -35,7 +35,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
     subtree_slot,
 )
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -114,6 +114,11 @@ def _six_five(truth_table: str) -> str:
         )
     if truth_table.count(truth_table[-1]) == 1:
         return _six_five_and(n, negate=truth_table[-1] == "0")
+    used = essential_inputs(truth_table, n)
+    # On its essential inputs alone, while the last one is read last.
+    projected = read_at(truth_table, used, n)
+    if used[-1] == n - 1 and projected.count(projected[-1]) == 1:
+        return _six_five_and(n, negate=projected[-1] == "0", used=used)
     # Identity and reverse: random n=7 10.8% (200 tables), parity/and/or 12-14%;
     # n >= 8 random exceeds the label budget either way, so 0%.
     best = _six_five_chosen(truth_table, _six_five_orders(truth_table))
@@ -125,7 +130,9 @@ def _six_five(truth_table: str) -> str:
     return best or _six_five_walk(truth_table)
 
 
-def _six_five_and(n: int, *, negate: bool = False) -> str:
+def _six_five_and(
+    n: int, *, negate: bool = False, used: list[int] | None = None
+) -> str:
     """Read all inputs, then test backward through one shared zero leaf.
 
     A leaf prints the held bit, 31 or 32, plus 17; ``negate`` prints the
@@ -134,11 +141,17 @@ def _six_five_and(n: int, *, negate: bool = False) -> str:
     [ablations.fallthrough_one_arm]: AND alone clears the fixed-window bar.
     The fresh one arm falls through under ``7W``; two labels suffice at
     every arity. No table-dependent search or generic layout flag is needed.
+
+    An ignored input is a bare ``B`` into the cell the next read overwrites,
+    so ``used`` must end with the last input.
     """
+    used = list(range(n)) if used is None else used
+    m = len(used)
     # Jump operand 2, then the shared zero marker; n=1 needs only label 1.
-    root = "24" if n > 1 else "1"
+    root = "24" if m > 1 else "1"
     zero, one = ("666A0", "655A0") if negate else ("665A0", "665A0")
-    return "B13" * (n - 1) + "B9927V8" + root + zero + "4" + "39927W81" * (n - 1) + one
+    reads = "".join("B13" if i in used else "B" for i in range(n - 1))
+    return reads + "B9927V8" + root + zero + "4" + "39927W81" * (m - 1) + one
 
 
 def _six_five_orders(truth_table: str) -> dict[tuple[int, ...], None]:
