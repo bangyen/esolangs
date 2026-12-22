@@ -9,7 +9,8 @@ is input order
 (a greedy reorder saved 0.9% at n=8, 60 random tables); rotations happen
 inside the tree, so the load is byte-identical under every order.  Constant
 subtrees are one leaf and a repeated subtree at its level is reached by
-``GOTO``.
+``GOTO``.  A node over both constants echoes where that is shorter: it
+injects its bit at the head and pops the rest once (x1 at n=8: 269 -> 207).
 
 From six inputs the tree races unary selectors and shared suffix words.
 
@@ -157,6 +158,9 @@ class _BitdequeTreeBuilder:
     #: leaves: with both placed, a node reaches them by two ``GOTO`` stubs,
     #: which is shorter ([ablations.last_level_forms]).
     last_forms: bool = False
+    #: Echo a node over both constants: ``INJECT`` its bit at the head and
+    #: pop the rest once, instead of a leaf of n+1 pops each.
+    echo: bool = False
 
     def leaf(self, answer: str) -> list[str]:
         """Emit a leaf for ``answer``."""
@@ -191,6 +195,17 @@ class _BitdequeTreeBuilder:
             flip = [] if (zero_key, one_key) == (0, 1) else ["INVERT"]
             return ["POP", *flip, "PUSH", "GOTO 1", "INVERT", "GOTO 1"]
         rotation = "POP" if level == self.n - 1 else "EJECT"
+        if (
+            self.echo
+            and level < self.n - 1
+            and {zero_key, one_key} == {0, 1}
+            and not self.placed.keys() & {0, 1}
+        ):
+            # The register holds the popped bit; ``GOTO 1 INVERT GOTO 1``
+            # leaves on either value of the last bit popped.
+            flip = ["INVERT"] if zero_key else []
+            rest = ["POP"] * (self.n - 1 - level)
+            return [rotation, *flip, "INJECT", *rest, "GOTO 1", "INVERT", "GOTO 1"]
         if zero_key == one_key and zero_key not in self.placed:
             return [rotation, *self.walk(level + 1, zero_key, at + 1)]
         below = at + 2
@@ -206,6 +221,13 @@ class _BitdequeTreeBuilder:
 
 
 def _bitdeque_ordered(truth_table: str, *, short: bool = False) -> list[TemplateToken]:
+    """Return the shorter tree, with and without echoes; see :func:`_tree`."""
+    plain = _tree(truth_table, short=short, echo=False)
+    echoed = _tree(truth_table, short=short, echo=True)
+    return min(plain, echoed, key=lambda tokens: len(layout_tokens(tokens).source))
+
+
+def _tree(truth_table: str, *, short: bool, echo: bool) -> list[TemplateToken]:
     """Emit the Bitdeque template; see :func:`bitdeque`.
 
     Level ``i`` consumes input ``i`` from the head (``EJECT``); the last
@@ -245,6 +267,7 @@ def _bitdeque_ordered(truth_table: str, *, short: bool = False) -> list[Template
         n=n,
         diagram=diagram,
         last_forms=len(constants) < 2,
+        echo=echo,
     )
     tree = builder.build(len(prelude) + load_len + 1)
     end = len(prelude) + load_len + len(tree) + 1

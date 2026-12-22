@@ -133,7 +133,7 @@ def test_bitdeque_short_load_floor_and_rendered_total() -> None:
             len(esolangs.generate("Bitdeque", format(value, "08b"), width=1).source)
             for value in range(256)
         )
-        == 119_547
+        == 119_283
     )
 
 
@@ -234,7 +234,7 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                         assert steps + 1 == 3 * n + 3 + int(bit)
                         cursor = 3 * n + 2 + int(bit)
                         assert written.bits == n + 2 + cursor.bit_length()
-    assert three_input_corpus_size("Bitdeque") == 54_914
+    assert three_input_corpus_size("Bitdeque") == 54_650
 
 
 @pytest.mark.parametrize("n", [4, 5, 6, 11, 12, 13])
