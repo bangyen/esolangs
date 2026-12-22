@@ -80,40 +80,17 @@ version = 3
 construction = "esolangs.languages.chicken.generator:chicken_request"
 
 [resource_evidence.execution]
-# One base push, 9m-2 steps over m essential inputs, load and exit.
-# Inversion adds two steps and needs a nonconstant imbalance above 16.
-# From six inputs the loop runs 24 commands a trip, 24m+6 with its setup
-# and tail; inversion adds two.  A row passing a folded half's test runs
-# 10 commands (8 unnegated), the quarter exit's two tests 20, and the
-# quarter re-reads its inputs in the loop only when both sides are 1.  So
-# the worst row runs 10d + 20 + 24m + 8 over d folds and an m-input loop,
-# d <= n-m.  The loop wins on its last M inputs when M's unrolled reads
-# (31+p chickens each, p >= n-M) outweigh its 2^(M-1) extra alignment
-# lines; the prefix only shifts both bases, which stay 1 at M (checked to
-# n=5000), so d = n-M maximizes.  The quarter ships once its 2^M/4 stored
-# zero lines (8 chars each) outweigh its ~1,200-char exit, from M=10; at
-# n<=9 nothing beats 24n+8 (exhaustive n<=4; n=5 over 41,144 fold tables).
-# 10n+14M+28 is the maximum over every fold, quarter, polarity and
-# inversion choice at n=10..45 (notes/easy-exact/chicken_model.py).
+# The worst row runs 10 commands a fold, 24 a loop input and a constant: O(n).
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Loaded code and data are charged in full. The final input comparison
-# peaks with two chicken strings and the largest pre-add row address.
-# From six inputs the loop's last comparison: T rows and T-39 padding
-# zeros, the counter at n-1, the stop push's n+10 chickens and the row
-# address 2T (fit n=6..11).
+# Loaded code and data are charged in full; the loop's peak adds T rows and
+# the counter: O(T).
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The optimized non-position cost increases with essential arity.  From
-# six inputs the loop: 1,933+8n chars of code, T-37 padding lines and
-# T/2+8 stored ones, below the inversion margin.  A loop reads only
-# consecutive inputs, so at n=7, 8 ignoring input 1 leaves the rest
-# unrolled and longer (2,778 and 3,552, the most over every set of used
-# inputs); from n=9 the halved rows outweigh that (sets run to n=11).
 growth = "linear"
 unit = "characters"
 

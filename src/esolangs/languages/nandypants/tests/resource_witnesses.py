@@ -2,8 +2,8 @@
 
 from collections.abc import Iterator
 
-from esolangs.generation.decision import saturated_residual_levels
 from esolangs.languages.nandypants._banks import bank_shape
+from tests.support.witness_tables import saturated_residual_levels
 
 
 def _chain_slots(pairs: int) -> Iterator[int]:

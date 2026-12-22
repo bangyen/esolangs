@@ -103,33 +103,18 @@ version = 3
 construction = "esolangs.languages.caballo.generator:caballo_request"
 
 [resource_evidence.execution]
-# E: the program's exact worst, rows run in lockstep and merged as each
-# level pops its input (shared.py:shared_bounds). The tree's dp chain is
-# n^2+12n+6; a lookup's sums of iterates step through r, or through
-# half of r for pairs: 772 on a random table at n=7.
+# The tree's chain is O(n^2) steps; a lookup's sums step through its r
+# entries, or r/2 for pairs.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The deepest path retains n+1 sums and n+2 sequences.
-# Inverse parity keeps the final split's first result while evaluating
-# the zero selector. At n=4 its first branch ID crosses an extra bit.
-# W: the program's exact peak (shared.py:shared_bounds); a lookup's
-# sums hold up to r stacks, or r/2 for pairs.
+# The deepest path retains n+1 sums and n+2 sequences; a lookup's sums hold up
+# to r stacks.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Through n=4 exhaustive. From n=5 the paired lookup caps the race: a fold
-# of 15 a middle input, a d a pair, ( + ) a step and its branch. With the
-# + a branch costs 2 or 3, or 4 for the moves 01-11, 11-00, 00-10 and
-# their shortcuts; no cycle has them all, so at most three steps in four
-# cost 4. With 17 to count, the n pops and the outer ( + ) it totals
-# 27T/8+16n-14, attained at n=5..7 (resource_witnesses.longest).
-# That cycle, 10011100, costs the plain lookup 26/8 a row, so from n=8 the
-# lesser route is lower: U (proof_formulas.size_terms) bounds (18 paired +
-# lookup)/19, about 64T/19+16n-13; the blocks 10011100 and 100100 four to
-# one attain it at n=8, 9.  From n=10 the shared route compresses that mix.
 growth = "linear"
 unit = "characters"
 

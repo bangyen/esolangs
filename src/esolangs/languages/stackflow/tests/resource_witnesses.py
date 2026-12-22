@@ -2,7 +2,7 @@
 
 from random import Random
 
-from esolangs.languages.stackflow.proof_formulas import _stored_size
+from esolangs import Language
 
 
 def _join(zero: str, one: str) -> str:
@@ -10,9 +10,8 @@ def _join(zero: str, one: str) -> str:
     return "".join(a + b for a, b in zip(zero, one, strict=True))
 
 
-def _stored(n: int) -> str:
-    """Every kind of the shorter layout's block, equally often, in a seeded order."""
-    low = min((1, 2, 3), key=lambda low: _stored_size(n, low))
+def _blocks(n: int, low: int) -> str:
+    """Every kind of ``low``-input block, equally often, in a seeded order."""
     width = 1 << low
     blocks = [at % (1 << width) for at in range(1 << (n - low))]
     Random(1847).shuffle(blocks)
@@ -20,6 +19,15 @@ def _stored(n: int) -> str:
     last = blocks.index((1 << width) // 2 - 1 if low == 1 else 6)
     blocks[last], blocks[-1] = blocks[-1], blocks[last]
     return "".join(format(block, f"0{width}b") for block in blocks)
+
+
+def _stored(n: int) -> str:
+    """The block table of the layout that ships shortest."""
+    language = Language("StackFlow")
+    return min(
+        (_blocks(n, low) for low in (1, 2, 3)),
+        key=lambda table: len(language.generate(table).source),
+    )
 
 
 def resource_tables(n: int) -> tuple[str, ...]:

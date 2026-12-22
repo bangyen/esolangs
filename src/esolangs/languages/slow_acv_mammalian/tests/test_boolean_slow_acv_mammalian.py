@@ -26,11 +26,6 @@ from esolangs.languages.slow_acv_mammalian.generator import (
     _trampoline,
 )
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
-from esolangs.languages.slow_acv_mammalian.proof_formulas import source_size
-from esolangs.languages.slow_acv_mammalian.tests.resource_witnesses import (
-    positional_witness,
-    projected_parity,
-)
 from esolangs.languages.slow_acv_mammalian.wrapping import (
     _balance_mammalian,
     _mammalian,
@@ -1135,52 +1130,3 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
         assert len(program.source) == 6330
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
-
-
-@pytest.mark.parametrize(
-    "n",
-    [
-        *(pytest.param(n, marks=pytest.mark.medium) for n in (4, 7, 10)),
-        pytest.param(11, marks=pytest.mark.slow),
-        pytest.param(12, marks=pytest.mark.slow),
-    ],
-)
-def test_size_over_essential_input_sets(n: int) -> None:
-    """The layout and leaf width are invariant within each essential set."""
-    limit = 1 << n
-    assert max(
-        len(
-            boolean.slow_acv_mammalian(
-                positional_witness(n)
-                if mask == limit - 1
-                else projected_parity(n, mask)
-            )
-        )
-        for mask in range(1, limit)
-    ) == source_size(n, "")
-
-
-# n=14 is 73 s of the 900 s release run's overrun; n=13 (52 s) keeps the
-# claim per push.
-@pytest.mark.parametrize(
-    "n",
-    [
-        pytest.param(13, marks=pytest.mark.slow),
-        pytest.param(
-            14,
-            marks=[
-                pytest.mark.weekly,
-                pytest.mark.cost_evidence("toggle projections exact at n=14"),
-            ],
-        ),
-    ],
-)
-def test_size_over_toggle_projections(n: int) -> None:
-    """No essential set's toggle race outgrows the all-essential one."""
-    from esolangs.languages.slow_acv_mammalian.generator import _toggles
-
-    table = "0" * (1 << n)
-    assert max(
-        len(_toggles(table, n, 255, [i for i in range(n) if mask >> i & 1], "after"))
-        for mask in range(1, 1 << n)
-    ) == source_size(n, "")

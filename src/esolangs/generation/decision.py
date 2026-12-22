@@ -17,33 +17,6 @@ def bank_bits(n: int) -> tuple[int, int]:
     return min(3, max(1, n - 6)), suffix
 
 
-def ordered_address_digits(count: int, address: Callable[[int], int]) -> int:
-    """Sum decimal widths over an increasing sequence of positive addresses."""
-    total = count
-    cut = 10
-    while cut <= address(count - 1):
-        low, high = 0, count
-        while low < high:
-            mid = (low + high) // 2
-            if address(mid) < cut:
-                low = mid + 1
-            else:
-                high = mid
-        total += count - low
-        cut *= 10
-    return total
-
-
-def saturated_residual_levels(n: int) -> int:
-    """Count terminal-side internal levels whose subtables fit their positions."""
-    if n <= 1:
-        return 0
-    # With h inputs left, saturation means h+2^h <= n. Only the
-    # largest possible power of two can cross n once h is added.
-    highest = n.bit_length() - 1
-    return highest - (n < highest + (1 << highest))
-
-
 class DecisionLayers(NamedTuple):
     """Immutable child maps in physical input order, including constant layers."""
 

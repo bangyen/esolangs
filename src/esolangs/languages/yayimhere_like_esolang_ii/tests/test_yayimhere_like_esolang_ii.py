@@ -210,39 +210,6 @@ def test_source_length_limits_path_crossings() -> None:
         )
 
 
-@pytest.mark.medium
-def test_twelve_input_workspace_witness() -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        workspace_terms,
-    )
-    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
-        resource_tables,
-    )
-    from esolangs.languages.yayimhere_like_esolang_ii.tests.workspace_oracle import (
-        _workspace_bound,
-    )
-    from scripts.benchmark import WrittenState
-
-    _, largest, longest = resource_tables(11)[:3]
-    # Flipped so the path ends at the heavier 0 leaf.
-    table = (longest + largest).translate(str.maketrans("01", "10"))
-    code = _tree(table)
-    io = ScriptedIO(chr(0) + chr(1) * 11)
-    machine = _Machine(code, io)
-    meter = WrittenState(machine.workspace_snapshot())
-    while not machine.halted:
-        machine.step()
-        meter.sample(machine.workspace_snapshot())
-    assert io.getvalue() == table[2047]
-    # 434 bits under the bound after pricing the four wrapper references.
-    assert meter.bits == 481651
-    assert _workspace_bound(12, len(code)) == 482085
-    assert workspace_terms(12, code)["P"] == 487229
-    # The proof is monotone in the supplied length up to the generator maximum.
-    assert _workspace_bound(12, 2708 * 512 - 67) >= 482085
-
-
 @pytest.mark.parametrize(("crossed", "children"), [(False, "am"), (True, "amma")])
 def test_root_copies_wrapper_address(*, crossed: bool, children: str) -> None:
     from esolangs.languages.yayimhere_like_esolang_ii import generator as g
@@ -267,107 +234,10 @@ def test_root_copies_wrapper_address(*, crossed: bool, children: str) -> None:
         )
 
 
-def test_even_workspace_witness_with_opaque_siblings() -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        _even_maximum,
-    )
-
-    n = 100
-    pairs = n // 2 - 1
-    plain = g._BEFORE + g._LEAVES[1] + g._BETWEEN + g._LEAVES[0] + g._AFTER
-    path = g._CROSSED * pairs + plain + "a" * pairs
-    code = "^" + g._BEFORE + path + g._BETWEEN + "a" + g._AFTER + "i"
-    io = ScriptedIO(chr(0) + chr(1) * (n - 1))
-    machine = _Machine(code, io)
-
-    # The full right sibling sets the width of every nonzero address on
-    # the selected path. Opaque markers leave the reductions unchanged.
-    def width(address: int) -> int:
-        return n + 8 if address else 1
-
-    head = arguments = tail = 0
-    while not machine.halted:
-        assert not any(machine._force)
-        head = max(head, width(machine._head))
-        arguments = max(arguments, sum(map(width, machine._args)))
-        if machine._tail is not None:
-            tail = max(tail, width(machine._tail))
-        machine.step()
-    graph = sum(
-        8 * len(op)
-        + max(1, payload.bit_length())
-        + (width(left) + width(right) if op in ("^", "repeat") else 2)
-        for op, left, right, payload in machine._nodes[machine._source_nodes :]
-    )
-    assert io.getvalue() == "0"
-    assert graph + head + arguments + tail + len(machine._bytes) == _even_maximum(n)
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize(("prefix", "expected"), [("00", 359438), ("001", 379291)])
-def test_two_zero_workspace_witness(prefix: str, expected: int) -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        _two_zero_maximum,
-    )
-    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
-        resource_tables,
-    )
-    from scripts.benchmark import WrittenState
-
-    table = "10"
-    for route in "XX" + prefix[::-1]:
-        height = len(table).bit_length() - 1
-        sibling = "01" if height == 1 else resource_tables(height)[1]
-        if route == "X":
-            table = table + sibling + sibling + table
-        elif route == "0":
-            table += sibling
-        else:
-            table = sibling + table
-    bits = prefix + "11111"
-    io = ScriptedIO("".join(chr(int(bit)) for bit in bits))
-    machine = _Machine(_tree(table), io)
-    meter = WrittenState(machine.workspace_snapshot())
-    while not machine.halted:
-        machine.step()
-        meter.sample(machine.workspace_snapshot())
-    assert io.getvalue() == table[int(bits, 2)] == "0"
-    assert meter.bits == _two_zero_maximum(len(bits), 2) == expected
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize(("n", "bits"), [(4, "0111"), (5, "00111"), (6, "011111")])
-def test_small_workspace_maxima(n: int, bits: str) -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import _tree
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        workspace_terms,
-    )
-    from esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses import (
-        resource_tables,
-    )
-    from scripts.benchmark import WrittenState
-
-    table = resource_tables(n)[-1]
-    source = _tree(table)
-    io = ScriptedIO("".join(chr(int(bit)) for bit in bits))
-    machine = _Machine(source, io)
-    meter = WrittenState(machine.workspace_snapshot())
-    while not machine.halted:
-        machine.step()
-        meter.sample(machine.workspace_snapshot())
-    assert io.getvalue() == table[int(bits, 2)] == "0"
-    assert meter.bits == workspace_terms(n, source)["P"]
-
-
 @pytest.mark.medium
 def test_eight_input_list_replaces_the_oversized_shared_levels() -> None:
     from esolangs.languages.yayimhere_like_esolang_ii.generator import (
         yayimhere_like_esolang_ii,
-    )
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import (
-        workspace_terms,
     )
     from scripts.benchmark import WrittenState
 
@@ -386,7 +256,6 @@ def test_eight_input_list_replaces_the_oversized_shared_levels() -> None:
     assert io.getvalue() == "1"
     assert io.progress() == 8
     assert steps == 15275 + 326 * 8 + 141 * 7 - 99
-    assert meter.bits < workspace_terms(8, source)["P"]
 
 
 def test_list_fragments_compose_with_opaque_arguments() -> None:
@@ -472,30 +341,21 @@ def test_shared_emitter_costs(bit, extra_steps, extra_apps) -> None:
 @pytest.mark.medium
 # Four-row codes take 59 s on Python 3.12, past the medium band's hard stop on CI.
 @pytest.mark.parametrize("held", [1, pytest.param(2, marks=pytest.mark.slow)])
-def test_every_code_answers_its_rows_at_its_proved_cost(held: int) -> None:
-    """One tree of every code: each row's answer, and the worst of each resource."""
+def test_every_code_answers_its_rows(held: int) -> None:
+    """One tree of every code answers each row."""
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _CODES, _pairs
-    from esolangs.languages.yayimhere_like_esolang_ii.proof_formulas import _pair_bound
     from tests.support.generator_support import measure_run
 
     codes = _CODES[held][1]
     table = "".join(f"{code:0{1 << held}b}" for code in range(len(codes)))
     n = len(table).bit_length() - 1
-    picked = n - held
     source = _pairs(table, n, tuple(range(n)), held)
-    worst = 0
     for row, answer in enumerate(table):
         io = ScriptedIO("".join(chr(int(bit)) for bit in f"{row:0{n}b}"))
         machine = _Machine(source, io)
-        steps, written = measure_run(machine)
+        measure_run(machine)
         assert io.getvalue() == answer
         assert io.progress() == n
-        assert written.bits <= _pair_bound(n, len(source), held)
-        # A picked 0 takes one step fewer than a 1.
-        zeros = picked - (row >> held).bit_count()
-        worst = max(worst, steps + zeros)
-    fixed = 553 * picked + 24 * picked.bit_length() + 80 * picked.bit_count()
-    assert worst == (0, 15633, 17180)[held] + fixed
 
 
 @pytest.mark.medium

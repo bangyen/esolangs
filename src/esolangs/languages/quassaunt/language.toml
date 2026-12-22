@@ -133,36 +133,17 @@ version = 3
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 
 [resource_evidence.execution]
-# S stored triples and X tests price a direct store, 26(residuals(n)+2)+15n+66
-# for the full diagram.
-# G (execution_terms) is the named-chunk route's all-ones step count.
+# A direct store tests each of O(T) stored triples once.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# W: the bits over every row (proof_formulas).  The raw frame retains cut
-# words; the globals, the queued triples and both nested dispatcher frames
-# add a linear number of characters.  Every row peaks alike, in the store.
+# The raw frame retains cut words; globals, queued triples and the dispatcher
+# frames add a linear number of characters.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# A record costs 26 chars with one-character names, or 22 when its
-# children are literal bits. Every parent contributes two references.
-# Fill maximal layers and balance their incoming references to price
-# longer names. Adding omitted nodes and edges can only raise the
-# minimum naming cost. The balanced witness attains both ceilings.
-# For inline bodies a one-character name prices a branch at 138, a chain at 79, and a
-# leaf at 35. Bound the nodes and the unequal pairs separately at each
-# depth. The attaining graph fills both bounds, balancing incoming
-# edges by a matching or complete cyclic offsets.
-# Longer names cost extra per incoming edge and twice per declaration.
-# Sorting by frequency minimizes this charge. To bound a smaller graph,
-# add omitted nodes with one incoming edge each, then balance the
-# resulting weights within each depth: sums of the smallest weights
-# can only rise. The extra over the maximal graph's edge cap is at
-# most one per added node, priced at most nine (names fit in ten chars
-# on a 64-bit table). Each omitted internal node loses at least 79.
 growth = "linear"
 unit = "characters"
 

@@ -109,8 +109,7 @@ growth = "T log**2 T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The queue peaks at D+2B bits of the blocks; at n=4 a counted walk's 3n+1
-# zeros are more, which W prices.
+# The queue peaks at the blocks' D+2B bits.
 growth = "linear"
 unit = "bits"
 

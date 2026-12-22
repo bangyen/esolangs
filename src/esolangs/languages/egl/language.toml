@@ -115,14 +115,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Every input matters in the off-diagonal zero witness. Ignored reads
-# reduce the grid and replace a weighted guard by x.  Through n=3 the worst
-# table paints T-1 ones.  At n=4 and 5 every pair count was priced.
-# From n=6 paired cells ship.  With M = T/2 pairs, the words 00110 and 11001
-# paint c00+c11+2*c10 and c00+c11+2*c01, 2M in all, as do the other two with
-# 00 and 11 swapped in; so the cheapest, decoders of 23 and 26 included,
-# costs at most M+24, at counts q, q, q+1, q-1.  The steps cost M-1, the
-# blocks 2^⌊(n+2)/2⌋ columns by 2^(n-1-⌊(n+2)/2⌋) rows.
 growth = "linear"
 unit = "characters"
 

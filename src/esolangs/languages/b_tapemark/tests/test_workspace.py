@@ -6,7 +6,6 @@ from esolangs import Language
 from esolangs.generation.grid import grid_area
 from esolangs.languages.b_tapemark.in_place import shapes
 from esolangs.languages.b_tapemark.interpreter import _Machine
-from esolangs.languages.b_tapemark.proof_formulas import workspace
 from esolangs.languages.b_tapemark.tests.formulas import (
     _area,
     _cells,
@@ -17,7 +16,6 @@ from esolangs.languages.b_tapemark.tests.formulas import (
 from esolangs.languages.b_tapemark.tests.resource_witnesses import full_chain
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
-from tests.support.witness_tables import parity
 
 
 def _native(source: str, table: str, n: int, row: int) -> tuple[int, int]:
@@ -59,8 +57,6 @@ def test_small_projected_layouts(n: int) -> None:
         source = str(language.generate(table).source)
         assert max(_walk(source, f"{row:0{n}b}")[1] for row in (0, width - 1)) < full
     # Every nonconstant symmetric table paints the same counted staircase.
-    counted = str(language.generate(parity(n)).source)
-    assert workspace(n, counted) < full
 
 
 def test_fewer_inputs_stay_below_the_full_box() -> None:

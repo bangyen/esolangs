@@ -111,8 +111,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# A character holds six rows; a backslash takes two, and complementing the
-# table leaves at most half of them: T/6 + T/12.
 growth = "linear"
 unit = "characters"
 

@@ -119,30 +119,18 @@ version = 3
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 
 [resource_evidence.execution]
-# E: the steps of a program's longest run, by route (proof_formulas): exact
-# on lookups, counts and constants (500 tables at n = 2..8, 2026-12-19), a
-# bound on the affine stream, trees and gates.  A count reaches
-# 4n^2+30n+8, the worst from n=6 to 11; a lookup, b = max(0, floor((n-3)/2))
-# inputs branched and m = n - b walked, stays under 20b+4*2^m+12m+17.
-# Exhaustive maxima 53, 79 and 119 at n=2..4.
+# A count takes O(n^2) steps; a lookup branches on about n/2 inputs and walks
+# the other half's 2^m entries: O(sqrt T).
 growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# W: a lookup's control and set cells, exact over its leaves and rows: a 1
-# at cell a is stored as a's bits, so a full leaf of 2^m entries costs under
-# 2^m(m+1) (proof_formulas._lookup_bits; every table n <= 3 and 250 an arity
-# through n = 7, 2026-12-19).  The other routes' terms stay below the widest
-# lookup's from n = 3, and at n = 2 both reach 26.
+# A lookup stores a 1 at cell a as a's bits, so a leaf of 2^m entries takes
+# under 2^m(m+1); other routes stay below it.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The lookup is always a candidate and is the maximum: 22 chars per
-# branch node, each leaf at most 2^m+1 moves plus its ones, at most T/2
-# stored ones counting the complement's flip, 11+2^k per walked input and
-# a 2^m+14 return and print. Every leaf opening with a 1 and T/2 ones
-# attain it (resource_witnesses.size_witness), exhaustively through n=4.
 growth = "linear"
 unit = "characters"
 

@@ -145,16 +145,12 @@ unit = "commands"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# W (proof_formulas): which wires carry an event never depends on the
-# inputs, so one walk of the diagram finds its widest generation and every
-# latch; latches never clear.  A call is one generation, its body's wires
-# uncounted, as an atomic mux's are.
+# Which wires carry an event never depends on the inputs, so one walk finds
+# the widest generation; latches never clear.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The race takes the cheapest block length, so its worst price bounds every
-# table; random tables use every block and attain it.
 growth = "linear"
 unit = "cells"
 

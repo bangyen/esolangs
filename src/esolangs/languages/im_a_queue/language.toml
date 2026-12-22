@@ -81,8 +81,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# A table whose words all start with 1 at every split; the split of G rows is
-# then the smallest, realigned by zeros to n=8 and by ones above.
 growth = "linear"
 unit = "characters"
 

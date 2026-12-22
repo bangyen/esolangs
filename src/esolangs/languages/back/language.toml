@@ -163,58 +163,18 @@ version = 3
 construction = "esolangs.languages.back.generator:back_request"
 
 [resource_evidence.execution]
-# E: the longest path of the beam (proof_formulas), forking where a run
-# first tests an input's cell.  Ceilings: 3n+3 on a constant; on a comb
-# max(T/2,6n+1)+T/2+3n+6 through n=7; on a fold
-# max(3T/4+1,6n-1)+3T/4+3n+7, 258 and 469 at n=8, 9; on a chunk route
-# 6W+H for W columns and H rows, as its beam never climbs and crosses the
-# grid six times: load, tree, walk, return, and out and back in the mux.  Equal to the measured worst on 590 tables at n = 3..9
-# (2026-12-19).
+# A comb or fold's beam path is O(T); a chunk route's beam crosses its W x H
+# grid six times.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Tape, pointer, halt and dump cost n+3+bl(n); the two signed directions
-# add at most four. Through n=6 the reflected comb reaches the old cap.
-# At n=7..9 its H<=T/2 and W<=3n+5 give at most n+4 coordinate bits.
-# The selected area is < 2^(n+4) from n=8, so coordinate widths sum
-# to at most n+5. At n=7 area <=1664 gives at most 12.
-# A fold can turn north only in its second actual folded branch, on a
-# one edge (base combs move east/south). At n=7 there is at most one
-# fold. At n=8/9 a northbound run stays in the upper child of the
-# second fold: max row <= 4 + (one-child width + 1), at most 25/40.
-# Its column is <128: the loader ends at <=4n and its right subtree
-# adds at most one child width plus one (<=47 at these arities).
-# A six-level shared base has the same east/south restriction. At
-# n=8 it has one fold. At n=9 its second fold has a <=23-cell base
-# width and starts within the first four rows. The northbound turn
-# stays at row <32 and column <128.
-# Thus gaining the fourth direction bit costs at least one coordinate bit.
-# At n=10/11 pruning the first quarter of each 256-row witness block
-# selects the 388x35 / 776x38 comb. The all-ones input reaches both caps.
-# From n=12 use the full Rudin-Shapiro fold. In the 196x312 and 316x392
-# bases the witness visits row/column maxima (175,276) and (280,371)
-# and both negative directions. Two leading zero edges restore the same
-# subtree and orientation. With H,W its old dimensions, the zero-child
-# translations add H+4,W+8; the new dimensions are 2H+4,2W+8.
-# Both coordinate widths therefore grow one bit every two levels.
-# The chunk route (packed_terms), raced at every arity, adds 2^m+1 fresh cells left of
-# cell 0, about sqrt(T) bits; P caps each of its components by range
-# (within 4 bits of the runs measured at n=10..15).
+# Tape, pointer and flags take O(n) bits and coordinates O(n); the chunk route
+# adds 2^m+1 fresh cells, about sqrt T bits.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The pair fold starts at width 20 and height 32 for n=6. Each two
-# levels map width to 2W+5 and height to 2H+8. From n=8 the entry
-# column exceeds the 4n loader width, so the loader adds no rows.
-# The old area ceiling still bounds the race. At n=10 repeat a
-# half in the third quarter of the Rudin-Shapiro table. The skip
-# widens the shared candidate to 140x120, and the remaining comb
-# rows keep its 448x35 above the original fold's 96x152 ceiling.
-# The chunk route beats the comb's worst tables at n=2..9.
-# Race elsewhere: the comb (n<=7) or fold (n>=8) route reaches the formula
-# on the witnesses while a chunk or shared route ships.
 growth = "linear"
 unit = "cells"
 

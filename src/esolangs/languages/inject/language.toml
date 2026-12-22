@@ -133,30 +133,18 @@ version = 3
 construction = "esolangs.languages.inject.generator:inject_request"
 
 [resource_evidence.execution]
-# The loop runs eight lines a read, the past-EOF read included, and
-# four to finish, after r+2 that expand symbols of r rows; the halving eight a tested input, three an ignored
-# one, plus n reads and ten (equal on 2,370 non-constant tables at
-# n=3..10); the constant reader n+7.  A tree reads every input first and
-# tests each at most once a path, with forward jumps only, so its worst
-# row is the longest path of its line DAG (equal on 392 tree tables at
-# n=7..11).  Shared subtrees cost one close a reference on the path:
-# 139 at n=13, where 9n+10 was claimed.
+# The loop runs eight lines a read; a tree's worst row is its line DAG's
+# longest path, each input tested at most once.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Span widths cover the constant program's input blocks.  The loop
-# holds the T-character table and its fixed text, measured 8T+814 plus
-# the input position bits from n=2 to 7.  P prices the packed loop, which
-# holds the expanded table beside its symbols.
+# The loop holds the T-character table and its fixed text; the packed loop
+# adds its symbols.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The loop is the table and 92 fixed characters; every other route
-# ships only when shorter.  From n=8 symbols hold r rows: T/r characters,
-# and one regex line a row of r^2/2 dots and at most 2^(r-1) ranges, so the
-# cheapest r grows as log T until r = 8, the most bits a literal may carry.
 growth = "linear"
 unit = "characters"
 

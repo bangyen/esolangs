@@ -139,63 +139,17 @@ version = 3
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
 
 [resource_evidence.execution]
-# With m essential inputs let P=16n-m, X=2^floor(m/2), and
-# H=19*2^floor((m-1)/2). Horizontal travel is 2X-1. From m=3
-# vertical travel is at most P+H-1 (take the upper arm at the
-# last vertical split), followed by the 18-command leaf.
-# For m<=2 vertical travel is P+1. Dropping an input cannot
-# raise these tree caps. The counted route costs 18n+18 and
-# loses the area race at n<=2. At n<=5, diagram height and area
-# allow at most two nodes per level through n=4 and three at
-# n=5, for at most 111/152 steps; it cannot win through n=3.
-# In general a diagram has width P+m+18+S for S child slots
-# across m layers, and height 3M for M the largest layer.
-# Vertical travel is at most 1+2m+6S: each hop spans at most
-# 3 times the larger endpoint layer, plus two turns. Since
-# S<=mM, its command area is >=3S²/m and below 2^(n+6).
-# Diagram steps are exactly P+2n+S+V+19, V the sum of |3*delta +/- 1|
-# over the taken edges (delta = child slot - parent slot, +1 on a
-# 1-exit, -1 on a 0-exit), verified against the interpreter at n=4,5
-# (parity4 107, parity5 130, dense4 120). Walk lemma: a child's slot
-# is at most 2*parent+1 (first appearance), so V is a walk DP over the
-# level widths. At n=9, pricing every width profile that wins the area
-# race against its tree (one area per essential count m) caps diagrams
-# at 183,184,201,212,247,280,361,434 for m=2..9, below the tree's 487;
-# the seeded table attains the tree formula at n=6..9. At n=10 a level
-# of w nodes over x children can send node p's exit e to slot r iff
-# r <= 2p+e (r = 2p+e when x = 2w); a DP over widths, walk and area
-# race prices diagrams at 219,230,265,289,369,452,617 for m=4..10
-# (none win at m<=3), and building the m=10 optimum level by level
-# gives a table measured at 617, above the tree's 534. At n=11 the same
-# DP caps diagrams at 237..802 for m=4..11 (notes/bif_dp_m.py, 15 min),
-# below the tree's 853.  From n=8 the chunk route
-# ships random tables; its path crosses the reader, the combs' rows, one leaf
-# row and each mux stage.
-# Every emitted Bifunge playfield (tree, shared-tail tree, counted lattice,
-# diagram) is a loop-less DAG whose _ / | branches pop independent input bits,
-# so every root-to-halt path is feasible and E is exact. Asymptotically E is
-# bounded by 18n+19+7*isqrt(floor(n*2^(n+6)/3)) = O(sqrt(nT)).
-# The shared-tail tree races from n=2 and ships most tables there, so
-# from n=2 E is the shipped playfield's longest path.
+# Every playfield is a loop-less DAG under 2^(n+6) cells; its longest path is
+# O(sqrt(nT)).
 growth = "sqrt T"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Through n=4 the maxima cover every table (n=4: 43 bits on 65,040 of
-# 65,536, notes/easy-exact/bif4.py).  The buffers and halt flag use 18 bits
-# and the input cursor bl(n).  I is the widest pointer and S the deepest stack
-# over every cell and heading a path can reach (proof_formulas); every path is
-# feasible, and one run attains both on all 126 tables tried at n=3..10.
+# Pointer widths and stack depth are bounded by the O(T)-cell playfield.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Every route's shape but the diagram's and the lattice's depends only on which
-# inputs matter, and those two only win when smaller.  Through n=7 the lesser
-# shared-tail tree is the maximum, exhaustive at n<=4; from n=8 it is the least
-# chunk program over m.  An ignored input halves the combs and lengthens the
-# reader by one command: no pattern of them is larger at n=7..10, nor one or
-# two of them at n=11..13.  Random tables attain it at every n.
 growth = "linear"
 unit = "cells"
 

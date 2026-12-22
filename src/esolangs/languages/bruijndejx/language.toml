@@ -63,12 +63,7 @@ version = 3
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 
 [resource_evidence.execution]
-# Only depths >=2 can have two distinct parents and add a lookup.
-# Parity forks at every level and names both residuals at those depths.
-# With k=n-2 named levels, its shared size is <=3k^2+15k+33:
-# names at height h are at most h chars. This beats the inline tree.
-# A list drops half the entries left at each read, about 5T/2 transitions
-# at four rows a name; K is its exact worst row.
+# A list drops half its remaining entries at each read: O(T) transitions.
 growth = "linear"
 unit = "commands"
 
@@ -78,8 +73,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# The race never exceeds the inline tree: 3T leaf + 2(T - 1) branch chars
-# + 14-char Q header; a fold saves >= 3 and the I header costs 12.
 growth = "linear"
 unit = "characters"
 

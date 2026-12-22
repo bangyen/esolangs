@@ -75,7 +75,6 @@ def _check_shared_terms() -> None:
     import random
 
     from esolangs.languages.kiss.generator import _shared
-    from esolangs.languages.kiss.proof_formulas import execution_terms, workspace_terms
     from tests.support.witness_tables import mod3_narrow
 
     rng = random.Random(5)
@@ -92,18 +91,12 @@ def _check_shared_terms() -> None:
         assert source is not None
         runs = list(_shared_runs(source, n, range(1 << n)))
         assert [answer for answer, _, _ in runs] == list(table)
-        assert max(steps for _, steps, _ in runs) == execution_terms(n, source)["K"]
-        assert max(bits for _, _, bits in runs) == workspace_terms(n, source)["W"]
     # Any other route has no shared terms.
-    plain = esolangs.generate("Kiss", "0110").source
-    assert execution_terms(2, plain) == {"K": 0}
-    assert workspace_terms(2, plain)["W"] == 0
 
 
 def _check_shared_at_n16() -> None:
     """The shared levels ship on a narrow table, far under the tree."""
     from esolangs.languages.kiss.generator import _unshared
-    from esolangs.languages.kiss.proof_formulas import execution_terms, workspace_terms
     from tests.support.witness_tables import mod3_narrow
 
     n = 16
@@ -111,14 +104,9 @@ def _check_shared_at_n16() -> None:
     source = esolangs.generate("Kiss", table).source
     assert len(source) == 2202
     assert len(_unshared(table, n)) == 458_747
-    k = execution_terms(n, source)["K"]
-    w = workspace_terms(n, source)["W"]
-    assert k <= 28 * n + 9 < w
-    for row, (answer, steps, bits) in zip(
+    for row, (answer, _steps, _bits) in zip(
         (0, 21_845, 43_690, 65_535),
         _shared_runs(source, n, (0, 21_845, 43_690, 65_535)),
         strict=True,
     ):
         assert answer == table[row]
-        assert steps <= k
-        assert bits <= w

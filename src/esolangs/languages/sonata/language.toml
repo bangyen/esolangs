@@ -105,19 +105,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# Full-support nonsymmetric doubling attains at five and six inputs.
-# The n=1 identity stays on doubling: count lookup requires m>=2.
-# A projection costs 2**m+2n+2m+80. Pair packing from m=7 instead
-# costs <=2**(m-1)+2n+2m+115. Row rules take
-# n=2..4: minority rows plus a constant default, or at n=2 one rule a
-# row when the answers split evenly. From seven inputs the table with
-# ones only at indices 1 and 2 has full support, is asymmetric and uses
-# both pair rules. Counting costs at most m+1 table chars plus the
-# doubling overhead; plain lookup with m<=6 is shorter as well.
-# All 16 quads cost 14 characters a rule and all 256 octets 18, plus 15
-# for the rule that frees the head symbol: 321 and 4705 with the index rules.
-# A mask costs 2**m+n+161, plus 1563 if n-m>=512. In that case
-# T-2**m>1563. Full support therefore attains the unaugmented price.
 growth = "linear"
 unit = "characters"
 

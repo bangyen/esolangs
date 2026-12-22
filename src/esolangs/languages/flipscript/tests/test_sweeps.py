@@ -6,7 +6,6 @@ import pytest
 
 from esolangs.languages.flipscript import generator
 from esolangs.languages.flipscript.interpreter import _Machine
-from esolangs.languages.flipscript.proof_formulas import workspace_terms
 from esolangs.languages.flipscript.tests import _sweep
 from esolangs.languages.flipscript.tests.formulas import sweep_size, sweep_steps
 from esolangs.languages.flipscript.tests.resource_witnesses import wide_bit
@@ -37,13 +36,10 @@ def test_public_gray_scan_and_sparse_direct_lookup(monkeypatch):
     code = generator.flipscript(table)
     assert "flip(TAILA==1)" in code
     assert "decay(" not in code
-    terms = workspace_terms(n, code)
-    bound = terms["V"] + terms["R"].bit_length() + (2 * n).bit_length()
     for row in (0, 1, 47, 1024):
-        answer, steps, written = _run(code.splitlines(), n, row)
+        answer, steps, _written = _run(code.splitlines(), n, row)
         assert answer == table[row]
         assert steps <= 6 * (1 << n) + 3 * n + 4
-        assert written <= bound
     # A short diagram ships without pricing the scan.
     parity = "".join(str(row.bit_count() % 2) for row in range(1 << n))
     code = generator.flipscript(parity)

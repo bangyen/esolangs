@@ -162,23 +162,18 @@ version = 3
 construction = "esolangs.languages.line.generator:line_request"
 
 [resource_evidence.execution]
-# Folds have at most n-1 joins because root edges are first arrivals.
-# Through n=4 the maxima cover every table; from n=3 the lookup attains them.  A cell
-# of one row writes a 1 in 2 commands and is scanned past in 2v+3; a cell of
-# two writes an entry v in at most 2 and is scanned past in 3v+3, and from
-# n=9 its dearest row hops 15 times (line-sharing.md).
+# A cell of one row is scanned past in 2v+3 commands, of two rows in 3v+3:
+# O(T) over the table.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Exhaustive through n=4.  From n=5 the peak is the written table: T cells of
-# a bit, or T/2 of 2 bits, and the marked one, each with its address.
+# The peak is the written table: T one-bit cells, or T/2 two-bit ones, each
+# with its address.
 growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The least height, with every strand past the last (line-sharing.md, "Worst
-# rectangle"); random tables take 0.2 to 0.3 of it.
 growth = "linear"
 unit = "pixels"
 

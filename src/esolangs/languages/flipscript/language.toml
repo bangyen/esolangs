@@ -84,7 +84,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# The Gray scan gives an upper bound beyond the direct address range.
 growth = "linear"
 unit = "characters"
 

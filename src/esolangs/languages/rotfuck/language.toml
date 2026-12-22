@@ -107,18 +107,11 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# One row a cell, the strip and its two scratch cells peak at 2T+2. Paired,
-# the T cells are bits but for 2 (two) and -1 (eight), which W counts with the
-# decoder's counter. Forward constants wrap one extra bit.
+# One row a cell, the strip and two scratch cells peak at 2T+2.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# From n=3 paired cells ship at pair counts T/8 each: T/2 pairs cost two
-# moves and one sign each, as the four words' costs average that, and the
-# index has n-1 inputs.  The cooked prefix uses one phase through n=6. The
-# raw prefix uses full five-input phases plus its leading remainder. The walk
-# strides form a geometric series of ratio 32 and alternate parity.
 growth = "linear"
 unit = "characters"
 

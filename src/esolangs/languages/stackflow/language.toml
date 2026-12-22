@@ -134,27 +134,18 @@ version = 3
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
 [resource_evidence.execution]
-# The root's pop, then two pops per read input (the input, the child), then
-# the leaf's halting pop.  From n=6 the stored table's all-ones row doubles
-# the most tokens and walks all 2^h blocks; measured on every row at h=3..11,
-# 12 steps = 52*2^h + 6h + 93 - (-1)^h, two more with two low inputs (h=4..11).
-# One low input wins only through n=9: it stores twice the blocks.  Three low
-# inputs and the packed columns' 2n+5 stay below.
+# Two pops a read input around the root's and the leaf's; from n=6 the stored
+# table's all-ones row walks all 2^h blocks.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Each decision pops its own symbol, pushes both children, then pops one
-# input. Until consumed, every input can take its wider ID independently.
-# From n=6 a stored table is priced by its walk, every other stack at its
-# fullest, four counter tokens a unit of the count: 935 against 661 at n=8,
-# 1831 against 1299 at n=9.
+# Each decision pops its symbol, pushes both children and pops one input; a
+# stored table's walk holds the other stacks at their fullest.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The diagram's worst case through n=5, then the stored table's, whose
-# witness holds every block kind equally often (stackflow-size.md).
 growth = "linear"
 unit = "characters"
 

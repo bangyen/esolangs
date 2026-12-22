@@ -92,31 +92,12 @@ growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Two retained functions per level, a 17-bit constant tail, and one frame.
-#
-# A maximal mixed OR/XOR tree has length 9T/2-6. Its rightmost offsets
-# need n+2 bits through the third branch, n+3 after that — except the
-# third branch's zero offset, which never reaches n+3 bits: it sits at
-# most 3d plus the maximal zero-subtree lengths before it, 63*2^(n-4)-9
-# at depth 3, under 2^(n+2). So one fewer offset than the old count sits
-# at n+3 (2n-11, not 2n-10) from n=6 on; at n=5 no offset reaches n+3
-# and the old expression stands. The root's zero offset costs one bit;
-# each function's tag costs sixteen. The terminal constant frame needs
-# three command bits; its stack is two bits larger than the
-# four-command-bit arithmetic tail. Small offset boundaries are explicit.
-# W is a straight-line program's exact worst, or from n=7 a word lookup's
-# or a tree's over every row (proof_formulas).  The shared
-# route's stack holds O(w) numbers built by its own text, so W is O(T).
+# Two retained functions a level, a 17-bit tail and one frame; the shared
+# route's stack holds O(w) numbers its own text builds.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Exhaustive at n=2..3.  A maximal mixed OR/XOR tree attains 9T/2-6, and ships
-# as the tree through n=6.  From seven inputs every table races B words of
-# 2^K rows: each at most 7*2^(K-1)-2 characters (tests/test_words.py proves
-# it over all digit strings), six a fork, and a 50+6K reader.  Not attained:
-# a longest word repeats 1001, whose tree is short, and climbs reach 483 of
-# 536 at n=7.  A DP over both would carry the digit code's states per tree.
 growth = "linear"
 unit = "characters"
 

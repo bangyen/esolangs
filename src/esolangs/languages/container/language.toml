@@ -101,8 +101,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# n=5: one word sequence prices 454 on both packed and threshold routes and
-# ships the tree (349); 453 is attained (tests/test_packed.py).
 growth = "linear"
 unit = "characters"
 

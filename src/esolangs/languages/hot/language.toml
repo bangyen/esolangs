@@ -126,44 +126,18 @@ version = 3
 construction = "esolangs.languages.hot.generator:hot_request"
 
 [resource_evidence.execution]
-# K is a shared program's exact worst (proof_formulas): a read and a
-# selector a level, the selector dropping the rest of its list, so
-# O(n + Σw) for level widths w: linear. A lookup's K is at most 4T+24n-15
-# (walked at n=3..9), its K-chains dropping half the entries.
-# n=4 exhaustive (65,536 tables): 40 rewrites (0011011001101001).
+# A shared program reads and selects once a level, O(n + sum of level widths);
+# a lookup's chains drop half the entries a step: O(T).
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# n=3, 4 exhaustive over every table: 349 bits (01000110), 718
-# (0001001001101001).
-# W is a shared program's exact worst (proof_formulas): the expression is
-# the program less what it has dropped, plus at most one copied list item.
-# A lookup's W counts its S-copied selectors unfolded: 9,902 bits at
-# n=5, 38,431 at n=8.
-# The formula is attained at n=1 (tables 01, 10), n=2 (parity 0110 and
-# complement 1001), and n=6 (table 100...001, unshared, peak 4406 = the
-# list peak of docs/proofs/hot-profile.md). The n=4,5 constants
-# (2494/3382) are the unshared parity peaks, unattained because parity
-# ships shared; from n=7 W walks the tree too.
+# The expression is the program less what it has dropped, plus at most one
+# copied list item.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Tree savings s = (10T-7) - tree: an equal-halves node at height k saves
-# 5*2^k-4 plus its kept child's, distinct halves add their children's, so
-# D equal nodes cost at least 6D. A subtree with none is parity or its
-# complement and a first occurrence is never a folded copy, so a level
-# holds at most 2 + D subtables, at most 10 quads (a one-defect quad has
-# 8 shapes). U prices the shared route over every such width profile
-# (proof_formulas.scaling_terms) and takes the largest min(10T-7-6D,
-# ceiling). Parity with D constant leaf pairs attains it through n=12
-# (D = 0,1,1,2,2,4,5,7,10,13,18,25; exhaustive through n=6 as well),
-# where the shared route ties the tree.
-# The lookup costs L = T/2+11n+98 on every table, and one over the
-# essential inputs ships only when shorter: U through n=4 (13, 29, 67,
-# 141), L from n=5, attained by the witnesses above, whose tree and shared
-# programs exceed L.
 growth = "linear"
 unit = "characters"
 

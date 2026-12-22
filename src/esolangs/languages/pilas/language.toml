@@ -101,27 +101,18 @@ version = 3
 construction = "esolangs.languages.pilas.generator:pilas_request"
 
 [resource_evidence.execution]
-# The inverted one-bit leaf takes 15 main commands and 14 idle commands.
-# E: a shared program's exact worst, every row run in lockstep with
-# merged states (shared.py:shared_bounds); each merge runs its test.  A
-# lookup's E is the same walk: both lines push, spin and drop in lockstep.
+# A shared program's rows run in lockstep, each merge running its test; a
+# lookup's two lines push, spin and drop in lockstep.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# An inverted span tops out at three ASCII bytes, plus its zero
-# residues and the idle bit. Constant roots instead keep K bytes.
-# W: a shared program's exact peak over every row; its stack holds the
-# id, a byte and a literal of n + O(1) bits, its pointer bl(L).  A lookup's
-# stack holds the table, at most 4 bits a digit, and one zero a block.
+# A shared program's stack holds the id, a byte and a literal of n+O(1) bits;
+# a lookup's holds the table, at most 4 bits a digit.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# A lookup's length depends only on which inputs matter: every digit is one
-# character and the code that reads them is fixed.  The shipped program is no
-# longer, an ignored input halves the digits and adds 3 characters, and random
-# tables ship the lookup.  Exhaustive at n<=4, where it is the worst from n=3.
 growth = "linear"
 unit = "characters"
 

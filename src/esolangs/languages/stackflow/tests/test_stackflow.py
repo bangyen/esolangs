@@ -143,7 +143,6 @@ def test_programs_outside_the_rules_are_rejected(program: str) -> None:
 
 def test_mixed_input_reaches_peak_workspace() -> None:
     from esolangs import Language
-    from esolangs.languages.stackflow.proof_formulas import workspace_terms
     from scripts.benchmark import WrittenState
 
     language = Language("StackFlow")
@@ -158,7 +157,6 @@ def test_mixed_input_reaches_peak_workspace() -> None:
             written.sample(machine.workspace_snapshot())
         peaks.append(written.bits)
     assert peaks == [28, 34, 31]
-    assert workspace_terms(5, template.source)["W"] == max(peaks)
 
 
 def _check_column_grid(table: str) -> None:

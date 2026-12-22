@@ -54,35 +54,18 @@ version = 3
 construction = "esolangs.languages.vines.generator:vines_request"
 
 [resource_evidence.execution]
-# A step grows every vine one row or ends a generation, so a generation
-# costs the program's H lines.  Through n = 3 the reader blooms after the
-# last write, so the second generation changes nothing; from n = 4 OR's
-# tallest writer ends later, the second fixes the answer and the third halts.
-# From n = 5 OR ships its complement's layout, so none need reach it: every
-# changed program stays under (n = 8: 327 against 402, 2026-12-21).
+# A step grows every vine one row or ends a generation, so a generation costs
+# the program's H lines, and at most three run.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The memory plane and the one its generation started from: 64 cells a
-# chunk at a bit each, 3 more for the at most T cells holding F (a constant
-# table writes none or one, an ignored input halves the rest), and the chunk
-# indices K.  OR fills all T on row 1...1, which costs a vine 3 bits a zero
-# input while a third generation saves one; its first writer stores entry
-# T-1 before the read, so two generations do.  The vines V peak on the
-# ground or a row above it: no row holds more of them, and from the second
-# row n >= 4 loses a vine or more while a pointer gains a bit.  Every table
-# n <= 3 run, and 130 to 240 an arity through n = 8 (2026-12-19).  From
-# n = 5 OR ships its complement's layout and writes one cell, so none need
-# reach it (n = 8: 1,741 against 2,462 on every changed program, 2026-12-21).
+# The memory plane holds 64 one-bit cells a chunk, three bits more for each of
+# at most T cells holding F.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# proof_formulas.source_size: only the writer columns depend on a table with
-# every input essential, and OR maximizes every one that shows.  From n = 5
-# the race ships the complement's layout where shorter (OR's among them), so
-# OR's own layout bounds every program but none need reach it.
 growth = "linear"
 unit = "characters"
 

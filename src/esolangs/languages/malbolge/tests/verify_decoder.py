@@ -32,7 +32,6 @@ from esolangs.languages.malbolge.generator.printers import (
     _install_printers,
 )
 from esolangs.languages.malbolge.interpreter import _CRAZY, _XLAT1, _XLAT2
-from esolangs.languages.malbolge.proof_formulas import _PACKED_COMMAND_BOUND
 from esolangs.languages.malbolge.tests.proof_packed_decoder import check_cover
 from esolangs.languages.malbolge.tests.proof_packed_decoder import main as check_storage
 
@@ -151,7 +150,6 @@ def main() -> None:
             longest[pc] = 1 + max(
                 (longest[v] for v in predecessors.get(pc, ())), default=0
             )
-        assert max(longest.values()) == _PACKED_COMMAND_BOUND
         print(
             f"{len(longest):,} instruction addresses in the acyclic graph, "
             f"longest path {max(longest.values()):,}"

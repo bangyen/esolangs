@@ -87,11 +87,6 @@ growth = "poly n"
 unit = "steps"
 
 [resource_evidence.scaling]
-# Exhaustive through n=4.  The tree's statements and $ take 39 characters,
-# and 7 more a digit that folds a constant, which saves an unnamed tree, at
-# most 2T-1, two.  Naming each distinct four-row subtable costs eight
-# characters for each of at most 14 and leaves T/2-1, beside 53; both race.
-# An ignored input halves T and costs 13 characters.  Wider nodes only race these.
 growth = "linear"
 unit = "characters"
 

@@ -3,8 +3,8 @@
 from collections.abc import Iterator
 from itertools import islice
 
-from esolangs.generation.decision import saturated_residual_levels
 from esolangs.languages.iebel.tests.formulas import _claims
+from tests.support.witness_tables import saturated_residual_levels
 
 
 def numbered_blocks(n: int) -> tuple[str, int]:

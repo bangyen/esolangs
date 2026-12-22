@@ -104,33 +104,18 @@ version = 3
 construction = "esolangs.languages.kiss.generator:kiss_request"
 
 [resource_evidence.execution]
-# K is a shared-subtable program's exact worst (proof_formulas): 14 a
-# level, then forcing and picking its selector thunks, O(n + Σw) for level
-# widths w: linear, since a table has O(T/log T) distinct subtables.
-# A lookup's K is walked between reads (proof_formulas._lookup_walk):
-# absorbing every entry a level, 6,436 rewrites at n=8.
+# A shared program spends 14 rewrites a level, then forces its selector
+# thunks: O(n + sum of level widths); a lookup absorbs every entry a level.
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# W is a shared-subtable program's exact worst (proof_formulas): its
-# state thunks are forced only at the leaves, each holding a continuation.
-# Each of Σw = O(T/log T) thunks holds at most (n+2)L atoms for L < 7T
-# source atoms: T**2.  A 48-state automaton at n=16 ships 108,008 chars
-# (vs 357,532) and needs 924,657,555 bits.  Shared references are charged
-# each time; the distinct nodes stay below L (limitations: Optimizations
-# not shipped). A lookup's W counts its S-copied closures unfolded,
-# walked: 172,097 bits at n=8.
+# Each of O(T/log T) state thunks holds at most (n+2)L atoms for L < 7T source
+# atoms.
 growth = "T**2"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The tree's 7T-5 with no equal halves; the lookup costs T+11n+175 on a
-# table using every input, attained where the tree is 7T-5 (parity with
-# row 1 flipped).  An ignored input's level lengthens the lookup by more
-# than the T/2 entries it saves at n=6, 7: over every set of used inputs,
-# min(tree, lookup) peaks at 359 (inputs 0-3) and 429 (inputs 0, 1, 2, 4),
-# both attained by parity over them; every input from n=8 (sets run to n=11).
 growth = "linear"
 unit = "characters"
 

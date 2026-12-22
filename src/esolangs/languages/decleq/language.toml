@@ -77,28 +77,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# The code header rounds up to a multiple of three. The cells
-# include two three-cell read passes and six cells per subtree.
-# Through n=7, projected routes are shorter: even 18 chars per node
-# including its potential jump, plus the full preamble and END, gives
-# at most 333, 494 and 769 chars for n=5..7. The owner
-# families give at most 264, 320 and 383 respectively.
-# For other routes, unfold duplicates or constants above four rows.
-# Expansion delays addresses and replaces a right jump (<=8 chars)
-# with a branch (>=8). Repeated cofactors' four-row descendants were
-# already seen, so expansion preserves each lower first occurrence.
-# With one-before-zero traversal, slot i reserves n-2 branches at i=0
-# or as many as the trailing zeros of i. Keep the longest prefix per
-# PC (cap at 102), widths of two-row names, and width counts by
-# four-row pattern type. A pattern's type is its two children, each
-# constant or one of the two nonconstant pairs. Only the constants'
-# value is irrelevant to length, so names within a type are exchangeable.
-# A new node adds 7+digits(zero) chars before its arms, a right copy
-# adds 5+digits(target), and a left copy contributes its width to its
-# parent only. A new two-row node costs 14. Charge the two patched END
-# widths and final triple. Every recorded witness has distinct upper
-# nodes and reaches its unfolded maximum.
-# Four-row words undercut the n=5..10 witnesses; eight-row words still ship from n=11.
 growth = "linear"
 unit = "characters"
 

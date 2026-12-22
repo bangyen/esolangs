@@ -99,8 +99,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# From six inputs the register banks only undercut the chains' and word banks'
-# joint maximum.
 growth = "linear"
 unit = "characters"
 

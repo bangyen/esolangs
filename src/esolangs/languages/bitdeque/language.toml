@@ -118,8 +118,7 @@ unit = "commands"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# At halt the cursor equals the filled program length. The arity-wide
-# maximum and its pointer-placement witness are proved in bitdeque-size.md.
+# The cursor peaks at the filled program's length: O(n) bits.
 growth = "poly n"
 unit = "bits"
 

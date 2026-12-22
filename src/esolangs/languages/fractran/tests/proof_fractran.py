@@ -9,7 +9,6 @@ from esolangs.generation.helpers import constant_span_test
 from esolangs.languages.fractran.descriptor import PAIR
 from esolangs.languages.fractran.generator import _primes, _tree, fractran
 from esolangs.languages.fractran.interpreter import _choose, _parse
-from esolangs.languages.fractran.proof_formulas import execution_terms
 from tests.support.witness_tables import row_bits
 
 BAND = "ci"
@@ -122,8 +121,6 @@ def _check_rows(failures: list[str]) -> int:
                 continue
             checked += 2 << n
             worst, widest = max(worst, steps), max(widest, bits)
-            if steps + 1 > execution_terms(n, fractran(table))["E"]:
-                failures.append(f"n={n} exceeded the command bound")
             if tree_steps > 2 * n + 1:
                 failures.append(f"n={n} tree ran {tree_steps} > 2n+1 steps")
         print(

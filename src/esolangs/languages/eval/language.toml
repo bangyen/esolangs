@@ -86,9 +86,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# D is T-1 through n=3, then about T^(1/3).  A pair's value costs one
-# character in one of two complementary codings, or in both if it repeats
-# the value above, and two otherwise: the shorter takes at most 3T/4.
 growth = "linear"
 unit = "characters"
 

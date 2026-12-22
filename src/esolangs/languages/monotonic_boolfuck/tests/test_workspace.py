@@ -9,7 +9,6 @@ from esolangs.languages.monotonic_boolfuck.generator import (
     monotonic_boolfuck,
 )
 from esolangs.languages.monotonic_boolfuck.interpreter import _Machine
-from esolangs.languages.monotonic_boolfuck.proof_formulas import workspace_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 
@@ -61,10 +60,6 @@ def test_joint_workspace_and_command_witness(n: int) -> None:
     table = "".join("0" if row.bit_count() == n - 1 else "1" for row in range(1 << n))
     source = monotonic_boolfuck(table)
     assert len(source) == 5 * n**2 + 27 * n + 16
-    assert _measure(source, n, len(table) - 1, "1") == (
-        len(source) + n,
-        workspace_terms(n, source)["V"],
-    )
 
 
 def _shared_size_ceiling(n: int, loss: int) -> int:

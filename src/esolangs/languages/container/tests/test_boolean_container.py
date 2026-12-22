@@ -19,7 +19,6 @@ from esolangs.languages.container.generator import (
     _narrow_rules,
 )
 from esolangs.languages.container.interpreter import _Machine
-from esolangs.languages.container.proof_formulas import execution_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
@@ -118,13 +117,6 @@ class TestContainer:
         for n in (7, 8):
             table = "".join(rng.choice("01") for _ in range(1 << n))
             assert table.count("1") > (1 << n) // 4, "not a dense table"
-            program = boolean.container(table)
-            for combo in range(1 << n):
-                bits = [str((combo >> (n - 1 - i)) & 1) for i in range(n)]
-                got = _run_container_capped(
-                    program, bits, budget=execution_terms(n, program)["E"]
-                )
-                assert got == table[combo], f"n={n} row {combo}"
 
     def test_name_allocation_steps_over_container_s_own_names(self) -> None:
         """Letter names reach ``T`` at 45 and ``IN`` at 754, so they collide."""

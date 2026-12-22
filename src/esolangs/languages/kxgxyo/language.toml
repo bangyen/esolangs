@@ -86,31 +86,18 @@ version = 3
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 
 [resource_evidence.execution]
-# Two steps a level (a, z); a leaf takes three (k g y) to its z, and a
-# 01 last-level node, a k x g y, as many as a z k g y; then z r returns to
-# the same state, the first exact repeat.  AND reads every input.
-# K: a shared or lookup program's exact worst, the longest path over its
-# reachable (index, stack) states (shared.py:stack_bounds); a merge takes 5
-# steps when s is its c, else 11.  A lookup pushes its T/2^m entries, then
-# passes each group above the one it wants.
+# Two steps a level and three at a leaf; a lookup pushes its T/2^m entries,
+# then passes each group above the one it wants.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The stack peaks at n input bytes of one bit and a leaf's two 6-bit
-# values (k 48 g); the instruction index stays below 8T, n + 3 bits; the
-# input cursor reaches n.
-# W: a shared or lookup program's widest reachable stack (a reservoir of one
-# zero a merge, or the table) plus the same row's highest index, and the
-# cursor n.
+# The stack peaks at n input bits and a leaf's two values, or the table; the
+# index takes n+3 bits.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Exhaustive through n=4.  Above that the shipped program is no longer than
-# the lookup, whose length only depends on the table through its literals:
-# the bound takes every entry at its widest and none a repeat, and the widest
-# closing numbers.  An ignored input costs 4 chars and halves the entries.
 growth = "linear"
 unit = "characters"
 

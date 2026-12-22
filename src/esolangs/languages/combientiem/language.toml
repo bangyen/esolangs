@@ -113,42 +113,18 @@ version = 3
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
 
 [resource_evidence.execution]
-# Through n=5 the diagram: a path traverses at most C nodes, and remaining
-# inputs cost three steps each, as the bit they fire is a no-op and the R
-# queued after it resumes Comp.  Definitions cost one step a character but
-# the name after N or M.  Each level costs 13 steps: the input firing, the
-# child's body (Mb, the one-child, o, Ma, R running its Comp entry 0 and
-# resuming Comp, the zero-child) and the queued R's three; the root has no
-# firing or R.  From n=3 the macro costs four steps to define, each node's
-# definition one fewer, each body one more.
-# From n=6 the stored table: its T/2^k ticks run the counter through one full
-# cycle on every row, 13 steps a tick, and a table with every block reaches
-# the rest: index zero, as a 0 runs its digit's rewrite, and a deepest block.  A
-# shorter program has fewer of either, and a diagram no longer than the
-# table runs at most 11n steps past its length.
+# Through n=5 a diagram path costs 13 steps a level; from n=6 the stored
+# table's counter runs one cycle of T/2^k ticks, 13 steps each.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The initial source attains the continuation peak.  Through n=5 the diagram's
-# definitions retain five characters per node and leaf (four with the macro).
-# All names become pointers; ``a`` is the last new character, so ``Ma``
-# reaches the last slot among the names and nine fixed characters.
-# From n=6 a program has at most S characters, and its definitions keep at
-# most 4/7 of them: 4 of a node's 7, 5 of a block's 11, 9 of a counting
-# input's 19 and none of the table.  Its slots are fewer than 2S.
+# The initial source is the peak: definitions keep at most 4/7 of the
+# program's characters.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Each node and leaf costs 8 chars; both bits occur.  The opener and R's
-# Comp entry cost 9 chars.  From n=3 there are over five definitions: the
-# macro v's 5 chars save one per node and per leaf.
-# From n=6 the stored table with every block is the longest: T/2^k symbols,
-# 11 characters a distinct block (4, 16 or 256), 7 a node below one (0, 2 or
-# 16), 19 a counting input, the others' k and 49 fixed.  k=1 is the shorter
-# through n=8, k=2 ties at n=9 and k=3 takes over at n=15; a table with every
-# block of each kind also needs a longer diagram.
 growth = "linear"
 unit = "characters"
 

@@ -114,40 +114,17 @@ version = 3
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 
 [resource_evidence.execution]
-# The maximal native commands before the post-halt dump.
-# K is a diagram's longest path, exact (tests/formulas.py).
-# The base term is attained at n=6 (105 steps) and from n=7, where two held
-# inputs take T/2+6n+68: three take T/4+6n+1050, less wherever they ship.  n=1..4 exhaustive over
-# every table: 10, 16, 22, 38 commands.
-# n = 5: T+6n+5.
+# A diagram's longest path; two held inputs take T/2+O(n) steps and three
+# T/4+O(n).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# See docs/proofs/minsky-swap-resources.md for the four-input crossover.
-# The base term is attained at n=6 (16 bits) and from n=7, where two held
-# inputs take T/2+6n+71 commands.  n=1..4 exhaustive over every
-# table: 9, 10, 10, 12 bits.  At n=5 the pair route attains its 15.
 growth = "poly n"
 unit = "bits"
+evidence = "measured"
 
 [resource_evidence.scaling]
-# The 40n+11 bound is very loose below n=6: the exact maxima at n=1..4
-# are 25, 38, 57, 92 (proved by exhaustion over all tables), and the
-# hunt bests are 163 at n=5 and 263 at n=6 (formula 272), the n=6 best
-# a p=22 table shipping its pair route (263; diagram 264). The n=6 max
-# n=5 max is 163: every one of the 2^32 tables has a diagram of at most
-# 163 (scripts/minsky_swap/five_diagram.c, equal to _diagram's length on
-# 3,506 tables), and a
-# nonconstant table ships at most its diagram.  The n=6 max
-# is now PROVED 263 (docs/proofs/minsky-swap-resources.md, "Diagram
-# at n=6"): the pair route is G+p with G<=241 when input 5 is
-# essential, and the diagram is <=262 at p>=23 by the m_4 pair cap
-# (m_4<=8) and the per-level sweep bound; symmetric tables and
-# input-5-ignored tables ship <=198. So n=6 is exact 263.
-# From n=7 the cascade holding two inputs caps it, from n=12 the one holding
-# three (held_chars in tests/formulas.py): 367, 543, 1531, 2826 and 4863 at
-# n=7, 8, 10, 11, 12, each attained.
 growth = "linear"
 unit = "characters"
 

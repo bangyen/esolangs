@@ -86,22 +86,12 @@ unit = "commands"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# P sums the peaks of the stack, the variables and the frames, read off the
-# source in one pass over value ranges that joins a conditional's outcomes
-# (tests/formulas.py): exact on every table tried through n=6, at most 2 bits
-# over past it, where the sum can mix two inputs, and the largest is reached
-# at each n (2026-12-19).  The packets lie side by side on the stack, T/32
-# words of 32 bits: 1,067, 2,086, 4,051, 8,034 and 15,789 bits on a dense
-# table at n = 10..14 (2026-12-20).  n = 3, 4: every table run, 42 and 70.
+# The stack, variables and frames peak at O(T) bits; packets lie side by side,
+# T/32 words of 32 bits.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Packed lookup costs 5 per input, 42 for the factors and 6 for the output,
-# 11 per 32-row literal: ten digits and a ~ or a space. A pick by k <= 4
-# bits costs 5k-2 and a branch above it 5. Projection costs two
-# characters for a discarded read and can only shrink the selection.
-# Up to four essential inputs: exhaustive. Constant trees drain and print.
 growth = "linear"
 unit = "characters"
 

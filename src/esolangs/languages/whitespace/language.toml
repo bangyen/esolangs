@@ -91,47 +91,18 @@ version = 3
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
 
 [resource_evidence.execution]
-# The popcount route removes the two squaring instructions per call.
-# The power and heap keys are at most 2^n, and the literal has at most
-# n+1 bits. Parity with row 1 flipped attains all three bounds; every
-# one-input table counts, which ends at 14 commands.
-# One inline step, or n calls each executing mark, nine steps and return.
-# From n=7 a folded literal replaces one push with straight-line code run once.
-# K = len(ops) counts the subroutine body once; m <= n calls execute the 11-op
-# lookup subroutine (or 9-op parity subroutine) m-1 extra times, so steps <=
-# K + 11n - 11, attained whenever all n inputs are essential (K = O(n^2)).
+# At most n calls run the 11-op subroutine, beside K = O(n^2) straight-line
+# ops.
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The full-essential, top-bit-one table and all-one row attain the bound.
-# U=2**m: stack peaks at 3U-2, heap at 2U-2, plus one halt bit.
-# PC peaks at n+17, the return address at n+2, IO at 2n.
-# q ignored reads add at most two heap bits and q to each code cursor.
-# 5*(2**n-U) >= 2q+2 dominates that cost. One essential input instead
-# needs <=10+bl(2n+14)+bl(2n) bits; constants also stay below this.
-# From n=7 a folded literal adds instructions, so the PC and return
-# address are bounded by the L characters; the literal's acc and 2**L
-# stay under the later 3U-2 stack peak. A reversed input step may
-# hold one additional bit for its numerator 2.
-# n=8 is exactly 1295 = 766 stack + 510 heap + 6 + 7 PC + 6 return.
-# Over every mask and row with the widest (256-bit) literal, stack + heap
-# + ended + input is <= 1282 (masks 0, 1), 1280 (128, 129, 2, 3), else
-# <= 1278.  Runs are aligned 64-row blocks, so a literal is one of 81
-# block patterns; a 256-bit one folds to <= 49 instructions (d10d, 251
-# chars < 260), so the last call returns to <= 58 (6 bits) and every
-# program has < 128 instructions (PC 7 bits).  A narrower literal drops
-# a stack bit for the return's seventh.  Ones at rows 64 and 255 reach it
-# (tests/eight_masks.py, eight_blocks.py).
+# With U = 2^m the stack peaks at 3U-2 bits and the heap at 2U-2; counters
+# take O(n).
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# One minus row 1 attains from n=2 with the shared step; every
-# one-input table counts in one inline step, 58 characters.
-# With m>=2 essential inputs, L <= 2**m-4m+8n+70; convexity puts
-# the maximum at m=2 or n, and 2**n-4n+4 >= 0 for n>=2.
-# One essential bit costs 8n+57; constants cost at most 7n+12.
 growth = "linear"
 unit = "characters"
 

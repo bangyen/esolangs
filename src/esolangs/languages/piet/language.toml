@@ -104,19 +104,17 @@ version = 3
 construction = "esolangs.languages.piet.generator:piet_request"
 
 [resource_evidence.execution]
-# Every row crosses the same blocks (docs/proofs/piet-steps.md): T/2 pairs,
-# C commands for their count, four an input and the complement's negation.
+# Every row crosses the same blocks: T/2 pairs, C commands for their count and
+# four an input.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The pairs peak at 5T/4+1 bits and the row number at 2n beside its count
-# (docs/proofs/piet-workspace.md).
+# The pairs peak at 5T/4+1 bits, the row number at 2n beside its count.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Both polarities take 7T/8 columns of pairs at most (docs/proofs/piet-area.md).
 growth = "linear"
 unit = "codels"
 

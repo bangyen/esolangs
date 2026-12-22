@@ -73,24 +73,18 @@ version = 3
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
 
 [resource_evidence.execution]
-# K is the program's exact worst (proof_formulas). Coded leaves cost a
-# constant after the tree's at most 2 a level. A shared program takes a
-# read and a selector a level, the selector dropping the rest of its
-# list, so O(n + Σw) for level widths w: linear.
+# Coded leaves cost a constant after at most two steps a level; a shared
+# program reads and selects once a level: O(n + sum of level widths).
 growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# W is the program's exact worst (proof_formulas): the expression is the
-# program less what it has dropped, plus copied arguments or list items.
-# A tree never copies, so its (size + 1)/2 atoms at the start are its peak.
+# The expression is the program less what it has dropped, plus copied
+# arguments or list items; a tree never copies.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Two-row leaves cost 3 a read and 1 a leaf, 2T-3, and 14 of arguments.
-# It is attained where every pair of halves differs and every four-row
-# code has 5 characters.
 growth = "linear"
 unit = "characters"
 

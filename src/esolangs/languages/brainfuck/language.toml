@@ -99,7 +99,7 @@ version = 3
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 
 [resource_evidence.execution]
-# A walk takes up to 255 strides, carrying its count (docs/proofs/brainfuck-size.md).
+# A walk takes up to 255 strides, carrying its count.
 growth = "linear"
 unit = "commands"
 

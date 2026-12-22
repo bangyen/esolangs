@@ -106,15 +106,8 @@ version = 3
 construction = "esolangs.languages.befunge.generator:befunge_request"
 
 [resource_evidence.execution]
-# Natural projections or one-row nibbles through eight, then six-bit decode.
-# k>=3: factor9 + index(4k-11) + tail12 + ignored2(n-k).
-# k=2 needs a zero index; a natural projection costs 2n+23.
-# A constant half folds from n=9 (a nibble row is too small to beat):
-# flag, swap, n-1 reads, the X literal twice, then the six-bit decode, its
-# header snaking over two 80-cell rows through n=10 and three after; the
-# most is a high constant half over an all-essential live half.  A constant
-# quarter (n>=9, neither half constant) reads j=2b0+b1 in a head 8 cells
-# longer; at n=11 its 560 cells only tie the full lookup, which the race keeps.
+# Each route reads every input once, then a fixed-width decode runs: O(n)
+# commands.
 growth = "poly n"
 unit = "steps"
 
@@ -126,7 +119,6 @@ growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Worst natural projection/nibble row to eight, then an 80-column packed grid.
 growth = "linear"
 unit = "cells"
 

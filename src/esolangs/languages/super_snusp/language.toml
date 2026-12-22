@@ -110,10 +110,8 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# W: a folded program's bits over every row (proof_formulas), 0 for one
-# literal.  A fold stages a dense stretch (at most T bits) in cell 2 beside
-# cell 1's shifted number (at most T+1 bits): 388 bits at n=8, against
-# 298 for the one literal and 2T+2n+15+bl(L)+bl(n) = 555 at most.
+# A fold stages a dense stretch of at most T bits beside a shifted number of
+# at most T+1.
 growth = "linear"
 unit = "bits"
 

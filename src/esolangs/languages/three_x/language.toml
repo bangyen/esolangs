@@ -99,9 +99,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# The stack lookup peaks at T/2+2 ones from three inputs; from seven the
-# pair lookup is shorter on every table that lookup costs the most on.
-# See docs/proofs/three-x-size.md.
 growth = "linear"
 unit = "characters"
 

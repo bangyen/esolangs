@@ -125,43 +125,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# At cell modulus 256 a nonconstant table ships its toggle table, raced
-# against the toggle table over the other half when one half is constant
-# and against counted leaves when it is symmetric, and through eight inputs
-# against the Horner arm.  Slot tokens are SPRINT or DIGEST, both six
-# letters, so the toggle length depends only on the essential set and the
-# Horner length on n alone, and every race only shortens it.
-#
-# n=1 is exhaustive.  For n=2..8 the Horner arm bounds every table and the
-# witnesses' toggle tables exceed it (3,220 at n=2 to 6,372 at n=8, from
-# 11,363 and 32,523).  For n=9..17 every essential set's projected
-# parity (the positional witness, parity with row one flipped, for the full
-# set) reaches the maximum, enumerated over all 2^n sets after the
-# thrifty solves (notes/sacv-math/maxima.py, 2026-12-18), and the full set
-# is largest.  The positional witness ships the full set: its halves are
-# not constant and it is not symmetric.
-#
-# n>=19: the full packed table has T(n) = S(2^(n-f) - 1) + 2^f one-token
-# slots, f = min(15, (n+9)//2) free weights and S = 255 ceil(2^f / 255),
-# seven characters each.  Dropping an essential input removes
-# 7(T(n) - T(n-1)) chars: 1,828,064 at n=19, doubling per input.  The
-# rest of any build is the chain and the pre-table jump.  With k the
-# arm's core (<=3554+0.012w for a raise arm, <=514+260q for a pool
-# CONSUMEing q 128s), m* = floor((k+402)/250)+1 stash windows let the arm
-# fit at every address, one window's closing reaches any head within 2
-# SEEDs, and a ballast chunk nets >=251 of room; so a nonfirst level
-# costs <=2176+1.04k tokens and the first <=2431+1.04k+3P/251.  The
-# prologue P is <=4900+T/7900 as before, plus per CONSUME pool
-# h <= 1028+258q and one 257-token junk cell on each of h odd pools.
-# With Q the pools' total q (<= 2^(f-8) - 2) and the jump window
-# <=0.012T+775, the rest is <=9(5725+1285h+529Q+5872n)+0.25T(n-1) chars:
-# 1,475,908 at n=19 against the removal, which doubles per input while
-# the rest grows linearly.  The full set stays largest.  n=18 is open:
-# the bound gives 1,225,483 against a removal of 942,480.
-#
-# Execution and workspace are measured over every feasible route: the
-# dispatch lands on a row's slot, which runs every later slot, so steps
-# and cells stay O(T).
 growth = "linear"
 unit = "characters"
 

@@ -72,27 +72,17 @@ version = 3
 construction = "esolangs.languages.owo.generator:owo_request"
 
 [resource_evidence.scaling]
-# Laps telescope, so the first two and the last chunk in index order decide
-# the size: worst when a cell answers 1, 1 and 0 there.  An index input costs
-# 63 and its weight, a lap 14.  Through n = 9 c0 starts from the first digit
-# (from n = 8 with 11-character laps for the rest); from n = 10 every cell is
-# raised by T/4 + 48.
 growth = "linear"
 unit = "characters"
 
 [resource_evidence.execution]
-# The worst row stops one or two laps short, where the lap it lands in costs
-# more than the index inputs it ran.  Measured at every index through n = 13
-# and at the deciding ones through n = 16.
+# The worst row stops one or two laps short of the lap it lands in.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# pc + ptr (3) + stopped (1) + input_cursor + cells.  A constant table's cells
-# near 48 and 96 lead through n = 6.  From n = 10 every cell is raised by
-# T/4 + 48, so all seven hold n-1 bits at once, and the worst source is
-# 11T/2 + 63n + 381 long, a position of n+3 bits: 84, 92, 100, 108 and 116
-# measured at n = 10..14 (2026-12-20; 8n-2+bl(n-2) read two short).
+# Seven cells of n-1 bits and a position of n+3 bits, beside three pointer
+# bits and the stop flag.
 growth = "poly n"
 unit = "bits"
 

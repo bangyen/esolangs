@@ -93,24 +93,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# One skipped round in the two halves' sweep is the longest table: two fully
-# alternating halves agree, so the top input projects away.  With h =
-# floor((n+1)/2) and l = floor(n/2)-1 inputs summed high and low, the reader is
-# T/2 + 3*2^h + 6*2^l + 51n + 150 (4 more at n=4,5, where a lone low input
-# cannot start its sum at zero), and the sweep and output add 7T + 335: 3 a
-# step, and events of 4, 5, 6 and 7 on every round.  Call the total L*.
-# At most j blocks per level contain a skip. Alternating blocks contribute
-# only two last-input muxes, so the DAG has at most j(n-2)+3 nodes. The ledger
-# admits one skip from n=7. The DAG is shorter:
-# with m nodes and s=n+m+5, count n^2+69n+9 for the reader, at most
-# m(6n+50)+2m(m-1) for the muxes, and 16s+252 for EOF and the tail; at n=7
-# that ceiling is too loose, and all 128 one-skip tables ship <= L*-3.
-# The two-skip witness has 2n-1 nodes and exceeds the ledger, shipping L*-1.
-# From n=8 the quarter sweep bounds the race.  Its fixed text, with the T/4
-# writes of the countdown, is T/4 + 3*2^floor(n/2) + 3*2^floor((n-1)/2) +
-# 51n + 816.  Each of its T/4-1 steps costs 3.  The cheapest level path costs
-# at most (35k+9)/2 over k rows: a finite check over every reachable vector
-# of path costs (test_level_paths_stay_under_their_price).
 growth = "linear"
 unit = "characters"
 

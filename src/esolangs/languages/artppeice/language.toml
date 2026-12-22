@@ -76,53 +76,17 @@ version = 3
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 
 [resource_evidence.execution]
-# A full lookup with c=ceil(n/4) copies and all inputs one consumes
-# all T counter words. The split pass has 3n+8 overhead lines and
-# six per copy; the single table has 3n+7 and ten. After every
-# complete pass, both halt after 3n+8 lines plus the leftover copies.
-# Smaller lookups reduce both setup and copies. Through n=5
-# they also choose split, which gets cheaper as the table shrinks.
-# From n=6 the grouped lookup ships (k=floor((n-2)/2)): one copy a
-# pass of 3n+23+2^k lines consumes a counter word, and the 2^(n-k)th
-# pass halts 3n+15 lines in, on the empty counter.
-# At n=8 a table reading all inputs but the seventh ships the single
-# lookup, two copies a pass: 64 passes of 49 lines, then 30.  No other set
-# of n-3 or more used inputs passes the stated routes (n=5..9, sampled at
-# n=10, 11).
-# From n=10 the packed lookup ships: a pass of 3n+4Q+2^kw+2^beta+28
-# lines a counter word, 2^(n-beta-kw) words (measured 5430 at n=10,
-# row 1023).  Which beta ships depends on the patterns a table uses,
-# and fewer patterns mean fewer lines, so the bound is the most of the
-# three routes' full counts.
+# From n=6 the grouped lookup runs 2^(n-k) passes of 3n+23+2^k lines, k =
+# floor((n-2)/2): O(T).  Smaller routes run fewer passes.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# W: the bits over every row (proof_formulas).  The peak is the second
-# refill of E before the sink is emptied: with all inputs one the counter
-# still has T-c words after one pass, the sink refills with T and the table
-# retains T-c, so the plain lookup takes
-# 8(4T-4c+3n+7)+bl(3n+7+6c)+bl(2n) bits, c = ceil(n/4), from n=2 to 5.  From
-# n=6 the grouped lookup ships and holds at most 2T+2^(n-k+1) words at the
-# peak (table, sink and a counter of T/2^k).
+# At the peak the queues hold the table, the sink and the counter: O(T) words.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Split minus single is 2T+29-94c on a full lookup, so split wins
-# through n=6. Each shape grows with weighted reads and table words.
-# The full lookup spells each input name four times. Beyond the
-# first 26, each gets its group number as a decimal suffix.
-# From n=6 the grouped lookup (k=floor((n-2)/2), one copy) is shorter
-# and table-independent: 2T table words, 2^(n-k+1) counter words, 2^(k+1)
-# fillers, 2^k-1 group dequeues of 13 characters.
-# From n=10 the packed lookup is shorter: 2^beta entries a word, the
-# indexed word expanding through one of Q = 2^(2^beta) queues, each
-# costing a join, a filler, its pattern and a quit every pass:
-# 2T/b+2^(n-beta-kw+1)+15·2^kw+15b+(2b+90)Q+59n+769 with every pattern
-# used, kw = floor((n-beta-2)/2).  beta = 1 is shortest at n = 10, 11,
-# beta = 2 from 12.  A seeded random table uses every pattern, so it
-# attains the minimum of all three.
 growth = "linear"
 unit = "characters"
 

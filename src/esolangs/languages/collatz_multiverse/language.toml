@@ -144,25 +144,13 @@ version = 3
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 
 [resource_evidence.execution]
-# E: a program's line count, every line running once; a cell program's row 0,
-# which adds eight passes over its runs (proof_formulas.py:_cells_steps); a
-# quotient program's row 0, which runs its loop over a whole cell; or a
-# shared program's exact worst, rows run in lockstep and merged at each dispatch
-# (shared.py:shared_bounds).  A table layout stays under
-# T/4+3n+4min(16,T/4)+10 and two lines a constant, at most 16 decoder cells.
-# n = 3, 4: every table run, at most 35 and 54 (2026-12-19).
+# Every line runs once; a cell program adds eight passes over its runs and a
+# quotient loop runs over one cell: O(T).
 growth = "linear"
 unit = "lines"
 
 [resource_evidence.workspace]
-# W: a shared program's exact peak (shared.py:shared_bounds), or a
-# straight-line program's, its live registers kept jointly (proof_formulas):
-# registers, arrays, instruction and input cursor, O(T) cells of O(n) bits
-# with at most 16 distinct decoders.  A cell program sums each register's and
-# cell's own peak (_cells_workspace); a chosen block's halves count once, so its
-# constants hold O(T) bits.  A quotient program's loop leaves two cells a step
-# (_quotient_workspace).
-# n = 3, 4: every table run, at most 406 and 536 (2026-12-19).
+# Registers, arrays and cursors hold O(T) cells of O(n) bits.
 growth = "linear"
 unit = "bits"
 

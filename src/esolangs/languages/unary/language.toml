@@ -109,9 +109,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# Each command appends one octal digit to a leading 1. Every nine-command word fits; ten exceeds
-# 256 Mi characters. The admitted shapes and maximal words are derived in
-# docs/limitations.md#unary.
 growth = "2**T"
 unit = "characters"
 evidence = "lower bound"

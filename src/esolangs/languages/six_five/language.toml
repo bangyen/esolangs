@@ -114,23 +114,11 @@ unit = "commands"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# The all-ones row of equal pair counts attains it (proof_formulas).
 growth = "linear"
 unit = "bits"
+evidence = "measured"
 
 [resource_evidence.scaling]
-# F is exhaustive through n=4. For n=5 the reverse shared tree
-# always fits. Bound early bodies by their distinct original positions,
-# late bodies by entry and residual mask, and charge jumps and marks
-# to the same references (tests/test_boolean_six_five.py).
-# From n=6 the marked walk is always raced.  Each of T/2 cells is a stride
-# and a token unless it stores the most frequent of four pairs, so equal
-# counts cost the most, 7T/8; a decoder key never exceeds four; an ignored
-# input halves the table.  Its 7 fixed labels and one an input fit through
-# n=29.  Beyond, a plain walk with z zeros uses 4T+15n+15-2z chars; two
-# zeros are the fewest that overflow the plain tree's 35 labels.  At n=35
-# the home loop cannot fit, giving 6T+17n+6-2z, and above it the guarded
-# program uses 7T+4n+14-2z and one zero suffices.
 growth = "linear"
 unit = "characters"
 

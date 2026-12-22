@@ -84,30 +84,12 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The plain reader peaks just before 68*, with the prior index,
-# six ASCII bits, and seven bits of literals. All ones attains it.
-# A packed reader with m essential inputs has p=2n+2m prefix cost.
-# Its stack peaks at two raw copies and a three-bit 6, or at the
-# bit, float, column constant and four-bit e after the first divide.
-# The former costs 2max(7,m)+3. It dominates the latter from m=46
-# on the full or maximal-projection witnesses. The column spelling
-# follows _column; the second candidate length is always odd.
-# Packed area wins for full nonsymmetric tables at n=3..55.
-# The precision guard caps m at 55. Through n=200 the projected
-# 55-input lookup fits and maximizes the packed stack and cursor.
-# Its 113-bit stack and nine-bit cursor win through n=100. The
-# integer reader wins from 101. Beyond 200 the packed stack
-# needs at most 125 bits and its cursor stays shorter. One input is exhaustive.
-# A steered fold moves the cursor to C and its stack peaks at two
-# copies of the index, its entry count N, 6 and 8 (S), or at the lookup.
+# The stack holds two index copies and a few constants, O(n) bits, and the
+# cursor O(n).
 growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The packed prefix first fits in multiples of 15, with a three-cell
-# literal. Above n=45 the first power-of-two column needs a longer
-# literal. Its revised minimum 4n+39+4bl(4n+43) is odd, so it cannot
-# sit exactly at a power-of-two boundary.
 growth = "linear"
 unit = "cells"
 

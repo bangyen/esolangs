@@ -115,9 +115,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# Exhaustive through four inputs.  S is the lesser of the widest diagram's and
-# the fullest bank's price: 198, 1246, 2107 and 6758 at n=5, 9, 10 and 12,
-# where random tables reach 154, 952, 1617 and 5496.
 growth = "linear"
 unit = "characters"
 

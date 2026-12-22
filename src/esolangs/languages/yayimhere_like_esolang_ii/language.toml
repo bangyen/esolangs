@@ -131,12 +131,6 @@ version = 3
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
 
 [resource_evidence.scaling]
-# Shared cores have 27-char leaves, 69-char branches, 34-char skips
-# and 497-char crosses. From n=3 the pair tree, 6 chars an entry plus
-# the picker and Church n, undercuts the tree's maximum (1351 at n=3)
-# and has one size per arity, so it is the worst. Leaves for two rows
-# halve its pairs for 162 characters more; four-row codes have at most
-# three characters, so eight a block, and 472 more.
 growth = "linear"
 unit = "characters"
 
@@ -146,12 +140,9 @@ unit = "steps"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# P is attained at n=1, 2 (240,169 and 259,568 bits) and from n=3 by the full
-# pair tree on a routed table with leaf 0 at the worst row (111 at n=3, 0011 at
-# n=4, 00000 at n=5, 01...1 at n=6..7, 001...1 from n=8); coded and folded pair,
-# shared tree and list routes stay within their per-program P bounds.
 growth = "poly n"
 unit = "bits"
+evidence = "measured"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }

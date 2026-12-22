@@ -72,7 +72,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# Opposite word endings and one fewer set bit attain the two-polarity average.
 growth = "linear"
 unit = "characters"
 

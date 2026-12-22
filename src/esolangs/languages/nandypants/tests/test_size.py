@@ -6,10 +6,9 @@ from collections import Counter
 import pytest
 
 from esolangs import Language
-from esolangs.generation.decision import saturated_residual_levels
 from esolangs.languages.nandypants.generator import _chains
 from esolangs.languages.nandypants.tests.resource_witnesses import chain_table
-from tests.support.witness_tables import row_bits
+from tests.support.witness_tables import row_bits, saturated_residual_levels
 
 
 @pytest.mark.parametrize("n", [6, 7, 9, 10, 11, 12])

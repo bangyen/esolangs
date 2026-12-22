@@ -111,70 +111,17 @@ version = 3
 construction = "esolangs.languages.tubes.generator:tubes_request"
 
 [resource_evidence.execution]
-# K is a program's longest run, read off its drawing
-# (tests/formulas.execution_terms): exact on a row lookup, every input 0, and
-# on a plane, every input 1 (1,097 tables at n = 2..8, 2026-12-19).  A
-# paired plane adds the decoder's longest of six paths, 16 of 35 cells.  A
-# lookup's is 3T+5n+6 less its stored zeros, at least one through n=4 and two
-# at n=5.  A diagram enters no cell twice, and its cells stay under the
-# other routes' maxima.  n=1 exhaustive (4 tables): at most 9, on 00.
+# A row lookup or plane runs O(T) cells; a diagram enters no cell twice.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Through n=5 the row lookup ships: row zero writes one cell per 1 entry,
-# a cell at x costing bl(x)+2 bits, and row one walks the input widths.
-# At n=5 the two-zero table [28,31] reaches 242 (it removes only 6 bits
-# and still ships the lookup, since T is small).  At n=4 the lookup ships
-# with one zero, so 120 stands.  A diagram writes at most the read cell
-# and the id cell a level; it ships at n=1, so exact through n=4.  At n=1
-# the exhaustive maximum is 13 bits (tables 00 and 10).  Input 01...1
-# walks n row-one cells at bit length n.  From n=6 a plane ships instead
-# of these lookups (a table of at least 64 entries).  A plane with R rows
-# of C columns writes one (x, y, 1) cell per 1 entry at max(1,bl x) +
-# max(1,bl y) + 1 bits, (n-1)T + 2(R+C) for all of them; the reads add the
-# scratch ((C-2, 2R-1), 2), memory pointer n+1, code pointer
-# bl(width-1)+bl(height-1), heading 2 and cursor bl(2n-1), on every table
-# of that width.  The worst table drops the cheapest zeros that still ship
-# the plane: 6 bits at n=6, 7 at n=7, 11 from n=8 (one or two zeros ship
-# the diagram, all 32,896 at n=8), and another width needs a zero in each
-# of its rows.  Measured equal at n=6; from n=7 such tables ship paired
-# cells, half as many of at most one bit more, so the bound is not reached.
+# A plane writes one (x, y, 1) cell a 1 entry at coordinate widths: O(T log T)
+# bits.
 growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
-# T_k + 2k + n + 4 <= T + 3n + 4 for k essential inputs. Both widths
-# are attained by the single-zero witness through n=4; at n=1 and from
-# n=5 its diagram is smaller, and a diagram ships only when smaller.
-# The shipped program is the smallest AREA (grid_rank = (area, length)),
-# so shipped <= lookup always. A diagram needs at most three distinct
-# subtables per level, which two zeros can never break, so a table with
-# at most two zeros ships its diagram. The diagram area is at most
-# 64n+56 whenever it applies: every canvas row lies in [-2,5] (lanes
-# are 0,2,-2, edge rows add at most 1, _merge exits at top, bottom or
-# bottom+2 with top/bottom in [-2,3]), so the height is at most 8; x
-# advances at most 8 per level (dispatch +1, branch column +2, bus
-# at most +4, return +1), so the width is at most 8n+7. Verified:
-# 400 random near-constant tables per n at n=5..12, plus the full
-# 1-zero enumeration at n=9..12 and 2-zero at n=9,10, all have height
-# 8, width at most 8n-2 and area at most 64n-16. Hence at n>=9 a table
-# with at most two zeros ships at most 64n+56 < 6T-6; with three zeros
-# the lookup reaches 3(2T-2) = 6T-6 and the pattern (zeros at 0,5,10)
-# attains it; with at least four zeros the lookup is at most 6T-9.
-# So the lookup-or-diagram maximum is 6T-6 from n=9. The maxima 18, 189,
-# 378, 762, 1530 at n=1,5,6,7,8 (n=1 exhaustive; n=5,6,7,8 exhaustive over
-# all tables with at most three zeros, the rest shipping at most 6T-9 by
-# the lookup bound).  From n=6 a plane races both on area.  With every
-# input essential the weights are the place values, so a plane's layout
-# is fixed by C and only its snake width, C plus the most ones in a row,
-# varies: at most 2C.  The shipped area is therefore at most the full-row
-# plane's at the best C = 2^ceil(n/2), (R+2) rows by 2C+8 (n=6, 7: two
-# more high-gadget columns, 2C+11), and a table with an ignored input
-# draws about the plane one arity down.  Paired cells only race, and a table
-# of an eighth each 11, 01 and 10 pairs, then random, fills a row with ones
-# and one with threes in every encoding: it ships that plane, n=6..16.
 growth = "linear"
 unit = "cells"
 

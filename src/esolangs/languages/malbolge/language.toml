@@ -124,12 +124,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# Low hubs and lane stubs below the tables hold arities one through eleven;
-# the source ends at cell R, two cells past the last table, but for seven to
-# nine, whose held-1 tables end below their last stub, in lanes 31-34.
-# The continuation page raises arities twelve through fourteen; twelve's
-# follows its last stub, lane 44.
-# The whole 3^10-cell store is used from sixteen.
 growth = "linear"
 unit = "characters"
 

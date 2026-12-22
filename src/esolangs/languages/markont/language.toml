@@ -99,27 +99,17 @@ version = 3
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
-# E (proof_formulas): init, one run's bids, C's activation, then for the v
-# bids the slot leaves and row r, floor(v/2^r)+1 passes of 2^r+2 steps, half
-# as many parity passes of 3, the halt and the print.  v and init's absorbing
-# SELL are at most 8 slots of 2^2^q - 1, and 2^2^q is at most 2^(n+7).
+# The passes over v bids double in length as they halve in number, and v is at
+# most 8 slots of 2^(n+7): O(T).
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# W (proof_formulas): four prices, the book with every order that ever
-# rests, all blocks active and the widest cursor.  Counts and prices have
-# O(n) bits and the blocks are O(T/n), so the active set's O(T) bits lead.
+# Counts and prices take O(n) bits and the O(T/n) blocks hold O(T) bits.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The least over the splits of every run distinct and every count as wide as
-# the widest (proof_formulas.size).  Linear: from n=8 the split of q =
-# floor(log2 n) and one slot input has runs of 2^(q+1) > n rows, each O(n)
-# characters.  A table with ignored inputs stays below it, since one more
-# input adds at least 12 (test_an_ignored_input_saves_more_than_it_costs).
-# Attained at n=1 and 2 (304, 330).
 growth = "linear"
 unit = "characters"
 

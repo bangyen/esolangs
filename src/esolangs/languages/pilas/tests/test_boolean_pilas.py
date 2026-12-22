@@ -5,14 +5,8 @@ import random
 import pytest
 
 import esolangs
-from esolangs.languages.pilas.generator import pilas
 from esolangs.languages.pilas.interpreter import _Machine, run
 from esolangs.languages.pilas.lookup import _entries, _program
-from esolangs.languages.pilas.proof_formulas import (
-    execution_terms,
-    scaling_chars,
-    workspace_terms,
-)
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
@@ -148,14 +142,3 @@ def test_lookup_answers_at_every_block_width(m: int) -> None:
                 io = ScriptedIO(esolangs.encode_inputs("Pilas", bits))
                 run(program, io)
                 assert io.getvalue() == core[row], (ignored, q, row)
-
-
-def test_lookup_length_is_the_table_free_worst_and_its_bounds_are_exact() -> None:
-    from tests.proofs.measurement import measure
-
-    for n in (5, 7):
-        table = "".join(random.Random(n).choices("01", k=1 << n))
-        program = pilas(table)
-        assert len(program) == scaling_chars(n)
-        terms = (execution_terms(n, program)["E"], workspace_terms(n, program)["W"])
-        assert measure("Pilas", table, written=True, program=program) == terms

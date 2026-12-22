@@ -57,10 +57,6 @@ growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# At n=1 a constant and complemented parity each take 13 characters.
-# From n=2, OR has every input essential and N = 2^T - 2, as wide as
-# 2^T - 1.  Weights 2^1..2^(n-1) cost "in\" and their digits, plus "in",
-# n - 1 "+" and the 12 characters of "/2^(" and ")|2->out".
 growth = "linear"
 unit = "characters"
 

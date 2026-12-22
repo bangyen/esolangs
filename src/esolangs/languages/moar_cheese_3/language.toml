@@ -94,11 +94,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Each pair takes two chars. At full support the packed form adds
-# 20n+106 chars from n=3. A discarded slot takes two chars.
-# A run of three pairs used u > 2 times saves 4u-9. Through n=9 every run can
-# stay at two uses; at n=10 42 of the 64 take a third; from n=11 all 64 do.
-# Exhausting the four unary and sixteen binary tables gives 61 and 148.
 growth = "linear"
 unit = "characters"
 

@@ -96,15 +96,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# From ten essential inputs the compact four-row candidate always runs.
-# The octet witness fills its dictionary and stops the greedy route at
-# that same depth; see tests/resource_witnesses.py.
-# From fifteen inputs eight-row blocks cost less: T/8 cells and 3,552 rule
-# characters over the saturated 240-octet dictionary.  The pair witness
-# attains it: its sixteen-row blocks are distinct, so a deeper layout would
-# need more rules than it saves cells.  Past n = 19 its 57,600 pairs cycle.
-# The checked arities stop at 22, as the test-table set doubles per arity.
-# At n >= 32 depth seeds at four and 32T stays a loose bound.
 growth = "linear"
 unit = "characters"
 

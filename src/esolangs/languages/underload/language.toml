@@ -105,14 +105,8 @@ version = 3
 construction = "esolangs.languages.underload.generator:underload_request"
 
 [resource_evidence.execution]
-# The drop list's last row runs every entry push, n - 1 doublings and
-# 2(T-1) drop commands; the tree's 10n+3+2⌊(n-1)/2⌋ is no larger from n=2,
-# and at n=1 the list ships every non-constant table.  Coded entries run
-# T/4 pushes, 2(T/4-1) drops and n²-n+71 fixed commands at most (every code
-# and low row run), so the list is slower wherever it still ships: through
-# n=7, and at n=8 with one ignored input, 3 commands more.  Beyond that the
-# coded list is shorter for every entry sequence (min-cost walk over the
-# sixteen codes).
+# The drop list's last row runs every push, n-1 doublings and 2(T-1) drops;
+# the coded list runs T/4 pushes and O(n^2) fixed commands.
 growth = "linear"
 unit = "commands"
 
@@ -122,13 +116,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# The drop list is always a candidate: 4n selector chars, (k-1)(k+2) for
-# the doublings over k essential inputs (at most two per ignored one), and
-# 9 around the entries, three chars for the first and each value change and
-# one per repeat: 89 is exhaustive at n=4.  Coded entries are always a
-# candidate from n=3: n²+2n+56 chars and at most five an entry, less when
-# one repeats.  At n=5 the largest shorter of the two is 129 over every
-# entry sequence; from n=6 the coded list attains its own maximum.
 growth = "linear"
 unit = "characters"
 

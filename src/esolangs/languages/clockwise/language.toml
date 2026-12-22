@@ -145,54 +145,18 @@ version = 3
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 
 [resource_evidence.execution]
-# Past n=6, full-support tables ship the 11-row four-lane lookup (area 11T+176
-# vs 25T+40n+20 flat), taking 7T+4n+32 steps on row 1...10 when the last pair
-# is 10.  With m < n essential inputs a lookup spans at most T/2 entries.
-# A winning diagram of width W = 7S+6m+15+7(n-m), H rows and S subtables (level
-# d holds <= min(2^d, H-3), the last <= 4) satisfies WH <= 11T+176 and takes
-# <= 4W+2S+2H-40 <= 954 < 956 at n=7, 1434 < 1856 at n=8, and O(sqrt(nT)) <
-# 7T+4n+32 for all n>=7 (notes/clockwise-rows). Count routes are O(n^2).
+# The four-lane lookup's worst row takes O(T) steps; a diagram that beats it
+# takes O(sqrt(nT)), a count route O(n^2).
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# A full positional return reaches accumulator 2^n only when the last
-# entry prints 1 and all preceding entries are zero. Earlier 1 entries
-# reset the accumulator. That AND table is symmetric and from n=3 takes the
-# count route, whose accumulator is bounded by 2n; at n=2 it ships the
-# lookup, one bit more (174 over all 16 tables). Every remaining route fits
-# in n accumulator bits. Parity with row 1 flipped attains the bound.
-# A winning diagram's rows and columns take at most one bit more
-# ((H - 1)(W - 1) < 5(5T + 8n + 4)), its accumulator at most
-# max(2M - 1, 9) for M subtables a level, M <= 2^(m-2) from m = 4: one bit
-# less from n = 5.  Every n <= 4 table run (2026-12-21,
-# notes/proof-pricing/clockwise_n4.py): 231 at n = 3, the formula; 287 at
-# n = 4, one under it since the second climb column (3a214d708), the dense
-# witness among the tables reaching it.
-# The fold stays within three row bits. Its return clears the accumulator
-# and crosses at most T-1 pluses, so it still fits the positional cap.
-# From n = 5 the four-lane lookup takes 56n + 50 fixed bits (queue, output,
-# heading), 4 row bits (11 rows), n + 1 column bits (width T + 16) and an
-# n - 1 bit index: 58n + 54.  Its lane-2 count reaches n bits only when every
-# pair but one is 10, a table the diagram always wins.  The count route
-# (650 cells) loses at n = 5.  A winning
-# diagram has (H - 1)(W - 1) < 11T + 176 < 16T from n = 7, so its rows and
-# columns take <= n + 5 bits; at n = 6 no H <= 19, W with HW <= 880 takes
-# more than 11.  Flat (m <= 4) and count routes stay below from n = 6.
+# Every route's accumulator fits n+1 bits, and rows and columns take O(n)
+# bits.
 growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The count route occupies five rows of 3n^2 + 9n + 10 columns.
-# 25T + 40n + 20: five rows of 5T + 8n + 4 columns, every input essential.
-#
-# Width 5 * 2^k + 7(n - t) + k + 4 for k essential inputs, t trailing, over
-# five rows (7t + 4 when the trailing reads outrun the table's start), a box
-# that depends on k and t alone.  Never above 5(5T + 8n + 4) for any k, t
-# (k <= n, t <= n - k), reached when every input is essential, where the
-# stacked box (2T + 9n + 2)(2n + 15) is always larger.
-# At n>=6 the four-lane lookup has 11 rows and width T+16 (area 11T+176); at
-# n=4 and 5 its bottom band's rail sets the width, 44 and 56 (484 and 616).
 growth = "linear"
 unit = "cells"
 

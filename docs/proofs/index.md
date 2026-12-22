@@ -5,8 +5,7 @@ fixed base unless specified. Detailed derivations and research history are
 archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
 
 - FRACTRAN: <a id="fractran-bound"></a> worst-case Boolean source is `Theta(T)`.
-  The [exact character maximum](fractran-size.md) is the price of the packed
-  exponent lookup from five inputs. A shared decision diagram handles cheap
+  A packed exponent lookup handles dense tables and a shared decision diagram cheap
   residuals. Both halt at 1 or 2. The counting floor is
   `T/log2(15)-O(1)` characters.
 - Malbolge: <a id="malbolge-bound"></a> every truth table through seventeen
@@ -72,20 +71,9 @@ archived in Git at `9c4d0b392:docs/proofs/`. Executable proof tests remain.
   eight table/row combinations gives 8,013 commands. In the packed
   decoder, row 84,982 of seed 68002 attains the 9,075-command graph bound.
 
-  Constant one attains the workspace maximum at every supported arity,
-  from 639,391 bits at one input to 639,401 at seventeen. The short
-  constant source leaves most memory to the interpreter’s fill recurrence.
-  Both input glyphs occupy six bits, and the rotation after the reads
-  overwrites the accumulator. One trace per constant therefore gives
-  every component’s peak width for every row.
-
-  For nonconstants, charge seven bits per source glyph. Through fourteen
-  inputs all answer cells precede the last two glyphs, so all tables share
-  the same fill. Beyond fourteen, charge sixteen bits per unfilled word.
-  Add one bit per instruction encryption and sixteen per possible data
-  write, plus 49 bits for the registers and stop flag and `bl(n)` for the
-  input cursor. [The arity checks](../../src/esolangs/languages/malbolge/tests/test_workspace_maximum.py)
-  compare this ceiling with the executed constant witness at all seventeen arities.
+  Workspace is bounded by the interpreter's fixed memory: the short
+  constant source leaves most of it to the fill recurrence, and a
+  nonconstant source adds seven bits a glyph and sixteen a data write.
 
 - Line: <a id="line-workspace"></a> Through four inputs the maxima are
   exhaustive. From five the lookup's written table is the peak: `T` cells of
@@ -368,7 +356,6 @@ alone.
 - Fargo's T-dependent work was hidden by parity.
 - INTERCAL's T-dependent work was hidden by parity.
 - 6-5's T-dependent work was hidden by parity.
-- Painfuck's [streaming size proof](painfuck-size.md) covers every input count.
 
 <!-- PROOF-STATUS:START -->
 
@@ -380,7 +367,7 @@ alone.
 | 1-866-025-4037 | tree | ? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints; or the tree is applied to shared arguments and a leaf is a short combinator that makes them read the last one or two inputs and print. Symmetric tables from five inputs use a [list indexed by set-bit count](phone-profile.md). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list | linear in characters | proved | linear in rewrites | linear in bits |
 | 2D-Reverse | parameterized lookup | the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1; or the diagram: level d's X sends input d's 0 north and 1 south, a child's edges meet on x heading north on a nonzero cell and south on a zero one (+ on the lowest edge, C on the rest, + between joins), the spent cell is never read again, and an edge into a constant halts with the answer under pointer 1 (as is, s from untouched memory 2, or +) | linear in characters | proved | linear in steps | T log T in bits |
 | 3x | finite lookup | Set inputs pop their row weights from the reversed table; past six inputs an entry packs two rows and loops pop whole blocks. Structured tables can use the shared tree. | linear in characters | proved | linear in commands | linear in bits, measured |
-| 6-5 | finite lookup | shared trees within the label budget race a walk over packed pairs whose first inputs run to a block's mark; plain or guarded walks past its labels; AND has one shared zero exit | linear in characters | proved | linear in commands, measured | linear in bits |
+| 6-5 | finite lookup | shared trees within the label budget race a walk over packed pairs whose first inputs run to a block's mark; plain or guarded walks past its labels; AND has one shared zero exit | linear in characters | proved | linear in commands, measured | linear in bits, measured |
 | _@/" | finite lookup | each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; past five inputs the last three pick one of eight cells in two rows; a steered constant half walks a lane where no read test fires | linear in cells | proved | linear in commands | poly n in bits |
 | A Painter Ant | parameterized lookup | embedded inputs walk by weight; long lookups scan answers in source, folded over rows and columns, and short corridors clamp constant runs, including prefix blocks moved to the corridor entrance by reversed setters | linear in characters | proved | linear in commands, measured | sqrt T in bits |
 | Algebraic Programming Language | tree | bounded shared frames and arithmetic complement twins; base-26 names are unbounded | linear in characters | proved | linear in commands | poly n in bits |
@@ -389,7 +376,7 @@ alone.
 | Back | parameterized tree | last tested bit held in cell n; equal halves pass; pair finishers compute the answer | linear in cells | proved | linear in commands | linear in bits |
 | Backstroke | parameterized tree | input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; a halving route, a shared diagram or a set-count profile ships when shorter | linear in characters | proved | poly n in steps | linear in bits |
 | Befunge | exception | one-row nibbles through eight essential inputs, six-bit ASCII above; ships through thirteen inputs; the byte grid excludes some fourteen-input tables | linear in cells | proved | poly n in steps | poly n in bits |
-| BFStack | minterms | zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 2 or 4 rows, on unwind | linear in characters | proved | poly n in commands | poly n in bits |
+| BFStack | minterms | zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 2 or 4 rows, on unwind | linear in characters | proved | poly n in commands, measured | poly n in bits |
 | Bifunge | tree | folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; from eight inputs two interleaved combs push a chunk of the table and a shared mux picks its bit | linear in cells | proved | sqrt T in steps | linear in bits |
 | Bitdeque | parameterized tree | the load stores each input on the deque; each node pops its bit and jumps to the selected child; from six inputs the tree competes with unary selectors dispatching to shared suffix words | linear in characters | proved | poly n in commands, measured | poly n in bits |
 | Bitwise Cyclic Tag | parameterized lookup | Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; below three inputs, and by the count of set inputs on symmetric tables, zeros carry the program pointer to a seven-bit cell of two rows; the Cyclic tag round-per-level diagram, compiled, ships where shorter | linear in characters | proved | T log**2 T in commands | linear in bits |
@@ -435,7 +422,7 @@ alone.
 | Lorry | linear lookup | each input is depot k at 0 or 1; every test runs from depot 0, whose fuel is infinite, leaving exactly the bit in the tank; doubling loops fold the inputs into the row index in depot 1 and a nested chain withdraws each run of unchanged rows in one visit and adjusts the answer in depot 2 by each step of the table; the drained index then moves the answer to depot 1 | linear in characters | proved | linear in steps | poly n in bits |
 | Malbolge | exception | positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound)) | linear in characters | proved | poly n in commands, measured | poly n in bits, measured |
 | Markont | parameterized lookup | an order's count is a decimal number holding 2^q rows; the inputs are the digits of three prices: B's picks the run of equal chunks whose block bids its slots' counts on A, a SELL's on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt | linear in characters | proved | linear in steps | linear in bits |
-| Minsky Swap | parameterized lookup | uniform ++/** runs; weighted stages index the higher essential inputs while the last one to three stay in scratch, and a cascade routes row pairs to four fixed leaves, or 4 or 8 rows into a ladder that adds their place in a shared sequence of answers to the scratch before a second cascade reads it; symmetric tables count set inputs | linear in characters | proved | linear in commands | poly n in bits |
+| Minsky Swap | parameterized lookup | uniform ++/** runs; weighted stages index the higher essential inputs while the last one to three stay in scratch, and a cascade routes row pairs to four fixed leaves, or 4 or 8 rows into a ladder that adds their place in a shared sequence of answers to the scratch before a second cascade reads it; symmetric tables count set inputs | linear in characters | proved | linear in commands | poly n in bits, measured |
 | moar cheese :3 | parameterized lookup | the queue holds pairs of answers, written as calls that re-enqueue themselves, with a name for each run of three used three times; doubling calls count dequeues while each input keeps one half, then the last bit decodes the remaining byte; a symmetric table drops one popcount entry per 1 | linear in characters | proved | linear in commands | linear in bits |
 | Monotonic Boolfuck | tree | shared subtables occupy tape blocks selected by the pointer; from five inputs a tree over the first inputs writes one word of rows and one reader jumps inside it | linear in characters | proved | linear in commands | linear in bits |
 | Nandypants | tree | shared chains read and dispatch one bit at a time; from five inputs a competing layout stores the input bits, selects a shared suffix word by backward label and prints at a forward label | linear in characters | proved | sqrt T in commands | poly n in bits, measured |
@@ -476,8 +463,8 @@ alone.
 | Very logical esolang | tree | a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows | linear in characters | proved | linear in rewrites | linear in bits |
 | Vines | parameterized lookup | writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it | linear in characters | proved | linear in steps | linear in bits |
 | Whitespace | linear lookup | inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x. | linear in characters | proved | poly n in commands | linear in bits |
-| Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | linear lookup | each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around | linear in cells | proved | sqrt T in commands | poly n in bits |
-| Yayimhere-like esolang II | tree | a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows | linear in characters | proved | poly n in steps, measured | poly n in bits |
+| Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | linear lookup | each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around | linear in cells | proved | sqrt T in commands, measured | poly n in bits |
+| Yayimhere-like esolang II | tree | a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows | linear in characters | proved | poly n in steps, measured | poly n in bits, measured |
 
 <!-- PROOF-STATUS:END -->
 
@@ -581,7 +568,7 @@ by maximality of `r`; every input-forgetting realization needs that width.
   `Theta(n)`-bit table/index word model. This does not assert linear bit work.
 
   The public generator uses a read chain for constants. For other tables the
-  DAG competes with the [suffix-word layout](brainif-banks.md) from eight inputs;
+  DAG competes with the suffix-word layout from eight inputs;
   width requests use the tree/spatial construction. The
   [research tests](../../src/esolangs/languages/brainif/tests/test_brainif_research.py)
   pin the three-input savings in source characters and executed lines against

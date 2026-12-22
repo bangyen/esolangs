@@ -97,36 +97,18 @@ version = 3
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 
 [resource_evidence.execution]
-# E: a shared template's exact worst, rows in lockstep (shared.py).
-# A lookup (B branched, M walked inputs) runs 8 commands a branch on
-# either arm, its 2^(M+1)-command leaf, 8+2^k per walked input and a
-# 2^M+B+1 return. A one arm takes a command more than a zero arm, and so
-# does the toggle of a table stored complemented.  With one branched input
-# (n <= 5) a full block forces the complement, so neither adds: the maxima
-# over every lookup table at n=3, 4 are 42 and 66.  From n=6 a full last
-# block stored complemented pays both, B+1 (resource_witnesses, n=6..10).
-# C: the complement route's trailing / runs once more than its table's
-# complement's program, which the rest bounds.
+# A lookup runs 8 commands a branch, its 2^(M+1)-command leaf and 8+2^k a
+# walked input, with M about n/2: O(sqrt T).
 growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Only cells 0..n can write in the tree. The AB/BA witness uses a full
-# root branch, prints 1 after reversing, and has 9T+4n-15 characters
-# from n=2. A lookup's right mask ends at its last landing cell, below
-# 2^(M+1)+2B-1, reached by every lookup table's widest row at n=3, 4.
-# W: a shared template's exact peak (shared.py:shared_bounds).
+# Only cells 0..n write in the tree; a lookup's right mask ends below
+# 2^(M+1)+2B-1.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# From n=3 the lookup is the maximum: prefix and return 4B-1, 13 a
-# branch node less the root's step, each leaf 2^M moves plus its ones,
-# at most T/2 stored ones counting the complement's toggle, 11+2^k per
-# walked input and a 2^M+B return. Half-ones tables using every input
-# attain it (resource_witnesses.size_witness) through n=16, and the
-# exhaustive maxima 56 and 87 at n=3, 4; below, the tree's 9 and, with
-# the complement route, 25 (29 before it).
 growth = "linear"
 unit = "characters"
 

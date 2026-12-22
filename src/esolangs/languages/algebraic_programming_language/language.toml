@@ -100,11 +100,8 @@ version = 3
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
 
 [resource_evidence.execution]
-# E: the dearest assignment of the expression, each shared body priced once
-# per assignment (tests/formulas.py), or a lookup's closed form.  An
-# expression with K definitions takes at most
-# max(21,ceil(65n/2)-21)+K+2min(K,3n+1) steps, a constant 4n+7.  Equal to
-# the measured worst on 500 tables at n = 3..8 (2026-12-19).
+# O(n) steps plus at most three a definition, and the definitions are part of
+# the source.
 growth = "linear"
 unit = "commands"
 
@@ -116,32 +113,6 @@ growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Ignored variables can shrink a lookup; 0&... binds them on the final line.
-# Mask 0 ends in its only 1, so every within-mask input in the witness is essential.
-# At n=5..7 the seed-1847 diagram costs 92,189,350 vs lookup 66,82,114.
-# For n>=8 use the paired-block witness in resource_tables. Write T=2^n,
-# r=block width, M=T/r, N=number of masks. Both sides of each pair cycle
-# uniformly over N masks. The pairs are distinct, with unequal halves.
-# Each block starts at 0 and ends at 1, excluding complements. Consequently
-# every upper split is essential and distinct, even across levels (different
-# first essential variable). Its six guard characters !x&|x& stay inline.
-# Each of M-2 nonroot upper splits has a private parenthesized group.
-# If groups are named, their common name width W has 26^W>=M-2>=N.
-#
-# Pick each mask's shortest emitted operand. Those with a call contribute
-# at most N/36^W<=1 to the sum of 36^-length. Other words use <=54 input
-# letters and ten punctuation/digit characters, with no adjacent letters.
-# Optional letter + nonletter units and one final optional letter weigh
-# (1+54/36)/(1-10/36-540/36²)<9 in total. Distinct masks spell distinct
-# words, so AM-GM bounds their mean length below by log_36(N/11).
-# The total diagram charge is >=6(M-1)+M*log_36(N/11).
-#
-# At n=8..1024 substitution of .193*log2(N)-.670 for log_36(N/11)
-# suffices. Above 1024 the preceding half-width failed the pair-capacity
-# test, hence N>=2^(r-5) and the charge exceeds .193T. For lookup width
-# w=2^floor(log2(n^2))>2n, each base-40 leaf needs at most .188(w+1)+2
-# characters (40^188>2^1000), with five more per internal split.
-# Headers and index use <500+6n. The total is below .193T.
 growth = "linear"
 unit = "characters"
 

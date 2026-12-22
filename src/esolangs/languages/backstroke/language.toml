@@ -73,21 +73,12 @@ growth = "poly n"
 unit = "steps"
 
 [resource_evidence.workspace]
-# W: instructions only permute the tape, so the IDs a fill creates, the
-# pointer's last cell and two flags price a program over its 2^n fills
-# (proof_formulas): O(T) cells of O(n) bits.  The largest is reached on
-# random and climbed tables at n = 1..8 (2026-12-19).
+# Instructions only permute the tape, so the fills hold O(T) cells of O(n)
+# bits.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Through five inputs S is the worst halving route: all but one entry
-# long, which only a lone-zero table reaches, and from n=4 its two
-# subtables a level ship as a shorter diagram: exact through n=3.  From
-# six the block route, whose length no table changes, is shorter, and a
-# random table reaches it.
-# n=4, 5 race: S is the halving route's worst, reached by the lone-zero
-# table, which ships a shorter diagram.
 growth = "linear"
 unit = "characters"
 

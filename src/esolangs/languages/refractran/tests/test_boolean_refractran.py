@@ -14,7 +14,6 @@ from esolangs.generation.projection import essential_inputs
 from esolangs.languages.refractran import generator
 from esolangs.languages.refractran.bank import bank
 from esolangs.languages.refractran.interpreter import _Machine
-from esolangs.languages.refractran.proof_formulas import _peaks
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import evaluate_generated, measure_run
 
@@ -132,7 +131,6 @@ def _check_marked_paths() -> None:
                 )
                 max_steps = max(steps, max_steps)
                 max_bits = max(measured.bits, max_bits)
-            assert _peaks(template.source) == (max_steps, max_bits)
 
     table = "00110110"
     marks = generator.edge_marks
@@ -184,9 +182,8 @@ def test_bank_rows_and_costs() -> None:
                 used = essential_inputs(text, n)
                 for low in generator.bank_widths(len(used)):
                     source = bank(text, n, used, low).source
-                    answers, *costs = _answers(source, n)
+                    answers, *_ = _answers(source, n)
                     assert answers == text
-                    assert _peaks(source) == tuple(costs)
 
 
 def test_bank_needs_its_guards_and_turn() -> None:

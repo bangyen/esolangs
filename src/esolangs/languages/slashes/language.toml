@@ -85,31 +85,19 @@ version = 3
 construction = "esolangs.languages.slashes.generator:slashes_request"
 
 [resource_evidence.execution]
-# Row rules through n=4: one rewrite per rule and per input letter.
-# Beyond, the decoder (D) runs X steps of run and subtable rules, which leave
-# the literal program, then 2S+5K+n+21 for S stored entries and K <= T/2
-# sweeps, four more past an ignored input's preamble: exact on every decoder
-# sampled at n = 5..7 but sweeps written out, three over (2026-12-19).
-# Counts and constants take under 9T/2+n+21.
+# One rewrite a rule and an input letter; the decoder's run and subtable rules
+# leave the literal program, then 2S+5K+n+21 steps for S entries and K <= T/2
+# sweeps.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The last row reaches the longest unary string and every macro expansion.
-# A symmetric table counts instead: each macro sweep past the first adds
-# its 17-char expansion. Shared-subtable rules grow the program by G to
-# its literal; while they run, the source stays under the literal plus
-# the E characters of rules, and the unary peak follows the last of them, so
-# the source holds one excess or the other: exact on all but one of 311
-# seeded decoders at n = 5..7 (2026-12-19).
+# The last row reaches the longest unary string and every macro expansion;
+# subtable rules grow the source to its literal plus its rules.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Row rules through n=4: a half-ones table takes T/2 rules. Beyond, the
-# literal's length; shared subtables only ever shorten it.
-# n=5..7 race: the literal route reaches the formula on the corpus while
-# shared rules ship shorter (shipped corpora 88%, 68%, 53% of it).
 growth = "linear"
 unit = "characters"
 

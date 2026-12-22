@@ -87,40 +87,12 @@ growth = "poly n"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# Diagram frames and head each fit in 2n bytes.
-# Select AND of the suffix or its complement. The two private chains have
-# n leaves apiece. Each unequal private pair is cheaper inline, and its
-# payload fits the 2n-byte budget through the root. The 2n leaves cost
-# 8n-3 source characters with punctuation; headers and frames give 14n+35.
-# Row equations win at n=1,2. At n=3,4 they cost 81,159 against 77,91
-# for the diagram. At n=5 only the diagram runs.
-# The fixed sizes at 6 and 7 exceed it. The initial expression and n frames
-# thus attain 32n bits together; the final dump adds one. Constants attain
-# the one-frame ceiling of 8n+9.
-# From n=8 a nested lookup's list, of at most 128n words, and its frames
-# are all written before any is spent.
+# Diagram frames and head each fit in 2n bytes; from n=8 a nested lookup's
+# list of at most 128n words is written before any is spent.
 growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The shorter route cannot exceed the fixed lookup. Explicit witnesses
-# attain it at n=6..20. Above that let r be the largest power of two with
-# r*2^r<=T, M=T/r. The witness uses each r-row mask M/2^r times. Its
-# aligned pairs are distinct and unequal, hence so are all upper halves.
-# Each of their M-1 private nodes costs at least three punctuation chars,
-# inline or named, plus both child heads. Distinct boundary masks have
-# distinct heads since they receive the same remaining frames.
-# At z=1/11 the sum of z^length over decimal words is 10. Head weights
-# sum to <=11 by induction: a literal pair contributes at most 11^2*z^3.
-# AM-GM gives average boundary length >=r*log_11(2)-1, so the diagram
-# costs at least T*log_11(2)+2M-3. At r=16 only decimal heads below
-# 10000 can use fewer than five chars, giving mean >=5-40000/65536.
-# Integer substitution through n=1023 uses log_11(2)>15/52.
-# Beyond that a 16-row word costs 3 chars, under 7/8 space and under 2/7
-# for the lists around it, and a tile of at least 16n words costs at most
-# 2n+5 more for its key. Words therefore cost <0.269T. Dictionaries,
-# selectors and frames together cost <3 million + 2n <0.001T. The witness
-# exceeds their sum.
 growth = "linear"
 unit = "characters"
 

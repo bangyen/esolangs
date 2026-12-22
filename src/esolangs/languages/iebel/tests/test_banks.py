@@ -4,7 +4,6 @@ from random import Random
 
 import pytest
 
-from esolangs.generation.decision import saturated_residual_levels
 from esolangs.languages.iebel._banks import (
     Banks,
     bank_layout,
@@ -29,6 +28,7 @@ from esolangs.languages.iebel.tests.resource_witnesses import (
 )
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
+from tests.support.witness_tables import saturated_residual_levels
 
 
 def _digit_sum(last: int) -> int:

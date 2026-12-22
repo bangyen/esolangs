@@ -92,15 +92,12 @@ growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# The all-zero row pushes all T/4 nybbles, four bits each when every one opens
-# with a 1 (resource_witnesses.workspace_witness).  The end cursor counts the
-# instructions, which are the steps above.  Small arities are exhaustive.
+# The all-zero row pushes all T/4 nybbles, four bits each, and the end cursor
+# counts the instructions.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# T/4 pushes and 2(H-1) characters of drops; K counts the rest, about 3 per
-# block.  An ignored input costs 4 and at least halves the pushes.
 growth = "linear"
 unit = "characters"
 

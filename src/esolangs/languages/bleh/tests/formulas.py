@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from esolangs.generation.decision import saturated_residual_levels
+from tests.support.witness_tables import saturated_residual_levels
 
 
 def workspace_witness(n: int) -> str:

@@ -2,7 +2,7 @@
 
 from math import isqrt
 
-from esolangs.generation.decision import saturated_residual_levels
+from tests.support.witness_tables import saturated_residual_levels
 
 
 def _claims(parents: int, children: int) -> int:

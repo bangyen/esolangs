@@ -111,50 +111,12 @@ unit = "commands"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# All layouts stay in rows -1 through 1. The east build writes
-# x=0,-1,...,-(T-1), costing (n+2)T+1 bits. It paints at most T/2
-# answers, and a full lane forces one at x=0 or -1 because its
-# terminal run has length one. The other answers cost at most n+3
-# each. Shorter lanes cost less. The full witness keeps its painted
-# high-width answers and one at -1. Its ant, cursor and extent
-# contribute 3n+11 bits.
-# The eastward mirror drops T-1 lane sign bits and pays at most
-# n+2 bits per answer. Including the two wall cells, its grid is
-# at most (3n+4)T/2+2n+9. The westward mirror can add one lane
-# cell and a stopper, but paints at most n+1 near-unanimity
-# answers. Only x=-T costs n+4; other answers cost at most n+3.
-# Its two extra coordinate bits do not close the gap from n=4.
-# Arities one to three are exhaustive.
-# From n=7 a corridor of L cells and a answers (4L+3a+3n+T-2 characters)
-# ships only if it beats both folded scans, B+T+zeros and B+1+T+ones, B the
-# fold's overhead.  The answer left of the trailing run lies wholly in the
-# lane, so the rarer one has at most L-1 rows and L+a <= (B+2)/3-n; a = 1
-# is the worst split.  The paint filter keeps L+a <= 2T/n, the smaller to
-# n=8.  F is the lesser.  F lane cells then cost F*b-2^b+3F+1 bits,
-# b = bl(F-1), and the ant, extent and cursor the rest.  The scans keep
-# 2n+7 and about 2 sqrt T + 2n cells, which is less: 239 and 315 at n=8.
-# At n=6 the folded scan's 203 is the maximum (corridor 159, scan 170).
-# W is that total.
-# n=5 is 300: a table is fixed by its two end runs and the middle's ones,
-# which set every route's length (east 4s+3a+45, mirror 5m+3a+51, scan
-# 188), and a route's bits are its cells' plus bl terms; the costliest
-# answer placement per one-count peaks at a 26-cell east lane
-# (notes/easy-exact/apa5_exact.py, model equal to measurement on 1,000).
-# Proof: docs/proofs/a-painter-ant-workspace.md.
+# A corridor ships only if its cells and answers stay under a third of the
+# folded scan's O(sqrt T) overhead; the scans keep about 2 sqrt T + 2n cells.
 growth = "sqrt T"
 unit = "bits"
 
 [resource_evidence.scaling]
-# The east corridor costs 13T/2+3n-2 at its largest (size T, half its
-# cells ones, after choosing the cheaper invert).  At n = 5 and 6 the
-# coordinate route is 3T+11n+37 for every full-support table (31 fixed +
-# 11n+T-1 for the weights + 5 + 2T for the answers + 2), and wins on
-# balanced ones.  From n = 7 the folded scan is B+T plus the zeros or
-# B+1+T plus the ones, B its overhead: 5 characters a column, 15 a level,
-# 7 a level input and 8 a column input.  The lesser is at most B+3T/2,
-# reached with T/2 ones.  Such a table's corridor runs past T/2 cells,
-# 4 characters each, so parity ships the fold; fewer essential inputs
-# only shrink it.
 growth = "linear"
 unit = "characters"
 

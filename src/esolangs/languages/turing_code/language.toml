@@ -100,10 +100,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Full dictionaries and equal tape multiplicities maximize each compulsory
-# depth. One balanced table attains all of them and stops the deeper race.
-# The construction and projection maximum are in docs/proofs/turing-code-size.md.
-# S is the exact maximum at every arity, so the old 32T ceiling is dropped.
 growth = "linear"
 unit = "characters"
 

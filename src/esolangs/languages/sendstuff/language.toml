@@ -112,13 +112,6 @@ growth = "T log T"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Ranked 64-character names through n=6: see tests/formulas.py.  Depth d holds
-# at most min(2^d, 2^(2^(n-d))) nodes, each 9 characters besides its
-# names; the names past the 64 most referenced carry at most their share
-# of the occurrences when every layer spreads its references evenly; a skip
-# node (``Input>``) has one reference.  Exhaustive at n=1..4; the balanced
-# witness attains it at n=5, 6.  From n=7 one constant is shorter there, and
-# any dense table with a five-digit last word attains its price.
 growth = "linear"
 unit = "characters"
 

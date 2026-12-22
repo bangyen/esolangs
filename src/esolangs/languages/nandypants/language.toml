@@ -86,19 +86,8 @@ version = 3
 construction = "esolangs.languages.nandypants.generator:nandypants_request"
 
 [resource_evidence.execution]
-# Reads cost 8n. The prologue, printer and end labels cost at most 19.
-# Each test dispatch costs at most four, including its destination label.
-# An early constant skips at least one test and adds at most one ladder
-# label per remaining level. A full path starting with one falls through
-# the root at cost at most one. Starting with zero costs at most two,
-# and its next internal child is ready since all depth-one parents are
-# placed, so that dispatch costs at most three.
-# The witness starts with one, then takes four-command dispatches. In
-# each pair of residuals X, Z, both X edges lead to X' and Z's one edge
-# also leads to X'. X must wait for Z and Z then places X' first. At the
-# bottom the zero ladder is first, so its end jump executes both labels.
-# E holds 4 * 2^floor(n/3), the bank's scan over its selector flags (353f33543):
-# 354, 814, 4,515 at n=15, 21, 30, under the sqrt T class's x1.75 an input.
+# Reads cost 8n and each dispatch at most four; the bank's scan over its
+# selector flags takes 4 * 2^floor(n/3): O(sqrt T).
 growth = "sqrt T"
 unit = "commands"
 

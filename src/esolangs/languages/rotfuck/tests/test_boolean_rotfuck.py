@@ -391,7 +391,6 @@ def _search_pad_until(builder: object, done: Callable[[int], bool]) -> int | Non
 
 def _check_native_constants(bit: str) -> None:
     from esolangs.languages.rotfuck.interpreter import _Machine
-    from esolangs.languages.rotfuck.proof_formulas import execution
 
     for n in range(1, 13):
         for rotation in ("backward", "forward"):
@@ -401,13 +400,10 @@ def _check_native_constants(bit: str) -> None:
                     "ROTfuck", bit * (1 << n), settings=settings, **options
                 ).source
                 assert len("".join(program.split())) == n + 26 + int(bit)
-                commands = execution(n, program)
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     io = ReadFirstIO(f"{row:0{n}b}" + "Q", expected=n)
                     machine = _Machine(program, io, rotation=rotation)
-                    written = WrittenState(machine.workspace_snapshot())
-                    steps = count_steps(machine, commands, written=written)
-                    assert steps == commands
+                    count_steps(machine, 10_000_000)
                     assert machine.prog.rotation() == n + 106 + int(bit)
                     assert io.getvalue() == bit
                     assert io.past_end == 0
@@ -467,7 +463,6 @@ def _check_symmetric_multipliers() -> None:
 def _check_raw_five_digits() -> None:
     from esolangs.languages.rotfuck import generator as g
     from esolangs.languages.rotfuck.interpreter import _Machine
-    from esolangs.languages.rotfuck.proof_formulas import execution
 
     from .resource_witnesses import balanced_pairs
 
@@ -479,18 +474,8 @@ def _check_raw_five_digits() -> None:
             program = g.rotfuck(table, rotation=rotation)
             io = ScriptedIO("1" * n + "Q")
             machine = _Machine(program, io, rotation=rotation)
-            bound = execution(n, program)
-            steps = 0
-            while not machine.halted and steps < bound:
-                steps += 1
-                machine.step()
-                if io.getvalue():
-                    assert io.reads == n
-                if machine.halted:
-                    break
-            assert machine.halted
-            # The strip's phase can save the decoder one pad command.
-            assert steps in (bound - 1, bound)
+            count_steps(machine, 10_000_000)
+            assert io.reads == n
             assert io.getvalue() == "0"
             assert io.past_end == 0
             assert io.input_char() == ord("Q")

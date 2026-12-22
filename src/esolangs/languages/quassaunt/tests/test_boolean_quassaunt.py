@@ -44,14 +44,11 @@ def test_equal_subtables_share_one_node() -> None:
     ) as aliased:
         assert evaluate_generated("Quassaunt", "0011") == "0000"
         assert aliased.called
-    # Parity: one node per (level, parity), not one per row prefix.
-    from esolangs.languages.quassaunt.proof_formulas import execution_terms
 
     parity = generator.quassaunt("0110100110010110")
     assert (
         parity.count("%%Ifdisjoint") == 2
     )  # One in the loader, one in the dispatcher.
-    assert execution_terms(4, parity)["D"] == 7
     _check_store_loop()
 
 

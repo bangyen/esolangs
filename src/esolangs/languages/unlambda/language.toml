@@ -131,19 +131,12 @@ unit = "steps"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# The constant continuation peaks at depth two. Cached depths do not count as workspace.
-# The pair tree (R) holds its term three times at the peak: 12 programs at n=3..8.
-# The pair list (F) peaks the same on every table at its worst row
-# (n=3..10, notes/leads-20261219b/unl_ws.py).
-# C constant, P term weight, W any other tree's bits over every row.
+# The constant continuation peaks at depth two; the pair tree holds its term
+# three times at the peak.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# _pair_list races at every n: T/2 backticks and T/2 element chars, 18 for
-# the first bit's read and 35 for each of the next n-2, 4 for the last read
-# and 49 for the selector: T+35n-2.  An ignored input halves T and costs 4 for
-# 35.  Parity ships it at n=3..14.  Exhaustive through n=3.
 growth = "linear"
 unit = "characters"
 

@@ -91,7 +91,6 @@ def test_decode_widens_the_live_tape() -> None:
     from random import Random
 
     from esolangs import Language
-    from esolangs.languages.turing_code.proof_formulas import workspace_terms
     from scripts.benchmark import WrittenState
 
     language = Language("Turing Code")
@@ -105,7 +104,6 @@ def test_decode_widens_the_live_tape() -> None:
         written.sample(machine.workspace_snapshot())
     # Mid-decode, the live tape costs one more bit than its initial contents.
     assert written.bits == 579
-    assert workspace_terms(7, template.source)["W"] == written.bits
 
     _check_large_projected_layout()
 

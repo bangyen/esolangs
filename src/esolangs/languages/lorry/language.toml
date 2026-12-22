@@ -116,39 +116,18 @@ version = 3
 construction = "esolangs.languages.lorry.generator:lorry_request"
 
 [resource_evidence.execution]
-# Row 1...1 runs the prefix's Q steps (proof_formulas.py).  Under
-# 1010...1011 all 2^n-2 chain levels run a guard carrying a change (13
-# adding, 11 taking, alternating), the last change 10, the drain takes
-# the index's last unit (14) and the answer move 17.  A change at every
-# index would fold to one input; a longer drain costs 6 a unit against
-# 12 a level. A guard of d rows runs 2d+9 or 2d+11 steps with its ``]``.  Q is linear:
-# past input 2 the doubling scratch is the emptied depot 2, so each index
-# unit costs a constant trip (16 a unit on the return, proof_formulas.py).
+# Every chain level runs one guard of O(1) steps, and the drain costs a
+# constant trip a unit: O(T).
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Peaks summed: the instruction index reaches the program length, the
-# pointer depot R (a complemented input's scratch at n=7, the chunked body's
-# n+3), the tank K; the tape V bits (depot 1 at n bits beside
-# n one-bit depots, or with Horner depot 1 and the scratch reaching 2n-1
-# bits together while the multiplied index moves back); the dump flag one
-# bit.  At n = 1 the pointer reaches 2, the tank 5 and the tape three
-# one-bit depots. Each guard holds at most K units of fuel: the one
-# carrying a change withdraws fewer to fit its fuel.
-# From n = 9 the chunked body may ship: K is a trip setting every digit
-# depot, V a level of five bits in each (proof_formulas.py); measured 55 and
-# 72 bits at n = 9 and 10 against 58 and 77.
+# Depots hold n one-bit inputs and an O(n)-bit index; each guard holds at most
+# the tank's K units.
 growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# P prefix chars (proof_formulas.py).  With every input read, at most
-# 2^n-2 changes: 1010...1011 puts one on each of 2^n-2 levels, its guard
-# carrying the change before (13 adding, 11 taking, alternating), so the
-# 8-char drain stays; the last change 10, answer move 17. A guard of d
-# rows costs 2d+9 or 2d+11 with its ``]``. At n = 1, 10 is 40.
-# From n = 9 the chunks bound the race, always shipping from 11.
 growth = "linear"
 unit = "characters"
 

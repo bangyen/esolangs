@@ -118,49 +118,18 @@ version = 3
 construction = "esolangs.languages.dimensional.generator:dimensional_request"
 
 [resource_evidence.execution]
-# The byte lookup's decoder halves the indexed byte a+2b+4c times; its
-# worst row reads byte 255 at the last index with a = b = c = 1, after
-# painting every byte (2 commands each): 11T/8-4n+4598 commands, above
-# the painted lookup's 11T+floor((2T+1)/5)-4n+43 through n = 8.  Paint,
-# index doubling and decode add independently, so _decode_worst (byte
-# 127, 0x5As, the last 255) attains it; n = 4 by exhaustion (4604).
+# The byte lookup paints every byte and halves the indexed byte at most
+# a+2b+4c times: O(T).
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Summing bl(k) through T gives (n-1)T+n+2.  The byte lookup's T/8 bytes
-# cost about n+12 bits each, under the painted lookup's from n = 5.  n = 3
-# by exhaustion (115, byte 247); n = 4 145 (bytes 255, 247): every indexed
-# byte against the other byte in each bit-length class (bits count only
-# bl), every table with an ignored input (at most 127) and every table
-# off the byte lookup (at most 65).  n = 5 187: every value of the
-# decoded byte at each of the four slots against fillers 170, 247 and 255
-# (bit length 8) peaks at 187 (bytes 253 or 255); an ignored input adds at
-# most 15 bits to an n = 4 table (+1, +4, +15, +15, +15 by position), so
-# at most 160; and with all inputs kept the painted route never ships, its
-# cells + 142 chars against the byte lookup's 149 (tests/five_workspace.py).
+# The painted cells sum bl(k) over the table; the byte lookup's T/8 bytes take
+# about n+12 bits each.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# From three kept inputs the byte lookup races the painted one.  It costs
-# 4 chars a nonzero byte (2 a zero one, or a counted loop), 20 a doubled
-# index read and a 103-char decoder: T/2+20n+33 with every byte nonzero
-# and all n inputs kept (113 at n = 3).  An ignored input saves T/4 of
-# paint for at most 5 chars, and two kept inputs paint at most 4 entries.
-# n = 3 and 4 by exhaustion (113, 121).  From n = 11 a lookup sets at most
-# T/n slots, so a table with every byte nonzero takes the guarded lookup:
-# B = 2^p blocks (p = bl(n-1)) of byte paint (S/2+6 each), B-1 guards of
-# 10 and the byte read of the n-p suffix inputs, T/2+16B+20(n-p)+17.  An
-# eligible painted lookup has at most T/n-48 ones, so the byte lookup is
-# eligible too, at most T/4+2T/n+20n+27 chars: below the guarded total.
-# _guarded_worst (odd entries 1, every input essential) attains the first
-# at n = 4..10 (121 at 4, 745 at 10).  The guarded lookup takes the shorter
-# of byte slots and a chain: 3 chars a nonzero byte, 3 a block, 10 a guard,
-# 910 to clear dimensions 2..255 and a read of 79+20(n-p), so
-# 3T/8+13B+20(n-p)+979, below the slots from n = 13.  Every byte value in
-# turn (_chain_worst) attains both (1437 at n = 11, 4439 at 13, 99959 at
-# 18).  The eligible byte lookup stays below either.
 growth = "linear"
 unit = "characters"
 

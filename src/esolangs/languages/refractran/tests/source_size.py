@@ -3,13 +3,13 @@
 from itertools import count, islice
 from math import floor, gcd, log10, prod
 
-from esolangs.generation.decision import saturated_residual_levels
 from esolangs.languages.refractran.bank import bank_primes
 from esolangs.languages.refractran.generator import (
     bank_widths,
     input_primes,
     label_primes,
 )
+from tests.support.witness_tables import saturated_residual_levels
 
 
 def scaling_terms(n: int, _: str) -> dict[str, int]:

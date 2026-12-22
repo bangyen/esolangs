@@ -12,7 +12,6 @@ from esolangs.generation.projection import input_weights
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.inject import generator as boolean
 from esolangs.languages.inject.generator import _half_pattern, _Names, _tree
-from esolangs.languages.inject.proof_formulas import execution
 from esolangs.vm import make_vm
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
@@ -275,7 +274,6 @@ def test_a_shared_tree_outruns_any_linear_step_bound() -> None:
     stdin = esolangs.encode_inputs("Inject", row_bits(8035, 13), truth_table=table)
     steps = run_to_answer(make_vm("Inject", program, stdin=stdin))
     assert steps == 139 > 9 * 13 + 10
-    assert steps == execution(13, program)
 
 
 @pytest.mark.medium

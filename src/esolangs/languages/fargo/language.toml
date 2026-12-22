@@ -121,39 +121,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# All fixed lookups depend only on arity. At n=8..15 the seeded witness
-# exceeds the shortest lookup in both old arms. From n=16 the paired-mask
-# witness has M=T/r blocks of r ANF coefficients. Each aligned pair is
-# distinct and unequal above bit zero, even after complementing the root.
-# Consequently both Davio arms emit XOR(low,AND(input,high)) above them.
-# Each upper XOR is private. Above the first pair level so is each AND:
-# its right block is unique and the selecting input fixes its level.
-# Charge three chars per XOR and four per private AND, counting its input.
-# Naming a private expression only increases this price. The M operands
-# at the first pair level contribute at least one char each: >=6M-7
-# overall. At n=16..31 r=16 and N>=2048. Of N distinct operand words,
-# at most 36 have length one and 36^2 length two. Thus the mean is at
-# least 3-1368/2048. Substitution beats the fixed lookup throughout.
-#
-# Each side uses N different operands uniformly. Distinct left masks have
-# distinct spellings; setting input=1 on a right AND recovers its mask.
-# For the complemented first left occurrence take the shorter spelling:
-# its flipped constant term differs from every other mask.
-# At z=1/27 the sum of z^length over expression spellings is <=28:
-# lowercase names weigh 26, binary literals 2/25, unary calls <=28z²,
-# and three binary operators <=3*28²*z³ (spaces delimit operands).
-# Induct on depth. AM-GM gives mean length >=log_27(N/28).
-# The preceding half-width failed the pair-capacity test, hence
-# N>=2^(r-5) (also true at r=16). Adding the 5M-7 syntax charge
-# gives >T*log_27(2)>0.210T.
-#
-# At n>=32, signed 16-row masks use two Latin-1 chars and a space.
-# Their 8-way parent selector absorbs seven relative complement flags.
-# Complete selector-call tokens at levels j=1,2 cost 2 and 3 chars
-# including spaces; above them <=j+2. Each level has <=T/(16*8^j)
-# complete groups, and the final partial group adds at most n+3 chars.
-# The geometric sum including mask tokens is <0.207T. Dictionaries,
-# headers and the final group cost <400000+2000n² <0.001T.
 growth = "linear"
 unit = "characters"
 

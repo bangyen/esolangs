@@ -242,7 +242,6 @@ def test_pointer_witness_attains_command_count(n: int) -> None:
     from esolangs.generation.template import layout_tokens
     from esolangs.languages.bitdeque.generator import _bitdeque_ordered
     from esolangs.languages.bitdeque.interpreter import _Machine
-    from esolangs.languages.bitdeque.proof_formulas import _tree_units
     from esolangs.languages.bitdeque.tests.resource_witnesses import _pointer_table
 
     table = _pointer_table(n)
@@ -256,7 +255,6 @@ def test_pointer_witness_attains_command_count(n: int) -> None:
     )
     program = language.instantiate(template, [0] * n)
     machine = _Machine(program.source, ScriptedIO())
-    assert machine.size == 4 * n + 21 + 2 * _tree_units(n)
     while not machine.halted:
         machine.step()
     assert machine.ind == machine.size

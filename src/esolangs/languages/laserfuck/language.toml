@@ -184,18 +184,11 @@ unit = "steps"
 evidence = "measured"
 
 [resource_evidence.workspace]
-# The snaked lookup's presets are read off its text: equal on all 112 such
-# programs of 144 sampled at n=3..8, with one and two answers a cell.
+# The snaked lookup's written cells are its presets, read off its text.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Through n = 3 the formula is exact.  The plain lookup races every table,
-# so its maximum bounds n = 4..6 (below the tree's, which collapsed pairs
-# reach).  From n = 7 the tree/lookup crossing by positive rows is tighter;
-# the snaked lookup wins there, so the bound is not attained.
-# n=4..6 race: the plain lookup's maximum 3(4T+53n+7), reached by the
-# last-row one-hot table; every table races it.
 growth = "linear"
 unit = "cells"
 

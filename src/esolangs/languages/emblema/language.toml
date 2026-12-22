@@ -74,34 +74,17 @@ version = 3
 construction = "esolangs.languages.emblema.generator:emblema_request"
 
 [resource_evidence.execution]
-# Row T - 1 on a tied table whose default is its last bit.  {+} over V costs
-# 2V + 1 and its input 2, 6T - n - 5 with the leading +.  Halving 3T - 2
-# takes 5(3T/2 - 1) + 1 and the * one.  The count reaches T/2 by steps of +
-# (n <= 4) or by doubling (T + n - 2).  Then T - 2 steps, T/2 tests, the line
-# end and the 1 halt line's six.
-# Exact where no input is held, through n=6; holding h divides T by 2^h and
-# adds a constant, so the claim bounds it.
-# E: a shared template's exact worst, rows run in lockstep and merged at
-# each level line (shared.py:shared_bounds).
+# The worst row pushes O(T), halves 3T-2 and counts to T/2: O(T) steps.
 growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Per-component peaks: line 2 (the 0 halt line), the position of the last
-# label or the line end, the index 3T - 2 and its half 3T/2 - 1, r at the
-# halving's 3T - 2, the current register and the printed flag.
-# W: a shared template's exact peak (shared.py:shared_bounds).
+# Per-component peaks: the line, the index 3T-2 and its half, the register and
+# the printed flag.
 growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Five chars per essential input, seven to halve the index and *, the count's
-# offset as T/2 pluses or as +{+}...{+}, then one char a row before the last
-# non-default one, two for each label and a space: 2T - 2 at worst, a tie.
-# Halt lines 16, the rest 7.  At n=1 the shared route is three shorter.
-# With h inputs held there are T/2^h rows of 2^(2^h) cells, so the default is
-# at least T/2^(h+2^h) rows, rounded up, and each other row costs 3: at worst
-# one held input from n=7, two from 9, three from 14, plus their cells' lines.
 growth = "linear"
 unit = "characters"
 

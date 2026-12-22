@@ -137,7 +137,6 @@ $\mathrm{args}=12w, 12w+1, 13w$ for $\operatorname{bit\_count}(n)=1, 2, \ge 3$
 
 ## Workspace
 
-The [tree proof](yayimhere-workspace.md) covers the original tree.
 The list on 0110 and input 11 attains 259,568 bits at two inputs.
 For the shared tree, the emitter and wrapper add at most 59
 application nodes, with no extra input, numeral or output nodes.

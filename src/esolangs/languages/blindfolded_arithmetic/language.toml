@@ -73,7 +73,7 @@ version = 3
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 
 [resource_evidence.execution]
-# E counts the program's own assignments; resource_evidence.scaling bounds them.
+# Each of the program's assignments runs once.
 growth = "linear"
 unit = "commands"
 
@@ -83,11 +83,6 @@ unit = "bits"
 evidence = "measured"
 
 [resource_evidence.scaling]
-# Registers 1, 2, 4 and 8 through n = 5: their parse may take any radix-8
-# digits, so it is no longer than those were.  From there 5, 16, 25 and 64
-# take 9 instructions of setup and restore, at most floor(25T/36)+3 for the
-# rows (tests/test_boolean_blindfolded_arithmetic.py) and the 8n+5 of the
-# lookup.  Exhaustive through n = 4.
 growth = "linear"
 unit = "characters"
 

@@ -344,9 +344,8 @@ on random tables only Line grows faster:
   [Proof](proofs/circuit-diagram-sharing.md#worst-rectangle)
 
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
-  `Theta(T)` worst-case source. The packed maximum is attained from five
-  inputs. Each run uses `O(n)` commands and stores input factors, a row
-  address and at most `n - 7` words of answers, two at least. [Proof](proofs/fractran-size.md)
+  `Theta(T)` worst-case source. Each run uses `O(n)` commands and stores
+  input factors, a row address and at most `n - 7` words of answers.
 
 #### Sharing repeated subtables
 
@@ -395,11 +394,8 @@ have fixed residues once the arity and essential set are known, so their
 individual maxima cannot all occur together. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
-- Bleh reaches its packed source length at five through 23 inputs. Its
-  workspace is linear in T, since pending arguments hold the unread
-  literals. [Source and workspace proof](proofs/bleh-size.md).
-- SMU's packed dictionary attains the size ceiling from ten inputs.
-  [All-arity size proof](proofs/smu-size.md).
+- Bleh's workspace is linear in T, since pending arguments hold the unread
+  literals.
 - IEBEL's first five source maxima are 47, 74, 138, 208 and 342
   characters. Register banks then undercut the chains, whose ten-input maximum
   is 5,151. One family attains the maximum read and jump counts together

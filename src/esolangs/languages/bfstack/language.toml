@@ -114,41 +114,17 @@ version = 3
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
 
 [resource_evidence.execution]
-# One answer an entry: for index r, the encoder costs at most
-# 51+55k+2(w-k)+r for k essential inputs out of w. The decoder costs
-# 3r+d+1+3m, with d entered guards and m changes among them.
-# Codes for 2 or 4 rows: a read costs 54 plus its weight, an entry at
-# index x costs 2x+2 to enter and at most 3+3 or 3+15 a notch to unwind,
-# and the last reads and shared lookup cost at most 73 or 186. So 2 rows
-# cost 54n+9T/2+66 and 4 cost 54n+21T/4+125 in one block; a branch costs 61.
-# Up to 32 more places add at most 194 to the shared lookup, 32 to the first
-# code and 48 to a cut-short walk, whose total moves one period bounds.
-# n=3 and 4 are exhaustive.
 growth = "poly n"
 unit = "commands"
+evidence = "measured"
 
 [resource_evidence.workspace]
-# One answer an entry, the only form shipped at n <= 2: the encoder
-# ends by E = 51 + 54n + T - 1 (all inputs essential, initial answer 1).
-# The index is at most T-1, hence at most T-1 nested decoder opens, at
-# addresses E+2j for 0 <= j < T-1. A surplus-clearing open occupies the
-# next ordinary guard's position. Encoder loops nest only once. The data
-# stack costs at most 6+n+6 bits (answer, index, input), the input cursor
-# bl(n), and the PC bl(max size). No four-input table ships codes for 4
-# rows, and codes for 2 halve the opens, which outweighs their 8-bit cell.
-# From n=5 the shared lookup's 16 opens are below T-1 as well.
-# From n=9 at most 255 opens and n-9 branches nest, each a source address,
-# under an answer (6), a code and an index (8 each) and the input cursor.
+# From n=9 at most 255 opens and n-9 branches nest, each an O(n)-bit address,
+# over O(n) stack bits.
 growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Codes for 2 rows race every table of three or more inputs. A block of S
-# codes over k inputs costs at most 3 to start, 54k + S-1 to index and
-# 3(S-1) + 6(S-1) + 3 to decode, with 2 to push and pop the index; the
-# answer, the last read and the shared lookup cost 125. So one block costs
-# 9T/2 + 54n + 70, 256 codes 2735, and each branch 64. Codes for 4 rows
-# are usually shorter, so neither is attained. n=3 and 4 are exhaustive.
 growth = "linear"
 unit = "characters"
 

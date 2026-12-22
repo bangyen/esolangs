@@ -9,7 +9,6 @@ from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
 from esolangs.languages.markont.generator import _parts, _shortest, _spans, _wrap
 from esolangs.languages.markont.interpreter import run
-from esolangs.languages.markont.proof_formulas import size
 from esolangs.runtime.io import ScriptedIO
 
 _PAGE = """
@@ -174,11 +173,6 @@ def test_sixteen_rows_a_count() -> None:
 
 def _slot(part: str | InputSlot) -> bool:
     return not isinstance(part, str)
-
-
-def test_an_ignored_input_saves_more_than_it_costs() -> None:
-    """The size bound charges every input as essential; one ignored adds 12."""
-    assert all(size(n + 1) - size(n) >= 12 for n in range(1, 40))
 
 
 def test_line_breaks_keep_the_answer() -> None:

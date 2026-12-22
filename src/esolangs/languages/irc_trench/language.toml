@@ -55,25 +55,17 @@ version = 3
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 
 [resource_evidence.execution]
-# One line: every cell runs once, plus the `!` hop, less the skipped trailing
-# `0`.  Wound: proof_formulas.  From n=6 a table that ignores inputs can run
-# longest, as five or six essential inputs may still ship on one line; every
-# set of essential inputs was priced through n=10
-# (notes/next-20261219/irc_bounds.py).
 growth = "sqrt T"
 unit = "commands"
+evidence = "measured"
 
 [resource_evidence.workspace]
-# One line: T junk bits, n fillers and the answer on the stack; layer 0 at the
-# last cell, bl(2T+5n)+3; layer 1 on entry T-2, n+3; depth 1; the cursor
-# bl(n).  Wound: no table bit is pushed, and W adds coordinate peaks that
-# need not meet.
+# A wound program pushes no table bit, so only coordinates, the answer and the
+# cursor grow: O(n) bits.
 growth = "poly n"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Cells depend only on which inputs are essential, and ignoring one is never
-# dearer.
 growth = "linear"
 unit = "cells"
 

@@ -105,34 +105,17 @@ version = 3
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"
 
 [resource_evidence.execution]
-# Through n=4 the maxima cover every table.  From n=5 a program is priced by
-# its route (proof_formulas.execution_terms): C, the counted route, ships
-# from n=7 and attains its ceiling; E is any other program's longest run,
-# exact on 900 tables at n = 5..8 (2026-12-19).
+# The counted route ships from n=7; any other program's longest run stays
+# within the same bound.
 growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Exhaustive through n=4.  From n=5: V, the counted route's, attained from
-# n=7, or W, any other program's set cells at the end of a path, exact on
-# 490 tables at n = 5, 6 (2026-12-19).  W holds at most a cell a 1 and three
-# an input, at address widths.
+# Set cells hold at most a cell a 1 and three an input, at address widths.
 growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Through n=4 the flat tape bounds the source: for m=n with Z zeros and
-# t[T-1]=1, (2T-1) + (T-Z) + (2T+13n-2) + 13 = 5T + 13n + 10 - Z chars.
-# From n=5 the words do: 2 chars a row and 1 a one (3T - Z), 20 a node, n-K
-# to line the word up, 13 a read, 2^(K+1)-2 of jumps and 13 to print.  A fold,
-# a constant subtable or an ignored input drops more rows and nodes than it
-# adds reads, so a program is never longer.
-# A height-h tree with Z zeros has exact max body M(h, Z) (balanced splits over
-# 1-zero subtrees of body 4h^2 + 27h + 2).  Let Z*(n) be the smallest Z with
-# 2 + M(n, Z) >= the raced length: fewer zeros keep the tree below it, more
-# zeros shrink the race, and _flat_size_witness attains it at every n>=2
-# (55, 88, 141 at n=2..4; 211, 351, 584, 1044, 1890, 3563, 6788, 13186 at
-# n=5..12).
 growth = "linear"
 unit = "characters"
 

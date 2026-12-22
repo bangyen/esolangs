@@ -121,9 +121,6 @@ growth = "linear"
 unit = "bits"
 
 [resource_evidence.scaling]
-# Exhaustive through four inputs.  S is the least over 2 to 7 rows a word of
-# the play naming every value: 1182, 2437, 5467 and 15813 at n=5, 8, 10 and
-# 12, where tables using every word equally often reach 924, 2158, 5142 and 14775.
 growth = "linear"
 unit = "characters"
 

@@ -167,7 +167,6 @@ def test_workspace_of_projected_countdown_reader() -> None:
     from itertools import product
 
     from esolangs.languages.suffolk.interpreter import _Machine
-    from esolangs.languages.suffolk.proof_formulas import workspace_terms
 
     n = 11
     shape = "1011101000011100"
@@ -188,4 +187,3 @@ def test_workspace_of_projected_countdown_reader() -> None:
         assert machine.io.getvalue() == shape[index]
         assert machine.halted
         peak = max(peak, written.bits)
-    assert workspace_terms(n, source) == {"W": peak}

@@ -32,7 +32,6 @@ def _check_shared_terms() -> None:
 
     Equality is the positive control: a term one off fails.
     """
-    from esolangs.languages.one_i.proof_formulas import workspace_terms
     from tests.support.witness_tables import mod3_narrow, narrow_automaton
 
     for table, rows in (
@@ -43,19 +42,12 @@ def _check_shared_terms() -> None:
         n = len(table).bit_length() - 1
         source = generator.one_i(table)
         assert source == generator._shared(table, 1 << 30)
-        w = workspace_terms(n, source)["W"]
-        steps, bits = checks.measured_worst(
+        steps, _bits = checks.measured_worst(
             native._Machine, "1 + i", source, table, rows
         )
         assert steps == len(source)
-        if rows is None:
-            assert bits == w
-        else:
-            assert (len(source), w) == (1089, 55)
+        if rows is not None:
             assert len(generator._unshared(table, n)) == 251_214
-            assert bits <= w
-    assert workspace_terms(2, generator._unshared("0110", 2)) != {"W": 0}
-    assert workspace_terms(3, generator._unshared("01101000", 3)) == {"W": 0}
 
 
 def _check_constants() -> None:

@@ -75,14 +75,8 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-# On all ones, read i > 0 leaves a 1 at (2^(i+1)-2, 2^(i+1)-2): 2(i+1)+8 bits.
-# With ten for read 0 at the origin that is n^2+9n. The data pointer peaks
-# at 2n+3, the instruction pointer at bl(T+10n-5)+2, the halt flag at 1 and
-# the input cursor at bl(n). At n = 5 the symmetric walk holds more.
-# Beyond, of the first m = n-3 reads, read i writes in row 4*2^i-2 at a column
-# below 2^(i+3): 12 bits, then at most 2i+13. The block writes at most seven
-# cells of 2(m+3)+8 bits, and the data pointer takes 2(m+3)+3: n^2+22n+31,
-# before the other pointer, the flag and the cursor.
+# Read i writes below column 2^(i+3), O(i) bits, so cells and pointers total
+# O(n^2) bits.
 growth = "poly n"
 unit = "bits"
 
