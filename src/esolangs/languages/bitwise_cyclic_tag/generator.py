@@ -11,7 +11,8 @@ and eats three zeros whatever ``b`` is (``b`` is a delete when 0, the operand of
 the next ``1`` when 1), so the walk arrives at cell ``index // 2``; the sentinel
 fires ``a`` or, two zeros later, ``b``, and the trailing ``00`` eats a 1 answer
 so no indexed row cascades; a 0 answer is inert and the next delete eats it.
-Symmetric tables walk to their count of set bits.
+Symmetric tables, also on their essential inputs alone, walk to their count
+of set bits.
 Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
 Emission is ``program,data``.
 
@@ -67,9 +68,12 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments(("0,", *(_INPUT,) * n, bit))
     counted = None
-    if (outputs := counted_outputs(truth_table, n)) is not None:
+    used = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
+    if outputs is not None:
         # A set bit advances one complete two-row cell; use its first entry.
-        reads = _read(2) * n
+        # An ignored input appends nothing: its command is a bare ``0``.
+        reads = "".join(_read(2) if i in used else _read(0) for i in range(n))
         rows = "".join("1" + answer + "00100" for answer in outputs)
         counted = layout_fragments((f"{reads}110{rows},", *(_INPUT,) * n, _SENTINEL))
     # An ignored input appends nothing either way: its command is a bare ``0``.
@@ -85,7 +89,6 @@ def _layout(truth_table: str) -> TemplateLayout:
     best = positional
     if counted is not None and len(counted.source) < len(positional.source):
         best = counted
-    used = essential_inputs(truth_table, n)
     if len(used) < 2:
         return best
     projected = read_at(truth_table, used, n)
