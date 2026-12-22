@@ -116,7 +116,11 @@ def _qrain_ordered(table: str, perm: tuple[int, ...], *, inverted: bool) -> str:
 
 
 def qrain(truth_table: str) -> str:
-    """Return a Qrain program for an MSB-first truth table."""
+    """Return a Qrain program for an MSB-first truth table.
+
+    Every queue starts empty and the tape is unbounded both ways, so an
+    opening move only relabels the cells: it is dropped.
+    """
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         low = "+" if bit == "1" else "++-"
@@ -127,8 +131,8 @@ def qrain(truth_table: str) -> str:
         # R starting at 1 is 2 characters shorter than at 0.
         _qrain_ordered(flipped, tuple(range(n)), inverted=True),
         key=len,
-    )
-    return shorter_lookup(truth_table, n, tree) if n >= 2 else tree
+    ).lstrip("<>")
+    return (shorter_lookup(truth_table, n, tree) if n >= 2 else tree).lstrip("<>")
 
 
 def qrain_request(request: GenerationRequest) -> Program:

@@ -455,7 +455,8 @@ def boolfuck(truth_table: str) -> str:
         reads = "+>" * n + "<" * n + "[,,,,,,,,>]" if n >= 3 else "," * (8 * n)
         flip = "+" if bit == "1" else ""
         return reads + flip + ";" + flip + ";;;+;;+;;"
-    return min(_unstored(truth_table), lookup_stream(truth_table), key=len)
+    # An opening move only relabels cells on a uniform two-way tape.
+    return min(_unstored(truth_table), lookup_stream(truth_table), key=len).lstrip("<>")
 
 
 def _unstored(truth_table: str) -> str:

@@ -15,8 +15,8 @@ guards the other half's program behind flags left of the origin; with
 neither half constant, a constant quarter branches to each half's program.
 
 Size:
-    O(T) cells, three per entry pair; n=10 random 1847: 2,586 chars, n=10 and:
-    719 chars. Constants: n+17+9b characters and commands,
+    O(T) cells, three per entry pair; n=10 random 1847: 2,583 chars, n=10 and:
+    717 chars. Constants: n+17+9b characters and commands,
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
 """
 
@@ -62,8 +62,10 @@ def bit_tilde(truth_table: str) -> str:
     block, the last input selects within it, and the sentinel then holds the
     entry. Its bit selects one of two walks, whose final positions print
     distinct eight-cell windows planted as ASCII zero and one in the prologue.
+    An opening move is dropped: on a uniform two-way tape it only
+    relabels cells.
     """
-    return _program(truth_table)
+    return _program(truth_table).lstrip("<>")
 
 
 def _program(truth_table: str, *, branch: bool = True) -> str:

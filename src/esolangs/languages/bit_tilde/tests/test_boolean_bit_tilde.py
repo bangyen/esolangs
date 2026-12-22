@@ -63,7 +63,7 @@ def test_every_constant_row_within_written_state_bound(bit: str) -> None:
                 assert written.bits == workspace
                 assert io.getvalue() == bit
                 assert io.input_char() == ord("Q")
-    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 38941
+    assert sum(len(boolean.bit_tilde(format(v, "08b"))) for v in range(256)) == 38339
     if bit == "0":
         _check_split_inputs()
 
@@ -124,16 +124,16 @@ def _check_split_inputs() -> None:
                 assert io.input_char() == ord("Q")
     # Retain source witnesses 6/8 when the ledger's default span moves to 4/6.
     for n, expected_steps, expected_bits in (
-        (4, 272, 92),
-        (5, 366, 117),
-        (6, 536, 166),
-        (8, 1614, 481),
+        (4, 269, 90),
+        (5, 363, 116),
+        (6, 533, 165),
+        (8, 1611, 480),
     ):
         quarter = 1 << (n - 2)
         e0 = [1] * (quarter - 1) + [0, 1] + [0] * (quarter - 1)
         table = "".join(f"{bit}{1 - bit}" for bit in e0)
         program = boolean.bit_tilde(table)
-        assert len(program) == 3 * (1 << n) + 19 * n + (58 if n == 8 else 106)
+        assert len(program) == 3 * (1 << n) + 19 * n + (55 if n == 8 else 103)
         io = ScriptedIO("0" * n)
         machine = _Machine(program, io)
         steps, written = measure_run(machine)
@@ -165,7 +165,7 @@ def test_quarter_folds_branch_on_every_constant_quarter() -> None:
         assert _evaluate("bit~", boolean._branched(table), inputs=n) == table
     # The race picks it at n=11 on random live quarters: 4,188 against 4,483.
     rows = "".join(Random(11).choices("01", k=1536))
-    assert boolean.bit_tilde("1" * 512 + rows).startswith("<<~<<<<<<<<)")
+    assert boolean.bit_tilde("1" * 512 + rows).startswith("~<<<<<<<<)")
 
 
 @pytest.mark.parametrize("ignored", [(), (0,), (3,), (7,), (1, 5)])

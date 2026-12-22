@@ -15,7 +15,7 @@ parity test; all other loops are flat or close together on an empty cell.
 
 Size:
     O(T) for dense tables, O(n) for symmetric and affine ones; n=4 parity:
-    61 chars, n=10 random 1847: 1,656 chars.
+    59 chars, n=10 random 1847: 1,656 chars.
     Constant tables: n + 22 + b chars, b the answer.
 """
 
@@ -64,7 +64,8 @@ def obrainfuck(truth_table: str) -> str:
             programs += [walk_lookup(table, places, n, wrap=w) for w in (False, True)]
     if len(kept) >= 8:
         programs.append(two_counter_lookup(truth_table, n))
-    return min(map(joined, programs), key=len)
+    # An opening move only relabels cells on a uniform two-way tape.
+    return min(map(joined, programs), key=len).lstrip("<>")
 
 
 def _walk(stride: int) -> str:
