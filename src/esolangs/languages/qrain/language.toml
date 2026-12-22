@@ -16,11 +16,11 @@ qualification = "shared flag trees race a prefix that writes one word of answer 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 54, "1" = 60, "2" = 59, "3" = 65, "4" = 59, "5" = 65, "6" = 64, "7" = 70 }, source_units = 78 }
 "00001100" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 45, "3" = 45, "4" = 83, "5" = 83, "6" = 78, "7" = 78 }, source_units = 93 }
-"00110110" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 64, "3" = 64, "4" = 81, "5" = 89, "6" = 96, "7" = 95 }, source_units = 136 }
+"00110110" = { commands_by_row = { "0" = 62, "1" = 74, "2" = 67, "3" = 79, "4" = 70, "5" = 82, "6" = 75, "7" = 87 }, source_units = 95 }
 "0110" = { commands_by_row = { "0" = 40, "1" = 46, "2" = 45, "3" = 51 }, source_units = 59 }
 "01101001" = { commands_by_row = { "0" = 52, "1" = 58, "2" = 57, "3" = 63, "4" = 57, "5" = 63, "6" = 62, "7" = 68 }, source_units = 76 }
 "0110100110010110" = { commands_by_row = { "0" = 66, "1" = 72, "2" = 71, "3" = 77, "4" = 71, "5" = 77, "6" = 76, "7" = 82, "8" = 71, "9" = 77, "10" = 76, "11" = 82, "12" = 76, "13" = 82, "14" = 81, "15" = 87 }, source_units = 95 }
-"1101001101101101" = { commands_by_row = { "0" = 106, "1" = 106, "2" = 118, "3" = 110, "4" = 121, "5" = 119, "6" = 117, "7" = 117, "8" = 115, "9" = 107, "10" = 111, "11" = 117, "12" = 114, "13" = 114, "14" = 126, "15" = 118 }, source_units = 172 }
+"1101001101101101" = { commands_by_row = { "0" = 98, "1" = 104, "2" = 112, "3" = 118, "4" = 106, "5" = 112, "6" = 120, "7" = 126, "8" = 112, "9" = 118, "10" = 126, "11" = 132, "12" = 120, "13" = 126, "14" = 134, "15" = 140 }, source_units = 148 }
 "11111110" = { commands_by_row = { "0" = 50, "1" = 56, "2" = 55, "3" = 61, "4" = 55, "5" = 61, "6" = 60, "7" = 66 }, source_units = 74 }
 
 [ablations]
@@ -84,6 +84,18 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/qrain/tests/oracle_checks.py::check_raw_qrain",
 ]
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "e807cde5df1d3e20461dab21fd994cf58c651c62"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 171, after = 116, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.qrain.generator:qrain_request"
+notes = "The counted walk stepped 3 cells a read and 3 more on a 1 only when every essential input was interchangeable. A 1 now walks 3 cells a unit of its input's weight (generation.projection.counted_lookup), each landing on a fresh queue as before, so the position is a count a class and the table the answers by those counts; the last read's print reaches its weight's walk further. One class is the old walk, byte-identical, and a lone essential input keeps it. chars at n=6 / 8 / 10 / 12: first half's count above the second's 350 -> 206, 821 -> 299, 1878 -> 408, 4852 -> 533; even inputs' count above the odd ones' 355 -> 206, 783 -> 299, 1769 -> 408, 4509 -> 533; row divisible by 3 355 -> 206, 893 -> 301, 2675 -> 414, 8255 -> 541; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/qrain-classes/changed_check.py, step 7): 10,749 tables, 2,973 programs changed, their 47,864 rows right, 2,973 shorter (best 34.8%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; a last read printing at weight 1 reads 01001001 row 1 wrong."
 
 [ablations.word_flags_20261203]
 kind = "measurement"

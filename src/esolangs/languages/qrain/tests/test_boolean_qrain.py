@@ -67,5 +67,5 @@ def _check_constants() -> None:
             assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("Qrain", f"{v:08b}").source) for v in range(256))
-        == 27825
+        == 24744
     )
