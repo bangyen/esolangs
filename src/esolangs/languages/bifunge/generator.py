@@ -15,14 +15,16 @@ on grid area, every NOP drawn blank:
 - The reduced decision diagram (:func:`_bifunge_diagram`), one node per
   distinct subtable at each level, so repeated subtables share one wire.
   Its area is sized before it is built, since a wide diagram outgrows O(T).
-- A symmetric table's lattice of (n+1)(n+2)/2 nodes routed by set-input
-  count (:func:`_bifunge_counted`), (2n+1) rows by 16n+25 columns.
+- A lattice of (u+1)(u+2)/2 nodes routed by set-input count, for a table
+  symmetric on its u essential inputs (:func:`_bifunge_counted`): 2u+1
+  rows, the reader folded into full-height columns and one shared tail
+  (n=10 majority 2,288 to 462 cells).
 - From n=8, two interleaved combs over the first u-m essential inputs whose
   leaves push 2^m table bits, and one shared mux over the rest
   (:func:`_bifunge_chunks`); random tables ship it.
 
 Size:
-    O(T) characters, n=4 parity: 669 chars (shared tail),
+    O(T) characters, n=4 parity: 677 chars (lattice),
     n=10 random 1847: 7,695 chars, n=12 random 1847: 22,865 chars.
 """
 
@@ -79,30 +81,64 @@ def _render(grid: list[bytearray]) -> str:
     )
 
 
-def _bifunge_counted(outputs: str, n: int) -> str:
+def _columns(ops: bytes, height: int, *, down: bool, last: int) -> list[bytearray]:
+    """Fold ``ops`` into full-height columns, entered from the left.
+
+    The first column runs down from row 0 if ``down``, else up from the
+    bottom row; each turns right at its far end and the next runs back.
+    The final column holds at most ``last`` ops and stops short of a turn.
+    """
+    room = height - 2
+    count = 1 + max(0, -(-(len(ops) - last) // room))
+    columns = []
+    at = 0
+    for index in range(count):
+        column = bytearray(height)
+        take = len(ops) - at if index == count - 1 else room
+        rows = range(1, height) if down else range(height - 2, -1, -1)
+        column[0 if down else height - 1] = Command.DOWN if down else Command.UP
+        for row, op in zip(rows, ops[at : at + take], strict=False):
+            column[row] = op
+        if index < count - 1:
+            column[height - 1 if down else 0] = Command.RIGHT
+        at += take
+        columns.append(column)
+        down = not down
+    return columns
+
+
+def _bifunge_counted(outputs: str, reader: bytes) -> str:
     """Route by the set-input count through a lattice, one node per count.
 
-    A nonconstant symmetric table reads every input, so the reader pushes n
-    bits along row 0.  Node (d, k), with d bits popped and k of them set,
-    sits at column L+1+d, row n+d-2k: a popped 1 goes up to (d+1, k+1), a 0
-    down to (d+1, k).  Neighbouring nodes share the arrow between them, so
-    paths with equal counts merge.  Leaf k starts at column L+1+n, row
-    2n-2k.
+    ``outputs`` is the table by count over its u essential inputs, whose
+    bits ``reader`` pushes.  The grid is 2u+1 rows.  The reader folds into
+    full-height columns and leaves its last one on row u, heading right.
+    Node (d, k), with d bits popped and k of them set, sits at column d of
+    the lattice, row u+d-2k: a popped 1 goes up to (d+1, k+1), a 0 down to
+    (d+1, k).  Neighbouring nodes share the arrow between them, so paths
+    with equal counts merge.  Leaf k pushes its answer on row 2u-2k, falls
+    down one shared channel and prints through one tail folded up beside it.
     """
-    reader = _READ * n
-    start = len(reader) + 1
-    grid = [bytearray(start + n + _LEAF_LENGTH) for _ in range(2 * n + 1)]
-    grid[0][: len(reader)] = bytes(reader)
-    grid[0][len(reader)] = Command.DOWN
-    grid[n][len(reader)] = Command.RIGHT
-    for depth in range(n):
+    u = len(outputs) - 1
+    height = 2 * u + 1
+    # The last reader column runs to row u, from whichever end it enters.
+    columns = _columns(reader, height, down=True, last=u - 1)
+    columns[-1][u] = Command.RIGHT
+    for depth in range(u):
+        column = bytearray(height)
         for count in range(depth + 1):
-            x, y = start + depth, n + depth - 2 * count
-            grid[y][x] = Command.VERTICAL
-            grid[y - 1][x] = grid[y + 1][x] = Command.RIGHT
+            y = u + depth - 2 * count
+            column[y] = Command.VERTICAL
+            column[y - 1] = column[y + 1] = Command.RIGHT
+        columns.append(column)
+    leaves, channel = bytearray(height), bytearray(height)
     for count, bit in enumerate(outputs):
-        row = grid[2 * n - 2 * count]
-        row[start + n :] = bytes((_DIGITS[int(bit)], *_TAIL))
+        leaves[2 * u - 2 * count] = _DIGITS[int(bit)]
+        channel[2 * u - 2 * count] = Command.DOWN
+    channel[height - 1] = Command.RIGHT
+    columns += [leaves, channel]
+    columns += _columns(bytes(_TAIL), height, down=False, last=height - 1)
+    grid = [bytearray(column[row] for column in columns) for row in range(height)]
     return _render(grid)
 
 
@@ -121,9 +157,10 @@ def bifunge(truth_table: str) -> str:
         for m in range(max(1, u // 2 - 1), u // 2 + 2):
             if (chunks := _bifunge_chunks(truth_table, m)) is not None:
                 best = min(best, chunks, key=grid_rank)
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        best = min(best, _bifunge_counted(outputs, n), key=grid_rank)
     reader, table = _reader(truth_table)
+    used = len(table).bit_length() - 1
+    if used and (outputs := counted_outputs(table, used)) is not None:
+        best = min(best, _bifunge_counted(outputs, bytes(reader)), key=grid_rank)
     if len(table) > 1:
         levels = _levels(table)
         rows, cols = _diagram_shape(len(reader), levels)
