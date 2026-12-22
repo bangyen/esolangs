@@ -3,7 +3,8 @@
 The lookup pushes answers in reverse order. A set input discards its row
 weight from the stack using one ``v`` per pair.  From about seven inputs a
 lookup storing two rows an entry is shorter: zeros end its blocks, so a loop
-discards a whole one (:func:`_pair_lookup`).
+discards a whole one (:func:`_pair_lookup`).  Interchangeable inputs
+share a weight, so a symmetric table pushes its answers by count.
 
 In the tree each ``?`` reads one bit, scaled to 3 or 0 and stored under a key from
 ``_constants``; the result variable carries the same encoding and the closing
@@ -14,8 +15,8 @@ complement; a constant subtree, or one equal to a bit under it, is one write.
 sets a flag in the tree and is written once after it, guarded by that flag.
 
 Size:
-    Worst 2T+11n+11 chars through six inputs, then about 5T/4; n=10 parity: 1,000 chars,
-    n=10 and: 472 chars, n=10 random 1847: 1,471 chars.
+    Worst 2T+11n+11 chars through six inputs, then about 5T/4; n=10 parity: 127 chars,
+    n=10 and: 123 chars, n=10 random 1847: 1,471 chars.
     Constants: n + 3 chars and n + 1 commands.
 
 Decisions:
@@ -39,6 +40,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.projection import (
     InputProjection,
     WeightedLookup,
+    counted_lookup,
     essential_inputs,
     read_at,
 )
@@ -169,6 +171,10 @@ def _three_x_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
     candidates = [tree, _stack_lookup(projected)]
     if len(essential) > 2:
         candidates.append(_pair_lookup(projected))
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values: majority at n=12 3,895 -> 150 chars.
+    if counted := counted_lookup(projected):
+        candidates.append(_stack_lookup(counted))
     return min(candidates, key=len)
 
 
@@ -185,9 +191,9 @@ def _stack_lookup(projected: WeightedLookup) -> str:
     parts = ["3" + _ZERO + "v", payload]
     for weight in weights:
         if weight:
-            # v drops two values. At weight one the pair includes the test
-            # bit. Larger weights discard it first. Both guard exits leave zero.
-            drop = "v" if weight == 1 else "3v" + "v" * (weight // 2)
+            # v drops two values. At an odd weight the first pair includes the
+            # test bit. Even weights discard it first. Both guard exits leave zero.
+            drop = ("3v" if weight % 2 == 0 else "") + "v" * ((weight + 1) // 2)
             parts.append("?(" + drop + _ZERO + ")3v")
         else:
             parts.append("?3v")
