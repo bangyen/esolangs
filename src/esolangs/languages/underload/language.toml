@@ -61,7 +61,7 @@ rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-16
 construction = "esolangs.languages.underload.generator:underload_request"
-notes = "A drop list races the carried tree: selectors (~~)/(~!) are doubled per place into r copies of ~! and appended to the entries, pushed last-first with repeats as ':', so running them drops r entries under a dummy. 200 seeded random tables (notes/ul/bar.py): 157,504 -> 69,692 chars at n=7 (55.8%), 307,236 -> 125,068 at n=8 (59.3%). The tree still wins on structured tables (n=10 and stays 157). Executed through the public API: every table through n=3 on every row, sampled tables and rows to n=12 at default and width 7, 9,896 runs, 0 wrong; a mutant pushing entries unreversed failed 18/40 rows."
+notes = "A drop list races the carried tree: selectors (~~)/(~!) are doubled per place into r copies of ~! and appended to the entries, pushed last-first with repeats as ':', so running them drops r entries under a dummy. 200 seeded random tables (notes/ul/bar.py): 157,504 -> 69,692 chars at n=7 (55.8%), 307,236 -> 125,068 at n=8 (59.3%). The tree won structured tables (n=10 and 157) until 2026-12-22, when it left the default width for changing the selector pair by table (n=10 and 438). Executed through the public API: every table through n=3 on every row, sampled tables and rows to n=12 at default and width 7, 9,896 runs, 0 wrong; a mutant pushing entries unreversed failed 18/40 rows."
 
 [interpreter_ablations]
 archive_refs = [
@@ -86,7 +86,7 @@ construction = "esolangs.languages.underload.generator:underload_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 157
+size = 438
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"

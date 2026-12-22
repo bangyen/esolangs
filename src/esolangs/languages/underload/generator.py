@@ -1,4 +1,4 @@
-"""Underload Boolean generator: the shortest of two drop lists and a promise tree.
+"""Underload Boolean generator: the shorter of two drop lists, or a narrow promise tree.
 
 Drop list.  One four-character slot per input holds ``(~~)`` for 0 or
 ``(~!)`` for 1.  Over the essential inputs, each selector is swapped up,
@@ -17,13 +17,21 @@ entry may instead hold a program of at most three commands; between
 ``_PREPARE`` and ``_UNPACK`` it leaves four answers on the stack.  The
 last two inputs become drops among those, the rest drops among the entries.
 
-Promise tree.  Five-character selectors ``(!^:)`` for 0 or ``(~!^)`` for 1
-precede the decision tree pushed as one string, run with ``^``; ``S``
-prints the bit it leaves.  A node ``(A)~(B)~^`` tucks its halves under the
-input block on top, and the input's ``^`` keeps one and runs it: 0 drops
-``B``, runs ``A`` and duplicates its answer; 1 swaps first.  A leaf pushes
-its bit, ``(0)`` or ``(1)``. Named AND/OR and threshold-2 tails, their
-duals and complements retain unused selectors beneath the answer.
+Every default-width table, constants included, embeds the list pair: one
+pair a mode, never a table's (docs/limitations.md "Parameterized
+generators").  A constant pushes and drops its selectors, then prints; at
+widths under 5 each fill drops an empty push or merges it into a dummy.
+
+Promise tree (widths under 5).  Each input builds its selector from
+``()(~)``, its one-character fill ``!`` or ``*``, and ``(!)*``, after the
+inert prefix ``()!``; the decision tree is pushed as one string and run with
+``^``, and ``S`` prints the bit it leaves.  A node ``(A)~(B)~^^`` tucks its
+halves under the input block on top, and the input keeps one and runs it.
+A leaf pushes its bit, ``(0)`` or ``(1)``. Named AND/OR and threshold-2
+tails, their duals and complements retain unused selectors beneath the
+answer.  At default width the tree's five-character pair ``(!^:)``/``(~!^)``
+was 64% shorter on AND/OR at ten inputs but changed the pair by table, so
+it was dropped (2026-12-22).
 
 A repeated subtree ``X`` is pushed once as ``(X)`` at a node above its copies
 and *carried*: kept on top, with the next input block right below it.  A
@@ -36,10 +44,10 @@ Size:
     Coded entries are at most 5T/4+n^2+2n+56 chars, the worst case from
     n=6.  Tree carries are priced before terminal drops are erased; halves
     are copied into enclosing nodes, O(T * n) construction work.
-    n=10 parity: 859 chars, n=10 and: 157 chars, n=10 random 1847:
+    n=10 parity: 859 chars, n=10 and: 438 chars, n=10 random 1847:
     1,138 chars.
-    Constants push/drop each literal input: 4n+4 chars, 2n+2 commands;
-    written workspace 8(n+1)+bl(4n+4) bits.
+    Constants push/drop each selector: 5n+4 chars, 2n+2 commands;
+    written workspace 16n+bl(5n+4) bits.
 
 Decisions:
     A cost model plus writer was no faster than building text to n=18.
@@ -56,7 +64,6 @@ from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragm
 from esolangs.generation.wrap import TokenWrapper
 
 # A zero duplicates the returned bit, giving both selectors five characters.
-PAIR = ("(!^:)", "(~!^)")
 _BIT_PAIR = ("!", "*")
 #: Drop-list selectors: under a dummy top, ``~!`` drops the entry beneath it
 #: and ``~~`` keeps it.
@@ -96,7 +103,7 @@ def _terminal_family(table: str, n: int) -> bool:
     )
 
 
-def _shared(truth_table: str, *, short: bool = False) -> str:
+def _shared(truth_table: str) -> str:
     """Return the tree over the reduced diagram, carrying repeated subtrees.
 
     Subtrees are named by :class:`~esolangs.generation.helpers.SubtreeDiagram`.  A
@@ -131,7 +138,7 @@ def _shared(truth_table: str, *, short: bool = False) -> str:
         opening = "" if carry is None else "~"
         if zero == one:
             return opening + (drop if zero < 2 else "!") + tree(level + 1, zero, carry)
-        closing = ")~^^" if short else ")~^"
+        closing = ")~^^"
         zero_text, one_text = tree(level + 1, zero, carry), tree(level + 1, one, carry)
         return opening + "(" + zero_text + ")~(" + one_text + closing
 
@@ -204,54 +211,47 @@ def _coded_list(truth_table: str, n: int) -> str:
     return steps + "(" + "".join(entries) + "())~*^!S"
 
 
-def _tree(truth_table: str, n: int) -> TemplateLayout:
-    """Return the default-width promise tree, the route for structured tables."""
-    return layout_fragments(
-        (*(InputSlot(len(PAIR[0]), PAIR),) * n, _shared(truth_table))
-    )
-
-
 def underload(truth_table: str, width: int | None = None) -> str:
     """Return a promise tree; narrow selectors defer execution to their node."""
     return _layout(truth_table, width).source
 
 
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
+    """One selector pair a mode: the lists' at default width, ``!``/``*`` narrow.
+
+    The pair never depends on the table (docs/limitations.md "Parameterized
+    generators"), so the promise tree, whose selectors differ, runs only on
+    the narrow pair.
+    """
     n = _validate_truth_table(truth_table)
-    if (bit := constant_output(truth_table)) is not None:
-        layout = layout_fragments(
-            (f"({bit})", *(InputSlot(3, ("(0)", "(1)")),) * n, "!" * n + "S")
-        )
-    elif width is not None and width < 5:
+    if width is not None and width < 5:
+        if (bit := constant_output(truth_table)) is not None:
+            # Each fill drops an empty push or merges it into a dummy, which
+            # absorbs any line break the wrapper puts inside the empties.
+            fills = ("()", InputSlot(1, _BIT_PAIR)) * n
+            layout = layout_fragments((_PREFIX, "()", *fills, f"!({bit})S"))
+            return _WRAPPER.wrap_template(layout, width)
         # The node runs the chosen selector; neither fill needs padding.
         selectors = ("()(~)", InputSlot(1, _BIT_PAIR), "(!)*") * n
-        layout = layout_fragments(
-            (_PREFIX, *selectors, _shared(truth_table, short=True))
-        )
+        layout = layout_fragments((_PREFIX, *selectors, _shared(truth_table)))
+        return _WRAPPER.wrap_template(layout, width)
+    slots = (InputSlot(len(LIST_PAIR[0]), LIST_PAIR),) * n
+    if (bit := constant_output(truth_table)) is not None:
+        layout = layout_fragments((*slots, "!" * n + f"({bit})S"))
     else:
         bodies = [_drop_list(truth_table, n)]
         if len(essential_inputs(truth_table, n)) >= 3:
             bodies.append(_coded_list(truth_table, n))
-        slots = (InputSlot(len(LIST_PAIR[0]), LIST_PAIR),) * n
         layout = min(
-            _tree(truth_table, n),
-            *(layout_fragments((*slots, body)) for body in bodies),
+            (layout_fragments((*slots, body)) for body in bodies),
             key=lambda candidate: len(candidate.source),
         )
     return layout if width is None else _WRAPPER.wrap_template(layout, width)
 
 
 def underload_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
-    """Return the uniform selector pair distinguished by its inert prefix."""
-    clean = template.replace("\n", "")
-    if clean.startswith(("(0)", "(1)")):
-        pair = ("(0)", "(1)")
-    elif clean.startswith(_PREFIX):
-        pair = _BIT_PAIR
-    elif len(clean) - len(clean.lstrip("$")) == len(LIST_PAIR[0]) * n:
-        pair = LIST_PAIR
-    else:
-        pair = PAIR
+    """Return the mode's selector pair, the narrow one marked by its prefix."""
+    pair = _BIT_PAIR if template.replace("\n", "").startswith(_PREFIX) else LIST_PAIR
     return (pair,) * n
 
 
