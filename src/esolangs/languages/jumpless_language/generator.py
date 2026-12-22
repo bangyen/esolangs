@@ -17,8 +17,10 @@ wins from n=3.  The cell tables write the minority entries as ``Set k 1``
 (``-1`` when the majority m is 1) and print 48 + m plus the entry, or write
 every entry as an absolute 48 or 49 and print ``Output |1``.
 
-A table symmetric in its essential inputs adds them without doubling, so
-I is the count of ones and the table its ``k + 1`` answers by count.
+Inputs the table cannot tell apart add without doubling
+(:func:`_reads`): each class sums into one cell, which then adds its place
+value's worth into I, so the table is the answers by a count a class,
+``k + 1`` of them when symmetric ([ablations.class_counts]).
 
 Size:
     O(T): 5n lines for the reads, then a newline a majority entry and 7
@@ -26,8 +28,12 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -41,21 +47,24 @@ def jumpless_language(truth_table: str) -> str:
         bit = truth_table[0]
         return "\n".join([*lines, f"Set 1 *{48 + int(bit)}", "Output 1", "Halt"])
     entries = read_at(truth_table, kept, n)
-    programs = [_indexed(entries, n, kept, count=False)]
-    if (counts := symmetric_outputs(entries, len(kept))) is not None:
-        programs.append(_indexed(counts, n, kept, count=True))
+    programs = [_indexed(entries, n, kept)]
+    counted = counted_lookup(WeightedLookup((1,) * len(kept), entries))
+    if counted is not None:
+        programs.append(_indexed(counted.table, n, kept, counted.weights))
     return min(programs, key=len)
 
 
-def _indexed(entries: str, n: int, kept: list[int], *, count: bool) -> str:
+def _indexed(
+    entries: str, n: int, kept: list[int], weights: tuple[int, ...] | None = None
+) -> str:
     """Return the shortest of the three tables over ``entries``.
 
-    With ``count`` the index is the number of ones among ``kept``.
+    With ``weights`` the index is their sum over the set inputs of ``kept``.
     """
-    lines = _reads(n, kept, double=not count)
+    lines = _reads(n, kept, weights)
     # Cells n+1 and n+2 are free; the cell tables start at n+3.
     answer, total, base = n + 1, n + 2, n + 3
-    lines.append(f"Set 1 {base - 48 * _weight(len(kept), count=count):+d}")
+    lines.append(f"Set 1 {base - 48 * _weight(len(kept), weights):+d}")
     full = [f"Set {base + j} *{48 + int(bit)}" for j, bit in enumerate(entries)]
     full += [*lines, "Output |1", "Halt"]
     majority = int(entries.count("1") * 2 > len(entries))
@@ -74,27 +83,29 @@ def _indexed(entries: str, n: int, kept: list[int], *, count: bool) -> str:
         f"Output {total}",
         "Halt",
     ]
-    copied = _copied(entries, n, kept, count=count)
+    copied = _copied(entries, n, kept, weights)
     return min("\n".join(full), "\n".join(sparse), copied, key=len)
 
 
-def _weight(k: int, *, count: bool) -> int:
+def _weight(k: int, weights: tuple[int, ...] | None) -> int:
     """How many 48s the folded index carries: one a unit of input weight."""
-    return k if count else (1 << k) - 1
+    return sum(weights) if weights else (1 << k) - 1
 
 
-def _copied(entries: str, n: int, kept: list[int], *, count: bool = False) -> str:
+def _copied(
+    entries: str, n: int, kept: list[int], weights: tuple[int, ...] | None = None
+) -> str:
     """Store the table as instructions past ``Halt`` and copy the indexed one.
 
     An unwritten instruction is ``None`` and costs its newline; a minority
     entry is ``Move 1``.  ``Copy +1 |1 1`` copies entry I into the next
     line, and ``Output`` prints the majority or, one cell on, the minority.
     """
-    lines = _reads(n, kept, double=not count)
+    lines = _reads(n, kept, weights)
     majority = int(entries.count("1") * 2 > len(entries))
     lines += [f"Set {n + 1} *{48 + majority}", f"Set {n + 2} *{49 - majority}"]
     # Copy reads I relative to itself, and the table starts 4 lines on.
-    lines.append(f"Set 1 {4 - 48 * _weight(len(kept), count=count):+d}")
+    lines.append(f"Set 1 {4 - 48 * _weight(len(kept), weights):+d}")
     lines += ["Copy +1 |1 1", "", f"Output {n + 1}", "Halt"]
     table = ["Move 1" if int(bit) != majority else "" for bit in entries]
     while table and not table[-1]:
@@ -102,22 +113,47 @@ def _copied(entries: str, n: int, kept: list[int], *, count: bool = False) -> st
     return "\n".join(lines + table)
 
 
-def _reads(n: int, kept: list[int], *, double: bool = True) -> list[str]:
+def _reads(
+    n: int, kept: list[int], weights: tuple[int, ...] | None = None
+) -> list[str]:
     """Read every input; fold the k essential ones into cell 1.
 
-    Cell 1 ends relative ``idx + 48(2^k - 1)``, or without ``double`` the
-    count of ones plus ``48k``.
+    Cell 1 ends relative ``idx + 48(2^k - 1)``.  With ``weights``, inputs
+    of one weight sum into their first one's cell, the weight-1 class's
+    being cell 1, and each other sum then adds its weight into cell 1 by
+    doubling itself: cell 1 ends the weighted count plus 48 a unit.
     """
     # Cell 0 takes each read, cell 1 is the index, 2..n the later inputs.
     lines: list[str] = []
+    if weights is None:
+        for i in range(n):
+            lines.append("Input 0")
+            if i not in kept:
+                continue
+            cell = 1 if i == kept[0] else i + 1
+            lines += [f"Set {cell} |0", f"Toggle {cell}"]
+            if cell != 1:
+                lines += ["Set 1 |1", f"Set 1 |{cell}"]
+        return lines
+    index = kept[weights.index(1)]
+    # The index's own input holds cell 1; input 0 takes its cell instead.
+    cells = {i: 1 if i == index else i + 1 if i else index + 1 for i in kept}
+    sums: dict[int, int] = {}
     for i in range(n):
         lines.append("Input 0")
         if i not in kept:
             continue
-        cell = 1 if i == kept[0] else i + 1
-        lines += [f"Set {cell} |0", f"Toggle {cell}"]
-        if cell != 1:
-            lines += ["Set 1 |1"] * double + [f"Set 1 |{cell}"]
+        lines += [f"Set {cells[i]} |0", f"Toggle {cells[i]}"]
+        total = sums.setdefault(weights[kept.index(i)], cells[i])
+        if total != cells[i]:
+            lines.append(f"Set {total} |{cells[i]}")
+    for weight, total in sums.items():
+        # Cell 1 is the weight-1 sum already; the rest add a binary place
+        # at a time, doubling between.
+        places = f"{weight:b}"[::-1] if total != 1 else ""
+        for place, bit in enumerate(places):
+            lines += [f"Set {total} |{total}"] * bool(place)
+            lines += [f"Set 1 |{total}"] * int(bit)
     return lines
 
 
