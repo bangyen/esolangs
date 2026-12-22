@@ -110,7 +110,12 @@ rows, counts against brute force).
   46.9/35.4/14.9% at n=9/10/11 and loses 1.8% at 12 under I/O 255: a block
   must step a multiple of 255, so 510 addresses hold 256 rows and 3,810
   dead SPRINTs fill n=12's table.  Under the bar.  I/O 256 tiles densely
-  (59.2/54.1/23.1% at n=9/10/12) but places array 0's residue by a search.
+  and needs no search (2026-12-21, notes/sacv-rule/front.py): the window is
+  dense iff array 0's sum is not 2 mod 4, one stash chunk (255) fixes that,
+  and the ladder, loop and 475-token print tail go first behind the opening
+  jump, as `_emit` places its table.  It saves setup only, both spending a
+  token a row: 47.5/49.0/35.6/17.7/10.4/1.6% at n=9..14, every checked row
+  right.  Under the bar.
   Rows cannot share its slots either (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
