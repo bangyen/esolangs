@@ -125,7 +125,12 @@ scans when their factors outgrew the prime index. Forbin and EGL saved a
 declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
-n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
+n = 14 (2026-11-28).  The pads cost about `D**2/2` in any one-marker layout
+(each block's read is delayed by its index, so the `D` pads differ), but
+`a = max((m+2)//3, m//2 - c)` keeps `O(sqrt T)` steps for `T/2**(2c+1)`: with
+`c = 3` byte-identical through n = 22, +0.75% at most beyond, worst steps
+halved at n = 24 (2026-12-22, notes/cyclic-tag-sqrt/).  Size wins, so the
+third split ships. Clockwise, Tubes and Back also ship linear steps
 against their [`sqrt T` floors](proofs/index.md#execution-locality).
 Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
 under a flat lookup of the high k that walks to one: 2,948 worst steps at

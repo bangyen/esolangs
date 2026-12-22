@@ -608,7 +608,8 @@ Each language's own tests check its generator against its floor.
   length at most `K`, and its queue holds at most `K` bits: `(K+1)**2 >= T`.
 
 Their ledger bounds match these up to a constant factor, except cyclic tag's
-`T**(2/3)` blocks, open against `sqrt T`. Clockwise and Tubes
+`T**(2/3)` blocks, which keep the smaller size: a split near `n/2` reaches
+`sqrt T` at linear size ([limitations](../limitations.md)). Clockwise and Tubes
 move one cell a command from one start, a ball of `2K(K+1)+1` cells of at
 most `2**21` symbols: `K >= sqrt(T/42) - 1`. Back's beam wraps and `+` moves
 two cells, halving that. These floors are `sqrt T`; their generators are
