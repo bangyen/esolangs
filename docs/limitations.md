@@ -343,6 +343,9 @@ at n=1, neither rule holding at n=2.  Two held and shipped: Circuit
 Diagram's constants end the last port's row below three inputs (4n cells
 against 3(n+1); by area, not the 2n+2 characters the search counted), and
 1 + i's ignored reads that open a body keep their value (`B$` -> `B`).
+The search scored the last printed character, so 12 of its 65 hits print
+a non-bit (`-1`, `10`, `01`); Painfuck's all do, or print before the last
+read (`itt` prints `-1` for NOT 0), leaving it no rule.
 
 ### Scaling
 
