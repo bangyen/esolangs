@@ -159,16 +159,16 @@ class TestDimensional:
         one = "0" * 63 + "1"
         assert len(boolean.dimensional(alternating)) == len(boolean.dimensional(other))
         assert len(boolean.dimensional(one)) < len(boolean.dimensional(alternating))
-        # A ones-heavy table is painted as its complement, a zero run, and
-        # undercuts the byte lookup that every other dense table takes.
+        # A ones-heavy table stores its complement's bytes, a zero run, and
+        # decodes through swapped landings.
         full, spaced = "0" + "1" * 255, "01" * 127 + "11"
-        assert boolean._HALVE not in boolean.dimensional(full)
+        assert boolean._SWAPPED in boolean.dimensional(full)
         assert len(boolean.dimensional(full)) < len(boolean.dimensional(spaced))
         parity = "".join("1" if (i).bit_count() % 2 else "0" for i in range(64))
         assert len(boolean.dimensional(parity)) < 10_000
 
     def test_a_byte_holds_eight_entries_from_three_kept_inputs(self) -> None:
-        """Dense tables store eight entries a byte and execute; or keeps its loop."""
+        """Dense tables store eight entries a byte and execute; so does or, negated."""
         language = esolangs.Language("Dimensional")
         for witness in construction_boundaries("Dimensional")["painted_to_byte_lookup"]:
             n, table = witness.arity, witness.table()
@@ -181,7 +181,7 @@ class TestDimensional:
                 assert result.answer == table[row]
                 assert result.observation.input_position == 2 * n - 1
         either = "0" + "1" * 255
-        assert boolean._HALVE not in esolangs.generate("Dimensional", either).source
+        assert boolean._SWAPPED in esolangs.generate("Dimensional", either).source
 
     def test_a_sparse_table_with_trailing_zeros_executes(self) -> None:
         """Trailing zeros are painted like any other run; every row answers."""

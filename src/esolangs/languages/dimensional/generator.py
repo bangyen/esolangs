@@ -10,7 +10,9 @@ a counter loop where that is shorter, any other entry is painted one by
 one.  Whichever of the table and its complement paints shorter is painted;
 the complement is read out as ``1 - c`` through a fresh cell.  From three
 kept inputs a byte holds eight entries (:func:`_byte_lookup`), four
-characters a byte, where that is shorter: every table but sparse ones.
+characters a byte, where that is shorter: every table but sparse ones.  Its
+complement, decoded through swapped '0'/'1' landings, races it: OR 284 to
+226 characters at n=8.
 
 A painted slot's key costs about n workspace bits, so from eleven inputs a
 lookup sets at most T/n slots; past that, coordinate guards select the
@@ -20,7 +22,7 @@ a bare ``>`` after a byte steps along the dimension the byte names.  Clearing
 those dimensions costs at most 910 characters once.
 
 Size:
-    O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 745 chars,
+    O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 743 chars,
     n=10 and: 298 chars, n=10 majority: 687 chars.
     n=11 random 1847: 1,435 chars, n=14: 7,513 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
@@ -62,8 +64,10 @@ _BYTE_BASE = 0x100
 # Halve the byte at P into P+(9:1); an odd byte ends at P+(8:1), an even
 # one at P, since only the odd count's last pass skips the inner loop.
 _HALVE = "[-[->9+<9<8]>8]"
-# P+(5:1) holds '0' and P+(8:1,5:1) holds '1' for the last halving's landing.
+# P+(5:1) holds '0' and P+(8:1,5:1) holds '1' for the last halving's landing;
+# swapped, the same decode prints the complement of the stored bit.
 _LANDINGS = ">5:0>8:1<8<5"
+_SWAPPED = ">5:1>8:0<8<5"
 # The 3-pointer's origin holds the chain's tape and its next place the index's.
 _TO_CHAIN, _FROM_CHAIN = "$3<0$2", "$3>0$2"
 
@@ -126,9 +130,15 @@ def _guarded_lookup(table: str, n: int) -> str:
     prefix = (n - 1).bit_length()
     suffix = n - prefix
     weights = tuple(1 << (suffix - 1 - i) for i in range(suffix))
-    slots = _guarded(table, prefix, _byte_paint) + _byte_read(weights)
-    chain = _guarded(table, prefix, _chain_paint)
-    return min(slots, chain + _chain_read(table, weights), key=len)
+    forms = []
+    for flip in (False, True):
+        stored = table.translate(_FLIP) if flip else table
+        forms.append(
+            _guarded(stored, prefix, _byte_paint) + _byte_read(weights, flip=flip)
+        )
+        chain = _guarded(stored, prefix, _chain_paint)
+        forms.append(chain + _chain_read(stored, weights, flip=flip))
+    return min(forms, key=len)
 
 
 def _guarded(table: str, prefix: int, paint: Callable[[str], str]) -> str:
@@ -160,7 +170,7 @@ def _chain_paint(block: str) -> str:
     return "".join(links) + "!!1"
 
 
-def _chain_read(table: str, weights: Sequence[int]) -> str:
+def _chain_read(table: str, weights: Sequence[int], *, flip: bool) -> str:
     """Return to the chain's start, follow it to the indexed byte and decode.
 
     The index counts down as a coordinate of a second tape, which then takes
@@ -176,7 +186,7 @@ def _chain_read(table: str, weights: Sequence[int]) -> str:
         + follow
         + f">{_PLANE}"
         + fetch
-        + _byte_decode(weights[-3:])
+        + _byte_decode(weights[-3:], flip=flip)
     )
 
 
@@ -185,11 +195,19 @@ def _byte_lookup(truth_table: str, weights: Sequence[int]) -> str | None:
 
     Inputs a, b, c select bit a+2b+4c of the indexed byte: S counts the
     halvings, and the last halving's landing cell prints the remainder.
-    None below three kept inputs.
+    None below three kept inputs.  The complement stored under swapped
+    landings races the table.
     """
     if sum(map(bool, weights)) < 3:
         return None
-    return _byte_paint(truth_table) + _byte_read(weights)
+    return min(
+        (
+            _byte_paint(truth_table.translate(_FLIP) if flip else truth_table)
+            + _byte_read(weights, flip=flip)
+            for flip in (False, True)
+        ),
+        key=len,
+    )
 
 
 def _bytes(truth_table: str) -> list[int]:
@@ -215,18 +233,21 @@ def _byte_paint(truth_table: str) -> str:
     return f">{_PLANE}" + "".join(paint) + f"!{_INDEX}<{_PLANE}"
 
 
-def _byte_read(weights: Sequence[int]) -> str:
+def _byte_read(weights: Sequence[int], *, flip: bool) -> str:
     """Index a byte by all but the last three kept inputs, then decode its bit."""
     kept = [i for i, weight in enumerate(weights) if weight]
     return (
         _index_reads(weights[: kept[-3]])
         + f">{_PLANE}"
-        + _byte_decode(weights[kept[-3] :])
+        + _byte_decode(weights[kept[-3] :], flip=flip)
     )
 
 
-def _byte_decode(weights: Sequence[int]) -> str:
-    """Print the bit of the byte here that the last three kept inputs pick."""
+def _byte_decode(weights: Sequence[int], *, flip: bool) -> str:
+    """Print the bit of the byte here that the last three kept inputs pick.
+
+    ``flip`` prints its complement.
+    """
     low, reads = 0, []
     for weight in weights:
         if not weight:
@@ -235,7 +256,8 @@ def _byte_decode(weights: Sequence[int]) -> str:
             # S at P+(7:1) takes a; b and c are added twice and four times.
             reads.append(">7d" if low == 0 else f">9d[-<9{'+' * (1 << low)}>9]<9")
             low += 1
-    return f"{_LANDINGS}{''.join(reads)}[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5."
+    landings = _SWAPPED if flip else _LANDINGS
+    return f"{landings}{''.join(reads)}[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5."
 
 
 def _index_reads(weights: Sequence[int]) -> str:
