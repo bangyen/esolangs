@@ -16,7 +16,8 @@ def test_every_row_dumps_its_answer(monkeypatch) -> None:
     with monkeypatch.context() as patch:
         # Copying instead of halving: the index misses its rows.
         patch.setattr(generator, "_HALVE", "{!+!}")
-        assert evaluate_generated("Emblema", "00010111") != "00010111"
+        # Not symmetric, so the lookup and its halving ship.
+        assert evaluate_generated("Emblema", "00100111") != "00100111"
     _check_shared_route()
 
 
@@ -28,7 +29,8 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow, parity
 
-    for table in (mod3_narrow(11), parity(10)):
+    # Parity counts now, so both tables are ones that are not symmetric.
+    for table in (mod3_narrow(11), mod3_narrow(12)):
         template = esolangs.generate("Emblema", table)
         layout = shared_emblema(table)
         assert layout is not None

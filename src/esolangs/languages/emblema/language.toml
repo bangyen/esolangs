@@ -11,7 +11,7 @@ execution = 14
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; up to three last inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps 4 times the subtable index in b, adds 1 + 2 bit a level and jumps on the counted point to the child's line"
+qualification = "each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; up to three last inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps 4 times the subtable index in b, adds 1 + 2 bit a level and jumps on the counted point to the child's line; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count"
 
 [ablations]
 version = 1
@@ -54,13 +54,13 @@ notes = "The last 1, 2 or 3 inputs are read after the count, so a test of 3 char
 kind = "replay"
 baseline_revision = "089e4409226d99f280596773c5868ec89987269f"
 witness = { arity = 8, rule = "and" }
-source = { before = 190, after = 106, unit = "chars" }
+source = { before = 190, after = 58, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-22
 construction = "esolangs.languages.emblema.generator:emblema_request"
-notes = "Each lookup also races counting the other way: a is raised to the last row's index and ! makes the row register current, so test k catches row T-1-k; every later line compares a = b or acts on the current register. AND 150 -> 97 (35.3%) at n=7, 190 -> 106 (44.2%) at n=8, 328 -> 124 at n=10; NAND 186 -> 97, 232 -> 106, 440 -> 124; OR, NOR, parity and random unchanged (notes/research-scan/emblema_reverse.py). The embed pair is unchanged: swapping it per table instead was reverted (6d1b863de). Corpus of 4,012 programs: no plain program grew, every changed row correct (6,314)."
+notes = "Each lookup also races counting the other way: a is raised to the last row's index and ! makes the row register current, so test k catches row T-1-k; every later line compares a = b or acts on the current register. AND 150 -> 97 (35.3%) at n=7, 190 -> 106 (44.2%) at n=8, 328 -> 124 at n=10; NAND 186 -> 97, 232 -> 106, 440 -> 124; OR, NOR, parity and random unchanged (notes/research-scan/emblema_reverse.py). The embed pair is unchanged: swapping it per table instead was reverted (6d1b863de). Corpus of 4,012 programs: no plain program grew, every changed row correct (6,314). AND and NAND now count (58 chars at n=8) and no named witness is left on this route, which still ships on tables that are not symmetric."
 
 [evidence]
 version = 1
@@ -68,7 +68,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 89
+size = 42
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -76,7 +76,7 @@ construction = "esolangs.languages.emblema.generator:emblema_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 563
+size = 72
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
@@ -114,14 +114,14 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 63, "1" = 68, "2" = 77, "3" = 82, "4" = 95, "5" = 100, "6" = 109, "7" = 115 }, source_units = 59 }
+"00000001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 20 }, source_units = 38 }
 "00001100" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 45, "3" = 45, "4" = 55, "5" = 55, "6" = 59, "7" = 59 }, source_units = 52 }
 "00110110" = { commands_by_row = { "0" = 65, "1" = 70, "2" = 73, "3" = 80, "4" = 97, "5" = 101, "6" = 112, "7" = 116 }, source_units = 64 }
-"0110" = { commands_by_row = { "0" = 36, "1" = 40, "2" = 51, "3" = 55 }, source_units = 49 }
-"01101001" = { commands_by_row = { "0" = 55, "1" = 72, "2" = 81, "3" = 78, "4" = 99, "5" = 99, "6" = 110, "7" = 118 }, source_units = 64 }
-"0110100110010110" = { commands_by_row = { "0" = 120, "1" = 106, "2" = 117, "3" = 139, "4" = 138, "5" = 157, "6" = 166, "7" = 161, "8" = 180, "9" = 193, "10" = 202, "11" = 203, "12" = 220, "13" = 224, "14" = 235, "15" = 239 }, source_units = 89 }
+"0110" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 14, "3" = 13 }, source_units = 32 }
+"01101001" = { commands_by_row = { "0" = 12, "1" = 20, "2" = 20, "3" = 17, "4" = 20, "5" = 17, "6" = 17, "7" = 20 }, source_units = 38 }
+"0110100110010110" = { commands_by_row = { "0" = 22, "1" = 18, "2" = 18, "3" = 22, "4" = 18, "5" = 22, "6" = 22, "7" = 23, "8" = 18, "9" = 22, "10" = 22, "11" = 23, "12" = 22, "13" = 23, "14" = 23, "15" = 22 }, source_units = 42 }
 "1101001101101101" = { commands_by_row = { "0" = 120, "1" = 125, "2" = 114, "3" = 139, "4" = 135, "5" = 142, "6" = 166, "7" = 171, "8" = 177, "9" = 193, "10" = 202, "11" = 200, "12" = 220, "13" = 225, "14" = 231, "15" = 239 }, source_units = 85 }
-"11111110" = { commands_by_row = { "0" = 65, "1" = 70, "2" = 79, "3" = 84, "4" = 97, "5" = 102, "6" = 111, "7" = 113 }, source_units = 59 }
+"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 18 }, source_units = 38 }
 
 [audits]
 blind_reimplementation = 2026-12-03

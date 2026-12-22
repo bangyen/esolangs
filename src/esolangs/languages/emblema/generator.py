@@ -31,9 +31,13 @@ T-1-k.  AND, whose one 1 is the last row, needs one test, not 2^m.
 The template races a shared route (shared.py), one line a level holding
 4 times the subtable index, taken where strictly shorter.
 
+A table symmetric in its essential inputs needs no index: the inputs
+themselves leave twice their count in ``a``, and ``b`` climbs by ``++``
+past a test a count (:func:`_counted`).
+
 Size:
     Theta(T): 3 chars a test, of 2^h rows with h inputs held; n=4 parity:
-    89 chars, n=10 parity: 563 chars by the shared route (2,155 by the lookup).
+    42 chars, n=10 parity: 72 chars by the count (563 by the shared route).
     The shared route is poly n on narrow tables (mod3_narrow n=16:
     1,402 chars against the lookup's 174,912).
 """
@@ -44,7 +48,7 @@ from collections import Counter
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import de_bruijn
+from esolangs.generation.lookup import de_bruijn, symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -154,6 +158,34 @@ def _layout(
     return layout_fragments(tuple(parts))
 
 
+def _counted(truth_table: str) -> TemplateLayout | None:
+    """Return the program testing twice the essential inputs' count, if symmetric.
+
+    An input is ``!!`` or ``++``, so ``a`` ends at twice the count with no
+    doubling; an ignored one lands in ``b`` and is zeroed.  ``!`` then makes
+    ``b`` current (middle band at n=12: 1,965 -> 74 chars).
+    """
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    counts = symmetric_outputs(read_at(truth_table, essential, n), len(essential))
+    if not essential or counts is None:
+        return None
+    default = max("01", key=lambda bit: (counts.count(bit), bit == counts[-1]))
+    line: _Line = ["st"]
+    kept = set(essential)
+    for i in range(n):
+        line += [_INPUT] if i in kept else ["!", _INPUT, "*!"]
+    line.append("!")
+    for unit in _count([_NAME[bit] for bit in counts], _NAME[default]):
+        line.append("++" if unit == "+" else unit)
+    line.append(_NAME[default])
+    lines: list[_Line] = [line, [_HALT["1"]], [_HALT["0"]]]
+    parts: _Line = []
+    for text in map(_spaced, lines):
+        parts += ["\n", *text] if parts else text
+    return layout_fragments(tuple(parts))
+
+
 def _held_lines(cells: dict[str, str], held: int) -> tuple[list[_Line], set[str]]:
     """Return each cell's line and the shared one, and the answers they name.
 
@@ -223,7 +255,10 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
 
     The lookups race the shared route (shared.py), which loses ties.
     """
-    lookup = min(_lookups(request.table), key=lambda layout: len(layout.source))
+    layouts = _lookups(request.table)
+    if (counted := _counted(request.table)) is not None:
+        layouts.append(counted)
+    lookup = min(layouts, key=lambda layout: len(layout.source))
     shared = shared_emblema(request.table, len(lookup.source))
     if shared is not None and len(shared.source) < len(lookup.source):
         return shared

@@ -270,6 +270,11 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   essential input makes a constant-zero tail cheaper (6.9% on the best
   one-dependency table), without a subtree.
 - EGL: Paints one cell per entry and walks a pointer to it.
+- Emblema: Counts one test a row, or a cell of rows, up to the index its
+  inputs build. A table symmetric in its essential inputs is tested by count,
+  parity included, so a one-dependency table saves under the fold
+  discriminator's 5% against it; the shared route is taken only where
+  strictly shorter.
 - Fish: Reads one grid cell per table entry with `g`.
   An ignored input is read and popped with `i~`.
 - Forbin: The literal and suffix-mask lookups both select a register argument.
@@ -404,7 +409,7 @@ alone.
 | Decleq | tree | shared decision trees race packed word pages in a binary de Bruijn dictionary | linear in characters | proved | poly n in commands | linear in bits |
 | Dimensional | linear lookup | weighted lookups double the input index on dimension 1; coordinate guards select a suffix block to paint or chain with a common reader | linear in characters | proved | linear in commands | linear in bits |
 | EGL | finite lookup | a boustrophedon table has three rows per block; binary weights walk horizontally or down whole blocks; symmetric tables retain the count reader | linear in characters | proved | linear in commands | linear in bits |
-| Emblema | parameterized lookup | each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; up to three last inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps 4 times the subtable index in b, adds 1 + 2 bit a level and jumps on the counted point to the child's line | linear in characters | proved | linear in steps | poly n in bits |
+| Emblema | parameterized lookup | each essential input adds 0 or 2 to an index that {+} doubles in place, so the index is 2^m + 2 row and never 0 at a block; {!+!r} halves it into the other register and the first counts up to it, one a row, from 2^(m-1); each non-default row jumps to its bit's halt line when the registers are equal; an index no jump catches falls to the default halt line; a halt line leaves both registers at its bit; up to three last inputs may wait until after the count, whose jumps then name cells of 2, 4 or 8 answers, each a place in a de Bruijn sequence that a shared line counts along; where shorter, a shared route keeps 4 times the subtable index in b, adds 1 + 2 bit a level and jumps on the counted point to the child's line; a table symmetric in its essential inputs skips the doubling, so a is twice the count, and b climbs by two past a test a count | linear in characters | proved | linear in steps | poly n in bits |
 | Eval | linear lookup | fixed reversed stack order selects the indexed row; a symmetric table drops one end of its outputs by count per input | linear in characters | proved | linear in commands | linear in bits |
 | FALSE | tree | shared trees and formulas split in input order; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes | linear in characters | proved | linear in commands | linear in bits |
 | Fargo | tree | factored expressions race a fixed-length mask lookup from eight inputs | linear in characters | proved | linear in commands | linear in bits |
