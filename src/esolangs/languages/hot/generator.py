@@ -72,14 +72,18 @@ def _split(count: int, one: int) -> str:
     return min(written, shared, key=len)
 
 
-def _profile_list(outputs: str, used: list[int] | None = None) -> str:
+def _profile_list(
+    outputs: str, used: list[int] | None = None, total: int | None = None
+) -> str:
     """Read into a list cursor, then frame and print its selected head.
 
     Each level of the reader reads one input; an ignored one before the last
     counted input is a level ``S(K(A0A0))``, which reads and drops a bit.
+    One after it is an ``A0A0`` before each printed answer, of which one runs.
     """
     n = len(outputs) - 1
     used = list(range(n)) if used is None else used
+    drop = "A0A0" * ((total or used[-1] + 1) - 1 - used[-1])
     # pair b d = S (S I (K b)) (K d); the final cell only needs a head.
     cells = "".join(f"S(S(0K)(K{bit}))(K(" for bit in outputs[:-1])
     data = cells + "K" + outputs[-1] + "))" * n
@@ -87,6 +91,8 @@ def _profile_list(outputs: str, used: list[int] | None = None) -> str:
     reader = f"S(0K)(K({data}))"
     for i in reversed(range(used[-1])):
         reader = f"S(0K)({reader})" if i in used else f"S(K(A0A0))({reader})"
+    if drop:
+        return reader + f"(AA0(S(0K)(K0))(0K))K({drop}(DDC))({drop}(DCC))"
     return reader + "(AA0(S(0K)(K0))(0K))K(DDC)(DCC)"
 
 
@@ -184,9 +190,8 @@ def _unshared(truth_table: str, n: int) -> str:
         return "A0A0" * n + _LEAVES[bit]
     used = essential_inputs(truth_table, n) or [0]
     outputs = counted_outputs(read_at(truth_table, used, n), len(used))
-    # An ignored input after the last counted one has no level to wrap.
-    if n >= 4 and outputs is not None and used[-1] == n - 1:
-        listed = _profile_list(outputs, used)
+    if n >= 4 and outputs is not None:
+        listed = _profile_list(outputs, used, n)
         # Even an endpoint test needs a growing constant sibling per tree level.
         # The tree stays in the race while an input is ignored: a few
         # essential inputs make it small (49 chars against the list's 103).
