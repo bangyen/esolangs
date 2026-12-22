@@ -8,8 +8,9 @@ parenthesizes only where ``&`` (tighter than ``|``) needs it
 ([ablations.minimal_parentheses]). Default compares the diagram with its
 repeated expressions named once and, from five inputs, a fixed-length lookup
 ([ablations.mask_lookup_20261202]). Complementary halves use arithmetic XOR,
-so the child is written once;
-with ``width`` the tree splits into definitions, since APL cannot
+so the child is written once.  The complement's diagram under ``1-(...)``
+races the table's: NAND 56 to 37 characters at n=8.
+With ``width`` the tree splits into definitions, since APL cannot
 continue an expression across lines.
 
 Size:
@@ -74,7 +75,11 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         return in_input_order(
             truth_table, lambda table, perm: _apl_narrow_layout(table, perm, width)[0]
         )
-    diagram = in_input_order(truth_table, _apl_shared_ordered)
+    diagram = min(
+        in_input_order(truth_table, _apl_shared_ordered),
+        _complemented(truth_table, n),
+        key=len,
+    )
     if n < 5:
         return diagram
     used = essential_inputs(truth_table, n)
@@ -90,6 +95,14 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     if lookup_size(n) < len(diagram):
         return lookup(truth_table, _NAMES)
     return diagram
+
+
+def _complemented(table: str, n: int) -> str:
+    """The complement's diagram under ``1-(...)``: ``&`` and ``|`` yield 0 or 1."""
+    flipped = table.translate(str.maketrans("01", "10"))
+    *lines, last = in_input_order(flipped, _apl_shared_ordered).split("\n")
+    prefix = _reads(n, "&") + "|"
+    return "\n".join([*lines, f"{prefix}1-({last.removeprefix(prefix)})"])
 
 
 def _apl_shared_ordered(table: str, perm: tuple[int, ...]) -> str:

@@ -91,7 +91,7 @@ class TestAlgebraicProgrammingLanguage:
 
     def test_the_complement_operator_is_the_wikis_own(self) -> None:
         """The header is the wiki's ``!x`` definition, spaces aside."""
-        program = boolean.algebraic_programming_language("1110")
+        program = boolean.algebraic_programming_language("1101")
         assert program.startswith("!x={\nx&$0\n$1\n}\n")
 
     def test_a_one_entry_table_is_refused(self) -> None:
@@ -251,7 +251,7 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 18201, 8592),
+            (three, 18201, 8308),
             (five_input_sample(), 47399, 13195),
         ):
             inline = [
