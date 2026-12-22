@@ -150,9 +150,9 @@ keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
 FALSE's `poly n` split cost 1.36x at n = 12. Kiss's shared route reaches `T**2` workspace only
 because shared references are charged each time: its lazy state is an
 unforced chain that each level copies into w pending arguments, and at
-w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
-from 8,217 characters. Applying the state before passing it down cut that
-peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
+w = 16, n = 14 the peak holds 2,700,700 charged atoms in 4,540 distinct nodes
+from 10,567 characters (2026-12-22). Applying the state before passing it
+down cut that peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
 places an argument as `K c f`, which references `f` (2026-12-08).
 Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
 program (`T log² T` steps) because each round re-appends a P-bit copy of

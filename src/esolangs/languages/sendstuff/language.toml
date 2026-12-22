@@ -107,7 +107,8 @@ growth = "poly n"
 unit = "steps"
 
 [resource_evidence.workspace]
-# Anonymous roots preserve parser order, so include every other snapshot index.
+# The constant route's 0-test sends first and runs the rest inside its send:
+# each 0 below V's top 1 keeps a frame of V*S + y >= S, ~T bits; n of them.
 growth = "T log T"
 unit = "bits"
 

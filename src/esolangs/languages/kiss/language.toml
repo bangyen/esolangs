@@ -110,8 +110,8 @@ growth = "linear"
 unit = "rewrites"
 
 [resource_evidence.workspace]
-# Each of O(T/log T) state thunks holds at most (n+2)L atoms for L < 7T source
-# atoms.
+# O(T/log T) state thunks hold <= (n+2)L atoms each, L < 7T. Charged per
+# reference it is reached: 0.19-0.34 L^2 bits, 0.08 T^2 at n=14 (L = 0.65T).
 growth = "T**2"
 unit = "bits"
 
