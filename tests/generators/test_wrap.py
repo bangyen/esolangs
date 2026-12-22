@@ -1,6 +1,7 @@
 """Program wrapping and width handling."""
 
 import gzip
+import re
 from dataclasses import replace
 from functools import cache
 from pathlib import Path
@@ -210,8 +211,11 @@ def test_wrapping_only_breaks_between_tokens(name: str) -> None:
     # The space-delimited wrappers put the newline *where a space was*, so
     # there the newline turns back into that space; every other wrapper
     # inserts the newline between two adjacent commands, so it just goes
-    # away.  Either way no command may be dropped, reordered, or split.
-    assert plain in {wrapped.replace("\n", " "), wrapped.replace("\n", "")}
+    # away.  Shakespeare does both: a cue jammed after a sentence gets a
+    # newline of its own.  Either way no command may be dropped, reordered,
+    # or split.
+    pieces = map(re.escape, wrapped.split("\n"))
+    assert re.fullmatch(" ?".join(pieces), plain)
 
 
 @pytest.mark.medium
