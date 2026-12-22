@@ -100,9 +100,10 @@ version = 3
 construction = "esolangs.languages.smu.generator:smu_request"
 
 [resource_evidence.execution]
+# Each of the 8n input bits starts one fixed-length macro, and a literal is
+# one command whatever its length: O(n).
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # A final split expands to 97 characters and other splits add 80 to their

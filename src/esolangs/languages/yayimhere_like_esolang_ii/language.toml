@@ -135,9 +135,10 @@ growth = "linear"
 unit = "characters"
 
 [resource_evidence.execution]
+# An input costs O(1) steps, a node or picker dropping its unread half lazily;
+# the Church counts and list reader run at most n times: O(n).
 growth = "poly n"
 unit = "steps"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "poly n"

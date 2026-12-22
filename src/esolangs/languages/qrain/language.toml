@@ -62,9 +62,10 @@ version = 3
 construction = "esolangs.languages.qrain.generator:qrain_request"
 
 [resource_evidence.execution]
+# A tree is gated at 36n + 60 commands; a lookup walks a word of <= 12n cells
+# at O(1) a cell and an input: O(n).
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "poly n"

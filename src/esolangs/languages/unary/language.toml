@@ -99,9 +99,10 @@ version = 3
 construction = "esolangs.languages.unary.generator:unary_request"
 
 [resource_evidence.execution]
+# Under the 8^m-zero cap a program has at most nine commands, and each loop
+# runs once on a halting row: O(n) with the reads.
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "poly n"

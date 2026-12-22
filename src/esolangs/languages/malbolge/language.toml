@@ -114,9 +114,10 @@ arities = [17]
 bands = { "17" = "medium" }
 
 [resource_evidence.execution]
+# Straight-line setup, n reads in five fixed gadget groups, then one jump
+# through the table cell to a stub; no walk depends on the row.
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "poly n"

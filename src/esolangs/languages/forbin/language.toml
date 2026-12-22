@@ -86,9 +86,10 @@ version = 3
 construction = "esolangs.languages.forbin.generator:forbin_request"
 
 [resource_evidence.execution]
+# A statement is one unit however many names it assigns: the guards, shift
+# register and mask setup total O(n).
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "linear"

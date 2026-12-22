@@ -140,9 +140,10 @@ version = 3
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 
 [resource_evidence.execution]
+# A gate fires one generation after its inputs, so a row takes the circuit's
+# depth: O(n) for a fold or lookup, whose wide wires are one atomic value.
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # Which wires carry an event never depends on the inputs, so one walk finds

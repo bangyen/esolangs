@@ -113,9 +113,10 @@ version = 3
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
 
 [resource_evidence.execution]
+# The load and a tree path are O(n), one pop a level, and a leaf drains n+1;
+# the bank route adds <= 63 flags and <= 64 pop pairs: O(n).
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # The cursor peaks at the filled program's length: O(n) bits.

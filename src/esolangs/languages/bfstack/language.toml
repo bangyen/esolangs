@@ -114,9 +114,10 @@ version = 3
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
 
 [resource_evidence.execution]
+# Skipped inputs cost O(1) each; a block of <= 8 inputs walks a <= 255 index
+# and codes <= 51 apart, a constant: O(n).
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # From n=9 at most 255 opens and n-9 branches nest, each an O(n)-bit address,

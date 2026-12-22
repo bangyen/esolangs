@@ -73,9 +73,10 @@ version = 3
 construction = "esolangs.languages.fractran.generator:fractran_request"
 
 [resource_evidence.execution]
+# A unit is one fraction fired: a diagram or packed run fires O(n); the
+# chunked mover refills <= 15 x 2(span + 4) swaps, span about (n-7)n: O(n^2).
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "poly n"

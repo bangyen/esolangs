@@ -67,9 +67,10 @@ version = 3
 construction = "esolangs.languages.decleq.generator:decleq_request"
 
 [resource_evidence.execution]
+# Reads cost n and 47 normalizing passes cross <= n cells; a tree path is O(1)
+# a level and a lookup's pointer ladders total <= 8n: O(n).
 growth = "poly n"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "linear"
