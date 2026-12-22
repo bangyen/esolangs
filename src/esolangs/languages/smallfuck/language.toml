@@ -1,10 +1,6 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-constant_one_off_walk_cell_cutoff = { tables = [{ arity = 2, rule = "one" }, { arity = 3, rule = "one" }], benchmark = false, test = "test_boolean_smallfuck.py::test_constant_arms_and_banded_results_shrink_the_tree" }
-embedded_setter_width_floor = { tables = [{ arity = 3, rule = "dense" }], benchmark = false, test = "test_boolean_smallfuck.py::test_setters_are_equal_width_and_embedded_once" }
-
 [curation]
 backlinks = 66
 bf_derivative = true
@@ -15,17 +11,17 @@ generation_work = 12
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete; suffix inputs fold the selected word down to one answer"
+qualification = "a pointer walk, whose flags step the pointer to the row's index or the count of ones, a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete; suffix inputs fold the selected word down to one answer"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 38, "1" = 45, "2" = 50, "3" = 57, "4" = 57, "5" = 64, "6" = 74, "7" = 94 }, source_units = 109 }
-"00001100" = { commands_by_row = { "0" = 38, "1" = 45, "2" = 50, "3" = 57, "4" = 54, "5" = 61, "6" = 73, "7" = 80 }, source_units = 106 }
-"00110110" = { commands_by_row = { "0" = 53, "1" = 60, "2" = 72, "3" = 79, "4" = 65, "5" = 85, "6" = 84, "7" = 104 }, source_units = 126 }
-"0110" = { commands_by_row = { "0" = 18, "1" = 34, "2" = 25, "3" = 27 }, source_units = 34 }
-"01101001" = { commands_by_row = { "0" = 26, "1" = 51, "2" = 42, "3" = 35, "4" = 33, "5" = 44, "6" = 35, "7" = 42 }, source_units = 51 }
-"0110100110010110" = { commands_by_row = { "0" = 34, "1" = 68, "2" = 59, "3" = 43, "4" = 50, "5" = 52, "6" = 43, "7" = 59, "8" = 41, "9" = 61, "10" = 52, "11" = 50, "12" = 43, "13" = 59, "14" = 50, "15" = 52 }, source_units = 68 }
-"1101001101101101" = { commands_by_row = { "0" = 107, "1" = 112, "2" = 139, "3" = 157, "4" = 81, "5" = 86, "6" = 104, "7" = 109, "8" = 90, "9" = 108, "10" = 113, "11" = 131, "12" = 113, "13" = 118, "14" = 145, "15" = 163 }, source_units = 211 }
-"11111110" = { commands_by_row = { "0" = 39, "1" = 46, "2" = 51, "3" = 58, "4" = 58, "5" = 65, "6" = 75, "7" = 95 }, source_units = 110 }
+"00000001" = { commands_by_row = { "0" = 13, "1" = 16, "2" = 16, "3" = 18, "4" = 16, "5" = 18, "6" = 18, "7" = 20 }, source_units = 20 }
+"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 17, "5" = 17, "6" = 19, "7" = 19 }, source_units = 19 }
+"00110110" = { commands_by_row = { "0" = 14, "1" = 18, "2" = 20, "3" = 24, "4" = 25, "5" = 27, "6" = 28, "7" = 30 }, source_units = 30 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 12, "2" = 12, "3" = 14 }, source_units = 14 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 19, "4" = 17, "5" = 19, "6" = 19, "7" = 21 }, source_units = 21 }
+"0110100110010110" = { commands_by_row = { "0" = 16, "1" = 19, "2" = 19, "3" = 21, "4" = 19, "5" = 21, "6" = 21, "7" = 23, "8" = 19, "9" = 21, "10" = 21, "11" = 23, "12" = 21, "13" = 23, "14" = 23, "15" = 25 }, source_units = 25 }
+"1101001101101101" = { commands_by_row = { "0" = 17, "1" = 21, "2" = 23, "3" = 26, "4" = 28, "5" = 32, "6" = 34, "7" = 38, "8" = 39, "9" = 42, "10" = 45, "11" = 49, "12" = 50, "13" = 53, "14" = 54, "15" = 56 }, source_units = 56 }
+"11111110" = { commands_by_row = { "0" = 15, "1" = 17, "2" = 17, "3" = 19, "4" = 17, "5" = 19, "6" = 19, "7" = 21 }, source_units = 21 }
 
 [ablations]
 archive_refs = [
@@ -66,7 +62,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 3231
+size = 2591
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -74,7 +70,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 170
+size = 58
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -82,7 +78,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 365
+size = 55
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
@@ -94,6 +90,7 @@ construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 [resource_evidence.execution]
 # The word route folds its 2^k-cell word in each of k ~ n/2 suffix stages:
 # Theta(2^k k) = sqrt T log T, in sqrt T's poly n allowance; trees cost O(n^2).
+# The pointer walk's T commands win random tables only through n=11.
 growth = "sqrt T"
 unit = "commands"
 
@@ -120,7 +117,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3231 }
+source = { unit = "chars", value = 2591 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -132,7 +129,7 @@ notes = "Both polarities write one flag per answer in the gap before the suffix 
 kind = "measurement"
 audited = 2026-12-19
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3231 }
+source = { unit = "chars", value = 2591 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
@@ -144,10 +141,22 @@ notes = "Both arms of a prefix fork finish past the word's last mark, beside the
 kind = "measurement"
 audited = 2026-12-17
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 3231 }
+source = { unit = "chars", value = 2591 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 notes = "A wide word takes max(bl(r), (r-1)//2) suffix bits (bl(r) alone until 2026-12-18; (r-1)//2 saves 18.1% at n=15) and moves them past the inputs and the word (cell max(3n, 2h + 2^k)), racing the narrow word. Seed 1847 at ten inputs fell from 6362 to 4139 characters. Random tables (200 at n=6..8, 20 at n=9/10, 4 at n=11): 0% n=6, 5.3% n=7, 17.7% n=8, 28.7% n=9, 35.3% n=10, 16.2% n=11; one suffix bit fewer saves 2.2% at n=8 and one more 0%. Without the move the wide word overruns the suffix cells and loses 19.9% at n=6. Every row correct on 15 tables at n=6..10, one with an ignored input; reading the suffix bits one cell off gets 109/256 rows wrong. The narrow word it raced went with [ablations.one_way_words]."
+
+[ablations.pointer_walk]
+kind = "measurement"
+audited = 2026-12-22
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 2591 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+notes = "Each one-character slot flags the cell under the pointer and `[>]`, with as many `>` as the input's row weight, steps on when it is set, so the pointer stops at cell 3 plus the row's index; a leftward walk paints each answer and the index's lands on cell 2. A table symmetric in its essential inputs weighs each 1: at n=12 majority fell from 4674 to 70 characters, mod-3 8803 to 69, AND 447 to 65 and parity 204 to 69. Binary weights cost 2.5T + 3n: random tables (three a size, seeds 7000+n+s) fell 78.4/72.3/74.2/66.5/56.7/47.6/31.7/19.1/4.4% at n=3..11 and tie at n=12, where the word lookup stays; seed 1847 at ten inputs fell from 3231 to 2591. The 256 three-input tables total 7054 characters against 30627 and the four-input maximum is 61 against 239. Every row right on 1776 tables through four inputs at five widths and 276 more at n=5..11, with and without ignored inputs; a dropped mark gets 35 of 128 rows wrong and a dropped step 131 of 256 (notes/smallfuck-count/verify.py, measure.py). The pair is the same for every table (tests/proofs/test_conventions.py): `>` slots, 28 characters for that majority, would give each route its own."

@@ -1,8 +1,7 @@
-"""Executed tests for the Smallfuck banded-result tree."""
+"""Executed tests for the Smallfuck pointer walk and banded-result tree."""
 
 import random
 from itertools import pairwise
-from unittest.mock import patch
 
 import pytest
 
@@ -13,13 +12,12 @@ from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.debugger import make_vm
 from esolangs.generation.anf import anf_coefficients
 from esolangs.generation.helpers import in_input_order
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.requests import TruthTable
 from esolangs.languages.smallfuck import _tree
 from esolangs.languages.smallfuck import generator as boolean
-from esolangs.languages.smallfuck._tree import _smallfuck_tree
+from esolangs.languages.smallfuck._tree import PAIR, _smallfuck_tree
 from esolangs.languages.smallfuck.generator import (
     BAND,
-    PAIR,
     _paired_roots,
     _smallfuck_ordered,
     smallfuck,
@@ -29,7 +27,6 @@ from esolangs.languages.smallfuck.tests.witnesses import resource_tables
 from esolangs.registry import LANGUAGES
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
-from scripts.docs.evidence import construction_boundaries
 from tests.support.generator_support import (
     assert_saved_rows,
     assert_shared_program,
@@ -49,27 +46,25 @@ def test_first_eight_tables_through_three_inputs(n: int) -> None:
         table = f"{value:0{width}b}"
         template = smallfuck(table)
         for row, bit in enumerate(table):
-            assert run_filled(run, template, [PAIR] * n, row, n) == bit
+            assert _filled(template, row, n) == bit
+
+
+def _banded(table: str) -> str:
+    """Return the shortest layout that walks the 4n input cells."""
+    return boolean._banded(TruthTable(table)).source
+
+
+def _filled(template: str, row: int, n: int) -> str:
+    return run_filled(run, template, [("x", "*")] * n, row, n)
 
 
 def test_setters_are_equal_width_and_embedded_once() -> None:
-    language = esolangs.Language("Smallfuck")
-    for witness in construction_boundaries(language.name)[
-        "embedded_setter_width_floor"
-    ]:
-        table = witness.table()
-        floor = len(PAIR[0])
-        for width in (floor - 1, floor):
-            with patch.object(boolean, "_narrow", wraps=boolean._narrow) as narrow:
-                artifact = language.generate(table, width=width)
-            assert narrow.call_count == int(width < floor)
-            assert_saved_rows(language, artifact, table, range(len(table)))
-
     _check_constants()
     assert len(PAIR[0]) == len(PAIR[1]) == 4
     for n in range(1, 8):
-        template = smallfuck("01" * (1 << (n - 1)))
-        assert template.count(TEMPLATE_CHAR) == 4 * n
+        table = "01" * (1 << (n - 1))
+        assert _banded(table).count(TEMPLATE_CHAR) == 4 * n
+        assert smallfuck(table).count(TEMPLATE_CHAR) == n
 
 
 def test_source_growth_is_linear() -> None:
@@ -81,22 +76,15 @@ def test_source_growth_is_linear() -> None:
 @pytest.mark.medium
 def test_constant_arms_and_banded_results_shrink_the_tree() -> None:
     """Pin the Davio source premium at small arities and execute its mixed term."""
-    language = esolangs.Language("Smallfuck")
-    for witness in construction_boundaries(language.name)[
-        "constant_one_off_walk_cell_cutoff"
-    ]:
-        table = witness.table()
-        artifact = language.generate(table)
-        assert artifact.source.startswith(">>*<<") == (witness.arity == 3)
-        assert_saved_rows(language, artifact, table, range(len(table)))
-
-    assert len(smallfuck("0001")) == 79
-    assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 30627
+    assert len(_banded("0001")) == 79
+    assert sum(len(_banded(f"{value:08b}")) for value in range(256)) == 30630
+    assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 7054
     for code in range(256):
         table = f"{code:08b}"
-        template = smallfuck(table)
+        banded, public = _banded(table), smallfuck(table)
         for row, expected in enumerate(table):
-            assert run_filled(run, template, [PAIR] * 3, row, 3) == expected
+            assert run_filled(run, banded, [PAIR] * 3, row, 3) == expected
+            assert _filled(public, row, 3) == expected
 
     table = multiple_tables()[0]
     template = esolangs.generate("Smallfuck", table)
@@ -370,16 +358,9 @@ def test_davio_weights_use_spare_band_cells(
         assert run_filled(run, template, [PAIR] * n, row, n) == table[row]
 
     assert _tree.anf_coefficients is anf_coefficients
-    assert _tree.constant_output is boolean.constant_output is constant_output
-    for modules, name, broken, table, row, expected in (
-        ((_tree,), "anf_coefficients", lambda _: (0,) * 4, "0001", 3, "1"),
-        ((_tree, boolean), "constant_output", lambda _: "1", "00000010", 0, "0"),
-    ):
-        with monkeypatch.context() as fault:
-            for module in modules:
-                fault.setattr(module, name, broken)
-            n = len(table).bit_length() - 1
-            assert run_filled(run, smallfuck(table), [PAIR] * n, row, n) != expected
+    with monkeypatch.context() as fault:
+        fault.setattr(_tree, "anf_coefficients", lambda _: (0,) * 4)
+        assert run_filled(run, _banded("0001"), [PAIR] * 2, 3, 2) != "1"
 
 
 @pytest.mark.parametrize(
@@ -395,10 +376,66 @@ def test_davio_weights_use_spare_band_cells(
 def test_pinned_template_sizes(table: str, size: int) -> None:
     """Pin the banded tree, paired decoder and dense word lookup."""
     n = len(table).bit_length() - 1
-    template = smallfuck(table)
+    template = _banded(table)
     assert len(template) == size
     for row in range(0, len(table), max(1, len(table) // 16)):
         assert run_filled(run, template, [PAIR] * n, row, n) == table[row]
+
+
+@pytest.mark.parametrize(
+    ("counts", "ignored", "source"),
+    [
+        (
+            "0000000111111",
+            (),
+            ">>>$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]$[>]<<<<<<<<*<*<*<*<*<*",
+        ),
+        (
+            "0101010101",
+            (0, 5, 11),
+            "$>>>$[>]$[>]$[>]$[>]$>$[>]$[>]$[>]$[>]$[>]$><<<<*<<*<<*<<*<<*",
+        ),
+        ("1", tuple(range(12)), "$$$$$$$$$$$$>>*"),
+    ],
+    ids=["majority", "parity-ignoring-three", "one"],
+)
+def test_symmetric_tables_count_ones_with_the_pointer(
+    counts: str, ignored: tuple[int, ...], source: str
+) -> None:
+    """Majority at n=12 was 4,674 characters on the banded routes."""
+    n = 12
+    kept = [i for i in range(n) if i not in ignored]
+    table = "".join(
+        counts[sum(row >> (n - 1 - i) & 1 for i in kept)] for row in range(1 << n)
+    )
+    template = smallfuck(table)
+    assert template == source
+    for row in range(0, 1 << n, 13):
+        assert _filled(template, row, n) == table[row]
+    # A dropped mark answers the wrong count.
+    broken = template.replace("*", "", 1)
+    assert any(_filled(broken, row, n) != table[row] for row in range(1 << n))
+
+
+@pytest.mark.parametrize("dropped", [(), (2,), (0, 5)])
+def test_dense_tables_index_rows_with_the_pointer(dropped: tuple[int, ...]) -> None:
+    """Random tables: 72.3% shorter at n=4, 19.1% at n=10, longer from n=12."""
+    n = 6
+    kept = [i for i in range(n) if i not in dropped]
+    rng = random.Random(11)
+    dense_rows = "".join(rng.choice("01") for _ in range(1 << len(kept)))
+    table = "".join(
+        dense_rows[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)]
+        for row in range(1 << n)
+    )
+    template = smallfuck(table)
+    assert len(template) < len(_banded(table))
+    assert template.count("[") == len(kept)
+    for row in range(1 << n):
+        assert _filled(template, row, n) == table[row]
+    # One step fewer in the walk reads the neighbouring row.
+    broken = template.replace("<", "", 1)
+    assert any(_filled(broken, row, n) != table[row] for row in range(1 << n))
 
 
 def _check_constants() -> None:
@@ -426,16 +463,16 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     maximum = max(
         len(smallfuck(f"{word:016b}")) for word in range(start, start + 32768)
     )
-    assert maximum <= 239
+    assert maximum <= 61
     if prefix == 1:  # The attaining table starts with 1.
-        assert maximum == 239
+        assert maximum == 61
 
 
 def test_five_input_source_size_witness() -> None:
     (table,) = resource_tables(5)
     language = esolangs.Language("Smallfuck")
     program = esolangs.generate("Smallfuck", table)
-    assert len(program.source) == 429
+    assert len(program.source) == 99
     assert_saved_rows(language, program, table, range(len(table)))
 
 
@@ -463,9 +500,9 @@ def test_word_lookup_clears_discarded_input_cells(dropped: tuple[int, int]) -> N
     table = "".join(
         word[int("".join(f"{row:08b}"[i] for i in kept), 2)] for row in range(256)
     )
-    language = esolangs.Language("Smallfuck")
-    program = language.generate(table)
-    body = _word_body(word, 8, kept, len(program.source))
+    source = _banded(table)
+    body = _word_body(word, 8, kept, len(source))
     assert body is not None
-    assert program.source == TEMPLATE_CHAR * 32 + body
-    assert_saved_rows(language, program, table, range(len(table)))
+    assert source == TEMPLATE_CHAR * 32 + body
+    for row in range(len(table)):
+        assert run_filled(run, source, [PAIR] * 8, row, 8) == table[row]

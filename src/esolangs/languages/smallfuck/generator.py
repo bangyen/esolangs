@@ -1,4 +1,11 @@
-"""Smallfuck Boolean templates: banded Davio trees, word lookups and affine chains.
+"""Smallfuck Boolean templates: pointer walks, banded Davio trees and word lookups.
+
+Every slot is one character, ``*`` or a no-op, on the cell under the
+pointer.  A pointer walk follows each with ``[>]``, as many ``>`` as the
+input weighs, so the pointer stops at cell 3 plus the row's index and a
+leftward walk paints that index's answer onto cell 2
+(:func:`_pointer_walk`); a table symmetric in its essential inputs indexes
+by their count of ones.  The other routes step three cells after a slot.
 
 For suffix inputs y,z, write f=K xor yA xor zB xor yzC.  Prefix leaves
 XOR K into the result and A/B/C into three spare band-five cells; one
@@ -8,8 +15,8 @@ depth. A word lookup stores one flag per answer between the compacted prefix
 and the suffix inputs, which move past it. Affine tables also race an XOR chain.
 
 Size:
-    O(T) dense; n=10 random 1847: 3,231 chars, n=10 parity: 170 chars,
-    n=10 and: 365 chars. Constants: zero 4n; one min(7n - 1, 4n + 5).
+    O(T) dense; n=10 random 1847: 2,591 chars, n=10 parity: 58 chars,
+    n=10 and: 55 chars. Constants: zero n; one n + 3.
 
 Decisions:
     Two-input Davio saves 32.13/29.84% at n=7/8; small tables grow and
@@ -19,6 +26,8 @@ Decisions:
     ([ablations.answer_words]) with the suffix bits moved past it
     ([ablations.far_suffix_20261217]), never walked back over
     ([ablations.one_way_words]).
+    The pointer walk wins every symmetric table and random tables through
+    eleven inputs ([ablations.pointer_walk]).
 """
 
 from collections.abc import Callable
@@ -30,7 +39,11 @@ from esolangs.generation.helpers import (
     in_input_order,
     move_text,
 )
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    WeightedLookup,
+    input_weights,
+    symmetric_lookup,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest, TruthTable
 from esolangs.generation.shared_block import (
     FoldedTree,
@@ -39,9 +52,14 @@ from esolangs.generation.shared_block import (
     repeated_bank,
     repeated_blocks,
 )
-from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
-from esolangs.generation.wrap import TokenWrapper, balance_score
-from esolangs.languages.smallfuck._tree import _INPUT, BAND, PAIR, _smallfuck_tree
+from esolangs.generation.template import (
+    InputSlot,
+    TemplateLayout,
+    TemplateToken,
+    layout_fragments,
+)
+from esolangs.generation.wrap import TokenWrapper
+from esolangs.languages.smallfuck._tree import _INPUT, BAND, _smallfuck_tree
 from esolangs.languages.smallfuck.lookup import shorter_word
 
 _NARROW_INPUT = InputSlot(1, ("x", "*"))
@@ -54,6 +72,45 @@ def smallfuck(truth_table: str, width: int | None = None) -> str:
 
 
 def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
+    n = table.arity
+    lookup = input_weights(table.bits, n)
+    natural = _pointer_walk(symmetric_lookup(lookup) or lookup)
+    if len(natural.source) > len(_INPUT) * n:
+        # Every other route spends 4n characters on its input walk.
+        natural = min(
+            _narrow(_banded(table)), natural, key=lambda layout: len(layout.source)
+        )
+    if width is None or width <= 0:
+        return natural
+    return _WRAPPER.wrap_template(natural, width)
+
+
+def _pointer_walk(lookup: WeightedLookup) -> TemplateLayout:
+    """Return the layout whose pointer stops at the row's index in ``lookup``.
+
+    A set slot's ``[>]`` steps its weight and leaves the flag behind, at
+    cell 3 or above; an ignored input's flag is stepped over, or stays on
+    cell 0 before the first weighed one.  Walking left from the stop, the
+    index's answer is the one painted on cell 2, and running off the left
+    end halts.  Majority at n=12: 4,674 -> 70 chars.
+    """
+    weights, table = lookup
+    lead = next((i for i, weight in enumerate(weights) if weight), len(weights))
+    rest = weights[lead:]
+    # A constant leaves no flag, so its one answer is painted in place.
+    start = 3 if rest else 2
+    marks = "<".join("*" if bit == "1" else "" for bit in table)
+    walk = ("<" * (start - 2 + rest.count(0)) + marks).rstrip("<")
+    parts: list[TemplateToken] = [*(_NARROW_INPUT,) * lead]
+    parts.append(">" * start if walk else "")
+    for weight in rest:
+        parts += [_NARROW_INPUT, "[" + ">" * weight + "]" if weight else ">"]
+    parts.append(walk)
+    return layout_fragments(parts)
+
+
+def _banded(table: TruthTable) -> TemplateLayout:
+    """Return the shortest of the tree, chain and word layouts."""
     truth_table = table.bits
     analyze = cache(partial(FoldedTree.build, include_single=True))
     natural = in_input_order(truth_table, partial(_smallfuck_ordered, analyze=analyze))
@@ -78,9 +135,6 @@ def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
         if negate or complement
     ]
     natural = min(natural, *twins, key=lambda layout: len(layout.source))
-    if n >= 3 and constant_output(truth_table) == "1":
-        # Cell 2 is outside the input walk: set it before walking away.
-        natural = layout_fragments((">>*<<", *(_INPUT,) * n))
     if (form := table.affine()) is not None and any(form.coefficients):
         natural = min(
             natural,
@@ -89,11 +143,7 @@ def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
         )
     if n >= 6 and (body := shorter_word(truth_table, n, len(natural.source) - 4 * n)):
         natural = layout_fragments((*(_INPUT,) * n, body))
-    if width is None or width <= 0:
-        return natural
-    if width < len(_INPUT):
-        natural = _narrow(natural)
-    return _WRAPPER.wrap_template(natural, width)
+    return natural
 
 
 def _narrow(layout: TemplateLayout) -> TemplateLayout:
@@ -116,13 +166,6 @@ def _xor_chain(n: int, bias: int, coefficients: tuple[int, ...]) -> TemplateLayo
         down, up = move_text(here, below, ">", "<"), move_text(below, here, ">", "<")
         out.append(f"[*{down}*{up}]{down}")
     return layout_fragments((*(_INPUT,) * n, "".join(out), "*" if bias else ""))
-
-
-def smallfuck_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
-    """Keep the pointer walk outside narrow one-character input slots."""
-    clean = template.replace("\n", "").removeprefix(">>*<<")
-    pair = ("x", "*") if clean.startswith("$>>>") else PAIR
-    return (pair,) * n
 
 
 def _smallfuck_ordered(
@@ -233,11 +276,5 @@ def smallfuck_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def smallfuck_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Compare fits using the full and narrow setter layouts."""
-    default = request.template_source()
-    return min(
-        default,
-        _WRAPPER.fit_template(default, minimum=len(_INPUT)),
-        _WRAPPER.fit_template(_narrow(default), maximum=len(_INPUT) - 1),
-        key=lambda layout: balance_score(layout.source),
-    )
+    """Compare the single line with its balanced fit."""
+    return _WRAPPER.balance_template(request.template_source())

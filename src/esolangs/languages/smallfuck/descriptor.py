@@ -37,13 +37,7 @@ def _backend() -> BackendDefinition:
                 "esolangs.languages.smallfuck.generator", "smallfuck_balance_request"
             ),
         ),
-        template=TemplateSpec(
-            setters=FunctionRef(
-                "esolangs.languages.smallfuck.generator",
-                "smallfuck_setters",
-                ("template", "n"),
-            )
-        ),
+        template=TemplateSpec(pair=("x", "*")),
     )
 
 
