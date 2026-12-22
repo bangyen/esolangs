@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import random
 import re
 
 import pytest
@@ -78,6 +79,43 @@ def test_the_structural_conventions_hold_where_the_template_is_made() -> None:
                 assert all(
                     len(zero) == len(one) for zero, one in template.bindings.setters
                 )
+
+
+def _pair_tables(n: int) -> tuple[str, ...]:
+    """Tables whose routes differ most: constants, AND/OR and duals, random."""
+    size = 1 << n
+    rng = random.Random(n)
+    return (
+        "0" * size,
+        "1" * size,
+        "0" * (size - 1) + "1",
+        "0" + "1" * (size - 1),
+        "1" * (size - 1) + "0",
+        "1" + "0" * (size - 1),
+        *_tables(n),
+        *(format(rng.getrandbits(size), f"0{size}b") for _ in range(8)),
+    )
+
+
+def test_one_pair_a_mode_whatever_the_table() -> None:
+    """At one width and arity the (zero, one) pair never depends on the table.
+
+    Emblema and 2D-Reverse once swapped the pair to read inputs inverted, so
+    the filler did the NOT (reverted 2026-12-22); Eval's constants and
+    Underload's routes each used their own pair.  A pair may follow the
+    width or n (Bitdeque's short load through n = 3), which the filler knows.
+    """
+    for name in _embedding():
+        for options in ({}, {"width": 1}):
+            for n in (1, 2, 3, 5):
+                pairs = {
+                    pair
+                    for table in _pair_tables(n)
+                    for pair in esolangs.generate(
+                        name, table, **options
+                    ).bindings.setters
+                }
+                assert len(pairs) == 1, f"{name} {options} n={n}: {sorted(pairs)}"
 
 
 @pytest.mark.slow  # builds and fills every embedding generator at n=2, 3 and 5
