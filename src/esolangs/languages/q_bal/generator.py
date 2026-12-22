@@ -6,7 +6,8 @@ inputs; each ``in`` pops one input line, weighted by its place in that row,
 so the exponent is the row and ``|2`` keeps the answer bit.  A constant run
 of 64 or more rows is written ``2^b-2^a`` (a zero run not at all), when
 that is shorter than the literal.  An ignored
-input is read as ``in\0``. A constant table prints ``b+0\(in+...+in)``.
+input is read as ``in\0``. A constant table prints ``0\(in+...+in)``,
+or ``1+`` that; a table set only at row 0 is ``0^(...)``.
 Projected parity uses ``(in+...+in)|2->out``, adding one for its
 complement. Both forms read every input in source order.
 A table symmetric in its essential inputs weights each ``in`` by one: the
@@ -90,7 +91,9 @@ def _powers(value: int) -> str:
 def _emit(projection: InputProjection) -> str:
     n, kept, table = projection
     if not kept:
-        return f"{table[0]}+0\\({'+'.join(['in'] * n)})->out"
+        # Zero is the product alone; one adds it to 1.
+        lead = "" if table[0] == "0" else "1+"
+        return f"{lead}0\\({'+'.join(['in'] * n)})->out"
     if (bias := parity_bias(table)) is not None:
         essential = set(kept)
         terms = ["in" if i in essential else "in\\0" for i in range(n)]
@@ -127,6 +130,9 @@ def _lookup(table: str, weights: tuple[int, ...], mask: int) -> str:
     for weight in weights:
         read = "(1-in)" if weight & mask else "in"
         terms.append(read if weight == 1 else f"{read}\\{weight}")
+    if number == "1":
+        # Only row 0 is set: 0^row is 1 there and 0 elsewhere (0^0 = 1).
+        return f"0^({'+'.join(terms)})->out"
     return f"{number}/2^({'+'.join(terms)})|2->out"
 
 
