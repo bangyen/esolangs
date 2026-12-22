@@ -9,8 +9,8 @@ shared lookup answers (:func:`_bfstack_coded`).  Wider tables branch on the
 leading inputs into blocks, which rejoin before the last inputs are read.
 
 Size:
-    O(T) chars; parity and and are linear in n. n=10 parity: 665 chars,
-    n=10 and: 638 chars, n=10 random 1847: 3,191 chars.
+    O(T) chars; parity and and are linear in n. n=10 parity: 664 chars,
+    n=10 and: 637 chars, n=10 random 1847: 3,189 chars.
     Constants use L=n+50+b chars/commands;
     written workspace 6+6n+bl(L)+bl(n) bits: the reads stay, 6 bits each.
     A projected identity of input k (from 0) retains its raw input byte
@@ -65,7 +65,9 @@ def _bfstack_decoder(values: Sequence[int]) -> str:
     # Each entered open consumes one index notch. Clear any surplus before
     # unwinding, so the restored zero exits each open after one pass.
     # The reversed differences telescope, so the cell ends on its value.
-    return "[-" * last_change + "[-]" + "".join(reversed(unwinds))
+    # The deepest open needs no notch of its own: the clear zeroes the cell
+    # whether or not it was decremented first.
+    return "[-" * (last_change - 1) + "[[-]" + "".join(reversed(unwinds))
 
 
 def _bfstack_small(

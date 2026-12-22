@@ -215,7 +215,7 @@ def test_small_tables_execute_with_the_specialized_route() -> None:
                 total += len(program)
             for row, expected in enumerate(table):
                 assert run_bfstack(program, list(format(row, f"0{n}b"))) == expected
-    assert total == 60_694
+    assert total == 60_399
 
 
 def _check_identities() -> None:

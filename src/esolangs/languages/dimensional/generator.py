@@ -22,8 +22,8 @@ a bare ``>`` after a byte steps along the dimension the byte names.  Clearing
 those dimensions costs at most 910 characters once.
 
 Size:
-    O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 743 chars,
-    n=10 and: 298 chars, n=10 majority: 687 chars.
+    O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 741 chars,
+    n=10 and: 296 chars, n=10 majority: 685 chars.
     n=11 random 1847: 1,435 chars, n=14: 7,513 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
@@ -92,9 +92,11 @@ def _program(truth_table: str, width: int | None = None) -> str:
         else:
             tail = f":{bit}."
         constant = "d" * n + tail
-        return wrap_program(constant, "dimensional", width)
+        return wrap_program(_drop_opening_shift(constant), "dimensional", width)
     if width == 1 and n <= 2:
-        return wrap_program(_dimensional_bare(truth_table, n), "dimensional", width)
+        return wrap_program(
+            _drop_opening_shift(_dimensional_bare(truth_table, n)), "dimensional", width
+        )
     # An ignored input is a bare ``d``: the next read overwrites its byte.
     original = truth_table
     weights, truth_table = input_weights(truth_table, n)
@@ -118,8 +120,26 @@ def _program(truth_table: str, width: int | None = None) -> str:
         limit = len(original) // n
         candidates = [c for c in candidates if c.count("+") + c.count(":") <= limit]
         if not candidates:
-            return wrap_program(_guarded_lookup(original, n), "dimensional", width)
-    return wrap_program(min(candidates, key=len), "dimensional", width)
+            return wrap_program(
+                _drop_opening_shift(_guarded_lookup(original, n)), "dimensional", width
+            )
+    return wrap_program(
+        _drop_opening_shift(min(candidates, key=len)), "dimensional", width
+    )
+
+
+def _drop_opening_shift(program: str) -> str:
+    """Drop an opening ``>d``/``<d`` along an axis nothing reads absolutely.
+
+    Every cell starts at 0, so the run from a shifted origin is the run
+    translated along ``d``; only ``?d``, ``!d`` and ``{d`` see the shift.
+    """
+    move = re.match(r"[<>](\d+)", program)
+    if move is None or "$" in program or "*" in program:
+        return program
+    if re.search(rf"[?!{{]{move[1]}(?!\d)", program):
+        return program
+    return program[move.end() :]
 
 
 def _guarded_lookup(table: str, n: int) -> str:

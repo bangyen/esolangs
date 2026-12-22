@@ -18,14 +18,14 @@ labels = ["minterms"]
 qualification = "zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 2 or 4 rows, on unwind"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 206, "1" = 215, "2" = 215, "3" = 224, "4" = 215, "5" = 224, "6" = 224, "7" = 236 }, source_units = 232 }
-"00001100" = { commands_by_row = { "0" = 157, "1" = 157, "2" = 166, "3" = 166, "4" = 174, "5" = 174, "6" = 186, "7" = 186 }, source_units = 183 }
-"00110110" = { commands_by_row = { "0" = 206, "1" = 215, "2" = 223, "3" = 232, "4" = 236, "5" = 248, "6" = 253, "7" = 265 }, source_units = 257 }
-"0110" = { commands_by_row = { "0" = 155, "1" = 167, "2" = 167, "3" = 179 }, source_units = 177 }
-"01101001" = { commands_by_row = { "0" = 206, "1" = 218, "2" = 218, "3" = 230, "4" = 218, "5" = 230, "6" = 230, "7" = 242 }, source_units = 238 }
-"0110100110010110" = { commands_by_row = { "0" = 257, "1" = 269, "2" = 269, "3" = 281, "4" = 269, "5" = 281, "6" = 281, "7" = 293, "8" = 269, "9" = 281, "10" = 281, "11" = 293, "12" = 281, "13" = 293, "14" = 293, "15" = 305 }, source_units = 299 }
-"1101001101101101" = { commands_by_row = { "0" = 268, "1" = 277, "2" = 273, "3" = 285, "4" = 301, "5" = 309, "6" = 303, "7" = 312, "8" = 300, "9" = 312, "10" = 324, "11" = 336, "12" = 328, "13" = 337, "14" = 333, "15" = 345 }, source_units = 346 }
-"11111110" = { commands_by_row = { "0" = 207, "1" = 216, "2" = 216, "3" = 225, "4" = 216, "5" = 225, "6" = 225, "7" = 237 }, source_units = 233 }
+"00000001" = { commands_by_row = { "0" = 206, "1" = 215, "2" = 215, "3" = 224, "4" = 215, "5" = 224, "6" = 224, "7" = 238 }, source_units = 231 }
+"00001100" = { commands_by_row = { "0" = 157, "1" = 157, "2" = 166, "3" = 166, "4" = 174, "5" = 174, "6" = 188, "7" = 188 }, source_units = 182 }
+"00110110" = { commands_by_row = { "0" = 206, "1" = 215, "2" = 223, "3" = 232, "4" = 236, "5" = 248, "6" = 253, "7" = 267 }, source_units = 256 }
+"0110" = { commands_by_row = { "0" = 155, "1" = 167, "2" = 167, "3" = 181 }, source_units = 176 }
+"01101001" = { commands_by_row = { "0" = 206, "1" = 218, "2" = 218, "3" = 230, "4" = 218, "5" = 230, "6" = 230, "7" = 244 }, source_units = 237 }
+"0110100110010110" = { commands_by_row = { "0" = 257, "1" = 269, "2" = 269, "3" = 281, "4" = 269, "5" = 281, "6" = 281, "7" = 293, "8" = 269, "9" = 281, "10" = 281, "11" = 293, "12" = 281, "13" = 293, "14" = 293, "15" = 307 }, source_units = 298 }
+"1101001101101101" = { commands_by_row = { "0" = 268, "1" = 277, "2" = 273, "3" = 285, "4" = 303, "5" = 311, "6" = 303, "7" = 312, "8" = 300, "9" = 312, "10" = 324, "11" = 338, "12" = 328, "13" = 337, "14" = 335, "15" = 347 }, source_units = 344 }
+"11111110" = { commands_by_row = { "0" = 207, "1" = 216, "2" = 216, "3" = 225, "4" = 216, "5" = 225, "6" = 225, "7" = 239 }, source_units = 232 }
 
 [ablations]
 archive_refs = [
@@ -87,7 +87,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 665
+size = 664
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -95,7 +95,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 638
+size = 637
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
@@ -104,7 +104,7 @@ construction = "esolangs.languages.bfstack.generator:bfstack_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 3191
+size = 3189
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
