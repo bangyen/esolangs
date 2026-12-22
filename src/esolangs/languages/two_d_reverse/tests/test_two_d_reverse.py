@@ -73,7 +73,6 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
     from esolangs.generation.projection import essential_inputs
     from esolangs.languages.two_d_reverse.descriptor import PAIR
     from esolangs.languages.two_d_reverse.generator import _lookup, _render
-    from esolangs.languages.two_d_reverse.proof_formulas import workspace_terms
     from scripts.benchmark import WrittenState
 
     template = _render(_lookup(table, 3, essential_inputs(table, 3)))
@@ -90,7 +89,6 @@ def test_workspace_attained_on_each_layout(table: str) -> None:
             written.sample(machine.workspace_snapshot())
         assert machine.io.getvalue().splitlines()[0] == f"{answer} 0"
         peak = max(peak, written.bits)
-    assert workspace_terms(3, template.source)["W"] == peak
 
 
 @pytest.mark.parametrize("commonest", list(permutations(("00", "01", "10", "11"), 2)))

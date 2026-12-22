@@ -1,0 +1,99 @@
+# Language-owned data, one section per dataset; aggregators read
+# only their own section and skip this file when it is absent.
+
+[curation]
+# Wiki page "Vertical bar" (titled |), rev. 207943; 1 backlink
+# (User:Dragoneater67) on 2026-12-21.  Tagged Unimplemented in both
+# revisions, which link no implementation; no Talk page.
+backlinks = 1
+admitted = 2026-12-21T16:10:00+00:00
+
+[proof_status]
+labels = ["parameterized lookup"]
+qualification = "the table's complement is written one cell an index below the inputs' start; each input of weight w writes its bit and, on a 1, detours through the second row to move the pointer w cells down; the last ? reads the complement and enters a loop that writes the answer back and stands still"
+
+[catalogue]
+folding_constant = "not a tree: a constant table is one cell, and each input only writes its bit"
+
+[schemes]
+folds_without_tree = true
+
+[ablations]
+version = 1
+archive_context = {}
+
+[ablations.stride_one_table]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 1166, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-21
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+notes = "The table one cell an index, read one cell below the pointer, which every scratch write lies above: 6T+16n+10 in one row of writes, 4T+16n+14 folded (folded_writes). A stride-3 table with scratch tracks and a three-row exit took 23.5 characters a row at n=6 (1,505 against 490; notes/vbar/proto.py)."
+
+[ablations.folded_writes]
+kind = "replay"
+baseline_revision = "2770424335e00ebf02bbfe4f1bbbff6011bf54e0"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 1674, after = 1166, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1, 127, 255]
+scale = 1
+audited = 2026-12-21
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+notes = "The writes fill only row 0, so row 1 under them was 2T blank columns. Row 0 now writes half and turns down with 1?, row 1 writes the rest leftward and wraps into the detours turned 180 degrees: 6T+16n+10 to 4T+16n+14 characters, 30.3/32.4/32.8/33.0% at n=8/10/11/12 (worst of three random tables). Every table to n=3, 4,960 rows at n=4..8 and 64-row samples to n=12 answer; every cell is written before it is read. Scripts: notes/gap-reattempt/round2/vertical_bar/."
+
+[audits]
+blind_reimplementation = 2026-12-21
+
+[evidence]
+version = 1
+
+[[evidence.anchors]]
+arity = 4
+rule = "parity"
+size = 142
+unit = "chars"
+scale = 1
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+
+[resource_evidence]
+version = 3
+construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
+
+[resource_evidence.execution]
+# The writes once, the fold's turn, a detour per set input, and the loop to
+# its first repeat.
+growth = "linear"
+unit = "commands"
+
+[resource_evidence.workspace]
+# T+2 tape cells and where they start, the pointer, and the counter's row,
+# column and heading.
+growth = "linear"
+unit = "bits"
+
+[resource_evidence.scaling]
+growth = "linear"
+unit = "characters"
+
+[semantic_evidence]
+version = 1
+kind = "model"
+contract = "interpreter.py"
+tests = [
+    "src/esolangs/languages/vertical_bar/tests/test_vertical_bar.py::test_random_programs_match_the_model",
+]
+
+[generator_sizes]
+"00000001" = { commands_by_row = { "0" = 58, "1" = 72, "2" = 72, "3" = 86, "4" = 76, "5" = 90, "6" = 90, "7" = 109 }, source_units = 94 }
+"00001100" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 54, "3" = 54, "4" = 59, "5" = 59, "6" = 68, "7" = 68 }, source_units = 64 }
+"00110110" = { commands_by_row = { "0" = 58, "1" = 72, "2" = 77, "3" = 91, "4" = 76, "5" = 95, "6" = 95, "7" = 104 }, source_units = 94 }
+"0110" = { commands_by_row = { "0" = 38, "1" = 57, "2" = 57, "3" = 66 }, source_units = 62 }
+"01101001" = { commands_by_row = { "0" = 58, "1" = 77, "2" = 77, "3" = 86, "4" = 81, "5" = 90, "6" = 90, "7" = 109 }, source_units = 94 }
+"0110100110010110" = { commands_by_row = { "0" = 90, "1" = 109, "2" = 109, "3" = 118, "4" = 113, "5" = 122, "6" = 122, "7" = 141, "8" = 121, "9" = 130, "10" = 130, "11" = 149, "12" = 134, "13" = 153, "14" = 153, "15" = 162 }, source_units = 142 }
+"1101001101101101" = { commands_by_row = { "0" = 95, "1" = 109, "2" = 104, "3" = 123, "4" = 108, "5" = 122, "6" = 127, "7" = 141, "8" = 116, "9" = 135, "10" = 135, "11" = 144, "12" = 139, "13" = 153, "14" = 148, "15" = 167 }, source_units = 142 }
+"11111110" = { commands_by_row = { "0" = 63, "1" = 77, "2" = 77, "3" = 91, "4" = 81, "5" = 95, "6" = 95, "7" = 104 }, source_units = 94 }

@@ -23,6 +23,11 @@ of answers has a line that puts its place in a de Bruijn sequence in ``a``.
 One shared line adds the held inputs' row to it in the same way and counts
 along the sequence.
 
+Reversed ([ablations.reversed_count]).  The index register is instead
+raised to the last row's index, 2^(m-1) + 2^m - 1, and ``!`` makes the row
+register current, so the count climbs from the row: test k catches row
+T-1-k.  AND, whose one 1 is the last row, needs one test, not 2^m.
+
 The template races a shared route (shared.py), one line a level holding
 4 times the subtable index, taken where strictly shorter.
 
@@ -84,8 +89,13 @@ def _count(names: list[str], default: str) -> list[str]:
     return units
 
 
-def _layout(truth_table: str, held: int = 0, width: int = 0) -> TemplateLayout | None:
+def _layout(
+    truth_table: str, held: int = 0, width: int = 0, *, reverse: bool = False
+) -> TemplateLayout | None:
     """Lay the program out, its last ``held`` inputs read after the count.
+
+    ``reverse`` raises ``a`` to the last row's index and counts the row
+    register, ``b``, up to it, so test k catches row T-1-k.
 
     None if no input before those is essential.  The first line breaks at
     ``width`` chars (0: never) on a fresh label that the next line starts
@@ -104,8 +114,9 @@ def _layout(truth_table: str, held: int = 0, width: int = 0) -> TemplateLayout |
     m = len(essential)
     if held and not m:
         return None
-    uses = Counter(table)
-    default = max(uses, key=lambda code: (uses[code], code == table[-1]))
+    order = table[::-1] if reverse else table
+    uses = Counter(order)
+    default = max(uses, key=lambda code: (uses[code], code == order[-1]))
     cells = {code: text for text, code in codes.items()}
     names = {
         code: _CELLS[ord(code)] if held else _NAME[text] for code, text in cells.items()
@@ -114,9 +125,12 @@ def _layout(truth_table: str, held: int = 0, width: int = 0) -> TemplateLayout |
     kept = set(essential)
     for i in range(lead):
         units += [_DOUBLE, _INPUT] if i in kept else ["!", _INPUT, "*!"]
-    if tests := _count([names[code] for code in table], names[default]):
-        offset = re.findall(r"\{\+\}|\+", _number(1 << (m - 1)))
-        units += [_HALVE, "*", *offset, *tests]
+    if tests := _count([names[code] for code in order], names[default]):
+        target = (1 << (m - 1)) + (len(table) - 1 if reverse else 0)
+        offset = re.findall(r"\{\+\}|\+", _number(target))
+        # Every later line compares a = b or acts on the current register,
+        # so counting b instead of a needs only the one swap.
+        units += [_HALVE, "*", *offset, *["!"] * reverse, *tests]
     lines: list[_Line] = [["st"]]
     filled = 2
     for unit in units:
@@ -194,9 +208,13 @@ def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
 
 
 def _lookups(truth_table: str, width: int = 0) -> list[TemplateLayout]:
-    """The lookup holding 0 to 3 inputs back."""
+    """The lookup holding 0 to 3 inputs back, counting rows either way."""
     n = _validate_truth_table(truth_table)
-    layouts = [_layout(truth_table, held, width) for held in range(min(n, 4))]
+    layouts = [
+        _layout(truth_table, held, width, reverse=reverse)
+        for reverse in (False, True)
+        for held in range(min(n, 4))
+    ]
     return [layout for layout in layouts if layout is not None]
 
 

@@ -1,4 +1,4 @@
-"""Check the emitted witnesses against the size bound, and every raced layout."""
+"""Check the emitted witnesses and every raced layout."""
 
 from random import Random
 
@@ -8,7 +8,6 @@ from esolangs import Language
 from esolangs._bindings import fill_spans
 from esolangs.languages.stackflow import _text, generator
 from esolangs.languages.stackflow.interpreter import run
-from esolangs.languages.stackflow.proof_formulas import size_terms
 from esolangs.languages.stackflow.stored import stored_table
 from esolangs.languages.stackflow.tests.resource_witnesses import (
     cyclic,
@@ -18,11 +17,10 @@ from esolangs.runtime.io import ScriptedIO
 
 
 @pytest.mark.parametrize("n", range(1, 13))
-def test_emitted_witness(n: int) -> None:
+def test_emitted_witness_answers(n: int) -> None:
     table = resource_tables(n)[0]
     language = Language("StackFlow")
     template = language.generate(table)
-    assert len(template.source) == size_terms(n, "")["S"]
     for row in {table.index("0"), table.index("1"), len(table) // 2, len(table) - 1}:
         bits = [int(bit) for bit in f"{row:0{n}b}"]
         io = ScriptedIO()

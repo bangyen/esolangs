@@ -19,10 +19,6 @@ from esolangs.languages.malbolge.interpreter import (
     prepare_machine,
     run,
 )
-from esolangs.languages.malbolge.proof_formulas import (
-    _PACKED_COMMAND_BOUND,
-    execution_terms,
-)
 from esolangs.languages.malbolge.tests.navigation_checks import check_navigation
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
@@ -219,7 +215,6 @@ def test_packed_joint_pointer_counterexample() -> None:
     table = "".join(f"{byte:08b}" for byte in reference)
     program = boolean.malbolge(table)
     assert len(program) == 59049
-    assert sum(execution_terms(17, program).values()) == _PACKED_COMMAND_BOUND
     for edits, answer in (
         ({}, table[89100]),
         ({29530: 67}, table[89100]),

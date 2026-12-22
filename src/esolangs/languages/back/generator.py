@@ -495,11 +495,13 @@ def _layout(
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
         if width is None:
             # The best chunk width sits at (levels-1)//2 +- 1 on random tables
-            # at n=3..17 ([ablations.fresh_chunks]).
+            # at n=3..17 ([ablations.fresh_chunks]); width 1 wins on tables
+            # whose top subtrees are mostly constant, as and/or
+            # ([ablations.unit_chunks]).
             mid = (levels - 1) // 2
             packed = [
                 p
-                for m in range(max(1, mid - 1), mid + 2)
+                for m in dict.fromkeys((1, *range(max(1, mid - 1), mid + 2)))
                 if (p := _packed_back(table, weights, m, ids=ids)) is not None
             ]
             default = min(

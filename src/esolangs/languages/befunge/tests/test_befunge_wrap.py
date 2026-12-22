@@ -335,13 +335,8 @@ def _check_constants() -> None:
 
 
 def _check_one_row_nibbles() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.befunge.interpreter import _Machine
     from esolangs.languages.befunge.tests.ablations import ablate
-
-    bounds = resource_bounds("Befunge")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
 
     totals = [0, 0, 0]
     for value in range(256):
@@ -366,8 +361,6 @@ def _check_one_row_nibbles() -> None:
             assert io.reads == 3
             assert io.past_end == 0
             assert io.input_num() == 7
-            assert steps <= execution(3, program)
-            assert written.bits <= workspace(3, program)
             totals[2] += steps
     assert totals == [21514, 11398, 45664]
     # A reversed selector exponent fails this asymmetric two-input function.

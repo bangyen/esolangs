@@ -25,14 +25,7 @@ _CHECKOUT = Path(__file__).resolve().parents[2]
 PACKAGES = _CHECKOUT / "src" / "esolangs" / "languages"
 FRAGMENT = "language.toml"
 
-_LEDGER_KEYS = frozenset(
-    {
-        "labels",
-        "qualification",
-        "evidence",
-        "definitions",
-    }
-)
+_LEDGER_KEYS = frozenset({"labels", "qualification", "evidence"})
 _AUDIT_KEYS = frozenset({"totality", "generation_time", "output_size", "evidence"})
 
 
@@ -45,24 +38,21 @@ class ProofRow:
     qualification: str
     resources: ResourceDescriptions
     evidence: str
-    #: ``"S = ..."`` symbols a formula cell uses, rendered under the table
-    #: so the cell itself stays short.
-    definitions: tuple[str, ...] = ()
 
     @property
     def scaling(self) -> str:
-        """Return the rendered source/generation bound."""
+        """Return the source growth class and unit."""
         return self.resources.scaling.text
 
     @property
     def execution(self) -> str:
-        """Return the rendered command bound."""
-        return self.resources.execution.text
+        """Return the command growth class, unit and any evidence short of proof."""
+        return self.resources.execution.statement
 
     @property
     def workspace(self) -> str:
-        """Return the rendered written-state bound."""
-        return self.resources.workspace.text
+        """Return the written-state growth class, unit and evidence."""
+        return self.resources.workspace.statement
 
     @property
     def scaling_class(self) -> str:
@@ -118,7 +108,7 @@ def _fragment_row(
     if unknown:
         raise ValueError(f"{path}: unknown proof_status {group} keys {sorted(unknown)}")
     for key, value in row.items():
-        if key in {"labels", "definitions"}:
+        if key == "labels":
             continue
         if not isinstance(value, str):
             raise ValueError(f"{path}: proof_status {group} {key} must be text")
@@ -177,12 +167,8 @@ def _aggregate_fragments(
             row = _fragment_row(path, raw, keys, group)
             if group == "ledger":
                 resources = fragment.get("resource_evidence", {})
-                descriptions = parse_descriptions(resources)
-                row |= {
-                    column: getattr(descriptions, column).text
-                    for column in ("scaling", "execution", "workspace")
-                }
                 row["resources"] = resources
+                parse_descriptions(resources)
             data[group].append(row | {"generator": name})
     if packages.is_dir():
         for path in packages.glob(f"*/{FRAGMENT}"):
@@ -252,17 +238,9 @@ def validate(
             or not all(isinstance(label, str) and label for label in labels)
         ):
             raise ValueError("invalid proof labels")
-        definitions = row.get("definitions", [])
-        if not isinstance(definitions, list) or not all(
-            isinstance(item, str) and " = " in item for item in definitions
-        ):
-            raise ValueError("invalid proof definitions")
         if row.get("evidence") == LEDGER_EVIDENCE:
             raise ValueError(f"{row['generator']}: omit the default evidence")
         resources = parse_descriptions(row.get("resources", {}))
-        for column in ("scaling", "execution", "workspace"):
-            if _text(row, column) != getattr(resources, column).text:
-                raise ValueError("invalid rendered resource cell")
         proofs.append(
             ProofRow(
                 _text(row, "generator"),
@@ -270,7 +248,6 @@ def validate(
                 _text(row, "qualification"),
                 resources,
                 _text({"evidence": LEDGER_EVIDENCE} | row, "evidence"),
-                tuple(definitions),
             )
         )
     for row in _registry_ordered(data["audit"]):
@@ -337,14 +314,6 @@ def update_docs(root: Path = ROOT) -> bool:
                     f"{r.qualification} | {r.scaling} | {r.scaling_evidence} | "
                     f"{r.execution} | {r.workspace} |"
                     for r in proofs
-                ],
-                "",
-                "Symbols the formula cells use:",
-                "",
-                *[
-                    f"- **{r.generator}:** {'; '.join(r.definitions)}."
-                    for r in proofs
-                    if r.definitions
                 ],
             ],
         ),

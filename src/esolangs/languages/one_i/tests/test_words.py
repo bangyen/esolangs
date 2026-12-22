@@ -7,7 +7,6 @@ import pytest
 import esolangs
 from esolangs.languages.one_i import words
 from esolangs.languages.one_i.interpreter import _Machine
-from esolangs.languages.one_i.proof_formulas import execution_terms
 from esolangs.runtime.io import ScriptedIO
 
 State = tuple[words._Unit, words._Unit] | None
@@ -140,8 +139,6 @@ def test_every_row_of_a_word_lookup(ignored: tuple[int, ...]) -> None:
             machine, steps = _run(program, stdin)
             assert machine.io.getvalue().strip() == table[row]
             longest = max(longest, steps)
-        if not ignored:
-            assert longest == execution_terms(n, program)["E"]
 
 
 def test_words_ship_from_seven_inputs() -> None:

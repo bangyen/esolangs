@@ -12,7 +12,7 @@ column, high digit first, where ``^`` appends each to the reader's pointer;
 the reader then blooms its cell with ``*`` and writes it to the last cell
 (``q d @``).  Where the climb outlasts the read, the second generation reads
 the whole table and the third changes nothing: the run halts with the answer
-in the last cell.
+in the last cell.  The complement's layout, ``o`` NOTting the read, races it.
 
 Size:
     about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline per row of
@@ -214,9 +214,15 @@ def _fold(grid: _Grid, xs: list[int], row: int) -> tuple[int, int]:
     return x + 3, row + 4
 
 
-def _grid(truth_table: str) -> tuple[_Grid, list[int]]:
-    """Return the characters by (row above the ground, column) and input columns."""
+def _grid(truth_table: str, *, invert: bool = False) -> tuple[_Grid, list[int]]:
+    """Return the characters by (row above the ground, column) and input columns.
+
+    ``invert`` writes the complement table and NOTs the read (``o`` above
+    ``*``), so a table of mostly ones writes few cells.
+    """
     n = _validate_truth_table(truth_table)
+    if invert:
+        truth_table = truth_table.translate(str.maketrans("01", "10"))
     essential = essential_inputs(truth_table, n)
     k = len(essential)
     # Address bit w reads the essential input of weight w.
@@ -247,13 +253,23 @@ def _grid(truth_table: str) -> tuple[_Grid, list[int]]:
             _put(grid, row, reader, "|")
         _put(grid, arrival, reader, "^")
         top = arrival + 1
-    for row, ch in enumerate("*qd@", top):
+    for row, ch in enumerate("*oqd@" if invert else "*qd@", top):
         _put(grid, row, reader, ch)
     return grid, inputs
 
 
 def _layout(truth_table: str) -> TemplateLayout:
-    grid, inputs = _grid(truth_table)
+    """Return the shorter of the table's layout and its complement's.
+
+    The complement wins on tables of mostly ones ([ablations.complement_writers]).
+    """
+    return min(
+        (_drawn(*_grid(truth_table, invert=invert)) for invert in (False, True)),
+        key=lambda layout: len(layout.source),
+    )
+
+
+def _drawn(grid: _Grid, inputs: list[int]) -> TemplateLayout:
     height = max(r for r, _ in grid) + 1
     width = max(c for _, c in grid) + 1
     slots = set(inputs)

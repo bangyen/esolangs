@@ -147,6 +147,45 @@ def _prefix(n: int, essential: list[int]) -> str:
     )
 
 
+def _deposit(w: int) -> str:
+    """Add ``w`` to depot 1 from home with an empty tank."""
+    return "-" * (w + 2) + ">" + "+" * w + "<" if w else ""
+
+
+def _take(k: int, w: int) -> str:
+    """Take ``w`` from depot 1 iff input ``k`` is 1."""
+    return _test(k) + "[--" + ">" + "-" * w + "<" + "+" * w + "]"
+
+
+def _reversed_prefix(n: int, essential: list[int], m: int) -> str:
+    """Leave ``T - 1 - row`` in depot 1, depot 2 empty: ``row`` read inverted.
+
+    Input 1, the index's own depot, is complemented first.  A Horner stage
+    adds ``1 - b``, one then a loop taking one back; the unary weights are
+    deposited at once and each input's loop takes its weight back.
+    """
+    e = len(essential)
+    prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
+    if essential[0] == 1:
+        prefix += _flip(1, n + 1)
+    first = 1 if not m and essential[0] == 1 else m
+    if not m and first:
+        prefix += _add(1, 1 << (e - 1))
+    for i, k in enumerate(essential[:m]):
+        if i:
+            d = _scratch(n, essential, i)
+            prefix += _scale(d, 2) + _back(d)
+        if k != 1:
+            prefix += _INC1 + _take(k, 1)
+    if m:
+        d = _scratch(n, essential, m)
+        prefix += _scale(d, 1 << (e - m)) + _back(d)
+    prefix += _deposit(sum(1 << (e - 1 - i) for i in range(first, e)))
+    return prefix + "".join(
+        _take(k, 1 << (e - 1 - i)) for i, k in enumerate(essential) if i >= first
+    )
+
+
 def _flip(k: int, s: int) -> str:
     """Replace input ``k``'s 0/1 by its complement via empty scratch ``s``."""
     mark = "[" + "-" * (2 * s + 1) + ">" * s + "+" + "<" * s + "]"
@@ -173,6 +212,8 @@ def lorry(truth_table: str) -> str:
             table = "".join(table[row ^ bit] for row in range(len(table)))
         head = "".join(_flip(k, n + 1) for k in flips)
         candidates.append(head + _body(table, n, essential))
+    if 0 < len(essential) < 11:
+        candidates.append(_body(truth_table, n, essential, reverse=True))
     return min(candidates, key=len)
 
 
@@ -358,8 +399,14 @@ def _body_chunked(t: list[int], n: int, essential: list[int]) -> str:
     return "".join(code)
 
 
-def _body(truth_table: str, n: int, essential: list[int]) -> str:
-    """Return the index prefix and lookup chain for ``truth_table``."""
+def _body(
+    truth_table: str, n: int, essential: list[int], *, reverse: bool = False
+) -> str:
+    """Return the index prefix and lookup chain for ``truth_table``.
+
+    ``reverse`` builds the index read inverted and chains the table backwards,
+    so AND's one change is row 0, not the last ([ablations.reversed_index]).
+    """
     # The table over the essential inputs, first essential most significant.
     t = []
     for index in range(1 << len(essential)):
@@ -368,11 +415,23 @@ def _body(truth_table: str, n: int, essential: list[int]) -> str:
             if index >> (len(essential) - 1 - i) & 1:
                 row |= 1 << (n - k)
         t.append(int(truth_table[row]))
+    if reverse:
+        t.reverse()
+        prefix = min(
+            (_reversed_prefix(n, essential, m) for m in (0, *range(2, len(essential)))),
+            key=len,
+        )
+        return _chain(t, n, prefix)
     if len(essential) >= 11:
         return _body_chunked(t, n, essential)
     # Below e = 9 the chunks never won ([ablations.chunks_from_nine_20261217]).
     chunked = _body_chunked(t, n, essential) if len(essential) >= 9 else None
-    prefix = _prefix(n, essential)
+    plain = _chain(t, n, _prefix(n, essential))
+    return plain if chunked is None or len(plain) <= len(chunked) else chunked
+
+
+def _chain(t: list[int], n: int, prefix: str) -> str:
+    """Return ``prefix`` then the guard chain leaving ``t[index]`` in depot 1."""
     changes = [0, *(j for j in range(1, len(t)) if t[j] != t[j - 1])]
     last = changes[-1]
     # The guard peaks at count + 1 before returning home. Cap it by the
@@ -400,8 +459,7 @@ def _body(truth_table: str, n: int, essential: list[int]) -> str:
     chain.append("]" * guards)
     # A chain reaching the last index leaves the index at 0 already.
     drain = "" if last == len(t) - 1 else _DRAIN
-    plain = prefix + "".join(chain) + drain + _test(2) + "[" + _INC1 + "]"
-    return plain if chunked is None or len(plain) <= len(chunked) else chunked
+    return prefix + "".join(chain) + drain + _test(2) + "[" + _INC1 + "]"
 
 
 def lorry_request(request: GenerationRequest) -> Program:

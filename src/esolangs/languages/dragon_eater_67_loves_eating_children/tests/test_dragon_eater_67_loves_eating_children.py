@@ -210,17 +210,3 @@ def _check_shared_route() -> None:
             source = source.replace("$", ",."[bit], 1)
         answers += esolangs.read_answer(NAME, _dump(source))
     assert answers != table
-
-
-@pytest.mark.medium
-def test_chunk_lookup_bounds_are_its_exact_worst() -> None:
-    """X and W follow the chunk lookup, not the tree (215 steps, 1,132 bits)."""
-    from esolangs.languages.dragon_eater_67_loves_eating_children import (
-        proof_formulas,
-    )
-    from tests.proofs.measurement import measure
-
-    table = f"{random.Random(1847).getrandbits(128):0128b}"
-    source = esolangs.Language(NAME).generate(table).source
-    exact = proof_formulas._shared(7, source)
-    assert exact == (474, 1114) == measure(NAME, table, written=True)

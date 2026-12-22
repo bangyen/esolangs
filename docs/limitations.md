@@ -125,7 +125,12 @@ scans when their factors outgrew the prime index. Forbin and EGL saved a
 declining share because they trimmed fixed setup. Cyclic tag's blocks run in
 about `T**(2/3)` steps against a `sqrt T` locality floor; splitting at
 `a = n/2` runs in `O(sqrt T)` but cost 25,441 characters against 18,577 at
-n = 14 (2026-11-28). Clockwise, Tubes and Back also ship linear steps
+n = 14 (2026-11-28).  The pads cost about `D**2/2` in any one-marker layout
+(each block's read is delayed by its index, so the `D` pads differ), but
+`a = max((m+2)//3, m//2 - c)` keeps `O(sqrt T)` steps for `T/2**(2c+1)`: with
+`c = 3` byte-identical through n = 22, +0.75% at most beyond, worst steps
+halved at n = 24 (2026-12-22, notes/cyclic-tag-sqrt/).  Size wins, so the
+third split ships. Clockwise, Tubes and Back also ship linear steps
 against their [`sqrt T` floors](proofs/index.md#execution-locality).
 Clockwise reaches `sqrt T` by stacking 2^k flat lookups of the low inputs
 under a flat lookup of the high k that walks to one: 2,948 worst steps at
@@ -133,7 +138,12 @@ n = 12 against 28,752, but 4.3x the area (195,278 cells against 45,232,
 47.7 an entry against 11.0): each flat band repeats its doubling gadgets
 and the wires leave an empty column block, and four-lane bands cannot be
 stacked, since their column 0 carries the lane merges
-(notes/clockwise-sqrt, 2026-12-19). Of the jump and random-access
+(notes/clockwise-sqrt, 2026-12-19). Tubes reaches it cheaply: a tree on the
+high inputs picks one writer row, which writes only its `2^m` entries,
+and the rows merge onto the shipped index over the low m.  Worst steps
+fall 321/555/5,931 to 122/131/418 at n = 7/8/12, for 3.4/6.0/20.3% more
+characters: never smaller, so not shipped (notes/tubes-sqrt, 2026-12-21).
+Of the jump and random-access
 generators, Subleq, S*bleq and Whitespace moved to `poly n` steps; 1 + i,
 3x, 6-5, FALSE, Shakespeare, kxgxyo, Pilas, Markont and Monotonic Boolfuck
 keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
@@ -179,8 +189,34 @@ over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
 bit it reads (`01`) still needs its split: an eastbound wire cod sends a
 copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
 and a trap's exit valve passes only 0, so one arm cannot carry two
-answers (2026-12-18). See the archived measurements for
-the other trials.
+answers (2026-12-18). Qrain's lookup word keeps one empty scratch queue
+per two answer cells: the decoder's `[>>>]` jump exits only on an empty
+queue, and every group start is some address's landing.  Four answers a
+group would cut the word walk 3.2/3.6/6.8% at n = 8/10/12 before its
+two-bit decoder, eight 4.1% at n = 12 only, since each address bit also
+skips a wider group (2026-12-21).  Vines spends a `d`/`b` step a row and an
+`@` a one: 84% of n = 12, where the rest (~14%) is newlines and wiring, so
+a cut there needs cells holding several rows' bits and a new reader.  At
+n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
+`/` and `\`, a column a row, and a digit vine enters `^` from the right, so
+the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
+right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
+at n = 7/8/10/12, every row checked: declining, under 20%.
+Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
+most one, and a byte gives its bit only against a cell at 48, which the
+write consumes, so each input costs 47-48 writes and the print 46.  Its
+pointer walks (1,063 of n = 8's 2,175 chars) are near optimal: cells
+renumbered by use save 1.7% and 1.2% (2026-12-21).
+Blindfolded Arithmetic's lookup is 47% and 35% of n = 7, 8: eight
+instructions an input (the bit in three, the divisor `1 + bit * (Q - 1)` in
+two, the division, and Q squared in two), and the 20% bar needs under four,
+so at most 4-8% is left.  Its table registers are already the searched best
+of 12,936 sets.
+Reading every input inverted by swapping the embed pair breaks the uniform
+pair: the filler, not the program, does the NOT.  It cut Emblema's AND
+50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
+(2026-12-22).  A NOT inside the program is fine: Vines' `o`, Retrograde's `/`.
+See the archived measurements for the other trials.
 
 ### Searches
 
@@ -317,9 +353,8 @@ on random tables only Line grows faster:
   [Proof](proofs/circuit-diagram-sharing.md#worst-rectangle)
 
 - FRACTRAN races a shared decision diagram with a packed lookup. Both fit
-  `Theta(T)` worst-case source. The packed maximum is attained from five
-  inputs. Each run uses `O(n)` commands and stores input factors, a row
-  address and at most `n - 7` words of answers, two at least. [Proof](proofs/fractran-size.md)
+  `Theta(T)` worst-case source. Each run uses `O(n)` commands and stores
+  input factors, a row address and at most `n - 7` words of answers.
 
 #### Sharing repeated subtables
 
@@ -365,33 +400,24 @@ in the [generator ledger](proofs/index.md#generator-ledger).
 Route races, layout residues, address widths and noncoincident peaks
 can make upper bounds loose. For example, Slow ACV Mammalian's lists
 have fixed residues once the arity and essential set are known, so their
-individual maxima cannot all occur together. Exact fenced ranges and
-current formulas live in the ledger. The archived notes retain the
+individual maxima cannot all occur together. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
-- Bleh reaches its packed source length at five through 23 inputs. Its
-  workspace is linear in T, since pending arguments hold the unread
-  literals. [Source and workspace proof](proofs/bleh-size.md).
-- SMU's packed dictionary attains the size ceiling from ten inputs.
-  [All-arity size proof](proofs/smu-size.md).
+- Bleh's workspace is linear in T, since pending arguments hold the unread
+  literals.
 - IEBEL's first five source maxima are 47, 74, 138, 208 and 342
   characters. Register banks then undercut the chains, whose ten-input maximum
   is 5,151. One family attains the maximum read and jump counts together
   at every arity, within O(T/n) characters of the source ceiling.
   [Jump and address proof](proofs/iebel-size.md).
-- B-tapemark peaks at 746 written bits on the one-input counted lookup.
-  From two inputs onward the full in-place lookup attains the maximum.
-  Its `T log T` class is the model's floor, not the layout's: every mark
+- B-tapemark's `T log T` workspace class is the model's floor, not the layout's: every mark
   is charged its coordinate widths, so any program of Ω(T) cells costs
-  Ω(T log T) bits. [Workspace proof](proofs/b-tapemark-workspace.md).
+  Ω(T log T) bits.
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. Its worst-case source size is the packed-word price at every
   arity. [Proof](proofs/intercal-size.md)
-- Subleq and S*bleq attain their full-support lookup size at every arity.
-  The maximum switches from one cell per bit to packed chunks at n=10
+- Subleq and S*bleq switch from one cell per bit to packed chunks at n=10
   and n=11 respectively.
-  S*bleq's n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
-  [Packed source-size proof](proofs/packed-subtract-size.md)
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
@@ -421,7 +447,7 @@ string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 106 languages.
+The collection has 108 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -535,7 +561,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
-| scaling | Vandevelo, %^2^-1, WII2D, ZTOALC L |
+| scaling | Vandevelo, %^2^-1, WII2D |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.
@@ -548,6 +574,13 @@ was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
 at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
+ZTOALC L left on 2026-09-17, when its lookup was a table placed by search,
+and returned on 2026-12-21 with an `O(T)` build: a sweep of prefix rows
+names one of the subfunctions of the last m bits, and 2^m ~ n entries share
+each row literal.  The page leaves a new array's cells unstated, so a loop
+at lines 7..88 writes every cell read, and a ladder of `jump if 1` lines on
+2 mod 4 triples back up past the powers of two; placed among the sweeps,
+that loop had cost about `T**2/n**2` steps.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
 
@@ -592,12 +625,12 @@ D values takes at least log2(D/2) squarings (every string of up to 7 ops,
 97,655, notes/wii2d-return/laps.py); a fold rule's decode grows from 5.3
 ops a point at D = 24 to 40 at D = 128 (2026-12-20,
 notes/removed-reattempt/wii2d/decode_growth.py).
-Every line-local jump rule for ZTOALC L fails
-(Flajolet–Odlyzko).  A sweep over consecutive lines is not line-local and
-runs flat at about 450 characters an entry (every row through n = 10, 0
-wrong; sampled to 14), but its setup path is placed by a per-n scan, not a
-rule (2026-12-20, notes/removed-reattempt/ztoalc/gen2.py). Nopstacle's leveled tree needs `Omega(n 2^n)` under
-any layout. Vandevelo's source stays near 8 characters an entry through
+Nopstacle's leveled tree needs `Omega(n 2^n)`, but the copy index is a
+counter: one read a bit into it and a decrement-and-test chain give about
+140 cells a row (every row through n = 6 on an independent interpreter,
+2026-12-20, notes/removed-reattempt/nopstacle/).  The embed ground stands:
+cells are blank or `#`, so two spellings differ on a blank, and moving a
+line break only moves that blank into padding. Vandevelo's source stays near 8 characters an entry through
 n = 15, but no linear construction is known and its cover-based leads
 failed (e22642ded); a fresh-read-only chain reaches 61 of the 256
 three-input functions and 293 of 65,536 at four (2026-12-20,
@@ -655,6 +688,14 @@ k >= n - 2 log n, n log n characters each.
 BOOMOP leaves the brightness metric, edge collisions and teleport
 ties open. Semqain leaves scheduling, empty-queue reads and several
 subcommands open. The table above records the rejected candidates.
+Re-read 2026-12-21 (notes/removed-reattempt/spec/): every spec ground
+stands.  Examples pin two partial readings only: Self-replicating
+marbles' Cat, truth machine and NAND fix travel-order sections and
+merge-before-execute, but collision timing stays open (a skewed-gap
+program prints [0], [1] or [1, 1], [1, 0]); Semqain's Hello fixes the
+dequeue-compensating pointer, not scheduling.  Minifuck's Cat echoes
+127 of 255 bytes under every reading; BOOMOP, 大白话 and Gifunk have no
+example with an output.
 
 ALEFL leaves function parameter scope unspecified. In
 `'=65;$_('){,(');}_(66);,(');`, local binding prints `BA` and shared binding

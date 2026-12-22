@@ -13,7 +13,7 @@ widely: some finite-state ones are the hardest.
 | Circuit Diagram, without functions | P-complete | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
 | Minsky Swap | L-complete | one large counter |
 | Clockwise | L-complete | one counter; `?` joins two ways |
-| IEBEL | in L | 256 registers of a byte |
+| IEBEL | L-complete | 256 registers of a byte; jumps follow a path |
 | Befunge-93 | [LOGDCFL-complete](#befunge-93) | one stack; the program has bounded size, so only the input grows |
 | Malbolge | constant memory | the same, without a stack |
 | COD | [P-complete](#cod) | races to read evaluate a circuit; a value matters only near 0 |
@@ -136,8 +136,11 @@ logarithmic number of bits, so halting is in L.
   It follows a path as well. Two ways into a node join at a `?`: one comes down with a 1 and turns left there, and the other
   comes from the right with a 0 and goes straight on. Then `S` makes it 0. Ways cross where the grid is empty. The goal leads back
   to the first cell, where the run halts, and a path that misses it ends in a cycle.
-
-IEBEL's state is a line number and 256 bytes, and each takes a logarithmic number of bits or fewer.
+- **IEBEL.** Its state is a line number and 256 bytes, each a logarithmic number of bits or fewer. The other way,
+  `0 1 0` sets register 0 to 1, as it equals register 1, and from then on `0 1 c` always jumps to `c`. So for a graph with one
+  way out of each node, line `v + 2` is `0 1 w + 2` for the successor `w` of `v`, line 1 jumps to the start, and the goal
+  jumps past the end: the run halts iff the path reaches the goal, and each line needs one successor. On 3,000 random graphs of up to 30 nodes the interpreter
+  halts exactly when it does; with one node's line pointed past the end instead, 531 are wrong.
 
 ## COD
 

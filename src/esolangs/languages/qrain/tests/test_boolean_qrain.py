@@ -2,13 +2,10 @@
 
 from unittest.mock import patch
 
-import pytest
-
 import esolangs
 from esolangs.languages.qrain import generator
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
@@ -39,8 +36,13 @@ def _check_shared_residual_admission() -> None:
         ) as body:
             artifact = language.generate(table)
         assert body.call_args_list[0].kwargs["shared"] is not None
-        banks = [call.kwargs["shared_blocks"] for call in body.call_args_list[1:]]
-        assert [len(bank) for bank in banks] == ([2] if witness.arity == 5 else [])
+        # The table and its complement each build their trees.
+        banks = [
+            call.kwargs["shared_blocks"]
+            for call in body.call_args_list
+            if "shared_blocks" in call.kwargs
+        ]
+        assert [len(bank) for bank in banks] == ([2, 2] if witness.arity == 5 else [])
         assert_saved_rows(language, artifact, table, range(len(table)))
 
 
@@ -65,10 +67,5 @@ def _check_constants() -> None:
             assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("Qrain", f"{v:08b}").source) for v in range(256))
-        == 31462
+        == 30705
     )
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Qrain")

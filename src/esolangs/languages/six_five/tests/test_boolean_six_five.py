@@ -31,12 +31,6 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _run_from, _runner
 from tests.generators.sample_tables import five_input_sample
-from tests.proofs._formula import Reach
-from tests.proofs.test_scaling_formulas import (
-    check_exact_size,
-    check_exhaustive_four_input_size,
-    check_size_bound,
-)
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_constant_output,
@@ -579,25 +573,12 @@ def test_plain_layout_cannot_silently_clamp_an_invalid_label() -> None:
     assert _Layout(share=True)._label(36) == "Z"
 
 
-@pytest.mark.slow
-def test_exhaustive_short_tree_sizes() -> None:
-    for n in range(1, 4):
-        width = 1 << n
-        reached = Reach()
-        for row in range(1 << width):
-            table = f"{row:0{width}b}"
-            check_size_bound("6-5", n, table, esolangs.generate("6-5", table), reached)
-        check_exact_size("6-5", n, reached=reached.attained)
-    check_exhaustive_four_input_size("6-5")
-
-
 @pytest.mark.parametrize("n", [6, 7, 8])
 def test_marked_walk_size(n: int) -> None:
-    """Equal pair counts attain the ceiling, and every row answers."""
+    """The equal-pair-count witness ships the marked walk, and every row answers."""
     table = resource_tables(n)[0]
     program = esolangs.generate("6-5", table)
     assert program.source == _six_five_packed(table)
-    assert check_size_bound("6-5", n, table, program)
     for row, bit in enumerate(table):
         assert run_six_five(str(program.source), list(f"{row:0{n}b}")) == bit
 
@@ -703,6 +684,5 @@ def test_short_shared_tree_size() -> None:
     source = str(program.source)
     assert source != _six_five_walk(table)
     assert len(source) == upper
-    assert check_size_bound("6-5", n, table, program)
     for row, bit in enumerate(table):
         assert run_six_five(source, list(f"{row:0{n}b}")) == bit

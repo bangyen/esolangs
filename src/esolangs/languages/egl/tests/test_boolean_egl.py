@@ -87,12 +87,7 @@ def _check_constants() -> None:
 
 
 def _check_folded() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.egl.tests.ablations import ablate
-
-    bounds = resource_bounds("EGL")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
 
     for n in (4, 5):
         rng = random.Random(n)
@@ -115,8 +110,6 @@ def _check_folded() -> None:
                 assert io.getvalue() == table[row]
                 assert io.reads == n
                 assert not io.past_end
-                assert steps <= execution(n, text)
-                assert written.bits <= workspace(n, text)
                 assert io.input_char() == ord("7")
 
 

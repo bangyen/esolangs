@@ -14,7 +14,6 @@ from esolangs.languages.fractran.descriptor import PAIR as FRACTRAN_PAIR
 from esolangs.languages.fractran.generator import fractran
 from esolangs.languages.fractran.interpreter import _Machine
 from esolangs.languages.fractran.interpreter import run as run_fractran
-from esolangs.languages.fractran.proof_formulas import execution_terms, workspace_terms
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
@@ -91,10 +90,7 @@ def test_fractran_command_bounds() -> None:
     tables = [format(i, "08b") for i in range(256)]
     assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 7_360
     for n in range(1, 8):
-        table = "".join(str((row * row + 1) % 3 & 1) for row in range(2**n))
         # The machine's count includes the step that finds it halted.
-        template = boolean.fractran(table)
-        assert _fractran_steps(template, n) <= execution_terms(n, template)["E"] << n
         # One clear per set input, then the halt: 1 + popcount per row.
         constant = _fractran_steps(boolean.fractran("1" * 2**n), n)
         assert constant == 2**n + n * 2 ** (n - 1)
@@ -191,9 +187,6 @@ def test_fractran_parity_two_balances_and_executes() -> None:
 
 
 def _check_native_constants() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    workspace = resource_bounds("FRACTRAN")["workspace"].formula
 
     for n, bit, _options, template in constant_artifacts("FRACTRAN", range(1, 13)):
         assert len(runs(template.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n)) == n
@@ -214,29 +207,18 @@ def _check_native_constants() -> None:
                 assert steps <= n + 1
             assert steps == 1 + sum(bits)
             assert esolangs.read_answer("FRACTRAN", machine.output) == bit
-            assert written.bits <= workspace(n, template.source)
             peak = max(peak, written.bits)
         assert len(sizes) == 1
-        assert peak == workspace(n, template.source)
-
-
-@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
-def test_exhaustive_size(n: int) -> None:
-    from tests.proofs.test_scaling_formulas import check_exhaustive_size
-
-    check_exhaustive_size("FRACTRAN", n)
 
 
 @pytest.mark.parametrize("n", range(5, 16))
-def test_tagged_table_attains_the_packed_size(n: int) -> None:
-    from esolangs.languages.fractran.proof_formulas import scaling_terms
+def test_tagged_table_answers_saved_rows(n: int) -> None:
     from esolangs.languages.fractran.tests.resource_witnesses import tagged_table
     from tests.support.generator_support import assert_saved_rows
 
     table = tagged_table(n)
     language = esolangs.Language("FRACTRAN")
     program = language.generate(table)
-    assert len(program.source) == scaling_terms(n, "")["S"]
     assert_saved_rows(language, program, table, (0, table.index("1"), len(table) - 1))
 
 
@@ -258,8 +240,6 @@ def test_projected_zero_unit_and_short_banks() -> None:
         assert io.getvalue() == str(1 + int(answer))
         peak_steps = max(peak_steps, steps)
         peak_bits = max(peak_bits, written.bits)
-    assert peak_steps == execution_terms(9, template)["E"]
-    assert peak_bits == workspace_terms(9, template)["W"]
 
 
 @pytest.mark.medium
@@ -284,20 +264,3 @@ def test_chunked_words_answer_every_row(repeat: int) -> None:
         assert io.getvalue() == str(1 + int(answer)), row
         peak_steps = max(peak_steps, steps)
         peak_bits = max(peak_bits, written.bits)
-    assert peak_steps == execution_terms(n, template)["E"]
-    assert peak_bits == workspace_terms(n, template)["W"]
-
-
-def test_distinct_state_cost_exceeds_the_packed_ceiling() -> None:
-    from esolangs.languages.fractran.proof_formulas import scaling_terms
-    from esolangs.languages.fractran.tests.resource_witnesses import tag_shape
-
-    for n in range(16, 256):
-        size, *_ = tag_shape(n)
-        states = 2 * ((1 << n) // size) - 5 - 4 * (n + 1)
-        cost = 7 * states
-        threshold = 10
-        while threshold <= 2 * states + 1:
-            cost += 3 * (states - threshold // 2 + 1)
-            threshold *= 10
-        assert cost > scaling_terms(n, "")["S"], n

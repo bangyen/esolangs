@@ -33,7 +33,6 @@ MANAGED = frozenset(
         "tests/generators/test_wrap.py",
         "tests/proofs/measurement.py",
         "tests/proofs/_witnesses.py",
-        "tests/proofs/test_workspace_formulas.py",
         "tests/api/test_language_coupling.py",
         "tests/tooling/test_new_language.py",
         "tests/proofs/test_bands.py",

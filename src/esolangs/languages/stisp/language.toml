@@ -4,6 +4,11 @@
 [construction_boundaries]
 constant_scalar_to_list_head = { tables = [{ arity = 1, rule = "zero" }, { arity = 2, rule = "zero" }], benchmark = false, test = "test_boolean_stisp.py::test_the_and_template_is_the_documented_one" }
 
+[deep_arities]
+# The nested lookup's first halving doubles its list at n=15 (8,353 ->
+# 16,569 bits); then 8 bits an input until the second at n=23.
+workspace = 18
+
 [curation]
 backlinks = 1
 admitted = 2026-10-20T08:45:53-04:00
@@ -73,69 +78,23 @@ scale = 1
 construction = "esolangs.languages.stisp.generator:stisp_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.stisp.generator:stisp_request"
-witnesses = "esolangs.languages.stisp.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Through n=2 every source has one frame: row equations or a constant.
-cases = [
-    { through = 2, expression = "1" },
-    { expression = "n" },
-]
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "rewrites"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: the diagram consumes one frame per input" }
 
 [resource_evidence.workspace]
-# Diagram frames and head each fit in 2n bytes.
-# Select AND of the suffix or its complement. The two private chains have
-# n leaves apiece. Each unequal private pair is cheaper inline, and its
-# payload fits the 2n-byte budget through the root. The 2n leaves cost
-# 8n-3 source characters with punctuation; headers and frames give 14n+35.
-# Row equations win at n=1,2. At n=3,4 they cost 81,159 against 77,91
-# for the diagram. At n=5 only the diagram runs.
-# The fixed sizes at 6 and 7 exceed it. The initial expression and n frames
-# thus attain 32n bits together; the final dump adds one. Constants attain
-# the one-frame ceiling of 8n+9.
-# From n=8 a nested lookup's list, of at most 128n words, and its frames
-# are all written before any is spent.
-expression = "max(32n+1-C*(24n-8),W)"
-source_terms = { names = ["C", "W"], provider = "esolangs.languages.stisp.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+# Diagram frames and head each fit in 2n bytes; from n=8 a nested lookup's
+# list of at most 128n words is written before any is spent.
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks one-frame sources, W prices a nested list" }
 
 [resource_evidence.scaling]
-# The shorter route cannot exceed the fixed lookup. Explicit witnesses
-# attain it at n=6..20. Above that let r be the largest power of two with
-# r*2^r<=T, M=T/r. The witness uses each r-row mask M/2^r times. Its
-# aligned pairs are distinct and unequal, hence so are all upper halves.
-# Each of their M-1 private nodes costs at least three punctuation chars,
-# inline or named, plus both child heads. Distinct boundary masks have
-# distinct heads since they receive the same remaining frames.
-# At z=1/11 the sum of z^length over decimal words is 10. Head weights
-# sum to <=11 by induction: a literal pair contributes at most 11^2*z^3.
-# AM-GM gives average boundary length >=r*log_11(2)-1, so the diagram
-# costs at least T*log_11(2)+2M-3. At r=16 only decimal heads below
-# 10000 can use fewer than five chars, giving mean >=5-40000/65536.
-# Integer substitution through n=1023 uses log_11(2)>15/52.
-# Beyond that a 16-row word costs 3 chars, under 7/8 space and under 2/7
-# for the lists around it, and a tile of at least 16n words costs at most
-# 2n+5 more for its key. Words therefore cost <0.269T. Dictionaries,
-# selectors and frames together cost <3 million + 2n <0.001T. The witness
-# exceeds their sum.
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.stisp.tests.formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. F gives the finite maxima through seven inputs and the nested lookup length thereafter" }
 
 [semantic_evidence]
 version = 1

@@ -21,7 +21,6 @@ folding_constant = "a constant table reads its inputs and prints a literal in 2n
 [proof_status]
 labels = ["finite lookup"]
 qualification = "the table stays on the program grid, a cell for two rows or, from ten inputs, four; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived"
-definitions = ["W = program grid, marks on the second grid, positions and input cursor"]
 
 [generator_sizes]
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 424, "1" = 419, "128" = 419, "255" = 384 }, source_units = 604 }
@@ -126,9 +125,8 @@ scale = 1
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
-witnesses = "esolangs.languages.b_tapemark.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The longest row over every box the worst case does not beat, at any chain.
@@ -137,28 +135,17 @@ witnesses = "esolangs.languages.b_tapemark.tests.resource_witnesses:resource_tab
 # area / RC >= 1 + 9/C and the stack's height is at least C/4, against
 # 1 + O(1/sqrt T) at R = 2C, so a shipped box has R, C and its chains in
 # O(sqrt T), and every block's path is linear in them.
-provider = "esolangs.languages.b_tapemark.tests.formulas:_steps"
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "sqrt T"
 unit = "steps"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {unit}: {formula}", formula = "longest row over the boxes the race can ship" }
 
 [resource_evidence.workspace]
-provider = "esolangs.languages.b_tapemark.tests.formulas:_workspace"
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "T log T"
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} bits. Counted lookup at n=1, in-place lookup thereafter", formula = "W" }
+evidence = "measured"
 
 [resource_evidence.scaling]
-provider = "esolangs.languages.b_tapemark.tests.formulas:_cells"
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} cells. Counted staircase at one input, in-place lookup with the longest chain thereafter", formula = "A" }
 
 [semantic_evidence]
 version = 1

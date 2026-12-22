@@ -50,6 +50,7 @@ Languages that move a pointer or beam across a 2D grid.
 - [LaserFuck](https://esolangs.org/wiki/LaserFuck) ([code](../src/esolangs/languages/laserfuck/interpreter.py))
 - [Super SNUSP](https://esolangs.org/wiki/Super_SNUSP) ([code](../src/esolangs/languages/super_snusp/interpreter.py))
 - [Tubes](https://esolangs.org/wiki/Tubes) ([code](../src/esolangs/languages/tubes/interpreter.py))
+- [Vertical bar](https://esolangs.org/wiki/Vertical_bar) ([code](../src/esolangs/languages/vertical_bar/interpreter.py))
 - [Vines](https://esolangs.org/wiki/Vines) ([code](../src/esolangs/languages/vines/interpreter.py))
 - [Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs?](https://esolangs.org/wiki/Would_you_rather_read_IRC_logs_while_dying_in_a_trench_or_die_in_a_trench_while_reading_IRC_logs%3F) ([code](../src/esolangs/languages/irc_trench/interpreter.py))
 - [_@/"](https://esolangs.org/wiki/@%2F%22) ([code](../src/esolangs/languages/at_slash_quote/interpreter.py))
@@ -156,5 +157,6 @@ Languages that don't fit into the above categories.
 - [Stisp](https://esolangs.org/wiki/Stisp) ([code](../src/esolangs/languages/stisp/interpreter.py))
 - [Very logical esolang](https://esolangs.org/wiki/Very_logical_esolang) ([code](../src/esolangs/languages/very_logical_esolang/interpreter.py))
 - [Yayimhere-like esolang II](https://esolangs.org/wiki/Yayimhere-like_esolang_II:_the_creature_named_%22you_are_all_destined_for_eternal_damnation%22_(aka_greg)_strikes_back!) ([code](../src/esolangs/languages/yayimhere_like_esolang_ii/interpreter.py))
+- [ZTOALC L](https://esolangs.org/wiki/ZTOALC_L) ([code](../src/esolangs/languages/ztoalc_l/interpreter.py))
 
 <!-- IMPLEMENTED:END -->

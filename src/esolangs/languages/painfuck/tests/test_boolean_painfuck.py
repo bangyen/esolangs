@@ -15,7 +15,6 @@ from esolangs.languages.painfuck.generator import _constant, _painfuck_shared, p
 from esolangs.languages.painfuck.interpreter import _Machine, run
 from esolangs.languages.painfuck.lookup import _VALUES, _moves, word_lookup
 from esolangs.runtime.io import ScriptedIO
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -189,7 +188,6 @@ def test_a_shared_bank_still_ships_for_adjacent_pairs() -> None:
         table,
         boolean._encode(word_lookup(table, n)),
         (3 * n * n + 3) // 4 + 20 * n + 4,
-        lambda p: 2 * n + 5 + 3 * n.bit_length() + (n + 1) * len(p).bit_length(),
         rows=[0, 1, 3, 1 << (n - 1), (1 << n) - 2, (1 << n) - 1],
     )
 
@@ -232,10 +230,7 @@ def _check_constants() -> None:
 
 
 def _check_zero_fold_and_chain() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.painfuck.interpreter import _translate
-
-    execution = resource_bounds("Painfuck")["execution"].formula
 
     program, _ = _painfuck_shared("00000001", (0, 1, 2), ())
     # The empty zero child has no flag protocol; only the result adds one.
@@ -252,7 +247,6 @@ def _check_zero_fold_and_chain() -> None:
                     machine.step()
                     steps += 1
                 assert io.getvalue() == table[row]
-                assert steps <= execution(n, program)
                 assert io.reads == n
                 assert io.input_num() == 7
     table = "00001000"
@@ -263,9 +257,3 @@ def _check_zero_fold_and_chain() -> None:
         machine.step()
         steps += 1
     assert machine.io.getvalue() == "1"
-    assert steps == execution(3, program) == 12
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Painfuck")

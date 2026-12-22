@@ -12,17 +12,16 @@ admitted = 2026-10-29T22:17:36-04:00
 labels = ["tree"]
 qualification = "shared flag trees race a prefix that writes one word of answer flags; the suffix addresses a flag pair and supplies the ASCII tail"
 
-definitions = ["F = exact character count from the [word layout](qrain-size.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 74, "5" = 74, "6" = 81, "7" = 89 }, source_units = 94 }
 "00001100" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 90, "5" = 90, "6" = 85, "7" = 85 }, source_units = 100 }
 "00110110" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 107, "3" = 105, "4" = 102, "5" = 108, "6" = 114, "7" = 106 }, source_units = 136 }
-"0110" = { commands_by_row = { "0" = 48, "1" = 56, "2" = 74, "3" = 73 }, source_units = 97 }
+"0110" = { commands_by_row = { "0" = 58, "1" = 57, "2" = 60, "3" = 68 }, source_units = 95 }
 "01101001" = { commands_by_row = { "0" = 101, "1" = 93, "2" = 97, "3" = 103, "4" = 100, "5" = 106, "6" = 112, "7" = 104 }, source_units = 134 }
 "0110100110010110" = { commands_by_row = { "0" = 117, "1" = 109, "2" = 113, "3" = 119, "4" = 116, "5" = 122, "6" = 128, "7" = 120, "8" = 110, "9" = 116, "10" = 122, "11" = 114, "12" = 125, "13" = 117, "14" = 121, "15" = 127 }, source_units = 177 }
 "1101001101101101" = { commands_by_row = { "0" = 106, "1" = 106, "2" = 118, "3" = 110, "4" = 121, "5" = 119, "6" = 117, "7" = 117, "8" = 115, "9" = 107, "10" = 111, "11" = 117, "12" = 114, "13" = 114, "14" = 126, "15" = 118 }, source_units = 172 }
-"11111110" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 99, "5" = 99, "6" = 103, "7" = 109 }, source_units = 133 }
+"11111110" = { commands_by_row = { "0" = 50, "1" = 50, "2" = 50, "3" = 50, "4" = 72, "5" = 72, "6" = 79, "7" = 87 }, source_units = 92 }
 
 [ablations]
 archive_refs = [
@@ -59,37 +58,23 @@ scale = 1
 construction = "esolangs.languages.qrain.generator:qrain_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.qrain.generator:qrain_request"
-witnesses = "esolangs.languages.qrain.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.qrain.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+# A tree is gated at 36n + 60 commands; a lookup walks a word of <= 12n cells
+# at O(1) a cell and an input: O(n).
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible queue route" }
 
 [resource_evidence.workspace]
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.qrain.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks on a feasible queue route" }
+evidence = "measured"
 
 [resource_evidence.scaling]
-# Opposite word endings and one fewer set bit attain the two-polarity average.
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.qrain.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
@@ -98,7 +83,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/qrain/tests/oracle_checks.py::check_raw_qrain",
 ]
-
 
 [ablations.word_flags_20261203]
 kind = "measurement"

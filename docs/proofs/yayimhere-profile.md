@@ -81,9 +81,10 @@ the other joins the junk. The leaf selects its output arm as a list
 head does. A table with ignored inputs may instead build the tree over its
 essential inputs and read each run of ignored ones with a skip, which
 puts the digit in the junk and keeps the tree; with two or more picker
-runs the picker is bound once by abstraction. That costs 84 to 118
-characters an ignored input at eight inputs against 694 for a real one,
-more than it saves at four. The generator ships the shortest of these
+runs the picker is bound once by abstraction. On shipped programs at eight
+inputs an ignored input adds 70 to 192 characters over the seven-input
+table's program, against about 400 for a real one (three random tables,
+every position). The skip costs more than it saves at four. The generator ships the shortest of these
 and the selector,
 so through five inputs the size is $6T+26\operatorname{bl}(n)+50\operatorname{bit\_count}(n)+1003$
 from three inputs, where it undercuts every tree maximum, and it is
@@ -136,7 +137,6 @@ $\mathrm{args}=12w, 12w+1, 13w$ for $\operatorname{bit\_count}(n)=1, 2, \ge 3$
 
 ## Workspace
 
-The [tree proof](yayimhere-workspace.md) covers the original tree.
 The list on 0110 and input 11 attains 259,568 bits at two inputs.
 For the shared tree, the emitter and wrapper add at most 59
 application nodes, with no extra input, numeral or output nodes.
@@ -153,7 +153,7 @@ Changing an unselected literal preserves every address, written node and
 opcode reached. Hence these two lists cover every possible profile for
 each row, and parity or its complement realizes either selected literal.
 
-| Inputs | Largest list peak in bits | Overall maximum in bits |
+| Inputs | Largest list peak in bits | Original tree's $P$ in bits |
 | ---: | ---: | ---: |
 | 2 | 259,568 | 259,568 |
 | 3 | 266,758 | 272,669 |
@@ -162,6 +162,11 @@ each row, and parity or its complement realizes either selected literal.
 | 6 | 290,123 | 330,321 |
 | 7 | 297,470 | 359,438 |
 | 8 | 304,896 | 379,291 |
+
+Every list peak is below the original tree's $P$. The ledger's maximum is
+lower at three inputs, 270,927 exact, and the pair tree's $P$ is higher from
+six: 378,655, 390,688 and 427,798 at six through eight on the ledger's
+witnesses.
 
 Including the four initial runtime nodes, the fragments allocate at most
 $A=7412+231n$ applications and $M=311+4n$ other nodes. Every reference

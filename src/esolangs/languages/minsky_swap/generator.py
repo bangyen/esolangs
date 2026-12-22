@@ -92,7 +92,7 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     program = _render(tokens, resolved)
     if width is None or grid_width(program.source) <= width:
         return program
-    if n <= 2 and width < 10 and not constant:
+    if n <= 2 and width < 10:
         return _rmsn_small(truth_table, n)
     return _rmsn_expand(tokens, resolved)
 

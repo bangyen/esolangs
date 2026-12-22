@@ -6,16 +6,41 @@ from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.languages.slashes.generator import (
     _DECODE,
     _DROP_INPUTS,
+    _IDEOGRAPHS,
     _IGNORE,
     _ROW_RULES_TO,
+    _RUNS,
     _SWEEP_DEF,
+    _SYMBOLS,
     _UNARY,
     _run,
     _shared,
     _sweep_rules,
     _sweeps,
 )
-from esolangs.languages.slashes.proof_formulas import _expand
+
+
+def _expand(program: str) -> tuple[str, int, int]:
+    """Return the literal program, the rules' total length and their steps.
+
+    Each rule is one parse step, one per rewrite and one failed search.
+    A rule's symbol is one character never formed across a boundary, so
+    ``str.replace`` rewrites what the leftmost-first loop would.
+    """
+    rules = steps = 0
+    while (
+        len(program) > 2
+        and program[0] == "/"
+        and (program[1] in _SYMBOLS + _RUNS or ord(program[1]) in _IDEOGRAPHS)
+        and program[2] == "/"
+    ):
+        end = program.index("/", 3)
+        symbol, spelled = program[1], program[3:end]
+        program = program[end + 1 :]
+        rules += end + 1
+        steps += program.count(symbol) + 2
+        program = program.replace(symbol, spelled)
+    return program, rules, steps
 
 
 def _is_unfilled_template(code: str) -> bool:

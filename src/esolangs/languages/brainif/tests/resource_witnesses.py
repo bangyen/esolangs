@@ -1,13 +1,20 @@
 """Named witnesses for the generated resource bounds."""
 
 from collections import deque
+from collections.abc import Iterator
 from heapq import heappop, heappush
 from itertools import accumulate, chain, islice, product
 from math import isqrt
 
-from esolangs.languages.brainif.tests.formulas import _upper_chains
-from tests.proofs._witness_builders import _brainif_worst
 from tests.support.witness_tables import uniform_word_cycle
+
+
+def _upper_chains(leaves: int = 256) -> Iterator[tuple[int, int]]:
+    """Yield base line counts and terminal slots in level order."""
+    for head in range(0, 2 * leaves - 1, 2):
+        terminal = head
+        while terminal < leaves - 1:
+            terminal = 2 * terminal + 1
 
 
 def _longest_path(n: int) -> str:
@@ -414,12 +421,3 @@ def size_witness(n: int) -> str:
         return larger_size_witness(n)
     table = uniform_word_cycle(n)
     return table.translate(str.maketrans("01", "10")) if table[-1] == "1" else table
-
-
-def resource_tables(n: int) -> tuple[str, ...]:
-    """Return additional truth tables for the resource ledger."""
-    size = ("", "10", "1110", "11100100", "1110010011010101")
-    extra = (size[n],) if n <= 4 else ()
-    if n >= 5:
-        extra = (size_witness(n),)
-    return (_brainif_worst(n) if n >= 2 else "11", _longest_path(n), *extra)

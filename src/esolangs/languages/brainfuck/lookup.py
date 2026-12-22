@@ -15,6 +15,11 @@ _LEVEL = {"00": 0, "10": 1, "11": 2, "01": 3}
 WIDEST = 32
 #: Most inputs summed at once, so that the index fits a byte.
 SUMMED = 8
+#: Print ``49 - r`` for the answer ``r`` under the head: ``1 - r`` lands one cell
+#: right, and the answer's emptied cell counts the 48 onto it.
+FLIPPED_PRINT = (
+    ">+<[->-<]>" + add(_ASCII_ZERO).translate(str.maketrans("<>", "><")) + "."
+)
 
 
 def _ladder(offset: int, top: int) -> str:
@@ -147,13 +152,14 @@ def counted_lookup(
     table: str,
     places: list[int],
     n: int,
-    spell: Callable[[str, list[bool], list[int], int], str],
+    spell: Callable[[str, list[bool], list[int], int, str], str],
 ) -> str | None:
     """Walk one answer for each number of inputs matching a row.
 
     The row is all ones for a symmetric table and the odd one out where all
     other rows agree.  ``spell`` takes the answers by count, whether each of
-    ``places`` counts ones or zeros, the places and ``n``.
+    ``places`` counts ones or zeros, the places, ``n`` and the print.  The
+    complemented answers race under :data:`FLIPPED_PRINT`.
     """
     width = len(places)
     row = (1 << width) - 1
@@ -166,9 +172,16 @@ def counted_lookup(
         row = table.index(odd)
         outputs = "10"[ones == 1] * width + odd
     matches = [bool(row >> i & 1) for i in reversed(range(width))]
+    flipped = outputs.translate(str.maketrans("01", "10"))
     return min(
-        spell(outputs, matches, places, n),
-        spell(outputs[::-1], [not match for match in matches], places, n),
+        (
+            spell(answers, counts, places, n, tail)
+            for plain, tail in ((outputs, PRINT), (flipped, FLIPPED_PRINT))
+            for answers, counts in (
+                (plain, matches),
+                (plain[::-1], [not match for match in matches]),
+            )
+        ),
         key=len,
     )
 
@@ -187,7 +200,9 @@ def add_each(places: list[int], matches: list[bool]) -> str:
     return code + "<"
 
 
-def counted(outputs: str, matches: list[bool], places: list[int], n: int) -> str:
+def counted(
+    outputs: str, matches: list[bool], places: list[int], n: int, tail: str
+) -> str:
     """Walk to the answer for how many inputs equal their bit of ``matches``."""
     if len(set(matches)) == 1:
         total = sum_inputs(places, double=False, flip=not matches[0])
@@ -196,7 +211,7 @@ def counted(outputs: str, matches: list[bool], places: list[int], n: int) -> str
     # Empty cells at the far end are on the tape anyway.
     code = "".join("+" * int(bit) + ">>" for bit in reversed(outputs)).lstrip(">")
     code = code[:-1] + add(match_offset(matches)) + total
-    return f"{code}{rest(places, n)}{_walk(2)}<{PRINT}"
+    return f"{code}{rest(places, n)}{_walk(2)}<{tail}"
 
 
 def copy_input(place: int, n: int, bias: int) -> str:

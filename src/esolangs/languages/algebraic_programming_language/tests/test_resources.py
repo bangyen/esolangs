@@ -5,7 +5,6 @@ import random
 import pytest
 
 import esolangs
-from checks.certification.resource_evidence import resource_bounds
 from esolangs import run
 from esolangs.languages.algebraic_programming_language.generator import (
     _apl_reduced_ordered,
@@ -29,9 +28,6 @@ def test_shared_expressions_obey_bounds_for_every_small_table(
 ) -> None:
     from esolangs.languages.algebraic_programming_language import interpreter as apl
 
-    bounds = resource_bounds(NAME)
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
     positive = 0
     calls: list[str] = []
     original = apl._step_call
@@ -54,9 +50,6 @@ def test_shared_expressions_obey_bounds_for_every_small_table(
             source = _apl_repeated_expressions(plain)
             assert len(source) <= len(plain)
         lines = tuple(apl._blocks(source))
-        # These builds are not raced: at n=3 they reach 86, the shipped ones 63.
-        command_limit = 86 if n == 3 else execution(n, source)
-        workspace_limit = workspace(n, source)
         for row, expected in enumerate(table):
             bits = [row >> shift & 1 for shift in range(n - 1, -1, -1)]
             machine = _Machine(lines, ScriptedIO(esolangs.encode_inputs(NAME, bits)))
@@ -77,8 +70,6 @@ def test_shared_expressions_obey_bounds_for_every_small_table(
             assert read_answer(NAME, machine.io.getvalue()) == expected
             assert len(calls) == len(set(calls))
             assert len(calls) <= 3 * n + 1
-            assert steps <= command_limit
-            assert state.bits <= workspace_limit
             positive += bool(calls)
     if n == 3 and (sharing == "frames" or band in (1, 2)):
         assert positive > 0

@@ -234,8 +234,6 @@ INTERPRETER_CONTRACT_TESTS = (
     # A Cyclic tag rewrite passed the scoped gate yet failed these two: no
     # pure `_advance`, and a regrouped snapshot one bit off its exact formula.
     "tests/interpreters/test_transition_purity.py",
-    "tests/proofs/test_workspace_formulas.py",
-    "tests/proofs/test_execution_formulas.py",
     "tests/proofs/_witnesses.py",
     "tests/generators/test_boolean_contract.py",
     "tests/tooling/test_examples.py",

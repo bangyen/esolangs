@@ -32,7 +32,9 @@ testing input d: a row back west rewinds pointer 1 to input 0.  ``X``
 sends 0 north and 1 south; a ``1`` per level steps the pointer on.  The
 language is reversible, so two paths meet only on an ``x`` that tells them
 apart by the cell: :func:`_merge` tags the input's spent cell first.
-Edges into a constant halt where they branch.
+Edges into a constant halt where they branch.  The mirrored diagram
+([ablations.mirrored_diagram]) tests with ``x``, 1 north: AND's live path
+then stays on one row, as OR's does, instead of stepping south a level.
 
 Size:
     A paired lookup costs at most 1.5 chars per row of the table read, a ``2``
@@ -231,10 +233,11 @@ def _layout(truth_table: str) -> TemplateLayout:
         if _chars(pairs) < size:
             best, size = pairs, _chars(pairs)
     # Pitch 3 is smaller; 4 leaves a join row where 3 runs out of them.
-    for pitch in (3, 4):
-        diagram = _diagram(truth_table, n, pitch)
-        if diagram is not None and _chars(diagram) < size:
-            best, size = diagram, _chars(diagram)
+    for mirror in (False, True):
+        for pitch in (3, 4):
+            diagram = _diagram(truth_table, n, pitch, mirror=mirror)
+            if diagram is not None and _chars(diagram) < size:
+                best, size = diagram, _chars(diagram)
     return _render(best)
 
 
@@ -287,11 +290,15 @@ def _lookup(
     return canvas
 
 
-def _diagram(truth_table: str, n: int, pitch: int) -> _Canvas | None:
+def _diagram(
+    truth_table: str, n: int, pitch: int, *, mirror: bool = False
+) -> _Canvas | None:
     """The quasi-reduced diagram flowing east, or None if a join lacks a row.
 
     Level d's nodes sit on rows ``pitch`` or more apart, pointer 1 on input
-    d: ``X`` turns 0 north and 1 south onto the edge rows beside the node.
+    d: ``X`` turns 0 north and 1 south onto the edge rows beside the node,
+    or with ``mirror`` ``x``, which reads the horizontal bit alone, turns
+    1 north and 0 south.
     """
     ids = subtree_ids(truth_table)
     levels = []
@@ -315,7 +322,7 @@ def _diagram(truth_table: str, n: int, pitch: int) -> _Canvas | None:
     x = n + 1
     d = 0
     while True:
-        edges, wide = _branch(canvas, levels[d], rows, x, pitch)
+        edges, wide = _branch(canvas, levels[d], rows, x, pitch, mirror=mirror)
         if not edges:  # at the last level, if not above it
             return canvas
         joins = _join_rows(edges)
@@ -334,12 +341,15 @@ def _branch(
     rows: dict[int, int],
     b: int,
     pitch: int,
+    *,
+    mirror: bool = False,
 ) -> tuple[_Edges, bool]:
     """Branch column ``b``; return each child's (row, bit) edges.
 
     An edge into a constant halts at once: ``@`` when the input's cell
     already holds the answer, ``s`` zeroing it from untouched memory 2, or
     ``+`` heading east.  ``wide`` is set when a halt needs two more columns.
+    Each edge keeps its true bit, so mirrored halts and merges hold too.
     """
     edges: _Edges = {}
     wide = False
@@ -350,14 +360,17 @@ def _branch(
         if zero == one:  # the input is ignored: no test, bit unknown
             edges.setdefault(zero, []).append((r, None))
             continue
-        canvas[(b, r)] = "X"
-        for row, bit, child, turn in ((r - 1, 0, zero, "/"), (r + 1, 1, one, "\\")):
+        canvas[(b, r)] = "x" if mirror else "X"
+        north, south = (1, 0) if mirror else (0, 1)
+        sides = ((r - 1, north, "/"), (r + 1, south, "\\"))
+        for row, bit, turn in sides:
+            child = one if bit else zero
             if child == bit:
                 canvas[(b, row)] = "@"
             elif child > 1:
                 canvas[(b, row)] = turn
                 edges.setdefault(child, []).append((row, bit))
-            elif bit and pitch > 3:  # room below for the halt
+            elif bit and pitch > 3 and not mirror:  # room below for the halt
                 _column(canvas, b, row, "s@", 1)
             else:
                 _put(canvas, b, row, turn + ("s" if bit else "+") + "@")

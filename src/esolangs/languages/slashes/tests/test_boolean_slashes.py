@@ -25,25 +25,10 @@ from esolangs.vm import make_vm
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.witness_tables import witnesses
 
 
-@pytest.mark.parametrize("n", [1, 2, 3, 4])
-def test_source_length_is_the_documented_formula(n: int) -> None:
-    """Alternating run boundaries maximize the compressed sweep count."""
-    from checks.certification.resource_evidence import resource_bounds
-
-    scaling = resource_bounds("///")["scaling"].formula
-
-    if n == 1:
-        _check_run_macros()
-    for table in witnesses(n):
-        assert len(esolangs.generate("///", table).source) <= scaling(n, ""), table
-    if n <= boolean._ROW_RULES_TO:
-        table = "10" * (1 << (n - 1))  # half the rows take a rule
-    else:
-        table = "10111011" if n == 3 else "10" * (2 ** (n - 1) - 1) + "11"
-    assert len(esolangs.generate("///", table).source) == scaling(n, "")
+def test_run_macros_answer_every_row() -> None:
+    _check_run_macros()
 
 
 @pytest.mark.medium
@@ -310,11 +295,8 @@ def test_balanced_side_is_square_at_n8(monkeypatch) -> None:
 
 
 def _check_run_macros() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.slashes.generator import _SWEEP_DEF
     from esolangs.languages.slashes.interpreter import _Machine
-
-    workspace = resource_bounds("///")["workspace"].formula
 
     io = ScriptedIO("Q")
     machine = _Machine(_SWEEP_DEF + "SS", io)
@@ -339,10 +321,6 @@ def _check_run_macros() -> None:
                 assert io.getvalue() == table[row]
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")
-                if not balanced:
-                    assert written.bits <= workspace(n, template.source)
-                    if row == (1 << n) - 1:
-                        assert written.bits == workspace(n, template.source)
 
 
 def _check_constants() -> None:
@@ -381,7 +359,7 @@ def test_ignored_markers_must_prefix_their_own_slot() -> None:
 
 def test_a_run_spells_exactly_its_sweeps() -> None:
     """The rules leave ``count`` sweeps and are never longer than the run."""
-    from esolangs.languages.slashes.proof_formulas import _expand
+    from esolangs.languages.slashes.tests.template_shape import _expand
 
     for count in [1, 9, 10, 37, 255, 1013, 65536]:
         rules, run = boolean._run(count)

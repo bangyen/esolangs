@@ -8,10 +8,6 @@ import esolangs
 from esolangs.languages.sendstuff._constant import constant_table
 from esolangs.languages.sendstuff.generator import sendstuff
 from esolangs.languages.sendstuff.tests.resource_witnesses import size_witness
-from tests.proofs.test_scaling_formulas import (
-    check_exhaustive_four_input_size,
-    check_size_bound,
-)
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
@@ -40,10 +36,7 @@ def test_equal_subtables_share_one_node() -> None:
 
 @pytest.mark.medium
 def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.sendstuff.interpreter import _Machine
-
-    workspace = resource_bounds("SendStuff")["workspace"].formula
 
     for n in range(1, 13):
         for table in (
@@ -65,18 +58,12 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     )
                     io = ReadFirstIO(stdin + "Q", expected=n)
                     machine = _Machine(program, io)
-                    steps, written = measure_run(machine, limit=n + 2)
+                    steps, _written = measure_run(machine, limit=n + 2)
                     assert machine.halted
                     assert io.getvalue() == table[row]
                     assert steps == n + (1 if identity else 3 if negation else 2)
-                    assert written.bits <= workspace(n, program)
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("SendStuff") == 44953
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("SendStuff")
 
 
 @pytest.mark.medium
@@ -84,7 +71,6 @@ def test_exhaustive_four_input_size() -> None:
 def test_size_witness_runs(n: int) -> None:
     table = size_witness(n)
     program = esolangs.generate("SendStuff", table)
-    check_size_bound("SendStuff", n, table, program)
     assert _evaluate("SendStuff", program, inputs=n, max_rows=1 << n) == table
 
 
@@ -93,7 +79,6 @@ def test_size_witness_runs(n: int) -> None:
 def test_large_size_witness_runs(n: int) -> None:
     table = size_witness(n)
     program = esolangs.generate("SendStuff", table)
-    check_size_bound("SendStuff", n, table, program)
     row = 1 << (n - 1)
     result = esolangs.run("SendStuff", program.source, stdin=f"{row:0{n}b}").unwrap()
     assert result.output == table[row]

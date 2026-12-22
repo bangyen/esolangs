@@ -2,7 +2,8 @@
 
 The table is laid out two rows a cell, an empty cell after each, and raw
 digit bytes are summed into an index that walks to one.  Symmetric and
-one-row tables walk over counts of ones, and affine ones test whether the
+one-row tables walk over counts of ones, or the complement's under a flipped
+print (NAND 119 to 104 at n=8), and affine ones test whether the
 inputs' sum is odd.  From
 eight inputs one chunk of cells rewritten between two counters also races
 (:mod:`esolangs.generation.two_counters`), and wins most from ten.
@@ -106,13 +107,15 @@ def _sum(places: list[int], matches: list[bool]) -> str:
     return f"{code}[-{move}>[<],>-]<[-{move}]<"
 
 
-def _counted(outputs: str, matches: list[bool], places: list[int], n: int) -> str:
+def _counted(
+    outputs: str, matches: list[bool], places: list[int], n: int, tail: str
+) -> str:
     """Walk to the answer for how many inputs equal their bit of ``matches``."""
     # Empty cells at the far end are on the tape anyway; the walk takes one
     # stride more than the count.
     code = "".join("+" * int(bit) + ">>" for bit in reversed(outputs)).lstrip(">")
     code += ">" + add(match_offset(matches)) + _sum(places, matches)
-    return f"{code}{rest(places, n)}{_walk(2)}<{PRINT}"
+    return f"{code}{rest(places, n)}{_walk(2)}<{tail}"
 
 
 def _parity(places: list[int], n: int, bias: int) -> str:

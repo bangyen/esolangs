@@ -6,8 +6,9 @@
 generation_work = 12
 # Line uses the default twelve for linearity: the six-input cap mixed
 # small-tree and tree layouts.
-# Loading through n=12 costs 99s.
-execution = 6
+# The dense route starts at n=9 (1,195 -> 5,374 commands) and doubles;
+# n=13 is 77,924 in 2.7 s.
+execution = 13
 workspace = 7
 
 [curation]
@@ -23,8 +24,8 @@ evidence = "docs/proofs/line-sharing.md"
 "00000001" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 55, "3" = 59, "4" = 57, "5" = 61, "6" = 62, "7" = 63 }, source_units = 97234 }
 "00001100" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 37, "3" = 37, "4" = 35, "5" = 35, "6" = 39, "7" = 39 }, source_units = 82228 }
 "00110110" = { commands_by_row = { "0" = 62, "1" = 66, "2" = 64, "3" = 65, "4" = 63, "5" = 64, "6" = 62, "7" = 66 }, source_units = 96624 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7 }, source_units = 48800 }
-"01101001" = { commands_by_row = { "0" = 62, "1" = 63, "2" = 61, "3" = 65, "4" = 60, "5" = 64, "6" = 65, "7" = 66 }, source_units = 98210 }
+"0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 7, "3" = 7 }, source_units = 43143 }
+"01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 7, "7" = 7 }, source_units = 95400 }
 "0110100110010110" = { commands_by_row = { "0" = 112, "1" = 113, "2" = 111, "3" = 115, "4" = 110, "5" = 114, "6" = 115, "7" = 116, "8" = 108, "9" = 112, "10" = 113, "11" = 114, "12" = 112, "13" = 113, "14" = 111, "15" = 115 }, source_units = 132004 }
 "1101001101101101" = { commands_by_row = { "0" = 117, "1" = 118, "2" = 119, "3" = 120, "4" = 118, "5" = 122, "6" = 120, "7" = 121, "8" = 116, "9" = 117, "10" = 115, "11" = 119, "12" = 114, "13" = 115, "14" = 116, "15" = 117 }, source_units = 139812 }
 "11111110" = { commands_by_row = { "0" = 71, "1" = 72, "2" = 70, "3" = 71, "4" = 66, "5" = 67, "6" = 65, "7" = 69 }, source_units = 98210 }
@@ -157,58 +158,24 @@ scale = 1
 construction = "esolangs.languages.line.generator:line_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.line.generator:line_request"
-witnesses = "esolangs.languages.line.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# Folds have at most n-1 joins because root edges are first arrivals.
-# Through n=4 the maxima cover every table; from n=3 the lookup attains them.  A cell
-# of one row writes a 1 in 2 commands and is scanned past in 2v+3; a cell of
-# two writes an entry v in at most 2 and is scanned past in 3v+3, and from
-# n=9 its dearest row hops 15 times (line-sharing.md).
-cases = [
-    { through = 1, expression = "5" },
-    { through = 2, expression = "8" },
-    { through = 7, expression = "8T+2n+5" },
-    { through = 8, expression = "7T+2n+9" },
-    { expression = "157T/16+2n+515" },
-]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+# A cell of one row is scanned past in 2v+3 commands, of two rows in 3v+3:
+# O(T) over the table.
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} by default" }
 
 [resource_evidence.workspace]
-# Exhaustive through n=4.  From n=5 the peak is the written table: T cells of
-# a bit, or T/2 of 2 bits, and the marked one, each with its address.
-cases = [
-    { through = 1, expression = "10" },
-    { through = 2, expression = "12" },
-    { through = 3, expression = "57" },
-    { through = 4, expression = "108" },
-    { through = 7, expression = "T(n+1)+3n+17" },
-    { expression = "T(n+1)/2+3n+8+bl(2n-1)+bl(3n-2)" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+# The peak is the written table: T one-bit cells, or T/2 two-bit ones, each
+# with its address.
+growth = "T log T"
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula} by default ([proof](#line-workspace))" }
 
 [resource_evidence.scaling]
-# The least height, with every strand past the last (line-sharing.md, "Worst
-# rectangle"); random tables take 0.2 to 0.3 of it.
-cases = [
-    { through = 7, expression = "122*(71T+90n+300)" },
-    { expression = "300*(37T+90n+800)" },
-]
-exact = false
-arities = [6, 7, 8, 9, 10, 11, 12, 13, 14]
-first = 6
+growth = "linear"
 unit = "pixels"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

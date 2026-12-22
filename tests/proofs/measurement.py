@@ -3,7 +3,6 @@
 from collections.abc import Iterable
 
 import esolangs
-from checks.certification.resource_evidence import resource_cases
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.vm import complete_vm, make_vm
 from scripts.benchmark import WrittenState
@@ -15,11 +14,8 @@ from tests.support.witness_tables import parity as _parity
 from tests.support.witness_tables import row_bits
 
 
-def tables(name: str, n: int) -> tuple[str, ...]:
-    """Combine the common corpus with the language's named resource witnesses."""
-    corpus, witnesses = resource_cases(name, n)
-    if corpus is not None:
-        return corpus
+def tables(n: int) -> tuple[str, ...]:
+    """Return the common corpus at arity ``n``."""
     width = 1 << n
     tables = (
         _parity(n),
@@ -32,7 +28,7 @@ def tables(name: str, n: int) -> tuple[str, ...]:
         "1" + "0" * (width - 2) + "1",
         "01" * (width // 2),
     )
-    return tuple(dict.fromkeys((*tables, *witnesses)))
+    return tuple(dict.fromkeys(tables))
 
 
 def measure(

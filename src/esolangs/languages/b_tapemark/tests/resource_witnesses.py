@@ -2,9 +2,6 @@
 
 import random
 
-from tests.support.witness_tables import asymmetric
-from tests.support.witness_tables import parity as _parity
-
 
 def full_chain(n: int, count: int | None = None) -> str:
     """An ``N`` at every fourth cell: a full column at each width, 4 and up.
@@ -31,13 +28,3 @@ def full_chain(n: int, count: int | None = None) -> str:
         for j in range(1 << (n - 1))
     ]
     return "".join(cell[0] for cell in cells) + "".join(cell[1] for cell in cells)
-
-
-# The last input ignored, then parity with one row flipped: symmetric tables
-# race the counted layout, so asymmetric ones witness the positional maxima.
-def resource_tables(n: int) -> tuple[str, ...]:
-    """Return additional truth tables for the resource ledger."""
-    # One N at the first cell is the longest row at n = 6.
-    chained = (full_chain(n),) if n >= 4 else ()
-    chained += (full_chain(n, 1),) if 6 <= n < 10 else ()
-    return ((_parity(n - 1) * 2,) if n >= 3 else ()) + asymmetric(n) + chained

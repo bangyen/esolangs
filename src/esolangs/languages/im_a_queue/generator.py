@@ -15,7 +15,9 @@ it, so ``g - 1`` removals leave its entry in front; ``01`` copies a 1 to the
 end, and what is left is removed.  The 0s that start a word are left out: the
 queue then runs dry early, and the last bit removed is a 0 all the same.
 
-With ``h = 0`` the word is enqueued outright.  The smallest split and way of
+With ``h = 0`` the word is enqueued outright.  The complement's outright
+program also races, its pick printing the entry's NOT
+([ablations.negated_pick]): NAND costs what AND does.  The smallest split and way of
 cancelling ships.  A symmetric table is ``h = 0`` with one entry per count and
 every weight 1.
 
@@ -35,6 +37,7 @@ from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragm
 from esolangs.languages.im_a_queue.descriptor import PAIR
 
 _INPUT = InputSlot(1, PAIR)
+_FLIP = str.maketrans("01", "10")
 
 
 def im_a_queue(truth_table: str) -> str:
@@ -47,24 +50,43 @@ def _layout(truth_table: str) -> TemplateLayout:
     reads = ("1", _INPUT) * n
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments((*reads, "1" + bit + ";" * (n + 2)))
+    plain = layout_fragments((*reads, _route(truth_table, n, negate=False)))
+    flipped = truth_table.translate(_FLIP)
+    negated = layout_fragments((*reads, _route(flipped, n, negate=True)))
+    return min((plain, negated), key=lambda layout: len(layout.source))
+
+
+def _route(truth_table: str, n: int, *, negate: bool) -> str:
+    """Return all that follows the reads; ``negate`` prints the entry's NOT.
+
+    A negated pick holds only outright: a split's marker run leaves bits
+    where the front is read (n=3 00001110 row 4 read 0).
+    """
     used = essential_inputs(truth_table, n)
     table = read_at(truth_table, used, n)
     if (counts := counted_outputs(table, len(used))) is not None:
         weights = dict.fromkeys(used, 1)
-        return layout_fragments((*reads, _outright(weights, n, counts)))
+        return _outright(weights, n, counts, negate=negate)
+    if negate:
+        return _body(table, used, n, 0, ones=False, negate=True)
     splits = [(high, ones) for high in range(len(used)) for ones in (False, True)]
     high, ones = min(splits, key=lambda split: _cost(table, split[0], ones=split[1]))
-    return layout_fragments((*reads, _body(table, used, n, high, ones=ones)))
+    return _body(table, used, n, high, ones=ones)
 
 
-def _words(table: str, width: int) -> tuple[list[str], str]:
+def _words(table: str, width: int, *, negate: bool = False) -> tuple[list[str], str]:
     """Return each row's word without the 0s it starts with, and what picks.
 
     Where a word is two short, some entry's removals just empty the queue.  The
     page leaves ``0x`` on an empty queue open, so a ``10`` goes before ``01``.
+    A negated pick ends ``1100``, a 1 then a 0 if the front is 1, and pads
+    nothing: a queue run dry halts on the word's first kept entry, always 1,
+    entry 0 negated; ``10`` fronts a 0 if the removals empty it exactly.
     """
     words = [table[at : at + width] for at in range(0, len(table), width)]
     cut = [word.lstrip("0") for word in words]
+    if negate:
+        return cut, ";" * (width - 1) + "101100" + ";" * (max(map(len, cut)) + 4)
     guarded = sum(max(0, width - 1 - len(word)) for word in cut) > 1
     if not guarded:
         cut = [word.zfill(width - 1) for word in cut]
@@ -86,7 +108,15 @@ def _cost(table: str, high: int, *, ones: bool) -> tuple[int, int]:
     return size, pairs + removals
 
 
-def _body(table: str, used: Sequence[int], n: int, high: int, *, ones: bool) -> str:
+def _body(
+    table: str,
+    used: Sequence[int],
+    n: int,
+    high: int,
+    *,
+    ones: bool,
+    negate: bool = False,
+) -> str:
     """Return all that follows the inputs, with ``high`` of them picking a row."""
     rows, width = 1 << high, len(table) >> high
     weights = {
@@ -95,7 +125,7 @@ def _body(table: str, used: Sequence[int], n: int, high: int, *, ones: bool) -> 
         for depth, place in enumerate(places)
     }
     if high == 0:
-        return _outright(weights, n, table)
+        return _outright(weights, n, table, negate=negate)
     split, (words, pick) = used[high], _words(table, width)
     run = rows - 1 if ones else 0
     body = _take(weights, range(split)) + "11" * run + "10" * run + "11"
@@ -106,9 +136,11 @@ def _body(table: str, used: Sequence[int], n: int, high: int, *, ones: bool) -> 
     return body + pick
 
 
-def _outright(weights: dict[int, int], n: int, entries: str) -> str:
+def _outright(
+    weights: dict[int, int], n: int, entries: str, *, negate: bool = False
+) -> str:
     """Enqueue ``entries`` as one word, behind the inputs' zeros."""
-    (word,), pick = _words(entries, len(entries))
+    (word,), pick = _words(entries, len(entries), negate=negate)
     body = _take(weights, range(n))
     return body + "".join("1" + bit for bit in reversed(word)) + pick
 

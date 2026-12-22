@@ -137,8 +137,9 @@ def gap(low: int = 14) -> str:
     Cods count ``x`` off on the left and ``y`` on the right.  At each end a copy
     prints 1 on the left or 3 on the right, and another reads on: the first to
     get there gets ``z`` and the other ``w``.  Each then counts its number off
-    and prints 2 or 4.  So ``z < |x - y|`` iff the first of 1 and 3 is followed
-    by its own side's second print before the other side's first.  ``low`` is
+    and prints 2 or 4, an even ``w`` nothing.  So ``z < |x - y|`` iff the first of
+    1 and 3 is followed by its own side's second print before the other side's
+    first.  ``low`` is
     the row of the ways that print 1 and 3.
     """
     depth, wide = 8, 22

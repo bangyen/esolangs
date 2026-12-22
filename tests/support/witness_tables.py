@@ -2,8 +2,17 @@
 
 import random
 
-from esolangs.generation.decision import saturated_residual_levels
 from scripts.docs.evidence import dense as dense
+
+
+def saturated_residual_levels(n: int) -> int:
+    """Count terminal-side internal levels whose subtables fit their positions."""
+    if n <= 1:
+        return 0
+    # With h inputs left, saturation means h+2^h <= n. Only the
+    # largest possible power of two can cross n once h is added.
+    highest = n.bit_length() - 1
+    return highest - (n < highest + (1 << highest))
 
 
 def witnesses(n: int) -> list[str]:

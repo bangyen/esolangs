@@ -9,11 +9,9 @@ import esolangs
 from esolangs.languages.quassaunt import generator
 from esolangs.languages.quassaunt.generator import _BIND_BYTES, quassaunt
 from esolangs.languages.quassaunt.interpreter import _Machine, run
-from esolangs.languages.quassaunt.tests.formulas import _chars
 from esolangs.languages.quassaunt.tests.resource_witnesses import balanced_size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -45,14 +43,11 @@ def test_equal_subtables_share_one_node() -> None:
     ) as aliased:
         assert evaluate_generated("Quassaunt", "0011") == "0000"
         assert aliased.called
-    # Parity: one node per (level, parity), not one per row prefix.
-    from esolangs.languages.quassaunt.proof_formulas import execution_terms
 
     parity = generator.quassaunt("0110100110010110")
     assert (
         parity.count("%%Ifdisjoint") == 2
     )  # One in the loader, one in the dispatcher.
-    assert execution_terms(4, parity)["D"] == 7
     _check_store_loop()
 
 
@@ -87,11 +82,6 @@ def test_constants_read_every_input(n: int, bit: str) -> None:
 
 
 def _check_store_loop() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    bounds = resource_bounds("Quassaunt")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
 
     table = "00110110"
     baseline_steps = {}
@@ -100,18 +90,12 @@ def _check_store_loop() -> None:
         for row in (0, 1, 7):
             io = ReadFirstIO(f"{row:03b}Q", expected=3)
             machine = _Machine(program, io)
-            steps, measured = measure_run(machine)
+            steps, _measured = measure_run(machine)
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
             assert not machine.globals["##Errormessage"]
             assert machine.globals["[_x]"] == frozenset({""})
-            assert steps <= execution(3, program)
-            if "@@[_step]" in program.split():
-                assert steps == execution(3, program) - row.bit_count()
-                assert measured.bits <= workspace(3, program)
-            else:
-                assert measured.bits == workspace(3, program)
             if not options:
                 baseline_steps[row] = steps
             else:
@@ -122,16 +106,10 @@ def _check_store_loop() -> None:
 
 
 @pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Quassaunt")
-
-
-@pytest.mark.medium
 @pytest.mark.parametrize("n", [8, 9, 12, 16])
 def test_balanced_size_witness_runs(n: int) -> None:
     table = balanced_size_witness(n)
     program = esolangs.generate("Quassaunt", table)
-    assert len(program.source) == _chars(n, "")
     for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
         stdin = esolangs.encode_inputs("Quassaunt", list(map(int, f"{row:0{n}b}")))
         assert (

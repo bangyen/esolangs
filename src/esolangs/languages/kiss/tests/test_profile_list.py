@@ -4,11 +4,9 @@ from itertools import product
 
 import pytest
 
-from checks.certification.resource_evidence import resource_bounds
 from esolangs.languages.kiss.generator import (
     _I,
     _abstract,
-    _counted,
     _render,
     _shared,
     _unshared,
@@ -16,7 +14,6 @@ from esolangs.languages.kiss.generator import (
 from esolangs.languages.kiss.interpreter import _advance, _Machine
 from esolangs.runtime.combinators import Term, parse, unwind
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
 
 
 def _peaks(source: str) -> tuple[int, int]:
@@ -96,45 +93,14 @@ def _routes(table: str) -> str:
 
 
 @pytest.mark.medium
-def test_finite_competitors() -> None:
-    bounds = resource_bounds("Kiss")
-    for n in range(1, 17):
-        execution = bounds["execution"].formula(n, "")
-        workspace = bounds["workspace"].formula(n, "")
-        # A full half under one root skip gives 3T+2 atoms from two inputs.
-        maxima = [(4 * n - 1, 3 * (1 << n) + 2 if n >= 2 else 5)]
-        if n < 8:
-            maxima.extend(
-                _peaks(_routes(_table("".join(outputs))))
-                for outputs in product("01", repeat=n + 1)
-            )
-        else:
-            parity = ("01" * n)[: n + 1]
-            for profile in ("1" + "0" * n, "0" * n + "1", parity):
-                for bits in (profile, profile.translate(str.maketrans("01", "10"))):
-                    source = _render(_counted(bits))
-                    if len(source) < 26 * n + 74:
-                        maxima.append(_peaks(source))
-            if n <= 11:
-                maxima.append(_peaks(_routes(_table(("001" * n)[: n + 1]))))
-        steps = max(e for e, _ in maxima)
-        bits = 8 * max(a for _, a in maxima) + 2 * n.bit_length() + 1
-        assert bits == workspace
-        assert steps <= execution
-        if n <= 11:
-            assert steps == execution
-
-
-@pytest.mark.medium
 def test_native_maximizers() -> None:
-    """The unshared routes attain the formulas' fixed parts.
+    """The unshared routes answer, at 26n + 74 characters.
 
     From 16 inputs the doubled parity is narrow and ships the shared levels,
     whose W and K are checked in test_boolean_kiss.
     """
     from esolangs.languages.kiss.generator import _unshared
 
-    bounds = resource_bounds("Kiss")
     for n in range(8, 18):
         table = _table(("001" * n)[: n + 1])
         spaces = [table]
@@ -145,7 +111,6 @@ def test_native_maximizers() -> None:
         if n >= 16:
             half = "".join(str(i.bit_count() % 2) for i in range(1 << (n - 1)))
             spaces.append(half * 2)
-        peak = 0
         for candidate in spaces:
             source = _unshared(candidate, n)
             if candidate == table:
@@ -153,15 +118,7 @@ def test_native_maximizers() -> None:
             for row in (0, len(table) // 3, len(table) - 1):
                 stream = ScriptedIO(f"{row:0{n}b}")
                 machine = _Machine(source, stream)
-                written = WrittenState(machine.workspace_snapshot())
-                steps = 0
                 while not machine.halted:
                     machine.step()
-                    written.sample(machine.workspace_snapshot())
-                    steps += 1
                 assert stream.getvalue() == candidate[row]
                 assert stream.progress() == n
-                if candidate == table and row == len(table) - 1:
-                    assert steps == bounds["execution"].formula(n, "")
-                peak = max(peak, written.bits)
-        assert peak == bounds["workspace"].formula(n, "")

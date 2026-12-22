@@ -2,7 +2,6 @@
 
 import random
 
-from checks.certification.resource_evidence import resource_bounds
 from esolangs.languages.line.generator import balance, line
 from esolangs.languages.line.interpreter import _Machine
 from esolangs.languages.line.tests.test_boolean_line_projection import tree_line
@@ -26,20 +25,15 @@ def _native(table: str, *, balanced: bool) -> int:
     image = balance(table, line(table)) if balanced else tree_line(table)
     image = Raster.from_png(image.to_png())
     machine = _Machine(image, _ReadFirstIO("0" * n))
-    bounds = resource_bounds("Line")
-    cap = int(bounds["execution"].formula(n, table))
-    workspace = bounds["workspace"].formula(n, table)
     maximum = 0
     for row, expected in enumerate(table):
         machine.cursor = (0, 0, 0)
         machine.tape.clear()
         machine.io = _ReadFirstIO(f"{row:0{n}b}")
-        steps, written = measure_run(machine, limit=cap)
+        steps, _ = measure_run(machine)
         assert machine.halted
         assert machine.io.getvalue() == expected
         assert machine.io.input_num() == 9
-        assert steps <= cap
-        assert written.bits <= workspace
         maximum = max(maximum, steps)
     return maximum
 

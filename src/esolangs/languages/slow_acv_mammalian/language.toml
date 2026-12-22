@@ -4,6 +4,11 @@
 [construction_boundaries]
 mod255_tree_to_chain = { tables = [{ arity = 1, rule = "parity" }, { arity = 2, rule = "parity" }], benchmark = false, test = "test_boolean_slow_acv_mammalian.py::test_coprime_chain_generates_asymmetric_tables" }
 
+[deep_arities]
+# The Horner arm starts at n=9 (943 -> 4,779 dense commands, 29558802a);
+# five rungs past it need n=13 (14,327; 147,901 at 17).
+execution = 13
+
 [curation]
 backlinks = 1
 admitted = 2026-08-14T22:09:07-04:00
@@ -106,73 +111,23 @@ scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-witnesses = "esolangs.languages.slow_acv_mammalian.tests.resource_witnesses:resource_tables"
-corpus = "esolangs.languages.slow_acv_mammalian.tests.resource_witnesses:large_size_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+# Each read is O(1) and each later slot runs once, at most two tokens a row;
+# trampolines take 3 tokens per 255 of one rising sum, O(T/255) in all: O(T).
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible route" }
 
 [resource_evidence.workspace]
-expression = "M + bl(n)"
-source_terms = { names = ["M"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. M counts written machine peaks" }
+evidence = "measured"
 
 [resource_evidence.scaling]
-# At cell modulus 256 a nonconstant table ships its toggle table, raced
-# against the toggle table over the other half when one half is constant
-# and against counted leaves when it is symmetric, and through eight inputs
-# against the Horner arm.  Slot tokens are SPRINT or DIGEST, both six
-# letters, so the toggle length depends only on the essential set and the
-# Horner length on n alone, and every race only shortens it.
-#
-# n=1 is exhaustive.  For n=2..8 the Horner arm bounds every table and the
-# witnesses' toggle tables exceed it (3,220 at n=2 to 6,372 at n=8, from
-# 11,363 and 32,523).  For n=9..17 every essential set's projected
-# parity (the positional witness, parity with row one flipped, for the full
-# set) reaches the maximum, enumerated over all 2^n sets after the
-# thrifty solves (notes/sacv-math/maxima.py, 2026-12-18), and the full set
-# is largest.  The positional witness ships the full set: its halves are
-# not constant and it is not symmetric.
-#
-# n>=19: the full packed table has T(n) = S(2^(n-f) - 1) + 2^f one-token
-# slots, f = min(15, (n+9)//2) free weights and S = 255 ceil(2^f / 255),
-# seven characters each.  Dropping an essential input removes
-# 7(T(n) - T(n-1)) chars: 1,828,064 at n=19, doubling per input.  The
-# rest of any build is the chain and the pre-table jump.  With k the
-# arm's core (<=3554+0.012w for a raise arm, <=514+260q for a pool
-# CONSUMEing q 128s), m* = floor((k+402)/250)+1 stash windows let the arm
-# fit at every address, one window's closing reaches any head within 2
-# SEEDs, and a ballast chunk nets >=251 of room; so a nonfirst level
-# costs <=2176+1.04k tokens and the first <=2431+1.04k+3P/251.  The
-# prologue P is <=4900+T/7900 as before, plus per CONSUME pool
-# h <= 1028+258q and one 257-token junk cell on each of h odd pools.
-# With Q the pools' total q (<= 2^(f-8) - 2) and the jump window
-# <=0.012T+775, the rest is <=9(5725+1285h+529Q+5872n)+0.25T(n-1) chars:
-# 1,475,908 at n=19 against the removal, which doubles per input while
-# the rest grows linearly.  The full set stays largest.  n=18 is open:
-# the bound gives 1,225,483 against a removal of 942,480.
-#
-# Execution and workspace are measured over every feasible route: the
-# dispatch lands on a row's slot, which runs every later slot, so steps
-# and cells stay O(T).
-provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:source_size"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "Horner arm through n=8; full toggle table from n=9" }
 
 [semantic_evidence]
 version = 1

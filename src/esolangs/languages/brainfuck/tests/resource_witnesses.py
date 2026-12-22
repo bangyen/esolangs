@@ -13,17 +13,3 @@ def _size_table(n: int) -> str:
             pairs[(i ^ (i >> 2) ^ (i >> 4) ^ (i >> 6)) & 3] for i in range(1 << (n - 1))
         )
     return "".join(f"{x:08b}" for x in indexed_octets(n))
-
-
-def resource_tables(n: int) -> tuple[str, ...]:
-    """Return the size witness and those attaining the runtime bounds."""
-    size = _size_table(n)
-    if n < 3:
-        return (size,) if n == 1 else (size, "1001", "1110")
-    # Rows left out at the start make an index wrap round.
-    return size, "0" * (1 << n - 2) + size[1 << n - 2 :]
-
-
-def large_size_tables(n: int) -> tuple[str, ...] | None:
-    """Above the original eight-input corpus only source size needs a witness."""
-    return (_size_table(n),) if n > 8 else None

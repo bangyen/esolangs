@@ -6,7 +6,7 @@ from typing import Literal
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import SubtreeDiagram, _validate_truth_table
 from esolangs.generation.projection import reflected_table
-from esolangs.languages.underload.generator import _REACH, PAIR
+from esolangs.languages.underload.generator import _PREFIX, _REACH
 
 
 def _family(table: str, n: int) -> bool:
@@ -25,7 +25,7 @@ def ablate(truth_table: str, rule: Literal["default", "terminal_drops"]) -> str:
     """Build independently with the named family's terminal cleanup disabled."""
     n = _validate_truth_table(truth_table)
     if len(set(truth_table)) == 1:
-        return f"({truth_table[0]})" + TEMPLATE_CHAR * (3 * n) + "!" * n + "S"
+        return _PREFIX + "()" + ("()" + TEMPLATE_CHAR) * n + f"!({truth_table[0]})S"
     drop = "\ue000" if rule == "default" and _family(truth_table, n) else "!"
     diagram = SubtreeDiagram(reflected_table(truth_table, n))
     halves, level_of, reaches = diagram.halves, diagram.level, diagram.reaches
@@ -48,7 +48,7 @@ def ablate(truth_table: str, rule: Literal["default", "terminal_drops"]) -> str:
         opening = "" if carry is None else "~"
         if zero == one:
             return opening + (drop if zero < 2 else "!") + tree(level + 1, zero, carry)
-        closing = ")~^"
+        closing = ")~^^"
         zero_text, one_text = tree(level + 1, zero, carry), tree(level + 1, one, carry)
         return opening + "(" + zero_text + ")~(" + one_text + closing
 
@@ -64,5 +64,9 @@ def ablate(truth_table: str, rule: Literal["default", "terminal_drops"]) -> str:
         return sorted(candidates, key=len)[:1]  # stable: the first shortest
 
     body = tree(0, diagram.root, None).replace("\ue000", "")
-    slots = TEMPLATE_CHAR * (len(PAIR[0]) * n)
-    return slots + "(" + body + ")^S"
+    return _narrow(n) + "(" + body + ")^S"
+
+
+def _narrow(n: int) -> str:
+    """The narrow route's prefix and one-character selectors."""
+    return _PREFIX + ("()(~)" + TEMPLATE_CHAR + "(!)*") * n

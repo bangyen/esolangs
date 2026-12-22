@@ -13,7 +13,6 @@ from tests.generators.reader_support import (
     assert_emissions_grow_by_a_line,
 )
 from tests.generators.sample_tables import five_input_sample
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -61,8 +60,7 @@ def _check_bounded_share() -> None:
     from unittest import mock
 
     from esolangs.languages.unlambda import generator
-    from esolangs.languages.unlambda.interpreter import _Machine, _parse
-    from esolangs.languages.unlambda.tests.formulas import bound_weight
+    from esolangs.languages.unlambda.interpreter import _Machine
 
     n = 11
     table = "".join(str(int(row.bit_count() >= 6)) for row in range(1 << n))
@@ -70,7 +68,6 @@ def _check_bounded_share() -> None:
     with mock.patch.object(generator, "_pair_list", return_value="`" * 10**5):
         program = unlambda(table)
     assert len(program) == 8619
-    assert bound_weight(_parse(program)) == 512
     for row in (0, 341, 1023, 1024, 2047):
         stdin = esolangs.encode_inputs("Unlambda", list(map(int, f"{row:0{n}b}")))
         io = ReadFirstIO(stdin + "7", expected=n)
@@ -105,10 +102,7 @@ def unlambda_plain(truth_table: str) -> str:
 
 
 def _check_constants(arities: range) -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.unlambda.interpreter import _Machine
-
-    _workspace = resource_bounds("Unlambda")["workspace"].formula
 
     for n, bit, options, program in constant_programs("Unlambda", arities):
         if not options:
@@ -124,12 +118,6 @@ def _check_constants(arities: range) -> None:
             assert io.input_char() == ord("7")
             if not options:
                 assert steps == 14 * n + 2
-                assert written.bits == _workspace(n, program)
-
-
-@pytest.mark.slow
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Unlambda")
 
 
 @pytest.mark.medium

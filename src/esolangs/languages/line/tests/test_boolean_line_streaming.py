@@ -102,7 +102,7 @@ def test_default_reader_layout_boundaries() -> None:
             boolean, "_inline_boolean", wraps=boolean._inline_boolean
         ) as inline:
             artifact = language.generate(table)
-        assert inline.call_count == 1
+        assert inline.call_count == 2  # last tests merged and drawn
         restored = language.from_json(language.to_json(artifact))
         prepared = language.prepare(restored)
         for row in (0, 1, len(table) // 2, len(table) - 1):

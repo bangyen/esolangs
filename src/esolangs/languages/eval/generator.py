@@ -27,7 +27,7 @@ Size:
     At most about 3T/4 chars: n=10 random 1847: 924 chars, n=16 and: 242 chars
     (15n+2 counted).  All drops together take about T^(1/3).
     A diagram group of r reads and w-bit ids costs 2^r w + 5r chars and drops.
-    Constants: n + 2 chars, n + 3 commands including frame completion.
+    Constants: 2n + 2 chars, 2n + 3 commands including frame completion.
 """
 
 from collections.abc import Iterable, Iterator
@@ -72,7 +72,7 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
         answer = "0." if truth_table[0] == "0" else "`."
-        return layout_fragments((*(InputSlot(1, ("0", "`")),) * n, answer))
+        return layout_fragments((*(_EVAL_INPUT,) * n, answer))
     table = permute_truth_table(truth_table, tuple(reversed(range(n))))
     used = essential_inputs(table, n)
     built = _ordered(table, n, used)
@@ -97,18 +97,6 @@ def _counted(outputs: str) -> TemplateLayout:
     n = len(outputs) - 1
     values = "".join("`" if bit == "1" else "0" for bit in outputs)
     return layout_fragments((*(_EVAL_INPUT,) * n, values, _COUNT_STEP * n, "."))
-
-
-def eval_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
-    """Return the per-input pair: one wide where no input is read."""
-    clean = template.replace("\n", "")
-    if (
-        len(clean) == n + 2
-        and clean[-2:] in ("0.", "`.")
-        and not clean[:-2].strip("$0`")
-    ):
-        return (("0", "`"),) * n
-    return (PAIR,) * n
 
 
 def _gray_order(table: str) -> str:

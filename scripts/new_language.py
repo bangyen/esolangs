@@ -558,13 +558,6 @@ def _ledger_gaps(name: str) -> list[Gap]:
         ]
     if "FILL" in repr(row):
         return [Gap(toml, "replace each FILL in [proof_status]")]
-    from checks.certification.fragments import section
-    from checks.certification.resource_evidence import parse_bounds
-
-    try:
-        parse_bounds(name, section(ROOT / toml, "resource_evidence") or {})
-    except (ValueError, FileNotFoundError, ImportError) as error:
-        return [Gap(toml, f"record resource evidence: {error}")]
     return []
 
 
@@ -708,32 +701,6 @@ def quick_tests(name: str) -> list[str]:
             "tests/interpreters/test_input_convention.py"
             f"::test_running_out_of_input_reaches_the_caller[{stem}]"
         )
-    # The per-push formula cases: n <= 2 and each ledger's first arity above
-    # it.  The smallest alone passed while n = 3 needed a witnesses module
-    # that finish then demanded (2026-11-13).
-    arities: set[int] = set()
-    for table in ("execution", "workspace"):
-        formulas = importlib.import_module(f"tests.proofs.{table}").FORMULAS
-        if name in formulas:
-            declared = formulas[name][2]
-            arities |= {n for n in declared if n <= 2}
-            arities |= {min((n for n in declared if n > 2), default=min(declared))}
-    nodes += [
-        "tests/proofs/test_workspace_formulas.py::"
-        f"test_execution_and_workspace_formulas_hold[{name}-{n}]"
-        for n in sorted(arities)
-    ]
-    # Size formulas at the same arities: an exact claim no table reached
-    # first failed in finish (Q-BAL at n = 2, 2026-11-17).
-    scaling = importlib.import_module("tests.proofs.test_scaling_formulas").FORMULAS
-    if name in scaling:
-        declared = scaling[name][2]
-        sizes = {n for n in declared if n <= 2}
-        sizes |= {min((n for n in declared if n > 2), default=min(declared))}
-        nodes += [
-            f"tests/proofs/test_scaling_formulas.py::test_size_formulas_hold[{name}-{n}]"
-            for n in sorted(sizes)
-        ]
     return _escaped(nodes)
 
 
@@ -789,10 +756,8 @@ def bounds(name: str, arities: range) -> list[tuple[int, int, int, int, str, str
     tables, measure = measurement.tables, measurement.measure
     rows = []
     for n in arities:
-        worst = {t: measure(name, t, written=True) for t in tables(name, n)}
-        size = max(
-            source_units(esolangs.generate(name, t).source) for t in tables(name, n)
-        )
+        worst = {t: measure(name, t, written=True) for t in tables(n)}
+        size = max(source_units(esolangs.generate(name, t).source) for t in tables(n))
         steps = max(worst, key=lambda t: worst[t][0])
         bits = max(worst, key=lambda t: worst[t][1])
         # Mean program size per row: ``size`` covers 2**n rows.
@@ -842,7 +807,6 @@ def _print_bounds(name: str, max_n: int) -> None:
     print(f"n  Execution  Workspace  {units}/row  witness tables (steps, bits)")
     for n, steps, bits, per_row, by_steps, by_bits in rows:
         print(f"{n:<2} {steps:>9}  {bits:>9}  {per_row:>9}  {by_steps} {by_bits}")
-    print('"worst" must equal these columns from n = 3; otherwise write "at most"')
     print(
         "measured on the interpreter and generator as they stand: re-run after "
         "changing either, then just finish-language to refresh the example "

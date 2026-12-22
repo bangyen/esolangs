@@ -3,6 +3,8 @@
 The word lookup selects a sixteen-row literal with checkerboard masks, then
 extracts the addressed bit. The competing diagram folds constant branches and
 names profitable repeated expressions. Both use the same ordered input slots.
+The complement's diagram under one NOT of the result races the table's:
+NAND 310 to 233 characters at n=8.
 
 Size:
     O(T) for dense tables;
@@ -105,7 +107,20 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     else:
         from ._words import shortest_words
 
-        shared = _intercal_shared(truth_table, tuple(range(n)))
+        flipped = truth_table.translate(str.maketrans("01", "10"))
+        shared = min(
+            (
+                form
+                for form in (
+                    _intercal_shared(truth_table, tuple(range(n))),
+                    # One NOT on the result, against one per input on NAND.
+                    _intercal_shared(flipped, tuple(range(n)), flip=True),
+                )
+                if form is not None
+            ),
+            key=lambda form: len(form.source),
+            default=None,
+        )
         # Two characters per literal and eight per word mux before the bindings.
         words = 1 << max(0, n - 4)
         if shared is not None and len(shared.source) <= 10 * words - 8:
@@ -209,8 +224,12 @@ def _mux(
     return _Expr("select", children=(zero, one, mask))
 
 
-def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> TemplateLayout | None:
+def _intercal_shared(
+    truth_table: str, perm: tuple[int, ...], *, flip: bool = False
+) -> TemplateLayout | None:
     """Name profitable folded expressions after planning selector aliases.
+
+    ``flip`` prints the result's NOT, so the program computes the complement.
 
     Graph readers are lower bounds on rendered uses; unnamed parents can
     duplicate their children. Both alias and node passes take O(T) work.
@@ -281,7 +300,8 @@ def _intercal_shared(truth_table: str, perm: tuple[int, ...]) -> TemplateLayout 
         if name is not None
     ]
     assigned += [(names[node], exprs[node]) for node in names]
-    return _program(n, assigned, exprs[root], width)
+    result = _Expr("not", children=(exprs[root],)) if flip else exprs[root]
+    return _program(n, assigned, result, width)
 
 
 def _interior(nodes: Sequence[_Node]) -> Sequence[_Node]:

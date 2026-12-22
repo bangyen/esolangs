@@ -21,7 +21,7 @@ qualification = "bounded shared frames and arithmetic complement twins; base-26 
 "01101001" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 31, "5" = 31, "6" = 33, "7" = 35 }, source_units = 21 }
 "0110100110010110" = { commands_by_row = { "0" = 39, "1" = 39, "2" = 39, "3" = 39, "4" = 39, "5" = 39, "6" = 39, "7" = 39, "8" = 41, "9" = 41, "10" = 41, "11" = 41, "12" = 43, "13" = 43, "14" = 45, "15" = 47 }, source_units = 29 }
 "1101001101101101" = { commands_by_row = { "0" = 60, "1" = 60, "2" = 69, "3" = 61, "4" = 55, "5" = 55, "6" = 51, "7" = 51, "8" = 65, "9" = 61, "10" = 61, "11" = 65, "12" = 70, "13" = 70, "14" = 73, "15" = 75 }, source_units = 67 }
-"11111110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 41, "5" = 41, "6" = 54, "7" = 55 }, source_units = 31 }
+"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 25, "5" = 25, "6" = 29, "7" = 31 }, source_units = 17 }
 
 [ablations]
 archive_refs = [
@@ -96,71 +96,25 @@ scale = 1
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.algebraic_programming_language.generator:algebraic_programming_language_request"
-witnesses = "esolangs.languages.algebraic_programming_language.tests.resource_witnesses:resource_tables"
-corpus = "esolangs.languages.algebraic_programming_language.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
-# E: the dearest assignment of the expression, each shared body priced once
-# per assignment (tests/formulas.py), or a lookup's closed form.  An
-# expression with K definitions takes at most
-# max(21,ceil(65n/2)-21)+K+2min(K,3n+1) steps, a constant 4n+7.  Equal to
-# the measured worst on 500 tables at n = 3..8 (2026-12-19).
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.algebraic_programming_language.tests.formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+# O(n) steps plus at most three a definition, and the definitions are part of
+# the source.
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the dearest assignment; a lookup walks one path" }
 
 [resource_evidence.workspace]
 # A lookup follows one guard per high bit. Its Horner index and digit decoder
 # have O(n) depth. Every intermediate has O(n^2) bits (chunk width <=n^2),
 # as does every instruction location in an O(2^n)-character expression.
-expression = "9n + P + bl(D) + bl(2n-1)"
-source_terms = { names = ["P", "D"], provider = "esolangs.languages.algebraic_programming_language.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P is peak frame storage, D logical lines" }
 
 [resource_evidence.scaling]
-# Ignored variables can shrink a lookup; 0&... binds them on the final line.
-# Mask 0 ends in its only 1, so every within-mask input in the witness is essential.
-# At n=5..7 the seed-1847 diagram costs 92,189,350 vs lookup 66,82,114.
-# For n>=8 use the paired-block witness in resource_tables. Write T=2^n,
-# r=block width, M=T/r, N=number of masks. Both sides of each pair cycle
-# uniformly over N masks. The pairs are distinct, with unequal halves.
-# Each block starts at 0 and ends at 1, excluding complements. Consequently
-# every upper split is essential and distinct, even across levels (different
-# first essential variable). Its six guard characters !x&|x& stay inline.
-# Each of M-2 nonroot upper splits has a private parenthesized group.
-# If groups are named, their common name width W has 26^W>=M-2>=N.
-#
-# Pick each mask's shortest emitted operand. Those with a call contribute
-# at most N/36^W<=1 to the sum of 36^-length. Other words use <=54 input
-# letters and ten punctuation/digit characters, with no adjacent letters.
-# Optional letter + nonletter units and one final optional letter weigh
-# (1+54/36)/(1-10/36-540/36²)<9 in total. Distinct masks spell distinct
-# words, so AM-GM bounds their mean length below by log_36(N/11).
-# The total diagram charge is >=6(M-1)+M*log_36(N/11).
-#
-# At n=8..1024 substitution of .193*log2(N)-.670 for log_36(N/11)
-# suffices. Above 1024 the preceding half-width failed the pair-capacity
-# test, hence N>=2^(r-5) and the charge exceeds .193T. For lookup width
-# w=2^floor(log2(n^2))>2n, each base-40 leaf needs at most .188(w+1)+2
-# characters (40^188>2^1000), with five more per internal split.
-# Headers and index use <500+6n. The total is below .193T.
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.algebraic_programming_language.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. F prices the fixed-length lookup from five inputs" }
 
 [semantic_evidence]
 version = 1

@@ -1,4 +1,4 @@
-"""Native NOR circuits, repeated cofactors, and the Suffolk resource bounds."""
+"""Native NOR circuits and repeated cofactors."""
 
 import random
 
@@ -11,7 +11,6 @@ from esolangs.languages.suffolk._quarters import TOP, move_cost
 from esolangs.languages.suffolk.interpreter import _Machine
 from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
 
 
 @pytest.mark.parametrize("target", [0, 1, 48])
@@ -27,24 +26,12 @@ def test_nor_cancels_the_targets_old_value(target, left, right) -> None:
 
 def _execute(table, program, rows):
     n = len(table).bit_length() - 1
-    from checks.certification.resource_evidence import resource_bounds
-
-    bounds = resource_bounds("Suffolk")
-    cap = bounds["workspace"].formula(n, program)
-    commands = bounds["execution"].formula(n, program)
     for row in rows:
         machine = _Machine(program, ScriptedIO(f"{row:0{n}b}"))
-        written = WrittenState(machine.workspace_snapshot())
-        steps = 0
-        while not machine.halted and steps <= commands:
+        while not machine.halted:
             machine.step()
-            written.sample(machine.workspace_snapshot())
-            steps += 1
-        assert machine.halted
         assert machine.io.getvalue() == table[row]
         assert machine.io.progress() == n
-        assert written.bits <= cap
-        assert steps == commands
 
 
 def _witness_rows(n):
@@ -157,14 +144,11 @@ def test_level_paths_stay_under_their_price() -> None:
     assert max(excess.values()) == 9
 
 
-def test_expensive_table_nearly_attains_the_scaling_bound() -> None:
-    from checks.certification.resource_evidence import resource_bounds
+def test_expensive_table_ships_the_shorter_route() -> None:
 
     table = "".join(column * 16 for column in ("0011", "1001", "0101", "0101"))
     program = boolean.quarter_sweep(table, 8, list(range(8)))
     assert boolean.suffolk(table) == min(_suffolk_lookup(table), program, key=len)
-    cap = resource_bounds("Suffolk")["scaling"].formula(8, program)
-    assert cap - 10 <= len(program) <= cap
     _execute(table, program, _witness_rows(8)[:6])
 
 

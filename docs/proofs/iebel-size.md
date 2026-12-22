@@ -24,10 +24,7 @@ of what is left is the answer. An ignored input is one more read into the
 register of the next one.
 
 The source is $O(T)$: $T/8$ loads of bounded length and fewer than $T/8q$ tests
-with addresses of $O(n)$ digits. [Their prices](../../src/esolangs/languages/iebel/tests/bank_formulas.py)
-bound the run by a maximum over every byte and shift plus one path of tests and
-one bank of fully corrected loads, and the written bits by each register at its
-peak. Both exceed the other routes' maxima, derived below, from six inputs.
+with addresses of $O(n)$ digits.
 
 ## Dispatch and size
 
@@ -70,8 +67,7 @@ earlier. Every dispatch operand in the full decoder already costs the
 same $d$ digits. Consequently the full-alphabet price bounds every
 emission and every table containing all $c$ words attains it.
 
-[The integer formula for $F$](../../src/esolangs/languages/iebel/tests/bank_formulas.py)
-counts the selector setup, all $G-1$ prefix reads and right jumps, all
+The size $F$ counts the selector setup, all $G-1$ prefix reads and right jumps, all
 $M$ dispatch tests, and the full decoder, with one final newline removed.
 At depth $i$ a node of rank $r$ follows $p=r2^{h-i}$ banks and
 $p+i-\operatorname{popcount}(r)$ internal nodes. Include $L$ more

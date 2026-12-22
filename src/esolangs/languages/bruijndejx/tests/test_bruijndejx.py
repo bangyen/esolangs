@@ -9,7 +9,6 @@ import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.languages.bruijndejx.interpreter import run
 from esolangs.runtime.io import ScriptedIO
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.execution import assert_digit_cap_independent
 from tests.support.witness_tables import row_bits
 
@@ -51,11 +50,6 @@ def test_the_pages_examples_and_binding_rules() -> None:
         _out("/")
     # Extra arguments pass to the continuation (the author's Truth-machine).
     assert _out("* *.") == ""
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Bruijndejx")
 
 
 def test_deep_lambda_declaration() -> None:

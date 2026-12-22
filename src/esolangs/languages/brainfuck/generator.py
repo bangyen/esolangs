@@ -3,7 +3,8 @@
 Most tables are laid out two rows a cell, and a walk spends the input index
 to reach one; ignored inputs inside may be indexed too.  Inputs are summed as
 raw digit bytes and the excess taken off at once.  Symmetric and one-row
-tables walk over counts of ones instead, a lone input is printed as read,
+tables walk over counts of ones instead, the complement's counts under a
+flipped print racing them (NAND 110 to 95 at n=8), a lone input is printed as read,
 and affine ones test whether the inputs' sum is odd (:mod:`.lookup`).  From
 eight inputs one chunk of cells rewritten between two counters also races,
 for tables whose chunks resemble their neighbours

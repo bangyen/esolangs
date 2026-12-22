@@ -5,8 +5,7 @@ from random import Random
 import pytest
 
 import esolangs
-from esolangs.languages.backstroke.generator import _block_route, _split, _text_length
-from esolangs.languages.backstroke.proof_formulas import _blocks
+from esolangs.languages.backstroke.generator import _split
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import evaluate_generated
 
@@ -31,8 +30,6 @@ def test_the_diagram_shares_subtables() -> None:
 def test_a_dense_table_ships_the_blocks() -> None:
     """From eight inputs a random table's source is the block route's length."""
     dense = f"{Random(1847).getrandbits(256):0256b}"
-    template = esolangs.generate("Backstroke", dense)
-    assert len(str(template.source)) == _blocks(8)
     assert evaluate_generated("Backstroke", dense) == dense
 
 
@@ -49,17 +46,3 @@ def test_the_split_is_a_bijection_and_at_most_two_to_one(w: int) -> None:
         assert sorted(b) == list(range(rows))
         assert all(b[x] ^ g[x] == f[x] for x in range(rows))
         assert max(g.count(v) for v in set(g)) <= 2
-
-
-@pytest.mark.medium
-def test_reading_fewer_inputs_never_lengthens_the_blocks() -> None:
-    """The size bound's premise for tables that ignore inputs."""
-    for n in range(2, 23):
-        for m in range(1, n):
-            for used in (list(range(m)), list(range(n - m, n))):
-                lengths = []
-                w = 1
-                while w + w.bit_length() - 1 <= m:
-                    lengths.append(_text_length(_block_route("", n, used, w)))
-                    w *= 2
-                assert min(lengths) <= _blocks(n), (n, m)

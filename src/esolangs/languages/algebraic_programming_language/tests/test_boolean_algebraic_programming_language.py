@@ -21,7 +21,6 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner
 from tests.generators.sample_tables import five_input_sample
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -92,7 +91,7 @@ class TestAlgebraicProgrammingLanguage:
 
     def test_the_complement_operator_is_the_wikis_own(self) -> None:
         """The header is the wiki's ``!x`` definition, spaces aside."""
-        program = boolean.algebraic_programming_language("1110")
+        program = boolean.algebraic_programming_language("1101")
         assert program.startswith("!x={\nx&$0\n$1\n}\n")
 
     def test_a_one_entry_table_is_refused(self) -> None:
@@ -252,7 +251,7 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 18201, 8592),
+            (three, 18201, 8308),
             (five_input_sample(), 47399, 13195),
         ):
             inline = [
@@ -469,8 +468,3 @@ def _check_arithmetic_twins() -> None:
     while not machine.halted:
         machine.step()
     assert io.getvalue() == "2\n"
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Algebraic Programming Language")

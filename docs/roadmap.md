@@ -3,34 +3,40 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Exact at-most cells
-
-These ledger cells claim an upper bound, not the attained worst case:
-scaling for 1 + i (from n=7), BFStack (from n=5), Blindfolded Arithmetic (from n=5), brainfuck (from n=5), Caballo (from n=10), COD, Collatz Multiverse (from n=5), Dragon eater 67 loves eating children (from n=8), IEBEL (from n=6),
-kxgxyo (from n=9), LaserFuck (from n=7), Line (from n=6), Lorry (from n=9), Markont (from n=3), oBrainfuck (from n=5), Painfuck (from n=5), REFRACTRAN (from n=5), Shakespeare (from n=5), Suffolk (from n=8) and Trml (n=5..7, from n=9).
-Execution for /// (n=5), 2D-Reverse (n=3, 5), Algebraic Programming Language (from n=2), Back (from n=3), Backstroke (from n=7), BFStack (from n=8), Boolfuck (n=5, from n=8), brainfuck (from n=3), Circlefuck (from n=5), COD, Collatz Multiverse, CreativeScript v2 (n=9), Dimensional (from n=9), Dragon eater 67 loves eating children (from n=5), Emblema (from n=7), IEBEL (from n=6), LaserFuck (from n=9), Lorry (from n=9), Monotonic Boolfuck (from n=5), oBrainfuck (from n=3), Painfuck (from n=5), Piet (from n=8), Quassaunt (from n=6), StackFlow (from n=15), Trml (n=5, 7, 8, 10, from n=14) and Tubes (from n=5), and
-workspace for 1 + i (n=7), A Painter Ant (from n=7), /// (n=5), 2D-Reverse (n=1), oBrainfuck (from n=3), artppeice (from n=6), Backstroke (from n=4), BrainIf (from n=10), BFStack (from n=5), Blindfolded Arithmetic (n=7), Boolfuck, brainfuck (from n=3), Circuit Diagram, COD, Collatz Multiverse, Combientièm (from n=6), CreativeScript v2 (from n=7), Dimensional (from n=6), Dragon eater 67 loves eating children (from n=5), EGL (n=4, 6, from n=9), Emblema (from n=7), FALSE, Hot (from n=7), IEBEL (from n=6), LaserFuck (from n=9), Lorry (from n=9), Markont, Monotonic Boolfuck (from n=5), Quassaunt, ROTfuck (from n=4), SendStuff (from n=7), Shakespeare, StackFlow (from n=7), Super SNUSP (from n=7), Trml (from n=5), Tubes (from n=7), Unlambda (n=1, 2, 4), Whitespace (from n=9), IRC trench (from n=6), Yayimhere-like esolang II (from n=6) and _@/" (from n=6), likewise.
-SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
-ledger's arities): enumeration covers n<=17, the removal argument n>=19.
-Prove each exact or show the bound is attained; a proof never gates a generator.
-Race size cells pin a raced route instead: 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
-Backstroke at n=4, 5, /// at n=7.
-
 ## Counting-gap size work
 
 Worst of three random tables' size over `T / log2(A)` at n=12
 ([size lower bounds](limitations.md#size-lower-bounds)), A the alphabet the
 generator emits; measured 2026-12-20 with `notes/counting/gap.py`.
 Excluded: Line (1,543 since 2026-12-20; a stroke keeps two blank pixels and
-20-pixel units). Rows under 20 left the list: kxgxyo 4.2 against its
+20-pixel units).  The unit is a wall: unit 8 would draw the same
+construction 78.9/79.6/78.8% smaller at n=7/8/12 (2026-12-21,
+notes/gap-reattempt/line/), but the wiki's two examples are drawn on the
+20-pixel grid and read no ops at unit 8, and a diagonal's units are
+`+`/`-`'s count.  Margins and blank pixels are under 13%. Rows under 20 left the list: kxgxyo 4.2 against its
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
-OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 11.8 (2026-12-20),
+OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 8.9 (2026-12-22, words and numbers now spaced),
 Shakespeare 20.3 (2026-12-20),
 and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
 2026-12-20, after its Horner counter; the table is a character a row) and
 BrainIf 8.2 (30.0).
+The 20 cut-off was a triage line, not a bar; the rows under it were
+reattempted 2026-12-21 (notes/gap-reattempt/round2/): only Markont's
+held lever clears 10%, now shipped.
+Shakespeare: 83% is 820 `Remember` pushes at 4.98 of 5 bits; six-row words
+save 6.6% at best.  Lorry: unary depot steps (34%) and travel with fuel
+(36%) are at their floor; width and top level are optimal.  LaserFuck:
+cells cost 2.0 characters at the mod-4 minimum; padding, radix and reads
+together reach about 9%.  Dragon eater: the cell pass is 90%, at its level
+cap's optimum (top 15 saves 0.1%).  OwO: laps (61%) telescope and the
+counter's pad (32%) costs 7 a unit on the cyclic tape.  Piet: pushes are
+90% at 1.25 codels a bit; black filler is 9.1% and falling.  Back: a
+left-walking top tree drops each leaf's `<` prefix, 14.2% at n=11 but
+6.8%/7.8% at n=15/16 by characters (the prefix grows as n, rows as
+2^(n/2)).  Markont: sixteen rows a count from n=9 (`2^q <= n + 7`), 37% at n=12,
+shipped 2026-12-21 at up to about 10^6 steps a run.
 
 A language that rejects a malformed line only when it reaches it has a
 higher floor: blank every line no row reaches, spell the rest canonically,
@@ -43,7 +49,7 @@ count.  StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters
 each.  Unbounded literals and names keep the rest near `T / log2(A)`:
-kxgxyo's integers 1.30x, Markont's numbers and symbols 1.13x, and Collatz
+kxgxyo's integers 1.30x, Markont's numbers and symbols 1.13x (counted with jammed tokens, before 2026-12-22), and Collatz
 Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).
@@ -98,8 +104,18 @@ rows, counts against brute force).
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
   The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
   ones would save at most 9.1% (2026-12-20).  Through n=8 a Horner arm ships (array 0's sum doubles per read; n=8
-  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255, so a chain
-  over the high inputs feeding a Horner low eight is the open lever.
+  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255.  A chain over
+  the high inputs feeding a Horner low eight, through a ladder that adds a
+  block stride to array 0's sum (notes/gap-reattempt/sacv-hybrid/), wins
+  46.9/35.4/14.9% at n=9/10/11 and loses 1.8% at 12 under I/O 255: a block
+  must step a multiple of 255, so 510 addresses hold 256 rows and 3,810
+  dead SPRINTs fill n=12's table.  Under the bar.  I/O 256 tiles densely
+  and needs no search (2026-12-21, notes/sacv-rule/front.py): the window is
+  dense iff array 0's sum is not 2 mod 4, one stash chunk (255) fixes that,
+  and the ladder, loop and 475-token print tail go first behind the opening
+  jump, as `_emit` places its table.  It saves setup only, both spending a
+  token a row: 47.5/49.0/35.6/17.7/10.4/1.6% at n=9..14, every checked row
+  right.  Under the bar.
   Rows cannot share its slots either (2026-12-20): `SEED`s between `DIGEST`s
   would give one landing several parities, but `DIGEST DIGEST` cancels, so t
   tokens of `DIGEST`, `SEED` and `SPRINT` have 3, 6, 11, 19, 32, ... effects
@@ -109,6 +125,23 @@ rows, counts against brute force).
   shorter, saves at most 7.4/3.1/2.7% at n=8/10/12 with routing free
   (2026-12-20): array 0's live `SEED`s are 26.8/18.9/14.0% of the program, and
   each new host needs its own stash chunks to follow the address.
+- **ZTOALC L 111** (477 at n=8; 109 at n=14, 16; 2026-12-21,
+  notes/gap-reattempt/ztoalc/): `jump if 1` corridor lines are 60% of the
+  characters.  A sweep row is `jump if u[i]` and three of them, 4 lines
+  apart so every landing is even (33%); the filler corridor is R lines
+  (11%) and loop 1's about P1/19 (11%).  Below n=12 (m = 1, stage 2's own
+  K = 2^7 for random tables) the floor sets size.  Through n=10 it is 2^9,
+  the fill loop under stage 2's corridor with its exit just above (40.6%
+  at n=8, 2026-12-22); the window is empty at 2^8, and at n=11 that ladder
+  finds no route for n2 = 2, 3, so 2^10 stays there.  A fill block above
+  stage 2 needs ell > 4K and Q1 near 18K + R.  Both large-n levers are
+  under the bar (2026-12-22, notes/ztoalc-low/): rows 2 apart save 22.5%
+  of sweep lines and 5.6% of filler gross, but odd landings step to about
+  0.75 P1 + 1.5t, a 1.5R-line corridor (17%) that rejoins the descent only
+  through 3b + 1 = 8 Q1, forcing a 0.46R filler gap (5%): about 6% net.
+  Loop 1 low cuts its corridor (10.4%) but its exit at about 12K sits
+  within 3x of P1, so it must halve to an odd start for a second ladder:
+  3.7/5.9% at n=14/16 where a layout exists, none at n=12, 13.
 - **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
   letting alternate lanes climb a second column, so no lane needs a spacer
   row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,
@@ -122,7 +155,10 @@ rows, counts against brute force).
   such layout of up to four runs a strip saves 2.5%/2.8% at n=12/14, the
   same with or without the clockwise rule (2026-12-21,
   notes/clockwise-strips/spiral.py; unchained, the same runs save
-  10.3%/10.8%).  No doubling gadget has pitch 2: 0
+  10.3%/10.8%).  That ceiling is the wall: free packing tops out at
+  -0.8/3.5/9.0/12.0/13.1/13.2% at n=7/8/10/12/14/16 (notes/clockwise-strips/model.py),
+  a wiring row costs 1/19 (5.3%), and travel inside a bin takes the bin's
+  columns, so it is a chained piece made wider (2026-12-21).  No doubling gadget has pitch 2: 0
   of 7.56M 3- and 4-row patterns double (the pitch-3 control does).
 
 ## Small-n counting gap
@@ -183,8 +219,7 @@ saves ~5%: both routers of a pair carry its lists.  An exact split is a
 [wall](limitations.md#optimizations-not-shipped).
 
 Combientièm left the list at 22.1 (from 25.4) after its bindings moved
-to the inputs' Comp entries (13.1% at n=8 on 200 tables); its step
-ledger is now exact.
+to the inputs' Comp entries (13.1% at n=8 on 200 tables).
 
 Taglate left the list at 7.8 (from 27.1) after each input halved the leaves
 in one fixed pass instead of spelled rotations (71.2% at n=8 on random
@@ -245,7 +280,7 @@ every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 
 ## Scaling-removed languages
 
-Vandevelo, WII2D, ZTOALC L and Interprogck8 could each return with an uncapped
+Vandevelo, WII2D and Interprogck8 could each return with an uncapped
 `O(T)` construction, but none has a lead: every approach tried so far failed,
 and [removed languages](limitations.md#removed-languages) records why. Start
 only from an idea those walls do not cover.
@@ -253,9 +288,6 @@ only from an idea those walls do not cover.
 - **Vandevelo:** its generator took `O(T log n)`. Whether `O(T)` is possible is
   open, and ruling it out would beat the best known DNF-of-parities bound.
 - **WII2D:** no near-optimal fold rule.
-- **ZTOALC L:** every line-local jump rule fails; a consecutive-line sweep
-  is flat (~450 characters an entry) but scans for its setup path, so the
-  lead is a closed-form short Collatz-compatible setup path (2026-12-20).
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 

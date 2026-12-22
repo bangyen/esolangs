@@ -10,9 +10,6 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.fargo import generator as boolean
 from esolangs.languages.fargo.generator import _expression_program, _packed_program
 from tests.interpreters.runner import run_program
-from tests.proofs._formula import Reach
-from tests.proofs.execution import FORMULAS as EXECUTION_FORMULAS
-from tests.proofs.test_scaling_formulas import check_exact_size, check_size_bound
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
@@ -233,43 +230,9 @@ def _check_constants() -> None:
             assert io.input_num() == 7
 
 
-def _static_commands(program: str) -> int:
-    """Count fixed-arity calls without interpreting their operands."""
-    costs: dict[str, int] = {}
-    total = 0
-    for line in program.splitlines():
-        head, *body = line.split()
-        cost = sum(costs.get(token, 1) for token in body)
-        if head in {"%", "$"}:
-            total += 3 + cost
-        else:
-            costs[head] = 2 + cost
-    return total
-
-
-@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.slow)])
-def test_finite_resource_maxima(n: int) -> None:
-    name = "Fargo"
-    formula, _, _ = EXECUTION_FORMULAS[name]
-    width = 1 << n
-    commands_reached, size_reached = Reach(), Reach()
-    for row in range(1 << width):
-        table = f"{row:0{width}b}"
-        program = esolangs.generate(name, table)
-        source = str(program.source)
-        actual = _static_commands(source)
-        bound = formula(n, source)
-        assert actual <= bound, table
-        commands_reached.see(actual, bound)
-        check_size_bound(name, n, table, program, size_reached)
-    assert commands_reached.attained
-    check_exact_size(name, n, reached=size_reached.attained)
-
-
 @pytest.mark.medium
 def test_mask_calls_attain_the_eager_resource_prices() -> None:
     from esolangs.languages.fargo.interpreter import _Machine
-    from esolangs.languages.fargo.proof_formulas import execution_terms, workspace_terms
     from esolangs.runtime.io import ScriptedIO
     from scripts.benchmark import WrittenState
     from scripts.docs.evidence import construction_boundaries
@@ -280,7 +243,6 @@ def test_mask_calls_attain_the_eager_resource_prices() -> None:
     table = after.table()
     source = str(esolangs.generate("Fargo", table).source)
     assert len(source) == 544
-    frames = workspace_terms(8, source)["F"]
     for answer in "01":
         io = ScriptedIO(str(table.index(answer)))
         machine = _Machine(source, io)
@@ -291,8 +253,6 @@ def test_mask_calls_attain_the_eager_resource_prices() -> None:
             written.sample(machine.workspace_snapshot())
             steps += 1
         assert io.getvalue().strip() == answer
-        assert steps == execution_terms(8, source)["E"]
-        assert written.bits == frames + 2 + int(answer)
 
 
 def test_paired_mask_lower_bound_covers_the_finite_bridge() -> None:

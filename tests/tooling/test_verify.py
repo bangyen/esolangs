@@ -409,7 +409,6 @@ class TestGeneratorScope:
         assert "src/esolangs/languages/bfstack/tests/test_boolean_bfstack.py" in scope
         assert "src/esolangs/languages/bfstack/tests/test_bfstack.py" in scope
         assert "tests/generators/test_boolean_contract.py" in scope
-        assert "tests/proofs/test_execution_formulas.py" in scope
         assert "src/esolangs/languages/line/tests/test_boolean_line.py" not in scope
         assert (
             "src/esolangs/languages/malbolge/tests/test_boolean_malbolge.py"

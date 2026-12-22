@@ -1,6 +1,6 @@
 # Boolfuck gate-route workspace
 
-The [worst emitted length](boolfuck-size.md) is the stored lookup's; the gates race the tree below it.
+The gates race the tree below the stored lookup.
 The ledger bounds Boolfuck's workspace with the term
 $\max(12, \mathrm{bl}(2n-3)+11)$ (the tree prints from cell $2n-3$: 38 > 37
 bits at $n=4$ under the old $\mathrm{bl}(2n-2)+10$). This shows the AND/XOR

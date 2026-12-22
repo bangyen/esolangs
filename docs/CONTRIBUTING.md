@@ -264,10 +264,10 @@ steps; bound each piece's upside before choosing it.
    [Boolean I/O contract](#the-boolean-io-contract).
 2. Repeat `just check-language "Name"` until no integration is missing.
    It names files and entries: registry, exports, contract, example, width
-   policy, VM samples (derived for generators), curation, proof ledger and
-   formulas. Registry tests enforce the same checklist. It also runs local
-   tests, the committed example, generator shape, ledger word/fold checks
-   and formulas, and lists regenerated files.
+   policy, VM samples (derived for generators), curation and proof ledger.
+   Registry tests enforce the same checklist. It also runs local tests, the
+   committed example, generator shape and ledger fold checks, and lists
+   regenerated files.
    `[semantic_evidence]` names owned pytest nodes and their interpreter contract.
    Derive expectations independently of production helpers and generators;
    retain unresolved readings in the contract’s Decisions. Admission runs

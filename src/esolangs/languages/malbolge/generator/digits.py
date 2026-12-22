@@ -75,12 +75,10 @@ from .core import (
     _build_constants,
     _chain,
     _emit_chain,
-    _hub_landing,
     _hub_layout,
     _main_planner,
     _merge_code,
     _operand_cells,
-    _operand_stub,
     _pointers,
     _prime,
     _render_answers,
@@ -363,21 +361,6 @@ def _full_layout() -> _Layout:
                 for lane, label in enumerate(operands, first_lane)
             },
         },
-    )
-
-
-def _longest_stub(n: int) -> int:
-    """Return the commands of the longest short-layout stub at ``n`` inputs.
-
-    A ``1`` or ``n`` stub runs every character; ``0`` and ``x`` run three.
-    """
-    ones, layout = _choice(n)
-    first, last = min(_readouts(n, ones=ones)) + 1, max(_readouts(n, ones=ones)) + 1
-    if not _compact(n):
-        layout = _short_layout(first, last)
-    hubs, cells = _hubs(layout), _operand_cells()
-    return max(
-        len(_operand_stub(_hub_landing(hubs[lab][0]) + 1, cells[lab])) for lab in "01n"
     )
 
 

@@ -12,7 +12,6 @@ blind_reimplementation = 2026-11-16
 
 [proof_status]
 labels = ["tree"]
-definitions = ["E = longest path on the loop-less playfield DAG"]
 qualification = "folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; from eight inputs two interleaved combs push a chunk of the table and a shared mux picks its bit"
 
 [evidence]
@@ -21,7 +20,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 909
+size = 669
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -136,93 +135,23 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 notes = "The comb kept a blank row between leaves for its split nodes. The first bit now picks one of two combs, drawn from either edge, whose leaves fill each other's node rows. The mux stage took four rows or more; a split that sends a 1 straight back west takes three. Chunk programs at n=10, 12, 14 and 16: 32.0, 40.0, 44.0 and 46.5% less area, the combs alone 24.2, 35.1, 41.1 and 44.8%."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
-witnesses = "esolangs.languages.bifunge.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-# With m essential inputs let P=16n-m, X=2^floor(m/2), and
-# H=19*2^floor((m-1)/2). Horizontal travel is 2X-1. From m=3
-# vertical travel is at most P+H-1 (take the upper arm at the
-# last vertical split), followed by the 18-command leaf.
-# For m<=2 vertical travel is P+1. Dropping an input cannot
-# raise these tree caps. The counted route costs 18n+18 and
-# loses the area race at n<=2. At n<=5, diagram height and area
-# allow at most two nodes per level through n=4 and three at
-# n=5, for at most 111/152 steps; it cannot win through n=3.
-# In general a diagram has width P+m+18+S for S child slots
-# across m layers, and height 3M for M the largest layer.
-# Vertical travel is at most 1+2m+6S: each hop spans at most
-# 3 times the larger endpoint layer, plus two turns. Since
-# S<=mM, its command area is >=3S²/m and below 2^(n+6).
-# Diagram steps are exactly P+2n+S+V+19, V the sum of |3*delta +/- 1|
-# over the taken edges (delta = child slot - parent slot, +1 on a
-# 1-exit, -1 on a 0-exit), verified against the interpreter at n=4,5
-# (parity4 107, parity5 130, dense4 120). Walk lemma: a child's slot
-# is at most 2*parent+1 (first appearance), so V is a walk DP over the
-# level widths. At n=9, pricing every width profile that wins the area
-# race against its tree (one area per essential count m) caps diagrams
-# at 183,184,201,212,247,280,361,434 for m=2..9, below the tree's 487;
-# the seeded table attains the tree formula at n=6..9. At n=10 a level
-# of w nodes over x children can send node p's exit e to slot r iff
-# r <= 2p+e (r = 2p+e when x = 2w); a DP over widths, walk and area
-# race prices diagrams at 219,230,265,289,369,452,617 for m=4..10
-# (none win at m<=3), and building the m=10 optimum level by level
-# gives a table measured at 617, above the tree's 534. At n=11 the same
-# DP caps diagrams at 237..802 for m=4..11 (notes/bif_dp_m.py, 15 min),
-# below the tree's 853.  From n=8 the chunk route
-# ships random tables; its path crosses the reader, the combs' rows, one leaf
-# row and each mux stage.
-# Every emitted Bifunge playfield (tree, shared-tail tree, counted lattice,
-# diagram) is a loop-less DAG whose _ / | branches pop independent input bits,
-# so every root-to-halt path is feasible and E is exact. Asymptotically E is
-# bounded by 18n+19+7*isqrt(floor(n*2^(n+6)/3)) = O(sqrt(nT)).
-# The shared-tail tree races from n=2 and ships most tables there, so
-# from n=2 E is the shipped playfield's longest path.
-cases = [
-    { through = 1, expression = "35" },
-    { expression = "E" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.bifunge.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-first = 1
+# Every playfield is a loop-less DAG under 2^(n+6) cells; its longest path is
+# O(sqrt(nT)).
+growth = "sqrt T"
 unit = "steps"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-# Through n=4 the maxima cover every table (n=4: 43 bits on 65,040 of
-# 65,536, notes/easy-exact/bif4.py).  The buffers and halt flag use 18 bits
-# and the input cursor bl(n).  I is the widest pointer and S the deepest stack
-# over every cell and heading a path can reach (proof_formulas); every path is
-# feasible, and one run attains both on all 126 tables tried at n=3..10.
-cases = [
-    { through = 1, expression = "37" },
-    { through = 2, expression = "39" },
-    { through = 3, expression = "41" },
-    { through = 4, expression = "43" },
-    { expression = "I+S+18+bl(n)" },
-]
-source_terms = { names = ["I", "S"], provider = "esolangs.languages.bifunge.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+# Pointer widths and stack depth are bounded by the O(T)-cell playfield.
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; I the instruction pointer, S the deepest stack" }
 
 [resource_evidence.scaling]
-# Every route's shape but the diagram's and the lattice's depends only on which
-# inputs matter, and those two only win when smaller.  Through n=7 the lesser
-# shared-tail tree is the maximum, exhaustive at n<=4; from n=8 it is the least
-# chunk program over m.  An ignored input halves the combs and lengthens the
-# reader by one command: no pattern of them is larger at n=7..10, nor one or
-# two of them at n=11..13.  Random tables attain it at every n.
-provider = "esolangs.languages.bifunge.proof_formulas:scaling_cells"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} text {unit}", formula = "the chunk program's area (n≥8; table n≤7)" }
 
 [semantic_evidence]
 version = 1
@@ -233,11 +162,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 699 }
-"00001100" = { commands_by_row = { "0" = 100, "1" = 100, "2" = 102, "3" = 102, "4" = 100, "5" = 100, "6" = 102, "7" = 102 }, source_units = 559 }
-"00110110" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 699 }
-"0110" = { commands_by_row = { "0" = 71, "1" = 73, "2" = 71, "3" = 73 }, source_units = 489 }
-"01101001" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 699 }
-"0110100110010110" = { commands_by_row = { "0" = 109, "1" = 113, "2" = 115, "3" = 119, "4" = 111, "5" = 115, "6" = 117, "7" = 121, "8" = 109, "9" = 113, "10" = 115, "11" = 119, "12" = 111, "13" = 115, "14" = 117, "15" = 121 }, source_units = 909 }
-"1101001101101101" = { commands_by_row = { "0" = 109, "1" = 113, "2" = 115, "3" = 119, "4" = 111, "5" = 115, "6" = 117, "7" = 121, "8" = 109, "9" = 113, "10" = 115, "11" = 119, "12" = 111, "13" = 115, "14" = 117, "15" = 121 }, source_units = 909 }
-"11111110" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 699 }
+"00000001" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 459 }
+"00001100" = { commands_by_row = { "0" = 100, "1" = 100, "2" = 102, "3" = 102, "4" = 100, "5" = 100, "6" = 102, "7" = 102 }, source_units = 447 }
+"00110110" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 451 }
+"0110" = { commands_by_row = { "0" = 71, "1" = 73, "2" = 71, "3" = 73 }, source_units = 321 }
+"01101001" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 467 }
+"0110100110010110" = { commands_by_row = { "0" = 109, "1" = 113, "2" = 115, "3" = 119, "4" = 111, "5" = 115, "6" = 117, "7" = 121, "8" = 109, "9" = 113, "10" = 115, "11" = 119, "12" = 111, "13" = 115, "14" = 117, "15" = 121 }, source_units = 669 }
+"1101001101101101" = { commands_by_row = { "0" = 109, "1" = 113, "2" = 115, "3" = 119, "4" = 111, "5" = 115, "6" = 117, "7" = 121, "8" = 109, "9" = 113, "10" = 115, "11" = 119, "12" = 111, "13" = 115, "14" = 117, "15" = 121 }, source_units = 669 }
+"11111110" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 467 }

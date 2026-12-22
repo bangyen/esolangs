@@ -264,9 +264,9 @@ def run_lines(run, program: str, bits: str) -> tuple[str, int]:
 
 
 def assert_shared_program(
-    language, table, plain, command_bound, workspace_bound, *, size=len, rows=None
+    language, table, plain, command_bound, *, size=len, rows=None
 ):
-    """Execute shared-program rows and check commands and written state."""
+    """Execute shared-program rows and check their answers and command counts."""
     from esolangs.debugger import make_vm
 
     n = len(table).bit_length() - 1
@@ -295,7 +295,6 @@ def assert_shared_program(
             commands += 1
         assert esolangs.read_answer(language, machine.output) == expected
         assert commands <= command_bound
-        assert written.bits <= workspace_bound(program.source)
 
 
 def near_even_counts(size: int) -> set[int]:

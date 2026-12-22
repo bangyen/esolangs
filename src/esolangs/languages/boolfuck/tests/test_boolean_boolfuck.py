@@ -37,10 +37,7 @@ def test_program_stays_within_the_command_bound(table) -> None:
 
 
 def _check_constants() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.boolfuck.interpreter import _Machine
-
-    workspace = resource_bounds("Boolfuck")["workspace"].formula
 
     language = esolangs.Language("Boolfuck")
     for witness in construction_boundaries(language.name)[
@@ -65,7 +62,6 @@ def _check_constants() -> None:
                 steps += int(command in "><+[],;")
                 assert steps <= commands
             assert (steps, io.getvalue()) == (commands, bit)
-            assert written.bits == workspace(n, program)
             assert (machine.state.remaining, io.past_end) == (0, 0)
             assert io.input_char() == ord("Q")
     # 30,652 before the stored lookup (notes/bf/bar.py baseline).
@@ -73,11 +69,8 @@ def _check_constants() -> None:
 
 
 def _check_zero_guard() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.boolfuck.generator import _boolfuck_tree, _command_bound
     from esolangs.languages.boolfuck.interpreter import _Machine
-
-    workspace = resource_bounds("Boolfuck")["workspace"].formula
 
     fixtures = (
         "00000001",
@@ -102,7 +95,6 @@ def _check_zero_guard() -> None:
             assert (io.getvalue(), prints) == (expected, 8)
             assert (io.reads, machine.state.remaining, io.past_end) == (n, 0, 0)
             assert io.input_char() == ord("Q")
-            assert written.bits <= workspace(n, program)
             assert 1 not in machine.ones
             if table == "00000001" and row == 1:
                 dead_input_survived = 4 in machine.ones

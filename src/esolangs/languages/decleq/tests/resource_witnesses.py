@@ -65,10 +65,3 @@ def _size_witness(n: int) -> str:
         str(int((not c and d if b else c == d) if a else (c ^ d if b else d)))
         for a, b, c, d in product((False, True), repeat=4)
     )
-
-
-def resource_tables(n: int) -> tuple[str, ...]:
-    """Return the copy-jump and source-size witnesses."""
-    # A one closing each block of 2^k gives n - 2 successive copy jumps.
-    jumps = "".join("0" * (2**k - 1) + "1" for k in range(n - 1, 0, -1)) + "00"
-    return jumps, _size_witness(n)

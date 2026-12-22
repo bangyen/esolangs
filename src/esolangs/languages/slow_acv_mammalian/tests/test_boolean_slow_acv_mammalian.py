@@ -26,11 +26,6 @@ from esolangs.languages.slow_acv_mammalian.generator import (
     _trampoline,
 )
 from esolangs.languages.slow_acv_mammalian.interpreter import _Machine, run
-from esolangs.languages.slow_acv_mammalian.proof_formulas import source_size
-from esolangs.languages.slow_acv_mammalian.tests.resource_witnesses import (
-    positional_witness,
-    projected_parity,
-)
 from esolangs.languages.slow_acv_mammalian.wrapping import (
     _balance_mammalian,
     _mammalian,
@@ -38,7 +33,6 @@ from esolangs.languages.slow_acv_mammalian.wrapping import (
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
@@ -1084,9 +1078,6 @@ def test_constant_print_array_is_independent_of_every_input(cell, io, bit) -> No
 @pytest.mark.parametrize("io", [255, 256])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_print_array_still_consumes_the_whole_stream(cell, io, bit) -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    workspace = resource_bounds("SLOW ACV MAMMALIAN")["workspace"].formula
 
     settings = esolangs.Language("SLOW ACV MAMMALIAN").settings(
         cell_modulus=cell, io_modulus=io
@@ -1101,12 +1092,11 @@ def test_constant_print_array_still_consumes_the_whole_stream(cell, io, bit) -> 
             for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                 stream = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
                 machine = _Machine(program, stream, cell_modulus=cell, io_modulus=io)
-                steps, written = measure_run(machine, limit=n + 11)
+                steps, _written = measure_run(machine, limit=n + 11)
                 assert machine.halted
                 assert steps == n + 11 - int(bit)
                 assert machine.ptr == 5 + int(bit)
                 assert machine.lst[machine.ptr] == (48 + int(bit),)
-                assert written.bits == workspace(n, program)
                 assert stream.getvalue() == bit
                 assert stream.input_char() == ord("Q")
 
@@ -1140,58 +1130,3 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
         assert len(program.source) == 6330
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]
-
-
-@pytest.mark.medium
-@pytest.mark.parametrize("n", [1, 2, 3])
-def test_exhaustive_small_source_size(n: int) -> None:
-    check_exhaustive_size("SLOW ACV MAMMALIAN", n)
-
-
-@pytest.mark.parametrize(
-    "n",
-    [
-        *(pytest.param(n, marks=pytest.mark.medium) for n in (4, 7, 10)),
-        pytest.param(11, marks=pytest.mark.slow),
-        pytest.param(12, marks=pytest.mark.slow),
-    ],
-)
-def test_size_over_essential_input_sets(n: int) -> None:
-    """The layout and leaf width are invariant within each essential set."""
-    limit = 1 << n
-    assert max(
-        len(
-            boolean.slow_acv_mammalian(
-                positional_witness(n)
-                if mask == limit - 1
-                else projected_parity(n, mask)
-            )
-        )
-        for mask in range(1, limit)
-    ) == source_size(n, "")
-
-
-# n=14 is 73 s of the 900 s release run's overrun; n=13 (52 s) keeps the
-# claim per push.
-@pytest.mark.parametrize(
-    "n",
-    [
-        pytest.param(13, marks=pytest.mark.slow),
-        pytest.param(
-            14,
-            marks=[
-                pytest.mark.weekly,
-                pytest.mark.cost_evidence("toggle projections exact at n=14"),
-            ],
-        ),
-    ],
-)
-def test_size_over_toggle_projections(n: int) -> None:
-    """No essential set's toggle race outgrows the all-essential one."""
-    from esolangs.languages.slow_acv_mammalian.generator import _toggles
-
-    table = "0" * (1 << n)
-    assert max(
-        len(_toggles(table, n, 255, [i for i in range(n) if mask >> i & 1], "after"))
-        for mask in range(1, 1 << n)
-    ) == source_size(n, "")

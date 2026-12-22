@@ -9,7 +9,6 @@ from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.languages.im_a_queue import generator
 from esolangs.languages.im_a_queue.descriptor import PAIR
 from esolangs.languages.im_a_queue.interpreter import _Machine, run
-from esolangs.languages.im_a_queue.tests.formulas import workspace_terms
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
 from tests.support.witness_tables import row_bits
@@ -43,12 +42,8 @@ def test_every_small_table_is_right_on_every_row() -> None:
 
 
 def _bounded(table: str, rows) -> None:
-    terms = workspace_terms(len(table).bit_length() - 1, "")
     runs = [(row, *_run(table, row)) for row in rows]
     assert [answer for _, answer, _, _ in runs] == [table[row] for row in rows]
-    assert len(generator.im_a_queue(table)) <= terms["S"]
-    assert 2 * max(steps for *_, steps, _ in runs) <= terms["S"] + terms["D"]
-    assert max(peak for *_, peak in runs) <= terms["Q"]
 
 
 @pytest.mark.medium

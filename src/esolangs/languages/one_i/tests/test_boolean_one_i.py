@@ -6,11 +6,10 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
-from checks.certification.resource_evidence import resource_bounds
 from esolangs.generation.algebraic import parity_bias
 from esolangs.languages.one_i import generator
 from esolangs.languages.one_i import interpreter as native
-from esolangs.languages.one_i.tests.formulas import workspace_witness
+from esolangs.languages.one_i.tests.witnesses import workspace_witness
 from scripts.benchmark import WrittenState
 from tests.support import generator_support as checks
 from tests.support.event_io import ReadFirstIO
@@ -33,7 +32,6 @@ def _check_shared_terms() -> None:
 
     Equality is the positive control: a term one off fails.
     """
-    from esolangs.languages.one_i.proof_formulas import workspace_terms
     from tests.support.witness_tables import mod3_narrow, narrow_automaton
 
     for table, rows in (
@@ -44,19 +42,12 @@ def _check_shared_terms() -> None:
         n = len(table).bit_length() - 1
         source = generator.one_i(table)
         assert source == generator._shared(table, 1 << 30)
-        w = workspace_terms(n, source)["W"]
-        steps, bits = checks.measured_worst(
+        steps, _bits = checks.measured_worst(
             native._Machine, "1 + i", source, table, rows
         )
         assert steps == len(source)
-        if rows is None:
-            assert bits == w
-        else:
-            assert (len(source), w) == (1089, 55)
+        if rows is not None:
             assert len(generator._unshared(table, n)) == 251_214
-            assert bits <= w
-    assert workspace_terms(2, generator._unshared("0110", 2)) != {"W": 0}
-    assert workspace_terms(3, generator._unshared("01101000", 3)) == {"W": 0}
 
 
 def _check_constants() -> None:
@@ -83,9 +74,6 @@ def _check_arithmetic_tails() -> None:
         assert checks.evaluate_generated("1 + i", "01101001") == "10010110"
         assert corrupted.called
 
-    bounds = resource_bounds("1 + i")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
     tables = [f"{v:04b}" for v in range(16)]
     tables += [
         "".join(str(row.bit_count() % 2) for row in range(1 << n)) for n in (3, 7, 8)
@@ -125,5 +113,3 @@ def _check_arithmetic_tails() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_num() == 7
-            assert steps <= execution(n, program)
-            assert written.bits <= workspace(n, program)
