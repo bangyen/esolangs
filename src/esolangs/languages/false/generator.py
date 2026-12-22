@@ -2,10 +2,11 @@
 
 The diagram reads along a reduced path; its leaves drain unread inputs before
 printing. The formula and lookup read every input first, storing essential
-bits and draining ignored ones. Formulas combine their bits with Boolean
-operators or ``A x;[%B]?``; lookup selects a 32-bit chunk, sixteen of them
-side by side under one ``O``, and multiplies the wanted bit into its sign
-position ([ablations.picked_chunks]). Both print a normalized answer digit.
+bits and leaving ignored ones on the stack, below anything they reach.
+Formulas combine their bits with Boolean operators or ``A x;[%B]?``;
+lookup selects a 32-bit chunk, sixteen of them side by side under one
+``O``, and multiplies the wanted bit into its sign position
+([ablations.picked_chunks]). Both print a normalized answer digit.
 A table symmetric in its essential inputs stores nothing: it folds the raw
 bytes on the stack (:func:`_symmetric`).
 
@@ -306,7 +307,9 @@ def _expression(
     letters = {pos: chr(ord("a") + pos) for pos in ess}
 
     formula = _OrderedExpression(letters)
-    prologue = "".join(f"^1&{letters[i]}:" if i in letters else "^%" for i in range(n))
+    # An ignored read stays on the stack: every used bit is in a variable and
+    # nothing after the prologue reaches below what it pushes itself.
+    prologue = "".join(f"^1&{letters[i]}:" if i in letters else "^" for i in range(n))
     suffix = "~1&." if flip_out else "."
     budget = (
         (9 * (1 << n)) // 2 + 5 * n - 7 - len(prologue) - len(suffix)
@@ -484,7 +487,9 @@ def _lookup(sub: str, n: int, ess: list[int]) -> str:
         _selection(chunks, ids, high, picked)
         for picked in range(min(_PICKED, len(high)) + 1)
     ]
-    parts = ["^1&" + letters[i] + ":" if i in letters else "^%" for i in range(n)]
+    # As in the formula prologue: ``O`` picks from the top, so leftover
+    # ignored reads below the chunks are never reached.
+    parts = ["^1&" + letters[i] + ":" if i in letters else "^" for i in range(n)]
     parts.append(min(selections, key=len))
     for j, pos in enumerate(ess[-low:]):
         weight = 1 << (low - 1 - j)

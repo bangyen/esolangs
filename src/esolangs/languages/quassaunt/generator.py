@@ -8,8 +8,9 @@ A helper stores the queued name/body/key triples, then an empty dummy key
 selects the root. Constants read and print directly.
 The packed route also runs on the essential inputs alone, reading each
 ignored one into a dead local: 28 chars at n=8 against 198 for a real one.
-A projection is its one read left on the stack, every other read a dead
-local: x1 at n=8 is 224 chars against the tree's 1,353.
+A projection is its one read left on the stack, every later read a dead
+local. Ignored reads that open any program stay on the stack instead:
+nothing pops below them.
 
 Size:
     O(T) size and construction: base-16 chunks from n=4, each a global
@@ -377,6 +378,25 @@ _DISCARD = "%%Inputchar %%Empty %%Store"
 
 def quassaunt(truth_table: str) -> str:
     """Build a Quassaunt program printing ``truth_table[row]`` for the inputs."""
+    return _keep_leading_reads(_quassaunt(truth_table))
+
+
+def _keep_leading_reads(program: str) -> str:
+    """Leave the ignored reads that open the program on the stack.
+
+    Nothing pops below the first value the rest of the program pushes, so
+    a dead local there only spends ``%%Empty %%Store``; one after a kept
+    read would sit on top of it.
+    """
+    count = 0
+    while program.startswith(_DISCARD + " ", count * (len(_DISCARD) + 1)):
+        count += 1
+    rest = program[count * (len(_DISCARD) + 1) :]
+    return "%%Inputchar " * count + rest
+
+
+def _quassaunt(truth_table: str) -> str:
+    """Return the shortest candidate, every ignored read a dead local."""
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
         return "%%Inputchar " * n + f"@@{truth_table[0]} %%Printtoconsole"

@@ -17,7 +17,7 @@ qualification = "shared trees and formulas split in input order; 32-bit packets 
 # Formula xor uses a literal mask, costing one character and one command.
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 8 }
-"00001100" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 20 }
+"00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 19 }
 "00110110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 30, "5" = 30, "6" = 30, "7" = 30 }, source_units = 31 }
 "0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 6 }
 "01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 8 }

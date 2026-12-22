@@ -33,7 +33,7 @@ def test_false_tests_the_low_bit_and_splits_every_node() -> None:
     assert _shared("0001", 2) == "^1&$[^1&$[1.]?0=[0.]?]?0=[^%0.]?"
     total = sum(len(false_plain(f"{value:08b}", 3)) for value in range(256))
     assert total == 18528
-    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 7192
+    assert sum(len(false(f"{value:08b}")) for value in range(256)) == 7180
 
 
 def test_false_xor_uses_a_literal_mask() -> None:

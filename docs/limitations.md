@@ -339,10 +339,14 @@ n=1, 2 in 20 languages, every string over the generator's alphabet,
 `notes/shortest/enumerate.py`) found shorter programs that read every
 input before printing for 20.  All are constant slack on a constant,
 projection or ignored input: Very logical esolang 7 -> 3 and Hot 7 -> 1
-at n=1, neither rule holding at n=2.  Two held and shipped: Circuit
+at n=1, neither rule holding at n=2.  Held and shipped: Circuit
 Diagram's constants end the last port's row below three inputs (4n cells
-against 3(n+1); by area, not the 2n+2 characters the search counted), and
-1 + i's ignored reads that open a body keep their value (`B$` -> `B`).
+against 3(n+1); by area, not the 2n+2 characters the search counted);
+1 + i's ignored reads that open a body keep their value (`B$` -> `B`);
+APL's reads line juxtaposes its names (`0&abc|`); BFStack's reads below a
+projection or constant stay (`,<` -> `,`; the search's "n<=3" was wrong).
+The same keep-the-read rule then held for FALSE's stored-input prologues
+and Quassaunt's opening reads; not Underload (every drop changed broke).
 The search scored the last printed character, so 12 of its 65 hits print
 a non-bit (`-1`, `10`, `01`); Painfuck's all do, or print before the last
 read (`itt` prints `-1` for NOT 0), leaving it no rule.
