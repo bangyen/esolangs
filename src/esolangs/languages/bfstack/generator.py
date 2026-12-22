@@ -11,9 +11,10 @@ leading inputs into blocks, which rejoin before the last inputs are read.
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 665 chars,
     n=10 and: 638 chars, n=10 random 1847: 3,191 chars.
-    Constants use L=2n+50+b chars/commands;
-    written workspace 6+bl(L)+bl(n) bits.
-    A projected identity retains its raw input byte: 2n chars/commands.
+    Constants use L=n+50+b chars/commands;
+    written workspace 6+6n+bl(L)+bl(n) bits: the reads stay, 6 bits each.
+    A projected identity of input k (from 0) retains its raw input byte
+    and leaves earlier reads below it: 2n-k chars/commands.
 
 Decisions:
     A code dips below zero while its differences unwind, so cells must wrap
@@ -76,10 +77,10 @@ def _bfstack_small(
     """
     weights, projected = build or input_weights(truth_table, n)
     if projected == "01" and weights.count(1) == 1:
-        # Projection leaves only the selected byte; later reads push/pop above
-        # it. Printing after the drain preserves physical input order.
+        # Earlier reads stay below the selected byte, never popped to; later
+        # ones push/pop above it.  Printing after the drain preserves order.
         selected = weights.index(1)
-        return ",<" * selected + "," + ",<" * (n - selected - 1) + "."
+        return "," * (selected + 1) + ",<" * (n - selected - 1) + "."
     return (
         f">{'+' * (_ASCII_ZERO + int(projected[0]))}>"
         f"{_bfstack_index(weights)}{_bfstack_decoder([*map(int, projected)])}<."
@@ -207,7 +208,7 @@ def _bfstack_coded(
 
 def _constant_leaf(reads: int, bit: str) -> str:
     """Return the program that reads ``reads`` inputs and prints ``bit``."""
-    return ",<" * reads + ">" + "+" * (_ASCII_ZERO + int(bit)) + ".<"
+    return "," * reads + ">" + "+" * (_ASCII_ZERO + int(bit)) + ".<"
 
 
 def bfstack(truth_table: str) -> str:

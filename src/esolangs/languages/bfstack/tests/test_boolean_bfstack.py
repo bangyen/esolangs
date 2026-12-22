@@ -195,7 +195,7 @@ def test_constant_leaf_preserves_shape_and_input_consumption(n: int, bit: str) -
         _check_constants()
         _check_identities()
     program = boolean.bfstack(bit * (1 << n))
-    assert len(program) == 2 * n + 50 + int(bit)
+    assert len(program) == n + 50 + int(bit)
     for row in range(1 << n):
         assert run_bfstack(program, list(format(row, f"0{n}b"))) == bit
     stdin = esolangs.encode_inputs("BFStack", [1] * n) + "0"
@@ -215,7 +215,7 @@ def test_small_tables_execute_with_the_specialized_route() -> None:
                 total += len(program)
             for row, expected in enumerate(table):
                 assert run_bfstack(program, list(format(row, f"0{n}b"))) == expected
-    assert total == 60_703
+    assert total == 60_694
 
 
 def _check_identities() -> None:
@@ -228,7 +228,7 @@ def _check_identities() -> None:
             )
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("BFStack", table, **options).source
-                assert len(program.replace("\n", "")) == 2 * n
+                assert len(program.replace("\n", "")) == 2 * n - selected
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     bits = f"{row:0{n}b}"
                     io = ScriptedIO(bits + "Q")
@@ -246,10 +246,13 @@ def _check_identities() -> None:
                     assert io.past_end == 0
                     assert io.input_char() == ord("Q")
                     if not options:
-                        assert steps == 2 * n
+                        assert steps == 2 * n - selected
                         assert (
                             written.bits
-                            <= 12 + n.bit_length() + len(program).bit_length()
+                            <= 12
+                            + n.bit_length()
+                            + len(program).bit_length()
+                            + 6 * selected
                         )
     rng = random.Random(2026110209)
     identity = "01" * 128
@@ -277,7 +280,7 @@ def _check_constants() -> None:
 
     for n, bit, options, program in constant_programs("BFStack", range(1, 13)):
         if not options:
-            assert len(program.replace("\n", "")) == 2 * n + 50 + int(bit)
+            assert len(program.replace("\n", "")) == n + 50 + int(bit)
         peak = 0
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             stdin = esolangs.encode_inputs("BFStack", list(map(int, f"{row:0{n}b}")))
@@ -289,8 +292,11 @@ def _check_constants() -> None:
             assert io.past_end == 0
             assert io.input_char() == ord("7")
             if not options:
-                assert steps == 2 * n + 50 + int(bit)
-                assert written.bits <= 6 + len(program).bit_length() + n.bit_length()
+                assert steps == n + 50 + int(bit)
+                assert (
+                    written.bits
+                    <= 6 + 6 * n + len(program).bit_length() + n.bit_length()
+                )
                 peak = max(peak, written.bits)
         if not options:
-            assert peak == 6 + len(program).bit_length() + n.bit_length()
+            assert peak == 6 + 6 * n + len(program).bit_length() + n.bit_length()
