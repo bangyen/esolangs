@@ -115,9 +115,10 @@ def _six_five(truth_table: str) -> str:
     if truth_table.count(truth_table[-1]) == 1:
         return _six_five_and(n, negate=truth_table[-1] == "0")
     used = essential_inputs(truth_table, n)
-    # On its essential inputs alone, while the last one is read last.
+    # On its essential inputs alone; one essential input with the last
+    # ignored ties at n=2 (22 chars) and takes more steps.
     projected = read_at(truth_table, used, n)
-    if used[-1] == n - 1 and projected.count(projected[-1]) == 1:
+    if (used[-1] == n - 1 or len(used) > 1) and projected.count(projected[-1]) == 1:
         return _six_five_and(n, negate=projected[-1] == "0", used=used)
     # Identity and reverse: random n=7 10.8% (200 tables), parity/and/or 12-14%;
     # n >= 8 random exceeds the label budget either way, so 0%.
@@ -142,16 +143,20 @@ def _six_five_and(
     The fresh one arm falls through under ``7W``; two labels suffice at
     every arity. No table-dependent search or generic layout flag is needed.
 
-    An ignored input is a bare ``B`` into the cell the next read overwrites,
-    so ``used`` must end with the last input.
+    An ignored input is a bare ``B`` into the cell the next read overwrites;
+    those after the last essential one go to a blank cell two right, ``1B..33``
+    (n=8, last ignored: 106 -> 89 chars).
     """
     used = list(range(n)) if used is None else used
     m = len(used)
     # Jump operand 2, then the shared zero marker; n=1 needs only label 1.
     root = "24" if m > 1 else "1"
     zero, one = ("666A0", "655A0") if negate else ("665A0", "665A0")
-    reads = "".join("B13" if i in used else "B" for i in range(n - 1))
-    return reads + "B9927V8" + root + zero + "4" + "39927W81" * (m - 1) + one
+    reads = "".join("B13" if i in used else "B" for i in range(used[-1]))
+    late = n - 1 - used[-1]
+    drop = "1" + "B" * late + "33" if late else ""
+    head = reads + "B992" + drop + "7V8" + root + zero
+    return head + "4" + "39927W81" * (m - 1) + one
 
 
 def _six_five_orders(truth_table: str) -> dict[tuple[int, ...], None]:
