@@ -56,9 +56,9 @@ def check_boolean_tables() -> None:
             assert evaluate_generated("Retrograde", table) == table
             if n == 3:
                 n3_source += len(esolangs.generate("Retrograde", table).source)
-    assert (
-        n3_source == 11599
-    )  # 12,399 before the stored lookup, 11,943 before the complement route
+    # 12,399 before the stored lookup, 11,943 before the complement route,
+    # 11,599 before the left answer cell.
+    assert n3_source == 11559
     from esolangs.languages.retrograde.descriptor import PAIR
     from esolangs.languages.retrograde.generator import _layout
 

@@ -5,8 +5,10 @@ and one a toggle. The tree preserves these bits, toggles answer cell n for
 one, then ends there. A single turn can select the forward/backward
 functions of one child; constant half-toggles seed input literals. Each
 conditional restores its input bit, pointer and entry direction. Source
-is emitted into chunks. Rank preprocessing uses expected constant-time
-lookups on O(log T)-bit words; construction and source are O(T).
+is emitted into chunks.  Rank preprocessing uses expected constant-time
+lookups on O(log T)-bit words; construction and source are O(T).  The
+answer cell left of the inputs races cell n: a test walks to it and back
+(first input alone: 51 to 30 characters at n=8).
 
 A dense table instead stores its entries once and walks to the indexed
 one (:func:`lookup_layout`).
@@ -54,11 +56,26 @@ def retrograde(truth_table: str) -> str:
 
 
 def _layout(truth_table: str) -> TemplateLayout:
+    # The answer cell right of the inputs suits late tests, left of them
+    # early ones: a test walks from its input to the answer and back.
+    return min(
+        (_tree(truth_table, left=left) for left in (False, True)),
+        key=lambda layout: len(layout.source),
+    )
+
+
+def _tree(truth_table: str, *, left: bool) -> TemplateLayout:
     ids = subtree_ids(truth_table)
     n = len(ids) - 1
     prefix = (*(_INPUT, ">") * (n - 1), _INPUT)
     if ids[0][0] < 2:
         return layout_fragments((*prefix, ">*" if ids[0][0] else ">"))
+
+    def go(depth: int) -> tuple[str, str]:
+        if left:
+            return "<" * (depth + 1), ">" * (depth + 1)
+        return ">" * (n - depth), "<" * (n - depth)
+
     backs = [list(level) for level in ids]
     kinds = [[""] * len(level) for level in ids]
     fresh = max(map(max, ids)) + 1
@@ -110,17 +127,13 @@ def _layout(truth_table: str) -> TemplateLayout:
         parts: list[str | tuple[int, int]]
         if node < 2:
             # Branch tasks omit zero children; skip/one tasks cannot select zero.
-            parts = [">" * (n - depth), "*", "<" * (n - depth)]
+            there, back = go(depth)
+            parts = [there, "*", back]
         elif kind == "skip":
             parts = [">", (depth + 1, z), "<"]
         elif kind == "literal":
-            parts = [
-                "*{",
-                ">" * (n - depth),
-                "/" if ids[depth + 1][o] else "\\",
-                "<" * (n - depth),
-                "}*",
-            ]
+            there, back = go(depth)
+            parts = ["*{", there, "/" if ids[depth + 1][o] else "\\", back, "}*"]
         elif kind == "one":
             parts = ["*{", ">", (depth + 1, o), "<", "}*"]
         else:
@@ -132,7 +145,7 @@ def _layout(truth_table: str) -> TemplateLayout:
                 parts += [">", (depth + 1, z), "<"]
             parts += ["}}"]
         stack.extend(reversed(parts))
-    chunks.append(">" * n)
+    chunks.append("<" if left else ">" * n)
     return layout_fragments((*prefix, _moves("".join(chunks))))
 
 
