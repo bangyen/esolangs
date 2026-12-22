@@ -9,25 +9,30 @@ does).  Input order stays the identity (see
 linear-space lookup by area, and from eight inputs a lookup that rewrites one
 chunk of cells a grid row (:mod:`._chunks`); it is built only when its rows
 times 2n + 1 undercut the lookup, which keeps generation O(T) and never skips
-a winner.  Constants without a width read into one cell, zero it with a ring,
-then add their answer bit.
+a winner.  Inputs the table cannot tell apart share one lookup weight
+(:func:`~esolangs.generation.projection.counted_lookup`), so a symmetric
+table presets n + 1 cells: n=10 majority 2,641 -> 1,096 chars.  Constants
+without a width read into one cell, zero it with a ring, then add their
+answer bit.
 
 Size:
     Weighted lookup with two answers a cell, snaked to a width that
     minimizes area, or a chunk a row: 1.4T chars at n=14 random 1847;
     n=4 random 1847: 460 chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
     n=10 random 1847: 2,749 chars. The
-    tree wins sparse tables: n=8 and: 1,096 chars, n=16 and: 3,568 chars.
+    counted lookup takes symmetric tables: n=8 and: 888 chars,
+    n=16 and: 1,764 chars.
     Constants without a width use 2n+20+bit chars and 3(n+9+bit) cells;
     n=8 zero: 36 chars.
     Balanced: the snaked lookup, sized for a square (side 67 at n=7, 79 at
     n=8, 186 at n=12, random 4242).
     Where its area is smaller, the default build takes a shared route
-    (:mod:`.shared`): mod3_narrow n=16 6,360 chars against 941,025.
+    (:mod:`.shared`): narrow_automaton(16, 4, 1) 7,730 chars against 53,633.
 
 Decisions:
-    Constant subtrees fold in the tree, which wins sparse tables (AND at
-    n=8: 1152 against 5130 cells) and loses random ones (2.2x at n=8)
+    Constant subtrees fold in the tree, which wins sparse tables through
+    six inputs (AND at n=6: 728 against 732 cells) and loses random ones
+    (2.2x at n=8)
     ([ablations.tree_race_20261203]). Equal subtrees are not shared in the
     tree: a shared jump needs its own crossing rows.
     The narrowest-reader (width=1) layout is 13.1% shorter by length at n=4
@@ -44,7 +49,12 @@ from math import isqrt
 from esolangs.generation.grid import grid_area, grid_rank, grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.languages.laserfuck._chunks import chunk_splits, laserfuck_chunks
@@ -65,7 +75,7 @@ from esolangs.runtime._program import Program
 __all__ = ["laserfuck"]
 
 
-def _laserfuck_weighted(truth_table: str) -> str:
+def _laserfuck_weighted(lookup: str | WeightedLookup) -> str:
     """Index a table preset leftward, retiring each input before the next read.
 
     Normalizing by 49 gives -1 for zero and 0 for one. Zero takes the
@@ -74,11 +84,12 @@ def _laserfuck_weighted(truth_table: str) -> str:
     Reads start at the leftmost preset and the arms sum to T-1-row, so one
     step right lands on that answer's negative preset, past every cell the
     row read; a rewind instead costs T cells (16% of area at n=8).
-    Only the selected cell becomes nonnegative.
+    Only the selected cell becomes nonnegative.  Any weights do, so long as
+    the table has one cell more than they sum to.
     """
-    weights, truth_table = input_weights(
-        truth_table, _validate_truth_table(truth_table)
-    )
+    if isinstance(lookup, str):
+        lookup = input_weights(lookup, _validate_truth_table(lookup))
+    weights, truth_table = lookup
     top = list(" }}}")
     middle = list("|o^ ")
     bottom = list(" _  ")
@@ -152,18 +163,19 @@ def _snake_width(run: int, rows: int, *, square: bool) -> int:
 
 
 def _laserfuck_snaked(
-    truth_table: str, *, paired: bool = True, square: bool = False
+    lookup: str | WeightedLookup, *, paired: bool = True, square: bool = False
 ) -> str:
     """Snake a weighted lookup into an ``O(sqrt T)``-wide rectangle.
 
     ``paired`` keeps two answers a cell: the reads but the last walk as in
     ``_laserfuck_weighted``, on half the cells, and the last is held beside
     the cell they land on to pick one of its answers.  That needs two
-    essential inputs.  Otherwise it is ``_laserfuck_weighted``, folded.
+    essential inputs, the last of weight 1 and the rest even.  Otherwise it
+    is ``_laserfuck_weighted``, folded.
     """
-    weights, truth_table = input_weights(
-        truth_table, _validate_truth_table(truth_table)
-    )
+    if isinstance(lookup, str):
+        lookup = input_weights(lookup, _validate_truth_table(lookup))
+    weights, truth_table = lookup
     span = 2 if paired else 1
     last = max(i for i, weight in enumerate(weights) if weight)
     arms = [weight // 2 for weight in weights[:last]] if paired else weights
@@ -575,19 +587,7 @@ def _laserfuck_default(
         return top + "\n" + middle + "\n _"
     # The lookup races at every arity: at n=6 random it is 1,659 cells
     # against the tree's 4,576; the tree still wins n <= 3.
-    lookups = [_laserfuck_weighted(truth_table)]
-    essential = len(essential_inputs(truth_table, n))
-    # One answer a cell wins some tables through six inputs; a lone input has
-    # no pair of cells to walk.
-    if essential <= _SINGLE_ANSWERS:
-        lookups.append(_laserfuck_snaked(truth_table, paired=False))
-    if essential > 1:
-        lookups.append(_laserfuck_snaked(truth_table))
-    if essential >= _CHUNKED_FROM:
-        lookups += [
-            laserfuck_chunks(truth_table, n, split) for split in chunk_splits(essential)
-        ]
-    weighted = min(lookups, key=grid_rank)
+    weighted = min(_laserfuck_lookups(truth_table, n), key=grid_rank)
     # Every tree path ends in a full-depth leaf run of at least 2n+1
     # cells, so the tree's area is at least rows*(2n+1).  Building it
     # only below the lookup's area keeps generation O(T).
@@ -595,6 +595,36 @@ def _laserfuck_default(
         return weighted
     tree_program = _laserfuck_pool(truth_table, None, tree=tree)
     return min(weighted, tree_program, key=grid_rank)
+
+
+def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
+    """Return every lookup layout that races for a nonconstant table."""
+    projected = input_weights(truth_table, n)
+    lookups = [_laserfuck_weighted(projected)]
+    essential = sum(map(bool, projected.weights))
+    # One answer a cell wins some tables through six inputs; a lone input has
+    # no pair of cells to walk.
+    if essential <= _SINGLE_ANSWERS:
+        lookups.append(_laserfuck_snaked(projected, paired=False))
+    if essential > 1:
+        lookups.append(_laserfuck_snaked(projected))
+    if (counted := counted_lookup(projected)) is not None:
+        # Interchangeable inputs share a weight ([ablations.counted_weights]):
+        # a symmetric table presets essential + 1 cells, not 2^essential.
+        lookups += [
+            _laserfuck_weighted(counted),
+            _laserfuck_snaked(counted, paired=False),
+        ]
+        # Two answers a cell need the last read to be the lowest digit, alone:
+        # paired on a shared digit, 01001001 reads row 0 as 1.
+        last = max(i for i, weight in enumerate(counted.weights) if weight)
+        if counted.weights.index(1) == last:
+            lookups.append(_laserfuck_snaked(counted))
+    if essential >= _CHUNKED_FROM:
+        lookups += [
+            laserfuck_chunks(truth_table, n, split) for split in chunk_splits(essential)
+        ]
+    return lookups
 
 
 def _tree_rows(truth_table: str, n: int) -> int:

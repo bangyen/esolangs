@@ -102,9 +102,9 @@ class TestLaserFuck:
         base = "0110100110010110100110011001011001101001100101100110100110010110"
         table = "".join(base[(r >> 4) << 3 | r & 7] for r in range(128))
         program = boolean.laserfuck(table)
-        # Five arms, and the last read's drop and first two zero tests.
+        # The six essential inputs share one weight: an arm each.
         arms = sum(line.count("#v)-  ") for line in program.split("\n"))
-        assert arms == 5
+        assert arms == 6
         for combo in range(128):
             bits = [str((combo >> (6 - i)) & 1) for i in range(7)]
             assert run_laserfuck(program, bits, 0) == table[combo]
@@ -376,7 +376,7 @@ class TestLaserFuck:
             ("0001", 3, 56),
             ("0110", 4, 56),
             ("11111110", 4, 68),
-            ("01101001", 34, 12),  # the snaked lookup
+            ("01101001", 32, 12),  # the snaked lookup, by one-count
         ],
     )
     def test_the_grid_has_exact_dimensions(
@@ -528,10 +528,10 @@ def _check_shared_route() -> None:
     """The shared route answers at every heading, its bounds are exact."""
     from esolangs.languages.laserfuck.shared import shared_bounds, shared_laserfuck
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow
+    from tests.support.witness_tables import mod3_narrow, narrow_automaton
 
-    # The lookups ship mod3_narrow below n = 12 (n=6: 854 cells to 3,273),
-    # so n = 6 checks the route itself and n = 12 that it ships.
+    # mod3_narrow depends on two counts, so the counted lookup ships it;
+    # n = 6 checks the route itself, a four-state automaton that it ships.
     table = mod3_narrow(6)
     program = shared_laserfuck(table)
     assert program is not None
@@ -542,9 +542,10 @@ def _check_shared_route() -> None:
     assert shared_bounds(program, 6) == measure(
         "LaserFuck", table, written=True, program=program
     )
-    wide = mod3_narrow(12)
+    wide = narrow_automaton(14, 4, 1)
     assert esolangs.generate("LaserFuck", wide).source == shared_laserfuck(wide)
-    assert len(esolangs.generate("LaserFuck", mod3_narrow(16)).source) == 6360
+    wider = narrow_automaton(16, 4, 1)
+    assert len(esolangs.generate("LaserFuck", wider).source) == 7730
     # Positive control: drop the answer's final increment, ones read zero.
     at = program.rindex("+-x")
     cut = program[:at] + "-" + program[at + 1 :]
@@ -644,7 +645,7 @@ def test_constants_drain_before_dump_at_every_heading(n, bit) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("LaserFuck") == 80929
+    assert three_input_corpus_size("LaserFuck") == 80351
 
 
 def test_constant_analysis_reaches_dump(monkeypatch) -> None:

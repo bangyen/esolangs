@@ -20,7 +20,7 @@ Size:
     two tests a subtable a level, each spanning its offset and moves to
     the child: about 2m(2L + 12) + 70 columns a level of m subtables, L
     the widest level; quadratic in a level's width, poly n on narrow tables
-    (mod3_narrow n=16: 6,360 chars against 941,025 for the lookup).
+    (narrow_automaton(16, 4, 1): 7,730 chars against 53,633 for the lookup).
 """
 
 from __future__ import annotations

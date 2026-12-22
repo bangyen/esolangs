@@ -34,7 +34,11 @@ Decisions:
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -255,42 +259,18 @@ def _counted(t: list[int], n: int, essential: list[int]) -> str | None:
     of g is a digit of g + 1 values, not 2^g rows: a symmetric table has
     e + 1.  None when no two inputs interchange.
     """
-    e = len(essential)
-    full = (1 << (1 << e)) - 1
-    packed = sum(bit << index for index, bit in enumerate(t))
-
-    def zero(p: int) -> int:
-        """Return the rows whose index bit ``p`` is 0."""
-        return ((1 << (1 << p)) - 1) * (full // ((1 << (2 << p)) - 1))
-
-    # Swapping two inputs moves a row with bits (1, 0) onto (0, 1).
-    group = list(range(e))
-    for i in range(e):
-        for j in range(i):
-            p, q = e - 1 - j, e - 1 - i
-            rows = zero(p) & ~zero(q)
-            if not ((packed >> ((1 << p) - (1 << q))) ^ packed) & rows:
-                group[i] = group[j]
-                break
-    sizes = [group.count(g) for g in range(e)]
-    if max(sizes, default=1) < 2:
+    counted = counted_lookup(
+        WeightedLookup((1,) * len(essential), "".join(map(str, t)))
+    )
+    if counted is None:
         return None
-    weights, span = [0] * e, 1
-    for g in reversed(range(e)):
-        if sizes[g]:
-            weights[g], span = span, span * (sizes[g] + 1)
-    table = [0] * span
-    at = [0] * len(t)
-    for index in range(1, len(t)):
-        low = index & -index
-        at[index] = at[index ^ low] + weights[group[e - low.bit_length()]]
-        table[at[index]] = t[index]
-    table[0] = t[0]
+    weights = counted.weights
+    table = list(map(int, counted.table))
     prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
     prefix += "".join(
-        _add(k, weights[group[i]])
+        _add(k, weights[i])
         for i, k in enumerate(essential)
-        if (k, weights[group[i]]) != (1, 1)
+        if (k, weights[i]) != (1, 1)
     )
     return _chain(table, n, prefix)
 

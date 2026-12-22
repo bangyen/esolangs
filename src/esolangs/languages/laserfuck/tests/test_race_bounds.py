@@ -3,11 +3,10 @@
 import pytest
 
 from esolangs.generation.grid import grid_area
-from esolangs.languages.laserfuck._chunks import chunk_splits, laserfuck_chunks
 from esolangs.languages.laserfuck.generator import (
     _laserfuck_default,
+    _laserfuck_lookups,
     _laserfuck_pool,
-    _laserfuck_snaked,
     _laserfuck_weighted,
 )
 from esolangs.languages.laserfuck.interpreter import _Machine
@@ -36,13 +35,10 @@ def test_crossing_witnesses(n: int) -> None:
     first = _crossing(n)
     for ones in (first - 1, first):
         table = spread_table(n, ones)
-        tree, lookup = _laserfuck_pool(table, None), _laserfuck_weighted(table)
-        others = [_laserfuck_snaked(table)]
-        if n >= 8:
-            others += [laserfuck_chunks(table, n, split) for split in chunk_splits(n)]
+        tree, lookups = _laserfuck_pool(table, None), _laserfuck_lookups(table, n)
         source = _laserfuck_default(table, len(table).bit_length() - 1)
-        assert source in (tree, lookup, *others)
-        assert grid_area(source) == min(map(grid_area, (tree, lookup, *others)))
+        assert source in (tree, *lookups)
+        assert grid_area(source) == min(map(grid_area, (tree, *lookups)))
         stream = ScriptedIO("1" * n + "Q")
         machine = _Machine(source.splitlines(), stream, FirstDraw(0))
         count_steps(machine, 10_000_000)
