@@ -7,10 +7,13 @@ two essential bits select the answer by shifting twice or once on zero.
 Affine tables XOR selected inputs into X.  A table with a constant subtree
 branches on its leading inputs instead, when shorter: a constant subtree
 reads the rest and prints its bit, any other runs the plain program over
-the rest in brackets.
+the rest in brackets.  A table symmetric in its essential inputs, the
+answer a function of their sum mod 16,
+adds them in X and jumps to the count's label: the labels of the ones sit
+before ``!31@`` and the rest before ``!30@``.
 
 Size:
-    O(T) characters, n=4 parity: 32 chars, n=8 and: 187 chars,
+    O(T) characters, n=4 parity: 32 chars, n=8 and: 81 chars,
     n=10 random 1847: 454 chars.
 """
 
@@ -20,6 +23,7 @@ from itertools import count, islice
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import constant_span_test
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -93,7 +97,28 @@ def _program(table: str) -> str:
     essential = essential_inputs(table, arity)
     reduced = read_at(table, essential, arity)
 
-    return _lookup(reduced, essential, arity)
+    lookup = _lookup(reduced, essential, arity)
+    counts = symmetric_outputs(reduced, len(essential))
+    # X counts mod 16, so counts 16 apart must agree.
+    if counts is None or counts[16:] != counts[:-16]:
+        return lookup
+    return min(lookup, _counted(counts[:16], essential, arity), key=len)
+
+
+def _counted(counts: str, essential: Sequence[int], arity: int) -> str:
+    """Return the program jumping to the label of the essential inputs' sum.
+
+    Threshold 3 at n=12: 1,345 -> 117 chars.
+    """
+    reads = "".join(
+        "?X?X" if k == essential[0] else "?Y?Y+XY" if k in essential else "?Y?Y"
+        for k in range(arity)
+    )
+    labels = {
+        bit: "".join(f":{k:X}" for k, answer in enumerate(counts) if answer == bit)
+        for bit in "10"
+    }
+    return f"{reads}#X{labels['1']}!31@{labels['0']}!30@"
 
 
 def _names(jump: int) -> Iterator[str]:
