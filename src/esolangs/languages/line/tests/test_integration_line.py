@@ -35,7 +35,7 @@ def test_raster_numeric_retry_preserves_the_original_token_fault(monkeypatch) ->
         source,
         1,
         "1",
-        prefix=2,
+        prefix=1,  # the read; identity prints the cell untested
         stdin="1\n",
         unchanged_if_unwritten=True,
         following_writes=(),
@@ -168,8 +168,11 @@ def test_a_one_pixel_path_below_a_stair_stepped_arrowhead_keeps_scale_one() -> N
 def test_a_two_pixel_speck_nearer_than_the_path_is_not_the_path() -> None:
     # Extraction tolerates two stray pixels; they must not be read as the path.
     rows = [list(row) for row in esolangs.generate("Line", "01").source.rows]
+    # Eleven columns left of the start arrow's first ink.
+    start = next(row for row in rows if any(pixel != (255,) * 3 for pixel in row))
+    left = next(x for x, pixel in enumerate(start) if pixel != (255,) * 3)
     for y in (1, 2):
-        rows[y][51] = (0, 0, 0)
+        rows[y][left - 11] = (0, 0, 0)
     image = Raster(tuple(map(tuple, rows)))
     assert run("Line", image, stdin="0\n").unwrap().output == "0"
     assert run("Line", image, stdin="1\n").unwrap().output == "1"

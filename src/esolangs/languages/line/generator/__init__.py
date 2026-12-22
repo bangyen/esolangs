@@ -110,10 +110,14 @@ def _line_tree(
     return head
 
 
-def _inline_boolean(projection: InputProjection, *, stem_drains: bool = False) -> Node:
+def _inline_boolean(
+    projection: InputProjection, *, stem_drains: bool = False, merge: bool = True
+) -> Node:
     """Read physical inputs on essential-test stems; drain trailing ignores.
 
     Drains sit on each leaf, or with ``stem_drains`` once per last test stem.
+    With ``merge`` a last test whose residual is the bit itself is not drawn:
+    the cell already holds the answer, so both branches would print it.
     """
     n, kept, reduced = projection
     if not kept:
@@ -134,9 +138,6 @@ def _inline_boolean(projection: InputProjection, *, stem_drains: bool = False) -
                 turn_after=1 if known == 0 else -1,
             )
         zero, one = children[state]
-        node = Node("?")
-        node.zero = fork(zero, depth + 1, 0)
-        node.nonzero = fork(one, depth + 1, 1)
         previous = kept[depth - 1] if depth else -1
         # One cell for every test: the fork has consumed the bit, and ignored
         # reads land before the kept read overwrites them.
@@ -146,6 +147,12 @@ def _inline_boolean(projection: InputProjection, *, stem_drains: bool = False) -
             # After the final kept read: half as many drains as leaves.  The
             # grid layouts keep leaf drains, whose area docs/proofs bound.
             reads += ">" + "i" * tail + "<"
+        last = depth == len(kept) - 1 and (stem_drains or not tail)
+        if merge and last and (zero, one) == (0, 1):
+            return chain(*reads, "o")
+        node = Node("?")
+        node.zero = fork(zero, depth + 1, 0)
+        node.nonzero = fork(one, depth + 1, 1)
         head = chain(*reads)
         chain_onto(head, node)
         return head
@@ -216,11 +223,11 @@ def _raster(node: Node, plan: CanvasPlan) -> Raster:
     return lazy_raster(GreyImage((plan.width, plan.height), scanlines), node)
 
 
-def _stemmed(projection: InputProjection, tree: Node) -> Node:
+def _stemmed(projection: InputProjection, tree: Node, *, merge: bool = True) -> Node:
     """The inline ``tree`` with its trailing ignored inputs on the last stems."""
     kept = projection.kept
     if kept and kept[-1] < projection.arity - 1:
-        return _inline_boolean(projection, stem_drains=True)
+        return _inline_boolean(projection, stem_drains=True, merge=merge)
     return tree
 
 
@@ -232,14 +239,18 @@ def _smallest_tree(table: TruthTable, unit: int) -> tuple[Node, CanvasPlan]:
     # Inline tests plus projected readers cost at most 2n+4 commands; folds
     # retain 3n+3. See [ablations.inline_level_reads] for the pixel cost.
     projection = project_inputs(table)
-    tree = _inline_boolean(projection)
-    best = _tree_plan(tree, small=False, unit=unit)
-    shorter = _tree_plan(tree, small=False, unit=unit, short_runs=True)
-    best = min(best, shorter, key=lambda plan: plan.area)
-    stemmed = _stemmed(projection, tree)
-    packed = packed_plan(stemmed, unit)
-    if packed.area < best.area:
-        tree, best = stemmed, packed
+    options: list[tuple[Node, CanvasPlan]] = []
+    # Both spellings race: a merged last test can still pack larger (12 of
+    # the 256 n=3 tables).
+    for merge in (True, False):
+        inline = _inline_boolean(projection, merge=merge)
+        stemmed = _stemmed(projection, inline, merge=merge)
+        options += [
+            (inline, _tree_plan(inline, small=False, unit=unit)),
+            (inline, _tree_plan(inline, small=False, unit=unit, short_runs=True)),
+            (stemmed, packed_plan(stemmed, unit)),
+        ]
+    tree, best = min(options, key=lambda option: option[1].area)
     if n <= _SMALL_MAX:
         # The tight small tree still races; the inline routes win random
         # tables from n=1 (n=5 random 1,804,107 px to 513,750).
@@ -349,6 +360,18 @@ def balance(truth_table: str, default: Raster, *, unit: int = _BOOLEAN_UNIT) -> 
 
 def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
     _check_unit(unit)
+    # Merging a last test shrinks one candidate, which can hand the race to a
+    # less square one (59 of 443 tables at n=2..8), so both spellings race.
+    merged, tested = (_balanced(table, unit, merge=merge) for merge in (True, False))
+    choice = min(merged, tested, key=lambda choice: choice.score[:2])
+    width, height = default.dimensions
+    if (max(width, height), width * height) <= choice.score[:2]:
+        return default
+    return _raster(choice.node, choice.plan)
+
+
+def _balanced(table: TruthTable, unit: int, *, merge: bool) -> _Choice:
+    """The most balanced drawing, last tests merged or all drawn."""
     small = table.arity <= _SMALL_MAX
     choice = _balanced_choice(table, small=small, unit=unit)
     tree, plan = _smallest_tree(table, unit)
@@ -359,7 +382,9 @@ def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
     ):
         choice = _Choice(score, tree, plan)
     projection = project_inputs(table)
-    stemmed = _stemmed(projection, _inline_boolean(projection))
+    stemmed = _stemmed(
+        projection, _inline_boolean(projection, merge=merge), merge=merge
+    )
     packed = packed_plan(stemmed, unit, square=True)
     score = _Score(max(packed.width, packed.height), packed.area, packed.width)
     if score[:2] < choice.score[:2]:
@@ -368,10 +393,7 @@ def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:
             choice = _Choice(score, _lookup_graph(projection), lookup)
-    width, height = default.dimensions
-    if (max(width, height), width * height) <= choice.score[:2]:
-        return default
-    return _raster(choice.node, choice.plan)
+    return choice
 
 
 def line_request(request: GenerationRequest) -> Program:
