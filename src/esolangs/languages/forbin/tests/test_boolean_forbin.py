@@ -88,8 +88,9 @@ class TestForbinBoolean:
 
     def test_the_block_is_painted_as_a_literal_argument_list(self) -> None:
         """A table inside one block is emitted verbatim, two characters an entry."""
-        program = boolean.forbin("01101001")
-        assert "0,1,1,0,1,0,0,1)" in program
+        # Not symmetric: a symmetric table passes its answers by count.
+        program = boolean.forbin("01001011")
+        assert "0,1,0,0,1,0,1,1)" in program
 
     def test_compact_variables_skip_keywords_without_duplicates(self) -> None:
         """Filtering a reserved word does not reuse its successor's name."""
@@ -119,11 +120,17 @@ class TestForbinBoolean:
         monkeypatch.setattr(
             boolean, "constant_span_test", lambda _table: lambda _left, _right: True
         )
-        assert evaluate_generated("Forbin", "0011") == "0000"
+        assert evaluate_generated("Forbin", "0010") == "0000"
 
     def test_block_width_is_raced_and_never_grows(self) -> None:
-        """The suffix lookup beats all five literal widths on eight-input parity."""
-        parity = "".join(str(i.bit_count() & 1) for i in range(256))
+        """The suffix lookup beats all five literal widths on an eight-input table.
+
+        Parity of the high six inputs, XOR the AND of the low two: parity
+        itself is symmetric and counts.
+        """
+        parity = "".join(
+            str((i >> 2).bit_count() & 1 ^ (i >> 1) & i & 1) for i in range(256)
+        )
         program = boolean.forbin(parity)
         sizes = {b: len(_build(parity, None, b)) for b in _BLOCK_WIDTHS}
         assert len(program) == 585 < min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
@@ -300,7 +307,7 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
             assert io.getvalue() == bit
             assert steps == (3 if options else 2)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 46228
+    assert three_input_corpus_size("Forbin") == 45894
 
     from esolangs.languages.forbin.tests.forbin_support import (
         check_constructor_error_observations,

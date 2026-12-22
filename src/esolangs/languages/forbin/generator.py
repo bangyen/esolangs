@@ -3,7 +3,9 @@
 A single multi-assignment reads the low bit of every input byte. A prefix
 branch selects a block and each middle bit halves the register window.
 From six inputs the last bits can first compute each distinct suffix mask
-once, so one argument supplies several rows.
+once, so one argument supplies several rows.  A table symmetric in its
+essential inputs passes its answers by count to a register that slides
+one place per set input (:func:`_counted`).
 
 Size:
     O(T) characters;
@@ -38,6 +40,7 @@ from esolangs.generation.helpers import (
     short_name,
     subtree_ids,
 )
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -125,6 +128,9 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     literal = min(
         (_build_projected(weights, table, width, bits) for bits in widths), key=len
     )
+    counts = symmetric_outputs(table, retained)
+    if counts is not None:
+        literal = min(literal, _counted(weights, counts, width), key=len)
     suffix = mask_inputs(n)
     # Each mask argument needs a token and a delimiter even when every name fits
     # in one letter. Sparse, shared trees can already beat that minimum.
@@ -166,6 +172,35 @@ def _build_projected(
     if width is None:
         return program
     return _wrapped(program, width)
+
+
+def _counted(weights: Sequence[int], counts: str, width: int | None) -> str:
+    """Return the program sliding the answers by count one place a set input.
+
+    With r inputs left the answer lies in the first r + 1 cells, so each
+    loop moves one cell fewer (middle band at n=12: 2,007 -> 729 chars).
+    """
+    m = len(counts) - 1
+    names = _forbin_names()
+    junk = next(names)
+    bits = list(islice(names, m))
+    table = next(names)
+    cells = list(islice(names, m + 1))
+    body = [
+        f"for _:1..{bit}{{{','.join(cells[:live])}={','.join(cells[1 : live + 1])}}}"
+        for bit, live in zip(bits, range(m, 0, -1), strict=True)
+    ]
+    body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
+    head = [
+        "main{",
+        _reads(weights, junk, bits),
+        f"{table} {','.join(cells)}{{{''.join(body)}}}",
+    ]
+    arguments = _arguments(counts)
+    natural = "\n".join([*head, f"return({table}", f"{arguments})", "}"])
+    if width is None or grid_width(natural) <= width:
+        return natural
+    return _wrapped("\n".join([*head, f"{table} {arguments};", "}"]), width)
 
 
 def _arguments(values: Sequence[str]) -> str:
