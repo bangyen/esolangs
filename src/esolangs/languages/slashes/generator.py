@@ -18,7 +18,8 @@ the literal table before the unary rules run.  Constants parse
 the input letters as a rule pattern that cannot match their literal answer.
 A symmetric table races a count instead: ``/b/*//a//`` leaves one star per
 set input, and the same sweeps index its n+1 outputs by set count
-(:func:`_counted`); it ships for every symmetric table from n=5.
+(:func:`_counted`); it ships for every symmetric table from n=5, and counts
+only the essential inputs of one symmetric on those alone.
 
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
@@ -42,7 +43,7 @@ from itertools import chain, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -162,9 +163,9 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         # The a/b pattern is parsed but cannot match the literal digit.
         return layout_fragments(("/", *(_INPUT,) * n, "//" + bit))
-    counted = (
-        _counted(outputs, n) if (outputs := counted_outputs(truth_table, n)) else None
-    )
+    used = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
+    counted = _counted(outputs, n, used) if outputs else None
     if n <= _ROW_RULES_TO:
         tree = layout_fragments(_row_rules(truth_table, n))
     else:
@@ -176,11 +177,18 @@ def _layout(truth_table: str) -> TemplateLayout:
     )
 
 
-def _counted(outputs: str, n: int) -> TemplateLayout:
-    """Count the set inputs in stars and sweep to that entry of the profile."""
+def _counted(outputs: str, n: int, used: list[int]) -> TemplateLayout:
+    """Count the set inputs in stars and sweep to that entry of the profile.
+
+    An ignored input is ``X``-marked and deleted before the count.
+    """
     table = "".join("qA" if bit == "0" else "qB" for bit in outputs)
-    rules = _COUNT + _sweep_rules(outputs) + _DECODE
-    return layout_fragments((rules, *(_INPUT,) * n, ">" + table))
+    ignore = _IGNORE if len(used) < n else ""
+    rules = ignore + _COUNT + _sweep_rules(outputs) + _DECODE
+    slots: list[TemplateToken] = []
+    for i in range(n):
+        slots += [_INPUT] if i in used else ["X", _INPUT]
+    return layout_fragments((rules, *slots, ">" + table))
 
 
 #: Symbols for shared subtables: characters no other rule, slot or entry uses.

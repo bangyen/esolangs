@@ -88,8 +88,9 @@ def test_more_ignored_slots_than_slots_is_a_program_not_a_template() -> None:
 
 
 def test_ignored_input_template_is_recognized_only_while_canonical() -> None:
-    # Five inputs, the third ignored: row rules stop at four.
-    table = "01100110100110011001100101100110"
+    # Five inputs, the third ignored: row rules stop at four.  Parity with
+    # one row flipped, so the essential inputs do not count.
+    table = "00100010100110011001100101100110"
     assert_analysis_complement("///", "input_weights", table)
     template = esolangs.generate("///", table)
     tail = template.source[template.source.index("$$X$$$>") :]
