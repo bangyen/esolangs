@@ -13,6 +13,10 @@ Names are the 64 name characters, the most-referenced node first, so
 most nodes take one; a macro argument ends at ``!``, so ``!z`` needs no
 space before it.
 Last-input identity and negation use the constant reader with a unary tail.
+A node over two different constants may instead send its bit through a
+chain reading the rest, then to Output or its negation: each send ends
+before the next, so the two constant chains become one (first input
+alone: 277 to 73 characters at n=8).
 
 From seven inputs, where shorter, one ``InputNumber`` reads them all and
 the table is one constant (``_constant.py``).
@@ -20,7 +24,7 @@ the table is one constant (``_constant.py``).
 Size:
     O(T) size and build time: at most T - 1 diagram nodes and 2n chain nodes,
     or 5 digits per 16 rows;
-    n=8 constant zero: 87 chars; n=10 parity: 339 chars, n=10 random 1847: 1,153 chars.
+    n=8 constant zero: 87 chars; n=10 parity: 324 chars, n=10 random 1847: 1,153 chars.
     Last-input identity/negation: 8n+9 / 8n+30 chars.
 """
 
@@ -55,7 +59,7 @@ def _short(rank: int) -> str:
 def sendstuff(truth_table: str) -> str:
     """Build a SendStuff program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
-    candidates = [_diagram(truth_table, n)]
+    candidates = [_diagram(truth_table, n, fan=fan) for fan in (False, True)]
     if n >= 7:
         candidates.append(constant_table(truth_table, n, list(range(n))))
         used = essential_inputs(truth_table, n)
@@ -66,7 +70,7 @@ def sendstuff(truth_table: str) -> str:
     return min(candidates, key=len)
 
 
-def _diagram(truth_table: str, n: int) -> str:
+def _diagram(truth_table: str, n: int, *, fan: bool) -> str:
     constant = truth_table.count(truth_table[0]) == len(truth_table)
     last_input = not constant and truth_table == truth_table[:2] * (
         len(truth_table) // 2
@@ -80,45 +84,77 @@ def _diagram(truth_table: str, n: int) -> str:
         )
         return ">" + "(Input>" * n + tail + ")" * n
     diagram = decision_layers(truth_table)
-    # Name the most-referenced nodes first, from the 64 name characters.
-    uses: Counter[tuple[int, int]] = Counter()
+    # With ``fan``, a node over two different constants sends its own bit on:
+    # first through a chain reading the rest silently, then to Output (or its
+    # negation).  Each send completes before the next, so one chain serves
+    # both answers; per node it costs more than naming two shared leaves.
+    kids: dict[tuple[int, int], list[tuple[int, int]]] = {}
     for depth, layer in enumerate(diagram.children):
-        for zero, one in layer.values():
-            uses.update({(depth + 1, zero), (depth + 1, one)})
+        for node, (zero, one) in layer.items():
+            pair = {zero, one}
+            kids[depth, node] = (
+                [] if fan and pair == {0, 1} else [(depth + 1, zero), (depth + 1, one)]
+            )
+    root = (0, diagram.root)
+    uses: Counter[tuple[int, int]] = Counter()
+    reached, stack = {root}, [root]
+    while stack:
+        children = kids.get(stack.pop(), [])
+        # A parent counts once, even sending both bits to one child.
+        uses.update(set(children))
+        for child in children:
+            if child not in reached:
+                reached.add(child)
+                stack.append(child)
+    drains = Counter(
+        n - depth - 1
+        for (depth, node) in reached
+        if depth < n and not kids[depth, node]
+    )
+    shared = sorted(k for k, count in drains.items() if count > 1 and k)
+    # Name the most-referenced nodes first, from the 64 name characters.
     keys = [
         (depth + 1, child)
         for depth, layer in enumerate(diagram.children)
         for pair in layer.values()
         for child in pair
     ]
-    ranked = sorted(dict.fromkeys(keys), key=lambda key: -uses[key])
+    keys = [key for key in dict.fromkeys(keys) if key in reached]
+    ranked = sorted(keys, key=lambda key: -uses[key])
     names = {key: _short(rank) for rank, key in enumerate(ranked)}
+    drains_named = {k: _short(len(ranked) + i) for i, k in enumerate(shared)}
 
-    def name(depth: int, node: int) -> str:
-        return names.get((depth, node), "")
+    def drain(k: int) -> str:
+        if not k:
+            return ""
+        if k in shared:
+            return f">{drains_named[k]}"
+        return ">(Input" + drain(k - 1) + ")"
 
-    # Definitions precede users, retaining the analysis's leftmost order.
-    levels: list[list[str]] = []
-    for depth, layer in enumerate(diagram.children):
-        level = []
-        for node, (zero, one) in layer.items():
-            here = name(depth, node)
-            if zero == one:
-                body = f"Input>{name(depth + 1, zero)}"
-            else:
-                # A macro argument ends at ``!``, so no space precedes ``!z``.
-                body = f"!y {name(depth + 1, one)}!z {name(depth + 1, zero)}"
-            level.append(f"|{here}({body})")
-        levels.append(level)
-    leaves = dict.fromkeys(
-        child for pair in diagram.children[-1].values() for child in pair
-    )
-    levels.append([f"|{name(n, bit)}(Constant {48 + bit}>(Output))" for bit in leaves])
-    nodes = [node for level in reversed(levels) for node in level]
-    # The root has one reference and is already last in parser order.
-    root = nodes.pop()
-    body = root[2:-1]
-    return "".join([_MACROS, *nodes, ">(", body, ")"])
+    def body(depth: int, node: int) -> str:
+        if depth == n:
+            return f"Constant {48 + node}>(Output)"
+        zero, one = diagram.children[depth][node]
+        if not kids[depth, node]:
+            out = "(Output)" if one == 1 else "(Divide 48>(Add 48>(Output)))"
+            return f"Input{drain(n - depth - 1)}>{out}"
+        if zero == one:
+            return f"Input>{names[depth + 1, zero]}"
+        # A macro argument ends at ``!``, so no space precedes ``!z``.
+        return f"!y {names[depth + 1, one]}!z {names[depth + 1, zero]}"
+
+    nodes = [f"|{drains_named[k]}(Input{drain(k - 1)})" for k in shared]
+    # Definitions precede users: deepest first, each level in analysis order.
+    levels = [list(layer) for layer in diagram.children]
+    levels.append([node for depth, node in keys if depth == n])
+    for depth in range(n, 0, -1):
+        nodes += [
+            f"|{names[depth, node]}({body(depth, node)})"
+            for node in levels[depth]
+            if (depth, node) in reached
+        ]
+    text = "".join([*nodes, ">(", body(*root), ")"])
+    return (_MACROS + text) if "!y" in text else text
 
 
 #: Break between words: a newline inside ``>17``, ``>%`` or ``!o`` splits a name.

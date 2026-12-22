@@ -10,12 +10,12 @@ labels = ["tree"]
 qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail; from seven inputs one number may carry all of them, each digit turned into a factor of a power, and the table is one constant divided by it"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 169 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 10, "7" = 10 }, source_units = 151 }
 "00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 168 }
-"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 193 }
-"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 147 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 171 }
-"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 195 }
+"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 10, "5" = 10, "6" = 12, "7" = 12 }, source_units = 170 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8 }, source_units = 132 }
+"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 10, "7" = 10 }, source_units = 156 }
+"0110100110010110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 14, "7" = 14, "8" = 16, "9" = 16, "10" = 14, "11" = 14, "12" = 14, "13" = 14, "14" = 16, "15" = 16 }, source_units = 180 }
 "1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 18, "3" = 18, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 15, "13" = 15, "14" = 18, "15" = 18 }, source_units = 229 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 169 }
 
@@ -82,7 +82,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 339
+size = 324
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
