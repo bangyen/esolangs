@@ -12,6 +12,8 @@ complement. Both forms read every input in source order.
 
 A sparse integer is shorter as signed powers of two, its non-adjacent
 form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
+The complement's program under ``1-`` races, as ``-`` binds looser than
+``|``: OR's ``2^T-2`` becomes ``1``, 43 -> 38 chars at n=5.
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
@@ -93,6 +95,9 @@ def _emit(projection: InputProjection) -> str:
         return f"({'+'.join(terms)})|2->out"
     weights = projection.weighted().weights
     best = _lookup(table, weights, 0)
+    # ``-`` binds looser than ``|``: ``1-`` prints the complement's NOT.
+    flipped = table.translate(str.maketrans("01", "10"))
+    best = min(best, "1-" + _lookup(flipped, weights, 0), key=len)
     prefix = background_prefixes(table) if len(table) >= 256 else ()
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))
