@@ -12,10 +12,14 @@ Packed lookups select a bank of 512 answers and extract one bit from a
 48-bit numeric word. Beyond the direct jump range, the Gray scan tracks
 exact Boolean match flags and finds the answer in a forward pass.
 
+A table symmetric in its essential inputs multiplies ``D`` by ``X+1`` an
+input, so ``D`` is two to the count, and divides the answers by count
+(:func:`_counted`).
+
 Size:
     O(T) characters for the diagram, direct banks (from n=5) or the Gray
     scan; n=5 random tables pack to at most 296 chars.
-    n=4 parity: 218 chars, n=10 random 1847: 1,176 chars
+    n=4 parity: 137 chars, n=10 random 1847: 1,176 chars
 
 Decisions:
     The screening probe's tree (zero child down, one child up through a
@@ -27,6 +31,7 @@ from collections.abc import Iterator, Sequence
 from itertools import islice, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -180,9 +185,41 @@ def _packed(table: str, n: int, kept: list[int]) -> str:
     return "\n".join(lines)
 
 
+def _counted(truth_table: str, n: int) -> str | None:
+    """Return the program dividing the answers by count by two to the count.
+
+    Math runs left to right, so ``D*X+D`` is ``D(X+1)``.  The answers are one
+    exact integer up to 52 essential inputs (middle band at n=12:
+    1,596 -> 330 chars).
+    """
+    kept = essential_inputs(truth_table, n)
+    if not 0 < len(kept) <= 52:
+        return None
+    counts = symmetric_outputs(read_at(truth_table, kept, n), len(kept))
+    if counts is None:
+        return None
+    lines = ["start(0)"]
+    for position in range(n):
+        if position == kept[0]:
+            lines += ["num D=input", "num D=D+1"]
+        elif position in kept:
+            lines += ["num X=input", "num D=D*X+D"]
+        else:
+            lines.append("num X=input")
+    lines += [f"num W={int(counts[::-1], 2)}/D", "num X=W%1", "output(W-X%2)"]
+    return "\n".join(lines)
+
+
 def flipscript(truth_table: str) -> str:
     """Build a program consuming every input line and printing the selected bit."""
     n = _validate_truth_table(truth_table)
+    stored = _stored(truth_table, n)
+    counted = _counted(truth_table, n)
+    return stored if counted is None else min(stored, counted, key=len)
+
+
+def _stored(truth_table: str, n: int) -> str:
+    """Return the shorter of the diagram and the packed lookup or Gray scan."""
     diagram = _diagram(truth_table, n)
     # The decoder needs four divisor bits and a word-selector bit.
     if n < 5:
