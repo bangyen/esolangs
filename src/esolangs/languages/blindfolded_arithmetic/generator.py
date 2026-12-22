@@ -8,6 +8,8 @@ and 8, or 5, 16, 25 and 64, whichever is shorter.  The
 input ``i`` is the row plus one, so ``i - 1`` is the row; each essential bit,
 least significant first, divides ``b`` by ``1 + bit * (Q - 1)`` for
 ``Q = 2**2**m``, keeping Q-1 by squaring, and an ignored bit is dropped unused.
+The ignored bits below the first essential one go at once, by d and e's
+leftover powers of two (n=8 x1 149 -> 125 chars).
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
@@ -83,6 +85,8 @@ _OCTAL = _Base(
     ("e=d+d",),
     1,
 )
+#: log2 of the d and e each base leaves, free until the lookup's ``e=a*a``.
+_POWERS = {"octal": (2, 3), "mixed": (6, 4)}
 #: Of the 12,936 register sets a seven-instruction setup reaches below 131,
 #: the one building random tables in the fewest instructions at n=7..12
 #: ([ablations.free_shifts]).
@@ -230,7 +234,51 @@ def _table_integer(truth_table: str, name: _Name) -> list[str]:
     ]
 
 
-def _lookup(n: int, essential: list[int], *, flips: int = 0) -> list[str]:
+@cache
+def _drop(bits: int, powers: tuple[int, int]) -> tuple[str, ...]:
+    """Return the fewest instructions dividing ``i`` by ``2**bits``.
+
+    ``c`` = 2 stays; ``d`` and ``e`` start at ``2**powers`` and may be
+    multiplied together.  Breadth first over (d, e, bits left): O(bits^3).
+    """
+    start = (*powers, bits)
+    back: dict[tuple[int, int, int], tuple[tuple[int, int, int], str] | None] = {
+        start: None
+    }
+    queue = [start]
+    for state in queue:
+        d, e, left = state
+        if left == 0:
+            code: list[str] = []
+            at = state
+            while (step := back[at]) is not None:
+                at, line = step
+                code.append(line)
+            return tuple(reversed(code))
+        logs = {"c": 1, "d": d, "e": e}
+        moves = [
+            ((d, e, left - log), f"i=i/{r}") for r, log in logs.items() if log <= left
+        ]
+        moves += [
+            ((logs["d"] + logs[r], e, left), f"d=d*{r}")
+            for r in logs
+            if logs["d"] + logs[r] <= bits
+        ]
+        moves += [
+            ((d, logs["e"] + logs[r], left), f"e=e*{r}")
+            for r in logs
+            if logs["e"] + logs[r] <= bits
+        ]
+        for nxt, line in moves:
+            if nxt not in back:
+                back[nxt] = (state, line)
+                queue.append(nxt)
+    raise AssertionError(bits)
+
+
+def _lookup(
+    n: int, essential: list[int], *, flips: int = 0, powers: tuple[int, int] = (0, 0)
+) -> list[str]:
     """Return the code shifting ``b`` right by the essential bits of ``i - 1``.
 
     ``c`` must start at 2 and stays there; ``e`` holds Q-1 and squares by (Q-1)(Q+1).
@@ -238,12 +286,15 @@ def _lookup(n: int, essential: list[int], *, flips: int = 0) -> list[str]:
     An ignored input's bit is dropped from the counter unused; rounds stop at the
     most significant essential input.  Every divisor is 2 or
     ``1 + bit * (Q - 1)``, never 0, until the halt. A bit in ``flips``
-    uses ``Q - bit * (Q - 1)`` for that input.
+    uses ``Q - bit * (Q - 1)`` for that input.  The ignored bits below the
+    first essential one go together before ``e=a*a``, dividing by the base's
+    leftover powers of two in d and e (``powers``, their log2).
     """
-    code = ["i=i-a", "e=a*a"]
+    low = n - 1 - essential[-1] if essential else 0
+    code = ["i=i-a", *_drop(low, powers), "e=a*a"]
     counter, scratch = "i", "d"
     left = len(essential)
-    for k in range(n - 1, (essential or [n])[0] - 1, -1):
+    for k in range(n - 1 - low, (essential or [n])[0] - 1, -1):
         if k not in essential:
             code.append(f"{counter}={counter}/c")
             continue
@@ -290,10 +341,10 @@ def blindfolded_arithmetic(truth_table: str) -> str:
             for i, k in enumerate(reversed(essential))
             if mask & (1 << i)
         )
-        lookup = _lookup(n, essential, flips=flips)
         for flip in (False, True):
             bits = table.translate(str.maketrans("01", "10")) if flip else table
             for base in ("octal", "mixed"):
+                lookup = _lookup(n, essential, flips=flips, powers=_POWERS[base])
                 code = _table_integer(bits, base) + lookup
                 if flip:
                     code.insert(-2, "i=a-i")
