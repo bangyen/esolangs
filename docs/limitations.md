@@ -232,6 +232,10 @@ n = 8) has no reader; its complement half ships as the negated pick
 against OR's 615) are OR plus the 758-char climb: on the all-ones row
 every read leaves 49, and a cell reaches 48 only through 48 increments
 guarded by 0..47, so any table answering 0 there pays it.
+Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
+the last input's seven padding bits: skipping them saves about 7 characters
+a program but leaves an input byte half-consumed (ruled 2026-12-22).
+
 See the archived measurements for the other trials.
 
 ### Searches
