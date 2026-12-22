@@ -4,13 +4,14 @@ Entries are pushed reversed as ``O``/``I`` so row ``r`` sits at depth ``r``;
 each input read pops its bit's weight, leaving the addressed entry on top.
 Runs of equal cells use a counted loop when shorter.  The first ``d``
 essential inputs branch instead of popping (``_depth``): each pushes only its
-half, so those reads' ``2**k`` pops leave the program.
+half, so those reads' ``2**k`` pops leave the program.  Interchangeable
+inputs share a weight, so a symmetric table stores its answers by count.
 
 Size:
     About 1.1 bytes per row, O(T), against 32.5 for a decision tree; n=10
-    and: 440 chars, n=10 random 1847: 1,346 chars. Constants: 2n + 10/28 chars.
+    and: 128 chars, n=10 random 1847: 1,346 chars. Constants: 2n + 10/28 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces the lookup:
-    n=10 parity 901 chars against 1,346, mod3_narrow n=16 2,100 against 67,674.
+    narrow_automaton(16, 4, 1) 2,410 against 67,694.
 
 Decisions:
     Run loops: no saving on seeded random tables at n=6/7 (runs fall short
@@ -19,10 +20,15 @@ Decisions:
     Branching reads: ``(m - 3) // 2`` levels ([ablations.branch_reads]).
 """
 
+from collections.abc import Sequence
 from itertools import groupby
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.unsquare.shared import shared_unsquare
 from esolangs.runtime._program import Program
@@ -91,15 +97,24 @@ def unsquare(truth_table: str) -> str:
             + "OA<"
         )
 
-    out = node(reduced, 0, depth)
     first = (ess[depth - 1] + 1) if depth else 0
-    for weight in weights[first:]:
-        if weight:
-            # The last pop is a table bit, so ``<`` exits without ``OA``.
-            out += "iA>-<x>" + "A" * weight + "<"
-        else:
-            out += "iA"
-    return out + "A" + "+" * (_ASCII_ZERO // 2) + "Po"
+    lookup = node(reduced, 0, depth) + _popped(weights[first:])
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values: majority at n=12 2,995 -> 148 chars.
+    counted = counted_lookup(WeightedLookup(weights, reduced))
+    if counted is None:
+        return lookup
+    return min(lookup, _runs(counted.table[::-1]) + _popped(counted.weights), key=len)
+
+
+def _popped(weights: Sequence[int]) -> str:
+    """Return the reads popping each set input's weight, then the print."""
+    reads = "".join(
+        # The last pop is a table bit, so ``<`` exits without ``OA``.
+        "iA>-<x>" + "A" * weight + "<" if weight else "iA"
+        for weight in weights
+    )
+    return reads + "A" + "+" * (_ASCII_ZERO // 2) + "Po"
 
 
 def unsquare_request(request: GenerationRequest) -> Program:

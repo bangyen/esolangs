@@ -27,8 +27,8 @@ class TestUnsquare:
     def test_program_shape(self) -> None:
         """The table is pushed first, then one read an input, then the print."""
         _check_constants()
-        program = boolean.unsquare("0110")
-        assert program.startswith("OIIO")  # the table, reversed, one cell a row
+        program = boolean.unsquare("0100")
+        assert program.startswith("OOIO")  # the table, reversed, one cell a row
         assert program.count("i") == 2  # one read an input
         assert program.endswith("o")
 
@@ -36,9 +36,11 @@ class TestUnsquare:
             assert boolean.unsquare(format(value, "08b")).count("i") == 3
 
     @pytest.mark.medium
-    def test_one_push_and_one_pop_a_row(self) -> None:
+    def test_one_push_and_one_pop_a_row(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Size is the table plus its addressing, not a tree over it."""
         _check_shared_route()
+        # The table's inputs interchange in two classes; this pins the lookup.
+        monkeypatch.setattr(boolean, "counted_lookup", lambda _lookup: None)
         for n in range(2, 11):
             table = "".join("01"[(row * row) % 3 % 2] for row in range(2**n))
             size = len(boolean.unsquare(table))
@@ -68,7 +70,8 @@ class TestUnsquare:
     def test_a_long_run_of_cells_is_a_loop_and_runs(self, tail: str) -> None:
         """Even and odd runs, both entries, in front of and behind other cells."""
         table = "01101001100101101001011001101001" + tail
-        assert "OA+" in boolean.unsquare(table)
+        # The low five inputs interchange, so the shipped program counts them.
+        assert "OA+" in boolean._runs(table[::-1])
         assert self._rows(table) == list(table)
 
 
@@ -88,11 +91,18 @@ def _check_shared_route() -> None:
     import esolangs
     from esolangs.languages.unsquare.shared import shared_bounds, shared_unsquare
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow, parity, structured
+    from tests.support.witness_tables import (
+        mod3_narrow,
+        narrow_automaton,
+        parity,
+        structured,
+    )
 
     for table in (mod3_narrow(10), parity(10)):
-        program = esolangs.generate("Unsquare", table).source
-        assert program == shared_unsquare(table)
+        program = shared_unsquare(table)
+        assert program is not None
+        # Both have interchangeable inputs, so the counted lookup ships them.
+        assert len(esolangs.generate("Unsquare", table).source) < len(program)
         rows = "".join(
             run_unsquare(program, list(format(row, "010b"))) for row in range(1024)
         )
@@ -108,10 +118,25 @@ def _check_shared_route() -> None:
     assert shared_bounds(small) == measure(
         "Unsquare", mod3_narrow(6), written=True, program=small
     )
-    assert len(esolangs.generate("Unsquare", mod3_narrow(16)).source) == 2100
+    wide = narrow_automaton(12, 4, 1)
+    shipped = esolangs.generate("Unsquare", wide).source
+    assert shipped == shared_unsquare(wide)
+    assert len(shipped) == 1827
     # Positive control: the last move untested always takes its target.
     at = small.rindex(">SOA<SA")
     cut = small[:at] + "SA" + small[at + 7 :]
     assert [run_unsquare(cut, list(format(r, "06b"))) for r in range(64)] != list(
         mod3_narrow(6)
     )
+
+
+def test_a_symmetric_table_stores_its_answers_by_count() -> None:
+    """Majority of 12 is 148 chars; a count over inputs 0, 2, 3 of 4 is right."""
+    majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
+    assert len(boolean.unsquare(majority)) == 148
+    for profile in range(16):
+        answers = format(profile, "04b")
+        table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
+        program = boolean.unsquare(table)
+        for row in range(16):
+            assert run_unsquare(program, list(format(row, "04b"))) == table[row]
