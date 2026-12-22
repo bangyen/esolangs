@@ -28,7 +28,7 @@ at a base pushed as a product of two factors near its square root.
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per
     stored one-line, one per blank, plus fewer than T/2 alignment lines
-    unrolled or T looped.  n=4 parity: 1,407 chars; n=8 parity: 2,103
+    unrolled or T looped.  n=4 parity: 1,406 chars; n=8 parity: 2,102
     chars; n=16 zero half: 170,352 chars against 219,408 unfolded; n=16
     zero quarter: 261,748 against 276,955.
     Constants: 1/24 chars, 1/2 commands and
@@ -252,7 +252,10 @@ def chicken(truth_table: str) -> str:
     folds = [_folded(truth_table, n, quarter=q) for q in (False, True)]
     if (counts := symmetric_outputs(rows, len(essential))) is not None:
         folds.append(_program(counts, essential, count=True))
-    return min([shipped, *(f for f in folds if f is not None)], key=len)
+    best = min([shipped, *(f for f in folds if f is not None)], key=len)
+    # The loader pads the code with one EXIT, so a closing empty line (an
+    # explicit EXIT) is the same cell: drop it.
+    return best.removesuffix("\n")
 
 
 def chicken_request(request: GenerationRequest) -> Program:

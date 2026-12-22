@@ -18,6 +18,7 @@ Size:
     n=10 parity: 1,882 chars, n=10 random 1847: 2,139 chars.
 """
 
+import re
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import count
@@ -516,12 +517,17 @@ def _narrow_rules(program: str, width: int) -> str:
 
 def container(truth_table: str, width: int | None = None) -> str:
     """Build Container rules; narrow widths factor constants and deltas."""
-    return _bare_clock(_program(truth_table, width))
+    return _bare_clock(_zero_default(_program(truth_table, width)))
 
 
 #: The tick ``T`` and the empty-named reader ``""`` that every non-constant
 #: program opens with.
 _CLOCK = "T:\n1 T>=T\n:\n"
+
+
+def _zero_default(program: str) -> str:
+    """Spell ``name=0:`` as ``name:``; the page: "it is set by default to zero"."""
+    return re.sub(r"(?m)^([^\s=:]+)=0:$", r"\1:", program)
 
 
 def _bare_clock(program: str) -> str:
@@ -766,5 +772,5 @@ def balance_container(table: str, default: str, *, threshold: str | None = None)
 def container_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     if request.balance:
-        return _bare_clock(_program(request.table, balance=True))
+        return _bare_clock(_zero_default(_program(request.table, balance=True)))
     return container(request.table, request.width)

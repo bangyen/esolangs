@@ -7,7 +7,7 @@ once, so one argument supplies several rows.
 
 Size:
     O(T) characters;
-    n=8 constant zero: 80 chars; n=10 random 1847: 1,332 chars,
+    n=8 constant zero: 80 chars; n=10 random 1847: 1,330 chars,
     n=12 random 1847: 3,405 chars.
 
 Decisions:
@@ -168,6 +168,17 @@ def _build_projected(
     return _wrapped(program, width)
 
 
+def _arguments(values: Sequence[str]) -> str:
+    """Join call arguments, leaving off trailing zeros.
+
+    "Unpassed parameters are set to 0"; a call still passes one argument.
+    """
+    values = list(values)
+    while len(values) > 1 and values[-1] == "0":
+        values.pop()
+    return ",".join(values)
+
+
 def _wrapped(program: str, width: int) -> str:
     """Wrap grammar tokens, preserving identifiers and range punctuation."""
     tokens = re.findall(r"[A-Za-z_][A-Za-z_0-9]*|\.\.|[^\s]", program)
@@ -281,7 +292,7 @@ class _TreeBuilder:
             # The literal block starts on its own line; commas let the
             # wrapper split its digits when the block exceeds the width.
             self.used.add(names.table)
-            block = ",".join(self.truth_table[row : row + span])
+            block = _arguments(self.truth_table[row : row + span])
             if self.narrow:
                 return [f"{names.table} {block};"]
             return [f"return({names.table}", f"{block})"]
@@ -385,7 +396,9 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
     def branch(depth: int, index: int) -> None:
         if depth == high:
             start = index * size
-            arguments = ",".join(references[v] for v in values[start : start + size])
+            arguments = _arguments(
+                [references[v] for v in values[start : start + size]]
+            )
             lines.append(f"return({register} {arguments})")
             return
         lines.append(f"for _:1..{prefix[depth]}{{")

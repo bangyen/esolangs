@@ -54,7 +54,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert written.bits == 8 * n + 5 + 4 * int(bit)
                     assert io.past_end == 0
-    assert three_input_corpus_size("Chicken") == 302564
+    assert three_input_corpus_size("Chicken") == 302310
 
 
 def _check_quarters() -> None:
@@ -77,5 +77,5 @@ def _check_quarters() -> None:
             assert_every_row("Chicken", table, program=folded)
     rng = random.Random(16)
     table = "".join(rng.choice("01") for _ in range(3 << 14)) + "0" * (1 << 14)
-    assert chicken(table) == _folded(table, 16, quarter=True)
-    assert len(chicken(table)) == 261748
+    assert chicken(table) == _folded(table, 16, quarter=True).removesuffix("\n")
+    assert len(chicken(table)) == 261747

@@ -163,7 +163,7 @@ class TestForbinBoolean:
         assert evaluate_generated("Forbin", table) != table
 
     @pytest.mark.parametrize(
-        ("layout", "size"), [("XXXYXYXY", 1932), ("XXXYXXYX", 1978)]
+        ("layout", "size"), [("XXXYXYXY", 1928), ("XXXYXXYX", 1974)]
     )
     def test_nested_repeats_share_once(self, layout: str, size: int) -> None:
         """A repeated subtree costs one function; its insides are not repeats."""
@@ -259,7 +259,7 @@ def test_host_recursion_fits_the_claimed_scaling_range() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "side"), [(7, 39), (8, 48)])
+@pytest.mark.parametrize(("n", "side"), [(7, 38), (8, 48)])
 def test_balanced_spaces_only_separate_word_tokens(n: int, side: int) -> None:
     """A space survives only between two word characters (seed n)."""
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
@@ -300,7 +300,7 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
             assert io.getvalue() == bit
             assert steps == (3 if options else 2)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 46690
+    assert three_input_corpus_size("Forbin") == 46228
 
     from esolangs.languages.forbin.tests.forbin_support import (
         check_constructor_error_observations,
