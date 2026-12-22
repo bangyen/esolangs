@@ -207,6 +207,10 @@ instructions an input (the bit in three, the divisor `1 + bit * (Q - 1)` in
 two, the division, and Q squared in two), and the 20% bar needs under four,
 so at most 4-8% is left.  Its table registers are already the searched best
 of 12,936 sets.
+Reading every input inverted by swapping the embed pair breaks the uniform
+pair: the filler, not the program, does the NOT.  It cut Emblema's AND
+50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
+(2026-12-22).  A NOT inside the program is fine: Vines' `o`, Retrograde's `/`.
 See the archived measurements for the other trials.
 
 ### Searches
