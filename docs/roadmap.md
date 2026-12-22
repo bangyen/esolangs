@@ -125,17 +125,16 @@ rows, counts against brute force).
   shorter, saves at most 7.4/3.1/2.7% at n=8/10/12 with routing free
   (2026-12-20): array 0's live `SEED`s are 26.8/18.9/14.0% of the program, and
   each new host needs its own stash chunks to follow the address.
-- **ZTOALC L 111** (804 at n=8; 109 at n=14, 16; 2026-12-21,
+- **ZTOALC L 111** (477 at n=8; 109 at n=14, 16; 2026-12-21,
   notes/gap-reattempt/ztoalc/): `jump if 1` corridor lines are 60% of the
   characters.  A sweep row is `jump if u[i]` and three of them, 4 lines
   apart so every landing is even (33%); the filler corridor is R lines
   (11%) and loop 1's about P1/19 (11%).  Below n=12 (m = 1, stage 2's own
-  K = 2^7 for random tables) the floor K = 2^10 sets size: the fill block
-  at lines 7..88 collides with stage 2's loop below it, and no fill loop
-  fits under that loop (the least clear of the powers of two needs line 40,
-  where it starts).  A fill block above stage 2 needs ell > 4K and Q1 near
-  18K + R: about 2.3x at n=8 by line count, none from n=12, where K = 2^10
-  is stage 2's own.  Rows 2 apart save 22% gross but leave half the
+  K = 2^7 for random tables) the floor sets size.  Through n=10 it is 2^9,
+  the fill loop under stage 2's corridor with its exit just above (40.6%
+  at n=8, 2026-12-22); the window is empty at 2^8, and at n=11 that ladder
+  finds no route for n2 = 2, 3, so 2^10 stays there.  A fill block above
+  stage 2 needs ell > 4K and Q1 near 18K + R.  Rows 2 apart save 22% gross but leave half the
   landings odd, with no route yet; loop 1 placed low with a ladder up saves
   about 10%.
 - **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
