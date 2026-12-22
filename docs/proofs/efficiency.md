@@ -7,12 +7,12 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 89 Turing complete languages 76 are efficient, and 13 are not unless two complexity classes
+Of the 90 Turing complete languages 77 are efficient, and 13 are not unless two complexity classes
 are equal.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 66 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 67 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
 `///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5,
@@ -21,9 +21,9 @@ Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE,
 Forbin, Hot, Inject, INTERCAL, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
 oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
-Underload, Unlambda, Very logical esolang, Whitespace, Yayimhere-like esolang II.
+Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II.
 
-Of these, 48 are tested with two stacks. The other 18 only spell the steps of a program that one of the 48
+Of these, 49 are tested with two stacks. The other 18 only spell the steps of a program that one of the 49
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |

@@ -629,11 +629,11 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Every language has a proof of its class: 89 are
+Every language but Jumpless Language and ZTOALC L has a proof of its class: 90 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
-Flipscript and Smallfuck. [76 of the 89](efficiency.md) run Turing machines with a polynomial slowdown, and
+Flipscript and Smallfuck. [77 of the 90](efficiency.md) run Turing machines with a polynomial slowdown, and
 [four need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
@@ -653,6 +653,8 @@ Where that contradicts the wiki or answers a question it leaves open:
 - IEBEL is a [finite-state machine](iebel-finite.md).
 - im a queue is [Turing complete](turing-completeness.md#im-a-queue), which its page has as
   unknown.
+- Vertical bar is [Turing complete](turing-completeness.md#vertical-bar), which its page has
+  as unknown.
 - kxgxyo is [Turing complete](turing-completeness.md#kxgxyo), which its page says is not
   established.
 - Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its
