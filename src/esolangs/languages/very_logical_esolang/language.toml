@@ -21,7 +21,7 @@ folding_ignored_read = "the lookup makes a real input cheap before it can fold a
 
 [proof_status]
 labels = ["tree"]
-qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows"
+qualification = "a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows. A table symmetric in a run of inputs keeps a window of its outputs by one-count, a read dropping one end"
 
 [evidence]
 version = 1
@@ -37,7 +37,7 @@ construction = "esolangs.languages.very_logical_esolang.generator:very_logical_e
 [[evidence.anchors]]
 arity = 16
 rule = "parity"
-size = 1095
+size = 724
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.very_logical_esolang.generator:very_logical_esolang_request"
@@ -61,9 +61,9 @@ notes = "A stored lookup races the tree and its bindings. The basis has no K, so
 
 [ablations.root_bindings]
 kind = "measurement"
-witness = { arity = 16, rule = "parity" }
-source = { value = 1095, unit = "chars" }
-rows = [0, 21845, 43690, 65535]
+witness = { arity = 8, rule = "parity" }
+source = { value = 391, unit = "chars" }
+rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
 scale = 1
