@@ -5,9 +5,12 @@ later inputs Horner-index a printable nibble; larger tables use six-bit cells.
 The instruction pointer never enters the data.  A constant half of the first
 input is raced as the live half plus one cell its rows are steered to; with
 neither half constant, a constant quarter of the first two inputs is too.
+A table symmetric in its essential inputs adds them instead: the count is
+compared, masked for parity, or indexes the ``m + 1`` answers by count
+(:func:`_symmetric`).
 
 Size:
-    O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 31
+    O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 11
     chars, n=10 random 1847: 335 chars, n=13 random 1847: 1,545 chars.
     Constants use 2n+3 cells/commands in one row, with
     2+bl(2n+2)+bl(2n-1) written bits. Narrow requests fold within 80x25.
@@ -27,7 +30,11 @@ from math import isqrt
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.generation.lookup import constant_output, packed_cells
+from esolangs.generation.lookup import (
+    constant_output,
+    packed_cells,
+    symmetric_outputs,
+)
 from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -110,7 +117,42 @@ def befunge(truth_table: str, width: int | None = None) -> str:
         return lookup
     folds = [_steered(*fold, n) for fold in _constant_halves(truth_table, n)]
     folds += [_quartered(*fold, n) for fold in _constant_quarters(truth_table, n)]
-    return min([lookup, *folds], key=_area)
+    return min([lookup, *folds, *_symmetric(truth_table, n)], key=_area)
+
+
+def _symmetric(truth_table: str, n: int) -> list[str]:
+    """The count-indexed grids of a table symmetric in its essential inputs.
+
+    ``&&+&+`` leaves the count of ones (``&&*&*`` their AND).  A threshold
+    compares it, parity masks it; any other profile is a row read by ``g``
+    at the count, or an integer divided by the product of ``1 + bit`` on
+    one row.  Majority at n=12: 853 -> 27 cells.
+    """
+    weights, table = input_weights(truth_table, n)
+    m = sum(map(bool, weights))
+    profile = symmetric_outputs(table, m) if m else None
+    if profile is None:
+        return []
+
+    def fold(first: str, later: str) -> str:
+        reads, seen = [], False
+        for weight in weights:
+            reads.append("&$" if not weight else later if seen else first)
+            seen = seen or bool(weight)
+        return "".join(reads)
+
+    total = fold("&", "&+")
+    low = profile[0]
+    step = profile.rfind(low) + 1  # the least count answering the other way
+    negate = "!" * (low == "1")
+    if profile == low * step + profile[-1] * (m + 1 - step):
+        if step == m:
+            return [fold("&", "&*") + negate + _END]
+        return [total + _literal(step - 1) + "`" + negate + _END]
+    if profile == ((low + profile[1]) * m)[: m + 1]:
+        return [total + "2%" + negate + _END]
+    product = fold("&1+", "&1+*") + _literal(int(profile[::-1], 2)) + "\\/2%" + _END
+    return [total + "1g" + _ASCII_ZERO + "-" + _END + "\n" + profile, product]
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:

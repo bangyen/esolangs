@@ -342,7 +342,9 @@ def _check_one_row_nibbles() -> None:
     for value in range(256):
         table = f"{value:08b}"
         program = befunge(table)
-        assert ablate(table, "default") == program
+        # The ablation replays the lookup; a symmetric table ships its fold.
+        if not boolean._symmetric(table, 3):
+            assert ablate(table, "default") == program
         baseline = ablate(table, "one_row_nibbles")
         totals[0] += len(baseline.splitlines()) * max(map(len, baseline.splitlines()))
         totals[1] += len(program.splitlines()) * max(map(len, program.splitlines()))
@@ -362,7 +364,7 @@ def _check_one_row_nibbles() -> None:
             assert io.past_end == 0
             assert io.input_num() == 7
             totals[2] += steps
-    assert totals == [21514, 11398, 45664]
+    assert totals == [21514, 9966, 41520]
     # A reversed selector exponent fails this asymmetric two-input function.
     program = befunge("0010")
     header, _data = program.split("\n")
