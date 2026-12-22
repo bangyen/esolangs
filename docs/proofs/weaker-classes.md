@@ -333,11 +333,13 @@ Each boundary is an end of a copy of `z`, at a rate `r` of its own, against an e
 | `a x + s y` | `z = q y` | `a x + r' y` | `r' = s + q r` |
 | | `z = p x - q y` | `r' x` | `r = s / q`, `r' = a + p r` |
 
-Every `r` and `r'` is positive, the constant of a boundary is that of the end, and `z = c` is an end against the read
-of `z` itself. A ray `y = m x` is `r' x` against
-`a x + r'' y` with `r' = a + m r''`. Where membership changes within a constant of a boundary, one end for each offset in that
-range tells which it is. A small number is known exactly to its reader, and the rest is a relation of two numbers. [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
-reads all three at once: the first row with `a = 0`, one way for every residue.
+Every `r` and `r'` is positive, the constant of a boundary is that of the end, and `z = c` is an end of `z` against an end
+with `r = 0` at its read. Where a constant depends on the residue of `y`, which the reader of `z` may not know, there is an
+end for each residue and the classes pick one. A ray `y = m x` is `r' x` against
+`a x + r'' y` with `r' = a + m r''`, so sectors need no read. Where membership changes within a constant of a boundary, one end for each offset in that
+range tells which it is. A small `x` is known exactly to its reader, and the rest is a relation of two numbers; a small `y` is known to its
+reader, which reads `z` just after it, the first row. [`sorter`](../../src/esolangs/languages/cod/tests/test_cod_class.py)
+reads three odd numbers at once: the first row, which holds with `a = 0` too.
 [`parity`](../../src/esolangs/languages/cod/tests/cod_compiler.py) reads `x >= 4` and odd `y` and `z`, and tells
 `y >= x + z` for even `x` and `x > y + z` for odd `x`. For an even `x` one strand of `x` reads `y` at the bottom, and
 another, twice as slow, reads `z`. For an odd one a cod reads all three in turn, as in `total`. It is right on the 328 tuples
@@ -356,7 +358,7 @@ it does not need. A third would read past the end, which raises. So, as in step 
 smaller of two times from `b x`, `a x + s y` and just after `y`. Only `b x` against `a x + s y` gives a ray, with `b > a` as `y` is read
 first. Strands of `w` may be compared as well, but the answer does not depend on `w`: take `w` in a fixed class and larger than
 every end of `x`, `y` and `z`. By the race-tree theorem below, the answer then depends only on the classes and on the order of the ends,
-in which those of `w` with `r > 0` come last. Its other ends are within a constant of its read, an end of `x` or `y`, so as in step 2
+in which those of `w` with `r > 0` come last. Its other ends are within a constant of its read, an end of `x`, `y` or `z`, so as in step 2
 the relation changes only where an end of `z` meets one of `x`, `y` or a constant. Above it a strand of `x` reads `z`, and step 2 gives `x` and `y - x`; below it the reader of `y` does, and gives `y` and `x - y`. ∎
 
 *If.* Each candidate prints a tag when it reads, so the order of those tells which got `z`, and then runs the three-number construction for
