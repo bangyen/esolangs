@@ -109,7 +109,7 @@ def _stem(ops: list[str], unit: int) -> list[Point]:
     return points
 
 
-def _layout(node: Node, unit: int) -> tuple[_Lay, ...]:
+def _layout(node: Node, unit: int, *, root: bool = False) -> tuple[_Lay, ...]:
     """Candidate layouts of ``node``, flattest first."""
     ops: list[str] = []
     fork: Node | None = node
@@ -129,7 +129,7 @@ def _layout(node: Node, unit: int) -> tuple[_Lay, ...]:
     if fork is None:
         found = (_Lay((tuple(stem),), (), sbox, core, (0, lead, 0, 0)),)
     else:
-        found = _fork(stem, sbox, core, (0, lead, 0, 0), fork, unit)
+        found = _fork(stem, sbox, core, (0, lead, 0, 0), fork, unit, root=root)
     return found
 
 
@@ -189,8 +189,13 @@ def _options(
 
 
 def _pair_candidates(
-    zero: list[_Placed], nonzero: list[_Placed], sbox: Box, stem_core: Box
+    zero: list[_Placed],
+    nonzero: list[_Placed],
+    sbox: Box,
+    stem_core: Box,
+    arrow: int | None = None,
 ) -> list[_Pair]:
+    """Placed pairs; ``arrow`` is the root's arrowhead reach, there being no arm."""
     found: list[_Pair] = []
     for a, a_box, a_core, a_lead, a_arm in zero:
         act, acb, acl, acr = a_core
@@ -217,6 +222,16 @@ def _pair_candidates(
             bbt, bbb, bbl, bbr = b_box
             top_ab = min(abt, bbt)
             drop = 3 - top_ab if top_ab < 3 else 0
+            if arrow is not None:
+                # No parent arm runs along the root's entry row: only parts
+                # under the arrowhead keep clear of it (AND 197 -> 187 rows).
+                clear = arrow + _GAP + 1
+                under = [
+                    clear + 1 - top
+                    for top, _, left, right in (a_box, b_box, a_arm, b_arm)
+                    if left <= clear and right >= -clear
+                ]
+                drop = min(drop, max([0, *under]))
             low = (
                 min(top_ab, aat, bat) + drop,
                 max(abb, bbb, aab, bab) + drop,
@@ -236,6 +251,8 @@ def _fork(
     stem_lead: Box,
     fork: Node,
     unit: int,
+    *,
+    root: bool = False,
 ) -> tuple[_Lay, ...]:
     assert fork.zero is not None
     assert fork.nonzero is not None
@@ -244,7 +261,9 @@ def _fork(
     nonzero = _options(
         _layout(fork.nonzero, unit), _turn_left(_DOWN), fork_at, sbox, unit
     )
-    found = _pair_candidates(zero, nonzero, sbox, stem_core)
+    found = _pair_candidates(
+        zero, nonzero, sbox, stem_core, _tip(unit) if root else None
+    )
     found.sort(key=lambda pair: pair[0])
     kept: list[_Pair] = []
     for pair in found:
@@ -282,7 +301,7 @@ def packed_plan(root: Node, unit: int, *, square: bool = False) -> CanvasPlan:
         sides = bottom - top + 1, right - left + 1
         return max(sides) if square else 0, sides[0] * sides[1]
 
-    lay = min(_layout(root, unit), key=score)
+    lay = min(_layout(root, unit, root=True), key=score)
     top, bottom, left, right = frame(lay)
     width, height = right - left + 1, bottom - top + 1
 

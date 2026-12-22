@@ -364,7 +364,7 @@ def test_shorter_stems_balance_keeps_the_area_ceiling(table: str) -> None:
     if table == "00010111":
         witness = "00011100"
         image = esolangs.generate("Line", witness, balance=True).source
-        assert len(image.rows) * len(image.rows[0]) == 339 * 315
+        assert len(image.rows) * len(image.rows[0]) == 339 * 305
         assert _evaluate("Line", image.to_png(), inputs=3) == witness
 
 

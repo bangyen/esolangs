@@ -148,7 +148,7 @@ def test_stem_drains_preserve_the_ignored_final_read() -> None:
     table = "".join(bit * 2 for bit in dense(7))
     image = tree_line(table)
     width, height = image.dimensions
-    assert width * height == 2371 * 1818
+    assert width * height == 2371 * 1808
     _execute(table, image, range(256))
 
 
@@ -181,7 +181,7 @@ def test_multiple_returns_reduce_mixed_residual_area() -> None:
     assert _execute(table, image, rows) == 32
     # The packed inline tree is smaller here: 8,128,155 pixels.
     width, height = tree_line(table).dimensions
-    assert width * height == 2985 * 2723
+    assert width * height == 2985 * 2713
 
 
 @pytest.mark.parametrize("n", [1, 3, 6, 12])
