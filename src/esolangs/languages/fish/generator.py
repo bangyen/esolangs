@@ -145,9 +145,37 @@ def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
         # A symmetric table adds its bits and indexes m + 1 entries
         # ([ablations.symmetric_count]).
         counts = "".join("i68*-+" if weight else "i~" for weight in symmetric.weights)
-        plain = "0" + counts + "1g68*-n;\n" + symmetric.table
+        plain = min(
+            "0" + counts + "1g68*-n;\n" + symmetric.table,
+            _inline(counts, symmetric.table),
+            key=grid_rank,
+        )
     # Area decides; packing can cost more text at low arities.
     return min(packed, plain, key=grid_rank)
+
+
+def _inline(counts: str, table: str) -> str:
+    """Hold the count's outputs on the code's own line, after the ``;``.
+
+    One line of ``code + table`` cells against two of the longer: 66 cells
+    against 108 for threshold-2 on seven of eight inputs.
+    """
+    # The literal's length moves the column, so pad with no-op spaces to the
+    # first column whose code fits.
+    column = len(f"0{counts}+0g68*-n;")
+    while len(code := f"0{counts}{_small(column)}+0g68*-n;") > column:
+        column += 1
+    return code.ljust(column) + table
+
+
+def _small(value: int) -> str:
+    """Return the shortest of a hex digit, a product of two, or that plus one."""
+    forms = [_number(value)]
+    for a in range(2, 16):
+        q, r = divmod(value, a)
+        if 2 <= q <= 15 and r <= 15:
+            forms.append(f"{a:x}{q:x}*" + (f"{r:x}+" if r else ""))
+    return min(forms, key=len)
 
 
 def _lookup_reads(weights: tuple[int, ...]) -> str:
