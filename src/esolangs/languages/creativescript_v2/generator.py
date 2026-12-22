@@ -11,15 +11,20 @@ that is shorter than its digits.
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
+A table symmetric in its essential inputs does not square ``p``, which
+ends as ``2**count`` under an ``N`` of the ``m + 1`` answers by count;
+parity adds the inputs and takes the sum mod 2 (:func:`_counted`).
+
 Size:
     Theta(T) text for the literal plus 3 lines an essential input past the
-    first; n=4 parity: 207 chars, n=10 parity: 756 chars; n=16 zero half:
+    first; n=4 parity: 87 chars, n=10 parity: 189 chars; n=16 zero half:
     10,558 chars against 20,422 random.  Commands: 4n+4, plus O(log T) a
     folded run.
     Constants use 6n+6 chars, n+1 commands and 1+bl(n+1)+bl(2n-1) written bits.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
     background_prefixes,
     essential_inputs,
@@ -97,7 +102,39 @@ def creativescript_v2(truth_table: str) -> str:
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))
         best = min(best, _lookup(n, essential, shifted, mask), key=len)
+    counts = symmetric_outputs(table, len(essential))
+    if counts is not None:
+        best = min(best, _counted(n, essential, counts), key=len)
     return best
+
+
+def _counted(n: int, essential: list[int], counts: str) -> str:
+    """Return the program answering ``counts[ones]`` for the essential inputs.
+
+    Parity sums them; any other profile multiplies ``p`` by ``1 + x`` an
+    input and shifts the profile integer by it (threshold 2 at n=12:
+    1,764 -> 413 chars).
+    """
+    m = len(essential)
+    low = counts[0]
+    parity = counts == ((low + counts[1]) * m)[: m + 1]
+    step = "add! p t p" if parity else "mul! p t p"
+    lines = [f"set! N {int(counts[::-1], 2)}"] * (not parity)
+    lines += ["set! one 1"] * (not parity or low == "1") + ["set! two 2"]
+    for k in range(n):
+        if k == essential[0]:
+            lines.append("in! p")
+            if not parity:
+                lines.append("add! p one p")
+        elif k in essential:
+            lines += ["in! t"] + ["add! t one t"] * (not parity) + [step]
+        else:
+            lines.append("in! t")
+    if parity:
+        lines += ["add! p one p"] * (low == "1") + ["mod! p two p", "out! p"]
+    else:
+        lines += ["div! N p N", "mod! N two N", "out! N"]
+    return "\n".join(lines)
 
 
 def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:

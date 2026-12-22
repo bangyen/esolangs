@@ -1,11 +1,10 @@
-set! N 8
+set! N 4
 set! one 1
 set! two 2
-in!  t
-add! t one p
+in!  p
+add! p one p
 in!  t
 add! t one t
-mul! p p p
 mul! p t p
 div! N p N
 mod! N two N
