@@ -107,7 +107,7 @@ def test_facing_corners_keep_clear(core: str, extra: int, unit: int) -> None:
     assert extract_mask(mask, scale=1, unit=unit)
 
 
-@pytest.mark.parametrize(("balance", "side"), [(False, 2674), (True, 1675)])
+@pytest.mark.parametrize(("balance", "side"), [(False, 2634), (True, 1670)])
 def test_random_tables_ship_the_lookup(*, balance: bool, side: int) -> None:
     table = format(random.Random(108).getrandbits(256), "0256b")
     image = esolangs.generate("Line", table, balance=balance).source

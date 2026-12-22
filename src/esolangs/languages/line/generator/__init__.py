@@ -18,7 +18,7 @@ their remaining reads.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    754,800 pixels, n=10 parity: 1,393,800 pixels, n=10 and: 1,691,200 pixels.
+    754,800 pixels, n=10 parity: 1,393,800 pixels, n=10 and: 1,053,760 pixels.
 """
 
 from __future__ import annotations
@@ -211,9 +211,11 @@ def _tree_plan(
     )
 
 
-def _lookup_graph(projection: InputProjection, *, counted: bool = False) -> Node:
+def _lookup_graph(
+    projection: InputProjection, *, counted: bool = False, flip: bool = False
+) -> Node:
     n, kept, core = projection
-    return tape_graph(core, n, kept, counted=counted)
+    return tape_graph(core, n, kept, counted=counted, flip=flip)
 
 
 def _raster(node: Node, plan: CanvasPlan) -> Raster:
@@ -278,10 +280,10 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     _check_unit(unit)
     tree, best = _smallest_tree(table, unit)
     projection = project_inputs(table)
-    for lookup in tape_plans(projection, unit):
+    for lookup, flip in tape_plans(projection, unit):
         if lookup.area < best.area:
             counted = is_counted(projection.kept)
-            tree, best = _lookup_graph(projection, counted=counted), lookup
+            tree, best = _lookup_graph(projection, counted=counted, flip=flip), lookup
     return _raster(tree, best)
 
 
@@ -389,10 +391,10 @@ def _balanced(table: TruthTable, unit: int, *, merge: bool) -> _Choice:
     score = _Score(max(packed.width, packed.height), packed.area, packed.width)
     if score[:2] < choice.score[:2]:
         choice = _Choice(score, stemmed, packed)
-    for lookup in tape_plans(projection, unit, square=True):
+    for lookup, flip in tape_plans(projection, unit, square=True):
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:
-            choice = _Choice(score, _lookup_graph(projection), lookup)
+            choice = _Choice(score, _lookup_graph(projection, flip=flip), lookup)
     return choice
 
 

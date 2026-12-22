@@ -143,7 +143,7 @@ construction = "esolangs.languages.line.generator:line_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 1691200
+size = 1053760
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
