@@ -35,25 +35,25 @@ notes = "every serpentine turn at column 0 through the edge wrap, and the top ro
 kind = "replay"
 baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
 witness = { arity = 8, rule = "parity" }
-source = { before = 1311, after = 401, unit = "chars" }
+source = { before = 1311, after = 173, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-04
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "Canonical repeated-subtree rule: the quasi-reduced decision diagram from subtree_ids (MSB first, flowing east) races the lookup on characters, the lookup winning ties, at node pitch 3 and 4 (3 can run out of join rows: 1-2% of tables). Never larger: 50 random tables at each of n=6/7/8/10 (seed 1847 + arity) keep their size, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 27.3%/42.9%/64.3%/84.7% at n=6/7/8/10; 2n-one sparse tables 0.0%/0.0%/0.3%/4.1%. All arity-3 tables total 32,991 to 25,655 chars. Paths in this reversible language meet only on an x that tells them apart, so each merge tags the spent input cell: + on the lowest edge, C on the others, + between joins. Added state: none beyond the per-level subtable map."
+notes = "Canonical repeated-subtree rule: the quasi-reduced decision diagram from subtree_ids (MSB first, flowing east) races the lookup on characters, the lookup winning ties, at node pitch 3 and 4 (3 can run out of join rows: 1-2% of tables). Never larger: 50 random tables at each of n=6/7/8/10 (seed 1847 + arity) keep their size, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 27.3%/42.9%/64.3%/84.7% at n=6/7/8/10; 2n-one sparse tables 0.0%/0.0%/0.3%/4.1%. All arity-3 tables total 32,991 to 25,655 chars. Paths in this reversible language meet only on an x that tells them apart, so each merge tags the spent input cell: + on the lowest edge, C on the others, + between joins. Added state: none beyond the per-level subtable map. Parity now counts (173 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 AND parity of the other 7 is 373."
 
 [ablations.mirrored_diagram]
 kind = "replay"
 baseline_revision = "089e4409226d99f280596773c5868ec89987269f"
 witness = { arity = 8, rule = "and" }
-source = { before = 273, after = 154, unit = "chars" }
+source = { before = 273, after = 143, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-22
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
-notes = "The diagram also races mirrored: x, which reads the horizontal bit alone, turns 1 north and 0 south; each edge keeps its true bit, so halts and merges are unchanged. AND's live path stays on one row as OR's does. AND 222 -> 135 (39.2%) at n=7, 273 -> 154 (43.6%) at n=8, 390 -> 192 at n=10; NAND 271 -> 157, 333 -> 179, 475 -> 223; OR, NOR, parity unchanged, random -0.59% at n=3 and 0 from n=5 (notes/research-scan/twod_mirror_test.py). All 1,622 mirrored diagrams of every table to n=3 and 300 random at n=4, 5 correct on every row. Corpus: 288 of 4,012 changed, none longer, 4,200 rows correct."
+notes = "The diagram also races mirrored: x, which reads the horizontal bit alone, turns 1 north and 0 south; each edge keeps its true bit, so halts and merges are unchanged. AND's live path stays on one row as OR's does. AND 222 -> 135 (39.2%) at n=7, 273 -> 154 (43.6%) at n=8, 390 -> 192 at n=10; NAND 271 -> 157, 333 -> 179, 475 -> 223; OR, NOR, parity unchanged, random -0.59% at n=3 and 0 from n=5 (notes/research-scan/twod_mirror_test.py). All 1,622 mirrored diagrams of every table to n=3 and 300 random at n=4, 5 correct on every row. Corpus: 288 of 4,012 changed, none longer, 4,200 rows correct. AND now counts (143 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 XOR the AND of the other 7 is 353."
 
 [ablations.paired_cells_20261220]
 kind = "replay"
@@ -78,7 +78,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 133
+size = 65
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
@@ -108,7 +108,7 @@ generation_work = 13
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1; or the diagram: level d's X sends input d's 0 north and 1 south, a child's edges meet on x heading north on a nonzero cell and south on a zero one (+ on the lowest edge, C on the rest, + between joins), the spent cell is never read again, and an edge into a constant halts with the answer under pointer 1 (as is, s from untouched memory 2, or +)"
+qualification = "the input row leaves each input's cell (1, 0) or (0, 0) in memory 1 and pointer 1 on a zero cell; the serpentine writes stored bit (r, c) into memory 2 at c west of the east column and r up, by + on that zero cell and a swap; each read input's block turns north on a nonzero cell and south on zero, moves pointer 2 on one path only, and its x turns the two paths back west together because pointer 1 still holds the input; so pointer 2 ends on the row's cell, the swap brings it under pointer 1, and X sends nonzero and zero to exits that leave (1, 0) and (0, 0) under pointer 1; or the diagram: level d's X sends input d's 0 north and 1 south, a child's edges meet on x heading north on a nonzero cell and south on a zero one (+ on the lowest edge, C on the rest, + between joins), the spent cell is never read again, and an edge into a constant halts with the answer under pointer 1 (as is, s from untouched memory 2, or +); or the count: a table symmetric in its essential inputs embeds them on one cell, whose horizontal value is their count, and a staircase of X tests takes one off it a step, zero leaving to that count's answer"
 
 [[evidence.anchors]]
 arity = 14
@@ -139,11 +139,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 24, "5" = 24, "6" = 30, "7" = 30 }, source_units = 59 }
+"00000001" = { commands_by_row = { "0" = 15, "1" = 18, "2" = 18, "3" = 21, "4" = 18, "5" = 21, "6" = 21, "7" = 21 }, source_units = 43 }
 "00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 51 }
 "00110110" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 87, "3" = 87, "4" = 82, "5" = 85, "6" = 85, "7" = 82 }, source_units = 95 }
-"0110" = { commands_by_row = { "0" = 62, "1" = 65, "2" = 63, "3" = 60 }, source_units = 69 }
-"01101001" = { commands_by_row = { "0" = 84, "1" = 87, "2" = 87, "3" = 84, "4" = 85, "5" = 82, "6" = 82, "7" = 85 }, source_units = 95 }
-"0110100110010110" = { commands_by_row = { "0" = 114, "1" = 117, "2" = 117, "3" = 114, "4" = 117, "5" = 114, "6" = 114, "7" = 117, "8" = 115, "9" = 112, "10" = 112, "11" = 115, "12" = 112, "13" = 115, "14" = 115, "15" = 112 }, source_units = 133 }
+"0110" = { commands_by_row = { "0" = 12, "1" = 18, "2" = 18, "3" = 17 }, source_units = 29 }
+"01101001" = { commands_by_row = { "0" = 15, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 43 }
+"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 33, "8" = 24, "9" = 24, "10" = 24, "11" = 33, "12" = 24, "13" = 33, "14" = 33, "15" = 29 }, source_units = 65 }
 "1101001101101101" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 114, "3" = 117, "4" = 114, "5" = 114, "6" = 117, "7" = 117, "8" = 112, "9" = 115, "10" = 115, "11" = 112, "12" = 115, "13" = 115, "14" = 112, "15" = 115 }, source_units = 135 }
-"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 27, "5" = 27, "6" = 34, "7" = 34 }, source_units = 69 }
+"11111110" = { commands_by_row = { "0" = 17, "1" = 22, "2" = 22, "3" = 27, "4" = 22, "5" = 27, "6" = 27, "7" = 23 }, source_units = 59 }
