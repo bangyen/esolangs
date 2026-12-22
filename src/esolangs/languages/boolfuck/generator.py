@@ -105,7 +105,8 @@ def popcount_stream(table: str) -> str | None:
     """Stream a symmetric table's bytes into a unary count; decide by count.
 
     A symmetric table's output depends only on how many inputs are set,
-    so its decision bits describe it whole.  One block per input reads
+    so its decision bits describe it whole; so does one symmetric on its
+    essential inputs, counting only those.  One block per input reads
     the byte and extends the count track for a set bit; the decision
     walks the track once, flipping the answer cell where the bits flip.
     Threshold-shaped bits flip once or twice (27n + O(1) chars, majority
@@ -121,13 +122,16 @@ def popcount_stream(table: str) -> str | None:
     the count-one flip and is 4n^2 + 30n + 8.
     """
     n = _validate_truth_table(table)
-    bits = symmetric_outputs(table, n)
+    used = essential_inputs(table, n)
+    bits = symmetric_outputs(read_at(table, used, n), len(used))
     if bits is None:
         return None
-    parts = [_COUNT_BLOCK * n, ">"]
+    # An ignored byte is read whole onto R; its last, zero pad bit clears it.
+    parts = ["".join(_COUNT_BLOCK if i in used else _SKIP for i in range(n)), ">"]
     if bits[0] == "1":
         parts.append("+")
     parts.append(">")
+    n = len(used)
     for j in range(1, n + 1):
         if bits[j] != bits[j - 1]:
             # On the track's j-1 cell; the answer sits j cells left.
