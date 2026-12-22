@@ -43,6 +43,18 @@ audited = 2026-12-04
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 notes = "Canonical repeated-subtree rule: the quasi-reduced decision diagram from subtree_ids (MSB first, flowing east) races the lookup on characters, the lookup winning ties, at node pitch 3 and 4 (3 can run out of join rows: 1-2% of tables). Never larger: 50 random tables at each of n=6/7/8/10 (seed 1847 + arity) keep their size, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 27.3%/42.9%/64.3%/84.7% at n=6/7/8/10; 2n-one sparse tables 0.0%/0.0%/0.3%/4.1%. All arity-3 tables total 32,991 to 25,655 chars. Paths in this reversible language meet only on an x that tells them apart, so each merge tags the spent input cell: + on the lowest edge, C on the others, + between joins. Added state: none beyond the per-level subtable map."
 
+[ablations.mirrored_diagram]
+kind = "replay"
+baseline_revision = "089e4409226d99f280596773c5868ec89987269f"
+witness = { arity = 8, rule = "and" }
+source = { before = 273, after = 154, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
+notes = "The diagram also races mirrored: x, which reads the horizontal bit alone, turns 1 north and 0 south; each edge keeps its true bit, so halts and merges are unchanged. AND's live path stays on one row as OR's does. AND 222 -> 135 (39.2%) at n=7, 273 -> 154 (43.6%) at n=8, 390 -> 192 at n=10; NAND 271 -> 157, 333 -> 179, 475 -> 223; OR, NOR, parity unchanged, random -0.59% at n=3 and 0 from n=5 (notes/research-scan/twod_mirror_test.py). All 1,622 mirrored diagrams of every table to n=3 and 300 random at n=4, 5 correct on every row. Corpus: 288 of 4,012 changed, none longer, 4,200 rows correct."
+
 [ablations.paired_cells_20261220]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
@@ -127,11 +139,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 22, "5" = 22, "6" = 26, "7" = 26 }, source_units = 68 }
-"00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 54 }
+"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 24, "5" = 24, "6" = 30, "7" = 30 }, source_units = 59 }
+"00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 51 }
 "00110110" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 87, "3" = 87, "4" = 82, "5" = 85, "6" = 85, "7" = 82 }, source_units = 95 }
 "0110" = { commands_by_row = { "0" = 62, "1" = 65, "2" = 63, "3" = 60 }, source_units = 69 }
 "01101001" = { commands_by_row = { "0" = 84, "1" = 87, "2" = 87, "3" = 84, "4" = 85, "5" = 82, "6" = 82, "7" = 85 }, source_units = 95 }
 "0110100110010110" = { commands_by_row = { "0" = 114, "1" = 117, "2" = 117, "3" = 114, "4" = 117, "5" = 114, "6" = 114, "7" = 117, "8" = 115, "9" = 112, "10" = 112, "11" = 115, "12" = 112, "13" = 115, "14" = 115, "15" = 112 }, source_units = 133 }
 "1101001101101101" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 114, "3" = 117, "4" = 114, "5" = 114, "6" = 117, "7" = 117, "8" = 112, "9" = 115, "10" = 115, "11" = 112, "12" = 115, "13" = 115, "14" = 112, "15" = 115 }, source_units = 135 }
-"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 25, "5" = 25, "6" = 30, "7" = 30 }, source_units = 83 }
+"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 27, "5" = 27, "6" = 34, "7" = 34 }, source_units = 69 }
