@@ -186,7 +186,8 @@ Malbolge 217.5 / 19.2 (after its held-1 lanes, 2026-12-20), Collatz Multiverse 6
 StackFlow 45.2 / 8.8 (after its Horner counter, 2026-12-20) and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8.  The n=2
-program, a proxy for setup, is 50% of n=8 for Quassaunt (729 of 1,450,
+program, a proxy for setup, is 23% of n=8 for Quassaunt (336 of 1,450
+after its weighted tails, 2026-12-22; 729 before;
 keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
 is sharing and packing that grow with n (notes/counting/small-n/curve.py).

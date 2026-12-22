@@ -11,18 +11,22 @@ ignored one into a dead local: 28 chars at n=8 against 198 for a real one.
 A projection is its one read left on the stack, every later read a dead
 local. Ignored reads that open any program stay on the stack instead:
 nothing pops below them.
+A table of few rows by weight is its answers as one string: each set input
+drops its weight in characters and ``%%Head`` answers. Inputs the table
+cannot tell apart share a weight, so a symmetric table is n + 1 answers.
 
 Size:
     O(T) size and construction: base-16 chunks from n=4, each a global
     named by its high input bits, and base-256 ones from n=12. n=10 random
-    1847: 1,926 chars, n=10 parity: 1,561 chars. n=12 random 1847: 3,127
+    1847: 1,926 chars, n=10 parity: 346 chars. n=12 random 1847: 3,127
     chars, n=14: 5,147 chars.
     Constants use 12n + 20 chars and n + 2 commands; n=8 zero: 116 chars.
 
 Decisions:
     The store loop trades more executed words and workspace for source size
     ([ablations.word_economy]). One record stores both child IDs
-    ([ablations.transition_records]).
+    ([ablations.transition_records]). Weighted tails beat every tree and
+    chunk route below seven random inputs ([ablations.weighted_tails]).
 """
 
 from collections import Counter
@@ -32,7 +36,13 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.lookup import de_bruijn
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT, balanced_token_width
 from esolangs.generation.wrap import wrap_space_delimited
@@ -374,6 +384,72 @@ def _chunk_tree(
 
 #: Reads an ignored input and stores it as a dead local: the stack is kept.
 _DISCARD = "%%Inputchar %%Empty %%Store"
+_DISCARD_CODE = _DISCARD.replace(" ", "?")
+
+#: Runs the code of the global named under the answers, in this frame's place.
+_NEXT = "%%Swap?@@?%%Swap?@@?%%Swap?%%Obtain?@@?%%Concatenateall?%%Evaluatereplace"
+#: Its last name: the error message starts as the empty set, which joins
+#: to empty code, so control falls back to the top level.
+_LAST = "##Errormessage"
+
+
+def _step(tail: str | None) -> str:
+    """Code reading an input, running ``tail`` on the answers if it is 1.
+
+    ``None`` takes the tail from under the answers instead: code run by an
+    ``%%If`` splits on ``?``, so a body can spell one word of it and no more.
+    """
+    reads = (
+        "%%Swap?@@?%%Swap?%%Inputchar?%%Empty?%%Makecontain?%%Swap"
+        if tail is None
+        else f"@@?%%Inputchar?%%Empty?%%Makecontain?@@{tail}"
+    )
+    return f"{reads}?@@1?%%Empty?%%Makecontain?%%Ifdisjoint?{_NEXT}"
+
+
+def _tailed(lookup: WeightedLookup) -> str:
+    """Return the program dropping each set input's weight from the answers.
+
+    The answers by index stand on the stack; a stored step reads an input,
+    drops its weight in characters on a 1, and runs the step the next name
+    on the stack holds, so ``%%Head`` is the index's answer.  Weights of 1
+    are a step that spells its ``%%Tail``; any other is code pushed with
+    the name.  Ignored inputs before the first weighed one are bare reads, those
+    after the last are swapped under the answers.  Majority at n=12: 2,485 -> 358 chars.
+    """
+    weights, answers = lookup
+    live = [i for i, weight in enumerate(weights) if weight]
+    middle = weights[live[0] : live[-1] + 1]
+    if max(middle) == 1:
+        bodies = {1: ("[]", _step("%%Tail")), 0: ("[0]", f"{_DISCARD_CODE}?{_NEXT}")}
+        names = [bodies[weight][0] for weight in middle]
+        stores = [bodies[weight] for weight in sorted(set(middle), reverse=True)]
+        items = [f"@@{name}" for name in reversed(names[1:])]
+    else:
+        names = ["[]"] * len(middle)
+        stores = [("[]", _step(None))]
+        # Each step's tail lies on the name of the step after it.
+        items = [
+            f"@@{name} @@" + "?".join(["%%Tail"] * weight)
+            for name, weight in zip([_LAST, *names[1:]], reversed(middle), strict=True)
+        ]
+        items[0] = items[0].removeprefix(f"@@{_LAST} ")
+    return " ".join(
+        (
+            *["%%Inputchar"] * live[0],
+            *(
+                f"@@{name} @@{body} %%Empty %%Makecontain %%Store"
+                for name, body in stores
+            ),
+            f"@@{_LAST}",
+            *items,
+            f"@@{answers}",
+            _call_words(names[0][1:-1]),
+            # Every input is read before the print: a late one goes under.
+            *["%%Inputchar %%Swap"] * (len(weights) - 1 - live[-1]),
+            "%%Head %%Printtoconsole",
+        )
+    )
 
 
 def quassaunt(truth_table: str) -> str:
@@ -430,6 +506,11 @@ def _quassaunt(truth_table: str) -> str:
         if u >= 7:
             candidates.append(_packed_hex(rows, u, essential, n))
         candidates.append(_packed_hex(rows, u, essential, n, named=True))
+    lookup = input_weights(truth_table, n, essential=essential)
+    lookup = counted_lookup(lookup) or lookup
+    # A weight is seven characters a unit at least.
+    if 7 * sum(lookup.weights) < min(map(len, candidates)):
+        candidates.append(_tailed(lookup))
     return min(candidates, key=len)
 
 

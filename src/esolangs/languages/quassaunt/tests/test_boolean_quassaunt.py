@@ -31,24 +31,31 @@ def test_every_row_prints_its_answer() -> None:
         assert_every_row("Quassaunt", table)
 
 
+#: Two five-bit numbers, interleaved, are equal: ten reduced nodes a level
+#: and no two inputs interchangeable, so the record program still wins.
+_EQUAL = "".join(str(int((row & 0x2AA) >> 1 == row & 0x155)) for row in range(1 << 10))
+
+
 def test_equal_subtables_share_one_node() -> None:
     from esolangs.generation.helpers import short_name
 
     # A projection is read straight, so a table that is not one is used.
-    assert_analysis_complement("Quassaunt", "subtree_ids", "1100")
+    assert_analysis_complement(
+        "Quassaunt", "subtree_ids", _EQUAL, rows=(0, 1, 682, 1023)
+    )
     assert generator.short_name is short_name
     with patch.object(
         generator,
         "short_name",
         side_effect=lambda index, alphabet: short_name(min(index, 3), alphabet),
     ) as aliased:
-        assert evaluate_generated("Quassaunt", "1100") == "1111"
+        # Aliased names store one record over another.
+        with pytest.raises(esolangs.ProgramError):
+            evaluate_generated("Quassaunt", _EQUAL)
         assert aliased.called
 
-    parity = generator.quassaunt("0110100110010110")
-    assert (
-        parity.count("%%Ifdisjoint") == 2
-    )  # One in the loader, one in the dispatcher.
+    equal = generator.quassaunt(_EQUAL)
+    assert equal.count("%%Ifdisjoint") == 2  # One in the loader, one in the dispatcher.
     _check_store_loop()
 
 
@@ -84,12 +91,12 @@ def test_constants_read_every_input(n: int, bit: str) -> None:
 
 def _check_store_loop() -> None:
 
-    table = "00110110"
+    table = _EQUAL
     baseline_steps = {}
     for options in ({}, {"width": 1}, {"balance": True}):
         program = esolangs.generate("Quassaunt", table, **options).source
-        for row in (0, 1, 7):
-            io = ReadFirstIO(f"{row:03b}Q", expected=3)
+        for row in (0, 1, 1023):
+            io = ReadFirstIO(f"{row:010b}Q", expected=10)
             machine = _Machine(program, io)
             steps, _measured = measure_run(machine)
             assert io.getvalue() == table[row]
@@ -103,7 +110,7 @@ def _check_store_loop() -> None:
                 assert steps == baseline_steps[row] + 2 * program.split().count(
                     "%%Concatenate"
                 )
-    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 212776
+    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 90735
 
 
 @pytest.mark.medium
@@ -144,3 +151,60 @@ def test_byte_symbols_answer_from_twelve_inputs(ignored: int | None) -> None:
             machine.step()
         assert machine.halted
         assert io.getvalue() == table[row]
+
+
+def _counted(n: int, sizes: tuple[int, ...], answers: str) -> str:
+    """The table answering by each run of inputs' count of ones, first run high."""
+    table = []
+    for row in range(1 << n):
+        bits, index = f"{row:0{n}b}", 0
+        for size in sizes:
+            index = index * (size + 1) + bits[:size].count("1")
+            bits = bits[size:]
+        table.append(answers[index])
+    return "".join(table)
+
+
+@pytest.mark.parametrize(
+    ("n", "sizes", "answers", "size", "tails"),
+    [
+        (12, (12,), "0000000111111", 358, 1),
+        (8, (4, 4), "0110100110010110100101101", 546, 24),
+        (3, (1, 1, 1), "01101011", 359, 5),
+    ],
+    ids=["majority", "two-classes", "three-inputs"],
+)
+def test_set_inputs_drop_their_weight_from_the_answers(
+    n: int, sizes: tuple[int, ...], answers: str, size: int, tails: int
+) -> None:
+    """Majority at n=12 was 2,485 characters; all 256 three-input tables 212,776."""
+    table = _counted(n, sizes, answers)
+    program = quassaunt(table)
+    assert len(program) == size
+    assert program.count("%%Tail") == tails
+    assert program.count("%%Inputchar") == 1
+    for row in range(0, 1 << n, 1 + (1 << n) // 256):
+        io = ReadFirstIO(f"{row:0{n}b}Q", expected=n)
+        run(program, io)
+        assert io.getvalue() == table[row]
+        assert io.input_char() == ord("Q")
+
+
+@pytest.mark.parametrize("ignored", [(0,), (3,), (7,), (0, 3, 7)])
+def test_ignored_inputs_are_read_in_place(ignored: tuple[int, ...]) -> None:
+    """Only a read between two weighed inputs is a stored step."""
+    n = 8
+    kept = [i for i in range(n) if i not in ignored]
+    counts = "010011"[: len(kept) + 1].ljust(len(kept) + 1, "1")
+    table = "".join(
+        counts[sum(row >> (n - 1 - i) & 1 for i in kept)] for row in range(1 << n)
+    )
+    program = quassaunt(table)
+    assert program.startswith("%%Inputchar ") == (0 in ignored)
+    assert ("%%Inputchar %%Swap %%Head" in program) == (7 in ignored)
+    assert ("@@[0]" in program) == (3 in ignored)
+    for row in range(1 << n):
+        io = ReadFirstIO(f"{row:08b}Q", expected=n)
+        run(program, io)
+        assert io.getvalue() == table[row]
+        assert io.input_char() == ord("Q")

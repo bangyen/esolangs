@@ -10,17 +10,17 @@ admitted = 2026-10-15T12:24:04-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared residuals read every input depth; a shared dispatcher selects child IDs from stored transition records"
+qualification = "shared residuals read every input depth; a shared dispatcher selects child IDs from stored transition records; a table of few rows by weight is one answer string each set input tails by its weight"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 344, "1" = 343, "2" = 343, "3" = 342, "4" = 343, "5" = 342, "6" = 342, "7" = 341 }, source_units = 833 }
-"00001100" = { commands_by_row = { "0" = 344, "1" = 343, "2" = 343, "3" = 342, "4" = 343, "5" = 342, "6" = 342, "7" = 341 }, source_units = 833 }
-"00110110" = { commands_by_row = { "0" = 396, "1" = 395, "2" = 395, "3" = 394, "4" = 395, "5" = 394, "6" = 394, "7" = 393 }, source_units = 873 }
-"0110" = { commands_by_row = { "0" = 260, "1" = 259, "2" = 259, "3" = 258 }, source_units = 729 }
-"01101001" = { commands_by_row = { "0" = 344, "1" = 343, "2" = 343, "3" = 342, "4" = 343, "5" = 342, "6" = 342, "7" = 341 }, source_units = 833 }
-"0110100110010110" = { commands_by_row = { "0" = 428, "1" = 427, "2" = 427, "3" = 426, "4" = 427, "5" = 426, "6" = 426, "7" = 425, "8" = 427, "9" = 426, "10" = 426, "11" = 425, "12" = 426, "13" = 425, "14" = 425, "15" = 424 }, source_units = 937 }
-"1101001101101101" = { commands_by_row = { "0" = 506, "1" = 505, "2" = 505, "3" = 504, "4" = 505, "5" = 504, "6" = 504, "7" = 503, "8" = 505, "9" = 504, "10" = 504, "11" = 503, "12" = 504, "13" = 503, "14" = 503, "15" = 502 }, source_units = 1001 }
-"11111110" = { commands_by_row = { "0" = 344, "1" = 343, "2" = 343, "3" = 342, "4" = 343, "5" = 342, "6" = 342, "7" = 341 }, source_units = 833 }
+"00000001" = { commands_by_row = { "0" = 72, "1" = 73, "2" = 73, "3" = 74, "4" = 73, "5" = 74, "6" = 74, "7" = 75 }, source_units = 304 }
+"00001100" = { commands_by_row = { "0" = 61, "1" = 61, "2" = 62, "3" = 62, "4" = 63, "5" = 63, "6" = 64, "7" = 64 }, source_units = 355 }
+"00110110" = { commands_by_row = { "0" = 81, "1" = 83, "2" = 82, "3" = 84, "4" = 83, "5" = 85, "6" = 84, "7" = 86 }, source_units = 359 }
+"0110" = { commands_by_row = { "0" = 53, "1" = 54, "2" = 54, "3" = 55 }, source_units = 298 }
+"01101001" = { commands_by_row = { "0" = 72, "1" = 73, "2" = 73, "3" = 74, "4" = 73, "5" = 74, "6" = 74, "7" = 75 }, source_units = 304 }
+"0110100110010110" = { commands_by_row = { "0" = 91, "1" = 92, "2" = 92, "3" = 93, "4" = 92, "5" = 93, "6" = 93, "7" = 94, "8" = 92, "9" = 93, "10" = 93, "11" = 94, "12" = 93, "13" = 94, "14" = 94, "15" = 95 }, source_units = 310 }
+"1101001101101101" = { commands_by_row = { "0" = 103, "1" = 104, "2" = 107, "3" = 108, "4" = 105, "5" = 106, "6" = 109, "7" = 110, "8" = 107, "9" = 108, "10" = 111, "11" = 112, "12" = 109, "13" = 110, "14" = 113, "15" = 114 }, source_units = 414 }
+"11111110" = { commands_by_row = { "0" = 72, "1" = 73, "2" = 73, "3" = 74, "4" = 73, "5" = 74, "6" = 74, "7" = 75 }, source_units = 304 }
 
 [ablations]
 archive_refs = [
@@ -78,6 +78,18 @@ audited = 2026-12-20
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 notes = "A symbol holds eight rows, not four. A loop binds each of 256 symbols to the rest of one de Bruijn string from its byte's place on, so the loop and both strings cost 900 characters where 256 definitions would cost 3,584. Random tables save 1.7, 12.7, 23.6, 32.9, 39.6, 44.1 and 46.7% at n=12..18, toward 50%; below twelve the hex route is smaller. The loop adds 13,056 steps."
 
+[ablations.weighted_tails]
+kind = "measurement"
+audited = 2026-12-22
+witness = { arity = 10, rule = "parity" }
+source = { unit = "chars", value = 346 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
+notes = "The answers by weighted index stand on the stack as one string; a stored step reads an input, runs a code string of %%Tail on the answers when it is 1 and evaluates the next step named on the stack, the last name ##Errormessage, whose empty set joins to empty code, so %%Head is the answer. `counted_lookup` gives inputs the table cannot tell apart one weight: a symmetric table is n + 1 answers and a 12-character step an input. Old to new at n=12: band 2721 to 358 characters, majority 2485 to 358, mod-3 2005 to 358, AND and parity 1769 to 358; classes 6+6 3127 to 766 and 4+4+4 3127 to 1374; 5+5 at n=10 1926 to 648, 3+3+2 at n=8 1450 to 730. Binary weights cost 7 characters a row, so random tables (seed 7000+n) fall 853 to 375, 1005 to 446, 1130 to 581 and 1218 to 844 at n=3..6 and are unchanged from n=7; the 256 three-input tables total 90735 against 212776. Every row right on 819 tables (all through n=3, 400 at n=4, 100 at n=5, 43 structured or random to n=12); turning one %%Tail into %%Head breaks 93 of 256 rows of 8-input majority. The inline tree no longer wins any table tried."
+
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -106,7 +118,7 @@ construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 1561
+size = 346
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
