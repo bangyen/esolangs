@@ -310,6 +310,9 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Whitespace: Pushes the table as one literal and divides it by `2**index`.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
+- ZTOALC L: Sweeps one corridor row per prefix of n - m inputs and one per
+  subfunction entry; a tree's nodes would each need a Collatz slot of their
+  own, which no line-local rule finds.
 
 ## Generator ledger
 
@@ -465,6 +468,7 @@ alone.
 | Whitespace | linear lookup | inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x. | linear in characters | proved | poly n in commands | linear in bits |
 | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | linear lookup | each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around | linear in cells | proved | sqrt T in commands, measured | poly n in bits |
 | Yayimhere-like esolang II | tree | a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows | linear in characters | proved | poly n in steps, measured | poly n in bits, measured |
+| ZTOALC L | linear lookup | a taken jump if moves the pointer one line up, so a run of jump if 1 lines is a corridor and jump if u[i] in one is an exit where u[i] is 0; the page leaves new cells unstated, so a fill loop at lines 7..88 writes every cell read, ten lines a cell, and a ladder of jump if 1 lines on 2 mod 4 triples back up past every power of two; the first n - m inputs, read by a loop, clear one cell of u, and a sweep of 2^(n-m) prefix rows, four lines apart, exits at it to a landing that names the subfunction of the last m bits; a halving descent hands that id to a second loop and sweep over id 2^m + bits, whose exits skip the one line that moves the printed digit; 2^m grows like n, so each prefix row's literal is shared by about n entries and size is O(T) | linear in characters | proved | linear in lines | linear in bits |
 
 <!-- PROOF-STATUS:END -->
 
@@ -524,7 +528,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 102 theoretical totality arguments and
+Accordingly, this ledger records 103 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->

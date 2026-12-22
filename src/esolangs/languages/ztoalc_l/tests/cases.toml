@@ -1,0 +1,82 @@
+language = "ZTOALC L"
+oldid = 195222
+
+[[examples]]
+id = "hello-world"
+source = """18
+print 10
+print 87
+print 33
+print 114
+print 32
+print 108
+print 100
+print 101
+print 111
+jump if 1
+print 111
+
+print 108
+
+print 108
+
+print 72
+"""
+expected = "Hello World!\n"
+
+[[examples]]
+id = "truth-machine-0"
+source = """6
+jump if m
+m = n
+print n
+m -= 48
+n = input
+"""
+stdin = "0"
+expected = "0"
+
+[[examples]]
+id = "truth-machine-1"
+source = """6
+jump if m
+m = n
+print n
+m -= 48
+n = input
+"""
+stdin = "1"
+expected = "1111"
+stop = "steps"
+max_steps = 200
+
+[[spec_triggers]]
+program = "0\nprint 65"
+stdin = ""
+expect = "ProgramError"
+claim = "the first line is a positive integer"
+
+[[spec_triggers]]
+program = "2\njump 1"
+stdin = ""
+expect = "ProgramError"
+claim = "jump is written jump if expr"
+
+[[spec_triggers]]
+program = "2\nprint 200"
+stdin = ""
+expect = "HaltError"
+claim = "print takes a number between 0 and 127"
+
+[[spec_triggers]]
+program = "4\njump if 1\n\nprint 65\nprint 66"
+stdin = ""
+expect = "output"
+output = "B"
+claim = "a taken jump moves IP to IP + 1 instead of the Collatz step"
+
+[[spec_triggers]]
+program = "2\nx = input"
+stdin = ""
+expect = "InputExhaustedError"
+claim = "input reads a character; at the end of input there is none (judgment call: halt)"

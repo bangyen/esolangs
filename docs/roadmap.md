@@ -255,7 +255,7 @@ every selector and suffix width saves 0.0% at n=6..8 and 2.0% at n=9.
 
 ## Scaling-removed languages
 
-Vandevelo, WII2D, ZTOALC L and Interprogck8 could each return with an uncapped
+Vandevelo, WII2D and Interprogck8 could each return with an uncapped
 `O(T)` construction, but none has a lead: every approach tried so far failed,
 and [removed languages](limitations.md#removed-languages) records why. Start
 only from an idea those walls do not cover.
@@ -263,13 +263,6 @@ only from an idea those walls do not cover.
 - **Vandevelo:** its generator took `O(T log n)`. Whether `O(T)` is possible is
   open, and ruling it out would beat the best known DNF-of-parities bound.
 - **WII2D:** no near-optimal fold rule.
-- **ZTOALC L:** every line-local jump rule fails.  A closed-form sweep
-  needs no setup scan (2026-12-21, notes/removed-reattempt/ztoalc/closed/):
-  exits sit on even lines, so leaves form one block climbing to `K = 2^b`,
-  and `v[0] -= 1` at `K`, `+= 1` at `2K` fix both routes; reads loop.  Every
-  row right through n = 10, sampled to 16, 83% under the scan, but each exit
-  line names its row (`v[w[i]]`), so it is `T log T` characters (78.0 to
-  78.7 an entry at n = 11..16).  The lead is an `O(T)` way to pick a row.
 - **Interprogck8:** its linear build stops at 40 inputs, and flights cannot
   lift that cap.
 

@@ -7,7 +7,7 @@
 
 <!-- PACKAGE-COUNT:START -->
 
-Interpreters and Boolean generators for 107 esoteric languages: 105 text and 2 raster.
+Interpreters and Boolean generators for 108 esoteric languages: 106 text and 2 raster.
 
 <!-- PACKAGE-COUNT:END -->
 
@@ -80,7 +80,7 @@ Feeding it the two adjacent input characters prints their XOR.
 
 <!-- EXAMPLES:START -->
 
-Ready-to-run programs for each of the 104
+Ready-to-run programs for each of the 105
 languages with a boolean generator live in
 each language's [directory](https://github.com/bangyen/esolangs/tree/main/src/esolangs/languages).
 
@@ -124,7 +124,7 @@ lists all of them.
 <!-- BOOLEAN-COUNT:START -->
 
 The truth table is a binary string of length `2**n`, most-significant input
-first; its length implies `n`, so it isn't passed separately.  104 of the
+first; its length implies `n`, so it isn't passed separately.  105 of the
 languages have such a generator, some covering only a documented subset of
 tables.
 

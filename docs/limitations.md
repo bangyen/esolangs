@@ -442,7 +442,7 @@ string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 107 languages.
+The collection has 108 languages.
 
 <!-- COLLECTION-SIZE:END -->
 
@@ -556,7 +556,7 @@ membership diff in one commit. See retired criteria and counterexamples in `a7b3
 | spec | ABCDirection, 3D Brainfuck, Transistor, Pinyin, Self-replicating marbles, Wirefunge, Gifunk, BitCode, PicCode, Minifuck, the Minecraft ports; deferred: 大白话, BOOMOP, Semqain |
 | conventional semantics | RAM0, BASICER, Between, SwitchCase, NB, Basicfuck, lol waht i cant edit talk pages, Help., DINAC, Qoibl, CARP, Packlang, Alight, Onecode (Fergusq), Freestajlo, Grapheme, Modulous, Parenthesys, HQ9+ with headers, BracketOnly, Forþ |
 | token substitution | Trivial brainfuck substitution |
-| scaling | Vandevelo, %^2^-1, WII2D, ZTOALC L |
+| scaling | Vandevelo, %^2^-1, WII2D |
 | no generator | HuePrism (no input), Nopstacle (its blank and `#` spell no input embed) |
 
 ABCDirection's specification leaves grid edges and queue startup undefined.
@@ -569,6 +569,13 @@ was pushed publicly at 02:30:33 UTC on 2020-07-09, before this repository's
 at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
+ZTOALC L left on 2026-09-17, when its lookup was a table placed by search,
+and returned on 2026-12-21 with an `O(T)` build: a sweep of prefix rows
+names one of the subfunctions of the last m bits, and 2^m ~ n entries share
+each row literal.  The page leaves a new array's cells unstated, so a loop
+at lines 7..88 writes every cell read, and a ladder of `jump if 1` lines on
+2 mod 4 triples back up past the powers of two; placed among the sweeps,
+that loop had cost about `T**2/n**2` steps.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
 
@@ -613,12 +620,7 @@ D values takes at least log2(D/2) squarings (every string of up to 7 ops,
 97,655, notes/wii2d-return/laps.py); a fold rule's decode grows from 5.3
 ops a point at D = 24 to 40 at D = 128 (2026-12-20,
 notes/removed-reattempt/wii2d/decode_growth.py).
-Every line-local jump rule for ZTOALC L fails
-(Flajolet–Odlyzko).  A sweep over consecutive lines is not line-local, and
-a closed form needs no setup scan (every row through n = 10, sampled to 16,
-about 78 characters an entry; 2026-12-21,
-notes/removed-reattempt/ztoalc/closed/), but each exit line names its row
-(`v[w[i]]`), so it is `T log T` characters. Nopstacle's leveled tree needs `Omega(n 2^n)`, but the copy index is a
+Nopstacle's leveled tree needs `Omega(n 2^n)`, but the copy index is a
 counter: one read a bit into it and a decrement-and-test chain give about
 140 cells a row (every row through n = 6 on an independent interpreter,
 2026-12-20, notes/removed-reattempt/nopstacle/).  The embed ground stands:
