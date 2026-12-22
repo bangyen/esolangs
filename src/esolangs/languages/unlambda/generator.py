@@ -5,6 +5,9 @@ once (the zero half's read would replace the character tested), and returns
 ``s`` over its halves' ``d`` promises; ``?c`` gives ``i`` on a match, else
 ``v``.  A repeated subtree ``X`` is bound once, ``` `N`dX ```; a half that is
 ``X`` is ``i`` first under ``s``, so ``X`` is forced, and reads, once.
+A node over constants ``0`` and ``1`` above the last level races ``|`` and a
+promise that reads the rest, then prints the captured character: one chain
+at 6 chars a read against two at 4 (n=8 x1 79 -> 67 chars).
 Subtrees are named by :class:`~esolangs.generation.helpers.SubtreeDiagram`;
 each node binds the one within ``_REACH`` levels that shortens it most, if
 any does, and a bound node's subtree sees only its own share. From
@@ -63,6 +66,11 @@ _ECHO = "`|``si`kv"
 #: Over ``1`` and ``0`` it is the complement: on a ``0`` read print ``1`` and
 #: exit (safe, the read is the last), else print ``0``.
 _NOT = "``s``?0i``s.1e.0"
+#: Above the last level ``|`` hands ``.c`` to ``s (k (d D)) i``: forcing the
+#: promise reads the rest (``D`` is that many ``@ d k`` reads, then ``_ECHO``'s
+#: printer), and the printer is applied to ``.c``, the character read here.
+_ECHO_AFTER = "`|``s`k`d{}``si`kvi"
+_READ_ON = "`@`d`k"
 #: One ``?`` test and one promise wrapper.
 _TEST = "``?{}i"
 _PROMISE = "`d"
@@ -163,6 +171,12 @@ def unlambda(truth_table: str) -> str:
         level = level_of[key] + 1
         if level == n and zero + one == 1:
             return _OPEN + (_ECHO if zero == 0 else _NOT)
+        if (zero, one) == (0, 1):
+            echo = _OPEN + _ECHO_AFTER.format(_READ_ON * (n - level))
+            return min(echo, _split(level, zero, one, share), key=len)
+        return _split(level, zero, one, share)
+
+    def _split(level: int, zero: int, one: int, share: int | None) -> str:
         if zero == one:
             # Halves agree: read, then run the one half.
             return _OPEN + (_FORCE_BOUND if zero == share else tree(level, zero, share))

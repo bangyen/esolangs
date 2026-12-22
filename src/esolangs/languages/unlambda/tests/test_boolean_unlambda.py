@@ -36,8 +36,8 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves(
         "`d`@`d`k``s``?0i``s.1e.0"
     )
     for tables, before, after in (
-        (three, 38270, 25363),
-        (five_input_sample(), 136014, 73127),
+        (three, 38270, 25049),
+        (five_input_sample(), 136014, 73117),
     ):
         plain = [len(unlambda_plain(table)) for table in tables]
         shared = [len(boolean.unlambda(table)) for table in tables]
