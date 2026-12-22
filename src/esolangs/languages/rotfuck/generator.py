@@ -470,15 +470,15 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         len(used) >= 2
         and (symmetric := symmetric_outputs(table, len(used))) is not None
     ):
-        lookups.append((symmetric, _count(n, used, raw=raw), len(used) == n))
+        lookups.append((symmetric, _count(n, used, raw=raw), True))
     texts = []
     for entries, select, multiply in lookups:
         out = _Builder(cycle)
         out.emit(_parse(_strip(_units(entries))))
         if multiply:
-            # Full symmetry clears the declining gate in both rotations:
-            # see [ablations.constant_runs_by_multiplication]. Projected cores
-            # and the generic lookup retain their separately admitted reader.
+            # A count, also over the essential inputs alone, writes its bias
+            # by multiplication ([ablations.constant_runs_by_multiplication]);
+            # the generic lookup retains its separately admitted reader.
             bias = _unbias(len(used), raw=raw)
             walk = _walk(2)
             assert select.endswith(bias + walk)
