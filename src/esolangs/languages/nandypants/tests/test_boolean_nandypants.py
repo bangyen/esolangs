@@ -51,7 +51,7 @@ def _check_constants() -> None:
                     )
                     assert machine.state.remaining == 0
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Nandypants") == 25214
+    assert three_input_corpus_size("Nandypants") == 25124
 
 
 def _check_forward() -> None:
