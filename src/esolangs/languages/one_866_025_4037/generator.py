@@ -2,6 +2,9 @@
 
 A bare 0 or 1 prints and halts. Above the leaves, ? reads and chooses a
 half. On equal halves, ? k k k X reads once and continues with X.
+A run of r >= 3 such reads is one drain, ``o^r (K X)`` applied to the
+skip: O x y = y (x y), so 2r + 14 chars against 8r (first input alone:
+107 to 65 chars at n=8; a constant 3n + 2 steps against 2n).
 A leaf may stand for 2 or 4 rows: the tree is then applied to shared
 arguments, and the leaf is a short combinator that makes them read the last
 one or two inputs and print (:data:`_CODES`).
@@ -32,6 +35,9 @@ from esolangs.runtime._program import Program
 _I = "`kk"  # k k x = x
 _FIRST = "``rkr"  # r k r x y = x
 _SKIP = "````?kkk"  # ? k k k X -> k k X -> X on either bit.
+_K = "``rkr"  # r k r x y = r x k y = k y x = x
+#: A drain's fixed cost: its application, ``K`` and the skip.
+_DRAIN = 1 + 1 + len(_K) + len(_SKIP) - 1
 
 
 def _profile_list(outputs: str) -> str:
@@ -100,24 +106,36 @@ def _tree(truth_table: str, ids: Sequence[Sequence[int]], n: int, held: int) -> 
     """Read ``n`` inputs down to leaves for ``2^held`` rows each."""
     arguments, codes = _CODES[held]
     parts = ["`" * len(arguments)]
-    work = [(0, 0)]
+    work: list[tuple[int, int] | str] = [(0, 0)]
     while work:
-        depth, k = work.pop()
+        item = work.pop()
+        if isinstance(item, str):
+            parts.append(item)
+            continue
+        depth, k = item
         if depth == n:
             parts.append(codes[truth_table[k << held : k + 1 << held]])
             continue
         lo, hi = 2 * k, 2 * k + 1
-        # A skip ties at child height one (5 chars), then saves space.
-        if depth + 1 < n and ids[depth + 1][lo] == ids[depth + 1][hi]:
+        run = 0
+        while (
+            depth + run + 1 < n
+            and ids[depth + run + 1][lo << run] == ids[depth + run + 1][(lo << run) + 1]
+        ):
+            run += 1
+        if run * 8 > _DRAIN + 2 * run:
+            # O x y = y (x y): o^run (K X) applied to the skip is the skip
+            # applied run times to X.
+            parts.append("`" + "`o" * run + "`" + _K)
+            work += [_SKIP[1:], (depth + run, k << run)]
+        elif run:
+            # A skip ties at child height one (5 chars), then saves space.
             parts.append(_SKIP)
             work.append((depth + 1, lo))
         else:
             parts.append("``?")
             work += [(depth + 1, lo), (depth + 1, hi)]
     return "".join((*parts, *arguments))
-
-
-_K = "``rkr"  # r k r x y = r x k y = k y x = x
 
 
 def _wrap(term: str, times: int) -> str:

@@ -76,7 +76,9 @@ def test_list_and_skip_rewrites() -> None:
                 if listed:
                     assert steps == 3 * n + 4 * row.bit_count() + 7 - 2 * (row == last)
                 else:
-                    assert steps == 2 * n
+                    # One drain of n - 1 reads: o, the skip's read and K' a read.
+                    assert len(program) == 2 * n + 17
+                    assert steps == 3 * n + 2
 
 
 def _check_selectors() -> None:
