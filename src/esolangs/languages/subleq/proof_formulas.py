@@ -1,6 +1,5 @@
 """Snapshot-bit bounds."""
 
-from esolangs.generation.branch_decoder import tree_steps
 from esolangs.generation.packed_decoder import (
     _chunk_shift,
     _sbleq_constant,
@@ -10,41 +9,12 @@ from esolangs.generation.packed_decoder import (
 bl = int.bit_length
 
 
-def execution_terms(n: int, program: str) -> dict[str, int]:
-    """E: the worst row below the arity where parity keeps its tree; W: chunk rows."""
-    if n >= 7:
-        return {"E": 0, "W": 1 << _chunk_shift(n)}
-    return {"E": _small_steps(n, program), "W": 0}
-
-
 def _pair(cells: list[int]) -> tuple[int, list[int]] | None:
     """The essential count and cell values of a two-rows-a-cell lookup."""
     if cells[:2] != [0, 0] or cells[3:7] != [48, 0, 0, 2]:
         return None
     m = cells[2] - 8
     return m, cells[len(cells) - (1 << (m - 1)) :]
-
-
-def _pair_steps(n: int, m: int, values: list[int]) -> int:
-    """The jump in, the reads, load and branch, the longer route, print and halt.
-
-    A 1 adds its weight; the interval route takes four instructions to a 3.
-    """
-    return max(
-        m + n + 4 + j.bit_count() + (4 if value == 3 else 2)
-        for j, value in enumerate(values)
-    )
-
-
-def _small_steps(n: int, program: str) -> int:
-    cells = list(map(int, program.split()))
-    if cells[0] == -1:
-        return n + 1
-    if (pair := _pair(cells)) is not None:
-        return _pair_steps(n, *pair)
-    if cells[3] == 48:
-        return n + 2 * (cells[2] - 6) + 4
-    return tree_steps(cells, n, direct=True)
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:

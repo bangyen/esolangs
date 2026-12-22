@@ -111,28 +111,18 @@ scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-witnesses = "esolangs.languages.slow_acv_mammalian.tests.resource_witnesses:resource_tables"
-corpus = "esolangs.languages.slow_acv_mammalian.tests.resource_witnesses:large_size_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible route" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "M + bl(n)"
-source_terms = { names = ["M"], provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. M counts written machine peaks" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # At cell modulus 256 a nonconstant table ships its toggle table, raced
@@ -172,12 +162,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # Execution and workspace are measured over every feasible route: the
 # dispatch lands on a row's slot, which runs every later slot, so steps
 # and cells stay O(T).
-provider = "esolangs.languages.slow_acv_mammalian.proof_formulas:source_size"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "Horner arm through n=8; full toggle table from n=9" }
 
 [semantic_evidence]
 version = 1

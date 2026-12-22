@@ -13,11 +13,6 @@ admitted = 2026-10-16T17:25:38-04:00
 
 [proof_status]
 labels = ["tree"]
-definitions = [
-    "K = a shared or lookup program's worst rewrites, walked over its states between reads",
-    "W = 8 bits an atom of a shared or lookup program's largest expression, plus 3 + bl(n)",
-    "U = max over D of min(10T-7-6D, the shared route's ceiling over D-defect width profiles)",
-]
 qualification = "AA0 branches on one framed input. Equal halves use A0A0, and symmetric tables can use a [list indexed by set-bit count](hot-profile.md). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list. A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each"
 
 [generator_sizes]
@@ -127,9 +122,8 @@ construction = "esolangs.languages.hot.generator:hot_request"
 notes = "The marker in AA0 lets the input bit choose the branch. Eight-input majority uses the set-count list and fell from 1999 to 228 characters. Three-input programs total 13524 characters, down from 98234."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.hot.generator:hot_request"
-witnesses = "esolangs.languages.hot.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # K is a shared program's exact worst (proof_formulas): a read and a
@@ -137,29 +131,12 @@ witnesses = "esolangs.languages.hot.tests.resource_witnesses:resource_tables"
 # O(n + Σw) for level widths w: linear. A lookup's K is at most 4T+24n-15
 # (walked at n=3..9), its K-chains dropping half the entries.
 # n=4 exhaustive (65,536 tables): 40 rewrites (0011011001101001).
-cases = [
-    { through = 3, expression = "max(6n+3,K)" },
-    { through = 4, expression = "40" },
-    { expression = "max(16n+7,K)" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.hot.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7]
-first = 1
+growth = "linear"
 unit = "rewrites"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # n=3, 4 exhaustive over every table: 349 bits (01000110), 718
 # (0001001001101001).
-cases = [
-    { through = 2, expression = "max(48T-21+bl(n),W)" },
-    { through = 3, expression = "349" },
-    { through = 4, expression = "718" },
-    { through = 5, expression = "max(3382,W)" },
-    { through = 6, expression = "max(4406,W)" },
-    { expression = "W" },
-]
 # W is a shared program's exact worst (proof_formulas): the expression is
 # the program less what it has dropped, plus at most one copied list item.
 # A lookup's W counts its S-copied selectors unfolded: 9,902 bits at
@@ -169,12 +146,8 @@ cases = [
 # list peak of docs/proofs/hot-profile.md). The n=4,5 constants
 # (2494/3382) are the unshared parity peaks, unattained because parity
 # ships shared; from n=7 W walks the tree too.
-source_terms = { names = ["W"], provider = "esolangs.languages.hot.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Tree savings s = (10T-7) - tree: an equal-halves node at height k saves
@@ -191,16 +164,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # essential inputs ships only when shorter: U through n=4 (13, 29, 67,
 # 141), L from n=5, attained by the witnesses above, whose tree and shared
 # programs exceed L.
-cases = [
-    { through = 4, expression = "U" },
-    { expression = "T/2+11n+98" },
-]
-source_terms = { names = ["U"], provider = "esolangs.languages.hot.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

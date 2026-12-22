@@ -110,9 +110,8 @@ construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 notes = "Canonical repeated-subtree rule: the quasi-reduced diagram (subtree_ids, MSB first) races the cascades on characters. Level d's nodes hold 0, 1, 4, 5, ... in the second register; input d's run adds 0 or 2, so the sums never collide and one ~ cascade jumps each (node, bit) into a + ladder that leaves the child's value and falls into the next run; constant children jump to the shared leaves. Means at n=4/5/6/7/8/10 (seed 1847+n, 20 tables): narrow (notes/narrow-scan-20261203) -37.0/-44.9/-51.7/-61.6/-74.7/-89.1%, random -30.0/-16.6/-2.0/0/0/0%, 2n-one sparse -28.3/-19.9/-18.6/-31.9/-41.1/-69.8%; never larger (raced). All arity-3 nonconstant tables 21,369 to 12,506 chars. It wins on every extremal witness, so the resource maxima become at-most bounds with diagram terms K and W."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
-witnesses = "esolangs.languages.minsky_swap.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The maximal native commands before the post-halt dump.
@@ -121,40 +120,16 @@ witnesses = "esolangs.languages.minsky_swap.tests.resource_witnesses:resource_ta
 # inputs take T/2+6n+68: three take T/4+6n+1050, less wherever they ship.  n=1..4 exhaustive over
 # every table: 10, 16, 22, 38 commands.
 # n = 5: T+6n+5.
-cases = [
-    { through = 1, expression = "10" },
-    { through = 2, expression = "16" },
-    { through = 3, expression = "22" },
-    { through = 4, expression = "38" },
-    { through = 5, expression = "max(67,K)" },
-    { through = 6, expression = "max(T+6n+5,K)" },
-    { expression = "max(T/2+6n+68,K)" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.minsky_swap.tests.formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: K a diagram" }
 
 [resource_evidence.workspace]
 # See docs/proofs/minsky-swap-resources.md for the four-input crossover.
 # The base term is attained at n=6 (16 bits) and from n=7, where two held
 # inputs take T/2+6n+71 commands.  n=1..4 exhaustive over every
 # table: 9, 10, 10, 12 bits.  At n=5 the pair route attains its 15.
-cases = [
-    { through = 1, expression = "9" },
-    { through = 3, expression = "10" },
-    { through = 4, expression = "12" },
-    { through = 6, expression = "max(n+3+bl(T+6n+12),W)" },
-    { expression = "max(n+3+bl(T/2+6n+72),W)" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.minsky_swap.tests.formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}. W a diagram's peak" }
 
 [resource_evidence.scaling]
 # The 40n+11 bound is very loose below n=6: the exact maxima at n=1..4
@@ -173,13 +148,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # From n=7 the cascade holding two inputs caps it, from n=12 the one holding
 # three (held_chars in tests/formulas.py): 367, 543, 1531, 2826 and 4863 at
 # n=7, 8, 10, 11, 12, each attained.
-expression = "R"
-source_terms = { names = ["R"], provider = "esolangs.languages.minsky_swap.tests.formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. R races the cascades and the diagram" }
 
 [semantic_evidence]
 version = 1

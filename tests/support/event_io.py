@@ -45,8 +45,8 @@ def assert_falloff(factory, program, n, bit, row, limit, *, early=False):
     assert io.getvalue() == bit
 
 
-def assert_oisc_constants(name, workspace, *, decrement=False, relaxed=False):
-    """Run every constant layout and retain each OISC's exact resource checks."""
+def assert_oisc_constants(name, *, decrement=False, relaxed=False):
+    """Run every constant layout and check its output, reads and command count."""
     import importlib
 
     import esolangs
@@ -69,9 +69,8 @@ def assert_oisc_constants(name, workspace, *, decrement=False, relaxed=False):
                     assert cells[3 * n : 3 * n + 3] == [-2, 3 * n + 6, 3 * n + 3]
                 elif not options:
                     assert len(program) == 7 * n + 7
-                peak = 0
                 commands = n + 1 + 2 * decrement
-                bound = workspace(n, program) if not relaxed or not options else None
+                exact = not relaxed or not options
                 for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
                     marker = "Q" if decrement else "7"
                     stdin = esolangs.encode_inputs(name, list(map(int, f"{row:0{n}b}")))
@@ -85,14 +84,8 @@ def assert_oisc_constants(name, workspace, *, decrement=False, relaxed=False):
                     assert (output.strip() if relaxed else output) == bit
                     assert io.past_end == 0
                     assert io.input_char() == ord(marker)
-                    if bound is not None:
+                    if exact:
                         assert steps == commands
-                        assert written.bits <= bound
-                        if decrement:
-                            assert written.bits == bound
-                        peak = max(peak, written.bits)
-                if bound is not None:
-                    assert peak == bound
 
 
 def count_steps(machine, cap, *, written=None):

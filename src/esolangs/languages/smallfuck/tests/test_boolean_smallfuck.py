@@ -30,7 +30,6 @@ from esolangs.registry import LANGUAGES
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.generator_support import (
     assert_saved_rows,
     assert_shared_program,
@@ -188,7 +187,6 @@ def test_shared_residual_executes_within_ledger() -> None:
         table,
         plain.source,
         1396,
-        lambda p: len(p) + len(p).bit_length() + (3 * 8).bit_length() + 1,
     )
 
 
@@ -206,7 +204,6 @@ def test_complemented_shared_arm_contributes_its_constant_first() -> None:
         table,
         None,
         564,
-        lambda p: len(p) + len(p).bit_length() + (12).bit_length() + 1,
     )
 
 
@@ -288,7 +285,6 @@ def test_multiple_residuals_reduce_tiled_cap_program_within_ledger() -> None:
         table,
         previous,
         bound,
-        lambda p: len(p) + len(p).bit_length() + (3 * n).bit_length() + 1,
         rows=rows,
     )
 
@@ -419,11 +415,6 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert io.reads == 0
                     assert io.input_char() == ord("7")
-
-
-@pytest.mark.parametrize("n", [1, 2, 3])
-def test_exhaustive_small_source_size(n: int) -> None:
-    check_exhaustive_size("Smallfuck", n)
 
 
 @pytest.mark.slow

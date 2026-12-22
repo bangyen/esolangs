@@ -18,7 +18,6 @@ bf_derivative = true
 [proof_status]
 labels = ["finite lookup"]
 qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the same whatever its trip count"
-definitions = ["E = selected rotation and layout command bound, including raw digit walks, paired-cell guards and comment or constant loop allowances"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 267, "1" = 307, "2" = 307, "3" = 363, "4" = 291, "5" = 347, "6" = 347, "7" = 419 }, source_units = 243 }
@@ -97,32 +96,22 @@ scale = 1
 construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
-witnesses = "esolangs.languages.rotfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Paired cells halve the index walk: the worst row decodes a cell of 2 with
 # the last input 1.  The guards' cost is the largest over every phase, word
 # and cell.  From n=7 a fold's bound is loose.
-provider = "esolangs.languages.rotfuck.proof_formulas:execution"
-exact = true
-arities = [1, 2, 3, 4, 5]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} for the selected rotation and layout, including comments and constant loops", formula = "E" }
 
 [resource_evidence.workspace]
 # One row a cell, the strip and its two scratch cells peak at 2T+2. Paired,
 # the T cells are bits but for 2 (two) and -1 (eight), which W counts with the
 # decoder's counter. Forward constants wrap one extra bit.
-cases = [{ through = 6, expression = "C*(16+F+bl(S+80))+(1-C)*(W+n+8+bl(2T+6)+bl(X))+bl(L)+bl(n)" }, { expression = "C*(16+F+bl(S+80))+(1-C)*(W+5n+35+bl(2080L)+bl(2T+6))+bl(L)+bl(n)" }]
-source_terms = { names = ["C", "F", "S", "X", "W"], provider = "esolangs.languages.rotfuck.proof_formulas:workspace_terms" }
-exact = [2, 3]
-arities = [2, 3, 4, 5]
-first = 2
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. C marks constants, F forward; S, X count steps, W strip bits" }
 
 [resource_evidence.scaling]
 # From n=3 paired cells ship at pair counts T/8 each: T/2 pairs cost two
@@ -130,16 +119,8 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # index has n-1 inputs.  The cooked prefix uses one phase through n=6. The
 # raw prefix uses full five-input phases plus its leading remainder. The walk
 # strides form a geometric series of ratio 32 and alternate parity.
-cases = [
-    { through = 2, expression = "208" },
-    { through = 6, expression = "3T/2+79n+45" },
-    { expression = "3T/2+98+31n+(97⌊(n-1)/5⌋+16floor((⌊(n-1)/5⌋+((n-1)%5)%2)/2))/3-5min(1,((n-1)%5))+min((48(2^((n-1)%5)-1)%256),256-(48(2^((n-1)%5)-1)%256))+32(T/2-2^((n-1)%5))/93" },
-]
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 2
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: balanced row pairs, n=2..10" }
 
 [semantic_evidence]
 version = 1

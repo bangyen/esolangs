@@ -35,14 +35,6 @@ def _loop_peak(height: int) -> int:
     return 11 + max(width + 1, 2 * width - 2 + extra)
 
 
-def execution_terms(n: int, _: str) -> dict[str, int]:
-    """Longest literal chain or fully populated mask lookup."""
-    literal = 2 * max(n - 3, 0) + 2
-    k = mask_inputs(n)
-    packed = 3 + 5 * (k - 1) + 2 * ((n - k) // 2)
-    return {"E": max(literal, packed) if n >= 6 else literal}
-
-
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Price live locals, the loop frame and the input counters."""
     constant = program.startswith(("main{a,", "main{r{a,a,a,a,a,a,a,a=(in 0)}"))

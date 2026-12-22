@@ -59,19 +59,3 @@ def wide_bit(n: int, row: int) -> str:
     tag = (prefix >> selector) & 1 if selector < 56 else int(selector == 56)
     extra = row & ((1 << (n - 63)) - 1)
     return str(tag ^ (extra.bit_count() % 2))
-
-
-def resource_tables(n: int) -> tuple[str, ...]:
-    """Attain the sizes of the small diagrams and the exactly addressed banks."""
-    if 6 <= n <= 62:
-        return (packed_witness(n),)
-    if n > 62:
-        return ("".join(wide_bit(n, row) for row in range(1 << n)),)
-    small = (
-        "10",
-        "1001",
-        "11100001",
-        "1110110111001010",
-        "00010101100110100010110011011110",
-    )
-    return (small[n - 1],) if 1 <= n <= 5 else ()

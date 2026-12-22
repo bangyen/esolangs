@@ -61,39 +61,26 @@ scale = 1
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.vertical_bar.generator:vertical_bar_request"
-witnesses = "esolangs.languages.vertical_bar.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The writes once, the fold's turn, a detour per set input, and the loop to
 # its first repeat.
-expression = "5T+18n+15"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # T+2 tape cells and where they start, the pointer, and the counter's row,
 # column and heading.
-expression = "T+bl(T)+bl(2T+8n+7)+6"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Every input read: two rows of 2T+8n+8 columns, less the first's trailing
 # blank, and the newline.
-expression = "4T+16n+14"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

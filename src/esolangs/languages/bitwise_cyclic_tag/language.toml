@@ -96,9 +96,8 @@ scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
-witnesses = "esolangs.languages.bitwise_cyclic_tag.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The blocks are read in one pass: n+3+D+2B deletions and an append a
@@ -106,39 +105,18 @@ witnesses = "esolangs.languages.bitwise_cyclic_tag.tests.resource_witnesses:reso
 # commands each tag step: K is
 # ceil(S/P) passes for S its worst tag steps, about m^2 T near the size
 # crossover, hence T log**2 T.
-expression = "max(T+D*(D+1)/2+3D+3B+n+3, K)"
-source_terms = { names = ["B", "D", "K"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:execution_terms" }
-exact = true
-arities = [3, 4, 5, 6, 7, 8]
-first = 3
+growth = "T log**2 T"
 unit = "commands"
-description = { growth = "T log**2 T", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: D blocks of B rows, or K diagram passes" }
 
 [resource_evidence.workspace]
 # The queue peaks at D+2B bits of the blocks; at n=4 a counted walk's 3n+1
 # zeros are more, which W prices.
-cases = [
-    { through = 2, expression = "12T+17+bl(13T/2+n)" },
-    { expression = "max(8D+16B+17+bl(2T+D^2+6D+4B+n+4), W)" },
-]
-source_terms = { names = ["B", "D", "W"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: queue, answer, head, latch; W another route" }
 
 [resource_evidence.scaling]
-cases = [
-    { through = 2, expression = "13T/2+2n+3" },
-    { expression = "2T+D^2+6D+4B+2n+6" },
-]
-source_terms = { names = ["B", "D"], provider = "esolangs.languages.bitwise_cyclic_tag.tests.formulas:block_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 8]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: two a row, then D blocks of B rows" }
 
 [semantic_evidence]
 version = 1

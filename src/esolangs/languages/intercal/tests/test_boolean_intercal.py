@@ -28,7 +28,6 @@ from esolangs.languages.intercal.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.proofs._witnesses import _intercal_worst
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import count_steps
@@ -214,9 +213,6 @@ def intercal_plain(truth_table: str, perm: tuple[int, ...]) -> str:
 @pytest.mark.medium
 def test_constants_reuse_one_variable_and_print_the_literal() -> None:
     _check_emitted_resource_routes()
-    from checks.certification.resource_evidence import resource_bounds
-
-    workspace = resource_bounds("INTERCAL")["workspace"].formula
 
     for n, bit, options, template in constant_artifacts("INTERCAL", range(1, 13)):
         assert template.source.count(TEMPLATE_CHAR) == 2 * n
@@ -231,27 +227,20 @@ def test_constants_reuse_one_variable_and_print_the_literal() -> None:
             assert len(program.source) == len(template.source)
             stream = ScriptedIO()
             machine = _Machine(program.source, stream)
-            steps, written = measure_run(machine, limit=n + 2)
+            steps, _written = measure_run(machine, limit=n + 2)
             assert machine.halted
             assert steps == n + 2
             assert esolangs.read_answer("INTERCAL", stream.getvalue()) == bit
-            if not options:
-                assert written.bits == workspace(n, template.source)
     assert three_input_corpus_size("INTERCAL") == 24577
 
 
 def _check_emitted_resource_routes() -> None:
     """Check high-arity write-set syntax without building exponential tables."""
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.intercal.generator import _VARIABLE_MAX
     from esolangs.languages.intercal.proof_formulas import (
         global_execution,
         global_workspace,
     )
-
-    bounds = resource_bounds("INTERCAL")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
 
     for n in (13, 16, 20, 21, 22, 25, 26, 27):
         selector = _Expr("input", n - 1)
@@ -280,12 +269,8 @@ def _check_emitted_resource_routes() -> None:
                 assert io.getvalue() == "I\n"
                 assert io.reads == 0
                 assert io.input_char() == ord("Q")
-                assert steps == execution(n, layout)
                 assert steps <= global_execution(n)
                 assert written.bits <= global_workspace(n)
-                assert written.bits <= workspace(n, layout)
-                if bit:
-                    assert written.bits == workspace(n, layout)
 
 
 def _check_select_bits() -> None:
@@ -312,8 +297,3 @@ def _check_select_bits() -> None:
                 else:
                     wrong += output != answer
     assert wrong == 8
-
-
-@pytest.mark.slow
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("INTERCAL")

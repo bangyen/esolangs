@@ -119,19 +119,3 @@ def execution(n: int, p: str) -> int:
     # Comment cells execute without rotating; a retained count walk can visit
     # its body255*256/2 times. Default finite-rung formulas are unchanged.
     return bound + 32768 * sum(c not in ROTFUCK_CYCLES["backward"] for c in p)
-
-
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """Retain constant rotation details or the low-arity execution ceiling."""
-    if details := _constant_details(n, program):
-        rotation, size, _ = details
-        return {"C": 1, "F": int(rotation == "forward"), "S": size, "X": 0, "W": 0}
-    text = _decoded(program, forward=_forward(program))
-    cells = 2 << n
-    if _paired(text):
-        # One bit a cell and carrier, a second for a 2, seven more for a -1,
-        # and nine for the decoder's bias counter and answer.
-        strip = text[: text.index(",")]
-        cells = (1 << n) + 7 * strip.count("-") + strip.count("++") + 9
-    steps = execution(n, program) if n <= 6 else 0
-    return {"C": 0, "F": 0, "S": 0, "X": steps, "W": cells}

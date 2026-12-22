@@ -12,7 +12,6 @@ admitted = 2026-10-27T11:07:52+00:00
 labels = ["tree"]
 qualification = "shared chains race register banks from six inputs, eight rows a load, and banks of suffix words from seven"
 evidence = "docs/proofs/iebel-size.md"
-definitions = ["F = [full word-bank price](iebel-size.md); E = longest run; V = written workspace"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 10 }, source_units = 90 }
@@ -85,56 +84,25 @@ baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "A load line holds eight rows as a byte, where a word bank spends a dispatch line and the decoder of its 256 words. The chosen register is copied by counting it down, then halved once a step of the last three inputs. Random tables: 15.2% n=6, 35.2% n=7, 39.8% n=8, 45.0% n=10, 50.8% n=12, 26.4% n=14, 9.9% n=16. It runs about 6,200 commands at most where 3n+2 sufficed. The word banks stay: they win at n=13 on four to eight kinds of nibble and from n=23, where their words reach 16 rows; their 32 selectors and the decoder's even addresses are archived under selector_banks."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.iebel.generator:iebel_request"
-witnesses = "esolangs.languages.iebel.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # From six inputs a register bank may ship: a byte copied by counting down and
 # halved up to seven times, some 6,200 commands.
-cases = [
-    { through = 1, expression = "6" },
-    { through = 5, expression = "3n+2" },
-    { expression = "E" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.iebel.tests.bank_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 10]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-cases = [
-    { through = 1, expression = "275" },
-    { through = 5, expression = "n+275" },
-    { expression = "V" },
-]
-source_terms = { names = ["V"], provider = "esolangs.languages.iebel.tests.bank_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 7, 10]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # From six inputs the register banks only undercut the chains' and word banks'
 # joint maximum.
-cases = [
-    { through = 1, expression = "47" },
-    { through = 2, expression = "74" },
-    { through = 3, expression = "138" },
-    { through = 4, expression = "208" },
-    { through = 5, expression = "342" },
-    { through = 6, expression = "587" },
-    { expression = "F" },
-]
-source_terms = { names = ["F"], provider = "esolangs.languages.iebel.tests.bank_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 10, 14]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

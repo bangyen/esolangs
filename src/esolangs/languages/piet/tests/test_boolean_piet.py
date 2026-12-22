@@ -339,13 +339,7 @@ def test_compact_majority_is_smaller() -> None:
 
 
 def _check_majority() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.piet.interpreter import _Machine
-
-    bounds = resource_bounds("Piet")
-    bound_area = bounds["scaling"].formula
-    bound_steps = bounds["execution"].formula
-    bound_written = bounds["workspace"].formula
 
     for n in range(3, 9):
         for inverted in (False, True):
@@ -357,22 +351,15 @@ def _check_majority() -> None:
                 assert isinstance(image, Raster)
                 image = Raster.from_png(image.to_png())
                 scale = 3 if options == {"scale": 3} else 1
-                if not options:
-                    assert _codels(image) <= bound_area(n, image)
-                    most_steps = bound_steps(n, image)
-                    most_written = bound_written(n, image)
                 for row in (0, 1, (1 << n) // 3, (1 << n) - 1):
                     io = ReadFirstIO("\n".join(f"{row:0{n}b}") + "\n7\n", expected=n)
                     machine = _Machine(image, io, scale=scale)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = count_steps(machine, 9999, written=written)
+                    count_steps(machine, 9999, written=written)
                     assert io.getvalue() == table[row]
                     assert io.reads == n
                     assert io.past_end == 0
                     assert io.input_token() == "7"
-                    if not options:
-                        assert steps <= most_steps
-                        assert written.bits <= most_written
     # Ignored reads before, between and after the five essential positions.
     selected = (1, 2, 4, 6, 7)
     table = "".join(
@@ -384,7 +371,7 @@ def _check_majority() -> None:
         for row in (0, 1, 170, 511):
             io = ReadFirstIO("\n".join(f"{row:09b}") + "\n7\n", expected=9)
             machine = _Machine(image, io, scale=1)
-            steps = count_steps(machine, 9999)
+            count_steps(machine, 9999)
             assert io.getvalue() == table[row]
             assert io.reads == 9
             assert io.past_end == 0
@@ -435,7 +422,6 @@ def _check_constants() -> None:
 
 def _check_pairs() -> None:
     """Exercise both polarities, spare cells and ignored inputs."""
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.piet.interpreter import _Machine
 
     language = esolangs.Language("Piet")
@@ -451,10 +437,6 @@ def _check_pairs() -> None:
             assert result.answer == expected
             assert result.observation.input_reads == n
 
-    bounds = resource_bounds("Piet")
-    bound_area = bounds["scaling"].formula
-    bound_steps = bounds["execution"].formula
-    bound_written = bounds["workspace"].formula
     for n in (7, 8):
         rng = random.Random(184700 + n)
         table = "".join(rng.choice("01") for _ in range(1 << n))
@@ -466,19 +448,12 @@ def _check_pairs() -> None:
                 image = esolangs.generate("Piet", truth_table, **options).source
                 assert isinstance(image, Raster)
                 image = Raster.from_png(image.to_png())
-                if not options:
-                    assert _codels(image) <= bound_area(n, image)
-                    most_steps = bound_steps(n, image)
-                    most_written = bound_written(n, image)
                 for row in (0, (1 << n) // 3, (1 << n) - 1):
                     io = ScriptedIO("\n".join(f"{row:0{n}b}") + "\n7\n")
                     machine = _Machine(image, io, scale=1)
                     written = WrittenState(machine.workspace_snapshot())
-                    steps = count_steps(machine, 9999, written=written)
+                    count_steps(machine, 9999, written=written)
                     assert io.getvalue() == truth_table[row]
                     assert io.reads == n
                     assert io.past_end == 0
                     assert io.input_token() == "7"
-                    if not options:
-                        assert steps <= most_steps
-                        assert written.bits <= most_written

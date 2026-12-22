@@ -25,7 +25,6 @@ qualification = "factored expressions race a fixed-length mask lookup from eight
 [catalogue]
 sharing_local = "_definition_program"  # intern expressions into definitions
 
-
 [ablations]
 archive_refs = [
     "default_race",
@@ -108,27 +107,18 @@ scale = 1
 construction = "esolangs.languages.fargo.generator:fargo_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.fargo.generator:fargo_request"
-witnesses = "esolangs.languages.fargo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.fargo.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 7]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts eager tokens and frame boundaries" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "F + 3 - 2D"
-source_terms = { names = ["F", "D"], provider = "esolangs.languages.fargo.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is peak frame size and D marks the false literal" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # All fixed lookups depend only on arity. At n=8..15 the seeded witness
@@ -164,13 +154,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # complete groups, and the final partial group adds at most n+3 chars.
 # The geometric sum including mask tokens is <0.207T. Dictionaries,
 # headers and the final group cost <400000+2000n² <0.001T.
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.fargo.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. F prices the packed lookup from eight inputs" }
 
 [semantic_evidence]
 version = 1

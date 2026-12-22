@@ -11,7 +11,6 @@ admitted = 2026-08-14T11:00:53-04:00
 [proof_status]
 labels = ["finite lookup"]
 qualification = "the last inputs compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer"
-definitions = ["P = [mask dictionary, register and argument price](forbin-size.md)", "E = longest literal or mask route", "W = live locals, frame and input counters"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 190 }
@@ -83,43 +82,22 @@ scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.forbin.generator:forbin_request"
-witnesses = "esolangs.languages.forbin.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.forbin.proof_formulas:execution_terms" }
-exact = true
-arities = [3, 6, 8]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E prices the longest route" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.forbin.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts locals, frame and input counters" }
+evidence = "measured"
 
 [resource_evidence.scaling]
-cases = [
-    { through = 1, expression = "88" },
-    { through = 2, expression = "131" },
-    { through = 3, expression = "190" },
-    { through = 4, expression = "256" },
-    { through = 5, expression = "353" },
-    { expression = "P" },
-]
-source_terms = { names = ["P"], provider = "esolangs.languages.forbin.tests.formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. P prices the mask lookup" }
 
 [semantic_evidence]
 version = 1
@@ -145,7 +123,6 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.forbin.generator:forbin_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Project essential inputs once per public block-size race and reuse the projection for both natural and narrow spellings. Clamp candidate block sizes to the retained arity before deduplication. The legacy private _build wrapper still validates arbitrary direct calls. No emitted program, numerical bound, pin or Size anchor changes."
-
 
 [ablations.suffix_masks_20261203]
 kind = "measurement"

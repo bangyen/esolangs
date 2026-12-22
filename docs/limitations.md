@@ -392,8 +392,7 @@ in the [generator ledger](proofs/index.md#generator-ledger).
 Route races, layout residues, address widths and noncoincident peaks
 can make upper bounds loose. For example, Slow ACV Mammalian's lists
 have fixed residues once the arity and essential set are known, so their
-individual maxima cannot all occur together. Exact fenced ranges and
-current formulas live in the ledger. The archived notes retain the
+individual maxima cannot all occur together. The archived notes retain the
 measurements, witnesses and reopening conditions for the older audits.
 
 - Bleh reaches its packed source length at five through 23 inputs. Its

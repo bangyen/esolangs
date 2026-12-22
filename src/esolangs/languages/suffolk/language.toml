@@ -79,27 +79,18 @@ scale = 1
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
-witnesses = "esolangs.languages.suffolk.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "L + R"
-source_terms = { names = ["R"], provider = "esolangs.languages.suffolk.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: R is the prefix through the first read: one pass, then EOF" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.suffolk.proof_formulas:workspace_terms" }
-exact = true
-arities = [3, 5, 6]
-first = 3
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks over a feasible row and its EOF restart" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # One skipped round in the two halves' sweep is the longest table: two fully
@@ -120,17 +111,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # 51n + 816.  Each of its T/4-1 steps costs 3.  The cheapest level path costs
 # at most (35k+9)/2 over k rows: a finite check over every reachable vector
 # of path costs (test_level_paths_stay_under_their_price).
-cases = [
-    { through = 5, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+489" },
-    { through = 6, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+485" },
-    { through = 7, expression = "15T/2+3·2^⌊(n+1)/2⌋+3·2^⌊n/2⌋+51n+484" },
-    { expression = "43T/8+3·2^⌊n/2⌋+3·2^⌊(n-1)/2⌋+51n+817" },
-]
-exact = [4, 5, 6, 7]
-arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-first = 4
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [ablations.quarter_sweep_20261220]
 kind = "replay"

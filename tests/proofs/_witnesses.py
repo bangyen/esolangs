@@ -1,4 +1,4 @@
-"""Shared witness builders and scheduling for resource formula tests."""
+"""Shared witness builders and sparse-row scheduling."""
 
 import random
 from collections.abc import Callable
@@ -423,120 +423,12 @@ def _intercal_chars_worst(n: int) -> str:
 
 
 def band_marks(band: str | None, case: str) -> list[pytest.MarkDecorator]:
-    """Marks for a band; a weekly case names the ledger cell it alone checks."""
+    """Marks for a band; a weekly case names what it alone checks."""
     if band is None:
         return []
     if band == "weekly":
         return [pytest.mark.weekly, pytest.mark.cost_evidence(f"ledger: {case}")]
     return [getattr(pytest.mark, band)]
-
-
-#: (language, n) whose witness build alone passes the fast band, to its band:
-#: Back's n = 15 and 16 builds take 1.8 s and 3.8 s, n = 17 takes 9 s.
-#: Bleh's ten n = 18 tables take 1.7 s to generate between them, its
-#: ten n = 21 tables 9.4 s, its
-#: n = 22 tables 18.5 s, its n = 23 scaling test 23.8 s.
-#: Arities past the last one that adds a proof term run weekly: Bleh 21-23
-#: and Quassaunt 20, 21 only re-confirm the n - 4 loss term, ~1 min a run.
-#: Stisp's tables at n = 18 take 1.6 s to generate between them.
-#: S*bleq's scaling cases at n = 21..25 run 10.1 s at n = 21, doubling
-#: per arity (the tree build over the corpus tables dominates; the
-#: packed witness alone generates in 2.1-28.7 s over the same range).
-#: They run weekly: 19 and 20 already reach the 7-digit chunks per push,
-#: and the chunk width is one rule; n = 25 took 221 s on CI.
-#: A case above a language's first per-push arity only backs a ledger
-#: range, so it runs weekly: Back 17, Stisp 20, INTERCAL 18-24.
-#: INTERCAL's scaling cases at n = 20..23 run 25 s, 47 s, 90 s and
-#: 151 s alone (corpus generations dominate; n = 24 checks the bound).
-#: INTERCAL at n = 14 and 15 measured 9.0 s and 10.8 s on CI (weekly
-#: runs of 2026-11-02) -- over the 3 s fast band, with the formulas
-#: themselves holding in both runs; n = 16 stayed inside the band.
-#: Circuit Diagram at n = 11 measured 7.6 s and 8.9 s on CI in two
-#: consecutive weekly runs (2026-11-02), again with the formula holding;
-#: a repeat overrun at that margin is the band, not a flake.
-_WITNESS_BAND = {
-    ("Smallfuck", 15): "medium",  # One dense source-size witness takes 1.4 s.
-    ("Smallfuck", 16): "medium",
-    ("Smallfuck", 17): "slow",
-    ("brainfuck", 15): "medium",
-    ("brainfuck", 16): "medium",
-    ("brainfuck", 17): "medium",
-    ("brainfuck", 18): "slow",  # One dense size witness takes over ten seconds.
-    ("brainfuck", 19): "slow",
-    ("brainfuck", 20): "slow",
-    ("Line", 8): "medium",  # 3.6 s to materialize the scaling corpus.
-    ("Line", 9): "medium",  # 5.2 s to materialize the scaling corpus.
-    ("Line", 10): "medium",  # 17 s to materialize the scaling corpus.
-    ("Line", 11): "medium",  # 4.4 s over drawn scanlines.
-    ("Line", 12): "medium",  # 9.1 s over drawn scanlines.
-    ("Line", 13): "slow",  # 16.6 s on CI, run 50852368297.
-    ("Line", 14): "slow",  # 20.2 s on CI, run 47883859719.
-    ("Qrain", 17): "medium",  # 1.9-2.7 s on CI.
-    ("Qrain", 18): "medium",  # 3.7 s on CI.
-    ("Qrain", 20): "slow",  # 17.7 s on CI.
-    ("Unary", 4): "medium",  # 3.1 s on CI.
-    ("Unary", 5): "medium",  # 3.4 s on CI.
-    ("2D-Reverse", 15): "medium",  # 2.7 s.
-    ("2D-Reverse", 16): "medium",  # 6.4 s.
-    ("Hot", 12): "medium",  # 6.1 s.
-    ("Fargo", 16): "medium",  # 1.8-3.2 s on CI, run 48355715181.
-    ("Globe", 22): "slow",  # 15.5 s.
-    ("Circuit Diagram", 11): "medium",
-    ("Back", 15): "medium",
-    ("Back", 16): "medium",
-    ("Back", 17): "weekly",
-    ("BrainIf", 25): "weekly",  # Same seven-digit pair regime as 23.
-    ("BrainIf", 24): "weekly",
-    ("BrainIf", 23): "slow",
-    ("BrainIf", 22): "slow",  # 10.03 s for the full scaling corpus.
-    ("BrainIf", 21): "slow",  # 5.31 s for the full scaling corpus.
-    ("Bleh", 18): "medium",
-    ("Bleh", 21): "weekly",
-    ("Bleh", 22): "weekly",
-    ("Bleh", 23): "weekly",
-    ("Quassaunt", 20): "weekly",
-    ("Quassaunt", 21): "weekly",
-    ("Stisp", 20): "weekly",
-    ("Stisp", 18): "medium",
-    ("INTERCAL", 14): "medium",
-    ("INTERCAL", 15): "medium",
-    ("INTERCAL", 17): "medium",
-    ("INTERCAL", 18): "weekly",
-    ("INTERCAL", 19): "weekly",
-    ("INTERCAL", 20): "weekly",
-    ("INTERCAL", 21): "weekly",
-    ("INTERCAL", 22): "weekly",
-    ("INTERCAL", 23): "weekly",
-    ("INTERCAL", 24): "weekly",
-    ("S*bleq", 21): "weekly",
-    ("S*bleq", 22): "weekly",
-    ("S*bleq", 23): "weekly",
-    ("S*bleq", 24): "weekly",
-    ("S*bleq", 25): "weekly",
-}
-
-
-# language-owners: ["Unary"]
-#: Unary's length is 8 to the power of its Brainfuck program's, past the
-#: generation cap on every shape; its ledger cases use the few tables that fit.
-SHAPES_REFUSED = {"Unary"}
-
-# language-owners: ["B-tapemark", "Caballo", "Dimensional", "Kiss", "Malbolge",
-#                   "ROTfuck", "SLOW ACV MAMMALIAN", "Unlambda",
-#                   "Very logical esolang", "Yayimhere-like esolang II"]
-#: Widest arity run below eight, each next one past 20 CPU-seconds (2026-12-19).
-SHAPES_WIDEST = {
-    "B-tapemark": 7,
-    "Caballo": 6,
-    "Dimensional": 6,
-    "Kiss": 7,
-    "Malbolge": 3,
-    "ROTfuck": 6,
-    "SLOW ACV MAMMALIAN": 6,
-    "Unlambda": 6,
-    "Very logical esolang": 7,
-    "Yayimhere-like esolang II": 3,
-}
 
 
 class SparseRows(NamedTuple):

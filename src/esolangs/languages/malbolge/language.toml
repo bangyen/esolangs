@@ -14,7 +14,6 @@ execution = 17
 [proof_status]
 labels = ["exception"]
 qualification = "positional two-answer cells through sixteen inputs; at seventeen, each 15-bit prefix has a three-answer word and one shared spill slot; finite source space excludes some eighteen-input tables ([construction](#malbolge-bound))"
-definitions = ["K = the sum of peak register, memory, halt and input-cursor widths for constant one", "M = the maximum commands across tables and rows", "R = the last source cell: two past the last table, or at n=7..9 the last stub"]
 
 [proof_status.audit]
 totality = "Exception"
@@ -35,7 +34,6 @@ evidence = "docs/proofs/index.md#malbolge-bound"
 [catalogue]
 folding_constant = "direct constant builder after all reads: 88/86 characters for zero/one over n=1..17; a constant half or quarter costs what random does (15,260 characters at n=12), and from n=16 every table fills the 59,049-word store"
 folding_ignored = "every nonconstant table from n=16 fills the 59,049-word store; at n=17 the projection build tied packed's size and ran 11,039-11,182 commands against 8,954"
-
 
 [ablations]
 archive_refs = [
@@ -106,9 +104,8 @@ when = "past seventeen inputs."
 table = "n=18 random 1"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
-corpus = "esolangs.languages.malbolge.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.sparse]
 # Named rows exercise the packed decoder.
@@ -117,22 +114,14 @@ arities = [17]
 bands = { "17" = "medium" }
 
 [resource_evidence.execution]
-expression = "M"
-source_terms = { names = ["M"], provider = "esolangs.languages.malbolge.proof_formulas:worst_execution_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. M counts the prefix and longest reachable stub through 16 inputs, then 9075" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "K"
-source_terms = { names = ["K"], provider = "esolangs.languages.malbolge.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. K counts the larger constant program’s peak component widths" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # Low hubs and lane stubs below the tables hold arities one through eleven;
@@ -141,20 +130,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # The continuation page raises arities twelve through fourteen; twelve's
 # follows its last stub, lane 44.
 # The whole 3^10-cell store is used from sixteen.
-cases = [
-    { through = 11, expression = "R+1" },
-    { through = 12, expression = "11997" },
-    { through = 13, expression = "15260" },
-    { through = 14, expression = "21831" },
-    { through = 15, expression = "52480" },
-    { expression = "59049" },
-]
-source_terms = { names = ["R"], provider = "esolangs.languages.malbolge.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 5]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

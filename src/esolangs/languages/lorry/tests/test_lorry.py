@@ -148,13 +148,10 @@ def test_chunks_answer_with_ignored_inputs(live: int) -> None:
             assert _run(source, " ".join(bits)).split()[0] == str(answer), row
 
 
-def test_swinging_levels_meet_the_chunk_bounds() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    bounds = resource_bounds("Lorry")
+def test_swinging_levels_ship_their_sizes() -> None:
     for n, shipped in ((10, 6506), (12, 19548)):
         source = str(esolangs.generate("lorry", swinging_levels(n)).source)
-        assert len(source) == shipped <= bounds["scaling"].formula(n, source)
+        assert len(source) == shipped
 
 
 @pytest.mark.parametrize("dropped", [2, 5])

@@ -45,11 +45,6 @@ def bank_price(n: int) -> tuple[int, int]:
     return fixed + spaces + digits, tokens
 
 
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price the full uniform alphabet from five inputs."""
-    return {"F": bank_price(n)[0] if n >= 5 else 0}
-
-
 def execution_terms(n: int, _: str) -> dict[str, int]:
     """Count the last selector, zero prefix and longest suffix path."""
     if n < 5:

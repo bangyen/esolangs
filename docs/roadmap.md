@@ -3,18 +3,6 @@
 This page lists work that is still open. Finished work lives in the git
 history; standing rules and proved limits are in [limitations](limitations.md).
 
-## Exact at-most cells
-
-These ledger cells claim an upper bound, not the attained worst case:
-scaling for 1 + i (from n=7), BFStack (from n=5), Blindfolded Arithmetic (from n=5), brainfuck (from n=5), Caballo (from n=10), COD, Collatz Multiverse (from n=5), Decleq (n=5..10), Dragon eater 67 loves eating children (from n=8), IEBEL (from n=6), kxgxyo (from n=9), Line (from n=6), Lorry (from n=9), Markont (from n=3), oBrainfuck (from n=5), Painfuck (n=5..10, 12, 14), REFRACTRAN (from n=5), Shakespeare (from n=5), StackFlow (n=10, 11, 13..15, 17, 18, from n=20), Suffolk (from n=8) and Trml (n=5, 6, 9, 10).
-Execution for artppeice (from n=10), B-tapemark (n=7, 8), BFStack (from n=5), Bleh (from n=4), brainfuck (from n=4), Circlefuck (from n=7), COD (from n=4), CreativeScript v2 (n=9), Dimensional (from n=9), Emblema (from n=7), IEBEL (from n=6), im a queue (from n=4), LaserFuck (from n=9), Lorry (from n=9), oBrainfuck (from n=4), Painfuck (n=5..8), S*bleq (n=6), StackFlow (from n=11), Subleq (n=7, 10) and Trml (n=10), and
-workspace for _@/" (from n=6), A Painter Ant (from n=7), BFStack (from n=5), Bleh (from n=4), Blindfolded Arithmetic (from n=7), brainfuck (from n=4), BrainIf (from n=10), Circlefuck (from n=4), Collatz Multiverse (from n=5), Combientièm (from n=6), CreativeScript v2 (n=7..11), Dimensional (from n=6), EGL (n=4, 6, from n=9), Emblema (from n=7), IEBEL (from n=6), im a queue (from n=4), IRC trench (from n=6), LaserFuck (from n=9), Lorry (from n=9), Markont (from n=4), oBrainfuck (from n=4), ROTfuck (from n=4), SendStuff (from n=7), Shakespeare (from n=4), StackFlow (from n=6), Trml (n=5, 6), Tubes (from n=7) and Yayimhere-like esolang II (from n=4), likewise.
-SLOW ACV MAMMALIAN's full-set maximum is unproved at n=18 alone (outside the
-ledger's arities): enumeration covers n<=17, the removal argument n>=19.
-Prove each exact or show the bound is attained; a proof never gates a generator.
-Race size cells pin a raced route instead: 2D-Reverse from n=10, LaserFuck at n=4..6, Back,
-Backstroke at n=4, 5, /// at n=7.
-
 ## Counting-gap size work
 
 Worst of three random tables' size over `T / log2(A)` at n=12
@@ -206,8 +194,7 @@ saves ~5%: both routers of a pair carry its lists.  An exact split is a
 [wall](limitations.md#optimizations-not-shipped).
 
 Combientièm left the list at 22.1 (from 25.4) after its bindings moved
-to the inputs' Comp entries (13.1% at n=8 on 200 tables); its step
-ledger is now exact.
+to the inputs' Comp entries (13.1% at n=8 on 200 tables).
 
 Taglate left the list at 7.8 (from 27.1) after each input halved the leaves
 in one fixed pass instead of spelled rotations (71.2% at n=8 on random

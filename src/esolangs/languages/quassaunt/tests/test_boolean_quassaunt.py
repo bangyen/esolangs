@@ -13,7 +13,6 @@ from esolangs.languages.quassaunt.tests.formulas import _chars
 from esolangs.languages.quassaunt.tests.resource_witnesses import balanced_size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -87,11 +86,6 @@ def test_constants_read_every_input(n: int, bit: str) -> None:
 
 
 def _check_store_loop() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    bounds = resource_bounds("Quassaunt")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
 
     table = "00110110"
     baseline_steps = {}
@@ -100,18 +94,12 @@ def _check_store_loop() -> None:
         for row in (0, 1, 7):
             io = ReadFirstIO(f"{row:03b}Q", expected=3)
             machine = _Machine(program, io)
-            steps, measured = measure_run(machine)
+            steps, _measured = measure_run(machine)
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
             assert not machine.globals["##Errormessage"]
             assert machine.globals["[_x]"] == frozenset({""})
-            assert steps <= execution(3, program)
-            if "@@[_step]" in program.split():
-                assert steps == execution(3, program) - row.bit_count()
-                assert measured.bits <= workspace(3, program)
-            else:
-                assert measured.bits == workspace(3, program)
             if not options:
                 baseline_steps[row] = steps
             else:
@@ -119,11 +107,6 @@ def _check_store_loop() -> None:
                     "%%Concatenate"
                 )
     assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 214848
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Quassaunt")
 
 
 @pytest.mark.medium

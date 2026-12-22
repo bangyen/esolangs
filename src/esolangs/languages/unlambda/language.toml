@@ -14,7 +14,6 @@ backlinks = 89
 [proof_status]
 labels = ["tree"]
 qualification = "each half is a `d` promise, forced by the `?` test that selects it, since an argument spelled inline would be evaluated before the application; the shipped node instead returns `s` over its selected promises, so a repeated subtree bound once as a promise reaches every half below, and the plain tree stays a candidate; dense tables ship a flat list of one-character row pairs, indexed by doubling"
-definitions = ["P = the program's leaves, each k and s counted twice ([why it is linear](unlambda-workspace.md))"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 117, "3" = 117, "4" = 180, "5" = 180, "6" = 217, "7" = 217 }, source_units = 83 }
@@ -123,18 +122,13 @@ scale = 1
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-witnesses = "esolangs.languages.unlambda.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.unlambda.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 7]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible continuation" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # The constant continuation peaks at depth two. Cached depths do not count as workspace.
@@ -142,29 +136,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The pair list (F) peaks the same on every table at its worst row
 # (n=3..10, notes/leads-20261219b/unl_ws.py).
 # C constant, P term weight, W any other tree's bits over every row.
-expression = "C*(32n+17)+W+R*(48P-96n-215)+F*max(216T+553,2473)+min(1,C+R+F)*bl(n)"
-source_terms = { names = ["C", "R", "P", "W", "F"], provider = "esolangs.languages.unlambda.tests.formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # _pair_list races at every n: T/2 backticks and T/2 element chars, 18 for
 # the first bit's read and 35 for each of the next n-2, 4 for the last read
 # and 49 for the selector: T+35n-2.  An ignored input halves T and costs 4 for
 # 35.  Parity ships it at n=3..14.  Exhaustive through n=3.
-cases = [
-    { through = 1, expression = "24" },
-    { through = 2, expression = "62" },
-    { expression = "T+35n-2" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

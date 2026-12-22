@@ -71,9 +71,8 @@ scale = 1
 construction = "esolangs.languages.unsquare.generator:unsquare_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.unsquare.generator:unsquare_request"
-witnesses = "esolangs.languages.unsquare.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # A leaf of S cells pushes in at most 3S commands and pops in S.
@@ -82,13 +81,8 @@ witnesses = "esolangs.languages.unsquare.tests.resource_witnesses:resource_table
 # for the tail. The generator uses essential arity for its branch depth.
 # E: a shared program's exact worst, rows run in lockstep and merged
 # (shared.py:shared_bounds).
-expression = "max(4T/2^max(0,⌊(n-3)/2⌋)+79n+3max(0,⌊(n-3)/2⌋)+26,E)"
-source_terms = { names = ["E"], provider = "esolangs.languages.unsquare.proof_formulas:execution_terms" }
-exact = true
-arities = [8, 9]
-first = 8
+growth = "sqrt T"
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit} past n={previous}: 12- or 14-cell loops, E a shared run" }
 
 [resource_evidence.workspace]
 # Let d=floor((n-3)/2), B=2^(n-d), and b=n-d. From n=8 the
@@ -108,33 +102,15 @@ description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula
 # Reduced arities lose by the stack and the shorter source.
 # The first three arities are exhaustive.
 # W: a shared program's exact peak (shared.py:shared_bounds).
-cases = [
-    { through = 1, expression = "max(25,W)" },
-    { through = 2, expression = "max(31,W)" },
-    { through = 3, expression = "max(37,W)" },
-    { through = 4, expression = "max(48,W)" },
-    { through = 5, expression = "max(53,W)" },
-    { through = 6, expression = "max(71,W)" },
-    { through = 7, expression = "max(82,W)" },
-    { expression = "max(2^(n-floor((n-3)/2))+n-floor((n-3)/2)+8+(floor((n-3)/2)+2)n+2(n%2)+2bl(n),W)" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.unsquare.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared" }
 
 [resource_evidence.scaling]
 # Let d be the branch depth. A projected input can add at most
 # 2*2^d characters, which the loss of table entries already pays.
 # Parity retains every input and has no compressible runs.
-expression = "T+T/2^max(0,⌊(n-3)/2⌋)+16·2^max(0,⌊(n-3)/2⌋)+10(n-max(0,⌊(n-3)/2⌋))+10"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [semantic_evidence]
 version = 1

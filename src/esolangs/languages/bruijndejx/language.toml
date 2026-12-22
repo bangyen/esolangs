@@ -9,7 +9,6 @@ admitted = 2026-11-17T12:00:00-05:00
 [proof_status]
 labels = ["tree"]
 qualification = "decision tree of ? reads through a two-way read combinator Q and an ignoring read I; multi-parent residuals are named once, raced arithmetically against the inline tree; dense tables instead index a [flat list of residual names](bruijndejx-size.md), each level dropping half the entries left on input 1"
-definitions = ["K = a listed program's most transitions, walked over its states between reads"]
 
 [ablations]
 version = 1
@@ -60,9 +59,8 @@ scale = 1
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
-witnesses = "esolangs.languages.bruijndejx.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Only depths >=2 can have two distinct parents and add a lookup.
@@ -71,41 +69,19 @@ witnesses = "esolangs.languages.bruijndejx.tests.resource_witnesses:resource_tab
 # names at height h are at most h chars. This beats the inline tree.
 # A list drops half the entries left at each read, about 5T/2 transitions
 # at four rows a name; K is its exact worst row.
-expression = "max(10n+3+max(0,n-2),K)"
-source_terms = { names = ["K"], provider = "esolangs.languages.bruijndejx.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 6, 7]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
-expression = "P + bl(n)"
-source_terms = { names = ["P"], provider = "esolangs.languages.bruijndejx.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P sums the component peaks along one path" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # The race never exceeds the inline tree: 3T leaf + 2(T - 1) branch chars
 # + 14-char Q header; a fold saves >= 3 and the I header costs 12.
-cases = [
-    { through = 2, expression = "20n+3" },
-    { through = 4, expression = "32n-34" },
-    # sharing_bound.py prices four-row supports and parent references at each level.
-    { through = 5, expression = "132" },
-    # docs/proofs/bruijndejx-size.md: lists of 2-, 4- and 8-row residuals.
-    { through = 8, expression = "T+2n+106" },
-    { through = 14, expression = "T/2+2n+240" },
-    { expression = "359T/1024+2n+3260" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

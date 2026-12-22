@@ -7,10 +7,6 @@ admitted = 2026-12-03T13:34:20+00:00
 
 [proof_status]
 labels = ["tree"]
-definitions = [
-    "K = the program's worst rewrites, walked over its states between reads, or 0 for a tree of bare bits",
-    "W = 8 bits an atom of the program's largest expression, plus 2bl(n), or 0 for such a tree",
-]
 qualification = "? selects a half, ? k k k discards the choice on equal halves, and a bare bit prints; or the tree is applied to shared arguments and a leaf is a short combinator that makes them read the last one or two inputs and print. Symmetric tables from five inputs use a [list indexed by set-bit count](phone-profile.md). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list"
 
 [ablations]
@@ -73,54 +69,30 @@ construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_r
 notes = "One native O per extra input and one R pair per extra cell. Ten-input parity fell from 963 to 111 characters."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.one_866_025_4037.generator:one_866_025_4037_request"
-witnesses = "esolangs.languages.one_866_025_4037.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # K is the program's exact worst (proof_formulas). Coded leaves cost a
 # constant after the tree's at most 2 a level. A shared program takes a
 # read and a selector a level, the selector dropping the rest of its
 # list, so O(n + Σw) for level widths w: linear.
-cases = [
-    { through = 4, expression = "max(2n,K)" },
-    { expression = "max(7n+5,K)" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.one_866_025_4037.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "rewrites"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # W is the program's exact worst (proof_formulas): the expression is the
 # program less what it has dropped, plus copied arguments or list items.
 # A tree never copies, so its (size + 1)/2 atoms at the start are its peak.
-cases = [
-    { through = 2, expression = "max(16T-8+2bl(n),W)" },
-    { expression = "max(8T+48+2bl(n),W)" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.one_866_025_4037.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Two-row leaves cost 3 a read and 1 a leaf, 2T-3, and 14 of arguments.
 # It is attained where every pair of halves differs and every four-row
 # code has 5 characters.
-cases = [
-    { through = 2, expression = "4T - 3" },
-    { expression = "2T + 11" },
-]
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; a skip is never longer" }
 
 [semantic_evidence]
 version = 1

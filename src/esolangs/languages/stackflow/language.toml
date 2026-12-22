@@ -130,8 +130,7 @@ labels = ["parameterized tree"]
 qualification = "a node pushes its 0 child on stack 1 and its 1 child on stack 2 and pops its input's stack, whose `0` pops 1 and `1` pops 2, so the child the input selects runs next; the subtable halves on each read, a leaf pushes its bit onto the never-popped output stack, which prints it, and pops an added halt-only stack; ignored inputs sit under garbage or a read input that is never popped past, or on the output stack, whose initial contents are not printed; from six essential inputs the table may instead be a stack's initial contents, popped once per unit of the high inputs' index, which a Horner counter builds in unary, doubling on each read, the last block's halves then picked by the low ones"
 
 [resource_evidence]
-witnesses = "esolangs.languages.stackflow.tests.resource_witnesses:resource_tables"
-version = 2
+version = 3
 construction = "esolangs.languages.stackflow.generator:stackflow_request"
 
 [resource_evidence.execution]
@@ -141,16 +140,8 @@ construction = "esolangs.languages.stackflow.generator:stackflow_request"
 # 12 steps = 52*2^h + 6h + 93 - (-1)^h, two more with two low inputs (h=4..11).
 # One low input wins only through n=9: it stores twice the blocks.  Three low
 # inputs and the packed columns' 2n+5 stay below.
-cases = [
-    { through = 5, expression = "2n + 2" },
-    { through = 9, expression = "floor((26T + 6n + 88)/12)" },
-    { expression = "floor((13T + 6n + 106)/12)" },
-]
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Each decision pops its own symbol, pushes both children, then pops one
@@ -158,24 +149,14 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # From n=6 a stored table is priced by its walk, every other stack at its
 # fullest, four counter tokens a unit of the count: 935 against 661 at n=8,
 # 1831 against 1299 at n=9.
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.stackflow.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit} per generated program. W maximizes the stack payload over every path" }
 
 [resource_evidence.scaling]
 # The diagram's worst case through n=5, then the stored table's, whose
 # witness holds every block kind equally often (stackflow-size.md).
-expression = "S"
-source_terms = { names = ["S"], provider = "esolangs.languages.stackflow.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 19]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices every stack's text" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 4, "1" = 6, "2" = 4, "3" = 8, "4" = 4, "5" = 6, "6" = 4, "7" = 8 }, source_units = 716 }

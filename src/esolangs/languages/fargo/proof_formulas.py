@@ -1,6 +1,5 @@
 """Resource proofs for generated straight-line Boolean expressions."""
 
-from esolangs.languages.fargo._lookup import best_lookup
 from esolangs.languages.fargo.interpreter import _prepare_source
 
 
@@ -66,9 +65,3 @@ def execution_terms(_: int, program: str) -> dict[str, int]:
     for name, definition in definitions.items():
         cost[name] = 1 + tokens_cost(definition.code)
     return {"E": sum(2 + tokens_cost(call) for call in calls)}
-
-
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Small exact expression maxima, followed by the shortest fixed lookup."""
-    finite = (14, 24, 51, 91, 149, 254, 398)
-    return {"F": finite[n - 1] if n <= len(finite) else best_lookup(n)[0]}

@@ -61,21 +61,6 @@ def bank_price(n: int) -> int:
     return total + 10 * entries + (entries // alphabet) * child_digits
 
 
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price the source maximum from six inputs."""
-    return {"F": bank_price(n) if n >= 6 else 0}
-
-
-def execution_terms(n: int, _: str) -> dict[str, int]:
-    """Race the tree's longest path with the bank's, at any kept inputs."""
-    bank = 0
-    for kept in range(6, n + 1):
-        selector, suffix = bank_bits(kept)
-        path = 4 * kept + 2 * suffix + 3 * (1 << selector) + 9
-        bank = max(bank, path + 5 * (n - kept))
-    return {"E": max(7 * n + 10, bank)}
-
-
 def workspace_terms(n: int, _: str) -> dict[str, int]:
     """Price the terminal cursor and the longest selector flag stack."""
     if n < 6:

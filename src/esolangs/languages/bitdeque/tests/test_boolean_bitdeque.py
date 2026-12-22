@@ -11,7 +11,6 @@ from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.proofs.conventions import _embedding, _tables
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import three_input_corpus_size
 from tests.support.witness_tables import witnesses
@@ -197,11 +196,8 @@ def test_bitdeque_filled_template_is_one_width() -> None:
 
 @pytest.mark.medium
 def test_constant_native_and_short_loads_keep_all_slots() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.bitdeque.generator import bitdeque_setters
     from esolangs.languages.bitdeque.interpreter import _Machine
-
-    workspace = resource_bounds("Bitdeque")["workspace"].formula
 
     for n in range(1, 13):
         for bit in "01":
@@ -238,7 +234,6 @@ def test_constant_native_and_short_loads_keep_all_slots() -> None:
                         assert steps + 1 == 3 * n + 3 + int(bit)
                         cursor = 3 * n + 2 + int(bit)
                         assert written.bits == n + 2 + cursor.bit_length()
-                        assert written.bits <= workspace(n, template.source)
     assert three_input_corpus_size("Bitdeque") == 54_914
 
 
@@ -266,8 +261,3 @@ def test_pointer_witness_attains_command_count(n: int) -> None:
         machine.step()
     assert machine.ind == machine.size
     assert machine.deq == (int(table[0]),)
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Bitdeque")

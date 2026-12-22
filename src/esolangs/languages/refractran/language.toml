@@ -6,7 +6,6 @@ admitted = 2026-11-01T16:02:12-05:00
 labels = ["parameterized tree"]
 qualification = "the high inputs select a fraction whose numerator holds a chunk of rows, or three fractions select each child in a reduced decision DAG. Parity counts input exponents in pairs"
 
-definitions = ["S = [priced bank or diagram](refractran-size.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 16, "5" = 16, "6" = 18, "7" = 16 }, source_units = 59 }
@@ -102,45 +101,25 @@ scale = 1
 construction = "esolangs.languages.refractran.generator:refractran_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.refractran.generator:refractran_request"
-witnesses = "esolangs.languages.refractran.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.refractran.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts forward scans, path reflections and the final dump" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.refractran.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts the peak integer, cursor and flags on a feasible row" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # Exhaustive through four inputs.  S is the lesser of the widest diagram's and
 # the fullest bank's price: 198, 1246, 2107 and 6758 at n=5, 9, 10 and 12,
 # where random tables reach 154, 952, 1617 and 5496.
-cases = [
-    { through = 1, expression = "13" },
-    { through = 2, expression = "38" },
-    { through = 3, expression = "75" },
-    { through = 4, expression = "111" },
-    { expression = "S" },
-]
-source_terms = { names = ["S"], provider = "esolangs.languages.refractran.tests.source_size:scaling_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S prices full banks or diagrams" }
 
 [semantic_evidence]
 version = 1

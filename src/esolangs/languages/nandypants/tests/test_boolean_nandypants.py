@@ -23,10 +23,8 @@ def test_every_row_prints_its_answer() -> None:
 
 
 def _check_constants() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.nandypants.interpreter import _Machine
 
-    workspace = resource_bounds("Nandypants")["workspace"].formula
     for n in range(1, 13):
         for bit in "01":
             commands = 8 * n + 11 + 2 * int(bit)
@@ -51,7 +49,6 @@ def _check_constants() -> None:
                         written.bits
                         == (commands - 1).bit_length() + n.bit_length() + 15
                     )
-                    assert written.bits <= workspace(n, program)
                     assert machine.state.remaining == 0
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Nandypants") == 25214

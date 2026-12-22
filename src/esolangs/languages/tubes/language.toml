@@ -107,9 +107,8 @@ scale = 1
 construction = "esolangs.languages.tubes.generator:tubes_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.tubes.generator:tubes_request"
-witnesses = "esolangs.languages.tubes.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # K is a program's longest run, read off its drawing
@@ -119,16 +118,8 @@ witnesses = "esolangs.languages.tubes.tests.resource_witnesses:resource_tables"
 # lookup's is 3T+5n+6 less its stored zeros, at least one through n=4 and two
 # at n=5.  A diagram enters no cell twice, and its cells stay under the
 # other routes' maxima.  n=1 exhaustive (4 tables): at most 9, on 00.
-cases = [
-    { through = 1, expression = "9" },
-    { expression = "K" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.tubes.tests.formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} <= 3T+5n+5: cells on the longest path" }
 
 [resource_evidence.workspace]
 # Through n=5 the row lookup ships: row zero writes one cell per 1 entry,
@@ -149,12 +140,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the diagram, all 32,896 at n=8), and another width needs a zero in each
 # of its rows.  Measured equal at n=6; from n=7 such tables ship paired
 # cells, half as many of at most one bit more, so the bound is not reached.
-provider = "esolangs.languages.tubes.tests.formulas:workspace"
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "T log T"
 unit = "bits"
-description = { growth = "T log T", claim = "at most", template = "{claim} {formula}; table/index cells", formula = "(n-1)T+2(R+C)-11+bl(width-1)+bl(height-1)+2n+6+bl(2n-1) from n=8, an R-by-C plane" }
 
 [resource_evidence.scaling]
 # Three rows by the longer of row 0, T_k + 1 + ones <= 2T, and row 1,
@@ -188,19 +175,8 @@ description = { growth = "T log T", claim = "at most", template = "{claim} {form
 # draws about the plane one arity down.  Paired cells only race, and a table
 # of an eighth each 11, 01 and 10 pairs, then random, fills a row with ones
 # and one with threes in every encoding: it ships that plane, n=6..16.
-cases = [
-    { through = 1, expression = "18" },
-    { through = 4, expression = "3max(2T,T+3n+4)" },
-    { through = 5, expression = "189" },
-    { through = 6, expression = "270" },
-    { through = 7, expression = "430" },
-    { expression = "(2^⌊n/2⌋+2)(2^(⌊(n+1)/2⌋+1)+8)" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 30, "1" = 28, "2" = 28, "3" = 26, "4" = 28, "5" = 26, "6" = 26, "7" = 24 }, source_units = 51 }

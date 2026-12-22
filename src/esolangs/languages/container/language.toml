@@ -14,7 +14,6 @@ admitted = 2021-05-18T21:49:00-04:00
 [proof_status]
 labels = ["finite lookup"]
 qualification = "the tree and threshold sum race packed word differences. A one-tick prefix selects the word and the low inputs select its answer"
-definitions = ["P = [packed word and decoder price](container-size.md)", "E = scheduled exit tick", "W = container and exit-code peaks"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 296 }
@@ -88,45 +87,24 @@ scale = 1
 construction = "esolangs.languages.container.generator:container_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.container.generator:container_request"
-witnesses = "esolangs.languages.container.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.container.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 7]
-first = 1
+growth = "sqrt T"
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}. E counts through the scheduled exit tick" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "W + 2bl(n)"
-source_terms = { names = ["W"], provider = "esolangs.languages.container.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 7]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W counts container and exit-code peaks" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # n=5: one word sequence prices 454 on both packed and threshold routes and
 # ships the tree (349); 453 is attained (tests/test_packed.py).
-cases = [
-    { through = 1, expression = "164" },
-    { through = 2, expression = "239" },
-    { through = 3, expression = "334" },
-    { through = 4, expression = "356" },
-    { through = 5, expression = "453" },
-    { expression = "P" },
-]
-source_terms = { names = ["P"], provider = "esolangs.languages.container.tests.source_size:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. P prices the packed lookup" }
 
 [semantic_evidence]
 version = 1

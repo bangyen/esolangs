@@ -98,45 +98,28 @@ scale = 1
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.super_snusp.generator:super_snusp_request"
-witnesses = "esolangs.languages.super_snusp.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The popcount route uses one fewer command per read and at most n+1
 # literal bits. The accumulator holds at most n, and the table and
 # cursors are bounded by the positional lookup limits. Every one-input
 # table counts, one command short; one minus row 1 attains from n=2.
-cases = [
-    { through = 1, expression = "27" },
-    { expression = "digits(2^(T-1))+8n+19" },
-]
-exact = true
-arities = [1, 2, 3, 5, 6]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: straight line" }
 
 [resource_evidence.workspace]
 # W: a folded program's bits over every row (proof_formulas), 0 for one
 # literal.  A fold stages a dense stretch (at most T bits) in cell 2 beside
 # cell 1's shifted number (at most T+1 bits): 388 bits at n=8, against
 # 298 for the one literal and 2T+2n+15+bl(L)+bl(n) = 555 at most.
-expression = "max(W,(1-min(W,1))*(T+2n+14+bl(L)+bl(n)))"
-source_terms = { names = ["W"], provider = "esolangs.languages.super_snusp.proof_formulas:workspace_terms" }
-exact = true
-arities = [5, 6, 7, 8, 9]
-first = 5
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: one literal, or a fold's W" }
 
 [resource_evidence.scaling]
-formula_ref = "execution"
-exact = true
-arities = [1, 2, 3, 5]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: one row" }
 
 [semantic_evidence]
 version = 1

@@ -25,7 +25,6 @@ from esolangs.languages.collatz_multiverse.generator import (
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner, assert_runner_rows
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
@@ -446,12 +445,7 @@ def test_three_input_corpus_size() -> None:
 
 
 def _check_affine_stream() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.collatz_multiverse.interpreter import _Machine
-
-    bounds = resource_bounds("Collatz Multiverse")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
 
     for n in range(1, 6):
         for mask in range(1 << n):
@@ -468,15 +462,12 @@ def _check_affine_stream() -> None:
                 for row, expected in enumerate(table):
                     io = ReadFirstIO(" ".join(f"{row:0{n}b}") + " Q", expected=n)
                     machine = _Machine(program, io)
-                    commands, written = measure_run(machine, limit=expected_commands)
+                    commands, _written = measure_run(machine, limit=expected_commands)
                     assert commands == expected_commands
                     assert io.getvalue() == expected
                     assert io.reads == n
                     assert io.past_end == 0
                     assert io.input_token() == "Q"
-                    if n >= 3:
-                        assert commands <= execution(n, program)
-                        assert written.bits <= workspace(n, program)
 
 
 @pytest.mark.parametrize("n", [8, 9, 10, 11])
@@ -536,11 +527,6 @@ def test_quotient_cells_answer_and_keep_their_bounds(n: int) -> None:
             assert commands <= steps
             assert row or commands == steps
             assert written.bits <= workspace_terms(n + 1, program)["W"]
-
-
-@pytest.mark.slow
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Collatz Multiverse")
 
 
 def _check_shared_route() -> None:

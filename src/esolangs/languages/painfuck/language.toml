@@ -78,9 +78,8 @@ scale = 1
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
-witnesses = "esolangs.languages.painfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The streaming suffix takes at most nine commands, plus one early halt.
@@ -89,41 +88,20 @@ witnesses = "esolangs.languages.painfuck.tests.resource_witnesses:resource_table
 # From n=5 the lookup's word has at most n² values of 9/2 commands, and its
 # closing loop at most 12 passes of seven. A symmetric table's count takes
 # 4n²+8n+floor((n+1)/2), the flag banks floor((3n²+3)/4)+20n+4, both below.
-cases = [
-    { through = 1, expression = "5" },
-    { through = 2, expression = "9" },
-    { through = 4, expression = "2n+6" },
-    { expression = "5n²+9n+60" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-expression = "P + bl(L) + bl(2n-1) + bl(n)"
-source_terms = { names = ["P"], provider = "esolangs.languages.painfuck.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. P prices tape, origin, pointer and loop peaks" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # A streamed four-row tail costs at most ten characters. A split costs
 # four, including the one arm's halt. From n=5 the lookup's values take at
 # most 15/4 characters a cell in its best setting (docs/proofs/painfuck-size.md).
-cases = [
-    { through = 1, expression = "5" },
-    { through = 4, expression = "7T/2-4" },
-    { expression = "T+5n+30" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

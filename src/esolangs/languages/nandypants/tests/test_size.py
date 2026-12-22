@@ -9,13 +9,7 @@ from esolangs import Language
 from esolangs.generation.decision import saturated_residual_levels
 from esolangs.languages.nandypants.generator import _chains
 from esolangs.languages.nandypants.tests.resource_witnesses import chain_table
-from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.witness_tables import row_bits
-
-
-@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
-def test_exhaustive_size(n: int) -> None:
-    check_exhaustive_size("Nandypants", n)
 
 
 @pytest.mark.parametrize("n", [6, 7, 9, 10, 11, 12])

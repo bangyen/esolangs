@@ -141,9 +141,8 @@ scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
-witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Past n=6, full-support tables ship the 11-row four-lane lookup (area 11T+176
@@ -153,12 +152,8 @@ witnesses = "esolangs.languages.clockwise.tests.resource_witnesses:resource_tabl
 # d holds <= min(2^d, H-3), the last <= 4) satisfies WH <= 11T+176 and takes
 # <= 4W+2S+2H-40 <= 954 < 956 at n=7, 1434 < 1856 at n=8, and O(sqrt(nT)) <
 # 7T+4n+32 for all n>=7 (notes/clockwise-rows). Count routes are O(n^2).
-expression = "7T+4n+32"
-exact = true
-arities = [7, 8]
-first = 7
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} past n={previous}" }
 
 [resource_evidence.workspace]
 # A full positional return reaches accumulator 2^n only when the last
@@ -184,18 +179,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # diagram has (H - 1)(W - 1) < 11T + 176 < 16T from n = 7, so its rows and
 # columns take <= n + 5 bits; at n = 6 no H <= 19, W with HW <= 880 takes
 # more than 11.  Flat (m <= 4) and count routes stay below from n = 6.
-cases = [
-    { through = 1, expression = "113" },
-    { through = 2, expression = "174" },
-    { through = 3, expression = "57n+53+bl(5T+8n+3)" },
-    { through = 4, expression = "287" },
-    { expression = "58n+54" },
-]
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: 7n-character queue" }
 
 [resource_evidence.scaling]
 # The count route occupies five rows of 3n^2 + 9n + 10 columns.
@@ -208,17 +193,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # stacked box (2T + 9n + 2)(2n + 15) is always larger.
 # At n>=6 the four-lane lookup has 11 rows and width T+16 (area 11T+176); at
 # n=4 and 5 its bottom band's rail sets the width, 44 and 56 (484 and 616).
-cases = [
-    { through = 3, expression = "25T+40n+20" },
-    { through = 4, expression = "11T+308" },
-    { through = 5, expression = "11T+264" },
-    { expression = "11T+176" },
-]
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 2
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} past n={previous}" }
 
 [semantic_evidence]
 version = 1

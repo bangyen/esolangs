@@ -8,12 +8,6 @@ admitted = 2026-08-13T17:57:16-04:00
 [proof_status]
 labels = ["linear lookup"]
 qualification = "the first input partitions planting, then weighted jumps, the first of them runs to marks, and one selector address a three-cell pair"
-definitions = [
-    "G = groups of pairs a mark heads in each half of the table, 0 for none",
-    "D = characters that runs to marks save over spelled strides",
-    "M = commands the all-zero row spends on groups",
-]
-
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 73, "1" = 73, "2" = 73, "3" = 73, "4" = 107, "5" = 107, "6" = 72, "7" = 72 }, source_units = 169 }
@@ -78,37 +72,22 @@ scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
-witnesses = "esolangs.languages.bit_tilde.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # A walk over a half passes every group's head, mark and flag.
-expression = "19T/4+18n+124+M"
-source_terms = { names = ["M"], provider = "esolangs.languages.bit_tilde.proof_formulas:step_terms" }
-exact = true
-arities = [4, 5, 6, 8, 9]
-first = 4
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: planting and two walks" }
 
 [resource_evidence.workspace]
-expression = "3T/2+6G+50+bl(3T/2+6G+42)+bl(L)+bl(n)"
-source_terms = { names = ["G"], provider = "esolangs.languages.bit_tilde.proof_formulas:group_terms" }
-exact = true
-arities = [4, 5, 6, 8]
-first = 4
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: tape and cursors" }
+evidence = "measured"
 
 [resource_evidence.scaling]
-expression = "3T+19n+106-D"
-source_terms = { names = ["D"], provider = "esolangs.languages.bit_tilde.proof_formulas:size_terms" }
-exact = true
-arities = [4, 5, 6, 7, 8, 9, 10]
-first = 4
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: minority planting" }
 
 [semantic_evidence]
 version = 1

@@ -59,44 +59,21 @@ def test_invalid_status_cannot_grant_an_exemption(case: str) -> None:
         data["ledger"][0]["labels"] = []
     else:
         original = data["ledger"][0]["resources"]
-        for changes in (
-            {"growth": "linera"},
-            {"claim": "unproven"},
-            {"claim": []},
-            {"template": "{claim} {formula.__class__}"},
-            {"template": "{claim} {formula!r}"},
-            {"template": "{claim} {formula:>2}"},
-            {"template": "{formula}"},
-            {"unexpected": 1},
+        for column, changes in (
+            ("execution", {"growth": "linera"}),
+            ("execution", {"unit": "characters"}),
+            ("workspace", {"evidence": "hoped"}),
+            ("scaling", {"claim": "worst"}),
         ):
             broken = copy.deepcopy(original)
-            broken["execution"]["description"].update(changes)
-            with pytest.raises(ValueError, match=r"invalid|resource"):
+            broken[column].update(changes)
+            with pytest.raises(ValueError, match="invalid"):
                 parse_descriptions(broken)
-        broken = copy.deepcopy(original)
-        broken["execution"]["description"]["claim"] = "worst"
-        broken["execution"]["exact"] = False
-        with pytest.raises(ValueError, match="exact"):
-            parse_descriptions(broken)
-        broken = copy.deepcopy(original)
-        broken["execution"] = {"qualitative": {"growth": "linear", "text": "why"}}
-        with pytest.raises(ValueError, match="qualitative"):
-            parse_descriptions(broken)
-        cased = next(
-            (entry["resources"], column)
-            for entry in data["ledger"]
-            for column, row in entry["resources"].items()
-            if isinstance(row, dict) and "cases" in row
-        )
-        broken = copy.deepcopy(cased[0])
-        broken[cased[1]]["description"]["template"] = "{claim} {formula} {unit}"
-        with pytest.raises(ValueError, match="drop"):
-            parse_descriptions(broken)
         broken = copy.deepcopy(original)
         del broken["scaling"]
         with pytest.raises(ValueError, match="schema"):
             parse_descriptions(broken)
-        data["ledger"][0]["scaling"] = False
+        data["ledger"][0]["resources"] = broken
     with pytest.raises(ValueError, match=r"invalid|unknown|duplicate|missing"):
         status.validate(data)
 

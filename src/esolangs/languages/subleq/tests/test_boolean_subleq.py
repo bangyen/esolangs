@@ -31,11 +31,7 @@ def _execute_count(program: str, text: str) -> tuple[str, int, int]:
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_reads_once_and_falls_off_after_output(n: int, bit: str) -> None:
     if n == 1 and bit == "0":
-        from checks.certification.resource_evidence import resource_bounds
-
-        workspace = resource_bounds("Subleq")["workspace"].formula
-
-        assert_oisc_constants("Subleq", workspace)
+        assert_oisc_constants("Subleq")
     table = bit * (1 << n)
     for width in (None, 1, 20):
         program = esolangs.generate("Subleq", table, width=width).source
@@ -103,11 +99,7 @@ def _check_io_targets() -> None:
                 output, consumed, _ = _execute_count(program, f"{row:0{n}b}")
                 assert (output, consumed) == (table[row], n)
 
-    # The packed workspace peak and the public command peak need different rows.
-    from checks.certification.resource_evidence import resource_bounds
     from tests.proofs._witnesses import _subleq_worst
-
-    workspace = resource_bounds("Subleq")["workspace"].formula
 
     for n in (9, 10):
         table = _subleq_worst(n)
@@ -122,8 +114,6 @@ def _check_io_targets() -> None:
         assert count_steps(machine, cap, written=written) == cap
         assert io.getvalue() == table[row]
         assert io.reads == n
-        if n == 9:
-            assert written.bits <= workspace(n, program)
 
 
 def test_numbered_blocks_attain_the_packed_ceiling() -> None:

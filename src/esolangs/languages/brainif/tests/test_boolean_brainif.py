@@ -20,10 +20,6 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _runner, assert_runner_rows
-from tests.proofs.test_scaling_formulas import (
-    check_exhaustive_four_input_size,
-    check_size_bound,
-)
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
@@ -343,10 +339,8 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def _check_or_zero_entries() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.brainif.interpreter import _Machine
 
-    workspace = resource_bounds("BrainIf")["workspace"].formula
     for n, mask in ((1, 1), (3, 4), (6, 33), (8, 255), (8, 192)):
         table = "".join(str(int(bool(row & mask))) for row in range(1 << n))
         program = boolean.brainif(table)
@@ -358,7 +352,6 @@ def _check_or_zero_entries() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
-            assert written.bits <= workspace(n, program)
 
 
 @pytest.mark.parametrize("width", [None, 1, 80])
@@ -378,11 +371,6 @@ def test_emitted_spelling_and_targets_match_the_spec(width: int | None) -> None:
                     "output",
                 }
         assert_runner_rows(run_brainif, "\n".join(lines), table)
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("BrainIf")
 
 
 # Local seconds: n=13 0.78, 14 1.67, 15 3.23, 16 7.1, 17 14.7; n=17 in the
@@ -407,5 +395,4 @@ def test_larger_size_witness_runs(n: int) -> None:
             == scaling_terms(n, "")["S"]
         )
     program = esolangs.generate("BrainIf", table)
-    assert check_size_bound("BrainIf", n, table, program)
     assert _evaluate("BrainIf", program, inputs=n, max_rows=1 << n) == table

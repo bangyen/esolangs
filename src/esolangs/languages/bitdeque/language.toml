@@ -8,7 +8,6 @@ admitted = 2020-07-13T15:19:36-04:00
 [proof_status]
 labels = ["parameterized tree"]
 qualification = "the load stores each input on the deque; each node pops its bit and jumps to the selected child; from six inputs the tree competes with unary selectors dispatching to shared suffix words"
-definitions = ["F = [uniform suffix-word price](bitdeque-size.md); V = peak written workspace"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 23, "4" = 25, "5" = 25, "6" = 23, "7" = 21 }, source_units = 178 }
@@ -110,54 +109,23 @@ baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "The selector stayed eight wide at every size. It now takes a third of the inputs above the suffix, up to 64 ways, halving the prefix forks at each step. Random tables: 1.1% n=12, 3.1% n=14, 7.0% n=16, 8.7% n=17, 11.1% n=19, 12.0% n=20."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.bitdeque.generator:bitdeque_request"
-witnesses = "esolangs.languages.bitdeque.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-cases = [
-    { through = 1, expression = "16" },
-    { through = 2, expression = "20" },
-    { through = 11, expression = "7n + 10" },
-    { expression = "E" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.bitdeque.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # At halt the cursor equals the filled program length. The arity-wide
 # maximum and its pointer-placement witness are proved in bitdeque-size.md.
-cases = [
-    { through = 1, expression = "7" },
-    { through = 2, expression = "9" },
-    { expression = "V" },
-]
-source_terms = { names = ["V"], provider = "esolangs.languages.bitdeque.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-cases = [
-    { through = 1, expression = "98" },
-    { through = 2, expression = "155" },
-    { through = 3, expression = "266" },
-    { through = 4, expression = "372" },
-    { through = 5, expression = "564" },
-    { expression = "F" },
-]
-source_terms = { names = ["F"], provider = "esolangs.languages.bitdeque.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

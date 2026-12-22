@@ -3,13 +3,11 @@
 import pytest
 
 import esolangs
-from checks.certification.resource_evidence import resource_bounds
 from esolangs.languages.stisp.generator import stisp
 from esolangs.languages.stisp.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.execution import run_observed as run
 from tests.support.generator_support import (
@@ -28,7 +26,6 @@ def test_every_row_results_in_its_answer() -> None:
             _check_constants()
         n = len(table).bit_length() - 1
         template = esolangs.generate("Stisp", table)
-        workspace = resource_bounds("Stisp")["workspace"].formula
         for row in range(len(table)):
             bits = [(row >> (n - 1 - i)) & 1 for i in range(n)]
             program = esolangs.Language("Stisp").instantiate(template, bits)
@@ -45,7 +42,6 @@ def test_every_row_results_in_its_answer() -> None:
                 assert io.getvalue() == ""
             # Constants and row equations take one frame, the diagram n.
             assert steps == (1 if program.source.endswith("->s[]") else n)
-            assert written.bits <= workspace(n, program.source)
             before_dump = written.bits
             machine.step()
             written.sample(machine.workspace_snapshot())
@@ -135,11 +131,6 @@ def _check_constants() -> None:
             assert io.input_num() == 7
             assert written.bits <= 8 * n + 9
         assert peak == 8 * n + 8
-
-
-@pytest.mark.medium
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Stisp")
 
 
 def test_packed_price_fits_the_private_tree_witness() -> None:

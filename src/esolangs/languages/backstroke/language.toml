@@ -60,37 +60,25 @@ tests = [
 labels = ["parameterized tree"]
 qualification = "input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; a halving route, a shared diagram or a set-count profile ships when shorter"
 
-definitions = ["W = [tape ID bound](backstroke-workspace.md)"]
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.backstroke.generator:backstroke_request"
-witnesses = "esolangs.languages.backstroke.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # E: a used input and its router take a step each, an ignored input and its
 # two nops three; then the halt and the print, three steps later on a block
 # route.  One read input is worst, 3n+1; a block route reads three or more.
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.backstroke.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: input routers, then the halt" }
 
 [resource_evidence.workspace]
 # W: instructions only permute the tape, so the IDs a fill creates, the
 # pointer's last cell and two flags price a program over its 2^n fills
 # (proof_formulas): O(T) cells of O(n) bits.  The largest is reached on
 # random and climbed tables at n = 1..8 (2026-12-19).
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.backstroke.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices the tape IDs and pointer" }
 
 [resource_evidence.scaling]
 # Through five inputs S is the worst halving route: all but one entry
@@ -98,16 +86,10 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # subtables a level ship as a shorter diagram: exact through n=3.  From
 # six the block route, whose length no table changes, is shorter, and a
 # random table reaches it.
-expression = "S"
-source_terms = { names = ["S"], provider = "esolangs.languages.backstroke.proof_formulas:size_terms" }
-exact = [1, 2, 3, 6, 7, 8, 9]
 # n=4, 5 race: S is the halving route's worst, reached by the lone-zero
 # table, which ships a shorter diagram.
-race = { provider = "esolangs.languages.backstroke.proof_formulas:route_sizes", arities = [4, 5], routes = { halving = [338, 600] } }
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula} {unit}. S is the shorter of the worst halving route and the block route" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 135 }

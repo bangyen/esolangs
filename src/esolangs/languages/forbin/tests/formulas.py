@@ -1,6 +1,5 @@
 """Price the full suffix dictionary and its shortest mandatory mask arguments."""
 
-from esolangs.languages.forbin.generator import mask_inputs
 from esolangs.languages.forbin.proof_formulas import name_span
 
 
@@ -54,7 +53,3 @@ def packed_price(n: int, k: int) -> int:
         - short_arguments
     )
     return len("main{\n") + reads + 1 + setup + register + 1 + branches + leaves + 1
-
-
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    return {"P": packed_price(n, mask_inputs(n)) if n >= 6 else 0}

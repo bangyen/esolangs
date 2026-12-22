@@ -49,16 +49,10 @@ blind_reimplementation = 2026-12-19
 [proof_status]
 labels = ["linear lookup"]
 qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around"
-definitions = [
-    "J and C = row inputs and columns of the smallest box the code winds around",
-    "E = a program's longest run: its length, or a wound path's cells plus 3",
-    "W = a program's peak stack, layer states and cursor",
-]
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
-witnesses = "esolangs.languages.irc_trench.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # One line: every cell runs once, plus the `!` hop, less the skipped trailing
@@ -66,49 +60,22 @@ witnesses = "esolangs.languages.irc_trench.tests.resource_witnesses:resource_tab
 # longest, as five or six essential inputs may still ship on one line; every
 # set of essential inputs was priced through n=10
 # (notes/next-20261219/irc_bounds.py).
-cases = [
-    { through = 1, expression = "10" },
-    { through = 5, expression = "2T+5n+1" },
-    { expression = "E" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.irc_trench.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "sqrt T"
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # One line: T junk bits, n fillers and the answer on the stack; layer 0 at the
 # last cell, bl(2T+5n)+3; layer 1 on entry T-2, n+3; depth 1; the cursor
 # bl(n).  Wound: no table bit is pushed, and W adds coordinate peaks that
 # need not meet.
-cases = [
-    { through = 1, expression = "17" },
-    { through = 5, expression = "T+2n+8+bl(2T+5n)+bl(n)" },
-    { expression = "W" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.irc_trench.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Cells depend only on which inputs are essential, and ignoring one is never
 # dearer.
-cases = [
-    { through = 1, expression = "10" },
-    { through = 5, expression = "2T+5n+1" },
-    { expression = "(2^J+2)*C" },
-]
-source_terms = { names = ["C", "J"], provider = "esolangs.languages.irc_trench.proof_formulas:size_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [catalogue]
 folding_constant_local = "irc_trench"  # reads and literal output

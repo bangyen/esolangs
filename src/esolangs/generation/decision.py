@@ -44,22 +44,6 @@ def saturated_residual_levels(n: int) -> int:
     return highest - (n < highest + (1 << highest))
 
 
-def residual_count_bound(n: int, *, include_constants: bool = True) -> int:
-    """Sum distinct subtable caps over internal levels, before reduction."""
-    if n <= 1:
-        return n
-
-    # Excluding the two constant subtables moves only the h=1, n=2
-    # tie, where the count is unchanged.
-    saturated = saturated_residual_levels(n)
-
-    # Shallower levels use their position caps. Only build the small
-    # towers at the saturated end, where their exponents are at most n.
-    prefix = (1 << (n - saturated)) - 1
-    tail = sum(1 << (1 << h) for h in range(1, saturated + 1))
-    return prefix + tail - (0 if include_constants else 2 * saturated)
-
-
 class DecisionLayers(NamedTuple):
     """Immutable child maps in physical input order, including constant layers."""
 

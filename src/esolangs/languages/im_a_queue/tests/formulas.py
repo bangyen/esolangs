@@ -30,12 +30,6 @@ def _splits(n: int) -> list[_Split]:
     return splits
 
 
-def row_terms(n: int, _source: str) -> dict[str, int]:
-    """Return G rows of W entries, the split of the largest source."""
-    rows = 1 << (n - 1) // 2
-    return {"G": rows, "W": (1 << n) // rows}
-
-
 def execution_terms(n: int, _source: str) -> dict[str, int]:
     """Return S, the largest size, and D, the most removals under it.
 

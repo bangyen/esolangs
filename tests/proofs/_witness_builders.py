@@ -149,12 +149,6 @@ def _befunge_worst(n: int) -> str:
     return "".join(str((i >> (n - k)).bit_count() & 1) for i in range(1 << n))
 
 
-# language-owners: ["Circlefuck"]
-def _row_one(n: int) -> str:
-    """Row 1 only: every input essential, not symmetric."""
-    return "01" + "0" * ((1 << n) - 2)
-
-
 def _back_worst(n: int) -> tuple[str, ...]:
     """Retain Back's old fixtures and append derived source/execution witnesses."""
     width = 1 << n

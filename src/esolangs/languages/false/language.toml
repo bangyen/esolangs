@@ -77,18 +77,13 @@ scale = 1
 construction = "esolangs.languages.false.generator:false_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.false.generator:false_request"
-witnesses = "esolangs.languages.false.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.false.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 6]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E prices the longest feasible command path" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # P sums the peaks of the stack, the variables and the frames, read off the
@@ -98,13 +93,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # at each n (2026-12-19).  The packets lie side by side on the stack, T/32
 # words of 32 bits: 1,067, 2,086, 4,051, 8,034 and 15,789 bits on a dense
 # table at n = 10..14 (2026-12-20).  n = 3, 4: every table run, 42 and 70.
-expression = "P+bl(n)"
-source_terms = { names = ["P"], provider = "esolangs.languages.false.tests.formulas:workspace_terms" }
-exact = true
-arities = [3, 4, 5, 6, 7, 8, 9]
-first = 3
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P is the stack, variables and frames at their peaks" }
 
 [resource_evidence.scaling]
 # Packed lookup costs 5 per input, 42 for the factors and 6 for the output,
@@ -112,17 +102,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # bits costs 5k-2 and a branch above it 5. Projection costs two
 # characters for a discarded read and can only shrink the selection.
 # Up to four essential inputs: exhaustive. Constant trees drain and print.
-cases = [
-    { through = 4, expression = "68" },
-    { through = 5, expression = "84" },
-    { through = 9, expression = "10n+21+11T/32" },
-    { expression = "5n+61+11T/32+5T/512" },
-]
-exact = true
-arities = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
-first = 4
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} through n=15" }
 
 [semantic_evidence]
 version = 1

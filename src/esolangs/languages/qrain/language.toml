@@ -12,7 +12,6 @@ admitted = 2026-10-29T22:17:36-04:00
 labels = ["tree"]
 qualification = "shared flag trees race a prefix that writes one word of answer flags; the suffix addresses a flag pair and supplies the ASCII tail"
 
-definitions = ["F = exact character count from the [word layout](qrain-size.md)"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 52, "1" = 52, "2" = 52, "3" = 52, "4" = 74, "5" = 74, "6" = 81, "7" = 89 }, source_units = 94 }
@@ -59,37 +58,23 @@ scale = 1
 construction = "esolangs.languages.qrain.generator:qrain_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.qrain.generator:qrain_request"
-witnesses = "esolangs.languages.qrain.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.qrain.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible queue route" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.qrain.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. W sums component peaks on a feasible queue route" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # Opposite word endings and one fewer set bit attain the two-polarity average.
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.qrain.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1
@@ -98,7 +83,6 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/qrain/tests/oracle_checks.py::check_raw_qrain",
 ]
-
 
 [ablations.word_flags_20261203]
 kind = "measurement"

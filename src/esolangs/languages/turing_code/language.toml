@@ -79,21 +79,15 @@ scale = 1
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.turing_code.generator:turing_code_request"
-witnesses = "esolangs.languages.turing_code.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # A live input at tape position i costs 2N+2(M-i-1)+5 steps for
 # N table cells and marker position M. Ignored inputs cost two steps
 # each. Cleanup and print cost N+3. Every row takes these same trips.
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.turing_code.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts table and input cells crossed by each sweep" }
 
 [resource_evidence.workspace]
 # A decode pass can widen a cell's code. For each feasible input prefix,
@@ -102,26 +96,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # maximizing their bit widths. Once decoding finishes, later filters
 # only erase cells. The maximum tape charge and the final head width
 # are attained on the same run, independently of the unread suffix.
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.turing_code.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices the widest live tape, head and state" }
 
 [resource_evidence.scaling]
 # Full dictionaries and equal tape multiplicities maximize each compulsory
 # depth. One balanced table attains all of them and stops the deeper race.
 # The construction and projection maximum are in docs/proofs/turing-code-size.md.
 # S is the exact maximum at every arity, so the old 32T ceiling is dropped.
-expression = "S"
-source_terms = { names = ["S"], provider = "esolangs.languages.turing_code.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. S prices the best packed depth on a uniform block alphabet" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 80, "1" = 80, "2" = 80, "3" = 80, "4" = 80, "5" = 80, "6" = 80, "7" = 80 }, source_units = 323 }

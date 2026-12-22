@@ -113,11 +113,6 @@ def _full_price(layout: _Layout) -> int:
     return total + (q * groups // alphabet) * child_digits
 
 
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the full bank price from eight inputs."""
-    return {"F": bank_price(n) if n >= 8 else 0}
-
-
 def execution_terms(n: int, _: str) -> dict[str, int]:
     """The longest bank path reads all ones and prints zero."""
     selector, suffix = bank_widths(n) if n >= 8 else (0, 0)

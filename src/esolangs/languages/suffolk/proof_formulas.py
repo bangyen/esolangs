@@ -6,11 +6,6 @@ from itertools import product
 from typing import NamedTuple
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Count the prefix through the first read, where the next pass sees EOF."""
-    return {"R": program.index(",") + 1}
-
-
 def _read(cell: int) -> str:
     return ">" * cell + "<"
 

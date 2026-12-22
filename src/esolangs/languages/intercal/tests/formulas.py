@@ -23,8 +23,3 @@ def packed_size(n: int, limit: int = 65535) -> int:
         bodies += word + 21
         statements = high + 3
     return bodies + 4 * statements - 1 + 4 * ((statements + 4) // 5)
-
-
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the maximum character count at this arity."""
-    return {"F": packed_size(n)}

@@ -136,43 +136,27 @@ scale = 1
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
-corpus = "esolangs.languages.circuit_diagram.tests.resource_witnesses:resource_corpus"
-witnesses = "esolangs.languages.circuit_diagram.tests.resource_witnesses:area_tables"
 
 [resource_evidence.execution]
-expression = "G"
-source_terms = { names = ["G"], provider = "esolangs.languages.circuit_diagram.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. G counts generations through quiescence" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # W (proof_formulas): which wires carry an event never depends on the
 # inputs, so one walk of the diagram finds its widest generation and every
 # latch; latches never clear.  A call is one generation, its body's wires
 # uncounted, as an atomic mux's are.
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.circuit_diagram.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: widest generation, latches and stop flag" }
 
 [resource_evidence.scaling]
 # The race takes the cheapest block length, so its worst price bounds every
 # table; random tables use every block and attain it.
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.circuit_diagram.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. F is the cheapest block length's full lookup from four inputs" }
 
 [semantic_evidence]
 version = 1

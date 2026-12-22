@@ -12,7 +12,6 @@ backlinks = 86
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "one rule a minority row rewrites the inputs to its answer through four inputs; beyond, binary-to-unary substitutions form the row index; nested rules and a fixed macro expand run sweeps before decoding one answer; a symmetric table counts its set inputs and sweeps the profile instead"
-definitions = ["C = counted flag", "D = decoder flag", "S = table size", "P = ignore preamble", "X = ignored inputs", "M = macro flag", "K = macro sweep count"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8 }, source_units = 20 }
@@ -82,9 +81,8 @@ scale = 1
 construction = "esolangs.languages.slashes.generator:slashes_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.slashes.generator:slashes_request"
-witnesses = "esolangs.languages.slashes.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Row rules through n=4: one rewrite per rule and per input letter.
@@ -93,16 +91,8 @@ witnesses = "esolangs.languages.slashes.tests.resource_witnesses:resource_tables
 # sweeps, four more past an ignored input's preamble: exact on every decoder
 # sampled at n = 5..7 but sweeps written out, three over (2026-12-19).
 # Counts and constants take under 9T/2+n+21.
-cases = [
-    { through = 4, expression = "T+n+5" },
-    { expression = "D*(2S+5K+n+21+4min(1,P))+(1-D)*(9T/2+n+21)+X" },
-]
-source_terms = { names = ["D", "S", "K", "P", "X"], provider = "esolangs.languages.slashes.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: D decodes S entries in K sweeps after X rule steps" }
 
 [resource_evidence.workspace]
 # The last row reaches the longest unary string and every macro expansion.
@@ -112,29 +102,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the E characters of rules, and the unary peak follows the last of them, so
 # the source holds one excess or the other: exact on all but one of 311
 # seeded decoders at n = 5..7 (2026-12-19).
-expression = "(1-D-Q-C)*(16n+32)+8*Q*((n+5)*R+2n+11)+D*(8(L+G+max(E,S-15-P-2X,M*(S-bl(S)-P-2X+17K-48)))+56+120M)+C*(8L+40+136*M*(K-1))"
-source_terms = { names = ["C", "D", "S", "P", "X", "M", "K", "Q", "R", "G", "E"], provider = "esolangs.languages.slashes.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.scaling]
 # Row rules through n=4: a half-ones table takes T/2 rules. Beyond, the
 # literal's length; shared subtables only ever shorten it.
-cases = [
-    { through = 4, expression = "(n+5)T/2+n+9" },
-    { expression = "5T/2+n+83" },
-]
 # n=5..7 race: the literal route reaches the formula on the corpus while
 # shared rules ship shorter (shipped corpora 88%, 68%, 53% of it).
-exact = [1, 2, 3, 4]
-race = { provider = "esolangs.languages.slashes.proof_formulas:route_sizes", arities = [5, 6, 7], routes = { literal = [168, 249, 410] } }
-arities = [1, 2, 3, 5, 6, 7]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

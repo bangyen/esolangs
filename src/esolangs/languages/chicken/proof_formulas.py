@@ -37,8 +37,3 @@ def loop_width(n: int) -> int:
         (m for m in range(1, n + 1) if loop_wins(n, m, 13 * (n - m) + 24)),
         default=0,
     )
-
-
-def execution_terms(n: int, _: str) -> dict[str, int]:
-    """The widest winning loop, ``M``."""
-    return {"M": loop_width(n)}

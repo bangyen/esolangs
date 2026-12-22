@@ -11,10 +11,6 @@ admitted = 2026-08-14T00:27:50-04:00
 [proof_status]
 labels = ["finite lookup"]
 qualification = "shared trees within the label budget race a walk over packed pairs whose first inputs run to a block's mark; plain or guarded walks past its labels; AND has one shared zero exit"
-definitions = [
-    "F = the largest shared tree",
-    "M = a marked walk's characters beside its stored pairs",
-]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 17, "1" = 23, "2" = 17, "3" = 28, "4" = 17, "5" = 23, "6" = 17, "7" = 27 }, source_units = 42 }
@@ -109,27 +105,18 @@ scale = 1
 construction = "esolangs.languages.six_five.generator:six_five_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.six_five.generator:six_five_request"
-witnesses = "esolangs.languages.six_five.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.six_five.proof_formulas:execution_terms" }
-exact = true
-arities = [3, 7, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest tree or walk path" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # The all-ones row of equal pair counts attains it (proof_formulas).
-provider = "esolangs.languages.six_five.proof_formulas:workspace"
-exact = [7, 8, 9]
-arities = [7, 8, 9]
-first = 7
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}", formula = "2T+5n+15 plus the marks, pointer, cursor and instruction" }
 
 [resource_evidence.scaling]
 # F is exhaustive through n=4. For n=5 the reverse shared tree
@@ -144,19 +131,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # zeros are the fewest that overflow the plain tree's 35 labels.  At n=35
 # the home loop cannot fit, giving 6T+17n+6-2z, and above it the guarded
 # program uses 7T+4n+14-2z and one zero suffices.
-cases = [
-    { through = 5, expression = "F" },
-    { through = 29, expression = "7T/8+M" },
-    { through = 34, expression = "4T+15n+11" },
-    { through = 35, expression = "6T+17n+2" },
-    { expression = "7T+4n+12" },
-]
-source_terms = { names = ["F", "M"], provider = "esolangs.languages.six_five.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

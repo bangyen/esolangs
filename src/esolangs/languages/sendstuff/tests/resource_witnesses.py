@@ -3,54 +3,6 @@
 from itertools import product
 from random import Random
 
-from tests.proofs._witnesses import _sendstuff_worst
-
-
-def _other_witnesses(n: int) -> tuple[str, ...]:
-    """Return additional truth tables for the resource ledger."""
-    if n < 3:
-        return ()
-    return (_sendstuff_worst(n), *((balanced(n),) if n >= 5 else ()))
-
-
-def balanced(n: int) -> str:
-    """Use every function of the widest full layer equally often, in distinct pairs.
-
-    The layer above it is a whole tree, so every name past the 64 most
-    referenced has as many references as the layer's width allows.
-    """
-    depth = next(d for d in range(n) if d + 1 >= 1 << (n - d - 1))
-    width = 1 << (n - depth - 1)
-    words = [f"{index:0{width}b}" for index in range(1 << width)]
-    count, size = 1 << depth, len(words)
-    if 2 * count == size:
-        return "".join(words)
-    return "".join(
-        words[i] + words[(i + shift) % size]
-        for shift in range(1, count // size + 1)
-        for i in range(size)
-    )
-
-
-def resource_tables(n: int) -> tuple[str, ...]:
-    """Return attaining Boolean shapes and the existing resource witnesses."""
-    other = _other_witnesses(n)
-    if n <= 2:
-        return (*other, ("10", "0110")[n - 1])
-    if n == 3:
-        table = "".join(
-            str(int((b or not c) if a else b and c))
-            for a, b, c in product((False, True), repeat=3)
-        )
-        return (*other, table)
-    if n == 4:
-        table = "".join(
-            str(int(c ^ b if a else c and (d ^ b)))
-            for a, b, c, d in product((False, True), repeat=4)
-        )
-        return (*other, table)
-    return (*other, size_witness(n))
-
 
 def size_witness(n: int) -> str:
     """Cover each short label once, then spend surplus edges on wide labels.

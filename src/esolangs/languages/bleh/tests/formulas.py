@@ -3,12 +3,6 @@
 from __future__ import annotations
 
 from esolangs.generation.decision import saturated_residual_levels
-from esolangs.languages.bleh.packed import packed_size
-
-
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Price the packed candidate from five inputs."""
-    return {"P": packed_size(n) if n >= 5 else 0}
 
 
 def workspace_witness(n: int) -> str:

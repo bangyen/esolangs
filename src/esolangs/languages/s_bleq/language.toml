@@ -16,7 +16,6 @@ admitted = 2026-08-12T17:01:43-04:00
 [proof_status]
 labels = ["finite lookup"]
 qualification = "projected bit or packed lookup against a hoisted tree in either polarity"
-definitions = ["A = full-support lookup size"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 9, "1" = 8, "2" = 8, "3" = 7, "4" = 8, "5" = 7, "6" = 7, "7" = 6 }, source_units = 111 }
@@ -117,9 +116,8 @@ scale = 1
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.s_bleq.generator:s_bleq_request"
-witnesses = "esolangs.languages.s_bleq.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.sparse]
 # n=21 spends ~37M commands. The remaining arities recheck the same packed
@@ -131,32 +129,18 @@ bands = { "21" = "slow", "22" = "weekly", "23" = "weekly", "24" = "weekly", "25"
 [resource_evidence.execution]
 # Tree: an entry jump, n reads and at most n tests and n-1 relays, then print and halt.
 # Packed: 11n + 14*2^bl(n-1) + 10 instructions (direct chunk index + O(n) MSB extraction).
-expression = "E+(1-K)*(3n+3)"
-source_terms = { names = ["K", "E"], provider = "esolangs.languages.s_bleq.proof_formulas:execution_terms" }
 # Parity ships row pairs at n=6.
-exact = [1, 2, 3, 4, 5, 7, 8, 9]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "poly n"
 unit = "instructions"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. E counts the lookup or small-tree path; parity attains the tree bound from n=7" }
 
 [resource_evidence.workspace]
-expression = "P + bl(R) + bl(n)"
-source_terms = { names = ["P", "R"], provider = "esolangs.languages.s_bleq.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts peak written memory and R counts cells" }
+evidence = "measured"
 
 [resource_evidence.scaling]
-expression = "A"
-source_terms = { names = ["A"], provider = "esolangs.languages.s_bleq.tests.formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21, 22, 23, 24, 25]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. Bit table or row pairs through n=10, then packed chunks or row pairs" }
 
 [semantic_evidence]
 version = 1

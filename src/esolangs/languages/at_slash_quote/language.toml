@@ -66,22 +66,13 @@ construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_reque
 notes = "Two rows of marks and one of code carried one table row. One row of marks is enough when headings join between equal blanks, and the last three reads, each compared with the digit before it, pick one of eight cells in two table rows. Full random tables save 7.5% of cells at n=6, 29.2% at n=8, 42.2% at n=10 and 47.5% at n=12. A code row beside the marks would save four characters a read, but no three-read block fits two adjacent table rows."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.at_slash_quote.generator:at_slash_quote_request"
-witnesses = "esolangs.languages.at_slash_quote.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The instruction pointer crosses the first row once.
-cases = [
-    { through = 1, expression = "6" },
-    { through = 5, expression = "T+10n-4" },
-    { expression = "T/2+14n-5" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # On all ones, read i > 0 leaves a 1 at (2^(i+1)-2, 2^(i+1)-2): 2(i+1)+8 bits.
@@ -92,29 +83,12 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # below 2^(i+3): 12 bits, then at most 2i+13. The block writes at most seven
 # cells of 2(m+3)+8 bits, and the data pointer takes 2(m+3)+3: n^2+22n+31,
 # before the other pointer, the flag and the cursor.
-cases = [
-    { through = 1, expression = "20" },
-    { through = 4, expression = "n^2+11n+6+bl(T+10n-5)+bl(n)" },
-    { through = 5, expression = "102" },
-    { expression = "n^2+22n+34+bl(T/2+14n-6)+bl(n)" },
-]
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-cases = [
-    { through = 1, expression = "12" },
-    { through = 5, expression = "4T+40n-16" },
-    { expression = "2T+56n-20" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

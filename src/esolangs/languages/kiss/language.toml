@@ -7,11 +7,6 @@ admitted = 2026-10-21T23:43:42-04:00
 
 [proof_status]
 labels = ["tree"]
-definitions = [
-    "P = finite workspace maximum over trees, shared levels and profile lists",
-    "W = 8 bits an atom of a shared-subtable or lookup program's worst row, plus 1 + 2bl(n)",
-    "K = a shared-subtable or lookup program's worst rewrites, its longest path through the subtables or rows",
-]
 qualification = "S selects between halves, and SS(SKK) reads an ignored bit. Symmetric tables can share a level or use a [list indexed by set-bit count](kiss-profile.md). Where shorter, one term a level composes over the level's distinct subtables, its state a selector. A [stored lookup](kiss-lookup.md) absorbs the entries into two closures a level and reads between them"
 
 [ablations]
@@ -105,9 +100,8 @@ construction = "esolangs.languages.kiss.generator:kiss_request"
 notes = "One Church pair per count and one shared input stage replace the bracket abstractions over overlapping profile slices. Through sixteen inputs the shared levels can still be shorter on parity and endpoint tests. On eight seeded symmetric profiles at 18 and 20 inputs the totals fell from 168,583 to 4,336 and 252,796 to 4,752 characters."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.kiss.generator:kiss_request"
-witnesses = "esolangs.languages.kiss.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # K is a shared-subtable program's exact worst (proof_formulas): 14 a
@@ -115,20 +109,8 @@ witnesses = "esolangs.languages.kiss.tests.resource_witnesses:resource_tables"
 # widths w: linear, since a table has O(T/log T) distinct subtables.
 # A lookup's K is walked between reads (proof_formulas._lookup_walk):
 # absorbing every entry a level, 6,436 rewrites at n=8.
-cases = [
-    { through = 3, expression = "max(4n-1,K)" },
-    { through = 4, expression = "max(29,K)" },
-    { through = 5, expression = "max(41,K)" },
-    { through = 6, expression = "max(127,K)" },
-    { through = 7, expression = "max(293,K)" },
-    { expression = "max(28n+9,K)" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.kiss.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "rewrites"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # W is a shared-subtable program's exact worst (proof_formulas): its
@@ -139,20 +121,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # each time; the distinct nodes stay below L (limitations: Optimizations
 # not shipped). A lookup's W counts its S-copied closures unfolded,
 # walked: 172,097 bits at n=8.
-cases = [
-    { through = 1, expression = "max(43,W)" },
-    { through = 3, expression = "max(24T+2bl(n)+17,W)" },
-    { through = 10, expression = "max(P,W)" },
-    { through = 13, expression = "max(85T/2-47+2bl(n),W)" },
-    { through = 15, expression = "max(40T-39+2bl(n),W)" },
-    { expression = "max(24T+17+2bl(n),W)" },
-]
-source_terms = { names = ["P", "W"], provider = "esolangs.languages.kiss.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "T**2"
 unit = "bits"
-description = { growth = "T**2", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The tree's 7T-5 with no equal halves; the lookup costs T+11n+175 on a
@@ -161,17 +131,8 @@ description = { growth = "T**2", claim = "worst", template = "{claim} {formula}"
 # than the T/2 entries it saves at n=6, 7: over every set of used inputs,
 # min(tree, lookup) peaks at 359 (inputs 0-3) and 429 (inputs 0, 1, 2, 4),
 # both attained by parity over them; every input from n=8 (sets run to n=11).
-cases = [
-    { through = 5, expression = "7T-5" },
-    { through = 6, expression = "359" },
-    { through = 7, expression = "429" },
-    { expression = "T+11n+175" },
-]
-exact = true
-arities = [1, 2, 3, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: the tree, then the lookup" }
 
 [semantic_evidence]
 version = 1

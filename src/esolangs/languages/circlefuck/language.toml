@@ -19,7 +19,6 @@ folding_ignored_read = "projection drops the input from the table, leaving one s
 [proof_status]
 labels = ["linear lookup"]
 qualification = "the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits; `}` deletes the cell under the pointer and slides the digits down into it; from seven inputs a character holds six rows, halved out one a unit of the low digit, while the high digits delete whole blocks"
-definitions = ["B = sum of initial tape-byte bit widths; R = initial tape cells", "D = reader, digit and print code plus block padding"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 841, "1" = 859, "2" = 859, "3" = 877, "4" = 859, "5" = 877, "6" = 877, "7" = 895 }, source_units = 51 }
@@ -95,55 +94,27 @@ scale = 1
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
-witnesses = "esolangs.languages.circlefuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # An entry a row costs ten commands a row deleted.  Packed, the high digits
 # delete entries at five each and the low digit runs at most 256 units, 300
 # each averaged over an entry's six (the dearest, 126, takes 1,800).
-cases = [
-    { through = 1, expression = "93" },
-    { through = 6, expression = "10T+283n-3" },
-    { expression = "T+400n+77000" },
-]
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Only the digits, counters and at most eight inserted cells outgrow their
 # initial bytes.  There are at most n digits and counters that grow.
-cases = [
-    { through = 1, expression = "244" },
-    { through = 2, expression = "346" },
-    { through = 3, expression = "370" },
-    { expression = "B+2bl(R)+bl(n)+8n+66" },
-]
-source_terms = { names = ["B", "R"], provider = "esolangs.languages.circlefuck.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; B initial tape bits, R their extent" }
 
 [resource_evidence.scaling]
 # A character holds six rows; a backslash takes two, and complementing the
 # table leaves at most half of them: T/6 + T/12.
-cases = [
-    { through = 1, expression = "T+33" },
-    { through = 6, expression = "T+50" },
-    { expression = "T/4+D" },
-]
-source_terms = { names = ["D"], provider = "esolangs.languages.circlefuck.proof_formulas:size_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: table, one input loop, digit code" }
 
 [semantic_evidence]
 version = 1

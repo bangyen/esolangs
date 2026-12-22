@@ -7,7 +7,6 @@ admitted = 2026-10-15T13:25:54-04:00
 
 [proof_status]
 labels = ["tree"]
-definitions = ["E = a program's longest run", "W = a straight-line program's most stack, frame and cursor bits, or a word lookup's bound", "K = min(n-1,bl(n)+3) suffix bits", "B = 2^(n-K) words"]
 qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; a symmetric table compares the input sum with each change of its outputs by count; where shorter, a straight line keeps the index of the current distinct subtable and steps it by comparisons each level; from seven inputs a tree over the first inputs picks a Gaussian integer whose binary digits are the rows, and one loop doubles to the digit wanted"
 
 [generator_sizes]
@@ -84,22 +83,13 @@ scale = 1
 construction = "esolangs.languages.one_i.generator:one_i_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.one_i.generator:one_i_request"
-witnesses = "esolangs.languages.one_i.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-cases = [
-    { through = 1, expression = "7" },
-    { expression = "E" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.one_i.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6, 7]
-first = 1
-unit = "steps"
 # Linear for the straight-line routes, whose L is O(T); a word lookup is O(n).
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: 4n+4 in trees, L on straight lines, O(n) with words" }
+growth = "linear"
+unit = "steps"
 
 [resource_evidence.workspace]
 # Two retained functions per level, a 17-bit constant tail, and one frame.
@@ -114,23 +104,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # each function's tag costs sixteen. The terminal constant frame needs
 # three command bits; its stack is two bits larger than the
 # four-command-bit arithmetic tail. Small offset boundaries are explicit.
-cases = [
-    { through = 2, expression = "max(24,W)" },
-    { through = 3, expression = "max(64,W)" },
-    { through = 4, expression = "max(112,W)" },
-    { through = 5, expression = "max(2n²+34n-61+bl(2n-1),W)" },
-    { through = 6, expression = "max(2n²+34n-62+bl(2n-1),W)" },
-    { expression = "W" },
-]
 # W is a straight-line program's exact worst, or from n=7 a word lookup's
 # or a tree's over every row (proof_formulas).  The shared
 # route's stack holds O(w) numbers built by its own text, so W is O(T).
-source_terms = { names = ["W"], provider = "esolangs.languages.one_i.proof_formulas:workspace_terms" }
-exact = true
-arities = [2, 3, 4, 5, 6, 7]
-first = 2
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: default frame, stack and input position" }
 
 [resource_evidence.scaling]
 # Exhaustive at n=2..3.  A maximal mixed OR/XOR tree attains 9T/2-6, and ships
@@ -139,16 +117,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # it over all digit strings), six a fork, and a 50+6K reader.  Not attained:
 # a longest word repeats 1001, whose tree is short, and climbs reach 483 of
 # 536 at n=7.  A DP over both would carry the digit code's states per tree.
-cases = [
-    { through = 6, expression = "9T/2 - 6" },
-    { expression = "7T/2 + 4B + 6K + 44" },
-]
-source_terms = { names = ["B", "K"], provider = "esolangs.languages.one_i.proof_formulas:size_terms" }
-exact = [2, 3, 4, 5, 6]
-arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-first = 2
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n = {previous}" }
 
 [semantic_evidence]
 version = 1

@@ -104,12 +104,3 @@ def scaling_terms(n: int, _: str) -> dict[str, int]:
 def step_terms(n: int, _: str) -> dict[str, int]:
     """Return the slowest lookup's bound."""
     return {"E": max(lookup.steps for lookup in lookup_bounds(max(n, 3)))}
-
-
-def tape_terms(n: int, _: str) -> dict[str, int]:
-    """Return the lookups' largest tape and reach."""
-    lookups = lookup_bounds(max(n, 3))
-    return {
-        "V": max(lookup.tape for lookup in lookups),
-        "P": max(lookup.pointer for lookup in lookups),
-    }

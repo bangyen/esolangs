@@ -101,9 +101,8 @@ scale = 1
 construction = "esolangs.languages.underload.generator:underload_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.underload.generator:underload_request"
-witnesses = "esolangs.languages.underload.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The drop list's last row runs every entry push, n - 1 doublings and
@@ -114,25 +113,13 @@ witnesses = "esolangs.languages.underload.tests.resource_witnesses:resource_tabl
 # n=7, and at n=8 with one ignored input, 3 commands more.  Beyond that the
 # coded list is shorter for every entry sequence (min-cost walk over the
 # sixteen codes).
-cases = [
-    { through = 7, expression = "3T+n²+2n+3" },
-    { through = 8, expression = "453" },
-    { expression = "3T/4+n²-n+69" },
-]
-exact = true
-arities = [3, 6, 7, 8, 9]
-first = 3
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
-expression = "P"
-source_terms = { names = ["P"], provider = "esolangs.languages.underload.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts splice, stack and cursor peaks" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # The drop list is always a candidate: 4n selector chars, (k-1)(k+2) for
@@ -142,19 +129,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # candidate from n=3: n²+2n+56 chars and at most five an entry, less when
 # one repeats.  At n=5 the largest shorter of the two is 129 over every
 # entry sequence; from n=6 the coded list attains its own maximum.
-cases = [
-    { through = 1, expression = "19" },
-    { through = 2, expression = "31" },
-    { through = 3, expression = "53" },
-    { through = 4, expression = "89" },
-    { through = 5, expression = "129" },
-    { expression = "5T/4+n²+2n+56" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

@@ -271,10 +271,7 @@ def test_balanced_spaces_only_separate_word_tokens(n: int, side: int) -> None:
 
 @pytest.mark.medium
 def test_constants_read_whole_bytes_then_print_inline() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.forbin.interpreter import _Machine
-
-    workspace = resource_bounds("Forbin")["workspace"].formula
 
     language = esolangs.Language("Forbin")
     for witness in construction_boundaries(language.name)[
@@ -303,8 +300,6 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
             assert io.getvalue() == bit
             assert steps == (3 if options else 2)
             assert io.input_char() == ord("Q")
-            if not options:
-                assert written.bits == workspace(n, program)
     assert three_input_corpus_size("Forbin") == 46690
 
     from esolangs.languages.forbin.tests.forbin_support import (

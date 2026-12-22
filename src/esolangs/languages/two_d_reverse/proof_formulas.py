@@ -4,14 +4,7 @@ A diagram program has no ``Xs1`` index line, nor a paired lookup's decoder; its
 terms are loose bounds.
 """
 
-from esolangs.generation.projection import essential_inputs
-from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
-from esolangs.languages.two_d_reverse.generator import _chars, _layout, _lookup
-from esolangs.languages.two_d_reverse.interpreter import _BACK, _SLASH, _STEP, _Image
-
 #: A cell, a heading and the value under pointer 1, if known.
-type _Value = tuple[int, int] | None
-type _Path = tuple[int, int, int, _Value]
 
 
 def geometry(n: int, _: str) -> dict[str, int]:
@@ -49,92 +42,6 @@ def _diagram(program: str) -> tuple[int, int] | None:
     if len(lines) == 1 or any(line.startswith(("Xs1", "/Xx1")) for line in lines):
         return None
     return len(lines), max(map(len, lines))
-
-
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Only rows and the turn column affect the longest path.
-
-    D is a diagram's longest path over both outcomes of each test, plus the
-    print step: eastward stages never meet a cell twice one way.  A lookup's
-    D is 0.  E is the cost of a lookup's exit beyond the two-command test.
-    """
-    if _diagram(program):
-        # Either setter runs straight on, as a blank does.
-        path = _longest_path(_Image(program.replace(TEMPLATE_CHAR, " "))) + 1
-        return {"B": 0, "R": 0, "E": 0, "D": path}
-    lines = program.split("\n")
-    if len(lines) == 1:
-        return {"B": 0, "R": 0, "E": 0, "D": len(lines[0]) + 1}
-    paired = _paired_line(lines)
-    if paired is None:
-        line = next(i for i, text in enumerate(lines) if text.startswith("Xs1"))
-        leave = 4
-    else:
-        # The decoder's longest path, an upper-lane pair of two commands.
-        line = paired
-        leave = 35 if line == 5 else 34
-    return {"B": (line - 1) // 2, "R": len(lines[line]) - 2, "E": leave, "D": 0}
-
-
-def _longest_path(image: _Image) -> int:
-    """Count the cells of the longest run from ``$`` to ``@``.
-
-    A state is a cell, a heading and the value under pointer 1, unknown (None)
-    once the pointer steps: the first test on it takes both outcomes, and a
-    join's ``x`` then turns by the value its own path left.
-    """
-    start = (*image.start, 0, None)
-    longest: dict[_Path, int] = {}
-    open_: set[_Path] = set()
-    stack: list[_Path] = [start]
-    while stack:
-        state = stack[-1]
-        after = _successors(image, state)
-        pending = [child for child in after if child not in longest]
-        if pending:
-            assert open_.isdisjoint(pending), "a diagram's run revisits a state"
-            open_.add(state)
-            stack += pending
-        else:
-            longest[state] = 1 + max((longest[child] for child in after), default=0)
-            open_.discard(state)
-            stack.pop()
-    return longest[start]
-
-
-def _written(command: str, value: _Value, dx: int, dy: int) -> _Value:
-    """Return the value under pointer 1 after one command heading (dx, dy)."""
-    if command in "1s":  # a step, or the last swap before ``@``
-        return None
-    if command == "+" and value is not None:
-        return value[0] + dx, value[1] - dy
-    if command == "C" and value is not None and not dy:
-        return value[1] * dx, -value[0] * dx
-    return value
-
-
-def _successors(image: _Image, state: _Path) -> list[_Path]:
-    """Step one command; an unknown cell is an input, (0, 0) or (1, 0)."""
-    x, y, heading, value = state
-    command = image.grid[y][x]
-    if command == "@":
-        return []
-    values = [value]
-    if command in "Xx" and value is None:
-        values = [(0, 0), (1, 0)]
-    after: list[_Path] = []
-    for held in values:
-        turn = heading
-        if command in "Xx":
-            assert held is not None
-            north = held == (0, 0) if command == "X" else held[0] != 0
-            turn = (_SLASH if north else _BACK)[heading]
-        elif command in "/\\":
-            turn = (_SLASH if command == "/" else _BACK)[heading]
-        dx, dy = _STEP[turn]
-        cell = (x + dx) % image.width, (y + dy) % image.height
-        after.append((*cell, turn, _written(command, held, dx, dy)))
-    return after
 
 
 def _bits(x: int) -> int:
@@ -252,15 +159,3 @@ def _diagram_workspace(n: int, program: str, rows: int, width: int) -> int:
     memory2 = _pair(0, 0) + _pair(1, 0)
     pointers = _pair(n, 0) + _pair(0, 0)
     return memory1 + memory2 + pointers + _pair(width - 1, rows - 1) + 3
-
-
-def route_sizes(table: str) -> dict[str, int]:
-    """The lookup route's length; the shipped program is never longer.
-
-    A constant table ships its own fixed program.
-    """
-    n = len(table).bit_length() - 1
-    used = essential_inputs(table, n)
-    if not used:
-        return {"lookup": len(_layout(table).source)}
-    return {"lookup": _chars(_lookup(table, n, used))}

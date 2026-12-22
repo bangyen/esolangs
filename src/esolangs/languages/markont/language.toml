@@ -95,8 +95,7 @@ labels = ["parameterized lookup"]
 qualification = "an order's count is a decimal number holding 2^q rows; the inputs are the digits of three prices: B's picks the run of equal chunks whose block bids its slots' counts on A, a SELL's on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt"
 
 [resource_evidence]
-witnesses = "esolangs.languages.markont.tests.resource_witnesses:resource_tables"
-version = 2
+version = 3
 construction = "esolangs.languages.markont.generator:markont_request"
 
 [resource_evidence.execution]
@@ -104,30 +103,15 @@ construction = "esolangs.languages.markont.generator:markont_request"
 # bids the slot leaves and row r, floor(v/2^r)+1 passes of 2^r+2 steps, half
 # as many parity passes of 3, the halt and the print.  v and init's absorbing
 # SELL are at most 8 slots of 2^2^q - 1, and 2^2^q is at most 2^(n+7).
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.markont.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the dearest run, slot and row" }
 
 [resource_evidence.workspace]
 # W (proof_formulas): four prices, the book with every order that ever
 # rests, all blocks active and the widest cursor.  Counts and prices have
 # O(n) bits and the blocks are O(T/n), so the active set's O(T) bits lead.
-cases = [
-    { through = 1, expression = "57" },
-    { through = 2, expression = "68" },
-    { through = 3, expression = "95" },
-    { expression = "W" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.markont.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: prices, book, blocks and cursor at their widest" }
 
 [resource_evidence.scaling]
 # The least over the splits of every run distinct and every count as wide as
@@ -136,13 +120,8 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # characters.  A table with ignored inputs stays below it, since one more
 # input adds at least 12 (test_an_ignored_input_saves_more_than_it_costs).
 # Attained at n=1 and 2 (304, 330).
-expression = "S"
-source_terms = { names = ["S"], provider = "esolangs.languages.markont.proof_formulas:size_terms" }
-exact = [1, 2]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}. S prices every run distinct at the best split" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 39, "1" = 40, "2" = 39, "3" = 40, "4" = 39, "5" = 40, "6" = 48, "7" = 44 }, source_units = 325 }

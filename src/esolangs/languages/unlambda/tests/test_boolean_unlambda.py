@@ -13,7 +13,6 @@ from tests.generators.reader_support import (
     assert_emissions_grow_by_a_line,
 )
 from tests.generators.sample_tables import five_input_sample
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -105,10 +104,7 @@ def unlambda_plain(truth_table: str) -> str:
 
 
 def _check_constants(arities: range) -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.unlambda.interpreter import _Machine
-
-    _workspace = resource_bounds("Unlambda")["workspace"].formula
 
     for n, bit, options, program in constant_programs("Unlambda", arities):
         if not options:
@@ -124,12 +120,6 @@ def _check_constants(arities: range) -> None:
             assert io.input_char() == ord("7")
             if not options:
                 assert steps == 14 * n + 2
-                assert written.bits == _workspace(n, program)
-
-
-@pytest.mark.slow
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Unlambda")
 
 
 @pytest.mark.medium

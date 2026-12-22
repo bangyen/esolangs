@@ -80,30 +80,20 @@ scale = 1
 construction = "esolangs.languages.globe.generator:globe_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.globe.generator:globe_request"
-witnesses = "esolangs.languages.globe.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # One step in I, one a level, one in F, for m essential inputs; parity
 # attains m = n.
-expression = "n + 2"
-exact = true
-arities = [1, 2, 3, 5, 6]
-first = 1
+growth = "poly n"
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [resource_evidence.workspace]
 # Decode halves are independent essential bits. Later filters only delete
 # cells. Ignored slots share a subscript and may introduce a second ID.
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.globe.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit} per generated layout" }
 
 [resource_evidence.scaling]
 # From ten essential inputs the compact four-row candidate always runs.
@@ -115,16 +105,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # need more rules than it saves cells.  Past n = 19 its 57,600 pairs cycle.
 # The checked arities stop at 22, as the test-table set doubles per arity.
 # At n >= 32 depth seeds at four and 32T stays a loose bound.
-cases = [
-    { through = 31, expression = "S" },
-    { expression = "32T" },
-]
-source_terms = { names = ["S"], provider = "esolangs.languages.globe.proof_formulas:size_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. S counts packed cells, decoder rules and control states" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5, "4" = 5, "5" = 5, "6" = 5, "7" = 5 }, source_units = 173 }

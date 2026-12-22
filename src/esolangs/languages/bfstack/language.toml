@@ -110,10 +110,8 @@ scale = 1
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-witnesses = "esolangs.languages.bfstack.tests.resource_witnesses:resource_tables"
-corpus = "esolangs.languages.bfstack.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 # One answer an entry: for index r, the encoder costs at most
@@ -126,19 +124,8 @@ corpus = "esolangs.languages.bfstack.tests.resource_witnesses:resource_corpus"
 # Up to 32 more places add at most 194 to the shared lookup, 32 to the first
 # code and 48 to a cut-short walk, whose total moves one period bounds.
 # n=3 and 4 are exhaustive.
-cases = [
-    { through = 1, expression = "117" },
-    { through = 2, expression = "55n+8T+43" },
-    { through = 3, expression = "269" },
-    { through = 4, expression = "372" },
-    { through = 8, expression = "55n+8T+43" },
-    { expression = "61n+5705" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 8, 9, 10]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # One answer an entry, the only form shipped at n <= 2: the encoder
@@ -152,16 +139,8 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 # From n=5 the shared lookup's 16 opens are below T-1 as well.
 # From n=9 at most 255 opens and n-9 branches nest, each a source address,
 # under an answer (6), a code and an index (8 each) and the input cursor.
-source_terms = { names = ["D"], provider = "esolangs.languages.bfstack.tests.formulas:workspace_terms" }
-cases = [
-    { through = 8, expression = "D+12+n+bl(n)+bl(7T+54n+46)" },
-    { expression = "(n+247)*bl(2799T/512+61)+22+bl(n)" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, with D the total decoder opener width" }
 
 [resource_evidence.scaling]
 # Codes for 2 rows race every table of three or more inputs. A block of S
@@ -170,17 +149,8 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 # answer, the last read and the shared lookup cost 125. So one block costs
 # 9T/2 + 54n + 70, 256 codes 2735, and each branch 64. Codes for 4 rows
 # are usually shorter, so neither is attained. n=3 and 4 are exhaustive.
-cases = [
-    { through = 3, expression = "261" },
-    { through = 4, expression = "356" },
-    { through = 8, expression = "9T/2 + 54n + 70" },
-    { expression = "2799T/512 + 61" },
-]
-exact = [3, 4]
-arities = [3, 4, 5, 6, 7, 8, 9]
-first = 3
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

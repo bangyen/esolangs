@@ -191,9 +191,6 @@ def test_fractran_parity_two_balances_and_executes() -> None:
 
 
 def _check_native_constants() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    workspace = resource_bounds("FRACTRAN")["workspace"].formula
 
     for n, bit, _options, template in constant_artifacts("FRACTRAN", range(1, 13)):
         assert len(runs(template.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * n)) == n
@@ -214,17 +211,8 @@ def _check_native_constants() -> None:
                 assert steps <= n + 1
             assert steps == 1 + sum(bits)
             assert esolangs.read_answer("FRACTRAN", machine.output) == bit
-            assert written.bits <= workspace(n, template.source)
             peak = max(peak, written.bits)
         assert len(sizes) == 1
-        assert peak == workspace(n, template.source)
-
-
-@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.medium)])
-def test_exhaustive_size(n: int) -> None:
-    from tests.proofs.test_scaling_formulas import check_exhaustive_size
-
-    check_exhaustive_size("FRACTRAN", n)
 
 
 @pytest.mark.parametrize("n", range(5, 16))

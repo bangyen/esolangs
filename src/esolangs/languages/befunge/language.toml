@@ -102,10 +102,8 @@ when = "more than thirteen inputs, past the 80x25 grid."
 table = "n=14 zero"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.befunge.generator:befunge_request"
-witnesses = "esolangs.languages.befunge.tests.resource_witnesses:resource_tables"
-corpus = "esolangs.languages.befunge.tests.resource_witnesses:resource_corpus"
 
 [resource_evidence.execution]
 # Natural projections or one-row nibbles through eight, then six-bit decode.
@@ -117,45 +115,20 @@ corpus = "esolangs.languages.befunge.tests.resource_witnesses:resource_corpus"
 # most is a high constant half over an all-essential live half.  A constant
 # quarter (n>=9, neither half constant) reads j=2b0+b1 in a head 8 cells
 # longer; at n=11 its 560 cells only tie the full lookup, which the race keeps.
-cases = [
-    { through = 8, expression = "max(2n+23,4n+10)" },
-    { through = 10, expression = "5n+102" },
-    { through = 11, expression = "5n+108" },
-    { expression = "5n+116" },
-]
-exact = true
-arities = [2, 3, 9, 11]
-first = 2
+growth = "poly n"
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; a fixed decode per input, packed through n = 13" }
 
 [resource_evidence.workspace]
 # Immutable grid; nibble stack17, packed stack2n+11, plus written cursors.
 # Two essential bits need a zero index; otherwise the first index
 # input is bare. The 48* subtraction peaks at [f,cell,4,8].
-cases = [
-    { through = 1, expression = "14+bl(2n+23)+bl(2n-1)" },
-    { through = 8, expression = "18+bl(max(2n+18,4n+10))+bl(2n-1)" },
-    { expression = "2n+bl(2n-1)+23" },
-]
-exact = true
-arities = [2, 3, 9, 11]
-first = 2
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Worst natural projection/nibble row to eight, then an 80-column packed grid.
-cases = [
-    { through = 7, expression = "2max(2n+23,4n+10)" },
-    { through = 8, expression = "128" },
-    { expression = "80(⌈(5n+64)/78⌉+⌈T/480⌉)" },
-]
-exact = true
-arities = [7, 8, 9, 10, 11, 12, 13]
-first = 9
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; six-bit packed" }
 
 [semantic_evidence]
 version = 1

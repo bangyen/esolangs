@@ -1,14 +1,6 @@
 """Executed-word and snapshot-bit bounds for the shared store loop."""
 
-from esolangs.generation.decision import residual_count_bound
-from esolangs.generation.reachable import all_row_bounds
 from esolangs.languages.quassaunt.generator import _BIND_BYTES
-
-
-def node_cap(n: int) -> int:
-    """The most distinct residuals, including constants at each input depth."""
-    return residual_count_bound(n) + (1 << min(1, n))
-
 
 _DISCARD = "%%Inputchar %%Empty %%Store"
 
@@ -86,8 +78,3 @@ def execution_terms(n: int, program: str) -> dict[str, int]:
         "N": 0,
         "G": 0,
     }
-
-
-def workspace_terms(n: int, program: str) -> dict[str, int]:
-    """W: the stack, frames, globals, locals and cursor, over every row."""
-    return {"W": all_row_bounds("Quassaunt", program, n)[1]}

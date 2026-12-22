@@ -5,10 +5,6 @@ admitted = 2026-11-15T17:46:39-05:00
 [proof_status]
 labels = ["linear lookup"]
 qualification = "packs four answers per pushed nybble, jumps to the block the first inputs name, drops half the front per zero and shifts by the last two essential inputs; affine tables XOR selected inputs"
-definitions = [
-    "J and H = inputs that name a block and the block's pushes, at the fewest characters",
-    "K = characters that read inputs, label blocks and select the last answer",
-]
 
 [evidence]
 version = 1
@@ -85,55 +81,28 @@ plain_rewrite = 2026-11-27
 blind_reimplementation = 2026-11-15
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-witnesses = "esolangs.languages.nybbleist.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # An all-zero row runs every instruction: 2n reads, 2J to form and take the
 # jump, T/4 pushes, n-2-J tests, H-1 drops, one pop, five shifts and five
 # answer commands.  With no jump (n<=3) two fewer, and n=2 loads Y directly.
-cases = [
-    { through = 3, expression = "6n+3" },
-    { expression = "T/4+H+3n+J+7" },
-]
-source_terms = { names = ["H", "J"], provider = "esolangs.languages.nybbleist.proof_formulas:jump_terms" }
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 8]
-first = 2
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} steps; an all-zero row runs every instruction" }
 
 [resource_evidence.workspace]
 # The all-zero row pushes all T/4 nybbles, four bits each when every one opens
 # with a 1 (resource_witnesses.workspace_witness).  The end cursor counts the
 # instructions, which are the steps above.  Small arities are exhaustive.
-cases = [
-    { through = 1, expression = "9" },
-    { through = 2, expression = "14" },
-    { through = 3, expression = "23" },
-    { expression = "T+8+bl(T/4+H+3n+J+7)+bl(n)" },
-]
-source_terms = { names = ["H", "J"], provider = "esolangs.languages.nybbleist.proof_formulas:jump_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; packed deque, registers and cursors" }
 
 [resource_evidence.scaling]
 # T/4 pushes and 2(H-1) characters of drops; K counts the rest, about 3 per
 # block.  An ignored input costs 4 and at least halves the pushes.
-cases = [
-    { through = 1, expression = "14" },
-    { expression = "T/4+2H+K" },
-]
-source_terms = { names = ["H", "K"], provider = "esolangs.languages.nybbleist.proof_formulas:size_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

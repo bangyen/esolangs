@@ -13,7 +13,6 @@ from esolangs.languages.malbolge.generator.digits import (
     _D_FLOOR,
     _ELEVEN_HUBS,
     _SHORT_MAX,
-    _digits,
     _digits_program,
     _full_layout,
     _hubs,
@@ -139,8 +138,3 @@ def _constant_workspace(n: int, bit: int) -> int:
 def workspace_terms(n: int, _: str) -> dict[str, int]:
     """Return the larger constant footprint; the nonconstant envelope fits below it."""
     return {"K": max(_constant_workspace(n, bit) for bit in (0, 1))}
-
-
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the last source cell of a nonconstant build."""
-    return {"R": _digits(n).words - 1 if 1 <= n <= MAX_INPUTS - 1 else 0}

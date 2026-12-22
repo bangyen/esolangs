@@ -79,9 +79,8 @@ labels = ["tree"]
 qualification = "a pre-order read tree on one eastward wire whose small subtables stand once at its end; each cod carries its target's code and one-sided U-traps sieve it"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.cod.generator:cod_request"
-witnesses = "esolangs.languages.cod.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The answering cod's lineage goes east from column 1 to the `---`.  Four
@@ -92,18 +91,8 @@ witnesses = "esolangs.languages.cod.tests.resource_witnesses:resource_tables"
 # codes end at n + 64 (generator._SHARED).  The rest is the way to the trap.
 # Every row run of the default programs at n <= 8: without the last two terms
 # it is short by at most 9 ticks.
-cases = [
-    { through = 1, expression = "47" },
-    { through = 2, expression = "99" },
-    { through = 3, expression = "175" },
-    { expression = "C*(H-9)/2+2H*n+5n+360" },
-]
-source_terms = { names = ["C", "H"], provider = "esolangs.languages.cod.proof_formulas:source_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} for C columns and H rows" }
 
 [resource_evidence.workspace]
 # W: the bits over every row (proof_formulas).  One wire cod travels at a
@@ -112,24 +101,15 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # within O(n) ticks and O(n) cods live at once, each a row, a column, a
 # heading and a value of O(n) bits.  A constant block's reader adds one cod
 # for at most n + 1 ticks.
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.cod.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}: live cods over every row" }
 
 [resource_evidence.scaling]
 # The full tree over a cut of 0, 1 or 2, every arm sending the largest label
 # there is, then all functions of that many inputs (proof_formulas.area).
 # Random tables take 76 to 90% of it.
-provider = "esolangs.languages.cod.proof_formulas:area"
-exact = false
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "H(W+3), W the full tree's columns over 16 shared blocks" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 85, "1" = 85, "2" = 85, "3" = 85, "4" = 109, "5" = 109, "6" = 122, "7" = 141 }, source_units = 611 }

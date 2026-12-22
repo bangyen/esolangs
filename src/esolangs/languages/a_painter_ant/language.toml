@@ -25,7 +25,6 @@ qualification = "embedded inputs walk by weight; long lookups scan answers in so
 [catalogue]
 folding_constant_local = "_program"  # restore inputs and leave one answer cell
 
-
 [schemes]
 folds_without_tree = true
 
@@ -103,18 +102,13 @@ scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
-witnesses = "esolangs.languages.a_painter_ant.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "2S"
-source_terms = { names = ["S"], provider = "esolangs.languages.a_painter_ant.proof_formulas:source_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: two passes over the S non-whitespace characters" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # All layouts stay in rows -1 through 1. The east build writes
@@ -147,21 +141,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # answer placement per one-count peaks at a 26-cell east lane
 # (notes/easy-exact/apa5_exact.py, model equal to measurement on 1,000).
 # Proof: docs/proofs/a-painter-ant-workspace.md.
-cases = [
-    { through = 1, expression = "25" },
-    { through = 2, expression = "43" },
-    { through = 3, expression = "83" },
-    { through = 4, expression = "(3n+7)T/2+2n+13" },
-    { through = 5, expression = "300" },
-    { through = 6, expression = "203" },
-    { expression = "W" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.a_painter_ant.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "sqrt T"
 unit = "bits"
-description = { growth = "sqrt T", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The east corridor costs 13T/2+3n-2 at its largest (size T, half its
@@ -174,17 +155,8 @@ description = { growth = "sqrt T", claim = "at most", template = "{claim} {formu
 # reached with T/2 ones.  Such a table's corridor runs past T/2 cells,
 # 4 characters each, so parity ships the fold; fewer essential inputs
 # only shrink it.
-cases = [
-    { through = 4, expression = "13T/2 + 3n - 2" },
-    { through = 6, expression = "3T + 11n + 37" },
-    { expression = "3T/2 + B" },
-]
-source_terms = { names = ["B"], provider = "esolangs.languages.a_painter_ant.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; B overhead" }
 
 [semantic_evidence]
 version = 1

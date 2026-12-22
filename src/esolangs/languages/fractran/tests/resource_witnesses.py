@@ -40,9 +40,3 @@ def tagged_table(n: int) -> str:
     if tail := len(table) % width:
         table[-tail:] = b"1" * tail
     return table.decode()
-
-
-def resource_tables(n: int) -> tuple[str, ...]:
-    if n < 5:
-        return (("01", "0110", "00010110", "0001010001101001")[n - 1],)
-    return (tagged_table(n),)

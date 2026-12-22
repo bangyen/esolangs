@@ -93,9 +93,8 @@ scale = 1
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
-witnesses = "esolangs.languages.retrograde.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # E: a shared template's exact worst, rows in lockstep (shared.py).
@@ -108,34 +107,17 @@ witnesses = "esolangs.languages.retrograde.tests.resource_witnesses:resource_tab
 # block stored complemented pays both, B+1 (resource_witnesses, n=6..10).
 # C: the complement route's trailing / runs once more than its table's
 # complement's program, which the rest bounds.
-cases = [
-    { through = 5, expression = "C+max(12n - 2,E,Q*(4·2^M+8M+12B-2))" },
-    { expression = "C+max(12n - 2,E,Q*(4·2^M+8M+13B-1))" },
-]
-source_terms = { names = ["E", "C", "B", "M", "Q"], provider = "esolangs.languages.retrograde.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "sqrt T"
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula}: E shared, the lookup's walk, C the complement's toggle" }
 
 [resource_evidence.workspace]
 # Only cells 0..n can write in the tree. The AB/BA witness uses a full
 # root branch, prints 1 after reversing, and has 9T+4n-15 characters
 # from n=2. A lookup's right mask ends at its last landing cell, below
 # 2^(M+1)+2B-1, reached by every lookup table's widest row at n=3, 4.
-cases = [
-    { through = 1, expression = "max(10,W)" },
-    { through = 2, expression = "max(13,W)" },
-    { expression = "max(2n+8+bl(n),W,Q*(bl(L)+bl(2^(M+1)+2B)+2^(M+1)+2B+3))" },
-]
 # W: a shared template's exact peak (shared.py:shared_bounds).
-source_terms = { names = ["W", "B", "M", "Q"], provider = "esolangs.languages.retrograde.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; W shared, Q a lookup" }
 
 [resource_evidence.scaling]
 # From n=3 the lookup is the maximum: prefix and return 4B-1, 13 a
@@ -145,17 +127,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # attain it (resource_witnesses.size_witness) through n=16, and the
 # exhaustive maxima 56 and 87 at n=3, 4; below, the tree's 9 and, with
 # the complement route, 25 (29 before it).
-cases = [
-    { through = 1, expression = "9" },
-    { through = 2, expression = "25" },
-    { expression = "3T/2+13·2^B+2^(M+1)+11M+4B-16" },
-]
-source_terms = { names = ["B", "M"], provider = "esolangs.languages.retrograde.proof_formulas:size_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

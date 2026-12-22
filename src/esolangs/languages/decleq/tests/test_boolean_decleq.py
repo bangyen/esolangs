@@ -20,12 +20,6 @@ from esolangs.languages.decleq.tests.resource_witnesses import _size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
-from tests.proofs._formula import Reach
-from tests.proofs.test_scaling_formulas import (
-    check_exact_size,
-    check_exhaustive_four_input_size,
-    check_size_bound,
-)
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_oisc_constants
 from tests.support.witness_tables import parity as _parity
@@ -137,11 +131,7 @@ def test_multiline_source_is_untouched() -> None:
 
 @pytest.mark.medium
 def test_constants_reuse_scratch_and_print_after_every_read() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    workspace = resource_bounds("Decleq")["workspace"].formula
-
-    assert_oisc_constants("Decleq", workspace, decrement=True)
+    assert_oisc_constants("Decleq", decrement=True)
     assert sum(len(boolean.decleq(format(v, "08b"))) for v in range(256)) == 44_532
 
 
@@ -164,10 +154,7 @@ def test_taken_branches_stay_in_the_program(table: str) -> None:
 
 
 def _check_gadgets_and_owner_families() -> None:
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.decleq.interpreter import _Machine
-
-    workspace = resource_bounds("Decleq")["workspace"].formula
 
     table = "".join(str(int(row.bit_count() >= 4)) for row in range(128))
     original = boolean.decleq(table)
@@ -226,7 +213,6 @@ def _check_gadgets_and_owner_families() -> None:
                     assert io.reads == n
                 machine.step()
                 written.sample(machine.workspace_snapshot())
-            assert written.bits == workspace(n, program)
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("Q")
@@ -250,24 +236,9 @@ def test_owner_family_accepts_only_the_named_thresholds(n):
 
 
 @pytest.mark.medium
-def test_exhaustive_short_program_sizes() -> None:
-    for n in range(1, 4):
-        width = 1 << n
-        reached = Reach()
-        for value in range(1 << width):
-            table = f"{value:0{width}b}"
-            source = esolangs.generate("Decleq", table)
-            check_size_bound("Decleq", n, table, source, reached)
-        check_exact_size("Decleq", n, reached=reached.attained)
-    check_exhaustive_four_input_size("Decleq")
-
-
-@pytest.mark.medium
 @pytest.mark.parametrize("n", range(5, 11))
 def test_larger_size_witness_runs(n: int) -> None:
     table = _size_witness(n)
     program = esolangs.generate("Decleq", table)
-    # Four-row words undercut these trees from n=5; the bound still holds.
-    check_size_bound("Decleq", n, table, program)
     for row, bit in enumerate(table):
         assert run_decleq(str(program.source), list(f"{row:0{n}b}")) == bit

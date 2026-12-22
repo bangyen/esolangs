@@ -1,6 +1,6 @@
 """Block alphabets attaining the packed source-size bound."""
 
-from esolangs.languages.turing_code.proof_formulas import full_depth, size_and_inputs
+from esolangs.languages.turing_code.proof_formulas import full_depth
 
 
 def _block(top: int, bottom: int, half: int) -> int:
@@ -36,10 +36,3 @@ def _balanced(m: int) -> str:
     for direction in basis[: m - depth - 1]:
         blocks.extend([word ^ direction for word in blocks])
     return "".join(str((word >> j) & 1) for j in range(2 * bits) for word in blocks)
-
-
-def resource_tables(n: int) -> tuple[str, ...]:
-    """Include the source maximum and the parity sweep."""
-    _, m = size_and_inputs(n)
-    parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-    return _balanced(m) * (1 << (n - m)), parity

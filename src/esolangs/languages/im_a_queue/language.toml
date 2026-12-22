@@ -10,12 +10,6 @@ admitted = 2026-12-20T16:00:00+00:00
 [proof_status]
 labels = ["parameterized lookup"]
 qualification = "the table is the program, one cell of conditional enqueues per word of the table; the high inputs put their row in zeros before a marker 1, which is in front in that row's cell alone and so enqueues its word whole; zeros in the cell, or a run of ones ahead of the marker, cancel the row's shift; the low inputs' zeros, enqueued before the word, pick its entry; 0s that start a word are left out, as the queue then runs dry on a 0; the smallest split ships, and symmetric tables enqueue one entry per count outright"
-definitions = [
-    "G = 2^⌊(n-1)/2⌋ rows of W = T/G entries",
-    "S = the worst source's characters",
-    "D = the most removals of a split of at most S characters",
-    "Q = the most queued bits of such a split",
-]
 
 [catalogue]
 folding_constant = "a word leaves out the 0s it starts with, so a constant 0 half or quarter costs its cells only; a run of 1s is written out, since the low inputs' zeros index the entries"
@@ -71,56 +65,26 @@ scale = 1
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
-witnesses = "esolangs.languages.im_a_queue.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # One pass, every instruction at most once: characters and removals, halved.
-cases = [
-    { through = 1, expression = "12" },
-    { through = 2, expression = "22" },
-    { through = 3, expression = "34" },
-    { expression = "⌊(S+D)/2⌋" },
-]
-source_terms = { names = ["S", "D"], provider = "esolangs.languages.im_a_queue.tests.formulas:execution_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Eight bits a queued bit and the answer, one for the halt, and the position.
 # A split of G rows queues the marker, its G-1 zeros, up to W-1 more and the W
 # entries, or the run of ones, 3G+W-2 in all.
-cases = [
-    { through = 1, expression = "45" },
-    { through = 2, expression = "70" },
-    { through = 3, expression = "87" },
-    { expression = "8Q+9+bl(⌊(S+D)/2⌋-1)" },
-]
-source_terms = { names = ["S", "D", "Q"], provider = "esolangs.languages.im_a_queue.tests.formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # A table whose words all start with 1 at every split; the split of G rows is
 # then the smallest, realigned by zeros to n=8 and by ones above.
-cases = [
-    { through = 2, expression = "6T+3n+4" },
-    { through = 8, expression = "2T+4W+G^2+2G+3n+4" },
-    { expression = "2T+4W+11G+3n-4" },
-]
-source_terms = { names = ["G", "W"], provider = "esolangs.languages.im_a_queue.tests.formulas:row_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

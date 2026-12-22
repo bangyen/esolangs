@@ -68,9 +68,8 @@ tests = [
 ]
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.owo.generator:owo_request"
-witnesses = "esolangs.languages.owo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.scaling]
 # Laps telescope, so the first two and the last chunk in index order decide
@@ -78,38 +77,15 @@ witnesses = "esolangs.languages.owo.tests.resource_witnesses:resource_tables"
 # 63 and its weight, a lap 14.  Through n = 9 c0 starts from the first digit
 # (from n = 8 with 11-character laps for the rest); from n = 10 every cell is
 # raised by T/4 + 48.
-cases = [
-    { through = 1, expression = "394" },
-    { through = 2, expression = "447" },
-    { through = 3, expression = "524" },
-    { through = 7, expression = "7T/2+63n+319" },
-    { through = 9, expression = "13T/2+63n-281" },
-    { expression = "11T/2+63n+381" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.execution]
 # The worst row stops one or two laps short, where the lap it lands in costs
 # more than the index inputs it ran.  Measured at every index through n = 13
 # and at the deciding ones through n = 16.
-cases = [
-    { through = 1, expression = "394" },
-    { through = 2, expression = "447" },
-    { through = 3, expression = "512" },
-    { through = 4, expression = "600" },
-    { through = 7, expression = "13T/4+50n+349" },
-    { through = 9, expression = "25T/4+50n-251" },
-    { expression = "21T/4+50n+408" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # pc + ptr (3) + stopped (1) + input_cursor + cells.  A constant table's cells
@@ -117,18 +93,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # T/4 + 48, so all seven hold n-1 bits at once, and the worst source is
 # 11T/2 + 63n + 381 long, a position of n+3 bits: 84, 92, 100, 108 and 116
 # measured at n = 10..14 (2026-12-20; 8n-2+bl(n-2) read two short).
-cases = [
-    { through = 6, expression = "56+bl(n)" },
-    { through = 7, expression = "61" },
-    { through = 8, expression = "63" },
-    { through = 9, expression = "66" },
-    { expression = "8n+bl(n)" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 494, "1" = 496, "2" = 497, "3" = 499, "4" = 495, "5" = 497, "6" = 498, "7" = 500 }, source_units = 512 }

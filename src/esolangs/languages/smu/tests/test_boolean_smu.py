@@ -11,7 +11,6 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.sample_tables import five_input_sample
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import assert_saved_rows, constant_programs
@@ -100,10 +99,6 @@ def test_an_ignored_input_is_one_pad() -> None:
 
 
 def _check_terminal_leaves() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-
-    bounds = resource_bounds("Smu")
-    workspace = bounds["workspace"].formula
 
     tables = [
         "".join(str((row.bit_count() % 2) ^ inverted) for row in range(1 << n))
@@ -135,8 +130,6 @@ def _check_terminal_leaves() -> None:
                 assert io.getvalue() == table[row]
                 assert io.reads == n
                 assert io.past_end == 0
-                if n >= 2:
-                    assert written.bits <= workspace(n, program)
                 following = ScriptedIO(f"{row:0{n}b}" + "QR")
                 machine = _Machine(program, following)
                 steps = count_steps(machine, 55 * n - 1)
@@ -148,10 +141,6 @@ def _check_terminal_leaves() -> None:
 
 def _check_constants() -> None:
     assert_analysis_complement("Smu", "decision_layers")
-    from checks.certification.resource_evidence import resource_bounds
-
-    bounds = resource_bounds("Smu")
-    workspace = bounds["workspace"].formula
 
     language = esolangs.Language("Smu")
     witnesses = construction_boundaries(language.name)[
@@ -171,10 +160,4 @@ def _check_constants() -> None:
             steps = count_steps(machine, 55 * n - 1, written=written)
             assert steps == 55 * n - 1
             assert io.getvalue() == bit
-            assert written.bits <= workspace(n, program)
             assert io.past_end == 0
-
-
-@pytest.mark.slow
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("Smu")

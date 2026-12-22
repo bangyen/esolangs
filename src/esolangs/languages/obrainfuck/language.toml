@@ -17,7 +17,6 @@ folding_constant = "a constant span is blank cells the walk steps over, trimmed 
 labels = ["linear lookup"]
 qualification = "pairs of rows laid on the tape; a raw input sum walks to one under ordinal pairing, or over counts of ones, or tests parity; from eight a chunk updated between two counters races"
 
-definitions = ["F = the shorter [lookup size bound](brainfuck-size.md#obrainfuck)", "E = the slower [lookup step bound](brainfuck-size.md#execution-and-workspace)", "V = the larger lookup tape bound in bits", "P = the larger lookup reach in cells"]
 
 [ablations]
 version = 1
@@ -44,7 +43,6 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 notes = "Two rows a cell halve the layout, strides and step back; the last input picks the row for 51 fixed characters more. Random tables, one row a cell to the shorter: 0.1% at n=5, 8.1%, 16.8%, 24.7% at n=6 to 8 (200 each), 36.0% at n=10, 40.8% at n=12, 42.2% at n=14; none grew (notes/five-20261219/walks_measure.py). Runs shorten from n=8, 4,126 to 2,692 commands at n=10; a code below zero holds 8 bits, so the worst tape rises from 2T to 9T/2 bits."
-
 
 [ablations.raw_walk_20261220]
 kind = "replay"
@@ -80,48 +78,22 @@ scale = 1
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
-witnesses = "esolangs.languages.obrainfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # A walk takes up to 256 strides, carrying its count (docs/proofs/brainfuck-size.md).
-cases = [
-    { through = 1, expression = "389" },
-    { through = 2, expression = "780" },
-    { through = 3, expression = "263343" },
-    { expression = "E" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.obrainfuck.proof_formulas:step_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Every cell the head can reach, layout cells as bytes.
-cases = [
-    { through = 1, expression = "23" },
-    { through = 2, expression = "31" },
-    { through = 3, expression = "548" },
-    { expression = "V+bl(P)+bl(n)+bl(L)" },
-]
-source_terms = { names = ["V", "P"], provider = "esolangs.languages.obrainfuck.proof_formulas:tape_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.obrainfuck.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

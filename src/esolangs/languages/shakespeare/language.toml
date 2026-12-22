@@ -9,12 +9,6 @@ backlinks = 54
 
 [proof_status]
 labels = ["linear lookup"]
-definitions = [
-    "C = written play commands",
-    "P = passes each loop makes after its first",
-    "H = bits of the words on the stack",
-    "W = bits of the cast, stage, cursors and flag at their widest",
-]
 qualification = "parity sums retained inputs modulo two; a table is words of 2 to 9 rows on a character's stack, popped down to the row and halved to its bit, or, when shorter, one number packed by Horner's rule, divided by two to the row, mod 2"
 [schemes]
 folds_without_tree = true
@@ -112,53 +106,26 @@ scale = 1
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.shakespeare.generator:shakespeare_request"
-witnesses = "esolangs.languages.shakespeare.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Every loop is four commands; the row heading the bottom word pops every word.
-expression = "C+4P"
-source_terms = { names = ["C", "P"], provider = "esolangs.languages.shakespeare.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 10]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, at the first row of the bottom word" }
 
 [resource_evidence.workspace]
 # The words are on the stack before the actors reach 2^(n+1) - 1, so the sum
 # of the peaks is a few bits above the peak.
-cases = [
-    { through = 1, expression = "9" },
-    { through = 2, expression = "13" },
-    { through = 3, expression = "18" },
-    { expression = "H+W" },
-]
-source_terms = { names = ["H", "W"], provider = "esolangs.languages.shakespeare.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 10]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: the words and the cast at their widest" }
 
 [resource_evidence.scaling]
 # Exhaustive through four inputs.  S is the least over 2 to 7 rows a word of
 # the play naming every value: 1182, 2437, 5467 and 15813 at n=5, 8, 10 and
 # 12, where tables using every word equally often reach 924, 2158, 5142 and 14775.
-cases = [
-    { through = 1, expression = "215" },
-    { through = 2, expression = "419" },
-    { through = 3, expression = "578" },
-    { through = 4, expression = "799" },
-    { expression = "S" },
-]
-source_terms = { names = ["S"], provider = "esolangs.languages.shakespeare.tests.source_size:scaling_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. S names every word value" }
 
 [semantic_evidence]
 version = 1

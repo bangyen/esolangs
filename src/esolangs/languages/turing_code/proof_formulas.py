@@ -9,22 +9,6 @@ def _width(x: int) -> int:
     return max(1, x.bit_length())
 
 
-def execution_terms(n: int, program: str) -> dict[str, int]:
-    """Count both trips over the remaining input and table at each live read."""
-    prefix = program.split("[", 1)[1].split("]", 1)[0].split(",")
-    if '""' not in prefix:
-        return {"E": n + 1 + int("0,1,Z,H" in program)}
-    marker = prefix.index('""')
-    cells = len(prefix) - marker - 2
-    essential = [
-        i
-        for i in range(marker)
-        if prefix[i] == "?" and (i == 0 or prefix[i - 1] != "3")
-    ]
-    steps = sum(2 * cells + 2 * (marker - i - 1) + 5 for i in essential)
-    return {"E": steps + 2 * (n - len(essential)) + cells + 3}
-
-
 def workspace_terms(n: int, program: str) -> dict[str, int]:
     """Maximize a partial decode sweep over reachable prefixes and head positions."""
     rules, tape, initial = _parse(program.replace("?", "2"))
@@ -119,8 +103,3 @@ def size_and_inputs(n: int) -> tuple[int, int]:
     # The body grows by at least two characters per input. The largest
     # skipped-input candidate therefore has just one skip and its 51-char rules.
     return max(full, (header + 53 + _body(n - 1), n - 1))
-
-
-def size_terms(n: int, _: str) -> dict[str, int]:
-    """Return the attained upper envelope across input projections."""
-    return {"S": size_and_inputs(n)[0]}

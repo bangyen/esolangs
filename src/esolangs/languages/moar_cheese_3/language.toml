@@ -72,9 +72,8 @@ construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request
 notes = "K runs before the table, so a byte is its bare call, two characters against four, and a run of three bytes used three times gets a name. On random tables source fell 6.4% at n=4, 11.2%, 17.6%, 25.4%, 33.5% at n=5 to 8, 31.4% at 10, 51.7% at 12 and 62.4% at 14; no table through n=3 grew. It replaces sixteen bytes of four answers each, which with the same calls were level at n=10 (11,220 chars against 11,197 over ten tables) and 18% longer at 12."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
-witnesses = "esolangs.languages.moar_cheese_3.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Each packed pass over two halves of L bytes costs 5L+12 commands, and
@@ -83,35 +82,16 @@ witnesses = "esolangs.languages.moar_cheese_3.tests.resource_witnesses:resource_
 # per named run and one per use: D runs, each used three times or more, U uses.
 # The symmetric route takes at most 2m^2+11m+17 plus four commands per
 # ignored input.
-cases = [
-    { through = 1, expression = "12" },
-    { through = 3, expression = "2n^2+11n+17" },
-    { expression = "7T/2+13n+1+D+U" },
-]
-source_terms = { names = ["D", "U"], provider = "esolangs.languages.moar_cheese_3.proof_formulas:name_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8, 10]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; D named runs, U uses" }
 
 [resource_evidence.workspace]
 # The packed queue holds T/2+1 bytes. Doubling bodies D+15..D+n+12
 # count both as definitions and as pending frames on the first pass.
 # The D named runs, bodies 11..D+10, six decode definitions, F and the
 # root cursor supply the other widths.
-cases = [
-    { through = 1, expression = "87" },
-    { through = 2, expression = "148" },
-    { through = 3, expression = "178" },
-    { expression = "4T+9n+71+8D+bl(T/2-2U+D+n+8)+bl(D+14)+bit_stride(11,1,D)+2bit_stride(D+15,1,n-2)+bit_stride(D+n+13,1,3)+bit_stride(D+n+18,1,3)" },
-]
-source_terms = { names = ["D", "U"], provider = "esolangs.languages.moar_cheese_3.proof_formulas:name_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8, 10]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; packed queue, definitions and call frames" }
 
 [resource_evidence.scaling]
 # Each pair takes two chars. At full support the packed form adds
@@ -119,18 +99,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # A run of three pairs used u > 2 times saves 4u-9. Through n=9 every run can
 # stay at two uses; at n=10 42 of the 64 take a third; from n=11 all 64 do.
 # Exhausting the four unary and sixteen binary tables gives 61 and 148.
-cases = [
-    { through = 1, expression = "61" },
-    { through = 2, expression = "148" },
-    { through = 9, expression = "T+20n+106" },
-    { through = 10, expression = "1204" },
-    { expression = "T+20n+682-4floor(T/6)" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, n=1..14" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 68, "1" = 68, "2" = 66, "3" = 66, "4" = 64, "5" = 64, "6" = 62, "7" = 62 }, source_units = 149 }

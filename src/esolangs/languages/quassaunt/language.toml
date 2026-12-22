@@ -129,33 +129,22 @@ scale = 1
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
-witnesses = "esolangs.languages.quassaunt.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # S stored triples and X tests price a direct store, 26(residuals(n)+2)+15n+66
 # for the full diagram.
 # G (execution_terms) is the named-chunk route's all-ones step count.
-expression = "C*(26S+8n+7min(n,X)+40)+J*(26D+32n+118)+(1-C-J-N)*(n+2)+2Q+G"
-source_terms = { names = ["C", "S", "X", "Q", "J", "D", "N", "G"], provider = "esolangs.languages.quassaunt.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. J marks records and D counts states" }
 
 [resource_evidence.workspace]
 # W: the bits over every row (proof_formulas).  The raw frame retains cut
 # words; the globals, the queued triples and both nested dispatcher frames
 # add a linear number of characters.  Every row peaks alike, in the store.
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.quassaunt.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: source, store queue and active frames" }
 
 [resource_evidence.scaling]
 # A record costs 26 chars with one-character names, or 22 when its
@@ -174,12 +163,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # can only rise. The extra over the maximal graph's edge cap is at
 # most one per added node, priced at most nine (names fit in ten chars
 # on a 64-bit table). Each omitted internal node loses at least 79.
-provider = "esolangs.languages.quassaunt.tests.formulas:_chars"
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {unit}: {formula}", formula = "maximal layers with balanced references" }
 
 [semantic_evidence]
 version = 1

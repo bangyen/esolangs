@@ -78,21 +78,13 @@ scale = 1
 construction = "esolangs.languages.stisp.generator:stisp_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.stisp.generator:stisp_request"
-witnesses = "esolangs.languages.stisp.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Through n=2 every source has one frame: row equations or a constant.
-cases = [
-    { through = 2, expression = "1" },
-    { expression = "n" },
-]
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "rewrites"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: the diagram consumes one frame per input" }
 
 [resource_evidence.workspace]
 # Diagram frames and head each fit in 2n bytes.
@@ -107,13 +99,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # the one-frame ceiling of 8n+9.
 # From n=8 a nested lookup's list, of at most 128n words, and its frames
 # are all written before any is spent.
-expression = "max(32n+1-C*(24n-8),W)"
-source_terms = { names = ["C", "W"], provider = "esolangs.languages.stisp.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}. C marks one-frame sources, W prices a nested list" }
 
 [resource_evidence.scaling]
 # The shorter route cannot exceed the fixed lookup. Explicit witnesses
@@ -134,13 +121,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # 2n+5 more for its key. Words therefore cost <0.269T. Dictionaries,
 # selectors and frames together cost <3 million + 2n <0.001T. The witness
 # exceeds their sum.
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.stisp.tests.formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}. F gives the finite maxima through seven inputs and the nested lookup length thereafter" }
 
 [semantic_evidence]
 version = 1

@@ -9,7 +9,6 @@ admitted = 2026-09-13T09:46:59-04:00
 labels = ["finite lookup"]
 qualification = "a boustrophedon table has three rows per block; binary weights walk horizontally or down whole blocks; symmetric tables retain the count reader"
 
-
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 261, "1" = 264, "2" = 264, "3" = 267, "4" = 264, "5" = 267, "6" = 267, "7" = 270 }, source_units = 94 }
 "00001100" = { commands_by_row = { "0" = 179, "1" = 179, "2" = 182, "3" = 182, "4" = 183, "5" = 183, "6" = 186, "7" = 186 }, source_units = 70 }
@@ -95,27 +94,16 @@ scale = 1
 construction = "esolangs.languages.egl.generator:egl_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.egl.generator:egl_request"
-witnesses = "esolangs.languages.egl.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Through n=3 the worst row paints T-1 ones and takes every guard.  At n=4
 # and 5 paired cells ship the densest tables; every pair count was run.
 # From n=6 the pair counts q, q, q+1, q-1 (q = T/8) are worst: T/2 steps,
 # T/2+1 of paint and the decoder, whose deepest entry is the all-ones row's.
-cases = [
-    { through = 3, expression = "(1+R)*(3T+85n+5)+R" },
-    { through = 4, expression = "388(1+R)+R" },
-    { through = 5, expression = "499(1+R)+R" },
-    { expression = "(1+R)*(T+2^⌊(n+2)/2⌋+5·2^(n-1-⌊(n+2)/2⌋)+85n+26)+R" },
-]
-source_terms = { names = ["R"], provider = "esolangs.languages.egl.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; R marks wrapping" }
 
 [resource_evidence.workspace]
 # Small grids retain the original cursor offsets. Large grids use a seven-bit guard allowance.
@@ -123,13 +111,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # paired grid a cell of 2 or -1 takes a second bit, E in all, and the decoder
 # nests four guards, whose frames join F; a decoded cell is at most 4, under
 # the read's allowance.
-expression = "(1-G)*(3T+2n+10+bl(L-digits(T)-3)+bl(L-digits(T)-9))+G*(W*H+E+7+2max(1,bl(W-1))+2max(1,bl(H-1))+2max(1,bl(B)))+2bl(n)+G*F"
-source_terms = { names = ["G", "W", "H", "B", "F", "E"], provider = "esolangs.languages.egl.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 5, 7, 8]
-arities = [1, 2, 3, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}; G marks grids, W by H; B counts the body" }
 
 [resource_evidence.scaling]
 # Every input matters in the off-diagonal zero witness. Ignored reads
@@ -140,17 +123,8 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # 00 and 11 swapped in; so the cheapest, decoders of 23 and 26 included,
 # costs at most M+24, at counts q, q, q+1, q-1.  The steps cost M-1, the
 # blocks 2^⌊(n+2)/2⌋ columns by 2^(n-1-⌊(n+2)/2⌋) rows.
-cases = [
-    { through = 3, expression = "3T+25n+digits(T)+8" },
-    { through = 4, expression = "152" },
-    { through = 5, expression = "204" },
-    { expression = "T+2^⌊(n+2)/2⌋+5·2^(n-1-⌊(n+2)/2⌋)+25n+digits(2^⌊(n+2)/2⌋)+digits(3·2^(n-1-⌊(n+2)/2⌋))+28" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

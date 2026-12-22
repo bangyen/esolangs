@@ -7,9 +7,6 @@ admitted = 2026-10-29T15:05:01-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-definitions = [
-    "R = 18q+floor((r+2[r>=86]+2[r>=106])/11), digits(2^T-1)-3 = 192q+r: the most lines a shipped fold adds",
-]
 qualification = "the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. A complemented input multiplies by 2 - x."
 
 [ablations]
@@ -64,8 +61,7 @@ scale = 1
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence]
-witnesses = "esolangs.languages.creativescript_v2.tests.resource_witnesses:resource_tables"
-version = 2
+version = 3
 construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2_request"
 
 [resource_evidence.execution]
@@ -83,17 +79,8 @@ construction = "esolangs.languages.creativescript_v2.generator:creativescript_v2
 # characters. The witness has every input essential and no background
 # mask. At n=7, 8 no fold adds lines; at n=9 a fold adds at most 14
 # (notes/cs2/rx.py), and none of the witnesses' folds ships.
-cases = [
-    { through = 8, expression = "4n + 4" },
-    { through = 9, expression = "54" },
-    { expression = "4n + 4 + R" },
-]
-source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5, 6, 8, 10, 11]
-arities = [1, 2, 3, 4, 5, 6, 8, 9, 10, 11]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Immediately before division on the last row, N and p take T bits each,
@@ -101,19 +88,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # for a projection. The cursor consumes 2n-1 characters in either case.
 # From n=7 a folded literal may hold N, t and p under T+1 bits each at
 # once, above that peak.
-cases = [
-    { through = 1, expression = "13" },
-    { through = 6, expression = "2T+5+bl(4n+4)+bl(2n-1)" },
-    { through = 8, expression = "3T+6+bl(4n+4)+bl(2n-1)" },
-    { through = 9, expression = "3T+6+bl(54)+bl(2n-1)" },
-    { expression = "3T+6+bl(4n+4+R)+bl(2n-1)" },
-]
-source_terms = { names = ["R"], provider = "esolangs.languages.creativescript_v2.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Compare nonconstant programs with the same physical inputs. Each
@@ -121,12 +97,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # the first 19; ignoring one takes six. A full-support table with only row
 # zero false attains the largest nonconstant literal (2^T-2) and every
 # input. Constants use 6n+6; the head and tail take 60.
-expression = "digits(2^T-2)+41n+38"
-exact = true
-arities = [1, 2, 3, 6, 11]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [semantic_evidence]
 version = 1

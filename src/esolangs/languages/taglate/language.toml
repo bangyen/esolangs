@@ -83,9 +83,8 @@ scale = 1
 construction = "esolangs.languages.taglate.generator:taglate_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.taglate.generator:taglate_request"
-witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Every row runs every token but a level's one skipped loop, and its passes
@@ -93,55 +92,23 @@ witnesses = "esolangs.languages.taglate.tests.resource_witnesses:resource_tables
 # K: narrow layouts, and some balanced, keep four-row leaves and their parity loop.
 # E: a shared program's exact worst, rows in lockstep (shared.py).
 # The eight-row tail has fewer than three levels to fold on below n = 6.
-cases = [
-    { through = 1, expression = "max(3+B,E)" },
-    { through = 2, expression = "max(26+60K+B,E)" },
-    { through = 3, expression = "max(36+96K+B,E)" },
-    { through = 4, expression = "max(68+93K+B,E)" },
-    { through = 5, expression = "max(102+104K+B,E)" },
-    { expression = "max(7T/8+n^2+10n-5+K*(7T/8+2n+70)+B,E)" },
-]
-source_terms = { names = ["B", "E", "K"], provider = "esolangs.languages.taglate.proof_formulas:execution_terms" }
-exact = true
-arities = [3, 4, 5, 6, 7, 8]
-first = 3
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: B bootstrap commands, E shared, K printable leaves" }
 
 [resource_evidence.workspace]
 # Bootstrap cells are seven bits.  The queue peaks once the digits are read,
 # with every eight-row leaf at 2^15 or more; a leaf of zeros costs a base
 # but stores at most that base.  W: a shared program's exact peak
 # (shared.py:shared_bounds).
-cases = [
-    { through = 1, expression = "max(max(20,7B)+bl(R)+bl(n),W)" },
-    { through = 2, expression = "max(max(66,7B)+bl(R)+bl(n),W)" },
-    { through = 3, expression = "max(max(86,7B)+bl(R)+bl(n),W)" },
-    { through = 4, expression = "max(max(117,7B)+bl(R)+bl(n),W)" },
-    { expression = "max(max(2T+13n+33-K*(T/2+17),7B)+bl(R)+bl(n),W)" },
-]
-source_terms = { names = ["B", "K", "R", "W"], provider = "esolangs.languages.taglate.proof_formulas:workspace_terms" }
-exact = true
-arities = [3, 4, 5, 6, 7, 8]
-first = 3
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: B setup commands, K printable leaves, R tokens, W shared" }
 
 [resource_evidence.scaling]
 # A leaf of zeros needs a base: a cell, a subtraction and a step each trip.
 # An ignored input costs two characters, below what an essential one adds.
 # The shared route only ships shorter.
-cases = [
-    { through = 3, expression = "45" },
-    { through = 4, expression = "92" },
-    { through = 5, expression = "128" },
-    { expression = "T/8+n²+24n-25" },
-]
-exact = true
-arities = [3, 4, 5, 6, 7, 8, 9, 10]
-first = 3
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: eight-row leaves" }
 
 [semantic_evidence]
 version = 1

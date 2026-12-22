@@ -112,7 +112,6 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-definitions = ["P = [workspace maximum by arity](yayimhere-profile.md#workspace)"]
 qualification = "a positive Church numeral swaps the selected continuation into head position; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows"
 
 [ablations.profile_list]
@@ -128,9 +127,8 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 notes = "Each one advances an R pair. Literal i and r select different output arms at equal source cost. Four-input parity fell from 1819 to 1009 characters."
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-witnesses = "esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.scaling]
 # Shared cores have 27-char leaves, 69-char branches, 34-char skips
@@ -139,50 +137,21 @@ witnesses = "esolangs.languages.yayimhere_like_esolang_ii.tests.resource_witness
 # and has one size per arity, so it is the worst. Leaves for two rows
 # halve its pairs for 162 characters more; four-row codes have at most
 # three characters, so eight a block, and 472 more.
-cases = [
-    { through = 1, expression = "691" },
-    { through = 2, expression = "1125" },
-    { through = 5, expression = "6T+26bl(n)+50bit_count(n)+1003" },
-    { through = 8, expression = "3T+26bl(n-1)+50bit_count(n-1)+1165" },
-    { expression = "2T+26bl(n-2)+50bit_count(n-2)+1475" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8, 9]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.execution]
-cases = [
-    { through = 1, expression = "15382" },
-    { through = 2, expression = "16209" },
-    { through = 5, expression = "15149+553n+24bl(n)+80bit_count(n)" },
-    { through = 7, expression = "15633+553(n-1)+24bl(n-1)+80bit_count(n-1)" },
-    { expression = "17180+553(n-2)+24bl(n-2)+80bit_count(n-2)" },
-]
-exact = true
-arities = [1, 2, 3]
-first = 1
+growth = "poly n"
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # P is attained at n=1, 2 (240,169 and 259,568 bits) and from n=3 by the full
 # pair tree on a routed table with leaf 0 at the worst row (111 at n=3, 0011 at
 # n=4, 00000 at n=5, 01...1 at n=6..7, 001...1 from n=8); coded and folded pair,
 # shared tree and list routes stay within their per-program P bounds.
-cases = [
-    { through = 1, expression = "240169" },
-    { through = 2, expression = "259568" },
-    { through = 3, expression = "270927" },
-    { expression = "P" },
-]
-source_terms = { names = ["P"], provider = "esolangs.languages.yayimhere_like_esolang_ii.proof_formulas:workspace_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}. Selected tree, list or pair tree" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }

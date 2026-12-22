@@ -13,7 +13,6 @@ execution = 13
 labels = ["tree"]
 qualification = "a raw input sum walks over pairs of rows or counts, or tests parity; a zero-pruned tree and a chunk updated between two counters race"
 
-definitions = ["F = the [longest lookup or small program](brainfuck-size.md)", "E = the slowest [lookup step bound](brainfuck-size.md#execution-and-workspace)", "V = the larger lookup tape bound in bits", "P = the larger lookup reach in cells"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1023, "1" = 1009, "2" = 1009, "3" = 1002, "4" = 1009, "5" = 1002, "6" = 1002, "7" = 1002 }, source_units = 84 }
@@ -96,49 +95,22 @@ scale = 1
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-witnesses = "esolangs.languages.brainfuck.tests.resource_witnesses:resource_tables"
-corpus = "esolangs.languages.brainfuck.tests.resource_witnesses:large_size_tables"
 
 [resource_evidence.execution]
 # A walk takes up to 255 strides, carrying its count (docs/proofs/brainfuck-size.md).
-cases = [
-    { through = 1, expression = "389" },
-    { through = 2, expression = "942" },
-    { through = 3, expression = "229577" },
-    { expression = "E" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.brainfuck.proof_formulas:step_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # Every cell the head can reach, layout cells as bytes.
-cases = [
-    { through = 1, expression = "23" },
-    { through = 2, expression = "30" },
-    { through = 3, expression = "548" },
-    { expression = "V+bl(P)+bl(n)+bl(L)" },
-]
-source_terms = { names = ["V", "P"], provider = "esolangs.languages.brainfuck.proof_formulas:tape_terms" }
-exact = [1, 2, 3]
-arities = [1, 2, 3, 6, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.brainfuck.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

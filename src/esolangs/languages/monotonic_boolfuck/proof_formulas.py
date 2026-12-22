@@ -185,9 +185,3 @@ def min_flat_zeros(n: int) -> int:
     while 2 + _tree_zero_max(n, zeros) < target_base - zeros:
         zeros += 1
     return zeros
-
-
-def scaling_terms(n: int, _: str) -> dict[str, int]:
-    """Return the zero-count deficit Z and the words' tree and reader H."""
-    words = _word_length(n) - (3 << n) if n >= 5 else 0
-    return {"H": words, "Z": min_flat_zeros(n)}

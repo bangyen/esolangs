@@ -9,9 +9,6 @@ from pathlib import Path
 from checks.certification.resource_description import (
     SCALING_CLASSES as SCALING_CLASSES,
 )
-from checks.certification.resource_description import (
-    SCALING_EVIDENCE as SCALING_EVIDENCE,
-)
 from scripts.docs.proof_status import ProofRow
 
 #: Resolved from this file, not the working directory: the suite is run from
@@ -50,13 +47,6 @@ _WORD_NUMBERS = {"no": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
 #: generation time or output size, and vice versa.
 UNSETTLED_SCALING = frozenset({"measured", "lower bound"})
 
-#: A ``linear`` clause names its argument; longer than this it is prose.
-LINEAR_CLAUSE_WORDS = 12
-
-#: A measured cell that opens ``worst`` or ``at most`` states a formula,
-#: whose spaced operators count as words.
-FORMULA_CLAUSE_WORDS = 20
-
 
 class Row(ProofRow):
     """One structured generator ledger row with scheme and growth views."""
@@ -67,29 +57,14 @@ class Row(ProofRow):
         return tuple(x for x in self.labels if x not in QUALIFIERS)
 
     @property
-    def scaling_clause(self) -> str:
-        """Return the declared scaling argument."""
-        return self.resources.scaling.clause
-
-    @property
     def execution_class(self) -> str:
         """Return the declared execution growth class."""
         return self.resources.execution.growth
 
     @property
-    def execution_clause(self) -> str:
-        """Return the declared execution bound."""
-        return self.resources.execution.clause
-
-    @property
     def workspace_class(self) -> str:
         """Return the declared workspace growth class."""
         return self.resources.workspace.growth
-
-    @property
-    def workspace_clause(self) -> str:
-        """Return the declared workspace bound."""
-        return self.resources.workspace.clause
 
 
 @dataclass(frozen=True)
@@ -143,7 +118,6 @@ def load(path: Path | None = None) -> Ledger:
             row.qualification,
             row.resources,
             row.evidence,
-            row.definitions,
         )
         for row in proofs
     ]

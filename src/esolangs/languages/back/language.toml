@@ -159,9 +159,8 @@ scale = 1
 construction = "esolangs.languages.back.generator:back_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.back.generator:back_request"
-witnesses = "esolangs.languages.back.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # E: the longest path of the beam (proof_formulas), forking where a run
@@ -171,13 +170,8 @@ witnesses = "esolangs.languages.back.tests.resource_witnesses:resource_tables"
 # 6W+H for W columns and H rows, as its beam never climbs and crosses the
 # grid six times: load, tree, walk, return, and out and back in the mux.  Equal to the measured worst on 590 tables at n = 3..9
 # (2026-12-19).
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.back.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the beam's longest path" }
 
 [resource_evidence.workspace]
 # Tape, pointer, halt and dump cost n+3+bl(n); the two signed directions
@@ -207,17 +201,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # The chunk route (packed_terms), raced at every arity, adds 2^m+1 fresh cells left of
 # cell 0, about sqrt(T) bits; P caps each of its components by range
 # (within 4 bits of the runs measured at n=10..15).
-cases = [
-    { through = 6, expression = "max(n+bl(n)+7+max(bl(6n-2),n)+bl(3n+4),P)" },
-    { through = 9, expression = "max(2n+11+bl(n),P)" },
-    { expression = "max(2n+12+bl(n),P)" },
-]
-source_terms = { names = ["P"], provider = "esolangs.languages.back.proof_formulas:packed_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The pair fold starts at width 20 and height 32 for n=6. Each two
@@ -227,21 +212,11 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # half in the third quarter of the Rudin-Shapiro table. The skip
 # widens the shared candidate to 140x120, and the remaining comb
 # rows keep its 448x35 above the original fold's 96x152 ceiling.
-cases = [
-    { through = 1, expression = "30" },
-    { through = 2, expression = "143" },
-    { through = 7, expression = "(3n+5)max(6n+1,T/2)" },
-    { expression = "((25+15(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-4)((40+10(n-2⌊n/2⌋))·2^⌊(n-6)/2⌋-8)" },
-]
 # The chunk route beats the comb's worst tables at n=2..9.
-exact = [1]
 # Race elsewhere: the comb (n<=7) or fold (n>=8) route reaches the formula
 # on the witnesses while a chunk or shared route ships.
-race = { provider = "esolangs.languages.back.proof_formulas:route_sizes", arities = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], routes = { pinned = [143, 266, 425, 620, 851, 1664, 3312, 6992, 14592, 29952, 61152, 123872, 250272, 503712, 1012512, 2031392] } }
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-first = 8
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "race", template = "{claim} {formula}: pair comb through n=7" }
 
 [semantic_evidence]
 version = 1

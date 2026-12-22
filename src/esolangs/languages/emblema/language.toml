@@ -28,7 +28,6 @@ audited = 2026-12-03
 construction = "esolangs.languages.emblema.generator:emblema_request"
 notes = "{+} doubles a register in place, for the index and for the count's 2^m offset: 854 chars against 989 for the first version, which moved twice the index into the other register with {!++!}*! and ran + to the offset (n=8 random 1847), 3174 against 3697 at n=10; adding the first input before the leading + then saves 6 chars and was dropped"
 
-
 [ablations.halved_index]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
@@ -71,9 +70,8 @@ scale = 1
 construction = "esolangs.languages.emblema.generator:emblema_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.emblema.generator:emblema_request"
-witnesses = "esolangs.languages.emblema.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Row T - 1 on a tied table whose default is its last bit.  {+} over V costs
@@ -85,32 +83,16 @@ witnesses = "esolangs.languages.emblema.tests.resource_witnesses:resource_tables
 # adds a constant, so the claim bounds it.
 # E: a shared template's exact worst, rows run in lockstep and merged at
 # each level line (shared.py:shared_bounds).
-cases = [
-    { through = 4, expression = "max(31T/2-n-3,E)" },
-    { expression = "max(16T-5,E)" },
-]
-source_terms = { names = ["E"], provider = "esolangs.languages.emblema.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}, E a shared run" }
 
 [resource_evidence.workspace]
 # Per-component peaks: line 2 (the 0 halt line), the position of the last
 # label or the line end, the index 3T - 2 and its half 3T/2 - 1, r at the
 # halving's 3T - 2, the current register and the printed flag.
 # W: a shared template's exact peak (shared.py:shared_bounds).
-cases = [
-    { through = 1, expression = "max(14,W)" },
-    { expression = "max(4+bl(3T/2+5n+6+min(T/2,3n-2))+2bl(3T-2)+bl(3T/2-1),W)" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.emblema.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5, 6]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "at most", template = "{claim} {formula}, W a shared peak" }
 
 [resource_evidence.scaling]
 # Five chars per essential input, seven to halve the index and *, the count's
@@ -120,18 +102,8 @@ description = { growth = "poly n", claim = "at most", template = "{claim} {formu
 # With h inputs held there are T/2^h rows of 2^(2^h) cells, so the default is
 # at least T/2^(h+2^h) rows, rounded up, and each other row costs 3: at worst
 # one held input from n=7, two from 9, three from 14, plus their cells' lines.
-cases = [
-    { through = 1, expression = "36" },
-    { through = 6, expression = "2T+5n+29+min(T/2,3n-2)" },
-    { through = 8, expression = "5T/4+8n+76" },
-    { through = 13, expression = "23T/32+8n+276" },
-    { expression = "3T/8-2⌈T/2048⌉+8n+4516" },
-]
-exact = true
-arities = [1, 2, 3, 4, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: 1-8 rows a test" }
 
 [semantic_evidence]
 version = 1

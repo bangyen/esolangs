@@ -6,7 +6,6 @@ from unittest.mock import patch
 import pytest
 
 import esolangs
-from checks.certification.resource_evidence import resource_bounds
 from esolangs.generation.algebraic import parity_bias
 from esolangs.languages.one_i import generator
 from esolangs.languages.one_i import interpreter as native
@@ -83,9 +82,6 @@ def _check_arithmetic_tails() -> None:
         assert checks.evaluate_generated("1 + i", "01101001") == "10010110"
         assert corrupted.called
 
-    bounds = resource_bounds("1 + i")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
     tables = [f"{v:04b}" for v in range(16)]
     tables += [
         "".join(str(row.bit_count() % 2) for row in range(1 << n)) for n in (3, 7, 8)
@@ -125,5 +121,3 @@ def _check_arithmetic_tails() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_num() == 7
-            assert steps <= execution(n, program)
-            assert written.bits <= workspace(n, program)

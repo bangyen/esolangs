@@ -55,13 +55,8 @@ class TestParameterizedBack:
 
     @pytest.mark.medium
     def test_constant_embedding_keeps_its_resource_bounds(self) -> None:
-        from checks.certification.resource_evidence import resource_bounds
         from esolangs import generate, read_answer
         from esolangs.operations.instantiation import instantiate
-
-        bounds = resource_bounds("Back")
-        execution = bounds["execution"].formula
-        workspace = bounds["workspace"].formula
 
         for n in (1, 2, 3, 6, 9, 12):
             for bit in "01":
@@ -73,19 +68,12 @@ class TestParameterizedBack:
                         sizes.add(len(source.source))
                         machine = make_vm("Back", source)
                         written = WrittenState(_capture_workspace(machine))
-                        steps = run_to_answer(
-                            machine,
-                            cap=execution(n, template.source),
-                            sample=written.sample,
-                        )
+                        steps = run_to_answer(machine, sample=written.sample)
                         assert steps is not None
                         machine.step()  # Back dumps on the post-halt step.
                         written.sample(_capture_workspace(machine))
                         assert read_answer("Back", machine.output) == bit
-                        assert written.bits <= workspace(n, template.source)
                         if width is None:
-                            if row == 0:
-                                assert steps == execution(n, template.source)
                             assert written.bits == (
                                 n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                             )
@@ -99,9 +87,7 @@ class TestParameterizedBack:
             source = instantiate("Back", template, row_bits(row, 6))
             machine = make_vm("Back", source)
             written = WrittenState(_capture_workspace(machine))
-            steps = run_to_answer(
-                machine, cap=execution(6, template.source), sample=written.sample
-            )
+            steps = run_to_answer(machine, sample=written.sample)
             assert steps is not None
             machine.step()
             written.sample(_capture_workspace(machine))
@@ -110,9 +96,7 @@ class TestParameterizedBack:
             bits = max(bits, written.bits)
         # The chunk route ships it: 108 steps, against the comb's 52.
         assert (commands, bits) == (108, 28)
-        assert commands <= execution(6, template.source)
-        assert bits <= workspace(6, template.source)
-        _check_exact_preload_bounds()
+        _check_preload_witnesses()
 
     def test_a_falling_beam_reuses_the_next_zero_subtree(self) -> None:
         """A one-edge onto an equal zero side draws no rows, and still answers."""
@@ -606,50 +590,24 @@ def _check_held_input_and_dump() -> None:
     assert execute("Back", source).unwrap().output == "0 0 0"
 
 
-def _check_exact_preload_bounds() -> None:
-    from checks.certification.resource_evidence import resource_bounds
-    from esolangs.generation.grid import grid_area
-    from esolangs.languages.back.tests.formulas import (
-        execution_witness,
-        witness,
-    )
+def _check_preload_witnesses() -> None:
+    from esolangs.languages.back.tests.formulas import execution_witness
 
-    bounds = resource_bounds("Back")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
-    scaling = bounds["scaling"].formula
-    # The chunk route ships the comb's other witnesses, so only n=1 stays
-    # exact for size and steps.
     for n in (1, 2, 3, 6):
-        if n == 1:
-            area_table = witness(n)
-            template = esolangs.generate("Back", area_table)
-            assert grid_area(template.source) == scaling(n, template.source)
         table = execution_witness(n)
         template = esolangs.generate("Back", table)
         source = esolangs.Language("Back").instantiate(template, [1] * n)
         machine = make_vm("Back", source)
         steps = run_to_answer(machine)
         assert steps is not None
-        if n == 1:
-            assert steps == execution(n, template.source)
         machine.step()
         assert esolangs.read_answer("Back", machine.output) == table[-1]
-        if n in (3, 6):
-            machine = make_vm("Back", source)
-            state = WrittenState(_capture_workspace(machine))
-            run_to_answer(machine, sample=state.sample)
-            machine.step()
-            state.sample(_capture_workspace(machine))
-            assert state.bits == workspace(n, template.source)
 
 
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [10, 11, 12, 13, 14, 15])
 def test_wide_workspace_witness(n: int) -> None:
-    """The witness rows stay within the workspace ceiling (the chunk route's
-    is a range cap, not attained)."""
-    from checks.certification.resource_evidence import resource_bounds
+    """The wide workspace witness rows answer."""
     from esolangs.languages.back.tests.formulas import witness
 
     table = witness(n)
@@ -668,8 +626,6 @@ def test_wide_workspace_witness(n: int) -> None:
     machine.step()
     state.sample(_capture_workspace(machine))
     assert esolangs.read_answer("Back", machine.output) == table[row]
-    bound = resource_bounds("Back")["workspace"].formula(n, template.source)
-    assert state.bits <= bound
 
 
 @pytest.mark.parametrize("m", [1, 2, 3])

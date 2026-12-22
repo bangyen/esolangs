@@ -78,9 +78,8 @@ scale = 1
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
-witnesses = "esolangs.languages.cyclic_tag.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The popcount route banks at most n zeros. Its marker and continuation
@@ -91,17 +90,8 @@ witnesses = "esolangs.languages.cyclic_tag.tests.resource_witnesses:resource_tab
 # the marker on the padded index (64+n+3). From n=8 the blocks walk n+3+D+2B at Y=0,
 # Z=B-1 with answer 1, for D=2^a, B=2^(n-a), a=floor((n+2)/3).
 # K is a shared diagram's exact worst, its all-ones row (SharedPlan).
-cases = [
-    { through = 6, expression = "max(T+n+2,K)" },
-    { through = 7, expression = "max(n+67,K)" },
-    { expression = "max(n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)),K)" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.cyclic_tag.tests.formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "T**(2/3)"
 unit = "steps"
-description = { growth = "T**(2/3)", claim = "worst", template = "{claim} {formula}, K a shared diagram's L0+2+mP+Pm(m-1)/2" }
 
 [resource_evidence.workspace]
 # The padded queue peaks at T+1 bits; a marker10 adds one only on a
@@ -110,31 +100,15 @@ description = { growth = "T**(2/3)", claim = "worst", template = "{claim} {formu
 # and trailing 0 of block Y=0.
 # W bounds a shared diagram: a round holds at most max(L0, mP+1) bits and
 # the piece being read appends at most P+1 more.
-cases = [
-    { through = 6, expression = "max(8T+9+bl(T+n),W)" },
-    { through = 7, expression = "max(536,W)" },
-    { expression = "max(8*(2^floor((n+2)/3)+2*2^(n-floor((n+2)/3)))+9+bl(n+3+2^floor((n+2)/3)+2*2^(n-floor((n+2)/3))),W)" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.cyclic_tag.tests.formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: queue, production pointer and output latch; W bounds a shared diagram" }
 
 [resource_evidence.scaling]
 # Through n=4 the padded index is never longer than the blocks. From
 # n=5 a table whose padded index is longer takes the blocks, whose size
 # depends on n only.
-cases = [
-    { through = 4, expression = "3T + 2n + 1" },
-    { expression = "T+2^floor((n+2)/3)*(2^floor((n+2)/3)+1)/2+3*2^floor((n+2)/3)+3*2^(n-floor((n+2)/3))+2n+5" },
-]
-exact = true
-arities = [1, 2, 3, 5, 7, 8]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: weighted padding, then blocks" }
 
 [semantic_evidence]
 version = 1

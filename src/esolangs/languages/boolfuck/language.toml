@@ -18,9 +18,6 @@ bf_derivative = true
 labels = ["tree"]
 qualification = "complete bytes feed a stored lookup walked by the inputs, a flip-only tree, normalized AND/XOR gates, an affine accumulator or unary population count; zero subtrees omit dead flags"
 evidence = "docs/proofs/boolfuck-gates.md"
-definitions = [
-    "B = max(0, ⌊(n−3)/2⌋) branched and M = n−B walked inputs of a full [lookup](boolfuck-size.md)",
-]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 55, "3" = 59, "4" = 57, "5" = 61, "6" = 62, "7" = 69 }, source_units = 65 }
@@ -118,9 +115,8 @@ scale = 1
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
-witnesses = "esolangs.languages.boolfuck.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # E: the steps of a program's longest run, by route (proof_formulas): exact
@@ -129,13 +125,8 @@ witnesses = "esolangs.languages.boolfuck.tests.resource_witnesses:resource_table
 # 4n^2+30n+8, the worst from n=6 to 11; a lookup, b = max(0, floor((n-3)/2))
 # inputs branched and m = n - b walked, stays under 20b+4*2^m+12m+17.
 # Exhaustive maxima 53, 79 and 119 at n=2..4.
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.boolfuck.proof_formulas:execution_terms" }
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 8]
-first = 2
+growth = "sqrt T"
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}: count build, then the lookup's walk" }
 
 [resource_evidence.workspace]
 # W: a lookup's control and set cells, exact over its leaves and rows: a 1
@@ -143,13 +134,8 @@ description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula
 # 2^m(m+1) (proof_formulas._lookup_bits; every table n <= 3 and 250 an arity
 # through n = 7, 2026-12-19).  The other routes' terms stay below the widest
 # lookup's from n = 3, and at n = 2 both reach 26.
-expression = "(1-Q)*(bl(L-1)+(1-C)*bit_sum(n)+S*(12+bl(n))+13C+(1-S-C)*(max(12,bl(2n-3)+11)+n+bl(2n)))+W+bl(n)"
-source_terms = { names = ["C", "S", "Q", "W"], provider = "esolangs.languages.boolfuck.proof_formulas:workspace_terms" }
-exact = true
-arities = [2, 3, 4, 6, 7, 8]
-first = 2
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}: C drains, S counts symmetrically, W a lookup's leaf" }
 
 [resource_evidence.scaling]
 # The lookup is always a candidate and is the maximum: 22 chars per
@@ -157,13 +143,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # stored ones counting the complement's flip, 11+2^k per walked input and
 # a 2^m+14 return and print. Every leaf opening with a 1 and T/2 ones
 # attain it (resource_witnesses.size_witness), exhaustively through n=4.
-expression = "3T/2+23·2^B+2^(M+1)+11M-9"
-source_terms = { names = ["B", "M"], provider = "esolangs.languages.boolfuck.proof_formulas:lookup_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

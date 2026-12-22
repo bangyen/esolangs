@@ -108,8 +108,7 @@ scale = 1
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 
 [resource_evidence]
-witnesses = "esolangs.languages.two_d_reverse.tests.resource_witnesses:resource_tables"
-version = 2
+version = 3
 construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
 
 [resource_evidence.execution]
@@ -134,20 +133,9 @@ construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request
 # lookup's maximum is only a bound there. The exact maxima at n=1, 2 are
 # 14 and 65 (proved by exhaustion over all tables).
 # n = 3, 4: every table run (2026-12-19).
-cases = [
-    { through = 1, expression = "14" },
-    { through = 2, expression = "65" },
-    { through = 3, expression = "87" },
-    { through = 4, expression = "121" },
-    { expression = "max((B+2)*R+13B/2+2n+E,D)" },
-]
 # B rows turn at column R and leave in E; D a diagram's longest run.
-source_terms = { names = ["B", "R", "E", "D"], provider = "esolangs.languages.two_d_reverse.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # W prices the source's stored cells, each charged its coordinate widths,
@@ -161,16 +149,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # A diagram's W sums component bounds instead, as does a paired lookup's; below
 # n=5 every program measured is a diagram.
 # n = 1: every table run (2026-12-19).
-cases = [
-    { through = 1, expression = "21" },
-    { expression = "W" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.two_d_reverse.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "T log T"
 unit = "bits"
-description = { growth = "T log T", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # Rows end at their last cell: the top row and the index line reach the
@@ -190,24 +170,10 @@ description = { growth = "T log T", claim = "worst", template = "{claim} {formul
 # The decoder's 14 rows overlap the detours' B/2+1, all of them from n=13.
 # Constants use at most 2n+3 chars. Exhaustive maxima 25 and 69 at n=1, 2
 # (tables 10 and 1001).
-cases = [
-    { through = 1, expression = "25" },
-    { through = 2, expression = "69" },
-    { through = 6, expression = "2R+(B-1)*(3A+3)+8n+2A+14+B*(3+3V)/2" },
-    { through = 8, expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+70" },
-    { through = 10, expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+60" },
-    { through = 12, expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+27" },
-    { expression = "T+(B-1)*(A+3)+10A+8n+B*(5+3V)/2+10" },
-]
-source_terms = { names = ["V", "B", "A", "R"], provider = "esolangs.languages.two_d_reverse.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 # n=5, 6 race: the formula is the one-row lookup's maximum, which the
 # full-lower-rows witness reaches while its paired lookup ships.
-race = { provider = "esolangs.languages.two_d_reverse.proof_formulas:route_sizes", arities = [5, 6], routes = { lookup = [239, 361] } }
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "race", template = "{claim} {formula}" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 22, "5" = 22, "6" = 26, "7" = 26 }, source_units = 68 }

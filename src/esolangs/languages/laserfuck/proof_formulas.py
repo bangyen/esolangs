@@ -3,10 +3,7 @@
 A shared program (:mod:`.shared`) gets its own exact worst steps and bits.
 """
 
-from esolangs.generation.grid import grid_area
-from esolangs.generation.lookup import constant_output
 from esolangs.languages.laserfuck._chunks import chunk_splits
-from esolangs.languages.laserfuck.generator import _laserfuck_weighted, laserfuck
 from esolangs.languages.laserfuck.shared import shared_bounds
 
 #: Only the shared route moves to its first hot cell and sets it first.
@@ -170,10 +167,3 @@ def workspace(n: int, program: str) -> int:
         # The tree's widest row; a plain lookup reads 53 columns an input.
         return tree
     return max(tree, lookup)
-
-
-def route_sizes(table: str) -> dict[str, int]:
-    """The plain lookup's area; a constant table ships its fixed program."""
-    if constant_output(table) is not None:
-        return {"lookup": grid_area(laserfuck(table))}
-    return {"lookup": grid_area(_laserfuck_weighted(table))}

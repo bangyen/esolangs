@@ -76,9 +76,8 @@ construction = "esolangs.languages.chicken.generator:chicken_request"
 folding_ignored_read = "projection drops the input from the table, but the input loop needs a consecutive run, so an interior ignored input falls back to unrolled reads: 824 chars at n=8 against 761 for a real input; one at either end costs 16 or 0.  Stepping over the gap inside the loop costs at least 420 (a skip compare 513+8p)"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.chicken.generator:chicken_request"
-witnesses = "esolangs.languages.chicken.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # One base push, 9m-2 steps over m essential inputs, load and exit.
@@ -96,18 +95,8 @@ witnesses = "esolangs.languages.chicken.tests.resource_witnesses:resource_tables
 # n<=9 nothing beats 24n+8 (exhaustive n<=4; n=5 over 41,144 fold tables).
 # 10n+14M+28 is the maximum over every fold, quarter, polarity and
 # inversion choice at n=10..45 (notes/easy-exact/chicken_model.py).
-cases = [
-    { through = 4, expression = "9n+1" },
-    { through = 5, expression = "9n+3" },
-    { through = 9, expression = "24n+8" },
-    { expression = "10n+14M+28" },
-]
-source_terms = { names = ["M"], provider = "esolangs.languages.chicken.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}: M, the widest winning input loop" }
 
 [resource_evidence.workspace]
 # Loaded code and data are charged in full. The final input comparison
@@ -115,16 +104,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # From six inputs the loop's last comparison: T rows and T-39 padding
 # zeros, the counter at n-1, the stop push's n+10 chickens and the row
 # address 2T (fit n=6..11).
-cases = [
-    { through = 4, expression = "19n+T+bit_stride(10,1,n)+T/2*ceil((20n+8)/T)+bl(10+ceil((20n+8)/T))+116+bl(T/2*ceil((20n+8)/T)+T-2)+bl(10n+4)" },
-    { through = 5, expression = "19n+T+bit_stride(10,1,n)+T/2*ceil((20n+12)/T)+bl(10+ceil((20n+12)/T))+121+bl(T/2*ceil((20n+12)/T)+T-2)+bl(10n+6)" },
-    { expression = "2T+9n+189+bl(n-1)+bl(n+10)" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The optimized non-position cost increases with essential arity.  From
@@ -133,18 +114,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # consecutive inputs, so at n=7, 8 ignoring input 1 leaves the rest
 # unrolled and longer (2,778 and 3,552, the most over every set of used
 # inputs); from n=9 the halved rows outweigh that (sets run to n=11).
-cases = [
-    { through = 5, expression = "366n-2+4n(n-1)+ceil((20n+8)/T)(8+T/2)+T+7min(T-1,T/2+8)" },
-    { through = 6, expression = "8n+11T/2+1952" },
-    { through = 7, expression = "2778" },
-    { through = 8, expression = "3552" },
-    { expression = "8n+11T/2+1952" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

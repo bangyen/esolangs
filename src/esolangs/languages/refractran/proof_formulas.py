@@ -82,13 +82,3 @@ def _child(edge: int, counters: set[int]) -> int:
         return edge
     factor = next(p for p in range(2, isqrt(edge) + 1) if edge % p == 0)
     return factor if factor in counters else edge // factor
-
-
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Return the most fraction inspections and the final dump."""
-    return {"E": _peaks(program)[0]}
-
-
-def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Return the largest written-state peak on a feasible input."""
-    return {"W": _peaks(program)[1]}

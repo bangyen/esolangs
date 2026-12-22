@@ -8,10 +8,6 @@ admitted = 2026-08-13T16:00:01-04:00
 [proof_status]
 labels = ["finite lookup"]
 qualification = "Set inputs pop their row weights from the reversed table; past six inputs an entry packs two rows and loops pop whole blocks. Structured tables can use the shared tree."
-definitions = [
-    "K = a pair lookup's characters beside its entries",
-    "R = commands its block discards repeat",
-]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 32, "1" = 38, "2" = 40, "3" = 46, "4" = 41, "5" = 47, "6" = 49, "7" = 55 }, source_units = 55 }
@@ -89,45 +85,25 @@ scale = 1
 construction = "esolangs.languages.three_x.generator:three_x_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.three_x.generator:three_x_request"
-witnesses = "esolangs.languages.three_x.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The all-ones row enters every guard.  Only a block discard repeats.
-expression = "L+R"
-source_terms = { names = ["R"], provider = "esolangs.languages.three_x.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 5, 7, 8]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: the all-ones row enters every guard" }
 
 [resource_evidence.workspace]
-expression = "P + bl(L) + bl(2n-1)"
-source_terms = { names = ["P"], provider = "esolangs.languages.three_x.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 5]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. P counts operand, return and variable peaks" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # The stack lookup peaks at T/2+2 ones from three inputs; from seven the
 # pair lookup is shorter on every table that lookup costs the most on.
 # See docs/proofs/three-x-size.md.
-cases = [
-    { through = 1, expression = "24" },
-    { through = 2, expression = "40" },
-    { through = 6, expression = "2T+11n+11" },
-    { expression = "5T/4+K" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.three_x.proof_formulas:size_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

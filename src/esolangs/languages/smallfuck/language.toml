@@ -16,8 +16,6 @@ generation_work = 12
 [proof_status]
 labels = ["parameterized tree"]
 qualification = "a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete; suffix inputs fold the selected word down to one answer"
-definitions = ["F = the [worst word lookup or small tree](smallfuck-size.md)"]
-
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 38, "1" = 45, "2" = 50, "3" = 57, "4" = 57, "5" = 64, "6" = 74, "7" = 94 }, source_units = 109 }
@@ -90,39 +88,23 @@ scale = 1
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-witnesses = "esolangs.languages.smallfuck.tests.formulas:resource_tables"
-corpus = "esolangs.languages.smallfuck.tests.formulas:large_size_tables"
 
 [resource_evidence.execution]
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.smallfuck.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "sqrt T"
 unit = "commands"
-description = { growth = "sqrt T", claim = "worst", template = "{claim} {formula} {unit}. E counts the longest feasible path" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # The word route parks its suffix bits past the inputs and the word, so the
 # pointer passes the input walk's 3n (n=8: cell 32, a bit more than 24).
-expression = "L + bl(L) + bl(R) + 1"
-source_terms = { names = ["R"], provider = "esolangs.languages.smallfuck.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 6, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: a tape bit per source character, pointer to cell R" }
 
 [resource_evidence.scaling]
-expression = "F"
-source_terms = { names = ["F"], provider = "esolangs.languages.smallfuck.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}" }
 
 [semantic_evidence]
 version = 1

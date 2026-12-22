@@ -11,7 +11,6 @@ from typing import cast
 
 from esolangs.generation.reachable import all_row_bounds, worst_run
 from esolangs.languages.one_i.interpreter import _Machine
-from esolangs.languages.one_i.words import suffix_bits
 from esolangs.runtime.io import ScriptedIO
 
 #: Only a word lookup's reader holds this: a loop's body after the print's.
@@ -57,12 +56,6 @@ def _word_steps(program: str) -> int:
         + len(answer)
         - 1
     )
-
-
-def size_terms(n: int, _: str) -> dict[str, int]:
-    """Return K, the suffix bits that pick a row of a word, and B, the words."""
-    k = suffix_bits(n)
-    return {"B": 1 << (n - k), "K": k}
 
 
 def workspace_terms(n: int, program: str) -> dict[str, int]:

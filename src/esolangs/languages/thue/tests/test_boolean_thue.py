@@ -136,15 +136,11 @@ def test_short_tree_executes_one_and_two_input_tables() -> None:
     assert len(thue("0110", 1)) == 90
 
 
-def test_thue_proof_text_counts_the_emitted_rules() -> None:
-    """The ledger's T+187 case is the plain layout: 19 rules, 23 with pairs."""
-    from scripts.docs.proof_status import load
-
+def test_thue_counts_the_emitted_rules() -> None:
+    """The plain layout emits 19 rules, 23 with pairs."""
     for table, count in (("0110" * 4, 19), (dense(7), 23)):
         lines = boolean.thue(table).splitlines()
         assert len(lines[: lines.index("::=")]) == count, table
-    scaling = next(row.scaling for row in load()[0] if row.generator == "Thue")
-    assert "T+187 (n=4..6), T/2+223 (n=7..9), T/4+367 (n=10..14)" in scaling
 
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:

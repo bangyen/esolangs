@@ -50,9 +50,8 @@ scale = 1
 construction = "esolangs.languages.vines.generator:vines_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.vines.generator:vines_request"
-witnesses = "esolangs.languages.vines.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # A step grows every vine one row or ends a generation, so a generation
@@ -61,13 +60,8 @@ witnesses = "esolangs.languages.vines.tests.resource_witnesses:resource_tables"
 # tallest writer ends later, the second fixes the answer and the third halts.
 # From n = 5 OR ships its complement's layout, so none need reach it: every
 # changed program stays under (n = 8: 327 against 402, 2026-12-21).
-expression = "G*H"
-source_terms = { names = ["G", "H"], provider = "esolangs.languages.vines.proof_formulas:execution_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: G generations (2 through n=3, then 3) of H lines" }
 
 [resource_evidence.workspace]
 # The memory plane and the one its generation started from: 64 cells a
@@ -81,25 +75,16 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # n <= 3 run, and 130 to 240 an arity through n = 8 (2026-12-19).  From
 # n = 5 OR ships its complement's layout and writes one cell, so none need
 # reach it (n = 8: 1,741 against 2,462 on every changed program, 2026-12-21).
-expression = "6T+128ceil((T+2)/64)+2K+V+bl(H-2)+2"
-source_terms = { names = ["H", "K", "V"], provider = "esolangs.languages.vines.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: two planes, K chunk indices, V vine bits" }
 
 [resource_evidence.scaling]
 # proof_formulas.source_size: only the writer columns depend on a table with
 # every input essential, and OR maximizes every one that shows.  From n = 5
 # the race ships the complement's layout where shorter (OR's among them), so
 # OR's own layout bounds every program but none need reach it.
-provider = "esolangs.languages.vines.proof_formulas:source_size"
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {unit}: {formula}", formula = "OR's layout" }
 
 [semantic_evidence]
 version = 1

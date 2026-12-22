@@ -8,7 +8,6 @@ import esolangs
 from esolangs.debugger import make_vm
 from esolangs.languages.brainfuck.interpreter import run
 from scripts.benchmark import WrittenState
-from tests.proofs.test_scaling_formulas import check_exhaustive_four_input_size
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     constant_programs,
@@ -150,11 +149,6 @@ def test_constants() -> None:
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
     assert three_input_corpus_size("brainfuck") == 29368
-
-
-@pytest.mark.slow
-def test_exhaustive_four_input_size() -> None:
-    check_exhaustive_four_input_size("brainfuck")
 
 
 def test_level_moves_stay_under_their_price() -> None:

@@ -1,14 +1,6 @@
 """Exact source prices for maximal layers and balanced references."""
 
 from esolangs.languages.quassaunt.generator import _ALPHABET
-from tests.proofs._diagram_bounds import capped_level, worst_diagram
-
-
-def witness(n: int) -> str:
-    """Exercise the former widest-ID diagram in the small resource corpus."""
-    return worst_diagram(
-        n, lambda node, _: len(str(node)), 1 + len(str(capped_level(n)))
-    )
 
 
 def _inline_chars(n: int) -> int:

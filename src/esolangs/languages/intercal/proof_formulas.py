@@ -32,11 +32,6 @@ def _bl_sum(m: int) -> int:
     return (b - 2) * (1 << (b - 1)) + 1 + b * (m - (1 << (b - 1)) + 1)
 
 
-def execution_terms(_: int, program: str) -> dict[str, int]:
-    """Count straight-line statements, including GIVE UP, in any wrapping."""
-    return {"S": len(_STATEMENT.findall(program))}
-
-
 def _packed_bits(n: int, statements: list[str]) -> int:
     """Price the mask registers and peak Boolean stash entries."""
     high = sum(bool(re.match(r":\d+\s*<-", stmt)) for stmt in statements)

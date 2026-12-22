@@ -1,6 +1,5 @@
 """Snapshot-bit bounds."""
 
-from esolangs.languages.inject.generator import _WIDEST, _packed_length
 from esolangs.languages.inject.interpreter import _skipped, _spans
 
 
@@ -62,29 +61,3 @@ def _packed_rows(program: str) -> int:
     """Rows a symbol of the packed table holds, 0 where it is unpacked."""
     head = r"inject t=(\D)/"
     return program.partition("\n")[0].count("0") if program.startswith(head) else 0
-
-
-def workspace_terms(_: int, program: str) -> dict[str, int]:
-    """Mark the literal-tail construction; price the packed loop's peaks.
-
-    The text peaks expanded with its symbols still in place, the spans while
-    ``c`` holds a line, and the instruction at the halt.
-    """
-    peak = 0
-    rows = _packed_rows(program)
-    if rows and "\nL;\n" in program:
-        lines = program.split("\n")
-        symbols = sum(not char.isdigit() for char in lines[-2])
-        spans = _spans(tuple(lines))
-        pushed = spans["c"][0]
-        ends = [end + (end > pushed) for span in spans.values() for end in span]
-        peak = 8 * (sum(map(len, lines)) + rows * symbols + len(spans))
-        peak += sum(map(int.bit_length, [*ends, len(lines)]))
-    return {"C": int(_constant(program)), "U": int(not peak), "P": peak}
-
-
-def size_terms(n: int, _: str) -> dict[str, int]:
-    """Price the loop at the cheapest number of rows a symbol."""
-    return {
-        "D": 92 + min(_packed_length(1 << n, rows) for rows in range(1, _WIDEST + 1))
-    }

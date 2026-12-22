@@ -9,7 +9,7 @@ B(2w+3k+13)+n+8k+3w+50.
 $$
 
 The first three maxima follow by exhaustion. At ten inputs the formula gives
-2,844, at seventeen 297,467. [Integer price](../../src/esolangs/languages/qrain/proof_formulas.py)
+2,844, at seventeen 297,467.
 
 ## Word layout
 

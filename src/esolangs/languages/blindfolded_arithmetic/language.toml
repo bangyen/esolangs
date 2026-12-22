@@ -69,30 +69,18 @@ scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
-witnesses = "esolangs.languages.blindfolded_arithmetic.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # E counts the program's own assignments; resource_evidence.scaling bounds them.
-expression = "E"
-source_terms = { names = ["E"], provider = "esolangs.languages.blindfolded_arithmetic.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}: each assignment runs once" }
 
 [resource_evidence.workspace]
-cases = [
-    { through = 5, expression = "2T+6+bl(⌊T/2⌋+⌈T/3⌉+8n+5)" },
-    { expression = "2T+6+bl(⌊25T/36⌋+8n+14)" },
-]
-exact = [3, 4, 5, 6]
-arities = [3, 4, 5, 6, 7]
-first = 3
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} past n = {previous}: b and its even copy" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # Registers 1, 2, 4 and 8 through n = 5: their parse may take any radix-8
@@ -100,15 +88,8 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # take 9 instructions of setup and restore, at most floor(25T/36)+3 for the
 # rows (tests/test_boolean_blindfolded_arithmetic.py) and the 8n+5 of the
 # lookup.  Exhaustive through n = 4.
-cases = [
-    { through = 5, expression = "3T+6⌈T/3⌉+48n+47" },
-    { expression = "6⌊25T/36⌋+48n+101" },
-]
-exact = [1, 2, 3, 4]
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}: six an instruction" }
 
 [semantic_evidence]
 version = 1

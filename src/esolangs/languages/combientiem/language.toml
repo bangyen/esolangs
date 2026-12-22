@@ -109,9 +109,8 @@ labels = ["parameterized tree"]
 qualification = "each input is a or b; interpreting a node's name rebinds a and b to its children's names, so the next input runs the child it selects, and a leaf binds both to its bit, printed at exit; a stored table holds one symbol a block, each ticking a counter the first inputs set until the count runs out and the next symbol binds the last inputs; every N and L has a character after it, so no run removes from an empty continuation"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.combientiem.generator:combientiem_request"
-witnesses = "esolangs.languages.combientiem.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Through n=5 the diagram: a path traverses at most C nodes, and remaining
@@ -127,19 +126,8 @@ witnesses = "esolangs.languages.combientiem.tests.resource_witnesses:resource_ta
 # the rest: index zero, as a 0 runs its digit's rewrite, and a deepest block.  A
 # shorter program has fewer of either, and a diagram no longer than the
 # table runs at most 11n steps past its length.
-cases = [
-    { through = 2, expression = "7C+10min(n,C)+3n+31" },
-    { through = 5, expression = "6C+11min(n,C)+3n+34" },
-    { through = 8, expression = "13T/2+18n+79" },
-    { through = 14, expression = "13T/4+18n+195" },
-    { expression = "13T/8+18n+2435" },
-]
-source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; C a diagram's nodes" }
 
 [resource_evidence.workspace]
 # The initial source attains the continuation peak.  Through n=5 the diagram's
@@ -149,17 +137,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # From n=6 a program has at most S characters, and its definitions keep at
 # most 4/7 of them: 4 of a node's 7, 5 of a block's 11, 9 of a counting
 # input's 19 and none of the table.  Its slots are fewer than 2S.
-cases = [
-    { through = 2, expression = "8(13C+n+41)+bl(2(C+11))+2" },
-    { through = 5, expression = "8(11C+n+44)+bl(2(C+12))+2" },
-    { expression = "8S+8⌊4S/7⌋+bl(2S)+2" },
-]
-source_terms = { names = ["C", "S"], provider = "esolangs.languages.combientiem.proof_formulas:workspace_terms" }
-exact = [1, 2, 3, 4, 5]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}; S the longest program" }
 
 [resource_evidence.scaling]
 # Each node and leaf costs 8 chars; both bits occur.  The opener and R's
@@ -170,19 +149,8 @@ description = { growth = "linear", claim = "at most", template = "{claim} {formu
 # 16), 19 a counting input, the others' k and 49 fixed.  k=1 is the shorter
 # through n=8, k=2 ties at n=9 and k=3 takes over at n=15; a table with every
 # block of each kind also needs a longer diagram.
-cases = [
-    { through = 2, expression = "8C+n+26" },
-    { through = 5, expression = "7C+n+29" },
-    { through = 8, expression = "T/2+19n+75" },
-    { through = 14, expression = "T/4+19n+203" },
-    { expression = "T/8+19n+2923" },
-]
-source_terms = { names = ["C"], provider = "esolangs.languages.combientiem.proof_formulas:node_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; C a diagram's nodes" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 71, "1" = 71, "2" = 71, "3" = 71, "4" = 81, "5" = 81, "6" = 91, "7" = 91 }, source_units = 53 }

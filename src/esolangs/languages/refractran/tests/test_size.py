@@ -5,13 +5,7 @@ import pytest
 from esolangs import Language
 from esolangs.languages.refractran.tests.resource_witnesses import resource_tables
 from esolangs.languages.refractran.tests.source_size import scaling_terms
-from tests.proofs.test_scaling_formulas import check_exhaustive_size
 from tests.support.generator_support import assert_saved_rows
-
-
-@pytest.mark.parametrize("n", [1, 2, 3, pytest.param(4, marks=pytest.mark.slow)])
-def test_exhaustive_size(n: int) -> None:
-    check_exhaustive_size("REFRACTRAN", n)
 
 
 @pytest.mark.parametrize("n", [5, 6, 7, 10, 11, 12])

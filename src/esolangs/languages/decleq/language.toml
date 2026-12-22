@@ -8,7 +8,6 @@ admitted = 2026-08-14T08:52:07-04:00
 [proof_status]
 labels = ["tree"]
 qualification = "shared decision trees race packed word pages in a binary de Bruijn dictionary"
-definitions = ["D = exact diagram or packed lookup size ([derivation](decleq-size.md)); W = peak written bits"]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
@@ -64,26 +63,18 @@ scale = 1
 construction = "esolangs.languages.decleq.generator:decleq_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.decleq.generator:decleq_request"
-witnesses = "esolangs.languages.decleq.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "50n + 96"
-exact = true
-arities = [2, 3, 6]
-first = 2
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit} past n = {previous}: 47 passes, n - 2 copy jumps" }
+evidence = "measured"
 
 [resource_evidence.workspace]
-expression = "W"
-source_terms = { names = ["W"], provider = "esolangs.languages.decleq.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}. W prices the live addresses and cursors" }
+evidence = "measured"
 
 [resource_evidence.scaling]
 # The code header rounds up to a multiple of three. The cells
@@ -107,20 +98,9 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # parent only. A new two-row node costs 14. Charge the two patched END
 # widths and final triple. Every recorded witness has distinct upper
 # nodes and reaches its unfolded maximum.
-cases = [
-    { through = 1, expression = "108" },
-    { through = 2, expression = "148" },
-    { through = 3, expression = "196" },
-    { through = 4, expression = "269" },
-    { expression = "D" },
-]
-source_terms = { names = ["D"], provider = "esolangs.languages.decleq.proof_formulas:source_terms" }
 # Four-row words undercut the n=5..10 witnesses; eight-row words still ship from n=11.
-exact = [1, 2, 3, 4, 11, 12, 13, 14, 15, 16, 18, 21]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

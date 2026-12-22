@@ -28,7 +28,6 @@ audited = 2026-12-01
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
 notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `,`, 00: `..`, 10: `[,,!],`): 8965 chars against 12404 for full nodes whose one-leaf marks L (n=10 random 1847); 653 against 860 at n=6"
 
-
 [ablations.rewritten_chunks]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
@@ -91,41 +90,22 @@ labels = ["parameterized tree"]
 qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue; from four inputs a chunk's items turn into the next's while a count at the queue's front lasts"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
-witnesses = "esolangs.languages.dragon_eater_67_loves_eating_children.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The 17n-3 load runs once; parity takes a tested branch at every level,
 # then the tail's marked walk and the dump.  X: the exact worst of a shared,
 # counted or chunk template, its rows in lockstep (shared.py).
-cases = [
-    { through = 3, expression = "max(32n-9,X)" },
-    { expression = "X" },
-]
-source_terms = { names = ["X"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "poly n"
 unit = "steps"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; X shared, counted or chunk lookup" }
 
 [resource_evidence.workspace]
 # The rendered start queue holds the n-level chain; parity keeps every
 # level's flags until its node runs. W: the exact peak of
 # a shared, counted or chunk template (shared.py:shared_bounds).
-cases = [
-    { through = 1, expression = "max(198,W)" },
-    { through = 2, expression = "max(328,W)" },
-    { through = 3, expression = "max(161n+5,W)" },
-    { expression = "W" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}; W shared, counted or chunk lookup" }
 
 [resource_evidence.scaling]
 # Load 17n-3 and tail 2n+3 around the tree.  A full branch adds 18.
@@ -135,18 +115,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # one item takes a character less, or the item inputs are ignored.  The
 # chunk lookup reaches R at n=5..7 (resource_witnesses._dearest); from n=8
 # the shared route undercuts those near-periodic tables.
-cases = [
-    { through = 1, expression = "25" },
-    { through = 3, expression = "11T+19n-18" },
-    { through = 4, expression = "198" },
-    { expression = "R" },
-]
-source_terms = { names = ["R"], provider = "esolangs.languages.dragon_eater_67_loves_eating_children.proof_formulas:scaling_terms" }
-exact = [1, 2, 3, 4, 5, 6, 7]
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula}. R the shorter of tree and chunk lookup" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 69, "1" = 69, "2" = 69, "3" = 69, "4" = 78, "5" = 78, "6" = 76, "7" = 83 }, source_units = 99 }

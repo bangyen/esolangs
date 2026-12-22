@@ -33,7 +33,6 @@ audited = 2026-12-20
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 notes = "The table is pushed first. A group of entries over a closing number sums to -1, so adding a whole group to the counter drops the group and counts one down. An entry is where its bits start in a de Bruijn string, so the last inputs add to it. Random tables: 31.6, 51.1, 66.8, 72.5, 79.2, 79.3 and 78.8% shorter at n=5, 6, 7, 8, 10, 12 and 14."
 
-
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -83,9 +82,8 @@ labels = ["tree"]
 qualification = "each input is a byte 0 or 1; a tree node `a z <one> r <zero>` never leaves its one-branch, since with no negative literal a nonzero top never returns to zero, and each leaf prints its digit and spins in `z r`; a stored lookup pushes the table first, in groups that sum to -1, so adding a group to the counter drops it and counts one down, then each further input drops half a group, and the last ones add to an entry that is a position in a de Bruijn string, read by a nested countdown; a shared route holds the subtable id on the stack and merges points with equal children by a loop adding w to every id but c"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
-witnesses = "esolangs.languages.kxgxyo.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Two steps a level (a, z); a leaf takes three (k g y) to its z, and a
@@ -95,13 +93,8 @@ witnesses = "esolangs.languages.kxgxyo.tests.resource_witnesses:resource_tables"
 # reachable (index, stack) states (shared.py:stack_bounds); a merge takes 5
 # steps when s is its c, else 11.  A lookup pushes its T/2^m entries, then
 # passes each group above the one it wants.
-expression = "max(2n+5,K)"
-source_terms = { names = ["K"], provider = "esolangs.languages.kxgxyo.tests.formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6]
-first = 1
+growth = "linear"
 unit = "steps"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, K a shared or lookup program's longest path" }
 
 [resource_evidence.workspace]
 # The stack peaks at n input bytes of one bit and a leaf's two 6-bit
@@ -110,25 +103,16 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # W: a shared or lookup program's widest reachable stack (a reservoir of one
 # zero a merge, or the table) plus the same row's highest index, and the
 # cursor n.
-expression = "max(2n+15+bl(n),W)"
-source_terms = { names = ["W"], provider = "esolangs.languages.kxgxyo.tests.formulas:workspace_terms" }
-exact = true
-arities = [1, 2, 3, 5, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula} {unit}, W a shared or lookup program's widest stack, index and cursor" }
 
 [resource_evidence.scaling]
 # Exhaustive through n=4.  Above that the shipped program is no longer than
 # the lookup, whose length only depends on the table through its literals:
 # the bound takes every entry at its widest and none a repeat, and the widest
 # closing numbers.  An ignored input costs 4 chars and halves the entries.
-provider = "esolangs.languages.kxgxyo.tests.formulas:scaling_chars"
-exact = [1, 2, 3, 4, 5, 6, 7, 8]
-arities = [1, 2, 3, 4, 5, 6, 7, 8]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "at most", template = "{claim} {formula} {unit}", formula = "3T/4+O(√T·log T), the stored lookup with its widest entries" }
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 60 }

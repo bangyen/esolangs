@@ -96,17 +96,13 @@ scale = 1
 construction = "esolangs.languages.smu.generator:smu_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.smu.generator:smu_request"
-witnesses = "esolangs.languages.smu.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
-expression = "55n - 1"
-exact = true
-arities = [1, 2, 3, 6]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula} {unit}, eight runs per input byte" }
+evidence = "measured"
 
 [resource_evidence.workspace]
 # A final split expands to 97 chars; other splits add 80 to their
@@ -119,15 +115,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # empty-name write follows replacement of both by short leaf values.
 # Parity attains E, 2H+2 and 2H+5 chars, plus bl(E), bl(n), two
 # flags and eight input-buffer bits. One input is exhaustive.
-cases = [
-    { through = 1, expression = "1490" },
-    { expression = "24(177T/2-80)-1214+bl(177T/2-80)+bl(n)" },
-]
-exact = true
-arities = [1, 2, 3, 4, 6]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; expanded code, stack and bindings" }
 
 [resource_evidence.scaling]
 # Exhaustive through n=4. At n=5,6 at most 34 shared nodes can be named
@@ -205,20 +194,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # 44+L-20=24+L keys are upper, and 24+L>=4L since L<=8.
 # Thus T+288 still holds. From ten inputs the four-row dictionary
 # attains the race maximum (docs/proofs/smu-size.md).
-cases = [
-    { through = 2, expression = "138+13T/2" },
-    { through = 3, expression = "183" },
-    { through = 5, expression = "2T+180" },
-    { through = 6, expression = "304" },
-    { through = 9, expression = "min(2T+156,T+288)" },
-    { expression = "D" },
-]
-source_terms = { names = ["D"], provider = "esolangs.languages.smu.proof_formulas:scaling_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}; D prices the four-row dictionary" }
 
 [semantic_evidence]
 version = 1

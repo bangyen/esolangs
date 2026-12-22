@@ -2,20 +2,16 @@
 
 from __future__ import annotations
 
-import re
-
 import pytest
 
 from checks.certification.resource_description import (
+    EVIDENCE,
     EXECUTION_CLASSES,
     SCALING_CLASSES,
-    SCALING_EVIDENCE,
     WORKSPACE_CLASSES,
 )
 from esolangs.registry import BY_BOOLEAN
 from tests.proofs._ledger import (
-    FORMULA_CLAUSE_WORDS,
-    LINEAR_CLAUSE_WORDS,
     NOT_A_LABEL,
     QUALIFIERS,
     SCHEME_LABELS,
@@ -109,64 +105,24 @@ def test_the_ledger_totals_itself_correctly(ledger: Ledger) -> None:
     )
 
 
-def test_every_row_carries_a_scaling_cell(ledger: Ledger) -> None:
-    """The Scaling column is checked like the Proof column: a class, then a clause."""
-    for row in ledger.rows:
-        assert row.scaling_class in SCALING_CLASSES, (
-            f"{row.generator}: unknown scaling class {row.scaling_class!r}"
-        )
-        assert row.scaling_clause, f"{row.generator}: scaling cell has no clause"
-        assert row.scaling_evidence in SCALING_EVIDENCE, row.generator
-        if row.scaling_class == "linear":
-            words = len(row.scaling_clause.split())
-            # A formula's spaced operators count as words, as in the other columns.
-            limit = (
-                FORMULA_CLAUSE_WORDS
-                if row.resources.scaling.bounded
-                else LINEAR_CLAUSE_WORDS
-            )
-            assert words <= limit, (
-                f"{row.generator}: linear clause is {words} words, more than {limit}"
-            )
-
-
 @pytest.mark.parametrize(
     ("column", "classes"),
-    [("execution", EXECUTION_CLASSES), ("workspace", WORKSPACE_CLASSES)],
+    [
+        ("scaling", SCALING_CLASSES),
+        ("execution", EXECUTION_CLASSES),
+        ("workspace", WORKSPACE_CLASSES),
+    ],
 )
-def test_every_row_carries_a_measured_cell(
+def test_every_cell_is_a_known_class(
     ledger: Ledger, column: str, classes: frozenset[str]
 ) -> None:
-    """A known class, then what it bounds or why it is unmeasured."""
+    """Each cell names a growth class and what backs it."""
     for row in ledger.rows:
-        kind = getattr(row, f"{column}_class")
-        clause = getattr(row, f"{column}_clause")
-        assert kind in classes, f"{row.generator}: unknown {column} class {kind!r}"
-        assert clause, f"{row.generator}: {column} cell has no clause"
-        words = len(clause.split())
-        limit = (
-            FORMULA_CLAUSE_WORDS
-            if getattr(row.resources, column).bounded
-            else LINEAR_CLAUSE_WORDS
+        cell = getattr(row.resources, column)
+        assert cell.growth in classes, (
+            f"{row.generator}: unknown {column} class {cell.growth!r}"
         )
-        assert words <= limit, (
-            f"{row.generator}: {column} clause is {words} words, limit {limit}; "
-            f"shorten {column} under [proof_status] in its language.toml"
-        )
-
-
-def test_every_definition_names_a_symbol_its_cells_use() -> None:
-    """A row's ``S = ...`` definition defines S for its own cells, briefly."""
-    from scripts.docs.proof_status import load as load_status
-
-    for row in load_status()[0]:
-        cells = f"{row.scaling} {row.execution} {row.workspace}"
-        for definition in row.definitions:
-            symbol = re.split(r"[ (]", definition, maxsplit=1)[0]
-            assert re.search(rf"(?<![A-Za-z]){re.escape(symbol)}(?![A-Za-z])", cells), (
-                f"{row.generator}: {symbol} is defined but no cell uses it"
-            )
-            assert len(definition.split()) <= FORMULA_CLAUSE_WORDS, definition
+        assert cell.evidence in EVIDENCE, row.generator
 
 
 def test_unproved_scaling_requires_a_totality_exception(ledger: Ledger) -> None:

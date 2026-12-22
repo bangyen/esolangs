@@ -6,7 +6,6 @@ backlinks = 58
 
 [proof_status]
 labels = ["linear lookup"]
-definitions = ["K = parsed program instructions"]
 qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x."
 [schemes]
 folds_without_tree = true
@@ -88,9 +87,8 @@ scale = 1
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.whitespace.generator:whitespace_request"
-witnesses = "esolangs.languages.whitespace.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # The popcount route removes the two squaring instructions per call.
@@ -102,17 +100,8 @@ witnesses = "esolangs.languages.whitespace.tests.resource_witnesses:resource_tab
 # K = len(ops) counts the subroutine body once; m <= n calls execute the 11-op
 # lookup subroutine (or 9-op parity subroutine) m-1 extra times, so steps <=
 # K + 11n - 11, attained whenever all n inputs are essential (K = O(n^2)).
-cases = [
-    { through = 1, expression = "14" },
-    { through = 6, expression = "12n+7" },
-    { expression = "K+11n-11" },
-]
-source_terms = { names = ["K"], provider = "esolangs.languages.whitespace.proof_formulas:execution_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 8]
-first = 1
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}, calls never nest" }
 
 [resource_evidence.workspace]
 # The full-essential, top-bit-one table and all-one row attain the bound.
@@ -134,18 +123,8 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # program has < 128 instructions (PC 7 bits).  A narrower literal drops
 # a stack bit for the return's seventh.  Ones at rows 64 and 255 reach it
 # (tests/eight_masks.py, eight_blocks.py).
-cases = [
-    { through = 1, expression = "14" },
-    { through = 6, expression = "5T-3+bl(n+17)+bl(n+2)+bl(2n)" },
-    { through = 7, expression = "5T-2+2*bl(L)+bl(2n)" },
-    { through = 8, expression = "1295" },
-    { expression = "5T-2+2*bl(L)+bl(2n)" },
-]
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 8]
-first = 1
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, stack, heap and cursors" }
 
 [resource_evidence.scaling]
 # One minus row 1 attains from n=2 with the shared step; every
@@ -153,15 +132,8 @@ description = { growth = "linear", claim = "worst", template = "{claim} {formula
 # With m>=2 essential inputs, L <= 2**m-4m+8n+70; convexity puts
 # the maximum at m=2 or n, and 2**n-4n+4 >= 0 for n>=2.
 # One essential bit costs 8n+57; constants cost at most 7n+12.
-cases = [
-    { through = 1, expression = "58" },
-    { expression = "T+4n+70" },
-]
-exact = true
-arities = [1, 2, 3, 5, 6]
-first = 1
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, one literal and shared step" }
 
 [semantic_evidence]
 version = 1

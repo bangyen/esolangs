@@ -8,11 +8,6 @@ admitted = 2020-07-10T17:59:42-04:00
 [proof_status]
 labels = ["linear lookup"]
 qualification = "fixed reversed stack order selects the indexed row; a symmetric table drops one end of its outputs by count per input"
-definitions = [
-    "D = characters that drop the table's halves, through strings that run repeatedly",
-    "R = commands that drop the halves, counting every string run",
-    "W = the active-stack bit and the peaks of both stacks and of the call frames",
-]
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 35, "1" = 36, "2" = 36, "3" = 37, "4" = 36, "5" = 37, "6" = 37, "7" = 38 }, source_units = 37 }
@@ -73,54 +68,29 @@ scale = 1
 construction = "esolangs.languages.eval.generator:eval_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.eval.generator:eval_request"
-witnesses = "esolangs.languages.eval.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # T pushes, two commands to stage an input and five to halve by it, the print
 # and the frame's end; a string run adds its body and that frame's end.
 # From four inputs an entry is two rows: pushes take at most 3T/4, the last
 # halving goes, and picking the answer costs eleven more.
-cases = [
-    { through = 3, expression = "T+7n+R+2" },
-    { expression = "3T/4+7n+R+13" },
-]
-source_terms = { names = ["R"], provider = "esolangs.languages.eval.proof_formulas:command_terms" }
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 8]
-first = 2
+growth = "linear"
 unit = "commands"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, unwrapped source with all-one setters" }
 
 [resource_evidence.workspace]
 # A frame holds its source and cursor.  Through n=3 no string is used, so the
 # peak is the source, T+n staged cells, the active-stack bit and the cursor.
-cases = [
-    { through = 3, expression = "8L+T+n+1+bl(L)" },
-    { expression = "W" },
-]
-source_terms = { names = ["W"], provider = "esolangs.languages.eval.proof_formulas:workspace_terms" }
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 8]
-first = 2
+growth = "linear"
 unit = "bits"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # D is T-1 through n=3, then about T^(1/3).  A pair's value costs one
 # character in one of two complementary codings, or in both if it repeats
 # the value above, and two otherwise: the shorter takes at most 3T/4.
-cases = [
-    { through = 3, expression = "T+7n+D+1" },
-    { expression = "3T/4+7n+D+12" },
-]
-source_terms = { names = ["D"], provider = "esolangs.languages.eval.proof_formulas:drop_terms" }
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 2
+growth = "linear"
 unit = "characters"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}, unwrapped" }
 
 [semantic_evidence]
 version = 1

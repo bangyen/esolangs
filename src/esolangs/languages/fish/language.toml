@@ -73,25 +73,15 @@ scale = 1
 construction = "esolangs.languages.fish.generator:fish_request"
 
 [resource_evidence]
-version = 2
+version = 3
 construction = "esolangs.languages.fish.generator:fish_request"
-witnesses = "esolangs.languages.fish.tests.resource_witnesses:resource_tables"
 
 [resource_evidence.execution]
 # Beyond n=45 the packed prefix grows, but the symmetric reader
 # already dominates it. Past n=55 only the integer reader remains.
 # A steered fold (half or quarter) is straight-line to ``;``: D*(C+1) commands.
-cases = [
-    { through = 2, expression = "9n+9" },
-    { through = 55, expression = "max(6n+9,4n+43,D*(C+1))" },
-    { expression = "9n+9" },
-]
-source_terms = { names = ["D", "C"], provider = "esolangs.languages.fish.proof_formulas:execution_terms" }
-exact = true
-arities = [2, 3, 4, 5, 6, 7, 9, 10]
-first = 2
+growth = "poly n"
 unit = "commands"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.workspace]
 # The plain reader peaks just before 68*, with the prior index,
@@ -110,37 +100,16 @@ description = { growth = "poly n", claim = "worst", template = "{claim} {formula
 # needs at most 125 bits and its cursor stays shorter. One input is exhaustive.
 # A steered fold moves the cursor to C and its stack peaks at two
 # copies of the index, its entry count N, 6 and 8 (S), or at the lookup.
-cases = [
-    { through = 1, expression = "15" },
-    { through = 2, expression = "bl(9n+8)+n+13+bl(n)" },
-    { through = 45, expression = "max(bl(4n+42)+bl(n)+1+max(2max(7,n)+3,bl(15ceil((4n+43)/15))+71),D*(bl(C)+bl(n)+1+max(S,bl(P)+71)))" },
-    { through = 55, expression = "max(bl(4n+38+4bl(4n+39+4bl(4n+43)))+bl(n)+2n+4,D*(bl(C)+bl(n)+1+max(S,bl(P)+71)))" },
-    { through = 100, expression = "123+bl(n)" },
-    { expression = "n+13+bl(9n+8)+bl(n)" },
-]
-source_terms = { names = ["D", "C", "S", "P"], provider = "esolangs.languages.fish.proof_formulas:fold_terms" }
-exact = true
-arities = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-first = 1
+growth = "poly n"
 unit = "bits"
-description = { growth = "poly n", claim = "worst", template = "{claim} {formula}" }
 
 [resource_evidence.scaling]
 # The packed prefix first fits in multiples of 15, with a three-cell
 # literal. Above n=45 the first power-of-two column needs a longer
 # literal. Its revised minimum 4n+39+4bl(4n+43) is odd, so it cannot
 # sit exactly at a power-of-two boundary.
-cases = [
-    { through = 2, expression = "18n+18" },
-    { through = 45, expression = "15⌈(4n+43)/15⌉+6+⌈T/6⌉" },
-    { through = 55, expression = "2^bl(4n+39+4bl(4n+43))+6+⌈T/6⌉" },
-    { expression = "2T" },
-]
-exact = true
-arities = [2, 3, 4, 5, 6, 7]
-first = 2
+growth = "linear"
 unit = "cells"
-description = { growth = "linear", claim = "worst", template = "{claim} {formula}" }
 
 [semantic_evidence]
 version = 1

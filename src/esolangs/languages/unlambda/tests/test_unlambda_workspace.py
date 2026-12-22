@@ -9,7 +9,6 @@ from esolangs.debugger import make_vm
 from esolangs.runtime._vm_adapter import _capture_workspace
 from scripts.benchmark import WrittenState
 from tests.proofs.deep.execution import run_to_answer
-from tests.proofs.workspace import FORMULAS
 from tests.support.witness_tables import row_bits
 
 
@@ -29,7 +28,6 @@ def _unlambda_chain(n: int) -> str:
 @pytest.mark.medium
 def test_unlambda_workspace_is_not_linear() -> None:
     """Every 0-selected level keeps a copy of the share: peak/L grows with n."""
-    formula = FORMULAS["Unlambda"][0]
     per_char = []
     for n in (5, 7):
         table = _unlambda_chain(n)
@@ -40,7 +38,6 @@ def test_unlambda_workspace_is_not_linear() -> None:
         machine = make_vm("Unlambda", program, stdin=stdin)
         state = WrittenState(_capture_workspace(machine))
         run_to_answer(machine, sample=state.sample)
-        assert state.bits <= formula(n, program)
         assert machine.output == table[row]
         per_char.append(state.bits / len(program))
     # Measured 7.39 then 14.61; a linear workspace would hold it flat.

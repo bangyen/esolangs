@@ -22,8 +22,3 @@ def resource_tables(n: int) -> tuple[str, ...]:
     # One extra mark ties the inverse price after its output flip.
     blocks[0] |= 128
     return ("".join(f"{x:08b}" for x in blocks),)
-
-
-def large_size_tables(n: int) -> tuple[str, ...] | None:
-    """Above the original nine-input corpus only source size needs a witness."""
-    return resource_tables(n) if n > 9 else None

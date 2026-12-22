@@ -267,13 +267,8 @@ def _check_pair_source_cap_now() -> None:
         table = "10" * ((1 << (n - 1)) - 1) + "11"
         assert len(minsky_swap(table)) == _full_chars(n, "")
 
-    from checks.certification.resource_evidence import resource_bounds
     from esolangs.languages.minsky_swap.generator import minsky_swap_setters
     from esolangs.languages.minsky_swap.interpreter import _Machine
-
-    bounds = resource_bounds("Minsky Swap")
-    execution = bounds["execution"].formula
-    workspace = bounds["workspace"].formula
 
     for n in range(1, 9):
         table = "0" * (1 << (n - 1)) + "1" * (1 << (n - 1))
@@ -287,12 +282,9 @@ def _check_pair_source_cap_now() -> None:
             template, TEMPLATE_CHAR, minsky_swap_setters(template, n), [1] * n
         )
         machine = _Machine(code, ScriptedIO(""))
-        steps, written = measure_run(machine)
+        steps, _written = measure_run(machine)
         # The trailing ignored inputs never run.
         assert steps == 13
-        if n > 5:  # n<=5 cases price the shipped programs, a diagram here
-            assert steps <= execution(n, template)
-            assert written.bits <= workspace(n, template)
 
 
 @pytest.mark.medium
