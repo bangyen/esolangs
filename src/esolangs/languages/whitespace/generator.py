@@ -134,8 +134,10 @@ def whitespace(truth_table: str) -> str:
     """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
-    outputs = counted_outputs(truth_table, n)
-    indexed = outputs if outputs is not None else read_at(truth_table, essential, n)
+    projected = read_at(truth_table, essential, n)
+    # Symmetric on the essential inputs: an ignored one reads at weight 0.
+    outputs = counted_outputs(projected, len(essential))
+    indexed = outputs if outputs is not None else projected
     if not essential:
         table = int(indexed[::-1], 2)
         parts = [_push(table), *[_DUP, _READ_NUM] * n, _OUT_NUM, _END]
