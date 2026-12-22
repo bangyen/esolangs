@@ -89,7 +89,8 @@ rows, counts against brute force).
   SEEDs for live no-ops), leaving each merge's hop as the one choice.
   All dead tokens are 18.0% of n=8 and 14.9% of n=12, under the 20% bar
   even if removed; a searched one-step lookahead over the hop saves
-  1.1%/9.8%/8.7% at n=8/10/12 (notes/sacv-scatter).  Choosing each
+  11.1/11.9/4.6/7.3% at n=9..12 on the thrifty-solve chain (2026-12-22,
+  notes/sacv-combo/combo.py; every random table the same size).  Choosing each
   pool's hop cell saves 17.5%/13.2% at n=7/8, also under it
   (notes/slow/hop_choice.diff).  Thrifty solves (cheapest byte a cell
   allows, raced against the forced ones) cut n=8 38,330 to 31,215 and
