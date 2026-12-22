@@ -18,14 +18,14 @@ labels = ["linear lookup"]
 qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the slot address; up to eight pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of the stride; from its slot every later slot runs (two tokens guarded, or one when packed for the known LEAPFROG reading, 512 rows per 765 slots at I/O 255), and the DIGESTs toggle the printed sum"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
+"00000001" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
 "00001100" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
 "00110110" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
-"0110" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 570, "3" = 569 }, source_units = 3220 }
-"01101001" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
-"0110100110010110" = { commands_by_row = { "0" = 608, "1" = 607, "2" = 606, "3" = 605, "4" = 604, "5" = 603, "6" = 602, "7" = 601, "8" = 600, "9" = 599, "10" = 598, "11" = 597, "12" = 596, "13" = 595, "14" = 594, "15" = 593 }, source_units = 3500 }
+"0110" = { commands_by_row = { "0" = 571, "1" = 570, "2" = 570, "3" = 569 }, source_units = 3207 }
+"01101001" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
+"0110100110010110" = { commands_by_row = { "0" = 573, "1" = 572, "2" = 572, "3" = 571, "4" = 572, "5" = 571, "6" = 571, "7" = 570, "8" = 572, "9" = 571, "10" = 571, "11" = 570, "12" = 571, "13" = 570, "14" = 570, "15" = 569 }, source_units = 3221 }
 "1101001101101101" = { commands_by_row = { "0" = 608, "1" = 607, "2" = 606, "3" = 605, "4" = 604, "5" = 603, "6" = 602, "7" = 601, "8" = 600, "9" = 599, "10" = 598, "11" = 597, "12" = 596, "13" = 595, "14" = 594, "15" = 593 }, source_units = 3500 }
-"11111110" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
+"11111110" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
@@ -97,7 +97,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 6372
+size = 3249
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -105,7 +105,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 6372
+size = 3249
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -187,6 +187,18 @@ scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "The merge demanded equal hops, so the arm appended a ~253 tuning byte and the level padded a whole extra window: ~780 tokens a level, half never executed. A closing solve sets the head from the sum alone, so equal sums suffice: the 0-branch leads SEED DIGEST EXCRETE (appends 49) and the arm DIGEST EXCRETE (48), and the level merges at the earliest address both trampolines reach. Removes _settle's tuning byte and the window-end merge; adds no state. Size is table-independent; 200 random tables: n=7 45,258 -> 35,353 (21.9%), n=8 53,163 -> 38,330 (27.9%); n=12 -17.5%, n=16 -2.2%. Smaller at every n=1..16 in all four 256-cell dialects."
+
+[ablations.horner_runs]
+kind = "replay"
+baseline_revision = "2a44b8928fa1b0fcc2072b5b1add4c82a6907153"
+witness = { arity = 12, rule = "parity" }
+source = { before = 49776, after = 3277, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "The Horner arm doubled array 0's sum before every read, so its 2^n slots wrapped the I/O modulus from nine inputs, and symmetric tables fell to counted leaves at a read node an input (about 4,000 chars each at n=10). Neighbouring inputs the table cannot tell apart (every block's 01 and 10 quarters agree) now append their bits with no doubling between them: one ACCEPT an input on Z at acc 48. The sum doubles before a run until that run's count fits below it, and a slot is a count per run: n + 1 slots when symmetric. With every run of length 1 the loop is the old one token for token. chars at n=4 / 8 / 10 / 12: parity, majority and AND 3500 -> 3221, 6372 -> 3249, 43406 -> 3263, 49776 -> 3277; a table of two runs 3500 -> 3336, 6372 -> 4272, 48865 -> 4286, 84664 -> 4300; random unchanged. Corpus (notes/sacv-count/changed_check.py, step 7): of 10,749 tables 2,602 programs changed, 103,448 rows right, 2,105 shorter (best 92.5%), none longer. Controls: 96 two- and three-run tables at n=3..10, 5,280 rows right (control.py); both I/O moduli and both LEAPFROG readings, about 630 rows each (dialects.py); a slot map shifting one bit a run reads 10001000 row 3 wrong."
 
 [ablations.horner_arm_20261220]
 kind = "replay"

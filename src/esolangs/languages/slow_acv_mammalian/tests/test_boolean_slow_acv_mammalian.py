@@ -286,11 +286,11 @@ class TestSlowAcvMammalian:
         # Row 1 flipped: symmetric tables from two inputs count set inputs.
         tables = ("01", "0010", "00101001")
         sizes = [len(boolean.slow_acv_mammalian(table)) for table in tables]
-        assert sizes == [8_358, 3_220, 3_329]
+        assert sizes == [8_358, 3_220, 3_227]
         sizes = [
             len(boolean.slow_acv_mammalian(table, io_modulus=256)) for table in tables
         ]
-        assert sizes == [8_378, 3_220, 3_329]
+        assert sizes == [8_378, 3_220, 3_227]
 
     @pytest.mark.medium
     @pytest.mark.parametrize("cell_modulus", [256])
@@ -1125,8 +1125,8 @@ def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -
     for table in (parity(8), "0" * 255 + "1"):
         counted = boolean._toggle_or_counted(table, 8, io_modulus, leapfrog_resume)
         assert len(counted) == 33405
-        # The Horner arm beats it through eight inputs.
+        # The Horner arm, its inputs one undoubled run, beats it.
         program = language.generate(table, settings=settings)
-        assert len(program.source) == 6330
+        assert len(program.source) == 3249
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):
             assert program.evaluate(row_bits(row, 8)).answer == table[row]

@@ -104,7 +104,9 @@ rows, counts against brute force).
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
   The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
   ones would save at most 9.1% (2026-12-20).  Through n=8 a Horner arm ships (array 0's sum doubles per read; n=8
-  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255.  A chain over
+  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255.  Runs of
+  interchangeable neighbours add undoubled, so symmetric tables keep the arm
+  at any n (n=12 parity 49,776 to 3,277, 2026-12-22); the 86.2 is random tables.  A chain over
   the high inputs feeding a Horner low eight, through a ladder that adds a
   block stride to array 0's sum (notes/gap-reattempt/sacv-hybrid/), wins
   46.9/35.4/14.9% at n=9/10/11 and loses 1.8% at 12 under I/O 255: a block

@@ -56,6 +56,7 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     background_prefixes,
     essential_inputs,
+    interchangeable_runs,
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -367,29 +368,6 @@ def _lookup(
     ]
 
 
-def _runs(projected: str) -> tuple[int, ...]:
-    """Return the lengths of the runs of interchangeable neighbouring inputs.
-
-    From the least significant input.  Swapping two neighbours fixes the
-    table iff every block's (0, 1) and (1, 0) quarters agree, and the swaps
-    within a run generate all its orders.
-    """
-    runs = [1]
-    quarter = 1
-    while 4 * quarter <= len(projected):
-        same = all(
-            projected[at + quarter : at + 2 * quarter]
-            == projected[at + 2 * quarter : at + 3 * quarter]
-            for at in range(0, len(projected), 4 * quarter)
-        )
-        if same:
-            runs[-1] += 1
-        else:
-            runs.append(1)
-        quarter *= 2
-    return tuple(runs)
-
-
 def _counted(projected: str, runs: tuple[int, ...]) -> str:
     """Return the table indexed by each run's count of ones, mixed radix.
 
@@ -435,7 +413,7 @@ def blindfolded_arithmetic(truth_table: str) -> str:
                 if flip:
                     code.insert(-2, "i=a-i")
                 candidates.append(code)
-    runs = _runs(projected)
+    runs = interchangeable_runs(projected)
     if max(runs) > 1:
         counts = _counted(projected, runs)
         every = sum(1 << (n - 1 - k) for k in essential)
