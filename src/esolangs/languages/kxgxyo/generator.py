@@ -22,7 +22,7 @@ level of ``m`` subtables with ``m'`` children, so poly n on narrow tables.
 Size:
     At most 3T/4 + O(sqrt T log T) chars, the lookup's; through n=4 the worst
     is 31, 54, 98 and 156.
-    n=4 parity: 150 chars; n=10 random 1847: 1,652 chars;
+    n=4 parity: 122 chars; n=10 random 1847: 1,652 chars;
     n=12 random 1847: 5,079 chars.
 
 Decisions:
