@@ -36,6 +36,7 @@ Decisions:
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.pilas.lookup import lookup_pilas
 from esolangs.languages.pilas.shared import shared_pilas
@@ -59,8 +60,11 @@ def pilas(truth_table: str) -> str:
         bump = "1+" if bit == "1" else ""
         return "," * n + _ZERO_BYTE + bump + ".\n0{0}"
     candidates = [_tree(truth_table, n)]
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        candidates.append(_counted(outputs))
+    used = essential_inputs(truth_table, n)
+    if (
+        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
+    ) is not None:
+        candidates.append(_counted(outputs, n, used))
     shared = shared_pilas(truth_table)
     assert shared is not None  # None only for a constant table
     candidates.append(shared)
@@ -89,15 +93,17 @@ def _number(k: int) -> str:
     return digits[0] + "".join(digit + "+" for digit in digits[1:])
 
 
-def _counted(outputs: str) -> str:
+def _counted(outputs: str, n: int, used: list[int]) -> str:
     """Sum the bits, then let each count's test print its output.
 
     ``:k-{`` enters only when the sum is k; the body prints that output's
     byte and pushes 1, which the reentered ``{`` pops to leave.  Exactly one
     test prints, and the sum stays below each test.
     """
-    n = len(outputs) - 1
-    code = [_READ, (_READ + "+") * (n - 1)]
+    # ``,:-`` leaves a zero: past the first counted read it is added in.
+    code = [
+        (_READ if i in used else _DROP) + ("+" if i > used[0] else "") for i in range(n)
+    ]
     for k, bit in enumerate(outputs):
         test = ":" if k == 0 else ":" + _number(k) + "-"
         code.append(test + "{" + _ZERO_BYTE + ("1+" if bit == "1" else "") + ".1}")
