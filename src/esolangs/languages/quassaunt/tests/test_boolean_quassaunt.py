@@ -34,14 +34,15 @@ def test_every_row_prints_its_answer() -> None:
 def test_equal_subtables_share_one_node() -> None:
     from esolangs.generation.helpers import short_name
 
-    assert_analysis_complement("Quassaunt", "subtree_ids")
+    # A projection is read straight, so a table that is not one is used.
+    assert_analysis_complement("Quassaunt", "subtree_ids", "1100")
     assert generator.short_name is short_name
     with patch.object(
         generator,
         "short_name",
         side_effect=lambda index, alphabet: short_name(min(index, 3), alphabet),
     ) as aliased:
-        assert evaluate_generated("Quassaunt", "0011") == "0000"
+        assert evaluate_generated("Quassaunt", "1100") == "1111"
         assert aliased.called
 
     parity = generator.quassaunt("0110100110010110")
@@ -102,7 +103,7 @@ def _check_store_loop() -> None:
                 assert steps == baseline_steps[row] + 2 * program.split().count(
                     "%%Concatenate"
                 )
-    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 214848
+    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 212824
 
 
 @pytest.mark.medium

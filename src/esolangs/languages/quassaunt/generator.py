@@ -8,6 +8,8 @@ A helper stores the queued name/body/key triples, then an empty dummy key
 selects the root. Constants read and print directly.
 The packed route also runs on the essential inputs alone, reading each
 ignored one into a dead local: 28 chars at n=8 against 198 for a real one.
+A projection is its one read left on the stack, every other read a dead
+local: x1 at n=8 is 224 chars against the tree's 1,353.
 
 Size:
     O(T) size and construction: base-16 chunks from n=4, each a global
@@ -378,6 +380,12 @@ def quassaunt(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
         return "%%Inputchar " * n + f"@@{truth_table[0]} %%Printtoconsole"
+    essential = essential_inputs(truth_table, n)
+    if read_at(truth_table, essential, n) == "01":
+        # A projection leaves its input's character on the stack for the
+        # print and stores every other one as a dead local.
+        reads = ["%%Inputchar" if i in essential else _DISCARD for i in range(n)]
+        return " ".join(reads) + " %%Printtoconsole"
     nodes = _graph(truth_table, n)
     names = _dense_names(nodes)
     root = names[next(iter(nodes))]
@@ -391,7 +399,6 @@ def quassaunt(truth_table: str) -> str:
         candidates.append(_packed_hex(truth_table, n))
     if n >= 4:
         candidates.append(_packed_hex(truth_table, n, named=True))
-    essential = essential_inputs(truth_table, n)
     if len(essential) >= 12:
         # The loop and its strings cost 900 characters, and save T/8.
         rows = read_at(truth_table, essential, n)
