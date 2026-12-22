@@ -10,9 +10,10 @@ Dropping half the rows takes few characters: a string of ``;`` waits on the
 other stack and runs repeatedly, from inside a second string once that is
 shorter (:func:`drop_plan`), about the cube root of the rows it drops.
 
-A symmetric table races its n+1 outputs by set count instead: each input
-drops one end, and a staged copy of its bit undoes the reversal, so the
-last entry is the count's (:func:`_counted`); it ships from n=5.
+A table symmetric on its essential inputs races their outputs by set count
+instead: each input drops one end, and a staged copy of its bit undoes the
+reversal, so the last entry is the count's (:func:`_counted`); it ships
+from n=5.
 
 Shared subtables race too (:func:`_diagram`): the quasi-reduced diagram
 (:func:`subtree_ids`), read in groups of levels.  A group pushes a list
@@ -79,24 +80,27 @@ def _layout(truth_table: str) -> TemplateLayout:
     for other in (_paired(table, n, used), _diagram(table, n)):
         if other is not None and len(other.source) < len(built.source):
             built = other
-    if (outputs := counted_outputs(truth_table, n)) is None:
+    # The staged bits pop last input first, so ``used`` is the reversed table's.
+    if (outputs := counted_outputs(read_at(table, used, n), len(used))) is None:
         return built
-    return min(built, _counted(outputs), key=lambda layout: len(layout.source))
+    counted = _counted(outputs, n, used)
+    return min(built, counted, key=lambda layout: len(layout.source))
 
 
 #: Copy the input bit, reverse on 1, drop the top, reverse back on the copy.
 _COUNT_STEP = "~^=~?*;~=~?*"
 
 
-def _counted(outputs: str) -> TemplateLayout:
-    """Drop one end of the n+1 outputs per input: the top on 0, the bottom on 1.
+def _counted(outputs: str, n: int, used: list[int]) -> TemplateLayout:
+    """Drop one end of the outputs per read input: the top on 0, the bottom on 1.
 
     The copy staged by ``^`` restores the orientation, so whatever the order
-    the last entry left is ``outputs[set count]``.
+    the last entry left is ``outputs[set count]``.  An ignored input is
+    drained.
     """
-    n = len(outputs) - 1
     values = "".join("`" if bit == "1" else "0" for bit in outputs)
-    return layout_fragments((*(_EVAL_INPUT,) * n, values, _COUNT_STEP * n, "."))
+    steps = "".join(_COUNT_STEP if i in used else "~;~" for i in range(n))
+    return layout_fragments((*(_EVAL_INPUT,) * n, values, steps.replace("~~", ""), "."))
 
 
 def _gray_order(table: str) -> str:
