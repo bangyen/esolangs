@@ -8,8 +8,9 @@ skip: O x y = y (x y), so 2r + 14 chars against 8r (first input alone:
 A leaf may stand for 2 or 4 rows: the tree is then applied to shared
 arguments, and the leaf is a short combinator that makes them read the last
 one or two inputs and print (:data:`_CODES`).
-From five inputs, a nonconstant symmetric table stores its outputs in
-set-count order. Each one takes the tail, then the selected head prints.
+A nonconstant table symmetric on its essential inputs races a list of its
+outputs in set-count order: each one read takes the tail, an ignored input
+is a skip, then the selected head prints.
 Every table also races :func:`_shared`, which spells each distinct
 subtable once.
 
@@ -29,6 +30,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -40,15 +42,28 @@ _K = "``rkr"  # r k r x y = r x k y = k y x = x
 _DRAIN = 1 + 1 + len(_K) + len(_SKIP) - 1
 
 
-def _profile_list(outputs: str) -> str:
-    """Apply one tail per input one, then select the output head."""
+def _profile_list(outputs: str, used: Sequence[int], n: int) -> str:
+    """Apply one tail per input one, then select the output head.
+
+    A run of read inputs applies the step by ``o``; an ignored input between
+    runs is a skip.  The outermost term reads first, so the list is wrapped
+    from the last input in.
+    """
     # r b (r d) s = s b d. Only the head of the last cell is reachable.
     data = "".join(f"``r{bit}`r" for bit in outputs[:-1]) + f"`{_FIRST}{outputs[-1]}"
-    # H1 f = f data, and (o H) f = f (H f).
-    reader = "`o" * (len(outputs) - 2) + f"``r{data}{_I}"
     tail = f"``rk{_I}"  # tail x = x k, and k b d = d
     step = f"``?{tail}{_I}"
-    return f"``{reader}{step}{_FIRST}"
+    # H1 f = f data, and (o H) f = f (H f).
+    term, i = data, n - 1
+    while i >= 0:
+        if i not in used:
+            term, i = _SKIP + term, i - 1
+            continue
+        run = 0
+        while i >= 0 and i in used:
+            run, i = run + 1, i - 1
+        term = "`" + "`o" * (run - 1) + f"``r{term}{_I}{step}"
+    return f"`{term}{_FIRST}"
 
 
 def one_866_025_4037(truth_table: str) -> str:
@@ -95,10 +110,13 @@ _CODES: dict[int, tuple[tuple[str, ...], dict[str, str]]] = {
 
 def _unshared(truth_table: str, n: int) -> str:
     """Return the profile list or the shortest tree."""
-    if n >= 5 and (outputs := counted_outputs(truth_table, n)) is not None:
-        return _profile_list(outputs)
     ids = subtree_ids(truth_table)
-    trees = (_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n)
+    trees = [_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n]
+    used = essential_inputs(truth_table, n)
+    if (
+        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
+    ) is not None:
+        trees.append(_profile_list(outputs, used, n))
     return min(trees, key=len)
 
 
