@@ -129,12 +129,15 @@ rows, counts against brute force).
   notes/gap-reattempt/ztoalc/): `jump if 1` corridor lines are 60% of the
   characters.  A sweep row is `jump if u[i]` and three of them, 4 lines
   apart so every landing is even (33%); the filler corridor is R lines
-  (11%) and loop 1's about P1/19 (11%).  Below n=13 the floor sets size:
-  the fill block at lines 7..88 collides with stage 2 below K = 2^10, and
-  Q1 >= 16 times stage 2's corridor start.  Moving the fill block off stage
-  2 would make n=8 about 10x smaller and n=12 23%.  Rows 2 apart save 22%
-  gross but leave half the landings odd, with no route yet; loop 1 placed
-  low with a ladder up saves about 10%.
+  (11%) and loop 1's about P1/19 (11%).  Below n=12 (m = 1, stage 2's own
+  K = 2^7 for random tables) the floor K = 2^10 sets size: the fill block
+  at lines 7..88 collides with stage 2's loop below it, and no fill loop
+  fits under that loop (the least clear of the powers of two needs line 40,
+  where it starts).  A fill block above stage 2 needs ell > 4K and Q1 near
+  18K + R: about 2.3x at n=8 by line count, none from n=12, where K = 2^10
+  is stage 2's own.  Rows 2 apart save 22% gross but leave half the
+  landings odd, with no route yet; loop 1 placed low with a ladder up saves
+  about 10%.
 - **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
   letting alternate lanes climb a second column, so no lane needs a spacer
   row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,
