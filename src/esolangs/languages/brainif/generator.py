@@ -22,6 +22,7 @@ Decisions:
     node before one of its children (:func:`_chains`), dropping that goto.
 """
 
+from collections.abc import Callable, Mapping
 from itertools import count, pairwise
 from typing import NamedTuple
 
@@ -184,6 +185,39 @@ def _brainif_dag(table: str) -> str:
     )
 
 
+def _trailing(
+    last: Mapping[int, tuple[int, int]],
+    name: Callable[[int, int], str],
+    kids: dict[str, tuple[str, str]],
+    trailing: int,
+) -> dict[str, list[str]]:
+    """Return OR's terminals when ignored inputs follow its last kept one.
+
+    The answer stays in cell 0 and the trailing inputs are read in cell 1.
+    A last layer's read is its own answer, so it enters ``out_read`` at
+    once (rewriting ``kids``); other ones raise theirs to 49 in ``out_1``.
+    The last read is raised to 49 too, so one guarded left returns and the
+    answer, 48 or 49, cannot fire a second (x1 at n=8: 365 -> 281).
+    """
+    for node, children in last.items():
+        if children == (0, 1):
+            kids[name(0, node)] = ("out_read", "out_read")
+    return {
+        "out_1": ["@out_1", "if 48 increment"],
+        "out_read": [
+            "@out_read",
+            "if 48 move right",
+            "if 49 move right",
+            "if 0 input",
+            *["if 48 increment", "if 49 input"] * (trailing - 1),
+            "if 48 increment",
+            "if 49 move left",
+            "if 48 output",
+            "if 49 output",
+        ],
+    }
+
+
 def _dag_source(
     diagram: DecisionLayers, skips: list[int], *, or_family: bool, trailing: int
 ) -> str:
@@ -238,27 +272,18 @@ def _dag_source(
         ]
         blocks["out_0"] = ["@out_0", f"if {_ASCII_ZERO} output", "if 48 goto @done"]
         # Constant-zero nodes only the stubs replaced are unreachable.
-        reached, stack = set(), [name(top, diagram.root)]
-        while stack:
-            label = stack.pop()
-            if label not in reached:
-                reached.add(label)
-                stack.extend(kids.get(label, ()))
+        reached = _reached(name(top, diagram.root), kids)
         kids = {label: pair for label, pair in kids.items() if label in reached}
         blocks["out_1"] = [
             "@out_1",
             f"if {_ASCII_ZERO} increment",
             f"if {_ASCII_ONE} output",
         ]
+    elif or_family and trailing:
+        blocks.update(_trailing(layers[0], name, kids, trailing))
     elif or_family:
-        blocks["out_0"] = (
-            ["@out_0", "if 48 goto @trailing"]
-            if trailing
-            else ["@out_0", "if 48 output", "if 48 goto @done"]
-        )
-        blocks["out_1"] = ["@out_1", "if 48 increment"] + (
-            [] if trailing else ["if 49 output"]
-        )
+        blocks["out_0"] = ["@out_0", "if 48 output", "if 48 goto @done"]
+        blocks["out_1"] = ["@out_1", "if 48 increment", "if 49 output"]
     else:
         blocks["out_0"] = [
             "@out_0",
@@ -276,34 +301,41 @@ def _dag_source(
     terminals: tuple[str, ...] = ("out_0", "out_1")
     if keep:
         terminals = tuple(t for t in ("drained", *terminals) if t in reached)
-    for label, follows in _chains(name(top, diagram.root), kids, terminals):
+    elif or_family and trailing:
+        reached = _reached(name(top, diagram.root), kids)
+        terminals = tuple(t for t in ("out_1", "out_read") if t in reached)
+    order = _chains(name(top, diagram.root), kids, terminals)
+    for at, (label, follows) in enumerate(order):
         lines.extend(blocks[label])
+        lines.extend(_joins(label, order[at + 1 :], terminals))
         if label in kids:
             for char, child in zip((_ASCII_ZERO, _ASCII_ONE), kids[label], strict=True):
                 if child != follows:
                     lines.append(f"if {char} goto @{child}")
-    if or_family and trailing:
-        # Keep the answer in cell 0; trailing input occupies cell 1.
-        # Split the return so a restored answer cannot fire a second left.
-        lines.extend(
-            ["@trailing", "if 48 move right", "if 49 move right", "if 0 input"]
-        )
-        lines.extend(["if 48 increment", "if 49 input"] * (trailing - 1))
-        lines.extend(
-            [
-                "if 49 goto @from_one",
-                "if 48 move left",
-                "if 48 goto @print",
-                "if 49 goto @print",
-                "@from_one",
-                "if 49 move left",
-                "@print",
-                "if 48 output",
-                "if 49 output",
-            ]
-        )
     lines.append("@done")
     return _resolve(lines)
+
+
+def _joins(
+    label: str, rest: list[tuple[str, str]], terminals: tuple[str, ...]
+) -> list[str]:
+    """Return the jumps ``out_1`` and ``out_read`` need where not adjacent."""
+    if label == "out_1" and "out_read" in terminals:
+        return [] if rest and rest[0][0] == "out_read" else ["if 49 goto @out_read"]
+    if label == "out_read" and rest:
+        return ["if 48 goto @done", "if 49 goto @done"]
+    return []
+
+
+def _reached(root: str, kids: dict[str, tuple[str, str]]) -> set[str]:
+    """Return the labels reachable from ``root``."""
+    reached, stack = set(), [root]
+    while stack:
+        label = stack.pop()
+        if label not in reached:
+            reached.add(label)
+            stack.extend(kids.get(label, ()))
+    return reached
 
 
 def _chains(
@@ -325,7 +357,14 @@ def _chains(
             follows[label] = pick
             taken.add(pick)
     heads = [label for label in [*kids, *terminals] if label not in taken]
-    heads.sort(key=lambda label: (label != root, label == "out_1"))
+    # ``out_read`` ends the program, so ``out_1`` before it falls in.
+    heads.sort(
+        key=lambda label: (
+            label != root,
+            label in ("out_1", "out_read"),
+            label == "out_read",
+        )
+    )
     order: list[tuple[str, str]] = []
     for head in heads:
         cursor: str | None = head
