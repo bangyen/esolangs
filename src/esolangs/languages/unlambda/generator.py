@@ -17,12 +17,15 @@ workspace linear in T.
 A flat list races in (:func:`_pair_list`): ``K^j`` of a
 selector applied to one element per row pair, one char per row.
 An ignored input is read past for four chars, so the list indexes only
-the essential inputs.
+the essential inputs.  A table symmetric in them races a counted list
+(:func:`_counted_list`): each read is ``k`` or ``i`` applied to the rest, so
+the ones drop that many of its ``n + 1`` outputs by count.
 
 Size:
-    At most T+35n-2 from n=3, the list's length; ``and`` ~n**2;
+    At most T+35n-2 from n=3, the list's length; a counted list over m
+    essential inputs is 22m+10 and 4 an ignored input.
     n=10 random 1847: 1,372 chars, n=12 random 1847: 4,514 chars.
-    n=11 majority: 2,431 chars.
+    n=11 majority: 252 chars.
     Root constants use 4n+2 chars and 14n+2 machine steps; nested leaves
     retain their absorbing value.
 
@@ -40,6 +43,7 @@ from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
 )
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -63,6 +67,8 @@ _REACH = 4
 #: A last-level node over leaves ``0`` and ``1`` is the input itself: ``|``
 #: hands ``.c`` for the character read; ``s i (k v)`` prints it and keeps ``v``.
 _ECHO = "`|``si`kv"
+#: ``e -> e v``: run the printer ``e``, leaving ``v`` to absorb what follows.
+_PRINT = "``si`kv"
 #: Over ``1`` and ``0`` it is the complement: on a ``0`` read print ``1`` and
 #: exit (safe, the read is the last), else print ``0``.
 _NOT = "``s``?0i``s.1e.0"
@@ -117,6 +123,18 @@ def _pair_list(rows: str, n: int, essential: Sequence[int]) -> str:
         + _READ_PAST * gaps[-1]
         + "".join(elements)
     )
+
+
+def _counted_list(outputs: str, n: int, essential: Sequence[int]) -> str:
+    """Apply ``K^ones`` of a printer to the outputs by one-count.
+
+    Each essential read is ``k`` on a 1 and ``i`` on a 0, applied to the
+    rest, so every one drops an element and the printer meets ``outputs``
+    at the count; ``v`` absorbs the elements after it.
+    """
+    reads = "".join("`" + _READ_K if i in essential else _READ_PAST for i in range(n))
+    elements = "".join("." + bit for bit in outputs)
+    return "`" * len(outputs) + reads + _PRINT + elements
 
 
 def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
@@ -213,7 +231,10 @@ def unlambda(truth_table: str) -> str:
     # ([ablations.pair_tree]); the list costs one char a row ([ablations.pair_list]).
     used = essential_inputs(truth_table, n)
     rows = read_at(truth_table, used, n)
-    return min(best, _pair_tree(diagram, n), _pair_list(rows, n, used), key=len)
+    routes = [best, _pair_tree(diagram, n), _pair_list(rows, n, used)]
+    if outputs := counted_outputs(rows, len(used)):
+        routes.append(_counted_list(outputs, n, used))
+    return min(routes, key=len)
 
 
 def unlambda_request(request: GenerationRequest) -> Program:

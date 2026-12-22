@@ -25,10 +25,11 @@ def test_unlambda_binds_repeated_subtrees_and_skips_equal_halves(
 ) -> None:
     """Share-taking nodes cut both totals and lengthen no table."""
 
-    assert_analysis_complement("Unlambda", "SubtreeDiagram")
     _check_constants(range(5, 13))
-    # The pair list undercuts most of these tables; the tree is its rival.
+    # The lists undercut most of these tables; the tree is their rival.
     monkeypatch.setattr(boolean, "_pair_list", lambda *_: "`" * 10**5)
+    monkeypatch.setattr(boolean, "_counted_list", lambda *_: "`" * 10**5)
+    assert_analysis_complement("Unlambda", "SubtreeDiagram")
     three = [format(value, "08b") for value in range(256)]
     assert boolean.unlambda("01101001") == (
         "``@`d`k``s``?0i`d`@`d`k``s``?1ii``?0i`d`@`d`k`|``si`kv"
@@ -122,9 +123,12 @@ def _check_constants(arities: range) -> None:
 
 @pytest.mark.medium
 def test_parity_attains_the_pair_list_ceiling() -> None:
-    """From three inputs parity ships the list at T + 35n - 2."""
+    """Parity with row 1 flipped ships the list at T + 35n - 2.
+
+    Parity itself is symmetric and ships the counted list.
+    """
     for n in range(3, 8):
-        table = "".join(str(row.bit_count() & 1) for row in range(1 << n))
+        table = "".join(str(row.bit_count() & 1 ^ (row == 1)) for row in range(1 << n))
         program = esolangs.generate("Unlambda", table)
         assert len(program.source) == (1 << n) + 35 * n - 2
         assert _evaluate("Unlambda", program, inputs=n) == table
