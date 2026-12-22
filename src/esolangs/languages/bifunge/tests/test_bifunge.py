@@ -75,7 +75,9 @@ def test_leading_ignored_input_needs_no_empty_stack_pop(table: str) -> None:
         for _ in range(500):
             if machine.halted:
                 break
-            command = grid[machine.y][machine.x]
+            line = grid[machine.y]
+            # Past a row's end is unwritten, a NOP.
+            command = line[machine.x] if machine.x < len(line) else Command.NOP
             if command in (Command.AND, Command.OR, Command.XOR):
                 assert len(machine.stack) >= 2
             elif command in (

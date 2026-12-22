@@ -5,7 +5,7 @@ OR discards that zero without changing the previous bit. A leading ignored
 digit leaves its explicit zero below the routing bits. The stack routes
 the IP from the last input to the first. Each tree leaf uses the held
 first bit to select an answer and writes one byte. Four layouts compete
-on grid area:
+on grid area, every NOP drawn blank:
 
 - An alternating horizontal and vertical tree.  Midpoint splits leave each
   subtree in its own rectangle. A leaf preserves, inverts or overwrites
@@ -22,7 +22,7 @@ on grid area:
   (:func:`_bifunge_chunks`); random tables ship it.
 
 Size:
-    O(T) characters, n=4 parity: 909 chars (shared tail),
+    O(T) characters, n=4 parity: 669 chars (shared tail),
     n=10 random 1847: 7,695 chars, n=12 random 1847: 22,865 chars.
 """
 
@@ -65,13 +65,15 @@ _SHARED_BAND = 4
 #: Below eight inputs the chunk route never wins on area (n=7 random: 2,496
 #: cells against the shared tree's 2,176).
 _CHUNK_MIN = 8
-_TOP = tuple(f"{opcode >> 2:02b}" for opcode in range(16))
-_BOTTOM = tuple(f"{opcode & 3:02b}" for opcode in range(16))
+# A NOP is drawn blank: a space is even, the same zero bit as "0", and
+# trailing ones drop because unwritten cells are NOPs.
+_TOP = ("  ", *(f"{opcode >> 2:02b}" for opcode in range(1, 16)))
+_BOTTOM = ("  ", *(f"{opcode & 3:02b}" for opcode in range(1, 16)))
 
 
 def _render(grid: list[bytearray]) -> str:
     return "\n".join(
-        "".join(pairs[opcode] for opcode in row)
+        "".join(pairs[opcode] for opcode in row).rstrip(" ")
         for row in grid
         for pairs in (_TOP, _BOTTOM)
     )
