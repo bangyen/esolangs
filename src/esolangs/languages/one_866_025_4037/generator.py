@@ -116,14 +116,21 @@ def _unshared(truth_table: str, n: int) -> str:
     trees = [_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n]
     used = essential_inputs(truth_table, n)
     # Ignored last inputs: the tree over the rest, its prints read them.
-    if used and (late := n - 1 - used[-1]):
-        rest = truth_table[:: 1 << late]
-        ids = subtree_ids(rest)
+    late = n - 1 - used[-1] if used else 0
+    rest = truth_table[:: 1 << late]
+    ids = subtree_ids(rest)
+    if late:
         trees += [
             _tree(rest, ids, n - late - held, held, late)
             for held in _CODES
             if held <= n - late
         ]
+    # Ignored inputs above the leaves share one skip: a leaf code gives Q
+    # the argument it needs after it.
+    for held in (1, 2):
+        depth = n - late - held
+        if passed := frozenset(i for i in range(depth) if i not in used):
+            trees.append(_tree(rest, ids, depth, held, late, passed))
     if (
         outputs := counted_outputs(read_at(truth_table, used, n), len(used))
     ) is not None:
@@ -132,12 +139,21 @@ def _unshared(truth_table: str, n: int) -> str:
 
 
 def _tree(
-    truth_table: str, ids: Sequence[Sequence[int]], n: int, held: int, late: int = 0
+    truth_table: str,
+    ids: Sequence[Sequence[int]],
+    n: int,
+    held: int,
+    late: int = 0,
+    passed: frozenset[int] = frozenset(),
 ) -> str:
     """Read ``n`` inputs down to leaves for ``2^held`` rows each.
 
     Each print first skips ``late`` more inputs: a leaf runs exactly one
     print once, so 8 chars an input per printing argument, not per leaf.
+    The tree is first applied to one skip W per ``passed`` depth, in order,
+    and a node there is ``` `qX ```: Q X W z = W (X z) reads, then X runs on
+    the rest, 2 chars a node against a skip's 8 (n=8, input 5 ignored:
+    437 to 311 chars on a random table).  Requires ``held`` >= 1.
     """
     arguments, codes = _CODES[held]
     if late:
@@ -146,7 +162,7 @@ def _tree(
         arguments = tuple(skip + a if {"0", "1"} & set(a) else a for a in arguments)
         if not held:
             codes = {rows: skip + leaf for rows, leaf in codes.items()}
-    parts = ["`" * len(arguments)]
+    parts = ["`" * (len(arguments) + len(passed))]
     work: list[tuple[int, int] | str] = [(0, 0)]
     while work:
         item = work.pop()
@@ -158,9 +174,14 @@ def _tree(
             parts.append(codes[truth_table[k << held : k + 1 << held]])
             continue
         lo, hi = 2 * k, 2 * k + 1
+        if depth in passed:
+            parts.append("`q")
+            work.append((depth + 1, lo))
+            continue
         run = 0
         while (
             depth + run + 1 < n
+            and depth + run not in passed
             and ids[depth + run + 1][lo << run] == ids[depth + run + 1][(lo << run) + 1]
         ):
             run += 1
@@ -176,7 +197,7 @@ def _tree(
         else:
             parts.append("``?")
             work += [(depth + 1, lo), (depth + 1, hi)]
-    return "".join((*parts, *arguments))
+    return "".join((*parts, _SKIP[1:] * len(passed), *arguments))
 
 
 def _wrap(term: str, times: int) -> str:
