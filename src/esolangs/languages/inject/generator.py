@@ -12,12 +12,14 @@ executable line (the clause-1 landing line executes) into the inert tail;
 blocks may overlap, so each leaf has its own escape label.  Above n=1
 the shared tree races a loop that halves the table string by each input
 (:func:`_inject_loop`), and from n=5 a halving with one ``inject`` pair a
-level, which projects ignored inputs; all build in O(T).
+level, which projects ignored inputs; all build in O(T).  A table symmetric
+in all its inputs races that loop without the halving, a one dropping the
+first of its answers by count (:func:`_inject_counted`).
 
 Size:
     At most T + 92 characters from n=2 (the loop), and from n=8 several rows
     a symbol;
-    n=8 constant zero: 92 chars; n=8 parity: 281 chars, n=8 and: 281 chars;
+    n=8 constant zero: 92 chars; n=8 parity: 101 chars, n=8 and: 101 chars;
     n=4 random 1847: 108 chars,
     n=10 random 1847: 480 chars, n=12 random 1847: 1,023 chars.
 
@@ -37,6 +39,7 @@ import string
 
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import WeightedLookup, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -211,6 +214,8 @@ def _program(
         program = min(
             _inject_ordered(truth_table, n), _inject_loop(truth_table), key=len
         )
+        if (counted := _inject_counted(truth_table, n)) is not None:
+            program = min(program, counted, key=len)
     else:
         lookup = input_weights(truth_table, n)
         halving = _inject_halving(lookup)
@@ -223,6 +228,8 @@ def _program(
             _inject_ordered(truth_table, n),
             key=len,
         )
+        if (counted := _inject_counted(truth_table, n)) is not None:
+            program = min(program, counted, key=len)
         if balance:
             # The loop is already square: n=5 table 10011111...0101 ships
             # side 32 by default and 130 through the halving.
@@ -385,6 +392,35 @@ def _inject_loop(truth_table: str) -> str:
             "send t",
             "t;",
             text,
+            "t;",
+        ]
+    )
+
+
+def _inject_counted(truth_table: str, n: int) -> str | None:
+    """One loop drops an answer by count for each one read, or None.
+
+    The loop of :func:`_inject_loop` without its halving: ``t`` holds the
+    answers by count, a one drops the first, and the first left is sent.
+    The loop reads every input alike, so the table must be symmetric in all
+    of them.  Majority at n=12: 1,023 -> 99 chars.
+    """
+    counts = symmetric_outputs(truth_table, n)
+    if counts is None or n < 2:
+        return None
+    return "\n".join(
+        [
+            "L;",
+            "readto c",
+            r"inject c=(.+)/inject t=^.{\1}/",
+            "c;",
+            "c;",
+            "skipif c",
+            "L;",
+            r"inject t=(.).*/\1",
+            "send t",
+            "t;",
+            counts,
             "t;",
         ]
     )

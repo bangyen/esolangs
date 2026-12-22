@@ -99,12 +99,14 @@ class TestInject:
 
     @pytest.mark.medium
     def test_shared_tree_wins_structured_tables(self) -> None:
-        """The shared tree wins AND from ten inputs, a projection from seven."""
+        """The shared tree wins a projection from seven inputs; AND counts."""
 
         language = esolangs.Language("Inject")
-        witnesses = construction_boundaries(language.name)["shared_tree_race"]
-        tables = [witness.table() for witness in witnesses]
-        tables += ["0" * (1 << (n - 1)) + "1" * (1 << (n - 1)) for n in range(7, 10)]
+        tables = ["0" * (1 << (n - 1)) + "1" * (1 << (n - 1)) for n in range(7, 10)]
+        conjunction = "0" * 1023 + "1"
+        assert language.generate(conjunction).source == boolean._inject_counted(
+            conjunction, 10
+        )
         for table in tables:
             n = len(table).bit_length() - 1
             artifact = language.generate(table)
@@ -249,7 +251,7 @@ def test_constant_scratch_reuse_reads_first_and_preserves_the_next_line() -> Non
             assert steps == n + 7
             assert stream.getvalue() == bit + "\n"
             assert stream.input_str() == "Q"
-    assert three_input_corpus_size("Inject") == 25494
+    assert three_input_corpus_size("Inject") == 25438
 
 
 #: Each bit picks one of two eight-row subtables for a block of n=13.
