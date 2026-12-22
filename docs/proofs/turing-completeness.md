@@ -534,6 +534,28 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Unsquare | the stack | a loop that only a 0 skips |
 | Whitespace | heap cells 0 and 1 | jump if zero |
 | ZTOALC L | `N[1]` and `N[2]`, [read with the machine](#ztoalc-l) | `jump if N[c]` |
+| Jumpless Language | where heads in cells 2 and 3 point, [in a table](#jumpless-language) | `\|\|\|+0` reads 0 past an empty counter's marker |
+
+#### Jumpless Language
+
+Nothing jumps, so a step copies itself onto the lines after it. Cell 1 is the
+state's row `R`, relative, and counter `c` at value `v` puts its head, in cell
+`2 + c`, at cell `10 + c + 2v`. Only cells 10 and 11 hold a marker, an absolute 5.
+
+- *A step* moves the pointer to `R`, whose first cell names the state's head, so
+  `|||+0` there reads the marker on an empty counter and an unwritten absolute 0
+  otherwise. Setting cell 4 to that and adding `R` gives `R` or `R + 5`, the half
+  of the row for the test. Its cells add 2, -2 or 0 to the head, the next row's
+  offset to cell 1, and 0 to the length of the step's last line, `Copy +1 -9 11`,
+  which copies the step and its `Halt` over that `Halt`.
+- *The halt* has a row of its own, which adds -11 instead: the copy is empty, and
+  the `Halt` after it runs.
+
+Until the halt `Argument` adds 0, so every copy keeps the length 11. ∎
+
+[The test](../../src/esolangs/languages/jumpless_language/tests/test_jumpless_language_class.py)
+reads the counters off the heads for DOUBLE and the random machines that halt within
+300 steps. A machine that never halts uses up its budget.
 
 #### ZTOALC L
 

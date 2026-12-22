@@ -629,11 +629,11 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Every language but Jumpless Language has a proof of its class: 91 are
+Every language has a proof of its class: 92 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
-Flipscript and Smallfuck. [77 of the 91](efficiency.md) run Turing machines with a polynomial slowdown, and
+Flipscript and Smallfuck. [77 of the 92](efficiency.md) run Turing machines with a polynomial slowdown, and
 [four need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
@@ -657,6 +657,10 @@ Where that contradicts the wiki or answers a question it leaves open:
   as unknown.
 - kxgxyo is [Turing complete](turing-completeness.md#kxgxyo), which its page says is not
   established.
+- Jumpless Language is [Turing complete](turing-completeness.md#jumpless-language), as
+  its page says, but the page's program fails: `Argument` writes an absolute `*8` into
+  `Copy`'s length, which must be relative, and an unwritten tape cell, an absolute 0,
+  sends `Move ||*0` to cell 0.
 - Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its
   page's question.
 - Globe runs Turing machines [with a logarithmic slowdown](globe-turing.md), which
