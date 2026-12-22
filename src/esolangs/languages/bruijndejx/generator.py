@@ -55,15 +55,6 @@ def _name(k: int) -> str:
     return text
 
 
-def _name_length(k: int) -> int:
-    length, block = 1, len(_FIRST)
-    while k >= block:
-        k -= block
-        block *= len(_REST)
-        length += 1
-    return length
-
-
 #: ``STEP k d s = k (W d) (? s (d s) s)`` with ``W d f = d (d f)``: reads a bit
 #: and on 1 drops as many entries as ``d`` does; ``IGNORED k d s = k d (I s)``.
 _STEP = "[[[0 0 1.0?:.[0 2.2.]2:]]]"
