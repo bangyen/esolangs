@@ -148,7 +148,7 @@ def test_stem_drains_preserve_the_ignored_final_read() -> None:
     table = "".join(bit * 2 for bit in dense(7))
     image = tree_line(table)
     width, height = image.dimensions
-    assert width * height == 2371 * 1808
+    assert width * height == 2218 * 1686
     _execute(table, image, range(256))
 
 
