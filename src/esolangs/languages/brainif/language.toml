@@ -15,7 +15,7 @@ labels = ["tree"]
 qualification = "equal cofactors share a layered DAG; from eight inputs it competes with a selector cell and shared suffix words; width requests retain tree/spatial readers"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 13, "5" = 14, "6" = 11, "7" = 11 }, source_units = 350 }
+"00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 15, "5" = 15, "6" = 13, "7" = 13 }, source_units = 322 }
 "00001100" = { commands_by_row = { "0" = 58, "1" = 58, "2" = 58, "3" = 58, "4" = 11, "5" = 12, "6" = 59, "7" = 59 }, source_units = 1025 }
 "00110110" = { commands_by_row = { "0" = 59, "1" = 59, "2" = 11, "3" = 12, "4" = 60, "5" = 12, "6" = 11, "7" = 61 }, source_units = 1150 }
 "0110" = { commands_by_row = { "0" = 57, "1" = 8, "2" = 8, "3" = 58 }, source_units = 969 }

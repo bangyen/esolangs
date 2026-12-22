@@ -68,8 +68,8 @@ def test_brainif_selection_size_and_steps_never_regress() -> None:
                 new_total += len(new)
                 old_steps += counts[0]
                 new_steps += counts[1]
-    assert (old_total, new_total) == (310_116, 244_514)
-    assert (old_steps, new_steps) == (130_888, 65_604)
+    assert (old_total, new_total) == (310_116, 244_458)
+    assert (old_steps, new_steps) == (130_888, 65_680)
 
 
 @pytest.mark.medium

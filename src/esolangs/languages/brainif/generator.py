@@ -8,7 +8,8 @@ to the selected one, its widest levels by loop.
 Whole constants use one read chain and only their own output tail.
 Cells only count up, so a '0' after a drain climbs 48 lines; where only '0'
 reads reach a constant zero, the read's 48 is kept and the rest drain in
-the next cell (AND 1,373 to 978 characters at n=8).
+the next cell, one chain entered at any depth (AND 1,373 to 806 characters
+at n=8).  A table whose all-ones row answers 0 always climbs.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,645 chars, n=10 random 1847:
@@ -229,8 +230,9 @@ def _dag_source(
         return f"node_{depth}_{node}" if depth >= 0 else f"out_{node}"
 
     # Constant zero keeps id 0 at every depth.  If only '0' reads enter it,
-    # that read's 48 is the answer: the rest drain in the next cell, which
-    # steps back onto it, and the 48-line climb is never emitted.
+    # that read's 48 is the answer: the node steps right and the rest drain
+    # there, a chain that steps back onto it; the 48-line climb is never
+    # emitted.
     keep = not or_family and all(
         node == 0 or children[1] != 0
         for layer in layers
@@ -239,30 +241,47 @@ def _dag_source(
     blocks: dict[str, list[str]] = {}
     kids: dict[str, tuple[str, str]] = {}
     pair = [f"if {_ASCII_ZERO} increment", f"if {_ASCII_ONE} input"]
+    # Depths whose zero read steps right: the drain below starts on a 0 cell.
+    stepped = {
+        depth
+        for depth in range(1, top + 1)
+        if keep and any(n and c[0] == 0 for n, c in layers[depth].items())
+    }
+    # The drains come first so each follows the one above it (:func:`_chains`).
+    highest = max(stepped, default=0) - 1
+    for depth in range(highest, -1, -1):
+        label = f"drain_{depth}"
+        # Fallen into on a read cell, entered on a fresh one: one read
+        # either way.  Nothing falls into the highest.
+        fallen = pair if depth < highest else []
+        fresh = ["if 0 input"] if depth + 1 in stepped else []
+        blocks[label] = [f"@{label}", *fallen, *fresh, *pair * skips[depth]]
+        child = f"drain_{depth - 1}" if depth else "drained"
+        kids[label] = (child, child)
+    # Guards of a block's two exits; None is an exit the block spells itself.
+    guards: dict[str, tuple[int | None, int]] = {}
     for depth in range(top, -1, -1):
         first = ["if 0 input"] if depth == top else pair
         reads = first + pair * skips[depth]
+        shared = False
         for node, children in layers[depth].items():
+            if keep and node == 0:
+                continue
             label = name(depth, node)
             blocks[label] = [f"@{label}", *reads]
             below = [name(depth - 1, child) for child in children]
-            if keep and node == 0 and depth == 0:
-                below = ["drained", "drained"]
-            elif keep and node != 0 and children[0] == 0 and depth > 0:
-                below[0] = f"enter_{depth - 1}"
+            if depth in stepped and children[0] == 0 and shared:
+                # A later node borrows the first one's step.
+                blocks[label].append(f"if {_ASCII_ZERO} goto @step_{depth}")
+                below[0] = below[1]
+                guards[label] = (None, _ASCII_ONE)
+            elif depth in stepped and children[0] == 0:
+                shared = True
+                blocks[label] += [f"@step_{depth}", f"if {_ASCII_ZERO} move right"]
+                below[0] = f"drain_{depth - 1}"
+                guards[label] = (0, _ASCII_ONE)
             kids[label] = (below[0], below[1])
     if keep:
-        for depth in range(top):
-            if f"node_{depth}_0" in blocks:
-                label = f"enter_{depth}"
-                blocks[label] = [
-                    f"@{label}",
-                    f"if {_ASCII_ZERO} move right",
-                    "if 0 input",
-                    *pair * skips[depth],
-                ]
-                child = "drained" if depth == 0 else name(depth - 1, 0)
-                kids[label] = (child, child)
         blocks["drained"] = [
             "@drained",
             f"if {_ASCII_ZERO} move left",
@@ -271,9 +290,8 @@ def _dag_source(
             "if 48 goto @done",
         ]
         blocks["out_0"] = ["@out_0", f"if {_ASCII_ZERO} output", "if 48 goto @done"]
-        # Constant-zero nodes only the stubs replaced are unreachable.
+        # No depth may step, and no last read may be a kept zero.
         reached = _reached(name(top, diagram.root), kids)
-        kids = {label: pair for label, pair in kids.items() if label in reached}
         blocks["out_1"] = [
             "@out_1",
             f"if {_ASCII_ZERO} increment",
@@ -309,8 +327,9 @@ def _dag_source(
         lines.extend(blocks[label])
         lines.extend(_joins(label, order[at + 1 :], terminals))
         if label in kids:
-            for char, child in zip((_ASCII_ZERO, _ASCII_ONE), kids[label], strict=True):
-                if child != follows:
+            exits = guards.get(label, (_ASCII_ZERO, _ASCII_ONE))
+            for char, child in zip(exits, kids[label], strict=True):
+                if child != follows and char is not None:
                     lines.append(f"if {char} goto @{child}")
     lines.append("@done")
     return _resolve(lines)
