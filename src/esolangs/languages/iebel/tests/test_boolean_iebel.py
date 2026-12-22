@@ -60,7 +60,7 @@ def _check_constants() -> None:
                     peak = max(peak, written.bits)
                     assert written.bits == 266 + commands.bit_length() + n.bit_length()
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("IEBEL") == 26774
+    assert three_input_corpus_size("IEBEL") == 26040
 
 
 @pytest.mark.parametrize("n", [5, 6, 10, 15])

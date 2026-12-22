@@ -23,6 +23,10 @@ Decisions:
     and repeated tables to one block per level.  Each level greedily lets
     every block fall into one still-unclaimed child, either polarity,
     one-child blocks first: a path cover that drops most ``1 3 c`` lines.
+    A node whose 0-child is constant 0 and 1-child constant 1 may instead
+    read the rest into register 0 and print register 2, its own read
+    (raced: parity's negated leaves still need the printers); n=8 x1 146
+    -> 76 chars.
 """
 
 from esolangs.generation.decision import decision_layers
@@ -36,6 +40,8 @@ from esolangs.runtime._program import Program
 #: Register 1 holds '1' (49), register 3 holds '0' (48).
 _SETUP = ["1 49 0", "3 48 0"]
 _GOTO = "1 3 {}"
+#: The drain chain's subtable id; register 4 stays 0, so ``2 4 -2`` prints.
+_DRAIN = -1
 
 type _Node = tuple[int, int]  # (level, subtable id)
 
@@ -49,7 +55,13 @@ def iebel(truth_table: str) -> str:
             # The read also initializes r0; later equal loads restore that same literal.
             return "\n".join([*[f"0 {value} -3"] * n, "0 1 -2"])
         return "\n".join([*["0 0 -3"] * n, f"1 {value} 0", "1 2 -2"])
-    routes = [_chains(truth_table, n)]
+    routes = [
+        min(
+            _chains(truth_table, n, drain=False),
+            _chains(truth_table, n, drain=True),
+            key=len,
+        )
+    ]
     # Even the shortest bank needs six characters per word with its separator.
     inputs = essential_inputs(truth_table, n)
     if len(inputs) >= 6 and len(routes[0]) >= 6 * ((1 << len(inputs)) // WORD):
@@ -59,28 +71,14 @@ def iebel(truth_table: str) -> str:
     return min(routes, key=len)
 
 
-def _chains(truth_table: str, n: int) -> str:
-    diagram = decision_layers(truth_table)
-    by_level = [
-        [(depth, node) for node in layer]
-        for depth, layer in enumerate(diagram.children)
-    ]
-    kids = {
-        (depth, node): ((depth + 1, zero), (depth + 1, one))
-        for depth, layer in enumerate(diagram.children)
-        for node, (zero, one) in layer.items()
-    }
-    leaves = dict.fromkeys(
-        child for pair in diagram.children[-1].values() for child in pair
-    )
-    by_level.append([(n, leaf) for leaf in leaves])
+def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
+    by_level, kids = _graph(truth_table, n, drain=drain)
     # Greedy path cover: a block falls into a child no other block falls into.
     fall: dict[_Node, _Node] = {}
     for level in range(n):
         claimed: set[_Node] = set()
-        for node in sorted(by_level[level], key=lambda v: len(set(kids[v]))):
-            zero, one = kids[node]
-            for child in dict.fromkeys((one, zero)):
+        for node in sorted(by_level[level], key=lambda v: len(kids[v])):
+            for child in reversed(kids[node]):
                 if child not in claimed:
                     claimed.add(child)
                     fall[node] = child
@@ -93,20 +91,22 @@ def _chains(truth_table: str, n: int) -> str:
         while cur is not None:
             at[cur] = len(lines)
             if cur[0] == n:
-                lines.extend(["1 3 -2" if cur[1] else "3 1 -2", "0 0 -1"])
+                leaf = {_DRAIN: "2 4 -2", 1: "1 3 -2", 0: "3 1 -2"}[cur[1]]
+                lines.extend([leaf, "0 0 -1"])
                 break
-            lines.append("2 2 -3")
-            zero, one = kids[cur]
             nxt = fall.get(cur)
-            # Singleton-child nodes sort first; distinct nodes cannot share
-            # the same equal pair, so each always falls into its sole child.
-            if zero != one:
+            lines.append("0 0 -3" if cur[1] == _DRAIN else "2 2 -3")
+            if len(kids[cur]) == 2:
+                zero, one = kids[cur]
                 if nxt == one:
                     lines.append(("2 1 {}", zero))
                 elif nxt == zero:
                     lines.append(("2 3 {}", one))
                 else:
                     lines.extend([("2 1 {}", zero), (_GOTO, one)])
+            elif nxt is None:
+                # Drains share their chain: a second entry jumps into it.
+                lines.append((_GOTO, kids[cur][0]))
             cur = nxt
     # A final leaf can halt by falling off the program; no jump targets its halt.
     if lines[-1] == "0 0 -1":
@@ -114,6 +114,40 @@ def _chains(truth_table: str, n: int) -> str:
     return "\n".join(
         line if isinstance(line, str) else line[0].format(at[line[1]]) for line in lines
     )
+
+
+def _graph(
+    truth_table: str, n: int, *, drain: bool
+) -> tuple[list[list[_Node]], dict[_Node, tuple[_Node, ...]]]:
+    """Return the reachable blocks by level and each block's children.
+
+    Constants keep ids 0 and 1 at every level.  A node whose 0-child is
+    constant 0 and 1-child constant 1 has read its answer into register 2:
+    with ``drain`` it reads the rest into register 0 and prints register 2.
+    """
+    diagram = decision_layers(truth_table)
+    kids: dict[_Node, tuple[_Node, ...]] = {}
+    for depth, layer in enumerate(diagram.children):
+        for name, (zero, one) in layer.items():
+            if drain and (zero, one) == (0, 1):
+                kids[depth, name] = ((depth + 1, _DRAIN),)
+            elif zero == one:
+                kids[depth, name] = ((depth + 1, zero),)
+            else:
+                kids[depth, name] = ((depth + 1, zero), (depth + 1, one))
+    for depth in range(1, n):
+        kids[depth, _DRAIN] = ((depth + 1, _DRAIN),)
+    order: list[_Node] = [(0, diagram.root)]
+    seen = set(order)
+    for node in order:
+        for child in kids.get(node, ()):
+            if child not in seen:
+                seen.add(child)
+                order.append(child)
+    by_level: list[list[_Node]] = [[] for _ in range(n + 1)]
+    for node in order:
+        by_level[node[0]].append(node)
+    return by_level, kids
 
 
 def iebel_request(request: GenerationRequest) -> Program:
