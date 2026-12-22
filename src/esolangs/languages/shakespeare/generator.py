@@ -9,6 +9,8 @@ input squares the listener and doubles it if set, which leaves ``2**row``; the
 number divided by that, mod 2, is the answer.  A constant run of 32 or more
 rows is one step, a product with ``2**L`` (a one run adds joy before and takes
 it after), when that packs shorter.  The complement's number subtracts from 1.
+The table upside down races too, times ``2**row`` over ``2**(T-1)``: NAND's
+number becomes ``joy``, 1,294 -> 1,098 chars at n=8.
 
 No space follows a full stop, and the cast take the shortest names.
 
@@ -131,9 +133,17 @@ def _nest(steps: list[tuple[str, str]]) -> str | None:
     return heads + core + "".join(after for _, after in rest)
 
 
-def _packed(table: str, used: list[bool], *, invert: bool) -> str | None:
-    """Return the play dividing one number by ``2**row``."""
+def _packed(
+    table: str, used: list[bool], *, invert: bool, reverse: bool = False
+) -> str | None:
+    """Return the play dividing one number by ``2**row``.
+
+    With ``reverse`` the number stores the table upside down and is
+    multiplied by ``2**row`` and divided by ``2**(T-1)`` instead.
+    """
     stored = table.translate(str.maketrans("01", "10")) if invert else table
+    if reverse:
+        stored = stored[::-1]
     number = _number(stored)
     if number is None:
         return None
@@ -145,7 +155,13 @@ def _packed(table: str, used: list[bool], *, invert: bool) -> str | None:
                 "Ajax:You are the product of the square of you "
                 "and the sum of I and joy."
             )
-    bit = _LOW_BIT.format(f"the quotient between {number} and you")
+    if reverse:
+        top = power(len(table) - 1)
+        bit = _LOW_BIT.format(
+            f"the quotient between the product of {number} and you and {top}"
+        )
+    else:
+        bit = _LOW_BIT.format(f"the quotient between {number} and you")
     if invert:
         bit = f"the difference between joy and {bit}"
     return f"{play}Ajax:You are {bit}.{_OPEN}"
@@ -178,7 +194,11 @@ def shakespeare(truth_table: str) -> str:
     bias = parity_bias(table)
     if bias is not None:
         return _parity(used, invert=bool(bias))
-    plays = [_packed(table, used, invert=invert) for invert in (False, True)]
+    plays = [
+        _packed(table, used, invert=invert, reverse=reverse)
+        for invert in (False, True)
+        for reverse in (False, True)
+    ]
     plays.append(stored_play(table, used, _cast_pool()))
     return min(filter(None, plays), key=len)
 
