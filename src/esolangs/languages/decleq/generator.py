@@ -62,8 +62,11 @@ def decleq(truth_table: str) -> str:
     # only essential ones pay normalization. The historical full-routing race
     # remains rejected ([ablations.routing_race_figures]).
     reduced = read_at(truth_table, essential, n)
-    builder = _OwnerBuilder if _owner_family(truth_table, n) else _CodeBuilder
-    tree = builder(reduced, n, essential).build()
+    tree = _CodeBuilder(reduced, n, essential).build()
+    # Symmetric on the essential inputs alone qualifies too; the chains race.
+    if _owner_family(reduced, len(essential)):
+        owned = _OwnerBuilder(reduced, n, essential).build()
+        tree = min(owned, tree, key=len)
     # Four-row words race from three essential inputs: their 19-cell cycle,
     # tiled to reach cell 49, costs 90 chars against 530 for eight-row words.
     widths = [4] if len(essential) >= 3 else []
