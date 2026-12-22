@@ -216,6 +216,14 @@ Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
 (2026-12-22).  A NOT inside the program is fine: Vines' `o`, Retrograde's `/`.
+Where the language branches on one bit value only, that NOT costs what the
+asymmetry saves.  Minsky Swap's embed leaves a 0 input empty and a 1 as
+`++`: one `~` jumps on a 0, a 1 needs two, so OR and threshold-2 pay a `~`
+and a jump number an input over AND (109 against 81 chars at n = 8).  im a
+queue's one conditional, `0x`, fires on a front 1, so an input can only add
+on a 1 and a count of zeros (threshold-2's reversed word, 79 against 64 at
+n = 8) has no reader; its complement half ships as the negated pick
+(2026-12-22).
 See the archived measurements for the other trials.
 
 ### Searches
