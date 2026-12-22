@@ -492,19 +492,8 @@ def _render(canvas: _Canvas) -> TemplateLayout:
 
 
 def two_d_reverse_request(request: GenerationRequest) -> TemplateLayout:
-    """Emit the table's layout or, where strictly shorter, its reversal's.
-
-    Swapping every slot's pair reads each input inverted at no cost, so the
-    reversed table's layout computes this one: AND runs NOR's
-    ([ablations.inverted_inputs]).
-    """
-    layout = _layout(request.table)
-    flipped = _layout(request.table[::-1])
-    if len(flipped.source) < len(layout.source):
-        pairs = flipped.setters or (PAIR,) * len(flipped.spans)
-        swapped = tuple((one, zero) for zero, one in pairs)
-        return TemplateLayout(flipped.source, flipped.spans, swapped)
-    return layout
+    """Emit source through the declared generation request interface."""
+    return _layout(request.table)
 
 
 def two_d_reverse_balance_request(request: BalanceRequest) -> TemplateLayout:
