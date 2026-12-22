@@ -629,11 +629,11 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Every language but Jumpless Language and ZTOALC L has a proof of its class: 90 are
+Every language but Jumpless Language has a proof of its class: 91 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
-Flipscript and Smallfuck. [77 of the 90](efficiency.md) run Turing machines with a polynomial slowdown, and
+Flipscript and Smallfuck. [77 of the 91](efficiency.md) run Turing machines with a polynomial slowdown, and
 [four need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:

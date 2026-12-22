@@ -7,8 +7,8 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 90 Turing complete languages 77 are efficient, and 13 are not unless two complexity classes
-are equal.
+Of the 91 Turing complete languages 77 are efficient, and 13 are not unless two complexity classes
+are equal. For ZTOALC L it is open: its proof runs two-counter machines.
 
 ## Efficient
 

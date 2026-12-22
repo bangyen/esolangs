@@ -533,6 +533,35 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Suffolk | cells 0 and 1 | `!` adds 1 less the register but stops at 0, which gives complements |
 | Unsquare | the stack | a loop that only a 0 skips |
 | Whitespace | heap cells 0 and 1 | jump if zero |
+| ZTOALC L | `N[1]` and `N[2]`, [read with the machine](#ztoalc-l) | `jump if N[c]` |
+
+#### ZTOALC L
+
+A line runs only where the Collatz walk of line numbers goes, and a taken `jump if`
+goes one line up instead. So a straight run of `k` lines needs about `2^k` of them,
+and one fixed program reads the machine from the input instead. Then it runs every
+two-counter machine, and a universal one has a fixed number of states.
+
+- *Reading.* A state is seven characters: its counter `c`, and what to add, take off
+  and go to on 0 and on a positive counter, held in `C[s]`, `U[f][s]`, `V[f][s]`
+  and `X[f][s]`. The states are numbered from 1, and 0 is the halt. A loop reads
+  them into arrays, and the start puts the counters in `N[1]` and `N[2]`.
+- *A step* is one round of the Collatz cycle `2 3 10 5 16 8 4`. Line 2 is
+  `jump if s`, which goes to 1 and halts at state 0. Line 10 is `jump if N[c]`: on 0
+  it goes to 5, which sets `f = 0`, and otherwise to 11, which sets `f = 1`, and
+  through `34 17 52 26 13 40`, `jump if 1` at 20 and `21 64 32` back to 16. Lines
+  16, 8 and 4 add `U[f][s]`, take off `V[f][s]` and set `s = X[f][s]`.
+- *Longer runs.* An odd line `p` goes to `3p + 1`, where `jump if 1` steps to
+  `3p + 2`, odd again. After the last such rung jumps climb to a multiple of `2^h`,
+  and its `h` halvings are lines too. The read loop climbs 3 rungs and falls 7
+  halvings back into its corridor of jumps; the start climbs 5 and falls 12.
+
+Every line the program reads is written first, so it does not depend on what a new
+array holds. ∎
+
+[The test](../../src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l_class.py) builds
+the program, of 401,408 lines, and compares the counters of DOUBLE and the random
+machines that halt within 300 steps. A machine that never halts uses up its budget.
 
 ### Counters as strings and queues
 
