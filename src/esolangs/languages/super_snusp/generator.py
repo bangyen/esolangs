@@ -12,11 +12,11 @@ of the packed integer. The shorter program wins.
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
-    n=2 parity: 16 chars, n=16 and: 136 chars, n=16 parity: 136 chars.
+    n=2 parity: 16 chars, n=16 and: 133 chars, n=16 parity: 133 chars.
     At n=16 a zero half takes 10,035 chars against 19,875 random.
     Symmetric tables, also on their essential inputs alone, count set
-    bits: n=8 parity: 78 chars,
-    n=8 and: 78 chars.
+    bits: n=8 parity: 75 chars,
+    n=8 and: 75 chars.
 
 Decisions:
     A packed integer has no subtrees to share.  A bounded ANF
@@ -159,8 +159,14 @@ def _indexed_lookup(
         inverted_read if weight & mask else read if weight else ">,<"
         for weight in weights
     )
+    head = "0" + reads
+    if head.startswith("0" + read):
+        # The first read's accumulator is still 0, so it need not be cleared,
+        # doubled or added to: the read cell becomes the accumulator, and the
+        # relative run continues one cell right.
+        head = ">,%{$" + head[1 + len(read) :]
     return _Lookup(
-        f'"{49 if flip else 48}{{2{{0{reads}',
+        f'"{49 if flip else 48}{{2{{{head}',
         other if flip else plain,
         opposite if flip else value,
         flip,

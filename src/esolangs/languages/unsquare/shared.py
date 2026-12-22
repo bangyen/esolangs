@@ -15,7 +15,7 @@ prints the top.
 Size:
     one move a subtable and bit, its literals linear in the level's width:
     quadratic in a level's width, poly n on narrow tables (mod3_narrow n=16:
-    2,100 chars against 67,694 for the lookup).
+    2,100 chars against 67,674 for the lookup).
 """
 
 from __future__ import annotations

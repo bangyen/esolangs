@@ -43,7 +43,7 @@ class TestUnsquare:
             table = "".join("01"[(row * row) % 3 % 2] for row in range(2**n))
             size = len(boolean.unsquare(table))
             d = max(0, (n - 3) // 2)
-            assert size == 2**n + 2 ** (n - d) + 16 * (2**d - 1) + 10 * (n - d) + 26, n
+            assert size == 2**n + 2 ** (n - d) + 16 * (2**d - 1) + 8 * (n - d) + 26, n
 
     @pytest.mark.medium
     def test_every_row_of_every_small_table(self) -> None:

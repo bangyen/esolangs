@@ -203,7 +203,7 @@ class TestSuperSNUSP:
             ("1010", 30),  # one dependency at two inputs, counted
             ("1111", 6),  # constant at two
             ("00000000", 7),  # constant at three
-            ("00000011", 37),  # AND of the last two of three, counted
+            ("00000011", 34),  # AND of the last two of three, counted
         ],
     )
     def test_the_lookup_length_is_pinned(self, table: str, length: int) -> None:
@@ -261,7 +261,7 @@ class TestSuperSNUSPSweepPins:
 
     @pytest.mark.parametrize(
         ("table", "shape"),
-        [("1100", (42, 5, 8)), ("1111", (11, 2, 5))],
+        [("1100", (39, 4, 9)), ("1111", (11, 2, 5))],
     )
     def test_balanced_shapes_are_pinned(self, table: str, shape: tuple) -> None:
         program = str(esolangs.generate("Super SNUSP", table, balance=True).source)
@@ -304,8 +304,8 @@ def _check_stacked_operands() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 11132
+    assert three_input_corpus_size("Super SNUSP") == 10200
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Super SNUSP", 140)
+    assert_interior_prefix_lookup("Super SNUSP", 136)
