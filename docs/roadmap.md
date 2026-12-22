@@ -17,7 +17,7 @@ notes/gap-reattempt/line/), but the wiki's two examples are drawn on the
 grammar floor (2026-12-20), LaserFuck 11.6,
 Malbolge 19.2 (2026-12-18), Back 12.8, Piet 12.1,
 !dragon!eater!67!loves!eating!children! 11.7, Lorry 10.9, Quassaunt 5.9,
-OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 7.4 (2026-12-21),
+OwO 14.9 (2026-12-20), Collatz Multiverse 19.0 (2026-12-20), Markont 8.9 (2026-12-22, words and numbers now spaced),
 Shakespeare 20.3 (2026-12-20),
 and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
 2026-12-20, after its Horner counter; the table is a character a row) and
@@ -49,7 +49,7 @@ count.  StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters
 each.  Unbounded literals and names keep the rest near `T / log2(A)`:
-kxgxyo's integers 1.30x, Markont's numbers and symbols 1.13x, and Collatz
+kxgxyo's integers 1.30x, Markont's numbers and symbols 1.13x (counted with jammed tokens, before 2026-12-22), and Collatz
 Multiverse's identifiers (63 characters a position) fall below it, 0.93x
 (`notes/counting/grammar/four.py`; canonical forms checked on 648 shipped
 rows, counts against brute force).

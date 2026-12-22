@@ -1,6 +1,6 @@
 """Markont template: rows packed in an order's count, unpacked by popping bids.
 
-``BUY213A LIMIT2`` rests 213 bids, so a decimal count holds the answers of
+``BUY 213 A LIMIT 2`` rests 213 bids, so a decimal count holds the answers of
 ``2^q`` rows, bit r for row r.  The inputs are the digits of three literals:
 the price of B (the run), the price of a SELL resting on A (the slot) and the
 price of C (the row).
@@ -21,8 +21,8 @@ passes' parity, bit r.  O below 2 crosses two MARKET orders, which halts.
 The first active block runs, so blocks stand in reverse order of use.
 
 Size:
-    n=4 parity: 397 chars; n=10 random 1847: 2,158 chars,
-    n=12 random 1847: 5,893 chars.
+    n=4 parity: 483 chars; n=10 random 1847: 2,575 chars,
+    n=12 random 1847: 7,054 chars.
 """
 
 import re
@@ -59,6 +59,28 @@ def _layout(truth_table: str, width: int = 0) -> TemplateLayout:
     return _wrap(_shortest(truth_table), width)
 
 
+def _spell(parts: list[str | InputSlot]) -> list[str | InputSlot]:
+    """Put a space between a word and a number that touch.
+
+    The interpreter requires one; an input slot is a digit.
+    """
+    out: list[str | InputSlot] = []
+    last = ""
+    for part in parts:
+        text = "0" if isinstance(part, InputSlot) else part
+        if not text:
+            continue
+        if last.isalpha() != text[0].isalpha() and last.isalnum() and text[0].isalnum():
+            out.append(" ")
+        out.append(
+            part
+            if isinstance(part, InputSlot)
+            else re.sub(r"(?<=[A-Za-z])(?=\d)|(?<=\d)(?=[A-Za-z])", " ", part)
+        )
+        last = text[-1]
+    return out
+
+
 def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
     """Break lines only before ``when``, ``BUY``, ``SELL`` and ``}``.
 
@@ -82,6 +104,8 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
         # A literal's digits after an input stay with it.
         breaks = isinstance(atom, str) and atom.startswith(("when", "BUY", "SELL", "}"))
         if breaks and line and line + size > width:
+            if isinstance(out[-1], str) and out[-1].endswith(" "):
+                out[-1] = out[-1][:-1]
             out.append("\n")
             line = 0
         out.append(atom)
@@ -96,7 +120,7 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
     if not used:
         answer = _order("BUY", "O", 1) + _order("SELL", "O", 1)
         body = answer if truth_table[0] == "1" else _HALT
-        return ["when(O<1){", *_unread(range(n)), body + "}"]
+        return _spell(["when(O<1){", *_unread(range(n)), body + "}"])
     return min(
         (
             _parts(truth_table, n, *spans)
@@ -212,7 +236,7 @@ def _parts(
         test = f"B>{start - 1:b}" if start else f"B<{int(f'{end - 1:b}') + 1}"
         blocks.append(f"when({test}){{{body}}}")
         start = end
-    return [*parts, *reversed(blocks)]
+    return _spell([*parts, *reversed(blocks)])
 
 
 def markont_request(request: GenerationRequest) -> TemplateLayout:

@@ -45,37 +45,49 @@ def test_page_example_ends_at_four() -> None:
 
 
 def test_a_trade_is_at_the_resting_orders_price() -> None:
-    assert _out("when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1BUY1A LIMIT9SELL1A LIMIT2}") == (
-        "Z 1\nA 9\n"
-    )
+    assert _out(
+        "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 BUY 1 A LIMIT 9 SELL 1 A LIMIT 2}"
+    ) == ("Z 1\nA 9\n")
 
 
 def test_a_sell_takes_the_highest_crossed_buy() -> None:
-    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1BUY1A LIMIT3BUY1A LIMIT8SELL1A LIMIT2}"
+    code = (
+        "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
+        "BUY 1 A LIMIT 3 BUY 1 A LIMIT 8 SELL 1 A LIMIT 2}"
+    )
     assert _out(code) == "Z 1\nA 8\n"
 
 
 def test_a_buy_takes_the_lowest_crossed_sell() -> None:
-    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1SELL1A LIMIT8SELL1A LIMIT3BUY1A LIMIT9}"
+    code = (
+        "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
+        "SELL 1 A LIMIT 8 SELL 1 A LIMIT 3 BUY 1 A LIMIT 9}"
+    )
     assert _out(code) == "Z 1\nA 3\n"
 
 
 def test_an_uncrossed_order_rests() -> None:
     # The BUY at 2 does not cross the SELL at 5, so the later BUY trades at 5.
-    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1SELL1A LIMIT5BUY1A LIMIT2BUY1A LIMIT6}"
+    code = (
+        "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
+        "SELL 1 A LIMIT 5 BUY 1 A LIMIT 2 BUY 1 A LIMIT 6}"
+    )
     assert _out(code) == "Z 1\nA 5\n"
 
 
 def test_crossing_a_market_order_halts() -> None:
     # The SELL MARKET rests; the BUY crosses it and the run stops before Z's
     # second trade.
-    code = "when(Z<1){SELL1A MARKET BUY1A LIMIT1BUY1Z LIMIT1SELL1Z LIMIT1}"
+    code = "when(Z<1){SELL 1 A MARKET BUY 1 A LIMIT 1 BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1}"
     assert _out(code) == "Z 0\nA 0\n"
 
 
 def test_copies_are_placed_one_at_a_time() -> None:
     # Three resting BUYs at 4; two SELLs each trade with one.
-    code = "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1BUY3A LIMIT4SELL2A LIMIT0SELL1A LIMIT5}"
+    code = (
+        "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 "
+        "BUY 3 A LIMIT 4 SELL 2 A LIMIT 0 SELL 1 A LIMIT 5}"
+    )
     assert _out(code) == "Z 1\nA 4\n"
 
 
@@ -83,13 +95,22 @@ def test_the_first_active_block_runs_and_repeats_while_active() -> None:
     # Both blocks start active; the first lays SELLs at 2, 4 and 6, then the
     # second trades up the ladder until A > 4.
     code = (
-        "when(Z<1){BUY1Z LIMIT1SELL1Z LIMIT1SELL1A LIMIT2SELL1A LIMIT4SELL1A LIMIT6}"
-        "when(A<5){BUY1A LIMIT9}"
+        "when(Z<1){BUY 1 Z LIMIT 1 SELL 1 Z LIMIT 1 SELL 1 A LIMIT 2 "
+        "SELL 1 A LIMIT 4 SELL 1 A LIMIT 6}"
+        "when(A<5){BUY 1 A LIMIT 9}"
     )
     assert _out(code) == "Z 1\nA 6\n"
 
 
-@pytest.mark.parametrize("code", ["when(A<1){BUY1a LIMIT1}", "when(A=1){}", "BUY1A"])
+@pytest.mark.parametrize(
+    "code",
+    [
+        "when(A<1){BUY 1 a LIMIT 1}",
+        "when(A=1){}",
+        "BUY 1 A",
+        "when(A<1){BUY1A LIMIT 1}",
+    ],
+)
 def test_text_outside_the_grammar_is_rejected(code: str) -> None:
     with pytest.raises(ProgramError):
         run(code, ScriptedIO())
@@ -137,9 +158,9 @@ def test_a_count_off_by_one_misses_a_row() -> None:
     assert _wrong(parts, table) == []
     last = parts[-1]
     assert isinstance(last, str)
-    count = re.search(r"BUY(\d+)A", last)
+    count = re.search(r"BUY (\d+) A", last)
     assert count is not None
-    parts[-1] = last.replace(count[0], f"BUY{int(count[1]) + 1}A", 1)
+    parts[-1] = last.replace(count[0], f"BUY {int(count[1]) + 1} A", 1)
     assert _wrong(parts, table)
 
 
@@ -182,5 +203,6 @@ def test_line_breaks_keep_the_answer() -> None:
     whole = "".join(p if isinstance(p, str) else "1" for p in parts)
     for width in range(1, 60):
         source = _wrap(parts, width).source.replace("$", "1")
-        assert source.replace("\n", "") == whole
+        # A break replaces the space before it.
+        assert "".join(source.split()) == "".join(whole.split())
         assert _out(source) == _out(whole)

@@ -29,14 +29,17 @@ Decisions:
       package's output.
     * The page leaves the active block to choose arbitrary; this package
       takes the first in program order.
-    * Tokens need no whitespace where a letter run, digit run or bracket
-      already ends one: ``BUY1A LIMIT5`` is ``BUY 1 A LIMIT 5``.
+    * The grammar is over tokens and never mentions whitespace; the page's
+      one example spaces every token.  Two words or numbers in a row need
+      whitespace between them (``BUY 1 A``, not ``BUY1A``); punctuation
+      needs none (``when(A<3){``).
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from itertools import pairwise
 from typing import Any
 
 from esolangs.exceptions import ProgramError
@@ -75,7 +78,16 @@ class _Image:
     def __init__(self, source: str) -> None:
         self.symbols: list[str] = []
         index: dict[str, int] = {}
-        tokens: list[str] = re.findall(r"[a-z]+|[A-Z]+|\d+|\S", source)
+        found = list(re.finditer(r"[a-z]+|[A-Z]+|\d+|\S", source))
+        for left, right in pairwise(found):
+            if left.end() == right.start() and (
+                left.group()[-1].isalnum() and right.group()[0].isalnum()
+            ):
+                raise ProgramError(
+                    f"{left.group()!r} and {right.group()!r} need whitespace "
+                    "between them"
+                )
+        tokens = [match.group() for match in found]
         at = 0
 
         def take(pattern: str) -> str:
