@@ -24,7 +24,8 @@ Size:
     3T + 2n + 1 chars at most through n = 4.  Blocks take
     T + D(D + 1)/2 + 3D + 3B + 2n + 5, about T + T^(2/3), in
     n + 3 + D + 2B steps in the worst case.
-    Symmetric tables count set bits from two inputs: n=8 parity: 41 chars,
+    Symmetric tables, also on their essential inputs alone, count set bits
+    from two inputs: n=8 parity: 41 chars,
     n=8 and: 40 chars, n=16 and: 72 chars.
     The shared diagram takes 3P(m-1) + (2P-1)N' + 2N'' + 3m + 2 + 2N with
     P = 3m + 2 + 2N, N' inner and N'' last-level nodes over m essential
@@ -57,10 +58,12 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments((",", *(_INPUT,) * n, bit))
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        return _padded([1] * n, outputs, n)
-    direct = _direct(truth_table, n)
     used = essential_inputs(truth_table, n)
+    counted = counted_outputs(read_at(truth_table, used, n), len(used))
+    if counted is not None:
+        # Symmetric on the inputs it reads: an ignored one weighs nothing.
+        return _padded([int(i in used) for i in range(n)], counted, n)
+    direct = _direct(truth_table, n)
     if len(used) < 2:
         return direct
     projected = read_at(truth_table, used, n)
