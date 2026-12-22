@@ -7,7 +7,9 @@ skip: O x y = y (x y), so 2r + 14 chars against 8r (first input alone:
 107 to 65 chars at n=8; a constant 3n + 2 steps against 2n).
 A leaf may stand for 2 or 4 rows: the tree is then applied to shared
 arguments, and the leaf is a short combinator that makes them read the last
-one or two inputs and print (:data:`_CODES`).
+one or two inputs and print (:data:`_CODES`).  Ignored last inputs are
+not split on: each printing argument skips them first, as a leaf runs one
+print once (n=8, one of them ignored: 443 to 249 chars on a random table).
 A nonconstant table symmetric on its essential inputs races a list of its
 outputs in set-count order: each one read takes the tail, an ignored input
 is a skip, then the selected head prints.
@@ -113,6 +115,15 @@ def _unshared(truth_table: str, n: int) -> str:
     ids = subtree_ids(truth_table)
     trees = [_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n]
     used = essential_inputs(truth_table, n)
+    # Ignored last inputs: the tree over the rest, its prints read them.
+    if used and (late := n - 1 - used[-1]):
+        rest = truth_table[:: 1 << late]
+        ids = subtree_ids(rest)
+        trees += [
+            _tree(rest, ids, n - late - held, held, late)
+            for held in _CODES
+            if held <= n - late
+        ]
     if (
         outputs := counted_outputs(read_at(truth_table, used, n), len(used))
     ) is not None:
@@ -120,9 +131,21 @@ def _unshared(truth_table: str, n: int) -> str:
     return min(trees, key=len)
 
 
-def _tree(truth_table: str, ids: Sequence[Sequence[int]], n: int, held: int) -> str:
-    """Read ``n`` inputs down to leaves for ``2^held`` rows each."""
+def _tree(
+    truth_table: str, ids: Sequence[Sequence[int]], n: int, held: int, late: int = 0
+) -> str:
+    """Read ``n`` inputs down to leaves for ``2^held`` rows each.
+
+    Each print first skips ``late`` more inputs: a leaf runs exactly one
+    print once, so 8 chars an input per printing argument, not per leaf.
+    """
     arguments, codes = _CODES[held]
+    if late:
+        skip = _SKIP * late
+        # The printing arguments are the ones holding a bit.
+        arguments = tuple(skip + a if {"0", "1"} & set(a) else a for a in arguments)
+        if not held:
+            codes = {rows: skip + leaf for rows, leaf in codes.items()}
     parts = ["`" * len(arguments)]
     work: list[tuple[int, int] | str] = [(0, 0)]
     while work:
