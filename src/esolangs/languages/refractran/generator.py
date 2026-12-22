@@ -5,6 +5,8 @@ The diagram takes three fractions a node: the integer carries one counter,
 and an odd marker per visited node whose child had an earlier parent.
 Reverse search tests the selected input and releases the child counter.
 Labels are the smallest primes past the inputs, in reading order.
+A table symmetric in its essential inputs puts them on one prime and spends
+a fraction a count (:func:`_counted_layout`).
 Constants omit fractions. Parity exchanges pairs of factors of two for
 threes, leaving the result in the low bit. Inputs are ordered exponents.
 
@@ -16,7 +18,8 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.decision import DecisionNode, reduced_diagram
 from esolangs.generation.fraction_templates import fraction_template, wrap_fractions
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.token_balance import balanced_token_width
@@ -73,7 +76,33 @@ def _layouts(table: str) -> list[TemplateLayout]:
         return [fraction_template([3] * n, [], root="1" if root else "2")]
     used = essential_inputs(table, n)
     banks = [bank(table, n, used, low) for low in bank_widths(len(used))]
-    return [_diagram_layout(diagram, root, n), *banks]
+    layouts = [_diagram_layout(diagram, root, n), *banks]
+    counts = symmetric_outputs(read_at(table, used, n), len(used))
+    if counts is not None and len(used) > 1:
+        layouts.append(_counted_layout(counts, used, n))
+    return layouts
+
+
+def _counted_layout(counts: str, used: list[int], n: int) -> TemplateLayout:
+    """Return the layout whose essential inputs share the prime 3.
+
+    The exponent of 3 is their count of ones.  From the top count down, the
+    first fraction to divide is the count's own: it leaves a prime of its own,
+    doubled where the count answers 0, which no earlier fraction divides on
+    the way back.  Zero ones reach a closing ``2/1`` where they answer 0.
+    An ignored input is on 5.  The count cannot ride 2: a doubled numerator
+    would cancel against the denominator (``10/2048`` is ``5/1024``).
+    Majority at n=12: 1,212 -> 138 chars.
+    """
+    ignored = len(used) < n
+    odd = iter(primes_through(8 * len(counts) + 16)[2 + ignored :])
+    fractions = [
+        f"{next(odd) * (2 - int(counts[c]))}/{3**c}"
+        for c in range(len(counts) - 1, 0, -1)
+    ]
+    if counts[0] == "0":
+        fractions.append("2/1")
+    return fraction_template([3 if i in used else 5 for i in range(n)], fractions)
 
 
 def _diagram_layout(
