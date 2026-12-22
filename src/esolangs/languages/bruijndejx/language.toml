@@ -68,9 +68,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-growth = "linear"
+# The list route queues T/8 to T/4 argument cells on the Krivine stack, each
+# holding a term index of log T bits; trees and shared routes stay poly n.
+growth = "T log T"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

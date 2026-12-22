@@ -79,9 +79,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-growth = "poly n"
+# The register is the integer: packed and chunked words hold 3^word and
+# 5^(2 address), Theta(T) bits (~6T); the diagram stays under n log n.
+growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

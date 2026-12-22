@@ -92,9 +92,10 @@ version = 3
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 
 [resource_evidence.execution]
+# The word route folds its 2^k-cell word in each of k ~ n/2 suffix stages:
+# Theta(2^k k) = sqrt T log T, in sqrt T's poly n allowance; trees cost O(n^2).
 growth = "sqrt T"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # The word route parks its suffix bits past the inputs and the word, so the
