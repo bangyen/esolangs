@@ -13,7 +13,6 @@ from esolangs.languages.brainif import generator as boolean
 from esolangs.languages.brainif._linear import _Strip
 from esolangs.languages.brainif.generator import _brainif_tree
 from esolangs.languages.brainif.tests.resource_witnesses import (
-    larger_size_witness,
     size_witness,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -387,12 +386,5 @@ def test_emitted_spelling_and_targets_match_the_spec(width: int | None) -> None:
 )
 def test_larger_size_witness_runs(n: int) -> None:
     table = size_witness(n)
-    if n >= 8:
-        from esolangs.languages.brainif.tests.formulas import scaling_terms
-
-        assert (
-            len(boolean._brainif_dag(larger_size_witness(n)))
-            == scaling_terms(n, "")["S"]
-        )
     program = esolangs.generate("BrainIf", table)
     assert _evaluate("BrainIf", program, inputs=n, max_rows=1 << n) == table

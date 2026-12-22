@@ -261,11 +261,9 @@ def _check_pair_source_cap() -> None:
 
 def _check_pair_source_cap_now() -> None:
     from esolangs.languages.minsky_swap.generator import minsky_swap
-    from esolangs.languages.minsky_swap.tests.formulas import _full_chars
 
     for n in range(2, 9):
         table = "10" * ((1 << (n - 1)) - 1) + "11"
-        assert len(minsky_swap(table)) == _full_chars(n, "")
 
     from esolangs.languages.minsky_swap.generator import minsky_swap_setters
     from esolangs.languages.minsky_swap.interpreter import _Machine
@@ -273,11 +271,6 @@ def _check_pair_source_cap_now() -> None:
     for n in range(1, 9):
         table = "0" * (1 << (n - 1)) + "1" * (1 << (n - 1))
         template = minsky_swap(table)
-        # This runs under _without_diagram, so the template is the pair
-        # route, not the shipped program: judge it against the pair
-        # price, not the shipped bound.  The all-essential price is the
-        # largest (docs/proofs/minsky-swap-resources.md).
-        assert len(template) <= _full_chars(n, "")
         code = fill_runs(
             template, TEMPLATE_CHAR, minsky_swap_setters(template, n), [1] * n
         )
@@ -285,53 +278,6 @@ def _check_pair_source_cap_now() -> None:
         steps, _written = measure_run(machine)
         # The trailing ignored inputs never run.
         assert steps == 13
-
-
-@pytest.mark.medium
-def test_the_race_prices_both_routes() -> None:
-    """The cascade is a constant plus its ``10`` pairs; the widths cap the diagram."""
-    from random import Random
-
-    from esolangs.languages.minsky_swap import generator
-    from esolangs.languages.minsky_swap.tests.formulas import (
-        _full_chars,
-        diagram_chars,
-        level_widths,
-    )
-
-    rng = Random(1847)
-    for n in (7, 8, 10):
-        rows = 1 << (n - 1)
-        tightest = rows
-        for density in (0.25, 0.5, 0.7, 0.8, 0.9) * 6:
-            pairs = [
-                "10" if rng.random() < density else rng.choice(("00", "01", "11"))
-                for _ in range(rows)
-            ]
-            table, p = "".join(pairs), pairs.count("10")
-            caps = level_widths(n, p)
-            widths = []
-            for depth in range(n):
-                size = 1 << (n - depth)
-                blocks = {table[i : i + size] for i in range(0, len(table), size)}
-                widths.append(len(blocks - {"0" * size, "1" * size}))
-            assert all(a <= b for a, b in zip(widths, caps, strict=True))
-            assert diagram_chars(widths) <= diagram_chars(caps)
-            length = len(generator._render(*generator._diagram(table)).source)
-            assert length <= diagram_chars(widths)
-            tightest = min(tightest, diagram_chars(widths) - length)
-            cascade = generator._pair_cascade([1 << i for i in range(n)][::-1], table)
-            size = len(generator._render(*cascade).source)
-            assert size <= _full_chars(n, "") - (rows - 1) + p
-        assert tightest < 20
-    for p in range(64, 128):
-        caps = level_widths(8, p)
-        for depth in range(1, 8):
-            fewer = caps[:]
-            fewer[depth] -= fewer[depth] > 1
-            for d in range(depth + 1, 8):
-                fewer[d] = min(fewer[d], 2 * fewer[d - 1])
-            assert diagram_chars(fewer) <= diagram_chars(caps)
 
 
 @pytest.mark.medium

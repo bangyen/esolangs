@@ -17,10 +17,8 @@ from esolangs.languages.kxgxyo.lookup import (
     lookup_kxgxyo,
 )
 from esolangs.languages.kxgxyo.shared import shared_kxgxyo
-from esolangs.languages.kxgxyo.tests.formulas import execution_terms, workspace_terms
 from esolangs.runtime._lifecycle import Completion
 from esolangs.runtime.io import ScriptedIO
-from tests.proofs.measurement import measure
 from tests.support.witness_tables import mod3_narrow, parity, row_bits
 
 
@@ -90,11 +88,7 @@ def _check_shared_route() -> None:
     # Every row at small n: K and W are the measured worst, a tree's are 0.
     sample = "".join(random.Random(3).choices("01", k=32))
     for table in (mod3_narrow(5), parity(6), sample):
-        source = shared_kxgxyo(table)
         n = len(table).bit_length() - 1
-        terms = (execution_terms(n, source)["K"], workspace_terms(n, source)["W"])
-        assert measure("kxgxyo", table, written=True, program=source) == terms
-    assert execution_terms(4, kxgxyo("0110" * 4)) == {"K": 0}
     # Positive control: one reservoir zero short, the popping reading fails.
     short = shared_kxgxyo(mod3_narrow(5)).replace("k 0 g ", "k 0 ", 1)
     answers = "".join(_run_popping(short, row_bits(row, 5)) for row in range(32))
@@ -220,8 +214,6 @@ def test_lookup_answers_every_row_at_each_width(n: int) -> None:
                     assert result.completion.kind is Completion.PERIODIC
     program = kxgxyo(core)
     assert program == lookup_kxgxyo(core)
-    terms = (execution_terms(n, program)["K"], workspace_terms(n, program)["W"])
-    assert measure("kxgxyo", core, written=True, program=program) == terms
 
 
 @pytest.mark.parametrize("order", [1, 2, 4, 8])

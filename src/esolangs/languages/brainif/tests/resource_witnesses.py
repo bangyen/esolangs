@@ -1,12 +1,20 @@
 """Named witnesses for the generated resource bounds."""
 
 from collections import deque
+from collections.abc import Iterator
 from heapq import heappop, heappush
 from itertools import accumulate, chain, islice, product
 from math import isqrt
 
-from esolangs.languages.brainif.tests.formulas import _upper_chains
 from tests.support.witness_tables import uniform_word_cycle
+
+
+def _upper_chains(leaves: int = 256) -> Iterator[tuple[int, int]]:
+    """Yield base line counts and terminal slots in level order."""
+    for head in range(0, 2 * leaves - 1, 2):
+        terminal = head
+        while terminal < leaves - 1:
+            terminal = 2 * terminal + 1
 
 
 def _longest_path(n: int) -> str:

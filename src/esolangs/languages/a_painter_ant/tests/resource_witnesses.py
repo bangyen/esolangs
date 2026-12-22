@@ -1,5 +1,6 @@
 """Named witnesses for the generated resource bounds."""
 
+
 def corridor_workspace_attainer(n: int) -> str:
     """Ones at j and L-2 for L = floor(2T/n)-2: the paint budget, all essential.
 

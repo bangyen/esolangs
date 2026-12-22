@@ -12,7 +12,7 @@ from esolangs.languages.bleh.packed import (
     packed,
     packed_size,
 )
-from esolangs.languages.bleh.tests.formulas import workspace_witness
+from esolangs.languages.bleh.tests.witnesses import workspace_witness
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import measure_run
 

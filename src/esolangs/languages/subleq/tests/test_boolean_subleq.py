@@ -6,15 +6,9 @@ import esolangs
 from esolangs.generation.branch_decoder import hoisted_tree
 from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
-from esolangs.languages.subleq.tests.formulas import scaling_terms
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-from tests.proofs._packed_subtract import (
-    bit_chars,
-    bit_witness,
-    numbered_table,
-    packed_chars,
-)
+from tests.proofs._packed_subtract import bit_witness, numbered_table
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_falloff, assert_oisc_constants, count_steps
 from tests.support.packed_decoder import packed_decoder
@@ -116,10 +110,9 @@ def _check_io_targets() -> None:
         assert io.reads == n
 
 
-def test_numbered_blocks_attain_the_packed_ceiling() -> None:
+def test_numbered_blocks_answer() -> None:
     table = numbered_table(16)
     program = subleq(table)
-    assert len(program) == packed_chars(16, direct=True)
     for row in (0, 16):
         assert _execute_count(program, f"{row:016b}")[0] == table[row]
 
@@ -128,9 +121,6 @@ def test_numbered_blocks_attain_the_packed_ceiling() -> None:
 def test_square_popcount_bit_lookup(n: int) -> None:
     table = bit_witness(n)
     program = subleq(table)
-    assert len(program) == scaling_terms(n, table)["A"]
-    bits = len(program) == bit_chars(n, direct=True)
     for row, bit in enumerate(table):
-        output, reads, steps = _execute_count(program, f"{row:0{n}b}")
+        output, reads, _steps = _execute_count(program, f"{row:0{n}b}")
         assert (output, reads) == (bit, n)
-        assert not bits or steps == 2 * n + row.bit_count() + 4

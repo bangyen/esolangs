@@ -9,7 +9,7 @@ import esolangs
 from esolangs.generation.algebraic import parity_bias
 from esolangs.languages.one_i import generator
 from esolangs.languages.one_i import interpreter as native
-from esolangs.languages.one_i.tests.formulas import workspace_witness
+from esolangs.languages.one_i.tests.witnesses import workspace_witness
 from scripts.benchmark import WrittenState
 from tests.support import generator_support as checks
 from tests.support.event_io import ReadFirstIO

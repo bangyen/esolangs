@@ -2,9 +2,14 @@
 
 from collections.abc import Iterator
 from itertools import islice
+from math import isqrt
 
-from esolangs.languages.iebel.tests.formulas import _claims
 from tests.support.witness_tables import saturated_residual_levels
+
+
+def _claims(parents: int, children: int) -> int:
+    """Least number of fall-throughs among distinct ordered child pairs."""
+    return max(1 + isqrt(parents - 1), (children + 1) // 2)
 
 
 def numbered_blocks(n: int) -> tuple[str, int]:

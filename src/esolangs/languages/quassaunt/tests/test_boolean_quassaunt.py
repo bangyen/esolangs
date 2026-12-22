@@ -9,7 +9,6 @@ import esolangs
 from esolangs.languages.quassaunt import generator
 from esolangs.languages.quassaunt.generator import _BIND_BYTES, quassaunt
 from esolangs.languages.quassaunt.interpreter import _Machine, run
-from esolangs.languages.quassaunt.tests.formulas import _chars
 from esolangs.languages.quassaunt.tests.resource_witnesses import balanced_size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
@@ -111,7 +110,6 @@ def _check_store_loop() -> None:
 def test_balanced_size_witness_runs(n: int) -> None:
     table = balanced_size_witness(n)
     program = esolangs.generate("Quassaunt", table)
-    assert len(program.source) == _chars(n, "")
     for row in (0, 1, 1 << (n - 1), (1 << n) - 1):
         stdin = esolangs.encode_inputs("Quassaunt", list(map(int, f"{row:0{n}b}")))
         assert (

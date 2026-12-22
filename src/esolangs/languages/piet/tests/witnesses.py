@@ -7,7 +7,7 @@ def lookup_witness(n: int, mixed: int) -> str:
     """Two fewer than half the pairs ``11``, the rest ``00``, pair ``mixed`` ``01``.
 
     Both polarities then take 7T/8 columns, the halves' order scattered so
-    no subtable repeats (docs/proofs/piet-area.md).
+    no subtable repeats.
     """
     count = 1 << (n - 1)
     weights = _seeded(n, 1)

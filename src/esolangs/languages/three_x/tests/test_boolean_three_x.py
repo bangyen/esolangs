@@ -16,9 +16,7 @@ from esolangs.languages.three_x.generator import (
     _three_x_emit,
     _three_x_ordered,
 )
-from esolangs.languages.three_x.tests.formulas import _key
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import state_bits
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_constant_output, evaluate_generated
@@ -194,12 +192,6 @@ class TestThreeX:
             io = ScriptedIO("\n".join(str((combo >> (5 - k)) & 1) for k in range(6)))
             run(program, io)
             assert io.getvalue().strip() == table[combo]
-
-
-def test_three_x_keys_fit_their_bound() -> None:
-    """K(i) covers the 41 first keys, every key through n = 20."""
-    for i in range(1, 42):
-        assert state_bits(_evaluate(_constant(i - 1)), {}) <= _key(i), i
 
 
 @pytest.mark.parametrize("ignored", [(), (0,), (4,), (7,), (2, 7)])

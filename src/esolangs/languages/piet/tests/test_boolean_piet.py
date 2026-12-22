@@ -147,7 +147,7 @@ def _check_lookup_witnesses() -> None:
     """Both polarities of the area witness take 7T/8 columns, unshared."""
     from esolangs.languages.piet.generator.operations import _columns, _lookup, _push
     from esolangs.languages.piet.shared import shared_piet
-    from esolangs.languages.piet.tests.formulas import lookup_witness
+    from esolangs.languages.piet.tests.witnesses import lookup_witness
 
     for n in range(4, 13):
         table, count = lookup_witness(n, 0), 1 << (n - 1)

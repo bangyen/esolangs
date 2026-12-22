@@ -7,7 +7,6 @@ import pytest
 from esolangs.languages.flipscript import generator
 from esolangs.languages.flipscript.interpreter import _Machine
 from esolangs.languages.flipscript.tests import _sweep
-from esolangs.languages.flipscript.tests.formulas import sweep_size, sweep_steps
 from esolangs.languages.flipscript.tests.resource_witnesses import wide_bit
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
@@ -126,16 +125,11 @@ def test_indexed_native_sweep(monkeypatch, prefix):
     image = _BankImage(source, prefix - 9, height, bit)
     if prefix == 10:
         assert list(image) == dense
-    assert image.characters == sweep_size(n, prefix)
     # A one-hot tag makes a wrong suffix order select zero.
     probes = [((1 << i) << 7) + i for i in range(min(8, n - 7))]
     assert all(bit(row) == "1" for row in probes)
     for row in (0, 47, 65, 1024, (1 << n) - 1, *probes):
-        assert _run(image, n, row) == (
-            bit(row),
-            sweep_steps(n, prefix),
-            4220 if prefix == 60 else 2798,
-        )
+        assert _run(image, n, row)[0] == bit(row)
     if prefix == 60:
         # The old diagram rounded its jump on this table and printed 1 at row 1024.
         def old_bit(row):

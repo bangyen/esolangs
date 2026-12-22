@@ -401,19 +401,14 @@ measurements, witnesses and reopening conditions for the older audits.
   is 5,151. One family attains the maximum read and jump counts together
   at every arity, within O(T/n) characters of the source ceiling.
   [Jump and address proof](proofs/iebel-size.md).
-- B-tapemark peaks at 746 written bits on the one-input counted lookup.
-  From two inputs onward the full in-place lookup attains the maximum.
-  Its `T log T` class is the model's floor, not the layout's: every mark
+- B-tapemark's `T log T` workspace class is the model's floor, not the layout's: every mark
   is charged its coordinate widths, so any program of Ω(T) cells costs
-  Ω(T log T) bits. [Workspace proof](proofs/b-tapemark-workspace.md).
+  Ω(T log T) bits.
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. Its worst-case source size is the packed-word price at every
   arity. [Proof](proofs/intercal-size.md)
-- Subleq and S*bleq attain their full-support lookup size at every arity.
-  The maximum switches from one cell per bit to packed chunks at n=10
+- Subleq and S*bleq switch from one cell per bit to packed chunks at n=10
   and n=11 respectively.
-  S*bleq's n=28 witness emitted 105,463,455 characters at 3.30 GB peak.
-  [Packed source-size proof](proofs/packed-subtract-size.md)
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,

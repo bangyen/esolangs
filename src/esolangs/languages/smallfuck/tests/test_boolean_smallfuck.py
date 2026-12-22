@@ -25,7 +25,7 @@ from esolangs.languages.smallfuck.generator import (
     smallfuck,
 )
 from esolangs.languages.smallfuck.interpreter import run
-from esolangs.languages.smallfuck.tests.formulas import resource_tables
+from esolangs.languages.smallfuck.tests.witnesses import resource_tables
 from esolangs.registry import LANGUAGES
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO

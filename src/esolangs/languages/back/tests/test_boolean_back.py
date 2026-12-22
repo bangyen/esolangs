@@ -591,7 +591,7 @@ def _check_held_input_and_dump() -> None:
 
 
 def _check_preload_witnesses() -> None:
-    from esolangs.languages.back.tests.formulas import execution_witness
+    from esolangs.languages.back.tests.witnesses import execution_witness
 
     for n in (1, 2, 3, 6):
         table = execution_witness(n)
@@ -608,7 +608,7 @@ def _check_preload_witnesses() -> None:
 @pytest.mark.parametrize("n", [10, 11, 12, 13, 14, 15])
 def test_wide_workspace_witness(n: int) -> None:
     """The wide workspace witness rows answer."""
-    from esolangs.languages.back.tests.formulas import witness
+    from esolangs.languages.back.tests.witnesses import witness
 
     table = witness(n)
     row = (1 << n) - 1

@@ -7,49 +7,6 @@ builder keeps the ``language-owners`` marker the removal tooling
 cuts on, exactly as in the parent module.
 """
 
-import importlib
-import random
-from itertools import islice, product
-
-
-# language-owners: ["Malbolge"]
-def _malbolge_stub(n: int) -> str:
-    """The all-``n`` label: the longest stub at n = 14 (200 commands)."""
-    return "10" * (1 << (n - 1))
-
-
-# language-owners: ["Collatz Multiverse"]
-def _collatz_chars_worst(n: int) -> str:
-    """Four-row cells holding the most popcount-heavy values, each once, then 1s."""
-    cells = 1 << (n - 2)
-    if cells <= 16:
-        values = sorted(sorted(range(16), key=lambda v: (-v.bit_count(), -v))[:cells])
-    else:
-        values = [*range(16), *[1] * (cells - 16)]
-    return "".join(str(v >> j & 1) for v in values for j in range(4))
-
-
-# language-owners: ["BrainIf"]
-def _brainif_worst(n: int) -> str:
-    """Top-down: layer d's c_d pairs cover layer d-1's symbols; expand through them."""
-    counts, prev = [], 2
-    for d in range(n):
-        prev = min(prev * prev, 1 << (n - 1 - d))
-        counts.append(prev)
-    pairs, a = [], 2
-    for d in range(n):
-        cover = [(2 * j, (2 * j + 1) % a) for j in range((a + 1) // 2)]
-        seen = set(cover)
-        listed = list(dict.fromkeys(cover))
-        remaining = (pair for pair in product(range(a), repeat=2) if pair not in seen)
-        listed.extend(islice(remaining, counts[d] - len(listed)))
-        pairs.append(listed[: counts[d]])
-        a = counts[d]
-    seq = [0]
-    for d in range(n - 1, -1, -1):
-        seq = [s for x in seq for s in pairs[d][x]]
-    return "".join(map(str, seq))
-
 
 # language-owners: ["S*bleq"]
 def _sbleq_worst(n: int) -> str:
@@ -78,16 +35,6 @@ def _forbin_worst(n: int) -> str:
     return "".join(format(j + 1, "0128b") for j in range(1 << (n - 7)))
 
 
-# language-owners: ["Suffolk"]
-def _suffolk_worst(n: int) -> str:
-    """Alternating first half, a second half with one equal adjacent pair."""
-    h = 1 << (n - 1)
-    seq = [1]
-    for i in range(1, h):
-        seq.append(seq[-1] if i == 1 else 1 - seq[-1])
-    return "01" * (h // 2) + "".join(map(str, seq[::-1]))
-
-
 # language-owners: ["BFStack"]
 def _bfstack_block(i: int, e: int) -> str:
     """2^e rows alternating from 1, repeating once: the worst block, distinct by ``i``.
@@ -107,81 +54,3 @@ def _bfstack_block(i: int, e: int) -> str:
     for row in range(1, rows):
         bits.append(bits[-1] if row == at else 1 - bits[-1])
     return "".join(map(str, bits))
-
-
-def _bfs_chars(n: int) -> str:
-    """Distinct worst blocks of up to 256 rows under a full tree of branches."""
-    e = min(n, 8)
-    return "".join(_bfstack_block(i, e) for i in range(2 ** (n - e)))
-
-
-# language-owners: ["Smu"]
-def _smu_worst(n: int) -> str:
-    """Every level filled to capacity: unequal subtables first, then equal ones."""
-    if n == 1:
-        return "01"
-
-    def size(d: int) -> int:
-        return 1 << (n - d)
-
-    def unequal(d: int) -> int:
-        return (1 << size(d)) - (1 << (size(d) // 2))
-
-    ds = next(d for d in range(n) if unequal(d) <= 1 << d)
-    s = size(ds)
-    count = 1 << s
-    rows = [f"{k:0{s}b}" for k in range(count)]
-    rows = [y for y in rows if y[: s // 2] != y[s // 2 :]] + [
-        y for y in rows if y[: s // 2] == y[s // 2 :]
-    ]
-    if (1 << ds) <= count:
-        return "".join(rows[: 1 << ds])
-    out = []
-    for i in range(1 << (ds - 1)):
-        out += [rows[i % count], rows[(i + 1 + i // count) % count]]
-    return "".join(out)
-
-
-# language-owners: ["Befunge"]
-def _befunge_worst(n: int) -> str:
-    """Projection to six, top-ten parity at eleven/twelve, full parity elsewhere."""
-    k = 1 if n <= 6 else 10 if n in (11, 12) else n
-    return "".join(str((i >> (n - k)).bit_count() & 1) for i in range(1 << n))
-
-
-def _back_worst(n: int) -> tuple[str, ...]:
-    """Retain Back's old fixtures and append derived source/execution witnesses."""
-    width = 1 << n
-    # Rudin-Shapiro (parity of 11 pairs in the row), complemented at odd n
-    # and with row 1 flipped: the most rows its one-edges cannot share.
-    tables = (
-        "".join(
-            str((i & i >> 1).bit_count() % 2 ^ n % 2 ^ (i == 1)) for i in range(width)
-        ),
-    )
-    if n == 2:
-        # The symmetric loader shrinks; a lone penultimate zero keeps its height.
-        tables += ("1" * (width - 2) + "01",)
-    owner = importlib.import_module("esolangs.languages.back.tests.formulas")
-    if n >= 7:
-        tables += (owner.legacy_witness(n),)
-    tables += (owner.witness(n), owner.execution_witness(n))
-    return tables
-
-
-def _diagram_witness(
-    stem: str, n: int, top: int = 8, name: str = "witness", *, bottom: int = 3
-) -> tuple[str, ...]:
-    """The language's named table from formulas.py within its supported arities."""
-    if not bottom <= n <= top:
-        return ()
-    owner = importlib.import_module(f"esolangs.languages.{stem}.tests.formulas")
-    return (getattr(owner, name)(n),)
-
-
-def _false_tiled(n: int) -> str:
-    """Six random (n - 4)-input subtables, each top-input row one of them."""
-    rnd = random.Random(1)
-    width = 1 << (n - 4)
-    subs = ["".join(rnd.choice("01") for _ in range(width)) for _ in range(6)]
-    return "".join(rnd.choice(subs) for _ in range(16))

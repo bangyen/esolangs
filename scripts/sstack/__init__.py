@@ -1,1 +1,0 @@
-"""Historical SStack proof witnesses."""
