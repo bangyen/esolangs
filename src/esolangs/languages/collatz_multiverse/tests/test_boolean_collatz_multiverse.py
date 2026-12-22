@@ -90,7 +90,7 @@ class TestCollatzMultiverse:
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
-        assert (plain, built) == (360799, 193676)
+        assert (plain, built) == (360799, 187743)
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
@@ -441,7 +441,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Collatz Multiverse") == 194290
+    assert three_input_corpus_size("Collatz Multiverse") == 188357
 
 
 def _check_affine_stream() -> None:
@@ -453,8 +453,11 @@ def _check_affine_stream() -> None:
                 table = "".join(
                     str((row & mask).bit_count() % 2 ^ bias) for row in range(1 << n)
                 )
+                # The default build counts; the stream serves width requests.
                 program = boolean.collatz_multiverse(table)
                 if mask:
+                    program = boolean._cm_affine_program(table, n)
+                    assert program is not None
                     assert "negativeOne" not in program
                 expected_commands = (
                     n + 5 * mask.bit_count() + 13 + bias if mask else n + 10

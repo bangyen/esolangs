@@ -15,17 +15,17 @@ admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; from five a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; where shorter, a shared route jumps through one table of subtable blocks a level, the block's index held in one register"
+qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; from five a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; where shorter, a shared route jumps through one table of subtable blocks a level, the block's index held in one register; a table symmetric in its essential inputs reads each into its own register, 0 or 1, so w = w * 1 + v always multiplies and the last register is a captured line number plus the count, which indexes the answers by count"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 771 }
+"00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 502 }
 "00001100" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 631 }
 "00110110" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 31, "5" = 31, "6" = 31, "7" = 31 }, source_units = 766 }
-"0110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25 }, source_units = 547 }
-"01101001" = { commands_by_row = { "0" = 31, "1" = 31, "2" = 31, "3" = 31, "4" = 31, "5" = 31, "6" = 31, "7" = 31 }, source_units = 670 }
-"0110100110010110" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37, "8" = 37, "9" = 37, "10" = 37, "11" = 37, "12" = 37, "13" = 37, "14" = 37, "15" = 37 }, source_units = 793 }
+"0110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19 }, source_units = 456 }
+"01101001" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 534 }
+"0110100110010110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24, "8" = 24, "9" = 24, "10" = 24, "11" = 24, "12" = 24, "13" = 24, "14" = 24, "15" = 24 }, source_units = 580 }
 "1101001101101101" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 995 }
-"11111110" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35 }, source_units = 823 }
+"11111110" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 511 }
 
 [schemes]
 folds_without_tree = true
@@ -74,7 +74,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 1531
+size = 952
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -82,7 +82,7 @@ construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiver
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 3689
+size = 824
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
@@ -129,7 +129,7 @@ notes = "A digit line t=B x+d named four rows and B never changed. A cell is now
 [ablations.horner_cells_20261220]
 kind = "replay"
 witness = { arity = 12, rule = "majority" }
-source = { before = 11231, after = 6919, unit = "chars" }
+source = { before = 11231, after = 1082, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
@@ -137,7 +137,7 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "A cell of 2^((n+2)//2) rows is built a digit a line, t=B x+d in 19 characters, where a four-row cell took A[lineNumber]=z x+d in 31. A row is 01 or 10 and four rows end in a 1, so the halvings that drop a row do not depend on it, and a computed jump enters a run of them eight times over. Repeated blocks become constants. Random tables: 0.9% n=9, 12.5% n=10, 22.8% n=11, 34.1% n=12, 31.3% n=13, 31.6% n=14, 33.9% n=16. It also beat the eight-bit chunk decoder, raced from n=13, on all ten table families at n=10..16, so that route is gone."
+notes = "A cell of 2^((n+2)//2) rows is built a digit a line, t=B x+d in 19 characters, where a four-row cell took A[lineNumber]=z x+d in 31. A row is 01 or 10 and four rows end in a 1, so the halvings that drop a row do not depend on it, and a computed jump enters a run of them eight times over. Repeated blocks become constants. Random tables: 0.9% n=9, 12.5% n=10, 22.8% n=11, 34.1% n=12, 31.3% n=13, 31.6% n=14, 33.9% n=16. It also beat the eight-bit chunk decoder, raced from n=13, on all ten table families at n=10..16, so that route is gone. Majority now counts (1,082 chars) and no named witness is left on this route, which still ships on tables that are not symmetric: x0 AND majority of the other 11 is 6,919."
 
 [resource_evidence]
 version = 3

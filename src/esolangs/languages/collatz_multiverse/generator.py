@@ -3,8 +3,9 @@
 Packed builds read inputs into registers; the essential ones are summed into an
 address that indexes an array ``A`` of packed cells; the last two or three
 inputs select a bit inside the decoded cell. From sixteen essential inputs
-the cell width is a power of two near half that arity. Affine tables stream through
-two registers instead. A constant table reads every input and
+the cell width is a power of two near half that arity. Under a width
+request affine tables stream through two registers instead. A constant
+table reads every input and
 prints one constant, deriving its ASCII byte by signed halving with odd
 precursors. The shortest build over the essential inputs wins. The
 default build also races a shared route (shared.py): one table of
@@ -13,13 +14,15 @@ index, and taken where strictly shorter.  From nine essential inputs it
 races longer cells (horner.py), built digit by digit in one register and
 shifted to the row by a computed jump into a run of halvings, and from
 five it races cells of plain bits (quotients.py), spelled as ``a q + b``
-from any constants (n=16 random: 187,263 -> 115,939 chars).
+from any constants (n=16 random: 187,263 -> 115,939 chars).  A table
+symmetric in its essential inputs chains them into a count that indexes
+its answers by count (:func:`_cm_counted`).
 
 Size:
     O(T) for packed tables, O(n) for affine ones; the shared route is
     about six lines a subtable, so poly n on narrow tables (mod3_narrow
     n=16: 10,543 chars against the lookup's 455,708).
-    n=10 parity: 1,531 chars, n=10 and: 3,689 chars,
+    n=10 parity: 952 chars, n=10 and: 824 chars,
     n=10 random 1847: 5,412 chars. Constants use 23n+228+20bit chars;
     n=8 zero: 412 chars. n=16 random 1847: 115,939 chars.
 
@@ -35,11 +38,17 @@ Decisions:
 import re
 from collections import Counter
 from functools import cached_property
+from itertools import pairwise
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
-from esolangs.generation.lookup import constant_output, exceptional_row, packed_cells
+from esolangs.generation.lookup import (
+    constant_output,
+    exceptional_row,
+    packed_cells,
+    symmetric_outputs,
+)
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -405,6 +414,41 @@ def _cm_affine_program(table: str, n: int) -> str | None:
     return "\n".join(lines)
 
 
+def _cm_counted(table: str, n: int, essential: list[int]) -> str | None:
+    """Return the program indexing ``A`` by the essential inputs' sum, if symmetric.
+
+    Each essential input has its own register, 0 or 1, so ``w = k1 x + v``
+    always multiplies and the last register is ``L + count`` for the line
+    ``L`` captured in ``b``.  Line ``L + c`` writes ``A[L + c]`` where count
+    ``c`` answers unlike count 0, and holds a read otherwise; the printing
+    line turns the cell into its character (middle band at n=12:
+    7,366 -> 1,050 chars).
+    """
+    counts = symmetric_outputs(read_at(table, essential, n), len(essential))
+    if counts is None:
+        return None
+    low = counts[0]
+    lines = _cm_constants({_ASCII_ZERO + int(low)})
+    lines.append("b=z x+lineNumber,NOT PRINT.")
+    reads = [
+        f"w{k}=z x+input,NOT PRINT." if k in essential else "r=z x+input,NOT PRINT."
+        for k in range(n)
+    ]
+    for answer in counts[1:]:
+        if answer != low:
+            lines.append("A[lineNumber]=z x+k1,NOT PRINT.")
+        else:
+            lines.append(reads.pop(0) if reads else "z=z x+z,NOT PRINT.")
+    lines += reads
+    lines.append(f"w{essential[0]}=k1 x+b,NOT PRINT.")
+    lines += [
+        f"w{later}=k1 x+w{earlier},NOT PRINT." for earlier, later in pairwise(essential)
+    ]
+    tail = f"negativeOne x+k{_ASCII_ZERO + 1}" if low == "1" else f"k1 x+k{_ASCII_ZERO}"
+    lines.append(f"A[w{essential[-1]}]={tail},DO PRINT.")
+    return "\n".join(lines)
+
+
 class _CandidatePlan:
     """Share analysis and selector builds across layouts of one table."""
 
@@ -425,6 +469,11 @@ class _CandidatePlan:
     @cached_property
     def essential(self) -> list[int]:
         return essential_inputs(self.table, self.n)
+
+    @cached_property
+    def counted(self) -> list[str]:
+        program = _cm_counted(self.table, self.n, self.essential)
+        return [] if program is None else [program]
 
     @cached_property
     def chunk(self) -> int:
@@ -470,12 +519,13 @@ def _cm_candidates(
         # Constant programs still need every read, even without evaluation.
         return [_cm_constant_program(n, _ASCII_ZERO + int(constant), narrow=narrow)]
     if (affine := plan.affine) is not None:
-        return [affine]
-    return [
+        return [affine, *plan.counted]
+    builds = [
         plan.build(order, narrow=narrow, invert=invert)
         for order in _cm_orders(plan.essential, expanded=expanded)
         for invert in (False, True)
     ]
+    return plan.counted + builds
 
 
 def collatz_multiverse(truth_table: str, width: int | None = None) -> str:
