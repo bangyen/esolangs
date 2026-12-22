@@ -50,7 +50,8 @@ def execute(program: str, bits: str, swap_marker: str = "new") -> tuple[str, int
 
 def test_each_dialect_answers_its_own_programs() -> None:
     """A dialect's generated programs run under that dialect's semantics."""
-    assert_analysis_complement("B-tapemark", "input_weights")
+    # Asymmetric: the projection 0011 now counts its one input.
+    assert_analysis_complement("B-tapemark", "input_weights", "0010")
     tables = [table for n in (1, 2, 3) for table in witnesses(n)]
     tables += ["01101001", "0110100110010110"]
     for swap_marker in ("new", "old"):
