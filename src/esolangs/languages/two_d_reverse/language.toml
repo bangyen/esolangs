@@ -126,12 +126,23 @@ unit = "bits"
 growth = "linear"
 unit = "characters"
 
+[ablations.inverted_inputs]
+kind = "measurement"
+witness = { arity = 8, rule = "and" }
+source = { value = 179, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
+notes = "Slots carry per-slot pairs, so the reversed table's layout with each pair swapped (+ for 0) reads every input inverted at no cost, taken where strictly shorter. AND 222 -> 157, 273 -> 179, 390 -> 223, 527 -> 267 chars at n=7, 8, 10, 12 (29.3, 34.4, 42.8, 49.3%); NAND 271 -> 135, 333 -> 154 (50.2, 53.8%); OR, NOR, parity, majority unchanged; 200 seeded random tables summed 0.90/0.70% at n=7/8. Corpus 11,403 programs (every n<=3 table, every 7th at n=4): 4,612 shorter, none longer; every row of them checked (exhaustive to n=8, 64 sampled above; 112,026 rows); unswapped pairs fail n=7 row 0. Script: notes/research-scan/twod_flip.py."
+
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 22, "5" = 22, "6" = 26, "7" = 26 }, source_units = 68 }
-"00001100" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 54 }
+"00001100" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 25, "5" = 25, "6" = 25, "7" = 25 }, source_units = 50 }
 "00110110" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 87, "3" = 87, "4" = 82, "5" = 85, "6" = 85, "7" = 82 }, source_units = 95 }
 "0110" = { commands_by_row = { "0" = 62, "1" = 65, "2" = 63, "3" = 60 }, source_units = 69 }
 "01101001" = { commands_by_row = { "0" = 84, "1" = 87, "2" = 87, "3" = 84, "4" = 85, "5" = 82, "6" = 82, "7" = 85 }, source_units = 95 }
 "0110100110010110" = { commands_by_row = { "0" = 114, "1" = 117, "2" = 117, "3" = 114, "4" = 117, "5" = 114, "6" = 114, "7" = 117, "8" = 115, "9" = 112, "10" = 112, "11" = 115, "12" = 112, "13" = 115, "14" = 115, "15" = 112 }, source_units = 133 }
 "1101001101101101" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 114, "3" = 117, "4" = 114, "5" = 114, "6" = 117, "7" = 117, "8" = 112, "9" = 115, "10" = 115, "11" = 112, "12" = 115, "13" = 115, "14" = 112, "15" = 115 }, source_units = 135 }
-"11111110" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 25, "5" = 25, "6" = 30, "7" = 30 }, source_units = 83 }
+"11111110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 24, "5" = 24, "6" = 30, "7" = 30 }, source_units = 59 }
