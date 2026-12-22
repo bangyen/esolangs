@@ -106,9 +106,10 @@ version = 3
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
 
 [resource_evidence.execution]
+# The ant runs its loop-free source whole each pass, two passes to the answer,
+# and every candidate (corridor, coordinate or folded scan) is O(T) characters.
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # A corridor ships only if its cells and answers stay under a third of the

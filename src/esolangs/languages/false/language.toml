@@ -81,9 +81,10 @@ version = 3
 construction = "esolangs.languages.false.generator:false_request"
 
 [resource_evidence.execution]
+# A diagram path is O(1) a level; a formula runs at most its O(T) tree under a
+# 4.5T + 5n command budget; the lookup's worst row pushes T/32 chunks: O(T).
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # The stack, variables and frames peak at O(T) bits; packets lie side by side,

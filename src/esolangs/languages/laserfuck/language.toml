@@ -179,9 +179,10 @@ version = 3
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 
 [resource_evidence.execution]
+# Lookup rows, snake, chunk rows and the shared row are each crossed once and a
+# tree path adds at most its rows: steps stay under the O(T) area shipped.
 growth = "linear"
 unit = "steps"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # The snaked lookup's written cells are its presets, read off its text.

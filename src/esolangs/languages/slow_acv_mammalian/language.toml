@@ -115,9 +115,10 @@ version = 3
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 
 [resource_evidence.execution]
+# Each read is O(1) and each later slot runs once, at most two tokens a row;
+# trampolines take 3 tokens per 255 of one rising sum, O(T/255) in all: O(T).
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "linear"

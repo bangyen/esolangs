@@ -105,9 +105,10 @@ version = 3
 construction = "esolangs.languages.refractran.generator:refractran_request"
 
 [resource_evidence.execution]
+# The bank fires O(1) rules, the diagram one a level over N <= 2T/n nodes, and
+# each firing scans the list once: O(T).
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "linear"

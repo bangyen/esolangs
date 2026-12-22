@@ -83,9 +83,10 @@ version = 3
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
 
 [resource_evidence.execution]
+# Straight-line: the sweep's T/2 rounds (T/4 quartered) cost O(1) each and the
+# shared DAG's O(n) nodes O(n) each: O(T).
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "poly n"

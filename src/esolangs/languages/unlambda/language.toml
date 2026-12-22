@@ -126,9 +126,10 @@ version = 3
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
 
 [resource_evidence.execution]
+# The tree forces one delayed half a level, O(n^2) a row; the pair tree and
+# list run a constant per character of a program at most T + 35n: O(T).
 growth = "linear"
 unit = "steps"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # The constant continuation peaks at depth two; the pair tree holds its term

@@ -111,9 +111,10 @@ version = 3
 construction = "esolangs.languages.fargo.generator:fargo_request"
 
 [resource_evidence.execution]
+# Arguments are strict, so a named node costs its unfolded Davio tree, at most
+# T leaves of O(1) tokens; the mask lookup is O(1) a mask: O(T).
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "linear"

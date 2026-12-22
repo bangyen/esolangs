@@ -109,9 +109,10 @@ version = 3
 construction = "esolangs.languages.six_five.generator:six_five_request"
 
 [resource_evidence.execution]
+# A tree path is at most n nodes of O(n) tokens; a walk preloads about 3 tokens
+# a row, crosses home once at 5 a cell and strides at most T in all: O(T).
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "linear"

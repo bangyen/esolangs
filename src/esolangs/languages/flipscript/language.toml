@@ -74,9 +74,10 @@ version = 3
 construction = "esolangs.languages.flipscript.generator:flipscript_request"
 
 [resource_evidence.execution]
+# A diagram path or packed bank runs O(n) lines; only the Gray scan, shipped
+# past 62 essential inputs, walks O(T) rows at O(1) amortized each.
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "poly n"

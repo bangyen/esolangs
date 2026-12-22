@@ -99,9 +99,10 @@ version = 3
 construction = "esolangs.languages.intercal.generator:intercal_request"
 
 [resource_evidence.execution]
+# Every route is straight-line, each statement run once; the shared diagram
+# ships only under 10T/16 characters, the packed words are O(n): O(T).
 growth = "linear"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 growth = "linear"
