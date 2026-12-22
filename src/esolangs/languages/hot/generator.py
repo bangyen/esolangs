@@ -1,7 +1,9 @@
 """Hot Boolean program generator.
 
 AA0 uses the input marker to select the next bit, which chooses between
-two subtrees. Equal halves use A0 twice and keep one subtree. Symmetric
+two subtrees. Equal halves use A0 twice and keep one subtree. A bit over
+two constants may instead pass itself through one drain (:func:`_split`;
+first input alone: 101 to 81 chars at n=12). Symmetric
 tables can instead store one output per set-bit count and take the tail
 on input one. Every table also races :func:`_shared`, which spells each
 distinct subtable once, and :func:`lookup`, which stores every entry.
@@ -48,11 +50,26 @@ def _tree(table: str) -> str:
         if ids[level][lo] == ids[level][hi]:
             pieces.append("A0A0")
             pending.append((level, lo))
+        elif level < n and {ids[level][lo], ids[level][hi]} == {0, 1}:
+            pieces.append(_split(n - level, ids[level][hi]))
         else:
             # AA0 hi lo -> A 1 0 hi lo -> 1 bit 0 hi lo -> bit hi lo.
             pieces.append("AA0(")
             pending.extend((")", (level, lo), ")(", (level, hi)))
     return "".join(pieces)
+
+
+def _split(count: int, one: int) -> str:
+    """Read a bit, drain ``count`` inputs, print the constant the bit chose.
+
+    ``A0A T`` drops the marker and gives T the bit b; ``T = S (K E) (S (S I
+    (K P)) (K Q))`` is ``E (b P Q)``, the drain E written once, not per branch.
+    """
+    drain = "A0A0" * count
+    high, low = _LEAVES[str(one)], _LEAVES[str(1 - one)]
+    written = f"AA0({drain}{high})({drain}{low})"
+    shared = f"A0A(S(K({drain}))(S(S(0K)(K({high})))(K({low}))))"
+    return min(written, shared, key=len)
 
 
 def _profile_list(outputs: str) -> str:
