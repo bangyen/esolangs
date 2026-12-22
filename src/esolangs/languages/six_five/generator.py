@@ -1,7 +1,7 @@
 """6-5 Boolean program generator: a decision tree of ``7V`` tests.
 
-:func:`six_five` emits AND with one shared zero exit; other tables use a
-decision tree that folds constant subtrees,
+:func:`six_five` emits AND and NAND with one shared zero exit; other tables
+use a decision tree that folds constant subtrees,
 jumps to its repeated subtrees where that is shorter and shares duplicates
 past the label budget (35).  From six inputs the tree races a walk storing
 two rows a cell, whose first inputs run to a block's mark
@@ -12,7 +12,7 @@ Every route ends at an explicit halt.
 
 Size:
     O(T) worst case, small for structured tables; n=10 parity: 207 chars,
-    n=10 and: 119 chars, n=10 random 1847: 1,140 chars.
+    n=10 and: 119 chars (NAND the same), n=10 random 1847: 1,140 chars.
     About 7T/8 chars at most from six inputs.
     Constants: n + 11/12 chars and commands.
 
@@ -99,8 +99,8 @@ def six_five(truth_table: str) -> str:
             + ("66666666" if truth_table[0] == "0" else "666655555")
             + "A0"
         )
-    if ones == 1 and truth_table[-1] == "1":
-        return _six_five_and(n)
+    if truth_table.count(truth_table[-1]) == 1:
+        return _six_five_and(n, negate=truth_table[-1] == "0")
     # Identity and reverse: random n=7 10.8% (200 tables), parity/and/or 12-14%;
     # n >= 8 random exceeds the label budget either way, so 0%.
     best = _six_five_chosen(truth_table, _six_five_orders(truth_table))
@@ -112,8 +112,11 @@ def six_five(truth_table: str) -> str:
     return best or _six_five_walk(truth_table)
 
 
-def _six_five_and(n: int) -> str:
+def _six_five_and(n: int, *, negate: bool = False) -> str:
     """Read all inputs, then test backward through one shared zero leaf.
+
+    A leaf prints the held bit, 31 or 32, plus 17; ``negate`` prints the
+    31 plus 18 and the 32 plus 16 (NAND n=8 118 -> 97 chars).
 
     [ablations.fallthrough_one_arm]: AND alone clears the fixed-window bar.
     The fresh one arm falls through under ``7W``; two labels suffice at
@@ -121,9 +124,8 @@ def _six_five_and(n: int) -> str:
     """
     # Jump operand 2, then the shared zero marker; n=1 needs only label 1.
     root = "24" if n > 1 else "1"
-    return (
-        "B13" * (n - 1) + "B9927V8" + root + "665A04" + "39927W81" * (n - 1) + "665A0"
-    )
+    zero, one = ("666A0", "655A0") if negate else ("665A0", "665A0")
+    return "B13" * (n - 1) + "B9927V8" + root + zero + "4" + "39927W81" * (n - 1) + one
 
 
 def _six_five_orders(truth_table: str) -> dict[tuple[int, ...], None]:
