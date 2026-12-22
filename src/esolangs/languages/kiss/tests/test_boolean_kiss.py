@@ -37,7 +37,8 @@ def _check_constants() -> None:
 
     for n, bit, options, program in constant_programs("Kiss", range(1, 13)):
         if not options:
-            assert len(program) == 9 * n
+            # Written skips, or from n=8 a numeral drain.
+            assert len(program) <= 9 * n
         peak_steps = 0
         for row in range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1):
             stdin = esolangs.encode_inputs("Kiss", list(map(int, f"{row:0{n}b}")))
@@ -48,9 +49,10 @@ def _check_constants() -> None:
             assert io.past_end == 0
             assert io.input_char() == ord("7")
             if not options:
-                assert steps <= 4 * n - 1
+                # A numeral drain reduces in about 10n steps (161 at n=16).
+                assert steps <= (4 * n - 1 if len(program) == 9 * n else 11 * n)
                 peak_steps = max(peak_steps, steps)
-        if not options:
+        if not options and len(program) == 9 * n:
             assert peak_steps == 4 * n - 1
 
 
