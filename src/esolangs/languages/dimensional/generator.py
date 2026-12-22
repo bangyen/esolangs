@@ -13,6 +13,8 @@ kept inputs a byte holds eight entries (:func:`_byte_lookup`), four
 characters a byte, where that is shorter: every table but sparse ones.  Its
 complement, decoded through swapped '0'/'1' landings, races it: OR 284 to
 226 characters at n=8.
+A table symmetric in its essential inputs paints its answers by count; the
+index then steps by each bit read and never doubles.
 
 A painted slot's key costs about n workspace bits, so from eleven inputs a
 lookup sets at most T/n slots; past that, coordinate guards select the
@@ -23,7 +25,7 @@ those dimensions costs at most 910 characters once.
 
 Size:
     O(T) for dense tables, O(sqrt(T)+n) for and; n=10 random 1847: 741 chars,
-    n=10 and: 296 chars, n=10 majority: 685 chars.
+    n=10 and: 117 chars, n=10 majority: 118 chars.
     n=11 random 1847: 1,435 chars, n=14: 7,513 chars.
     Constants use n+3 chars, n+2 steps and 6+bl(n+3)+bl(2n-1) written bits;
     width 1 at n<=2 clears/increments because a literal needs two columns.
@@ -41,7 +43,11 @@ from math import isqrt
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import change_points, constant_output
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    input_weights,
+    symmetric_lookup,
+)
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -100,20 +106,14 @@ def _program(truth_table: str, width: int | None = None) -> str:
     # An ignored input is a bare ``d``: the next read overwrites its byte.
     original = truth_table
     weights, truth_table = input_weights(truth_table, n)
-    index = _index_reads(weights)
-    # Complementing changes the bits, not their run boundaries.
-    points = [0, *change_points(truth_table), len(truth_table)]
-    painted = _paint(truth_table, points)
-    flipped = _paint(truth_table.translate(_FLIP), points)
-    # Zero runs loop and ones do not, so a ones-heavy table is painted as its
-    # complement and read out negated ([ablations.complement_paint]).
-    if len(flipped) + len(_NEGATE) < len(painted):
-        painted, tail = flipped, _NEGATE + "+" * (_ASCII_ZERO + 1)
-    else:
-        tail = "+" * _ASCII_ZERO
-    program = painted + index + f">{_PLANE}" + tail + "."
+    program = _painted_lookup(truth_table, _index_reads(weights))
     byte = _byte_lookup(truth_table, weights)
     candidates = [program] if byte is None else [program, byte]
+    # Interchangeable inputs step the index undoubled along the answers by
+    # count: majority at n=12 1,729 -> 121 chars.
+    if counted := symmetric_lookup(WeightedLookup(weights, truth_table)):
+        reads = "".join(_READ if weight else "d" for weight in counted.weights)
+        candidates.append(_painted_lookup(counted.table, reads))
     if n >= 11:
         # A painted slot's key costs about n workspace bits, so from eleven
         # inputs a lookup sets at most T/n slots: '+' runs or ':' bytes.
@@ -140,6 +140,21 @@ def _drop_opening_shift(program: str) -> str:
     if re.search(rf"[?!{{]{move[1]}(?!\d)", program):
         return program
     return program[move.end() :]
+
+
+def _painted_lookup(table: str, reads: str) -> str:
+    """Return the program painting ``table`` and printing the cell ``reads`` index."""
+    # Complementing changes the bits, not their run boundaries.
+    points = [0, *change_points(table), len(table)]
+    painted = _paint(table, points)
+    flipped = _paint(table.translate(_FLIP), points)
+    # Zero runs loop and ones do not, so a ones-heavy table is painted as its
+    # complement and read out negated ([ablations.complement_paint]).
+    if len(flipped) + len(_NEGATE) < len(painted):
+        painted, tail = flipped, _NEGATE + "+" * (_ASCII_ZERO + 1)
+    else:
+        tail = "+" * _ASCII_ZERO
+    return painted + reads + f">{_PLANE}" + tail + "."
 
 
 def _guarded_lookup(table: str, n: int) -> str:

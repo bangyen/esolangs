@@ -142,7 +142,9 @@ class TestDimensional:
         with patch.object(boolean, "change_points", return_value=[]) as corrupted:
             assert evaluate_generated("Dimensional", "0001") == "0000"
             assert corrupted.called
-        program = boolean.dimensional("0110")
+        # Parity's inputs interchange; this pins the doubled index.
+        with patch.object(boolean, "symmetric_lookup", return_value=None):
+            program = boolean.dimensional("0110")
         bare = [
             i
             for i, c in enumerate(program)
@@ -162,8 +164,9 @@ class TestDimensional:
         # A ones-heavy table stores its complement's bytes, a zero run, and
         # decodes through swapped landings.
         full, spaced = "0" + "1" * 255, "01" * 127 + "11"
-        assert boolean._SWAPPED in boolean.dimensional(full)
-        assert len(boolean.dimensional(full)) < len(boolean.dimensional(spaced))
+        with patch.object(boolean, "symmetric_lookup", return_value=None):
+            assert boolean._SWAPPED in boolean.dimensional(full)
+            assert len(boolean.dimensional(full)) < len(boolean.dimensional(spaced))
         parity = "".join("1" if (i).bit_count() % 2 else "0" for i in range(64))
         assert len(boolean.dimensional(parity)) < 10_000
 
@@ -181,7 +184,8 @@ class TestDimensional:
                 assert result.answer == table[row]
                 assert result.observation.input_position == 2 * n - 1
         either = "0" + "1" * 255
-        assert boolean._SWAPPED in esolangs.generate("Dimensional", either).source
+        with patch.object(boolean, "symmetric_lookup", return_value=None):
+            assert boolean._SWAPPED in esolangs.generate("Dimensional", either).source
 
     def test_a_sparse_table_with_trailing_zeros_executes(self) -> None:
         """Trailing zeros are painted like any other run; every row answers."""
