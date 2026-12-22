@@ -28,6 +28,8 @@ from esolangs.languages.circuit_diagram.generator.layout import _Layout
 from esolangs.languages.circuit_diagram.interpreter._parse import _Grid, _Parser
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from esolangs.languages.circuit_diagram.generator import _Dag
 
 #: Columns one gate takes: input junctions, glyph, output dash.
@@ -431,22 +433,28 @@ def _runs_at(layout: _Layout, col: int, row: int) -> set[int]:
     return found
 
 
-def balanced_and_or(table: str, inputs: int) -> TrackLayout | None:
+def balanced_and_or(
+    table: str, inputs: int, used: Sequence[int] | None = None
+) -> TrackLayout | None:
     """Draw a table with one ``1`` or one ``0`` as a balanced gate tree.
 
-    Such a table is ``[NOT] AND`` of one literal per input, so every input
-    is essential.  By De Morgan it is also ``[NOT] OR`` of the complements;
+    ``table`` is over the ``used`` inputs (all by default); every port is
+    drawn, an ignored one driving nothing.  Such a table is ``[NOT] AND`` of
+    one literal per used input.  By De Morgan it is also ``[NOT] OR`` of the
+    complements;
     the form with fewer ``~`` leaves wins.  Each level pairs adjacent
     subtrees, gate on the row below the upper one, and shares one
     three-column group; an odd one out runs on.  The tree is ``ceil(log2 n)``
     levels deep instead of the fold's ``n - 1``: n=8 AND is 15x11 cells, the
     chain's 15x23.
     """
+    used = range(inputs) if used is None else used
     ones = table.count("1")
-    if inputs < 2 or 1 not in (ones, len(table) - ones):
+    if len(used) < 2 or 1 not in (ones, len(table) - ones):
         return None
     lone = "1" if ones == 1 else "0"
-    bits = format(table.index(lone), f"0{inputs}b")
+    literals = dict(zip(used, format(table.index(lone), f"0{len(used)}b"), strict=True))
+    bits = "".join(literals.values())
     # AND of literals (x_i where bit i is 1) negates the 0 bits; the OR of
     # their complements negates the 1 bits.
     kind = "a" if bits.count("0") <= bits.count("1") else "o"
@@ -456,14 +464,17 @@ def balanced_and_or(table: str, inputs: int) -> TrackLayout | None:
     layout = TrackLayout()
     end: dict[int, int] = {}
     signal = inputs
-    junction = 3 if negated in bits else 1
+    # An ignored port's ``-`` would join a column-1 wire passing its row.
+    junction = 3 if negated in bits else 1 if len(used) == inputs else 2
     level: list[tuple[int, int]] = []
-    for i, bit in enumerate(bits):
+    for i in range(inputs):
         row = 2 * i
         layout.ports.append(row)
         layout.glyph(0, row, "-")
         layout.port_owner[row] = i
         end[i] = 0
+        if (bit := literals.get(i)) is None:
+            continue
         if bit == negated:
             layout.glyph(1, row, "~")
             layout.expected[(1, row)] = ((i,), signal)

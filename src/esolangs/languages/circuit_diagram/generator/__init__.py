@@ -773,7 +773,7 @@ def _smallest_circuit(
     )
     # One literal per input: a fold chains n - 1 gates, the tree is
     # ceil(log2 n) levels (n=8 AND 345 -> 165 cells, n=7 260 -> 143).
-    if (tree := balanced_and_or(truth_table, inputs)) is not None:
+    if (tree := balanced_and_or(projected, inputs, used)) is not None:
         models.append(tree)
     candidates: list[_Layout | FoldedTable] = [*models, *lookups]
     least = min(map(_layout_area, candidates))
