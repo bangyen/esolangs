@@ -7,7 +7,8 @@ subtable is its digit, which eats a bit by ``0(b):0``.  ``Q``, ``R`` and
 ``S`` are nodes over the next two to four bits: a bit leaves the node over one
 less.  A repeated subtree
 may be named by one character, ``E;E:X;``, expanded once it is the root.
-An ignored bit follows a ``D`` and goes by ``(a)D(b):(a)``.
+An ignored bit follows a ``D`` and goes by ``(a)D(b):(a)``, in a fold by
+``D0:;D1:;``.
 
 A table that folds the bits left to right through one two-bit operation
 needs only that operation's rows, ``00:0;01:1;10:1;11:0;$`` for parity;
@@ -39,6 +40,8 @@ _SLOT = InputSlot(1, PAIR)
 #: Nodes over the next one to four bits, with 2 to 16 children.
 _KINDS = "PQRS"
 _SKIP = "(a)D(b):(a);"
+#: A fold's ignored bit: no fold rule spans ``D``, so it goes by itself.
+_DROP = "D0:;D1:;"
 #: Characters that may name a subtree, all assigned in every supported
 #: Python's Unicode tables.
 _NAMES = [
@@ -289,8 +292,10 @@ def trml(truth_table: str) -> TemplateLayout:
     table = read_at(truth_table, kept, arity)
     layouts = []
     skip = _SKIP if len(kept) < arity else ""
-    if (fold := _fold(table, bare=kept[0] == 0)) is not None:
-        head = ("0;1;" + skip if skip else "") + fold
+    # Leftmost first, a fold meets ``D`` only beside its state, so a bare
+    # deletion drops each ignored bit, leading ones before the first fold.
+    if (fold := _fold(table, bare=True)) is not None:
+        head = (_DROP if skip else "") + fold
         layouts.append(layout_fragments((head, *_bits(arity, kept)), char="@"))
     if len(set(table)) == 2:
         head = skip + _tree(table)
