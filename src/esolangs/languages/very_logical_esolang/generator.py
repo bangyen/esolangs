@@ -8,6 +8,8 @@ dominator, as ``([x] body) X``.  The basis has no K, so ``[x]`` uses only
 ``B``, ``C``, ``I`` and ``W (G a b)`` for both sides; ``x`` occurs in its
 body, and the ``?`` that drops a branch drops its copy.
 
+An ignored input is ``?II X``, which reads a bit and continues as X: 3
+atoms against ``W ? X``'s 8 (n=8 x1 179 -> 87 chars).
 An ignored last input is read after the leaf instead, by a trailing
 ``? I I`` that every leaf ``O b`` runs before printing.
 
@@ -220,10 +222,10 @@ def _build(
                 continue
             zero, one = children[v]
             term = ab.join(ab.join("?", ref(one)), ref(zero))
-            # W ? X is 8 + |X| atoms against 1 + 2|X|.
-            if zero == one and ab.atoms(ref(one)) > 7:
-                # An ignored input: W ? X = ? X X reads and keeps one X.
-                term = ab.join((_W, "?"), ref(one))
+            # ?II X is 3 + |X| atoms against 1 + 2|X|.
+            if zero == one and ab.atoms(ref(one)) > 2:
+                # An ignored input: ?II X = ? X X reads and keeps one X.
+                term = ab.join(_SKIP, ref(one))
             for u in sorted(lets.get(v, ()), key=lambda u: u[0]):
                 term = ab.join(ab.abstract(bound[u], term), made[u])
                 # A let chain at one dominator costs its length per binding.
