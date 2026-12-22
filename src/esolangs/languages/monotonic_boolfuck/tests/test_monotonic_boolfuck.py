@@ -64,8 +64,12 @@ def test_all_tables_up_to_three_inputs(n: int) -> None:
 
 def test_nodes_diverge_by_pointer_not_by_flag() -> None:
     """A tested input is one read and a pair of loops; an ignored one tests nothing."""
-    # The flat tape wins these tables; withdraw it to see the tree.
-    with mock.patch.object(generator, "_flat_tape", return_value="1" * 10**3):
+    # The flat tape and the count win these tables; withdraw them to see the tree.
+    long = "1" * 10**3
+    with (
+        mock.patch.object(generator, "_flat_tape", return_value=long),
+        mock.patch.object(generator, "_counted", return_value=long),
+    ):
         _check_tree_nodes()
 
 
