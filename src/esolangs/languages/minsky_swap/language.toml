@@ -120,9 +120,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Two registers hold a row sum, node id or sequence place, each O(T) in value:
+# O(n) bits; the jump line (the table) is read-only program.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

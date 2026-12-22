@@ -78,9 +78,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# b holds the T-bit table; e and the counter hold Q - 1 and Q + 1, Q <= 2^(T/2);
+# a squared run register has <= T bits: O(T) bits live.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

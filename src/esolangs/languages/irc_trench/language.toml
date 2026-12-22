@@ -55,9 +55,10 @@ version = 3
 construction = "esolangs.languages.irc_trench.generator:irc_trench_request"
 
 [resource_evidence.execution]
+# Layer 0 runs the perimeter of a box of least area once, O(sqrt T) cells;
+# the one-line row, which runs the whole table, ships only for k <= 5 inputs.
 growth = "sqrt T"
 unit = "commands"
-evidence = "measured"
 
 [resource_evidence.workspace]
 # A wound program pushes no table bit, so only coordinates, the answer and the

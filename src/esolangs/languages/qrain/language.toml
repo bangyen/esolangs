@@ -68,9 +68,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Trees keep the n input queues and flags; a lookup word is at most 12n rows
+# of flag cells (2^k < 12n by suffix_bits): O(n) bits, prefix inputs fork.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

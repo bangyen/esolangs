@@ -73,9 +73,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The image is the whole memory, decremented in place and never grown; the race
+# caps it at the four-row lookup: T/4 small pointer cells, O(T) bits.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

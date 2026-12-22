@@ -139,9 +139,10 @@ growth = "sqrt T"
 unit = "steps"
 
 [resource_evidence.workspace]
+# Every layout writes O(T) marks in a grid of side O(T), each charged its two
+# coordinates and glyph, O(log T) bits; T table bits need Omega(T) marks.
 growth = "T log T"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

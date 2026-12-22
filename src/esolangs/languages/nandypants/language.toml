@@ -92,9 +92,10 @@ growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Tape B keeps the n input bits, tape A one set cell, a selector below
+# 2^(n/3): O(n) bits; the shared suffix words are read from the program.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

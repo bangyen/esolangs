@@ -94,9 +94,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The stack lookup pushes every answer, T rationals (T/2 for pairs), about 2T
+# bits at the peak; the tree's variables and guards stay O(n).
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

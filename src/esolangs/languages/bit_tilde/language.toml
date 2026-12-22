@@ -81,9 +81,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The tape holds three cells an entry pair, 3T/2 bits at most, and pointer and
+# cursor add O(log T); the other routes lay out less.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

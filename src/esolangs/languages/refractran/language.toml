@@ -111,9 +111,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
-growth = "linear"
+# The register is one integer: input primes, one counter and <= n markers,
+# each a prime of O(n) bits; a bank holds O(n) column primes: O(n^2) bits.
+growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

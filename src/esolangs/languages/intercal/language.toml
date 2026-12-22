@@ -105,9 +105,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Words: O(n) variables, stashes only past 65535 high bits.  Shared ships under
+# 10T/16 characters and each named value costs a statement: O(T) bits.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

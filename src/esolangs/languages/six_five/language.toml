@@ -115,9 +115,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The tape is the workspace: a tree path holds n + 2 cells; walks preload
+# <= 2T cells (strides of two) of values <= 49: O(T) bits.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

@@ -121,9 +121,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Arrays hold token addresses as sums of cells < 256: reach L = O(T) tokens is
+# L/255 cells (a few of 23 arrays), plus an O(log T)-bit accumulator.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

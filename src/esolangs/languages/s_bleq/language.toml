@@ -133,9 +133,10 @@ growth = "poly n"
 unit = "instructions"
 
 [resource_evidence.workspace]
+# The image is the whole memory, <= 4 bits a character of a source the race
+# caps at the packed lookup: T/p chunks of p + 2 bits plus O(n) code, O(T).
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

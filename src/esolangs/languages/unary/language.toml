@@ -105,9 +105,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The 8^m-zero cap leaves at most nine commands: a tape of 2n + 1 byte cells,
+# a pointer and a program counter, all O(n) bits.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "2**T"

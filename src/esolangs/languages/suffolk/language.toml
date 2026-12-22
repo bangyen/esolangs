@@ -89,9 +89,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# A sweep keeps about 10 cells, each a counter at most T/2: O(n) bits; the
+# DAG route is admitted only under a 4n-bit tape cap (_fits_workspace).
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

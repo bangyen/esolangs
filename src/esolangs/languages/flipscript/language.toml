@@ -80,9 +80,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Variables stay constant (diagram; packed word, values <= 53 bits) or one
+# match/tail flag pair a kept input (Gray scan); the line pointer is n bits.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

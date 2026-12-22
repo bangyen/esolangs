@@ -94,9 +94,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# 256 registers of 0-255 are fixed, at most 2.3k bits; the line pointer and
+# input cursor add O(n) bits.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

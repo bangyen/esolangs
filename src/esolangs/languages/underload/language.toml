@@ -123,9 +123,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Program text (spliced by ^) and the entry stack both reach O(T) characters:
+# T entries of 3 characters, plus the ~! drops.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

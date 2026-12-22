@@ -141,9 +141,10 @@ growth = "poly n"
 unit = "steps"
 
 [resource_evidence.workspace]
+# The table is read-only program; each step adds O(1) graph nodes of index
+# width O(n), and a run takes O(n) steps: O(n^2) bits (never freed).
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 16253, "1" = 16394, "2" = 16394, "3" = 16535, "4" = 16394, "5" = 16535, "6" = 16535, "7" = 16577 }, source_units = 977 }

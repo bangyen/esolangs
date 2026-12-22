@@ -92,9 +92,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Variables are bits and closures: n inputs, a <= 128-cell block, and a name a
+# shared subtree (<= T/log T, O(log T) bits each) or mask (<= sqrt T).
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"
