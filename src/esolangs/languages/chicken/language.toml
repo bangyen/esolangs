@@ -11,11 +11,11 @@ qualification = "the essential input bits fold into a row number from a pushed b
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 1119 }
 "00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 868 }
-"00110110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 1263 }
+"00110110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 1180 }
 "0110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19 }, source_units = 835 }
 "01101001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 1126 }
 "0110100110010110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33, "8" = 33, "9" = 33, "10" = 33, "11" = 33, "12" = 33, "13" = 33, "14" = 33, "15" = 33 }, source_units = 1406 }
-"1101001101101101" = { commands_by_row = { "0" = 37, "1" = 37, "2" = 37, "3" = 37, "4" = 37, "5" = 37, "6" = 37, "7" = 37, "8" = 37, "9" = 37, "10" = 37, "11" = 37, "12" = 37, "13" = 37, "14" = 37, "15" = 37 }, source_units = 1691 }
+"1101001101101101" = { commands_by_row = { "0" = 35, "1" = 35, "2" = 35, "3" = 35, "4" = 35, "5" = 35, "6" = 35, "7" = 35, "8" = 35, "9" = 35, "10" = 35, "11" = 35, "12" = 35, "13" = 35, "14" = 35, "15" = 35 }, source_units = 1576 }
 "11111110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 1133 }
 
 [ablations]
@@ -28,6 +28,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
+
+[ablations.class_counts]
+kind = "replay"
+baseline_revision = "ca1dd49d7ef19817f8d0d26ba4337f02ee0463a7"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 1698, after = 1500, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.chicken.generator:chicken_request"
+notes = "The symmetric route added its bits undoubled only when every essential input was interchangeable. Reads take any order here, so inputs are read class by class (generation.projection.counted_lookup): the index is multiplied by a class's size plus one before its first read, and the stored rows are the answers by count, the product of those radices instead of 2^m. One class is the old symmetric route, byte-identical. chars at n=6 / 8 / 10 / 12: first half's count above the second's 2225 -> 2051, 3122 -> 2707, 6725 -> 3392, 21285 -> 4118; even inputs' count above the odd ones' the same; row divisible by 3 2225 -> 2051, 3073 -> 2700, 6417 -> 3371, 19745 -> 4090; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/chicken-classes/changed_check.py, step 7): 10,749 tables, 3,286 programs changed, their 61,280 rows right, 3,286 shorter (best 18.9%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; a multiplier of 2 between classes reads 00001000 row 4 wrong."
 
 [ablations.input_loop_20261217]
 kind = "measurement"

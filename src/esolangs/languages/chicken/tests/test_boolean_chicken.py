@@ -54,7 +54,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert written.bits == 8 * n + 5 + 4 * int(bit)
                     assert io.past_end == 0
-    assert three_input_corpus_size("Chicken") == 302310
+    assert three_input_corpus_size("Chicken") == 291110
 
 
 def _check_quarters() -> None:
