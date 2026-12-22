@@ -7,7 +7,9 @@ and the remaining input beyond Church 257. The leaf numerals are
 spelled closed-form: a numeral m applied to n is n^m, so 257 is
 succ(16^2), 49 is 7^2 and 50 is 2*5^2. Every node emits fixed-size
 syntax, so both construction time and output size are linear in T.
-From three inputs an asymmetric tree also prices a shared output emitter
+A run of four or more ignored inputs is one skip stacked by a Church count,
+and a node whose arms open with the same skips picks its arm first and skips
+once.  From three inputs an asymmetric tree also prices a shared output emitter
 ([ablations.shared_output_numerals]). A nonconstant symmetric table from
 two inputs walks an R-pair list in
 set-count order, carrying discarded arguments unevaluated.
@@ -19,15 +21,19 @@ that is shorter. The shortest ships.
 
 Size:
     69 chars per node, 34 per skip, 497 per crossed pair, 331 or 289 per
-    unshared leaf. A shared leaf costs 27 chars with a 668-char wrapper.
+    unshared leaf. A run of k >= 4 skips is 26bl(k)+50bit_count(k >> 1)-22,
+    plus 34 for odd k; an echo is 76 and one stack of its k skips. A shared
+    leaf costs 27 chars with a 668-char wrapper.
     The pair tree is 6T+26bl(n)+50bit_count(n)+1003 chars, 3T+26bl(m)+
     50bit_count(m)+1165 for m = n-1 on two-row codes, and at most 2T+26bl(m)+
     50bit_count(m)+1475 for m = n-2 on four-row ones.
     n=4 parity: 1,009 chars; n=8 random 1847: 2,121 chars;
-    n=12 random 1847: 9,199 chars.
+    n=12 random 1847: 9,199 chars; n=8 first input: 903 chars (from 1,167).
 """
 
+import re
 from collections.abc import Sequence
+from functools import cache
 from itertools import groupby
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -335,6 +341,42 @@ def _church(k: int) -> _Term:
     return count
 
 
+def _skip_wrap() -> _Term:
+    """A skip still awaiting its child, so a Church count can stack it."""
+    callback = _lambda(_app("child", _app("ch", "junk"), "tail"), "ch", "tail")
+    return _lambda(_app("stream", callback), "child", "junk", "stream")
+
+
+def _echo(chain: _Term, left: _Term, right: _Term) -> _Term:
+    """A node whose arms both open with the same skips: pick, then skip once."""
+    pick = _app("ch", _T, _branch(left), _app(_T, _branch(right)))
+    callback = _lambda(_app(chain, pick, "junk", "tail"), "ch", "tail")
+    return _lambda(_app("stream", callback), "junk", "stream")
+
+
+_SKIP_WRAP = _skip_wrap()
+# The text around an echo's chain K and arms L, R, with those letters between.
+_ECHO = re.split("([KLR])", "".join(_tokens(_echo("K", "L", "R"))))
+
+
+@cache
+def _stack(count: int) -> str:
+    """``count`` skips as one Church-iterated wrapper, less its ``^`` and child."""
+    return "".join(_tokens(_app(_church(count), _SKIP_WRAP)))
+
+
+def _run(count: int) -> tuple[str, int]:
+    """The read of ``count`` ignored inputs: a prefix and how many plain skips.
+
+    From four, Church ``count`` less its low bit stacks the skips: dropping a
+    one costs 50 characters of numeral, an odd plain skip 34, a higher bit
+    68 or more.  Two or three stacked (80, 130) lose to plain ones (68, 102).
+    """
+    if count < 4:
+        return "", count
+    return "^" + _stack(count & ~1), count & 1
+
+
 def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> str:
     """Church counts apply the picker to a balanced pair tree of the table.
 
@@ -407,6 +449,14 @@ def yayimhere_like_esolang_ii(truth_table: str) -> str:
 def _tree(truth_table: str, *, share_output: bool = False) -> str:
     """The lazy decision tree, sharing only crossed blocks."""
     ids = subtree_ids(truth_table)
+
+    def ignored(depth: int, index: int) -> int:
+        """How many inputs in a row the subtree here ignores."""
+        count = 0
+        while depth + 1 < len(ids) and len({*ids[depth + 1][index * 2 :][:2]}) == 1:
+            depth, index, count = depth + 1, index * 2, count + 1
+        return count
+
     fragments: list[str | int] = ["^"]
     saving = 0
     pending: list[str | tuple[int, int]] = [(0, 0)]
@@ -422,13 +472,22 @@ def _tree(truth_table: str, *, share_output: bool = False) -> str:
             saving += len(_LEAVES[node]) - len(_SHARED_LEAVES[node])
             continue
         child = index * 2
-        zero, one = ids[depth + 1][child : child + 2]
-        if zero == one:
-            fragments.append(_SKIP_BEFORE)
-            pending.extend((_SKIP_AFTER, (depth + 1, child)))
+        if run := ignored(depth, index):
+            prefix, plain = _run(run)
+            fragments.append(prefix + _SKIP_BEFORE * plain)
+            pending.extend((_SKIP_AFTER * plain, (depth + run, index << run)))
         elif depth + 2 < len(ids) and _crossed(ids[depth + 2], child * 2):
             fragments.append(_CROSSED)
             pending.extend(((depth + 2, child * 2 + 1), (depth + 2, child * 2)))
+        elif shared := min(ignored(depth + 1, child), ignored(depth + 1, child + 1)):
+            # 76 + a stack of k against 69 + two runs of k: shorter from k = 1.
+            below = depth + 1 + shared
+            parts: dict[str, str | tuple[int, int]] = {
+                "K": _stack(shared),
+                "L": (below, child << shared),
+                "R": (below, (child + 1) << shared),
+            }
+            pending.extend(parts.get(part, part) for part in reversed(_ECHO))
         else:
             fragments.append(_BEFORE)
             pending.extend(
