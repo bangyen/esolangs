@@ -1,10 +1,12 @@
 """FRACTRAN Boolean programs race a reduced decision diagram and packed exponents.
 
 From eight essential inputs the packed exponents are several words a fraction
-([ablations.chunked_words_20261220]).
+([ablations.chunked_words_20261220]).  A table symmetric in its essential
+inputs puts them all on the prime 3, whose exponent is then their count, and
+spends a fraction a count.
 
 Size:
-    Worst-case Theta(T) text; n=10 parity: 342 chars,
+    Worst-case Theta(T) text; n=10 parity: 98 chars,
     n=10 random 1847: 1,491 chars. Constants at n=8 take 71/75 chars.
 """
 
@@ -19,8 +21,8 @@ from esolangs.generation.fraction_templates import fraction_template, wrap_fract
 from esolangs.generation.helpers import (
     _validate_truth_table,
 )
-from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import TemplateLayout
 from esolangs.generation.token_balance import balanced_token_width
@@ -171,7 +173,64 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             or _widest(lookup.source) <= max(width, _widest(layout.source))
         ):
             layout = lookup
+    used = essential_inputs(truth_table, n)
+    counts = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if counts is not None and len(used) > 1:
+        counted = _counted(counts, used, n)
+        if len(counted.source) < len(layout.source) and (
+            width is None
+            or _widest(counted.source) <= max(width, _widest(layout.source))
+        ):
+            layout = counted
     return wrap_fractions(layout, width)
+
+
+def _counted(counts: str, used: list[int], n: int) -> TemplateLayout:
+    """Return the template whose essential inputs share the prime 3.
+
+    The exponent of 3 is their count of ones.  From the top count down to
+    the first that answers unlike zero ones, a fraction takes exactly its
+    count's power of 3 and sets or clears the 2; ``1/3`` then drains the
+    lower counts, whose answer the start holds.  The top run of equal
+    answers may instead take one fraction that leaves a marker, which two
+    more pass back and forth to drain the 3s before any lower count's
+    fraction sees them.  An ignored input is on 5.
+    Majority at n=12: 1,057 -> 75 chars.
+    """
+    low = counts[0]
+    kept = len(counts) - len(counts.lstrip(low))
+    turn = {"0": "2/", "1": "1/2*"}[low]
+
+    def power(c: int) -> str:
+        return "3" if c == 1 else f"3^{c}"
+
+    def exact(top: int) -> list[str]:
+        return [
+            ("1/" if counts[c] == low else turn) + power(c)
+            for c in range(top, kept - 1, -1)
+        ]
+
+    drain = ["1/3"] * (kept > 1)
+    ignored = ["1/5"] * (len(used) < n)
+    mark, other = (7, 11) if ignored else (5, 7)
+    run = len(counts) - len(counts.rstrip(counts[-1]))
+    last = len(counts) - run
+    close = f"1/{mark}" if counts[-1] == low else f"{turn}{mark}"
+    marked = [
+        f"{other}/{3 * mark}",
+        f"{mark}/{other}",
+        f"{mark}/{power(last)}",
+        *exact(last - 1),
+        *drain,
+        close,
+    ]
+    fractions = min(
+        exact(len(counts) - 1) + drain, marked, key=lambda f: sum(map(len, f)) + len(f)
+    )
+    inputs = [3 if i in used else 5 for i in range(n)]
+    return fraction_template(
+        inputs, fractions + ignored, root="2" if low == "1" else ""
+    )
 
 
 def fractran_request(request: GenerationRequest) -> TemplateLayout:

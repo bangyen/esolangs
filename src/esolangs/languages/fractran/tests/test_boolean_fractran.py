@@ -62,13 +62,15 @@ def test_fractran_answers_every_table_to_three_inputs() -> None:
 def test_fractran_shares_equal_subtables() -> None:
     """No ``p^1``; parity at five inputs needs only 2n - 1 nodes, not 2**n - 1."""
     assert_analysis_complement("FRACTRAN", "reduced_diagram")
-    parity = str(boolean.fractran("".join(str(r.bit_count() & 1) for r in range(32))))
+    # Parity ships on one shared prime; the diagram is still built for the rest.
+    parity = boolean._plain("".join(str(r.bit_count() & 1) for r in range(32)), 5)
+    parity = str(parity.source)
     assert "^1 " not in parity
     assert "^1*" not in parity
     # A root, two nodes a level below it: two fractions a node.
     assert len(parity.split()) - 1 == 2 * (2 * 5 - 1)
     tables = [format(i, "08b") for i in range(256)]
-    assert sum(len(boolean.fractran(t)) for t in tables) == 15_524
+    assert sum(len(boolean.fractran(t)) for t in tables) == 14_681
 
 
 def _fractran_steps(template: str, n: int) -> int:
@@ -88,7 +90,7 @@ def test_fractran_command_bounds() -> None:
     """Check the three-input corpus, bank bounds and constant clears."""
     _check_native_constants()
     tables = [format(i, "08b") for i in range(256)]
-    assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 7_360
+    assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 7_021
     for n in range(1, 8):
         # The machine's count includes the step that finds it halted.
         # One clear per set input, then the halt: 1 + popcount per row.
@@ -167,7 +169,7 @@ def test_nonuniform_cells_retain_tokens(program: str) -> None:
 def test_a_request_as_wide_as_the_widest_token_keeps_the_plain_root() -> None:
     """At width == the widest token the plain build stands; no swap is tried."""
 
-    assert fractran("0001", 10) == "11*3^$*5^$\n2/35 1/7\n7/33 1/11\n1/5"
+    assert fractran("0100", 10) == "11*3^$*5^$\n2/35 1/7\n1/33 7/11\n1/5"
 
 
 def test_balanced_width_bounds_stop_below_the_widest_token() -> None:
@@ -264,3 +266,13 @@ def test_chunked_words_answer_every_row(repeat: int) -> None:
         assert io.getvalue() == str(1 + int(answer)), row
         peak_steps = max(peak_steps, steps)
         peak_bits = max(peak_bits, written.bits)
+
+
+def test_a_symmetric_table_counts_its_inputs_on_one_prime() -> None:
+    """Majority of 12 is 70 chars; a count over inputs 0, 2, 3 of 4 is right."""
+    majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
+    assert len(fractran(majority)) == 70
+    for profile in range(16):
+        answers = format(profile, "04b")
+        table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
+        assert evaluate_generated("FRACTRAN", table) == table
