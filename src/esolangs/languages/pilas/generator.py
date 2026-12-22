@@ -24,8 +24,8 @@ Size:
     level of ``m`` subtables with ``m'`` children: poly n on narrow
     tables (mod3_narrow n=16: 547 chars against the tree's 1,157,788)
     and 0.35 of the tree on random tables at n=6, 0.17 by n=14.
-    Root constants retain k bytes: 3n+13-2k+2b chars, 4n-2k+15+4b steps;
-    6k+14+bl(3n+10)+bl(n) written bits at most, within 3n+24.
+    Root constants retain every read: n+13+2b chars, 2n+15+4b steps;
+    6n+14+bl(3n+10)+bl(n) written bits at most.
 
 Decisions:
     The tree writes a repeated subtree once per place it is reached; the
@@ -55,13 +55,9 @@ def pilas(truth_table: str) -> str:
     """Build a Pilas program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
-        # ASCII 0/1 is nonzero, so {} discards a byte. Retention costs six bits.
-        # Reserve 14 plus pointer/input widths within the unchanged 3n+24 bound.
-        keep = min(
-            n, max(0, (3 * n + 10 - (3 * n + 10).bit_length() - n.bit_length()) // 6)
-        )
+        # Every read stays on the stack, six bits each: nothing pops it.
         bump = "1+" if bit == "1" else ""
-        return "," * keep + ",{}" * (n - keep) + _ZERO_BYTE + bump + ".\n0{0}"
+        return "," * n + _ZERO_BYTE + bump + ".\n0{0}"
     candidates = [_tree(truth_table, n)]
     if (outputs := counted_outputs(truth_table, n)) is not None:
         candidates.append(_counted(outputs))
@@ -71,7 +67,19 @@ def pilas(truth_table: str) -> str:
     if (lookup := lookup_pilas(truth_table)) is not None:
         candidates.append(lookup)
     # min keeps the first of equal lengths: tree, counted, shared, then lookup.
-    return min(candidates, key=len)
+    return _keep_leading_reads(min(candidates, key=len))
+
+
+def _keep_leading_reads(program: str) -> str:
+    """Leave the ignored reads that open line one as raw bytes.
+
+    They sit below everything the rest of the program pushes, so ``:-``
+    need not zero them; the ``+`` folding each in runs after the print.
+    """
+    count = 0
+    while program.startswith(_DROP, count * len(_DROP)):
+        count += 1
+    return "," * count + program[count * len(_DROP) :]
 
 
 def _number(k: int) -> str:

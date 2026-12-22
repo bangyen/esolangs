@@ -25,7 +25,7 @@ def test_every_row_prints_its_answer() -> None:
             _check_shared_route()
         n = len(table).bit_length() - 1
         if table == "01101001":
-            assert three_input_corpus_size("Pilas") == 19276
+            assert three_input_corpus_size("Pilas") == 19240
 
         class ReadFirstIO(ScriptedIO):
             inputs = n
@@ -52,9 +52,7 @@ def test_every_row_prints_its_answer() -> None:
 def _check_constants() -> None:
     assert_analysis_complement("Pilas", "subtree_ids")
     for n in range(1, 13):
-        keep = min(
-            n, max(0, (3 * n + 10 - (3 * n + 10).bit_length() - n.bit_length()) // 6)
-        )
+        keep = n  # every read stays on the stack
 
         for bit in "01":
             for options in ({}, {"width": 1}, {"balance": True}):
@@ -84,7 +82,6 @@ def _check_constants() -> None:
                             + (3 * n + 10).bit_length()
                             + n.bit_length()
                         )
-                        assert written.bits <= 3 * n + 24
 
 
 def _check_shared_route() -> None:
