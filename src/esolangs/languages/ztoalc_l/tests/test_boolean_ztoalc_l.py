@@ -83,7 +83,7 @@ def _check(n: int, m: int, n2: int) -> None:
     p = generator.plan(n, m, n2)
     r, e2, k, q1, p1, h2, a = (p[x] for x in ["R", "E2", "K", "Q1", "P1", "h2", "a"])
     l1, l2 = p["L1"], p["L2"]
-    fill = generator._loop_from_ell(43)
+    fill, start = p["fill"], p["start"]
     p2 = l2["P"]
     ladder = p["ladder"]
     runs = [
@@ -95,7 +95,7 @@ def _check(n: int, m: int, n2: int) -> None:
     ]
     # Lines a walk passes blank (powers of two to K, the descent's lower
     # points, the ladder's rung tops) count as placed: nothing else may sit there.
-    pts = [2, 7, 14, k, 2 * k] + [h2 << j for j in range(1, a + 1)]
+    pts = [2, start // 2, start, k, 2 * k] + [h2 << j for j in range(1, a + 1)]
     pts += [1 << j for j in range(2, p["b2"])]
     for loop in (l1, l2, fill):
         ell, e, c, lo = loop["ell"], loop["e"], loop["c"], loop["lo"]
@@ -108,8 +108,8 @@ def _check(n: int, m: int, n2: int) -> None:
         assert C((3 * c + 1) // 2) == lo, "loop"
     for loop in (l1, l2):
         assert C(loop["ell"]) == loop["P"] - 1 - loop["d"], "into sweep"
-    assert C(14) == 7, "fill chain"
-    assert C(7) == fill["lo"], "fill chain"
+    assert C(start) == start // 2, "fill chain"
+    assert fill["lo"] <= C(start // 2) <= fill["q"], "fill chain"
     assert C(fill["ell"]) == ladder[0][0], "fill exits onto the ladder"
     for (q, top), (q2, _) in pairwise(ladder):
         assert q < top, "rung"

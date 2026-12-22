@@ -3,9 +3,9 @@
 A line runs only when the Collatz walk of line numbers reaches it, and a
 taken ``jump if`` moves one line up instead, so a run of ``jump if 1`` lines
 is a corridor and a ``jump if u[i]`` in one is an exit when ``u[i]`` is 0.
-The page leaves a new array's cells unstated, so a fixed block at lines 7 to
-88 first writes 1 to every cell the sweeps read, ten lines a cell.  A ladder
-climbs from it: an odd blank line p goes to 3p + 1, whose ``jump if 1``
+The page leaves a new array's cells unstated, so a fill loop under stage 2's
+corridor first writes 1 to every cell the sweeps read (:func:`_fill`).  A
+ladder climbs from it: an odd blank line p goes to 3p + 1, whose ``jump if 1``
 steps to 3p + 2, odd again, so a rung triples in two lines.  The program
 then reads the first n - m bits into ``x`` (a loop), clears ``u[x]``, and
 sweeps R = 2^(n - m) prefix rows, one every 4 lines from P1; the hit row
@@ -29,8 +29,8 @@ backward from that corridor).  ``choose_m`` keeps stage 2's worst table
 digits is shared by 2^m entries and size is O(T): 2^m grows like n.
 
 Size:
-    O(T), falling in steps as m grows: n=4 parity: 35,553 chars, mostly
-    blank lines below the fixed floor K = 2^10; n=12 random 1847:
+    O(T), falling in steps as m grows: n=4 parity: 18,535 chars, mostly
+    blank lines below the floor K = 2^9; n=12 random 1847:
     92,773 chars; n=16 random 1847: 1,457,933 chars (22.2 an entry;
     11.3 at n = 20, m = 3).
 
@@ -40,7 +40,9 @@ Decisions:
     among 2^m entries.  A fill loop placed among the sweeps climbs a corridor
     of about Q1/24 lines a cell, T^2/n^2 steps; at the bottom it takes ten,
     and the ladder carries the pointer back up.  B0 = 10 is the least floor
-    at which every plan to n = 200 finds a ladder (B0 = 9 fails at n = 11).
+    at which every plan to n = 200 finds a ladder (B0 = 9 fails at n = 11);
+    through n = 10 a fill straddling stage 2's corridor allows 2^9
+    ([ablations.low_floor_fill_20261222]).
     R/Q1 <= 0.24 (P1 > 12R keeps loop 1 off the landings) and a descent of
     a >= 4 halvings give 22.2 an entry at n = 16, against 31.3 at 0.14 and 6.
 """
@@ -53,14 +55,16 @@ from esolangs.runtime._program import Program
 
 #: Stage 2's floor exponent: K = 2^B0 lines at least.
 _B0 = 10
+#: Through n = 10 the floor is 2^9, with the fill loop straddling stage 2's
+#: corridor (:func:`_fill`).  At n = 11 that ladder stops (n2 = 2 and 3).
+_B0_LOW, _LOW_MAX_N = 9, 10
 
-#: The fill block, fixed: the program starts at 14 (``u = [N+1]``), then 7
-#: (``f = N``) -> 22, the loop _loop_from_ell(43): corridor 22..28 testing f
-#: at 27, body 29 -> 88 -> 44 -> 22; at f = 0, 27 falls to 82..85 -> 86 ->
-#: 43 -> 130.  Every line is below 128.
-#: Where the fill loop's exit lands, just above 128: the ladder's first
-#: corridor has the free run 130..255 to steer in.
-_T0 = 130
+#: The fill block at floor 2^10: the program starts at 14 (``u = [N+1]``),
+#: then 7 (``f = N``) -> 22, the loop _loop_from_ell(43): corridor 22..28
+#: testing f at 27, body 29 -> 88 -> 44 -> 22; at f = 0, 27 falls to 82..85
+#: -> 86 -> 43 -> 130, the ladder's first corridor, free to 255.  Every line
+#: is below stage 2's corridor.
+_FILL_ELL, _FILL_START = 43, 14
 
 
 def _loop_from_ell(ell: int) -> dict[str, int]:
@@ -69,6 +73,21 @@ def _loop_from_ell(ell: int) -> dict[str, int]:
     q = (2 * ell - e - 1) // 3
     c = q + 2 if (q + 2) % 4 == 1 else q + 4
     return {"ell": ell, "e": e, "q": q, "c": c, "lo": (3 * c + 1) // 4}
+
+
+def _fill(l2: dict[str, int], b2: int) -> tuple[dict[str, int], int]:
+    """The fill loop and the start line ``s``, whose half s/2 enters it.
+
+    Below K = 2^10 the fixed block overlaps stage 2's loop, so the fill loop
+    takes the least odd ell whose exit 3 ell + 1 clears stage 2's corridor:
+    the loop's lines stay under the corridor and the ladder starts above it.
+    """
+    if b2 >= _B0:
+        return _loop_from_ell(_FILL_ELL), _FILL_START
+    ell = (l2["c"] - 1) // 3 + 1
+    fill = _loop_from_ell(ell + 1 - ell % 2)
+    half = -(-(fill["lo"] - 1) // 3)
+    return fill, 2 * (half + 1 - half % 2)
 
 
 def _loop_at(p: int) -> dict[str, int]:
@@ -152,9 +171,9 @@ def _free(
 
 
 def _ladder(
-    blocked: list[tuple[int, int]], target: tuple[int, int], cap: int
+    blocked: list[tuple[int, int]], target: tuple[int, int], cap: int, t0: int
 ) -> list[tuple[int, int]]:
-    """Corridors [q, p) climbing from _T0 until 3p + 1 lands in ``target``.
+    """Corridors [q, p) climbing from ``t0`` until 3p + 1 lands in ``target``.
 
     A rung is a corridor of ``jump if 1`` from its q up to a blank odd p;
     3p + 1 is the next corridor's first line.  Kept at p = 3 mod 4, every q
@@ -164,10 +183,10 @@ def _ladder(
     each rung climbs to the least p its level holds.
     """
     levels = [_free(blocked, _rungs(-(-(target[0] - 1) // 3), (target[1] - 1) // 3))]
-    while _climb(blocked, levels[-1], _T0, cap) is None:
+    while _climb(blocked, levels[-1], t0, cap) is None:
         tops = levels[-1]
         assert tops, "the ladder cannot reach its target"
-        assert tops[-1][1] > _T0, "the ladder cannot reach its target"
+        assert tops[-1][1] > t0, "the ladder cannot reach its target"
         qs: list[tuple[int, int]] = []
         for lo, hi in tops:
             for p0, p1 in _within_gaps(blocked, lo, hi):
@@ -184,7 +203,7 @@ def _ladder(
         nxt = _free(blocked, [(-(-(x - 1) // 3), (y - 2) // 3) for x, y in merged])
         levels.append([(x, y - 1) for x, y in _merge([(x, y + 1) for x, y in nxt])])
     out = []
-    q = _T0
+    q = t0
     for tops in reversed(levels):
         p = _climb(blocked, tops, q, cap)
         assert p is not None
@@ -228,7 +247,7 @@ def _climb(
 def plan(n: int, m: int, n2: int) -> dict[str, object]:
     """Return every position, from the arity, split and stage-2 width alone."""
     e2, r = 1 << n2, 1 << (n - m)
-    b2 = max(n2 + 4, _B0)
+    b2 = max(n2 + 4, _B0_LOW if n <= _LOW_MAX_N else _B0)
     k = 1 << b2
     l2 = _loop_at(2 * k - 2 * e2)
     # Q1 = h2 * 2^a: the least meeting the module's R/Q1 bound and Q1 >= 4K,
@@ -248,8 +267,9 @@ def plan(n: int, m: int, n2: int) -> dict[str, object]:
     p1 = 4 * (q1 - r)
     l1 = _loop_at(p1)
     p2 = l2["P"]
-    fill = _loop_from_ell(43)
-    blocked = [(2, 3), (7, 8), (14, 15), *_loop_lines(fill)]
+    fill, start = _fill(l2, b2)
+    blocked = [(2, 3), (start // 2, start // 2 + 1), (start, start + 1)]
+    blocked += _loop_lines(fill)
     blocked += [(1 << j, (1 << j) + 1) for j in range(2, b2 + 2)]
     blocked += [(h2 << j, (h2 << j) + 1) for j in range(1, a + 1)]
     blocked += [(k - e2, k), (p2 - 1 - l2["d"], 2 * k)]
@@ -260,7 +280,7 @@ def plan(n: int, m: int, n2: int) -> dict[str, object]:
         (p1 // 4, q1 + 1),
     ]
     blocked = _merge(blocked)
-    ladder = _ladder(blocked, (l1["lo"], l1["q"]), 54 * k)
+    ladder = _ladder(blocked, (l1["lo"], l1["q"]), 54 * k, 3 * fill["ell"] + 1)
     return {
         "E2": e2,
         "R": r,
@@ -272,6 +292,8 @@ def plan(n: int, m: int, n2: int) -> dict[str, object]:
         "Q1": q1,
         "P1": p1,
         "L1": l1,
+        "fill": fill,
+        "start": start,
         "ladder": ladder,
         "blocked": blocked,
     }
@@ -404,10 +426,13 @@ def _emit(
         (f"x -= {48 * (r - 1)}", "u[x] = 0"),
     )
     size = max(r, e2)
-    put(14, f"u = [{size + 1}]")
-    put(7, f"f = {size}")
+    fill, start = p["fill"], p["start"]
+    assert isinstance(fill, dict)
+    assert isinstance(start, int)
+    put(start, f"u = [{size + 1}]")
+    put(start // 2, f"f = {size}")
     loop(
-        _loop_from_ell(43),
+        fill,
         ("u[f] = 1", "f -= 1", ""),
         "f",
         (f"k = {n - m - 1}", "x = input"),
@@ -419,7 +444,9 @@ def _emit(
             put(u, "jump if 1")
         put(top, "u[0] = 1" if j == 0 else "")
     top = max(lines)
-    return "\n".join(["14"] + [lines.get(u, "") for u in range(2, top + 1)]) + "\n"
+    return (
+        "\n".join([str(start)] + [lines.get(u, "") for u in range(2, top + 1)]) + "\n"
+    )
 
 
 def ztoalc_l_request(request: GenerationRequest) -> Program:

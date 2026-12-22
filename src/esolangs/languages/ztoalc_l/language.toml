@@ -16,7 +16,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 35553
+size = 18535
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
@@ -54,6 +54,17 @@ audited = 2026-12-21
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 notes = "One sweep over all T rows names each row by a literal, 78 to 79 characters an entry at n = 11..16. Splitting off the last m bits shares each prefix literal among 2^m entries: 22.2 an entry at n = 16 (m = 2), 11.3 at n = 20 (m = 3). A fill loop among the sweeps cost about Q1/24 steps a cell, R^2/3.4 in all (522,020 steps at n = 12); moved to lines 7..88 with a tripling ladder back up, it costs ten a cell. B0 = 10 is the least floor at which every plan to n = 200 finds a ladder; R/Q1 <= 0.24 and a descent of 4 or more halvings, which the layout check passes to n = 200, took n = 16 from 31.3 to 22.2 an entry."
 
+[ablations.low_floor_fill_20261222]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 24899, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
+notes = "Through n = 10 stage 2's floor is 2^9, not 2^10: the fixed fill block (lines 7..88) would overlap stage 2's loop there, so the fill loop takes the least odd ell whose exit 3 ell + 1 clears stage 2's corridor, under it with the ladder starting above. The window is empty at 2^8. Every random table: 48.2% at n = 3, 44.2% at n = 7 (38,548 to 21,512 chars), 40.6% at n = 8 (41,944 to 24,899), 35.1% at n = 9, 27.4% at n = 10; n = 4 parity 35,553 to 18,535. At n = 11 the ladder stops (n2 = 2 and 3 find none), so n >= 11 keeps 2^10, byte-identical. Every row of 7 tables a size n = 1..8 and 3 at n = 9, 10; the layout check passes every plan to n = 60."
+
 [catalogue]
 folding_constant = "a constant table folds to a read chain and one print (146 chars at n=8); a constant span inside a table is one subfunction id that every prefix row in it names, so its rows keep their four lines each in the prefix sweep, whose positions are fixed by n"
 folding_ignored = "inputs arrive as one character stream that loop 1 reads n - m at a time into x by doubling, then loop 2 m at a time; an ignored input still takes its read, and dropping it from the table would need a loop body that reads without doubling, with a corridor of its own, which this construction does not build"
@@ -67,7 +78,7 @@ blind_reimplementation = 2026-12-21
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a taken jump if moves the pointer one line up, so a run of jump if 1 lines is a corridor and jump if u[i] in one is an exit where u[i] is 0; the page leaves new cells unstated, so a fill loop at lines 7..88 writes every cell read, ten lines a cell, and a ladder of jump if 1 lines on 2 mod 4 triples back up past every power of two; the first n - m inputs, read by a loop, clear one cell of u, and a sweep of 2^(n-m) prefix rows, four lines apart, exits at it to a landing that names the subfunction of the last m bits; a halving descent hands that id to a second loop and sweep over id 2^m + bits, whose exits skip the one line that moves the printed digit; 2^m grows like n, so each prefix row's literal is shared by about n entries and size is O(T)"
+qualification = "a taken jump if moves the pointer one line up, so a run of jump if 1 lines is a corridor and jump if u[i] in one is an exit where u[i] is 0; the page leaves new cells unstated, so a fill loop under stage 2's corridor writes every cell read, a fixed corridor a cell, and a ladder of jump if 1 lines on 2 mod 4 triples back up past every power of two; the first n - m inputs, read by a loop, clear one cell of u, and a sweep of 2^(n-m) prefix rows, four lines apart, exits at it to a landing that names the subfunction of the last m bits; a halving descent hands that id to a second loop and sweep over id 2^m + bits, whose exits skip the one line that moves the printed digit; 2^m grows like n, so each prefix row's literal is shared by about n entries and size is O(T)"
 
 [semantic_evidence]
 version = 1
@@ -85,7 +96,7 @@ version = 3
 construction = "esolangs.languages.ztoalc_l.generator:ztoalc_l_request"
 
 [resource_evidence.execution]
-# Ten lines a filled cell, then each loop pass climbs a corridor of O(T/n)
+# A fixed corridor a filled cell, then each loop pass climbs a corridor of O(T/n)
 # lines n times, and the two sweeps run once: O(T).
 growth = "linear"
 unit = "lines"
@@ -100,11 +111,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 2428, "1" = 2428, "2" = 2431, "3" = 2431, "4" = 2434, "5" = 2434, "6" = 2437, "7" = 2436 }, source_units = 35329 }
-"00001100" = { commands_by_row = { "0" = 2428, "1" = 2428, "2" = 2431, "3" = 2431, "4" = 2432, "5" = 2433, "6" = 2437, "7" = 2437 }, source_units = 35332 }
-"00110110" = { commands_by_row = { "0" = 2476, "1" = 2476, "2" = 2473, "3" = 2474, "4" = 2482, "5" = 2479, "6" = 2483, "7" = 2485 }, source_units = 35464 }
-"0110" = { commands_by_row = { "0" = 1189, "1" = 1186, "2" = 1190, "3" = 1192 }, source_units = 35234 }
-"01101001" = { commands_by_row = { "0" = 2428, "1" = 2425, "2" = 2429, "3" = 2431, "4" = 2432, "5" = 2434, "6" = 2437, "7" = 2434 }, source_units = 35332 }
-"0110100110010110" = { commands_by_row = { "0" = 3707, "1" = 3704, "2" = 3708, "3" = 3710, "4" = 3711, "5" = 3713, "6" = 3716, "7" = 3713, "8" = 3717, "9" = 3719, "10" = 3722, "11" = 3719, "12" = 3725, "13" = 3722, "14" = 3726, "15" = 3728 }, source_units = 35553 }
-"1101001101101101" = { commands_by_row = { "0" = 3707, "1" = 3708, "2" = 3718, "3" = 3713, "4" = 3721, "5" = 3721, "6" = 3716, "7" = 3717, "8" = 3727, "9" = 3722, "10" = 3728, "11" = 3730, "12" = 3725, "13" = 3726, "14" = 3736, "15" = 3731 }, source_units = 35685 }
-"11111110" = { commands_by_row = { "0" = 2428, "1" = 2428, "2" = 2431, "3" = 2431, "4" = 2434, "5" = 2434, "6" = 2437, "7" = 2436 }, source_units = 35329 }
+"00000001" = { commands_by_row = { "0" = 1344, "1" = 1344, "2" = 1347, "3" = 1347, "4" = 1350, "5" = 1350, "6" = 1353, "7" = 1352 }, source_units = 18311 }
+"00001100" = { commands_by_row = { "0" = 1344, "1" = 1344, "2" = 1347, "3" = 1347, "4" = 1348, "5" = 1349, "6" = 1353, "7" = 1353 }, source_units = 18314 }
+"00110110" = { commands_by_row = { "0" = 1410, "1" = 1410, "2" = 1407, "3" = 1408, "4" = 1416, "5" = 1413, "6" = 1417, "7" = 1419 }, source_units = 18374 }
+"0110" = { commands_by_row = { "0" = 713, "1" = 710, "2" = 714, "3" = 716 }, source_units = 18261 }
+"01101001" = { commands_by_row = { "0" = 1344, "1" = 1341, "2" = 1345, "3" = 1347, "4" = 1348, "5" = 1350, "6" = 1353, "7" = 1350 }, source_units = 18314 }
+"0110100110010110" = { commands_by_row = { "0" = 2043, "1" = 2040, "2" = 2044, "3" = 2046, "4" = 2047, "5" = 2049, "6" = 2052, "7" = 2049, "8" = 2053, "9" = 2055, "10" = 2058, "11" = 2055, "12" = 2061, "13" = 2058, "14" = 2062, "15" = 2064 }, source_units = 18535 }
+"1101001101101101" = { commands_by_row = { "0" = 2037, "1" = 2038, "2" = 2048, "3" = 2043, "4" = 2051, "5" = 2051, "6" = 2046, "7" = 2047, "8" = 2057, "9" = 2052, "10" = 2058, "11" = 2060, "12" = 2055, "13" = 2056, "14" = 2066, "15" = 2061 }, source_units = 18595 }
+"11111110" = { commands_by_row = { "0" = 1344, "1" = 1344, "2" = 1347, "3" = 1347, "4" = 1350, "5" = 1350, "6" = 1353, "7" = 1352 }, source_units = 18311 }
