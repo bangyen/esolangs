@@ -79,9 +79,14 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
         # A projection's ring beats counting; every one-input table is symmetric.
         return _coordinate_ring(total, used[0], truth_table[0])
     best = None
-    if (outputs := counted_outputs(truth_table, total)) is not None:
+    if (
+        outputs := counted_outputs(read_at(truth_table, used, total), len(used))
+    ) is not None:
+        # Counted over the essential inputs; the others read as the lookup's do.
         indexed = "".join(a + b for a, b in pairwise(outputs))
-        counted = _clockwise_flat(indexed, [_READS] * total, 0, count_ones=True)
+        trailing = total - 1 - used[-1]
+        reads = _head_widths(total, used)
+        counted = _clockwise_flat(indexed, reads, trailing, count_ones=True)
         if width is None or grid_width(counted) <= width:
             best = counted
     if best is None or width is None:
