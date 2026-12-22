@@ -10,7 +10,8 @@ node of two constants reads both bits, drops the last and prints that.
 Two-input tails use products, zero-on-true comparisons, or (-1) to the
 input sum. Projected parity uses that sum directly; integer powers stay exact.
 A symmetric table races the sum against its profile's changes
-(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8.  Every
+(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8; so does
+one symmetric on its essential inputs, dropping the others' reads.  Every
 table also races :func:`_shared`, a straight line that keeps the index of
 the current distinct subtable on the stack and steps it once a level.
 From seven essential inputs it also races
@@ -86,9 +87,13 @@ def _words(truth_table: str, n: int) -> list[str]:
 def _unshared(truth_table: str, n: int) -> str:
     """Return the tree, or the count when shorter."""
     tree = _tree(truth_table, n)
-    if (outputs := counted_outputs(truth_table, n)) is None:
+    used = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
+    if outputs is None:
         return tree
-    return min(tree, _counted(outputs), key=len)
+    # Symmetric on the inputs it reads: an ignored one is read and dropped.
+    reads = "".join("B" if i in used else "B$" for i in range(n))
+    return min(tree, _counted(outputs, reads), key=len)
 
 
 def _signed(k: int) -> str:
@@ -160,17 +165,18 @@ def _number(k: int) -> str:
     return code
 
 
-def _counted(outputs: str) -> str:
+def _counted(outputs: str, reads: str) -> str:
     """Sum the bits and answer by which profile changes the sum has passed.
 
     One change at k is ``[S >= k]`` (``<`` against k) or its complement
     (``>`` against k - 1).  Otherwise each change leaves ``[S >= k]`` at the
     bottom, and the parity of their sum flips ``outputs[0]`` as
-    :func:`_parity_reader` does.
+    :func:`_parity_reader` does.  ``reads`` reads every input, dropping the
+    ignored ones.
     """
     n = len(outputs) - 1
     changes = [k for k in range(1, n + 1) if outputs[k] != outputs[k - 1]]
-    code = "B" * n + "+" * (n - 1)
+    code = reads + "+" * (n - 1)
     if len(changes) == 1:
         if outputs[0] == "0":
             return code + _number(changes[0]) + "<p"
