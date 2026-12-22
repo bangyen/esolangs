@@ -104,7 +104,12 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 # production bit. A compiled shared diagram runs every production's
 # commands each tag step: K is
 # ceil(S/P) passes for S its worst tag steps, about m^2 T near the size
-# crossover, hence T log**2 T.
+# crossover, hence T log**2 T.  Measured at n=16 on a narrow table (64-row
+# subtables picked by the high inputs' count mod 4): the diagram ships at
+# 136,490 chars against the blocks' 139,686 (2.3%), in 7.9M worst commands,
+# 58 passes, against about half a pass.  The passes are its rounds carrying
+# m-r input copies of P bits each, not BCT's per-step pass, so a linear
+# count needs another diagram (2026-12-22, notes/cyclic-tag-sqrt/bct_passes.py).
 growth = "T log**2 T"
 unit = "commands"
 
