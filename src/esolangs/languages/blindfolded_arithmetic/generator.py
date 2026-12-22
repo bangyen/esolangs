@@ -10,6 +10,9 @@ least significant first, divides ``b`` by ``1 + bit * (Q - 1)`` for
 ``Q = 2**2**m``, keeping Q-1 by squaring, and an ignored bit is dropped unused.
 The ignored bits below the first essential one go at once, by d and e's
 leftover powers of two (n=8 x1 149 -> 125 chars).
+Neighbouring inputs the table cannot tell apart share one Q, so a run of g
+is a digit of g + 1 rows and a symmetric table has n + 1 (n=10 parity 3,257
+-> 407 chars).
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
@@ -18,9 +21,10 @@ Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
 Size:
-    Theta(T) text, 8 or 9 instructions an essential input and one an
-    ignored one; constants use 11 chars and two commands (workspace <= n+8 bits).
-    n=4 parity: 317 chars, n=10 parity: 3,257 chars.  A leading constant
+    Theta(T) text, 8 or 9 instructions an essential input (5 to 7 inside
+    a run) and one an ignored one; constants use 11 chars and two commands
+    (workspace <= n+8 bits).
+    n=4 parity: 197 chars, n=10 parity: 407 chars.  A leading constant
     half or quarter is free (the mirror puts it on top); a middle one quarter
     at n=16 takes 134,609 chars and a dense table 179,099.
 
@@ -276,8 +280,24 @@ def _drop(bits: int, powers: tuple[int, int]) -> tuple[str, ...]:
     raise AssertionError(bits)
 
 
+def _raise(free: str, power: int) -> list[str]:
+    """Return the code taking ``e`` from Q - 1 to ``Q**power - 1``.
+
+    A power of two squares by (Q - 1)(Q + 1), two instructions a doubling;
+    any other multiplies Q up in place, ``power`` + 2.
+    """
+    if power & (power - 1) == 0:
+        return [f"{free}=e+c", f"e=e*{free}"] * (power.bit_length() - 1)
+    return [f"{free}=e+a", "e=e+a", *["e=e*" + free] * (power - 1), "e=e-a"]
+
+
 def _lookup(
-    n: int, essential: list[int], *, flips: int = 0, powers: tuple[int, int] = (0, 0)
+    n: int,
+    essential: list[int],
+    *,
+    flips: int = 0,
+    powers: tuple[int, int] = (0, 0),
+    runs: tuple[int, ...] = (),
 ) -> list[str]:
     """Return the code shifting ``b`` right by the essential bits of ``i - 1``.
 
@@ -289,11 +309,26 @@ def _lookup(
     uses ``Q - bit * (Q - 1)`` for that input.  The ignored bits below the
     first essential one go together before ``e=a*a``, dividing by the base's
     leftover powers of two in d and e (``powers``, their log2).
+
+    ``runs`` groups the essential inputs from the least significant: a run's
+    inputs all divide by the same Q, which then rises to its power
+    ``len + 1``.  Empty means every input alone.  The first run's Q is 2,
+    whose divisor ``1 + bit`` (``2 - bit`` flipped) needs no multiply.
     """
     low = n - 1 - essential[-1] if essential else 0
-    code = ["i=i-a", *_drop(low, powers), "e=a*a"]
+    first = runs[0] if runs else 1
+    # e is Q - 1; the first run never reads it.
+    code = ["i=i-a", *_drop(low, powers)]
+    if first < len(essential):
+        code.append("e=a*a")
     counter, scratch = "i", "d"
-    left = len(essential)
+    # Each essential input's place in its run, and the run's length at its end.
+    ends = [0] * len(essential)
+    at = 0
+    for length in runs or (1,) * len(essential):
+        at += length
+        ends[at - 1] = length
+    seen = 0
     for k in range(n - 1 - low, (essential or [n])[0] - 1, -1):
         if k not in essential:
             code.append(f"{counter}={counter}/c")
@@ -302,14 +337,23 @@ def _lookup(
             f"{scratch}={counter}/c",
             f"{counter}={counter}-{scratch}",
             f"{counter}={counter}-{scratch}",
-            f"{counter}={counter}*e",
         ]
-        if flips & (1 << (n - 1 - k)):
-            code.append(f"{counter}=e-{counter}")
-        code += [f"{counter}={counter}+a", f"b=b/{counter}"]
-        left -= 1
-        if left:
-            code += [f"{counter}=e+c", f"e=e*{counter}"]
+        flipped = flips & (1 << (n - 1 - k))
+        if seen < first:
+            # Q is 2: e is still 1.
+            code.append(
+                f"{counter}=c-{counter}" if flipped else f"{counter}={counter}+a"
+            )
+        else:
+            code.append(f"{counter}={counter}*e")
+            if flipped:
+                code.append(f"{counter}=e-{counter}")
+            code.append(f"{counter}={counter}+a")
+        code.append(f"b=b/{counter}")
+        length = ends[seen]
+        seen += 1
+        if length and seen < len(essential):
+            code += _raise(counter, length + 1)
         counter, scratch = scratch, counter
     # A retained divisor Q means b was divided by Q already; otherwise it
     # is only 1. Its overlap with the even table copy stays within 2T bits.
@@ -321,6 +365,48 @@ def _lookup(
         "e=e-e",
         "e=e/e",
     ]
+
+
+def _runs(projected: str) -> tuple[int, ...]:
+    """Return the lengths of the runs of interchangeable neighbouring inputs.
+
+    From the least significant input.  Swapping two neighbours fixes the
+    table iff every block's (0, 1) and (1, 0) quarters agree, and the swaps
+    within a run generate all its orders.
+    """
+    runs = [1]
+    quarter = 1
+    while 4 * quarter <= len(projected):
+        same = all(
+            projected[at + quarter : at + 2 * quarter]
+            == projected[at + 2 * quarter : at + 3 * quarter]
+            for at in range(0, len(projected), 4 * quarter)
+        )
+        if same:
+            runs[-1] += 1
+        else:
+            runs.append(1)
+        quarter *= 2
+    return tuple(runs)
+
+
+def _counted(projected: str, runs: tuple[int, ...]) -> str:
+    """Return the table indexed by each run's count of ones, mixed radix.
+
+    The least significant run is the lowest digit; a run of g has g + 1 values.
+    """
+    weights = []
+    span = 1
+    for length in runs:
+        weights += [span] * length
+        span *= length + 1
+    table = [projected[0]] * span
+    at = [0] * len(projected)
+    for row in range(1, len(projected)):
+        low = row & -row
+        at[row] = at[row ^ low] + weights[low.bit_length() - 1]
+        table[at[row]] = projected[row]
+    return "".join(table)
 
 
 def blindfolded_arithmetic(truth_table: str) -> str:
@@ -349,6 +435,21 @@ def blindfolded_arithmetic(truth_table: str) -> str:
                 if flip:
                     code.insert(-2, "i=a-i")
                 candidates.append(code)
+    runs = _runs(projected)
+    if max(runs) > 1:
+        counts = _counted(projected, runs)
+        every = sum(1 << (n - 1 - k) for k in essential)
+        names: tuple[_Name, ...] = ("octal", "mixed")
+        for read, flips in ((counts, 0), (counts[::-1], every)):
+            for flip in (False, True):
+                bits = read.translate(str.maketrans("01", "10")) if flip else read
+                for name in names:
+                    code = _table_integer(bits, name) + _lookup(
+                        n, essential, flips=flips, powers=_POWERS[name], runs=runs
+                    )
+                    if flip:
+                        code.insert(-2, "i=a-i")
+                    candidates.append(code)
     # Every instruction is five characters and a separator.
     best = min(candidates, key=len)
     return ";".join(best)
