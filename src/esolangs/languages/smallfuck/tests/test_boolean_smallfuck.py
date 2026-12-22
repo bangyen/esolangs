@@ -78,7 +78,7 @@ def test_constant_arms_and_banded_results_shrink_the_tree() -> None:
     """Pin the Davio source premium at small arities and execute its mixed term."""
     assert len(_banded("0001")) == 79
     assert sum(len(_banded(f"{value:08b}")) for value in range(256)) == 30630
-    assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 7054
+    assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 6468
     for code in range(256):
         table = f"{code:08b}"
         banded, public = _banded(table), smallfuck(table)
@@ -417,6 +417,25 @@ def test_symmetric_tables_count_ones_with_the_pointer(
     assert any(_filled(broken, row, n) != table[row] for row in range(1 << n))
 
 
+def test_interchangeable_inputs_share_one_weight() -> None:
+    """Two classes of six at n=12: 6,559 characters on binary weights."""
+    n = 10
+    rng = random.Random(110)
+    answers = [rng.choice("01") for _ in range(36)]
+    # Even inputs count into one digit of six values, odd ones into the other.
+    table = "".join(
+        answers[6 * (row & 0x2AA).bit_count() + (row & 0x155).bit_count()]
+        for row in range(1 << n)
+    )
+    template = smallfuck(table)
+    assert template.count("[>]") == template.count("[>>>>>>]") == 5
+    assert len(template) == 125
+    for row in range(1 << n):
+        assert _filled(template, row, n) == table[row]
+    broken = template.replace("[>>>>>>]", "[>>>>>]", 1)
+    assert any(_filled(broken, row, n) != table[row] for row in range(1 << n))
+
+
 @pytest.mark.parametrize("dropped", [(), (2,), (0, 5)])
 def test_dense_tables_index_rows_with_the_pointer(dropped: tuple[int, ...]) -> None:
     """Random tables: 72.3% shorter at n=4, 19.1% at n=10, longer from n=12."""
@@ -463,9 +482,9 @@ def test_exhaustive_four_input_source_size(prefix: int) -> None:
     maximum = max(
         len(smallfuck(f"{word:016b}")) for word in range(start, start + 32768)
     )
-    assert maximum <= 61
+    assert maximum <= 59
     if prefix == 1:  # The attaining table starts with 1.
-        assert maximum == 61
+        assert maximum == 59
 
 
 def test_five_input_source_size_witness() -> None:

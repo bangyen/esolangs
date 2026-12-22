@@ -4,8 +4,9 @@ Every slot is one character, ``*`` or a no-op, on the cell under the
 pointer.  A pointer walk follows each with ``[>]``, as many ``>`` as the
 input weighs, so the pointer stops at cell 3 plus the row's index and a
 leftward walk paints that index's answer onto cell 2
-(:func:`_pointer_walk`); a table symmetric in its essential inputs indexes
-by their count of ones.  The other routes step three cells after a slot.
+(:func:`_pointer_walk`).  Inputs the table cannot tell apart share one
+weight, so a symmetric table indexes by its count of ones.  The other
+routes step three cells after a slot.
 
 For suffix inputs y,z, write f=K xor yA xor zB xor yzC.  Prefix leaves
 XOR K into the result and A/B/C into three spare band-five cells; one
@@ -27,7 +28,8 @@ Decisions:
     ([ablations.far_suffix_20261217]), never walked back over
     ([ablations.one_way_words]).
     The pointer walk wins every symmetric table and random tables through
-    eleven inputs ([ablations.pointer_walk]).
+    eleven inputs ([ablations.pointer_walk]); a class of g interchangeable
+    inputs is a digit of g + 1 values ([ablations.class_weights]).
 """
 
 from collections.abc import Callable
@@ -41,8 +43,8 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
-    symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest, TruthTable
 from esolangs.generation.shared_block import (
@@ -74,7 +76,7 @@ def smallfuck(truth_table: str, width: int | None = None) -> str:
 def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
     n = table.arity
     lookup = input_weights(table.bits, n)
-    natural = _pointer_walk(symmetric_lookup(lookup) or lookup)
+    natural = _pointer_walk(counted_lookup(lookup) or lookup)
     if len(natural.source) > len(_INPUT) * n:
         # Every other route spends 4n characters on its input walk.
         natural = min(

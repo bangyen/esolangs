@@ -11,16 +11,16 @@ generation_work = 12
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a pointer walk, whose flags step the pointer to the row's index or the count of ones, a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete; suffix inputs fold the selected word down to one answer"
+qualification = "a pointer walk, whose flags step the pointer to the row's index, interchangeable inputs sharing a weight, a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete; suffix inputs fold the selected word down to one answer"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 16, "2" = 16, "3" = 18, "4" = 16, "5" = 18, "6" = 18, "7" = 20 }, source_units = 20 }
 "00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 17, "5" = 17, "6" = 19, "7" = 19 }, source_units = 19 }
-"00110110" = { commands_by_row = { "0" = 14, "1" = 18, "2" = 20, "3" = 24, "4" = 25, "5" = 27, "6" = 28, "7" = 30 }, source_units = 30 }
+"00110110" = { commands_by_row = { "0" = 14, "1" = 20, "2" = 18, "3" = 22, "4" = 20, "5" = 23, "6" = 22, "7" = 25 }, source_units = 25 }
 "0110" = { commands_by_row = { "0" = 10, "1" = 12, "2" = 12, "3" = 14 }, source_units = 14 }
 "01101001" = { commands_by_row = { "0" = 14, "1" = 17, "2" = 17, "3" = 19, "4" = 17, "5" = 19, "6" = 19, "7" = 21 }, source_units = 21 }
 "0110100110010110" = { commands_by_row = { "0" = 16, "1" = 19, "2" = 19, "3" = 21, "4" = 19, "5" = 21, "6" = 21, "7" = 23, "8" = 19, "9" = 21, "10" = 21, "11" = 23, "12" = 21, "13" = 23, "14" = 23, "15" = 25 }, source_units = 25 }
-"1101001101101101" = { commands_by_row = { "0" = 17, "1" = 21, "2" = 23, "3" = 26, "4" = 28, "5" = 32, "6" = 34, "7" = 38, "8" = 39, "9" = 42, "10" = 45, "11" = 49, "12" = 50, "13" = 53, "14" = 54, "15" = 56 }, source_units = 56 }
+"1101001101101101" = { commands_by_row = { "0" = 17, "1" = 20, "2" = 28, "3" = 32, "4" = 22, "5" = 26, "6" = 35, "7" = 38, "8" = 28, "9" = 32, "10" = 39, "11" = 42, "12" = 35, "13" = 38, "14" = 43, "15" = 45 }, source_units = 45 }
 "11111110" = { commands_by_row = { "0" = 15, "1" = 17, "2" = 17, "3" = 19, "4" = 17, "5" = 19, "6" = 19, "7" = 21 }, source_units = 21 }
 
 [ablations]
@@ -160,3 +160,15 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
 notes = "Each one-character slot flags the cell under the pointer and `[>]`, with as many `>` as the input's row weight, steps on when it is set, so the pointer stops at cell 3 plus the row's index; a leftward walk paints each answer and the index's lands on cell 2. A table symmetric in its essential inputs weighs each 1: at n=12 majority fell from 4674 to 70 characters, mod-3 8803 to 69, AND 447 to 65 and parity 204 to 69. Binary weights cost 2.5T + 3n: random tables (three a size, seeds 7000+n+s) fell 78.4/72.3/74.2/66.5/56.7/47.6/31.7/19.1/4.4% at n=3..11 and tie at n=12, where the word lookup stays; seed 1847 at ten inputs fell from 3231 to 2591. The 256 three-input tables total 7054 characters against 30627 and the four-input maximum is 61 against 239. Every row right on 1776 tables through four inputs at five widths and 276 more at n=5..11, with and without ignored inputs; a dropped mark gets 35 of 128 rows wrong and a dropped step 131 of 256 (notes/smallfuck-count/verify.py, measure.py). The pair is the same for every table (tests/proofs/test_conventions.py): `>` slots, 28 characters for that majority, would give each route its own."
+
+[ablations.class_weights]
+kind = "measurement"
+audited = 2026-12-22
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { unit = "chars", value = 2591 }
+scale = 1
+rows = [0, 341, 682, 1023]
+budget = 10
+band = "fast"
+construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+notes = "The pointer walk takes `counted_lookup`'s weights: inputs the table cannot tell apart share one, so a class of g is a digit of g + 1 values where binary weights spend 2^g rows. Random functions of each class's count, old to new: classes 6+6 at n=12 6559 to 163 characters and interleaved 9090 to 155, 4+4+4 9400 to 358, 10+1+1 7077 to 147; 5+5 at n=10 2662 to 125, 4+3+3 2625 to 227; 4+4 at n=8 640 to 86, 3+3+2 663 to 141. The 256 three-input tables total 6468 against 7054 and the four-input maximum is 59 against 61; random seed 1847 and the symmetric tables are unchanged. Every row right on all sixteen class tables at n=8, 10, 12 and on the 2052 tables of notes/smallfuck-count/verify.py; on 3+3+2 interleaved a dropped mark gets 3 of 256 rows wrong and a dropped step 125 (notes/smallfuck-count/classes.py)."
