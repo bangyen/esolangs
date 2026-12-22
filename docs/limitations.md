@@ -331,9 +331,10 @@ n=1, 2 in 20 languages, every string over the generator's alphabet,
 `notes/shortest/enumerate.py`) found shorter programs that read every
 input before printing for 20.  All are constant slack on a constant,
 projection or ignored input: Very logical esolang 7 -> 3 and Hot 7 -> 1
-at n=1, neither rule holding at n=2.  Only Circuit Diagram's constants
-(2n+3 -> 2n+2) and some of 1 + i's ignored reads (`B$` -> `B`) save a
-character at larger n.
+at n=1, neither rule holding at n=2.  Two held and shipped: Circuit
+Diagram's constants end the last port's row below three inputs (4n cells
+against 3(n+1); by area, not the 2n+2 characters the search counted), and
+1 + i's ignored reads that open a body keep their value (`B$` -> `B`).
 
 ### Scaling
 

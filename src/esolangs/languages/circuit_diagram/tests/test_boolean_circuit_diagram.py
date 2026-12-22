@@ -600,7 +600,7 @@ def test_a_single_input_table_past_the_competing_floor_builds(
     assert _evaluate("Circuit Diagram", program, inputs=inputs) == table
 
 
-@pytest.mark.parametrize("n", [1, 3, 4, 6, 7, 8, 12])
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 6, 7, 8, 12])
 def test_constants_read_first_and_leave_the_next_record(n) -> None:
     from esolangs.languages.circuit_diagram.interpreter import run
 
@@ -611,7 +611,12 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
                 "Circuit Diagram", bit * (1 << n), **options
             ).source
             if not options:
-                assert len(program) == 2 * n + 3
+                # By area: 4n cells below three inputs, else 3(n + 1).
+                rows_, cols = (
+                    len(program.splitlines()),
+                    max(map(len, program.splitlines())),
+                )
+                assert rows_ * cols == min(4 * n, 3 * (n + 1))
             for row in rows:
                 io = ReadFirstIO(format(row, f"0{n}b") + "Q", expected=n)
                 run(program.splitlines(), io)

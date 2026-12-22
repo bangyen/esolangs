@@ -35,6 +35,7 @@ Decisions:
     not size).
 """
 
+import re
 from itertools import pairwise
 
 from esolangs.generation.algebraic import parity_bias
@@ -56,7 +57,20 @@ def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     best = min([_unshared(truth_table, n), *_words(truth_table, n)], key=len)
-    return _shared(truth_table, len(best)) or best
+    return _keep_leading_reads(_shared(truth_table, len(best)) or best)
+
+
+def _keep_leading_reads(program: str) -> str:
+    """Leave ignored reads that open the program or a ``[ ]`` body undropped.
+
+    Their values sit below everything the rest of that body pushes and
+    pops, so ``B$`` -> ``B`` there; one after a live read would land on top
+    (``BB$p`` -> ``BBp`` prints it).  ``%``, ``(`` and ``)`` reach the
+    bottom, so a program using them keeps every ``$``.
+    """
+    if {"%", "(", ")"} & set(program):
+        return program
+    return re.sub(r"(?:^|(?<=\[))(?:B\$)+", lambda m: "B" * (len(m[0]) // 2), program)
 
 
 def _words(truth_table: str, n: int) -> list[str]:

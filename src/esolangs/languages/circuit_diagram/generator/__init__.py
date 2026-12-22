@@ -47,7 +47,8 @@ Size:
     One pass over the table. A lookup approaches 0.41 cells per entry beside
     O(n) rows of definitions; n=8 and: 113 chars, n=10 parity: 211 chars,
     n=10 random 1847: 1,708 chars, n=12 random 1847: 3,729 chars.
-    Constants use 3(n+1) cells and 2n+3 chars; n=8 zero: 19 chars.
+    Constants use 3(n+1) cells and 2n+3 chars, 4n below three inputs; n=8
+    zero: 19 chars.
 
 Decisions:
     Sharing repeated subtrees, area vs the unshared build, mean of 20 seeded
@@ -800,6 +801,10 @@ def _generate_circuit(
     if (constant := constant_output(truth_table)) is not None:
         # Input ports are loaded before sources; each isolated dash still reads.
         source = "(" if constant == "0" else ")"
+        # The source can end the last port's row: 4n cells against 3(n+1),
+        # smaller below three inputs.  A row needs its port, so no narrower.
+        if inputs < 3 and (width is None or width >= 4):
+            return "-\n" * (inputs - 1) + "-" + source + "-:"
         return "-\n" * inputs + source + "-:"
     # A (negated) projection is one direct wire, not the whole port grid;
     # below the wire's own width the fitted builds below decide as before.
