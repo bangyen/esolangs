@@ -7,9 +7,10 @@ an empty loop on a nonzero top (``z r``), ending the run by an exact
 repeat.  Hence no ``r`` closing a node is ever reached and the zero test
 is never run on a zero that is read again, so a tree's answers do not depend
 on whether ``z`` pops the zero it skips on (the page leaves it open).
-A leaf pushes its own nonzero value (``k 48 g y z r``).  A last-level
-node whose halves are ``01`` answers its input: it prints 48 plus the
-byte read and spins on that (``a k 48 x g y z r``).  A constant subtable
+A leaf pushes its own nonzero value (``k 48 g y z r``).  A node whose
+halves are all-0 and all-1 answers its input: it reads and drops the
+rest (``a o``), prints 48 plus its byte and spins on that
+(``a a o k 48 x g y z r``).  A constant subtable
 reads the inputs it ignores (output follows the last read) and is then a
 leaf; a node whose halves agree reads its input untested.
 
@@ -68,9 +69,11 @@ def _tree(truth_table: str) -> str:
         if zero == one:
             node(depth + 1, 2 * k)
             return
-        if depth == n - 1 and (zero, one) == (0, 1):
-            # The byte just read is the answer.  Higher up, reading the
-            # ignored inputs would bury it under their bytes.
+        if (zero, one) == (0, 1):
+            # The byte just read is the answer: read and drop the inputs it
+            # ignores (``a o``, as long as one ``a`` in each of the two
+            # branches it replaces), then print it.
+            out.extend(["a o"] * (n - depth - 1))
             out.append("k 48 x g y z r")
             return
         out.append("z")
