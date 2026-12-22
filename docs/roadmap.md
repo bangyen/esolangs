@@ -24,7 +24,15 @@ and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
 BrainIf 8.2 (30.0).
 The 20 cut-off was a triage line, not a bar; the rows under it were
 reattempted 2026-12-21 (notes/gap-reattempt/round2/): only Markont's
-held lever clears 10%, now shipped.
+held lever clears 10%, now shipped.  Refreshed 2026-12-22
+(notes/counting/n8_12_r1222.jsonl): the one new row, Jumpless Language
+21.1, fell to about 10 by de Bruijn windows (a line answers 2^b rows).
+That lever needs an indexed read and positional literals; every other
+row over 1.5 characters a row lacks one (unary moves or counts: Vertical
+bar, Vines, Tubes, Chicken, Back, Bifunge, OwO, Lorry; constant gotos only:
+BrainIf, Bitdeque, Suffolk, Caballo, Qrain, Monotonic Boolfuck) or already
+packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
+Blindfolded Arithmetic, Markont).
 Shakespeare: 83% is 820 `Remember` pushes at 4.98 of 5 bits; six-row words
 save 6.6% at best.  Lorry: unary depot steps (34%) and travel with fuel
 (36%) are at their floor; width and top level are optimal.  LaserFuck:
