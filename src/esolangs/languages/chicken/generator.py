@@ -21,10 +21,14 @@ costs a fixed 1,933+8n characters against about 300 a position unrolled,
 but aligns the base to ``2**m`` rather than ``2**(m-1)``; the shorter
 program ships ([ablations.input_loop_20261217]).
 
+A table symmetric in its essential inputs adds the bits without doubling.
+The row is the count of ones and the rows its ``m + 1`` answers by count,
+at a base pushed as a product of two factors near its square root.
+
 Size:
     O(T+n^2) characters for m essential inputs and T=2**m rows: eight per
     stored one-line, one per blank, plus fewer than T/2 alignment lines
-    unrolled or T looped.  n=4 parity: 1,678 chars; n=8 parity: 3,368
+    unrolled or T looped.  n=4 parity: 1,407 chars; n=8 parity: 2,103
     chars; n=16 zero half: 170,352 chars against 219,408 unfolded; n=16
     zero quarter: 261,748 against 276,955.
     Constants: 1/24 chars, 1/2 commands and
@@ -36,8 +40,10 @@ Decisions:
 """
 
 from collections.abc import Sequence
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -153,11 +159,14 @@ def _program(
     positions: list[int],
     prefix: Sequence[str] = (),
     flips: frozenset[int] | set[int] = frozenset(),
+    *,
+    count: bool = False,
 ) -> str:
     """Return the program reading ``positions`` and answering ``rows[index]``.
 
     ``rows`` has one character a row; its chosen polarity is stored as
     ``chicken`` lines, inverted only when that repays the extra instructions.
+    With ``count`` the index is the number of ones among ``positions``.
     """
     ones = rows.count("1")
     invert = 2 * ones - len(rows) > _INVERT_MARGIN
@@ -167,7 +176,7 @@ def _program(
     data = [_line(1) if row == stored else "\n" for row in rows]
     unrolled: list[str] = []
     for step, position in enumerate(positions):
-        if step:
+        if step and not count:
             unrolled += [_push(2), _line(_MUL)]
         bit = _away(position, 1) if position in flips else _bit(position)
         unrolled += [*bit, _line(_ADD)]
@@ -176,30 +185,39 @@ def _program(
     ]
     start = positions[0]
     if not flips and positions == list(range(start, start + len(positions))):
-        layouts.append((*_loop(start, start + len(positions)), 1 << len(positions)))
+        looped = _loop(start, start + len(positions), double=not count)
+        layouts.append((*looped, 1 << len(positions)))
     programs = []
     for body, setup, stride in layouts:
         head = [*prefix, *cells, *setup]
         # Cells before the base: registers, the program, and the pushed base.
         used = 2 + len(head) + 1 + len(body) + len(tail)
-        base = -(-used // stride)
-        program = [*head, _push(base), *body, *tail]
-        program.append("\n" * (base * stride - used))
+        scale: list[str] = []
+        factor = stride
+        if count:
+            # Nothing doubles the base, so it is pushed whole: as a product,
+            # since a push costs a chicken a unit.
+            used += 2
+            factor = isqrt(used)
+            scale = [_push(factor), _line(_MUL)]
+        base = -(-used // factor)
+        program = [*head, _push(base), *scale, *body, *tail]
+        program.append("\n" * (base * factor - used))
         programs.append("".join(program + data))
     return min(programs, key=len)
 
 
-def _loop(start: int, stop: int) -> tuple[list[str], list[str]]:
+def _loop(start: int, stop: int, *, double: bool = True) -> tuple[list[str], list[str]]:
     """Return a loop reading inputs ``start`` to ``stop - 1`` and its setup.
 
     Cell 2, the program's first line, has run by the time the setup stores
-    the counter there; each trip doubles the row, adds ``input[i] == true``
-    and jumps back while the bumped counter is short of ``stop``.
+    the counter there; each trip doubles the row (unless it counts), adds
+    ``input[i] == true`` and jumps back while the bumped counter is short
+    of ``stop``.
     """
     counter = [_push(2), _line(_LOAD), "\n"]
     body = [
-        _push(2),
-        _line(_MUL),
+        *([_push(2), _line(_MUL)] if double else []),
         *counter,
         _line(_LOAD),
         _line(1),
@@ -229,8 +247,11 @@ def chicken(truth_table: str) -> str:
     if not essential:
         # Explicit exit prints the pad zero; add the final data cell 1 for one.
         return _line(_ADD) + "\nchicken" if truth_table[0] == "1" else "\n"
-    shipped = _program(read_at(truth_table, essential, n), essential)
+    rows = read_at(truth_table, essential, n)
+    shipped = _program(rows, essential)
     folds = [_folded(truth_table, n, quarter=q) for q in (False, True)]
+    if (counts := symmetric_outputs(rows, len(essential))) is not None:
+        folds.append(_program(counts, essential, count=True))
     return min([shipped, *(f for f in folds if f is not None)], key=len)
 
 
