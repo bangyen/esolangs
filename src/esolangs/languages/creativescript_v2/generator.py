@@ -26,6 +26,7 @@ from esolangs.generation.projection import (
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.wrap import align_fields
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
 
@@ -120,5 +121,6 @@ def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:
 
 
 def creativescript_v2_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return creativescript_v2(request.table)
+    """Emit source; balanced output lines arguments up after the command."""
+    text = creativescript_v2(request.table)
+    return align_fields(text, 1) if request.balance else text

@@ -22,6 +22,7 @@ def _backend() -> BackendDefinition:
             "creativescript_v2_request",
         ),
         layout_width=False,
+        layout_balance=True,
         no_wrap="a break changes the line a command ends on",
         # No jump: the table is data, indexed by arithmetic, not a tree.
         shape=Shape.LOOKUP,

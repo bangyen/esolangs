@@ -365,3 +365,30 @@ def balance_score(program: str) -> tuple[int, int, int]:
     rows = program.split("\n")
     width = max(map(len, rows), default=0)
     return rendered_side(width, len(rows)), len(program), width
+
+
+def align_fields(program: str, fields: int) -> str:
+    """Pad each line's first ``fields`` space-separated fields into columns.
+
+    A column of integers is right-aligned, any other left-aligned; a line's
+    last field is never padded.  Only the leading fields, since padding
+    every field costs 19-425% at n=2..8 where these cost under 9%
+    (notes/field-columns/).
+    """
+    rows = [line.split(" ") for line in program.split("\n")]
+    width = [
+        max((len(row[k]) for row in rows if len(row) > k + 1), default=0)
+        for k in range(fields)
+    ]
+    numeric = [
+        all(row[k].lstrip("-").isdigit() for row in rows if len(row) > k + 1)
+        for k in range(fields)
+    ]
+    lines = []
+    for row in rows:
+        head = [
+            row[k].rjust(width[k]) if numeric[k] else row[k].ljust(width[k])
+            for k in range(min(fields, len(row) - 1))
+        ]
+        lines.append(" ".join(head + row[len(head) :]))
+    return "\n".join(lines)

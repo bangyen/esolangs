@@ -1,16 +1,16 @@
-if 0 input
-if 49 goto 9
-if 48 move right
-if 0 input
-if 48 move left
-if 49 move left
-if 48 output
-if 48 goto 16
-if 48 increment
-if 49 input
-if 49 goto 14
-if 48 output
-if 48 goto 16
-if 48 increment
-if 49 output
+if   0 input
+if  49 goto 9
+if  48 move right
+if   0 input
+if  48 move left
+if  49 move left
+if  48 output
+if  48 goto 16
+if  48 increment
+if  49 input
+if  49 goto 14
+if  48 output
+if  48 goto 16
+if  48 increment
+if  49 output
 if 255 increment

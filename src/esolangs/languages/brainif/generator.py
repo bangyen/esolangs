@@ -35,6 +35,7 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.wrap import align_fields
 from esolangs.languages.brainif._assembly import _climb, _Lines, _resolve
 from esolangs.languages.brainif._banks import bank_program, bank_widths
 from esolangs.languages.brainif._linear import _brainif_linear
@@ -470,5 +471,6 @@ def _brainif_tree(
 
 
 def brainif_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return brainif(request.table, request.width)
+    """Emit source; balanced output lines each command up after its value."""
+    text = brainif(request.table, request.width)
+    return align_fields(text, 2) if request.balance else text
