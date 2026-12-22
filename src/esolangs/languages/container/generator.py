@@ -7,9 +7,9 @@ to a leaf that adds its entry to ``OUT`` at tick ``2n`` (see
 :func:`_container_tree`).  In the threshold sum, each bit latches into its own
 container and one gate dip adds the binary weights to a row counter, so
 ``OUT`` is a prefix sum with one line per step in the table
-(:func:`_container_threshold`, halting in ``2n + 2`` ticks); a table symmetric
-in its essential inputs also races unit weights, a line per step in its
-outputs by one-count. The packed lookup selects
+(:func:`_container_threshold`, halting in ``2n + 2`` ticks); interchangeable
+inputs share a weight there, a symmetric table's steps those of its counts.
+The packed lookup selects
 a word by its signed differences, each input held in ``IN`` for the ticks it
 counts, and decodes one bit in ``2S + 2`` more ticks.  The block size ``S`` is
 linear in n.
@@ -38,8 +38,8 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import change_points
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
-    symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -523,7 +523,7 @@ def _narrow_rules(program: str, width: int) -> str:
 
 def container(truth_table: str, width: int | None = None) -> str:
     """Build Container rules; narrow widths factor constants and deltas."""
-    return _finish(_program(truth_table, width))
+    return _bare_clock(_zero_default(_program(truth_table, width)))
 
 
 #: The tick ``T`` and the empty-named reader ``""`` that every non-constant
@@ -552,10 +552,6 @@ def _bare_clock(program: str) -> str:
     return "T:\n1 T>=\n:\n" + rest
 
 
-def _finish(program: str) -> str:
-    return _bare_clock(_zero_default(program))
-
-
 def _program(
     truth_table: str, width: int | None = None, *, balance: bool = False
 ) -> str:
@@ -573,9 +569,9 @@ def _program(
     tree = _container_tree(truth_table, share=True)
     weights, projected = input_weights(truth_table, n)
     threshold = _threshold_program(n, weights, projected)
-    if counted := symmetric_lookup(WeightedLookup(weights, projected)):
-        # Unit weights: the counter is the one-count, a line a step in the
-        # outputs by count (n=12 majority 4,077 -> 921 chars).
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values, so a symmetric table steps ``OUT`` along its answers by count.
+    if counted := counted_lookup(WeightedLookup(weights, projected)):
         threshold = min(threshold, _threshold_program(n, *counted), key=len)
     program = min(tree, threshold, key=len)
     if balance:
@@ -585,10 +581,12 @@ def _program(
         low = block_bits(sum(map(bool, weights)))
         lookup = _packed_program(n, weights, low, _words(projected, 1 << low))
         # A narrow delta can expand into exponentially many single-unit rules.
-        # As shipped: the rewrites take 4 chars off a lookup and 2 off a sum.
-        if len(_finish(lookup)) < len(_finish(program)) and (
-            width is None or grid_width(lookup) <= width
-        ):
+        # Compared as emitted: the lookup's clock spells 2 characters
+        # shorter, which a counted sum tying it raw would hide (562 against
+        # 564 on 6 of 6,534 tables).
+        if len(_bare_clock(_zero_default(lookup))) < len(
+            _bare_clock(_zero_default(program))
+        ) and (width is None or grid_width(lookup) <= width):
             return lookup
     if width is None or grid_width(program) <= width:
         return program
