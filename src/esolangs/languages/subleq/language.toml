@@ -11,17 +11,17 @@ execution = 20
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "shared direct-jump residual DAG or projected bit or packed lookup"
+qualification = "shared direct-jump residual DAG or projected bit or packed lookup; a table symmetric in its essential inputs sums its reads into one count cell"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 9 }, source_units = 87 }
+"00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 8 }, source_units = 80 }
 "00001100" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 80 }
 "00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 9, "3" = 9, "4" = 9, "5" = 10, "6" = 9, "7" = 9 }, source_units = 115 }
-"0110" = { commands_by_row = { "0" = 7, "1" = 8, "2" = 7, "3" = 7 }, source_units = 85 }
-"01101001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 10, "3" = 11, "4" = 9, "5" = 10, "6" = 9, "7" = 9 }, source_units = 115 }
-"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 12, "2" = 11, "3" = 11, "4" = 12, "5" = 12, "6" = 13, "7" = 14, "8" = 11, "9" = 11, "10" = 12, "11" = 13, "12" = 11, "13" = 12, "14" = 11, "15" = 11 }, source_units = 145 }
+"0110" = { commands_by_row = { "0" = 8, "1" = 7, "2" = 7, "3" = 7 }, source_units = 74 }
+"01101001" = { commands_by_row = { "0" = 11, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 8 }, source_units = 96 }
+"0110100110010110" = { commands_by_row = { "0" = 14, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 11, "8" = 13, "9" = 13, "10" = 13, "11" = 11, "12" = 13, "13" = 11, "14" = 11, "15" = 11 }, source_units = 117 }
 "1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 11, "3" = 11, "4" = 10, "5" = 10, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 12, "12" = 10, "13" = 10, "14" = 11, "15" = 11 }, source_units = 145 }
-"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 8, "5" = 8, "6" = 9, "7" = 9 }, source_units = 87 }
+"11111110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 8 }, source_units = 80 }
 
 [schemes]
 folds_without_tree = true
@@ -97,7 +97,7 @@ construction = "esolangs.languages.subleq.generator:subleq_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 352
+size = 248
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.subleq.generator:subleq_request"

@@ -25,6 +25,13 @@ from tests.support.packed_decoder import packed_decoder
 run_sbleq = _runner("s_bleq")
 
 
+@pytest.fixture
+def tree_only():
+    """Parity ships the summed read; these tests pin the tree beneath it."""
+    with patch.object(boolean, "sbleq_summed", return_value=None):
+        yield
+
+
 @pytest.mark.parametrize("n", [1, 3, 8])
 @pytest.mark.parametrize("bit", ["0", "1"])
 def test_constant_reads_once_and_falls_off_after_output(n: int, bit: str) -> None:
@@ -93,6 +100,7 @@ def test_the_scaling_witness_skips_the_tree() -> None:
     assert boolean.s_bleq(table) == packed
 
 
+@pytest.mark.usefixtures("tree_only")
 def test_packed_race_cutoff_and_parity_tree() -> None:
     """Parity's bound stays low: the race runs and the tree wins it."""
     language = esolangs.Language("S*bleq")
@@ -193,6 +201,7 @@ def test_answer_routes_jump_to_loaded_instructions(build) -> None:
 
 @pytest.mark.medium
 @pytest.mark.parametrize("n", [*range(1, 6), *range(7, 20)])
+@pytest.mark.usefixtures("tree_only")
 def test_parity_attains_tree_execution_bound(n: int) -> None:
     table = "".join(str(row.bit_count() % 2) for row in range(1 << n))
     program = boolean.s_bleq(table)

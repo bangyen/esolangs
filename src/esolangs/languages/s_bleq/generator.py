@@ -2,11 +2,13 @@
 
 Reads every input once. Short projections use one cell per output bit or a
 digit per row pair; larger tables use packed chunks. Either lookup races the
-shared tree.  A constant consumes all inputs before printing.
+shared tree, and a table symmetric in its essential inputs also races a
+summed read (:mod:`summed_reads`).  A constant consumes all inputs before printing.
 
 Size:
-    n=10 random 1847: 1,369 chars, n=10 parity: 477 chars,
-    n=10 and: 322 chars. Constants use 7n+7 chars,
+    n=10 random 1847: 1,369 chars, n=10 parity: 174 chars,
+    n=10 and: 113 chars (3 cells an input, 4 a change of output by count
+    after the first). Constants use 7n+7 chars,
     n+1 commands and bl(3n+3)+bl(n) written bits.
 """
 
@@ -23,11 +25,12 @@ from esolangs.generation.packed_decoder import (
     _sbleq_constant,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.summed_reads import sbleq_summed
 from esolangs.runtime._program import Program
 
 
 def s_bleq(truth_table: str) -> str:
-    """Read once, then choose a shared tree or projected lookup.
+    """Read once, then choose a shared tree, projected lookup or summed read.
 
     Each branch destroys its input once; value cells never alias indirect
     targets. Constants consume all inputs before printing.
@@ -36,6 +39,8 @@ def s_bleq(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit)
     lookup = _packed_nonconstant(truth_table, n, direct=False, race_bits=True)
+    if summed := sbleq_summed(truth_table, n):
+        lookup = min(lookup, summed, key=len)
     if _tree_min_chars(truth_table, n) > len(lookup):
         return lookup
     return min(lookup, _tree(truth_table), key=len)
