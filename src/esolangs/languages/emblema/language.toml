@@ -50,6 +50,18 @@ audited = 2026-12-20
 construction = "esolangs.languages.emblema.generator:emblema_request"
 notes = "The last 1, 2 or 3 inputs are read after the count, so a test of 3 chars names 2, 4 or 8 answers; its cell's line puts a place in a de Bruijn sequence in a, and one shared line adds the held row and counts along the sequence. Random tables, old to new: nothing through n=6, 14.1% at n=7, 24.0% at n=8 (60 tables each), 36.2% at n=9, 49.5% at n=10, 60.2% at n=12, 67.3% at n=14 and 77.8% at n=16 (notes/leads-20261220c/em_cmp2.py). One input ships at n=7 and 8, two from 9 to 13, three from 14, where they save 11.4% over two and 38.6% at n=16. Every lookup races, so no table grows."
 
+[ablations.reversed_count]
+kind = "replay"
+baseline_revision = "089e4409226d99f280596773c5868ec89987269f"
+witness = { arity = 8, rule = "and" }
+source = { before = 190, after = 106, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.emblema.generator:emblema_request"
+notes = "Each lookup also races counting the other way: a is raised to the last row's index and ! makes the row register current, so test k catches row T-1-k; every later line compares a = b or acts on the current register. AND 150 -> 97 (35.3%) at n=7, 190 -> 106 (44.2%) at n=8, 328 -> 124 at n=10; NAND 186 -> 97, 232 -> 106, 440 -> 124; OR, NOR, parity and random unchanged (notes/research-scan/emblema_reverse.py). The embed pair is unchanged: swapping it per table instead was reverted (6d1b863de). Corpus of 4,012 programs: no plain program grew, every changed row correct (6,314)."
+
 [evidence]
 version = 1
 
