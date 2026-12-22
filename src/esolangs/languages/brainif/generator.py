@@ -6,6 +6,9 @@ shares suffix words. Width requests retain the tree or
 linear spatial lookup, which stores the table one cell an entry and walks
 to the selected one, its widest levels by loop.
 Whole constants use one read chain and only their own output tail.
+Cells only count up, so a '0' after a drain climbs 48 lines; where only '0'
+reads reach a constant zero, the read's 48 is kept and the rest drain in
+the next cell (AND 1,373 to 978 characters at n=8).
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,645 chars, n=10 random 1847:
@@ -190,17 +193,63 @@ def _dag_source(
     def name(depth: int, node: int) -> str:
         return f"node_{depth}_{node}" if depth >= 0 else f"out_{node}"
 
+    # Constant zero keeps id 0 at every depth.  If only '0' reads enter it,
+    # that read's 48 is the answer: the rest drain in the next cell, which
+    # steps back onto it, and the 48-line climb is never emitted.
+    keep = not or_family and all(
+        node == 0 or children[1] != 0
+        for layer in layers
+        for node, children in layer.items()
+    )
     blocks: dict[str, list[str]] = {}
     kids: dict[str, tuple[str, str]] = {}
+    pair = [f"if {_ASCII_ZERO} increment", f"if {_ASCII_ONE} input"]
     for depth in range(top, -1, -1):
-        pair = [f"if {_ASCII_ZERO} increment", f"if {_ASCII_ONE} input"]
         first = ["if 0 input"] if depth == top else pair
         reads = first + pair * skips[depth]
         for node, children in layers[depth].items():
             label = name(depth, node)
             blocks[label] = [f"@{label}", *reads]
-            kids[label] = (name(depth - 1, children[0]), name(depth - 1, children[1]))
-    if or_family:
+            below = [name(depth - 1, child) for child in children]
+            if keep and node == 0 and depth == 0:
+                below = ["drained", "drained"]
+            elif keep and node != 0 and children[0] == 0 and depth > 0:
+                below[0] = f"enter_{depth - 1}"
+            kids[label] = (below[0], below[1])
+    if keep:
+        for depth in range(top):
+            if f"node_{depth}_0" in blocks:
+                label = f"enter_{depth}"
+                blocks[label] = [
+                    f"@{label}",
+                    f"if {_ASCII_ZERO} move right",
+                    "if 0 input",
+                    *pair * skips[depth],
+                ]
+                child = "drained" if depth == 0 else name(depth - 1, 0)
+                kids[label] = (child, child)
+        blocks["drained"] = [
+            "@drained",
+            f"if {_ASCII_ZERO} move left",
+            f"if {_ASCII_ONE} move left",
+            f"if {_ASCII_ZERO} output",
+            "if 48 goto @done",
+        ]
+        blocks["out_0"] = ["@out_0", f"if {_ASCII_ZERO} output", "if 48 goto @done"]
+        # Constant-zero nodes only the stubs replaced are unreachable.
+        reached, stack = set(), [name(top, diagram.root)]
+        while stack:
+            label = stack.pop()
+            if label not in reached:
+                reached.add(label)
+                stack.extend(kids.get(label, ()))
+        kids = {label: pair for label, pair in kids.items() if label in reached}
+        blocks["out_1"] = [
+            "@out_1",
+            f"if {_ASCII_ZERO} increment",
+            f"if {_ASCII_ONE} output",
+        ]
+    elif or_family:
         blocks["out_0"] = (
             ["@out_0", "if 48 goto @trailing"]
             if trailing
@@ -223,7 +272,10 @@ def _dag_source(
             f"if {_ASCII_ONE} output",
         ]
     lines: list[str] = []
-    for label, follows in _chains(name(top, diagram.root), kids):
+    terminals: tuple[str, ...] = ("out_0", "out_1")
+    if keep:
+        terminals = tuple(t for t in ("drained", *terminals) if t in reached)
+    for label, follows in _chains(name(top, diagram.root), kids, terminals):
         lines.extend(blocks[label])
         if label in kids:
             for char, child in zip((_ASCII_ZERO, _ASCII_ONE), kids[label], strict=True):
@@ -253,7 +305,11 @@ def _dag_source(
     return _resolve(lines)
 
 
-def _chains(root: str, kids: dict[str, tuple[str, str]]) -> list[tuple[str, str]]:
+def _chains(
+    root: str,
+    kids: dict[str, tuple[str, str]],
+    terminals: tuple[str, ...] = ("out_0", "out_1"),
+) -> list[tuple[str, str]]:
     """Order the blocks, each paired with the child placed right after it.
 
     Each block follows at most one parent, taken greedily layer by layer
@@ -267,7 +323,7 @@ def _chains(root: str, kids: dict[str, tuple[str, str]]) -> list[tuple[str, str]
         if pick is not None and pick != "out_1":
             follows[label] = pick
             taken.add(pick)
-    heads = [label for label in [*kids, "out_0", "out_1"] if label not in taken]
+    heads = [label for label in [*kids, *terminals] if label not in taken]
     heads.sort(key=lambda label: (label != root, label == "out_1"))
     order: list[tuple[str, str]] = []
     for head in heads:
