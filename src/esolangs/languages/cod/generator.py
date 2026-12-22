@@ -43,11 +43,12 @@ wire's own ops fold up and down in ``rise`` rows put under the traps.
 The page leaves cod meetings, crossings and every ``+`` but a T open
 (interpreter Decisions); no cod here meets another, passes a cell with
 both sides open, or meets a ``+`` other than a T, and only the reads and
-``---`` touch an edge.
+``---`` touch an edge.  Only waves beside water are drawn; the rest of the
+rectangle is sealed water, spaces.
 
 Size:
     11 to 15 rows by O(T) columns, 51 to 56 cells an entry on random tables
-    from n=10 to 14.  n=4 parity: 1,484 chars; and: 911 chars.
+    from n=10 to 14.  n=4 parity: 1,437 chars; and: 863 chars.
 
 Decisions:
     A one-dimensional U-trap cannot kill both signs: away from 0 each round
@@ -466,10 +467,17 @@ def _draw(drawn: list[_Block], rise: int) -> str:
         end = canvas.block(end, block)
     # The wire past the last join already takes 1 off the answer's label.
     canvas.lay([(canvas.wire, end + i) for i in range(3)], "---")
-    grid = [["~"] * (end + 3) for _ in range(canvas.wire + 2)]
+    # A cod looks only at its four neighbours, so a wave touching no water
+    # walls nothing: it is drawn as sealed water, a space.  Trailing ones
+    # are dropped; the interpreter pads rows with waves.
+    grid = [[" "] * (end + 3) for _ in range(canvas.wire + 2)]
+    for r, c in canvas.cells:
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= r + dr < len(grid) and 0 <= c + dc < end + 3:
+                grid[r + dr][c + dc] = "~"
     for (r, c), ch in canvas.cells.items():
         grid[r][c] = ch
-    return "\n".join("".join(row) for row in grid)
+    return "\n".join("".join(row).rstrip(" ") for row in grid)
 
 
 def cod(truth_table: str) -> str:
