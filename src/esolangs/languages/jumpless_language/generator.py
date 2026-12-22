@@ -10,12 +10,16 @@ and adds.  The first input's cell is the index I; every later one doubles I
 ``idx + 48(2^n - 1)`` onto the table.  Addresses are relative: the pointer
 stays at 0.
 
-Three tables race.  The instruction table (:func:`_copied`) stores the
+Four tables race.  The instruction table (:func:`_copied`) stores the
 table past ``Halt`` as instructions, ``Move 1`` for a minority entry and
 an unwritten ``None`` for the rest, and ``Copy +1 |1 1`` runs entry I; it
-wins from n=3.  The cell tables write the minority entries as ``Set k 1``
-(``-1`` when the majority m is 1) and print 48 + m plus the entry, or write
-every entry as an absolute 48 or 49 and print ``Output |1``.
+wins at n=3..6.  The windowed table (:func:`_windowed`) spends one such
+instruction on a block of 2, 4 or 8 entries: the cells hold a de Bruijn
+string, ``Move m`` points at the block's window, and the last inputs
+index into it; it wins from about n=7 (53% at n=12).  The cell tables
+write the minority entries as ``Set k 1`` (``-1`` when the majority m is
+1) and print 48 + m plus the entry, or write every entry as an absolute
+48 or 49 and print ``Output |1``.
 
 Inputs the table cannot tell apart add without doubling
 (:func:`_reads`): each class sums into one cell, which then adds its place
@@ -24,10 +28,12 @@ value's worth into I, so the table is the answers by a count a class,
 
 Size:
     O(T): 5n lines for the reads, then a newline a majority entry and 7
-    chars a minority one; n=4 parity: 205 chars.
+    chars a minority one, or about 9 chars a block of 4 or 8 entries;
+    n=4 parity: 205 chars, n=12 random 1847: 7,866 chars (16,846 before).
 """
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
@@ -84,7 +90,12 @@ def _indexed(
         "Halt",
     ]
     copied = _copied(entries, n, kept, weights)
-    return min("\n".join(full), "\n".join(sparse), copied, key=len)
+    windowed = [
+        _windowed(entries, n, kept, b)
+        for b in (1, 2, 3)
+        if not weights and b < len(kept)
+    ]
+    return min("\n".join(full), "\n".join(sparse), copied, *windowed, key=len)
 
 
 def _weight(k: int, weights: tuple[int, ...] | None) -> int:
@@ -111,6 +122,41 @@ def _copied(
     while table and not table[-1]:
         table.pop()
     return "\n".join(lines + table)
+
+
+def _windowed(entries: str, n: int, kept: list[int], b: int) -> str:
+    """Store answers as a de Bruijn string in cells; a line a block of ``2^b``.
+
+    Every ``2^b``-bit block is a window of the string, so table line H is
+    ``Move m``, m the start of block H's window (none for m = 0).  The high
+    inputs fold into H in cell 1, the last ``b`` kept into L in cell A, and
+    ``Output |*A`` prints the cell L past the moved pointer.  Ships from about
+    n=7: the 2^b + 2^b - 1 cells' ``Set`` lines outweigh the lines saved below.
+    """
+    w = 1 << b
+    # A majority-1 table takes the complement, so its common block is at 0.
+    flip = entries.count("1") * 2 > len(entries)
+    string = de_bruijn(w).translate(str.maketrans("01", "10") if flip else {})
+    start = {string[m : m + w]: m for m in range(len(string) - w, -1, -1)}
+    high, low = kept[:-b], kept[-b:]
+    index, cells = n + 1, n + 2
+    lines = [f"Set {cells + j} *{48 + int(bit)}" for j, bit in enumerate(string)]
+    for i in range(n):
+        lines.append("Input 0")
+        for group, into in ((high, 1), (low, index)):
+            if i in group:
+                cell = into if i == group[0] else i + 1
+                lines += [f"Set {cell} |0", f"Toggle {cell}"]
+                if cell != into:
+                    lines += [f"Set {into} |{into}", f"Set {into} |{cell}"]
+    # Copy reads H relative to itself, and the table starts 4 lines on.
+    lines.append(f"Set 1 {4 - 48 * ((1 << len(high)) - 1):+d}")
+    lines.append(f"Set {index} {cells - 48 * (w - 1):+d}")
+    lines += ["Copy +1 |1 1", "", f"Output |*{index}", "Halt"]
+    table = [start[entries[h : h + w]] for h in range(0, len(entries), w)]
+    while table and not table[-1]:
+        table.pop()
+    return "\n".join(lines + [f"Move {m}" if m else "" for m in table])
 
 
 def _reads(
