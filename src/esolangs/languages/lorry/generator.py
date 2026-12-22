@@ -11,11 +11,14 @@ withdraw consecutive unchanged rows in one visit, returning home to test
 the withdrawn units.  Each change adjusts the answer in depot 2 by
 ``t[j] - t[j-1]`` on the next guard's trip; depot 1 is then drained
 (unless the chain reached the last index) and the answer moved there.
+Inputs the table cannot tell apart share a weight: a group of g is one
+digit of g + 1 values, so a symmetric table's index is its count of ones
+(n=8 parity 2,770 to 322 chars).
 
 Size:
     O(n^2) prefix plus at most 12 chars per row below e = 11, or chunks
     of 16 to 64 rows from e = 11, raced from e = 9, at most 4 a row: a
-    chunk is digits of four rows, each a depot's Gray level; n=4 parity: 251
+    chunk is digits of four rows, each a depot's Gray level; n=4 parity: 134
     chars; n=10 random 1847: 4,868 chars; n=12 random 1847: 12,880 chars.
     Steps: O(T), about 16 a row for the index trips once the scratch is
     depot 2; the chunks' decoder takes up to 200,000.
@@ -214,7 +217,69 @@ def lorry(truth_table: str) -> str:
         candidates.append(head + _body(table, n, essential))
     if 0 < len(essential) < 11:
         candidates.append(_body(truth_table, n, essential, reverse=True))
+    counted = _counted(_project(truth_table, n, essential), n, essential)
+    if counted is not None:
+        candidates.append(counted)
     return min(candidates, key=len)
+
+
+def _project(truth_table: str, n: int, essential: list[int]) -> list[int]:
+    """Return the table over the essential inputs, the first most significant."""
+    t = []
+    for index in range(1 << len(essential)):
+        row = 0
+        for i, k in enumerate(essential):
+            if index >> (len(essential) - 1 - i) & 1:
+                row |= 1 << (n - k)
+        t.append(int(truth_table[row]))
+    return t
+
+
+def _counted(t: list[int], n: int, essential: list[int]) -> str | None:
+    """Index the table by how many of each interchangeable group are 1.
+
+    Inputs the table cannot tell apart share one unary weight, so a group
+    of g is a digit of g + 1 values, not 2^g rows: a symmetric table has
+    e + 1.  None when no two inputs interchange.
+    """
+    e = len(essential)
+    full = (1 << (1 << e)) - 1
+    packed = sum(bit << index for index, bit in enumerate(t))
+
+    def zero(p: int) -> int:
+        """Return the rows whose index bit ``p`` is 0."""
+        return ((1 << (1 << p)) - 1) * (full // ((1 << (2 << p)) - 1))
+
+    # Swapping two inputs moves a row with bits (1, 0) onto (0, 1).
+    group = list(range(e))
+    for i in range(e):
+        for j in range(i):
+            p, q = e - 1 - j, e - 1 - i
+            rows = zero(p) & ~zero(q)
+            if not ((packed >> ((1 << p) - (1 << q))) ^ packed) & rows:
+                group[i] = group[j]
+                break
+    sizes = [group.count(g) for g in range(e)]
+    if max(sizes, default=1) < 2:
+        return None
+    weights, span = [0] * e, 1
+    for g in reversed(range(e)):
+        if sizes[g]:
+            weights[g], span = span, span * (sizes[g] + 1)
+    table = [0] * span
+    at = [0] * len(t)
+    for index in range(1, len(t)):
+        low = index & -index
+        at[index] = at[index ^ low] + weights[group[e - low.bit_length()]]
+        table[at[index]] = t[index]
+    table[0] = t[0]
+    prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
+    prefix += "".join(
+        _add(k, weights[group[i]])
+        for i, k in enumerate(essential)
+        if (k, weights[group[i]]) != (1, 1)
+    )
+    return _chain(table, n, prefix)
 
 
 def _guard(count: int, delta: int | None = None) -> str:
@@ -407,14 +472,7 @@ def _body(
     ``reverse`` builds the index read inverted and chains the table backwards,
     so AND's one change is row 0, not the last ([ablations.reversed_index]).
     """
-    # The table over the essential inputs, first essential most significant.
-    t = []
-    for index in range(1 << len(essential)):
-        row = 0
-        for i, k in enumerate(essential):
-            if index >> (len(essential) - 1 - i) & 1:
-                row |= 1 << (n - k)
-        t.append(int(truth_table[row]))
+    t = _project(truth_table, n, essential)
     if reverse:
         t.reverse()
         prefix = min(

@@ -70,6 +70,18 @@ audited = 2026-12-22
 construction = "esolangs.languages.lorry.generator:lorry_request"
 notes = "The chain stops at the table's last change, so AND paid every row. Below 11 essential inputs the index also races read inverted, T-1-row, against the reversed table: a Horner stage adds 1-b (one, then a loop taking one back), unary weights are deposited at once and each input's loop takes its weight back, and input 1 is complemented first. AND 695 -> 614 (11.7%) at n=7, 931 -> 731 (21.5%) at n=8, 1605 -> 977 at n=10; NAND 699 -> 608, 935 -> 725; OR, NOR, parity, majority, thresh2 and random unchanged. 584 reversed programs, every table to n=3 and 150 random at n=4, 5, correct on every row (notes/research-scan/lorry_reverse.py)."
 
+[ablations.counted_index]
+kind = "replay"
+baseline_revision = "be5d4472cef17bce8d9849beb349f71709b70ccc"
+witness = { arity = 8, rule = "parity" }
+source = { before = 2770, after = 322, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.lorry.generator:lorry_request"
+notes = "Every table paid its full row index, 2^e values. Inputs the table cannot tell apart (swapping them leaves it unchanged) now share one unary weight: a group of g is a digit of g + 1 values in a mixed-radix index, raced against the other routes; a symmetric table's index is its count of ones, e + 1 rows. Parity 251 -> 134, 2770 -> 322, 10746 -> 574 at n=4, 8, 12; majority 204 -> 109, 1744 -> 253, 8153 -> 461; AND 165 -> 103, 731 -> 251, 2947 -> 463. Corpus (notes/lorry-counted/sym_check.py, step 7): 10,749 tables, 245,320 rows right, 3,999 shorter (best 91.5%), none longer; random tables have no interchangeable pair and are unchanged. Controls: two-group tables at n=3..7 (7,440 rows, notes/lorry-counted/control.py); depositing every input at weight 1 reads 10101000 row 2 wrong."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -81,7 +93,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 251
+size = 134
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.lorry.generator:lorry_request"
@@ -144,11 +156,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 54, "1" = 61, "2" = 63, "3" = 70, "4" = 67, "5" = 83, "6" = 85, "7" = 110 }, source_units = 110 }
+"00000001" = { commands_by_row = { "0" = 44, "1" = 51, "2" = 51, "3" = 58, "4" = 44, "5" = 51, "6" = 51, "7" = 76 }, source_units = 76 }
 "00001100" = { commands_by_row = { "0" = 34, "1" = 34, "2" = 41, "3" = 41, "4" = 63, "5" = 63, "6" = 74, "7" = 74 }, source_units = 81 }
-"00110110" = { commands_by_row = { "0" = 48, "1" = 55, "2" = 79, "3" = 86, "4" = 87, "5" = 116, "6" = 118, "7" = 129 }, source_units = 136 }
-"0110" = { commands_by_row = { "0" = 32, "1" = 59, "2" = 68, "3" = 79 }, source_units = 86 }
-"01101001" = { commands_by_row = { "0" = 46, "1" = 75, "2" = 77, "3" = 88, "4" = 105, "5" = 118, "6" = 120, "7" = 145 }, source_units = 145 }
-"0110100110010110" = { commands_by_row = { "0" = 64, "1" = 93, "2" = 95, "3" = 106, "4" = 123, "5" = 136, "6" = 138, "7" = 167, "8" = 159, "9" = 172, "10" = 174, "11" = 201, "12" = 202, "13" = 231, "14" = 233, "15" = 244 }, source_units = 251 }
-"1101001101101101" = { commands_by_row = { "0" = 79, "1" = 86, "2" = 92, "3" = 119, "4" = 122, "5" = 129, "6" = 153, "7" = 160, "8" = 156, "9" = 185, "10" = 187, "11" = 198, "12" = 217, "13" = 224, "14" = 230, "15" = 255 }, source_units = 255 }
-"11111110" = { commands_by_row = { "0" = 61, "1" = 68, "2" = 85, "3" = 92, "4" = 89, "5" = 96, "6" = 98, "7" = 109 }, source_units = 116 }
+"00110110" = { commands_by_row = { "0" = 46, "1" = 79, "2" = 73, "3" = 108, "4" = 79, "5" = 110, "6" = 108, "7" = 121 }, source_units = 128 }
+"0110" = { commands_by_row = { "0" = 26, "1" = 53, "2" = 46, "3" = 57 }, source_units = 64 }
+"01101001" = { commands_by_row = { "0" = 40, "1" = 67, "2" = 67, "3" = 78, "4" = 60, "5" = 71, "6" = 71, "7" = 96 }, source_units = 96 }
+"0110100110010110" = { commands_by_row = { "0" = 58, "1" = 85, "2" = 85, "3" = 96, "4" = 85, "5" = 96, "6" = 96, "7" = 123, "8" = 78, "9" = 89, "10" = 89, "11" = 116, "12" = 89, "13" = 116, "14" = 116, "15" = 127 }, source_units = 134 }
+"1101001101101101" = { commands_by_row = { "0" = 79, "1" = 86, "2" = 100, "3" = 133, "4" = 96, "5" = 103, "6" = 135, "7" = 142, "8" = 100, "9" = 133, "10" = 139, "11" = 152, "12" = 135, "13" = 142, "14" = 154, "15" = 179 }, source_units = 179 }
+"11111110" = { commands_by_row = { "0" = 55, "1" = 62, "2" = 62, "3" = 76, "4" = 55, "5" = 69, "6" = 69, "7" = 80 }, source_units = 87 }
