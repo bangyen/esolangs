@@ -11,6 +11,9 @@ rows is one step, a product with ``2**L`` (a one run adds joy before and takes
 it after), when that packs shorter.  The complement's number subtracts from 1.
 The table upside down races too, times ``2**row`` over ``2**(T-1)``: NAND's
 number becomes ``joy``, 1,294 -> 1,098 chars at n=8.
+A table symmetric in its essential inputs doubles the listener without
+squaring it, which leaves ``2**count``, under a number of its ``m + 1``
+answers by count: majority at n=12, 7,719 -> 1,270 chars.
 
 No space follows a full stop, and the cast take the shortest names.
 
@@ -31,6 +34,7 @@ from pathlib import Path
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import power, stored_play
@@ -134,12 +138,19 @@ def _nest(steps: list[tuple[str, str]]) -> str | None:
 
 
 def _packed(
-    table: str, used: list[bool], *, invert: bool, reverse: bool = False
+    table: str,
+    used: list[bool],
+    *,
+    invert: bool,
+    reverse: bool = False,
+    count: bool = False,
 ) -> str | None:
     """Return the play dividing one number by ``2**row``.
 
     With ``reverse`` the number stores the table upside down and is
-    multiplied by ``2**row`` and divided by ``2**(T-1)`` instead.
+    multiplied by ``2**row`` and divided by ``2**(T-1)`` instead.  With
+    ``count``, ``table`` is the answers by count of ones and the row is
+    that count.
     """
     stored = table.translate(str.maketrans("01", "10")) if invert else table
     if reverse:
@@ -148,13 +159,11 @@ def _packed(
     if number is None:
         return None
     play = _HEAD + "Ajax:You are joy."
+    listener = "you" if count else "the square of you"
     for kept in used:
         play += f"Ford:{_LISTEN}"
         if kept:
-            play += (
-                "Ajax:You are the product of the square of you "
-                "and the sum of I and joy."
-            )
+            play += f"Ajax:You are the product of {listener} and the sum of I and joy."
     if reverse:
         top = power(len(table) - 1)
         bit = _LOW_BIT.format(
@@ -200,6 +209,12 @@ def shakespeare(truth_table: str) -> str:
         for reverse in (False, True)
     ]
     plays.append(stored_play(table, used, _cast_pool()))
+    if (counts := symmetric_outputs(table, len(essential))) is not None:
+        plays += [
+            _packed(counts, used, invert=invert, reverse=reverse, count=True)
+            for invert in (False, True)
+            for reverse in (False, True)
+        ]
     return min(filter(None, plays), key=len)
 
 
