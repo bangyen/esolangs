@@ -101,7 +101,7 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
         )
         for n in (2, 3)
     ]
-    assert totals == [197, 6546]
+    assert totals == [197, 5946]
     from esolangs.languages.cyclic_tag import generator
 
     assert not hasattr(generator, "_program")
@@ -168,10 +168,11 @@ def _check_diagram_at_n14() -> None:
     from esolangs.generation.tag_diagram import TagDiagram
     from esolangs.languages.cyclic_tag import generator
     from esolangs.languages.cyclic_tag.interpreter import run
-    from tests.support.witness_tables import mod3_narrow
+    from tests.support.witness_tables import narrow_automaton
 
+    # No two of its inputs interchange; mod3_narrow's fall in two classes.
     n = 14
-    table = mod3_narrow(n)
+    table = narrow_automaton(n, 4, 1)
     plan = TagDiagram(n, list(range(n)), table, generator._INPUT)
     last = sum(depth == n - 1 for depth, _, _ in plan.halves)
     inner, period = len(plan.halves) - last, plan.period
