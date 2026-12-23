@@ -7,7 +7,7 @@ admitted = 2026-10-29T15:05:01-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. A complemented input multiplies by 2 - x. A table symmetric in its essential inputs skips the squaring, so the divisor is 2^count under the answers by count; parity sums the inputs mod 2."
+qualification = "the table read at its essential inputs is one integer literal, and each essential input, most significant first, squares a divisor and multiplies it by 1 + x, so the divisor is 2^row and the quotient's low bit is the answer. A complemented input multiplies by 2 - x. A table symmetric in its essential inputs skips the squaring, so the divisor is 2^count under the answers by count; parity sums the inputs mod 2. Inputs that interchange only within classes share a weight, each class one digit of the row."
 
 [ablations]
 archive_refs = [

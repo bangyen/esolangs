@@ -13,7 +13,9 @@ of the packed integer. The shorter program wins.
 
 A table symmetric in its essential inputs does not square ``p``, which
 ends as ``2**count`` under an ``N`` of the ``m + 1`` answers by count;
-parity adds the inputs and takes the sum mod 2 (:func:`_counted`).
+parity adds the inputs and takes the sum mod 2 (:func:`_counted`).  A
+table symmetric only within classes of inputs gives each class one digit
+of the row (:func:`_classed`).
 
 Size:
     Theta(T) text for the literal plus 3 lines an essential input past the
@@ -27,7 +29,9 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
     background_prefixes,
+    counted_lookup,
     essential_inputs,
+    input_weights,
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -104,8 +108,38 @@ def creativescript_v2(truth_table: str) -> str:
         best = min(best, _lookup(n, essential, shifted, mask), key=len)
     counts = symmetric_outputs(table, len(essential))
     if counts is not None:
-        best = min(best, _counted(n, essential, counts), key=len)
+        return min(best, _counted(n, essential, counts), key=len)
+    classes = counted_lookup(input_weights(truth_table, n, essential=essential))
+    if classes is not None:
+        best = min(best, _classed(classes.weights, classes.table), key=len)
     return best
+
+
+def _classed(weights: tuple[int, ...], table: str) -> str:
+    """Return the program answering ``table`` at the set inputs' summed weights.
+
+    Interchangeable inputs share a weight w (:func:`counted_lookup`) and
+    multiply ``p`` by ``1 + (2**w - 1) x``, so ``p`` is two to the index
+    (first half's count above the second's at n=12: 1,763 -> 508 chars).
+    """
+    lines = [f"set! N {int(table[::-1], 2)}", "set! one 1", "set! two 2"]
+    lines += [
+        f"set! c{weight} {(1 << weight) - 1}"
+        for weight in sorted(set(weights))
+        if weight > 1
+    ]
+    register = "p"
+    for weight in weights:
+        lines.append(f"in! {register}")
+        if not weight:
+            continue
+        if weight > 1:
+            lines.append(f"mul! {register} c{weight} {register}")
+        lines.append(f"add! {register} one {register}")
+        if register == "t":
+            lines.append("mul! p t p")
+        register = "t"
+    return "\n".join([*lines, "div! N p N", "mod! N two N", "out! N"])
 
 
 def _counted(n: int, essential: list[int], counts: str) -> str:
