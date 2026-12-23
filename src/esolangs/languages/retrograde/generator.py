@@ -18,10 +18,12 @@ Size:
     3T/2+13*2^b+2^(m+1)+11m+4b-16 (b = max(1, (n-2)//2), m = n-b);
     n=10 random 1847: 1,938 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces the tree:
-    mod3_narrow n=16 1,352 chars against 480,648.
+    narrow_automaton(16, 4, 1) 1,443 chars against 69,549.
 
     A table symmetric in its essential inputs walks to one of its outputs
     by one-count (:func:`counted_layout`): n=12 majority 200 chars.
+    Inputs it cannot tell apart otherwise share a weight, a count a class
+    ([ablations.class_weights]).
 
 Decisions:
     A symmetric table counts in unary, by position: nesting the literal
@@ -33,7 +35,12 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.retrograde.descriptor import PAIR
@@ -235,7 +242,7 @@ def lookup_layout(truth_table: str) -> TemplateLayout:
 
 
 def counted_layout(truth_table: str) -> TemplateLayout | None:
-    """Walk to the output for the one-count, or None for an unsymmetric table.
+    """Walk to the output for the one-count, or None with no inputs to count.
 
     The outputs by count of the m essential inputs sit in cells 0..m.  Each
     slot then sets a fresh cell and :data:`_MOVE` steps one cell on a 1; a
@@ -243,19 +250,27 @@ def counted_layout(truth_table: str) -> TemplateLayout | None:
     pointer ends ``n`` cells plus the count past cell m + 1.  An ignored
     input's slot only steps on.  13 chars an essential input, 2 an ignored
     one, at most 2m + 2 for the outputs and n + m + 1 to step back.
+
+    Inputs an unsymmetric table cannot tell apart share a weight: a 1 steps
+    that many cells, every one ahead still fresh, over the outputs by a
+    count a class.
     """
     n = len(truth_table).bit_length() - 1
     kept = essential_inputs(truth_table, n)
     outputs = counted_outputs(read_at(truth_table, kept, n), len(kept))
+    weights: tuple[int, ...] = tuple(int(i in kept) for i in range(n))
     if not outputs:
-        return None
-    step = _MOVE[0] + ">" + _MOVE[1] + ">"
+        classed = counted_lookup(input_weights(truth_table, n))
+        if classed is None:
+            return None
+        weights, outputs = classed
     parts: list[str | InputSlot] = [
         ">".join("*" * (bit == "1") for bit in outputs) + ">"
     ]
-    for i in range(n):
-        parts += [_INPUT, step if i in kept else ">"]
-    parts.append("<" * (n + len(kept) + 1))
+    for weight in weights:
+        step = _MOVE[0] + ">" * weight + _MOVE[1] + ">"
+        parts += [_INPUT, step if weight else ">"]
+    parts.append("<" * (n + len(outputs)))
     return layout_fragments(parts)
 
 

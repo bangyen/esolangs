@@ -114,17 +114,19 @@ def _check_shared_route() -> None:
     """The shared route answers, its bounds are exact, and each leaf counts."""
     from esolangs.languages.retrograde.shared import shared_bounds, shared_retrograde
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow
+    from tests.support.witness_tables import narrow_automaton
 
     language = esolangs.Language("Retrograde")
-    # Below n=9 the stored lookup is shorter than the shared route.
-    for table in (mod3_narrow(9),):
+    # Below n=9 the stored lookup is shorter than the shared route; no two
+    # inputs of this automaton interchange (mod3_narrow's fall in two classes).
+    for table in (narrow_automaton(9, 4, 4),):
         layout = shared_retrograde(table)
         assert layout is not None
         assert esolangs.generate("Retrograde", table).source == layout.source
         assert evaluate_generated("Retrograde", table) == table
     assert shared_bounds(layout.source) == measure("Retrograde", table, written=True)
-    assert len(esolangs.generate("Retrograde", mod3_narrow(16)).source) == 1352
+    wide = narrow_automaton(16, 4, 1)
+    assert len(esolangs.generate("Retrograde", wide).source) == 1443
     # Positive control: the last toggle (the answer's) removed, ones read zero.
     at = layout.source.rindex("*}")
     cut = layout.source[:at] + layout.source[at + 1 :]
