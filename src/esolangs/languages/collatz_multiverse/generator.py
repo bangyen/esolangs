@@ -16,12 +16,13 @@ shifted to the row by a computed jump into a run of halvings, and from
 five it races cells of plain bits (quotients.py), spelled as ``a q + b``
 from any constants (n=16 random: 187,263 -> 115,939 chars).  A table
 symmetric in its essential inputs chains them into a count that indexes
-its answers by count (:func:`_cm_counted`).
+its answers by count (:func:`_cm_counted`); inputs that interchange only
+within classes share a weight, each class one digit of the count.
 
 Size:
     O(T) for packed tables, O(n) for affine ones; the shared route is
-    about six lines a subtable, so poly n on narrow tables (mod3_narrow
-    n=16: 10,543 chars against the lookup's 455,708).
+    about six lines a subtable, so poly n on narrow tables
+    (narrow_automaton(16, 4, 1): 11,507 chars against the lookup's 14,390).
     n=10 parity: 952 chars, n=10 and: 824 chars,
     n=10 random 1847: 5,412 chars. Constants use 23n+228+20bit chars;
     n=8 zero: 412 chars. n=16 random 1847: 115,939 chars.
@@ -49,7 +50,12 @@ from esolangs.generation.lookup import (
     packed_cells,
     symmetric_outputs,
 )
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.collatz_multiverse._constants import _cm_chain, _cm_constants
@@ -422,13 +428,21 @@ def _cm_counted(table: str, n: int, essential: list[int]) -> str | None:
     ``L`` captured in ``b``.  Line ``L + c`` writes ``A[L + c]`` where count
     ``c`` answers unlike count 0, and holds a read otherwise; the printing
     line turns the cell into its character (middle band at n=12:
-    7,366 -> 1,050 chars).
+    7,366 -> 1,050 chars).  Inputs that interchange only within classes
+    share a weight ``k``, so ``w = k x + v`` adds it and ``count`` is one
+    digit a class (:func:`counted_lookup`).
     """
     counts = symmetric_outputs(read_at(table, essential, n), len(essential))
+    weight = dict.fromkeys(essential, 1)
     if counts is None:
-        return None
+        classes = counted_lookup(input_weights(table, n, essential=essential))
+        if classes is None:
+            return None
+        counts = classes.table
+        weight = {k: w for k, w in enumerate(classes.weights) if w}
     low = counts[0]
-    lines = _cm_constants({_ASCII_ZERO + int(low)})
+    heavy = {w for w in weight.values() if w > 1}
+    lines = _cm_constants({_ASCII_ZERO + int(low), *heavy})
     lines.append("b=z x+lineNumber,NOT PRINT.")
     reads = [
         f"w{k}=z x+input,NOT PRINT." if k in essential else "r=z x+input,NOT PRINT."
@@ -440,9 +454,10 @@ def _cm_counted(table: str, n: int, essential: list[int]) -> str | None:
         else:
             lines.append(reads.pop(0) if reads else "z=z x+z,NOT PRINT.")
     lines += reads
-    lines.append(f"w{essential[0]}=k1 x+b,NOT PRINT.")
+    lines.append(f"w{essential[0]}=k{weight[essential[0]]} x+b,NOT PRINT.")
     lines += [
-        f"w{later}=k1 x+w{earlier},NOT PRINT." for earlier, later in pairwise(essential)
+        f"w{later}=k{weight[later]} x+w{earlier},NOT PRINT."
+        for earlier, later in pairwise(essential)
     ]
     tail = f"negativeOne x+k{_ASCII_ZERO + 1}" if low == "1" else f"k1 x+k{_ASCII_ZERO}"
     lines.append(f"A[w{essential[-1]}]={tail},DO PRINT.")

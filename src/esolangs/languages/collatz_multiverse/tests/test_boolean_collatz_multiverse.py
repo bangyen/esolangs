@@ -46,7 +46,7 @@ class TestCollatzMultiverse:
 
     def test_cells_are_addressed_by_line_number(self) -> None:
         """The table sits in cells the writing line's own number addresses."""
-        table = "00110110" * 8
+        table = "00001011" * 8
         program = boolean.collatz_multiverse(table)
         subscripted = [line for line in program.splitlines() if "[" in line]
         placed = [line for line in subscripted if "[lineNumber]=" in line]
@@ -90,7 +90,7 @@ class TestCollatzMultiverse:
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
-        assert (plain, built) == (360799, 187743)
+        assert (plain, built) == (360799, 160510)
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
@@ -339,7 +339,7 @@ def test_balance_accepts_a_supplied_default() -> None:
 
 def test_balance_improves_the_supplied_default() -> None:
     """Shrink the rendered side without changing the truth table."""
-    table = "00001001"
+    table = "00001101"
     default = esolangs.generate("Collatz Multiverse", table).source
     balanced = boolean.balance_collatz_multiverse(table, default)
 
@@ -357,7 +357,7 @@ def test_balance_improves_the_supplied_default() -> None:
             2200,
         ),
         # A width request tries a rotated selector order from three inputs.
-        ("01000010", 30, 695),
+        ("01001010", 30, 707),
         # Three essential inputs exactly: the rotated order starts here.
         ("00000111", 1, 1545),
         # A wide table of long zero runs and dense blocks, pinned end to end.
@@ -441,7 +441,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Collatz Multiverse") == 188357
+    assert three_input_corpus_size("Collatz Multiverse") == 161124
 
 
 def _check_affine_stream() -> None:
@@ -524,12 +524,13 @@ def _check_shared_route() -> None:
         shared_collatz_multiverse,
     )
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow
+    from tests.support.witness_tables import mod3_narrow, narrow_automaton
 
-    table = mod3_narrow(16)
+    # No two inputs interchange, so the count route does not apply.
+    table = narrow_automaton(16, 4, 1)
     program = collatz_multiverse(table)
     assert program == shared_collatz_multiverse(table)
-    assert len(program) == 10543
+    assert len(program) == 11507
     for row in range(0, 1 << 16, 4093):
         got = run_collatz_multiverse(program, row_bits(row, 16))
         assert got == table[row], row

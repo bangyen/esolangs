@@ -20,7 +20,7 @@ Constants come from the packed route's halving chains (``_cm_constants``).
 
 Size:
     about six lines a subtable plus a halving chain per level's dispatch
-    line, so poly n on narrow tables (mod3_narrow n=16: 10,543 chars)
+    line, so poly n on narrow tables (narrow_automaton(16, 4, 1): 11,507 chars)
     and above the packed lookup on random tables.
 """
 
