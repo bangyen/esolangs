@@ -280,3 +280,20 @@ def test_mask_dictionary_selects_relative_complements() -> None:
         while not machine.halted:
             machine.step()
         assert io.getvalue().strip() == table[row]
+
+
+def test_interchangeable_inputs_halve_a_word_of_answers() -> None:
+    """Majority of 12 is 113 chars; a class of weight 5 halves five times."""
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(esolangs.generate("Fargo", majority).source) == 113
+    # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
+    answers = "0010110100111010001101011"
+    table = "".join(
+        answers[(r >> 1 & 0xAA).bit_count() * 5 + (r >> 1 & 0x55).bit_count()]
+        for r in range(512)
+    )
+    artifact = esolangs.generate("Fargo", table)
+    assert "^ v < < < < < v" in artifact.source
+    for r in range(512):
+        bits = [r >> (8 - j) & 1 for j in range(9)]
+        assert artifact.evaluate(bits).answer == table[r]

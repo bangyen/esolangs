@@ -13,6 +13,10 @@ before execution -- the only place the mapping appears.  A repeated node gets a
 shared definition where that is shorter (:func:`_packed_program`); the inline
 form stays a candidate on every fitting path.
 
+Where two inputs interchange, a word of answers by class count, halved
+once for each set input, races it (:func:`_counted_program`): majority at
+n=12 582 -> 113 chars.
+
 Size:
     O(T) characters, O(T) word-RAM build work; n=10 parity: 80 chars,
     n=10 random 1847: 1,100 chars. Root constants: 1/7 chars and 3/8 steps.
@@ -47,6 +51,11 @@ from string import ascii_lowercase
 from esolangs.generation import anf
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.fargo._lookup import best_lookup, lookup
@@ -395,8 +404,9 @@ def fargo(truth_table: str, width: int | None = None) -> str:
             # Folding constant subtrees only shortens the fixed-size form.
             table = lookup(truth_table, n, bits)
             if len(table) < len(packed):
-                return table
-        return packed
+                packed = table
+        counted = _counted_program(truth_table, n)
+        return counted if counted is not None and len(counted) < len(packed) else packed
     shared = _definition_program(expression)
     fitting = [
         program
@@ -404,6 +414,31 @@ def fargo(truth_table: str, width: int | None = None) -> str:
         if grid_width(program) <= width
     ]
     return min(fitting, key=len) if fitting else shared
+
+
+def _counted_program(truth_table: str, n: int) -> str | None:
+    """Halve a word of answers once for each set input of a class, or None.
+
+    The word is :func:`counted_lookup`'s table, count 0 in bit 0.  ``<``
+    halves, and ``v ^ (bit ? v ^ halved : 0)`` keeps ``v`` on a 0, so one
+    definition a weight folds its inputs' bits in; ``%`` writes the low bit.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    names = dict(zip(sorted(set(counted.weights) - {0}), ascii_lowercase, strict=False))
+    if len(names) < len(set(counted.weights) - {0}):
+        return None
+    lines = [
+        f"{name} v i ^ v : @ i ^ v {'< ' * weight}v" for weight, name in names.items()
+    ]
+    calls, bits = "", ""
+    for i, weight in enumerate(counted.weights):
+        if weight:
+            calls = f"{names[weight]} {calls}"
+            bits += f" {n - 1 - i:b}"
+    word = int(counted.table[::-1], 2)
+    return "\n".join([*lines, f"% 0 {calls}{word:b}{bits}", "$"])
 
 
 def _constant_program(bit: str) -> str:
