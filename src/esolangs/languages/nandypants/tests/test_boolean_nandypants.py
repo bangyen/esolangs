@@ -51,7 +51,7 @@ def _check_constants() -> None:
                     )
                     assert machine.state.remaining == 0
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Nandypants") == 24870
+    assert three_input_corpus_size("Nandypants") == 21101
 
 
 def _check_forward() -> None:
@@ -74,7 +74,8 @@ def _check_forward() -> None:
                 assert machine.ip > before
                 jumped |= machine.ip != before + 1
                 steps += 1
-                assert steps <= 12 * n + 18
+                # The counted row is built and stepped: six commands a cell.
+                assert steps <= 12 * n + 18 + 6 * (n // 2 + 1) ** 2
             assert io.getvalue() == table[row]
             assert io.input_char() == ord("7")
     assert jumped

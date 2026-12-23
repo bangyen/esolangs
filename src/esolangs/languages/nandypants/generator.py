@@ -19,9 +19,12 @@ its read as a = NOT x, read the rest and print x (raced; n=8 x1 162 -> 87).
 From five inputs the chains race a banked layout. Input bits stay on tape B;
 a one-hot selector on tape A dispatches to a shared suffix word by even label.
 
+Interchangeable inputs instead step tape a along a row of answers
+(:func:`_counted`): majority at n=12 688 -> 220 chars.
+
 Size:
     Theta(T / log T) blocks of O(log T) digits: Theta(T) characters; n=4
-    parity: 129 chars. n=10 random 1847: 1,355 chars.
+    parity: 80 chars. n=10 random 1847: 1,355 chars.
     Constants: 8n+11+2b characters and commands, b the answer.
 
 Decisions:
@@ -32,7 +35,13 @@ from heapq import heapify, heappop, heappush
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.nandypants._banks import bank_lookup, bank_shape
 from esolangs.runtime._program import Program
@@ -113,6 +122,9 @@ def nandypants(truth_table: str) -> str:
     chain = min(
         _chains(truth_table, n, keep=False), _chains(truth_table, n, keep=True), key=len
     )
+    counted = _counted(truth_table, n)
+    if counted is not None and len(counted) < len(chain):
+        chain = counted
     if n < 5:
         return chain
     best = chain
@@ -128,6 +140,34 @@ def nandypants(truth_table: str) -> str:
         if len(banks) < len(best):
             best = banks
     return best
+
+
+def _counted(truth_table: str, n: int) -> str | None:
+    """Step tape a right by each set input's weight, or None.
+
+    Tape a alternates a 1 with :func:`counted_lookup`'s answers, built
+    leftward from cell 0, so the pointer starts under sum 0 and rests on a
+    1: ``/ L`` jumps over the step when the bit is 0.  The answer is the
+    cell after the sum's; the 1 after that prints the byte's other bits,
+    toggled against ``b`` set to 1.  An ignored input is eight reads.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    # Two classes keep the row under (n/2 + 1)^2 cells, inside the ledger's
+    # sqrt T commands and poly n bits; more can take a cell a row.
+    if counted is None or len(set(counted.weights) - {0}) > 2:
+        return None
+    build = "^" + "".join(
+        "{^{^" if bit == "1" else "{{^" for bit in counted.table[::-1]
+    )
+    labels = iter(_odd_labels(n))
+    reads = ""
+    for weight in counted.weights:
+        if weight:
+            label = next(labels)
+            reads += f"/{label}{'}}' * weight}{label}///////"
+        else:
+            reads += "////////"
+    return build + reads + "}\\}v^\\\\\\^\\\\^\\\\"
 
 
 def _chains(truth_table: str, n: int, *, keep: bool = False) -> str:
