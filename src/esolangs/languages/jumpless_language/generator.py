@@ -35,7 +35,7 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     read_at,
 )
@@ -53,9 +53,12 @@ def jumpless_language(truth_table: str) -> str:
         return "\n".join([*lines, f"Set 0 *{48 + int(bit)}", "Output 0", "Halt"])
     entries = read_at(truth_table, kept, n)
     programs = [_indexed(entries, n, kept)]
-    counted = counted_lookup(WeightedLookup((1,) * len(kept), entries))
-    if counted is not None:
-        programs.append(_indexed(counted.table, n, kept, counted.weights))
+    programs += (
+        _indexed(answers, n, kept, weights)
+        for weights, answers in counted_lookups(
+            WeightedLookup((1,) * len(kept), entries)
+        )
+    )
     return min(programs, key=len)
 
 
