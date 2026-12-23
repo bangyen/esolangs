@@ -10,7 +10,7 @@ folding_constant = "there is no branch to skip a span, and a constant span is al
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the inputs fold into one index I = idx + 48(2^n - 1) by doubling and adding, each copied onto an absolute 0 so that either reading of Input gives absolute 48 or 49; Copy +1 |1 1 runs table instruction I, a Move 1 for a minority entry, and Output prints the majority or minority character the pointer then names. A table symmetric in its essential inputs adds without doubling, so I is the count of ones over a table of the answers by count. From about n=7 a table instruction covers a block of 2^b entries (b up to 3): the cells hold a de Bruijn string of order 2^b, the instruction is Move to the block's window, and Output |*A adds the last b inputs' index L."
+qualification = "input i is read into cell i, an absolute 48 or 49, and toggled so that it adds; the inputs fold into one index I = idx + 48(2^n - 1) in the first one's cell by doubling and adding; Copy +1 |0 1 runs table instruction I, a Move 1 for a minority entry, and Output prints the majority or minority character the pointer then names. A table symmetric in its essential inputs adds without doubling, so I is the count of ones over a table of the answers by count. From about n=7 a table instruction covers a block of 2^b entries (b up to 3): the cells hold a de Bruijn string of order 2^b, the instruction is Move to the block's window, and Output |*A adds the last b inputs' index L."
 
 [ablations]
 version = 1
@@ -20,7 +20,7 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "65df9a3af37b6e655b727e6163b395ae87785c8c"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 259, after = 221, unit = "chars" }
+source = { before = 259, after = 185, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -28,11 +28,23 @@ audited = 2026-12-22
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
 notes = "The symmetric route added its inputs undoubled only when every essential input was interchangeable. Each input already has its own cell, so a class of interchangeable inputs (generation.projection.counted_lookup) now sums into its first one's cell, the weight-1 class's being the index, and each other sum adds its place value into the index a binary place at a time, doubling itself between: about two lines a bit of the weight a class. The table is the answers by a count a class. One class is the old symmetric route, byte-identical. chars at n=6 / 8 / 10 / 12: first half's count above the second's 500 -> 328, 1208 -> 442, 3827 -> 558, 14194 -> 692; even inputs' count above the odd ones' 499 -> 325, 1207 -> 438, 3826 -> 553, 14193 -> 686; row divisible by 3 501 -> 329, 1167 -> 437, 3564 -> 541, 12875 -> 669; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/jumpless-classes/changed_check.py, step 7): 10,749 tables, 2,831 programs changed, their 69,128 rows right, 2,831 shorter (best 19.1%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; dropping the first doubling of a sum halts on a missing instruction."
 
+[ablations.direct_reads]
+kind = "replay"
+baseline_revision = "290980ce78787e9c21d5e5f73febec6647eb4f8c"
+witness = { arity = 3, rule = "parity" }
+source = { before = 161, after = 134, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
+notes = "Each essential input was read into cell 0 and copied onto a fresh absolute 0 with Set, because revision 208032 left open whether Input stores a relative or an absolute value. Revision 208246 says absolute, so input i is read into cell i and the copy goes: one line and one step an essential input. Ships on the execution bar: steps over every row of the 256 three-input tables 38,144 -> 32,384 (15.1% fewer), no table slower or larger. At n=9 one of 49 tables runs slower, where the size race picks another table. Size alone misses the bar: random 200 tables n=4 / 5 / 6 / 7 / 8 save 13.5 / 12.7 / 11.2 / 9.1 / 7.3%; parity, majority, and, or save 20.2 to 21.7% at n=8 and 20.9 to 22.8% at n=12. n=3 total 45,576 -> 39,096 chars. No added path or state: cell 0's special cases are removed. Ignored inputs share the first one's cell, since Input 10 is a character over Input 0. Check: 392 tables at n=1..12, 8,984 rows right."
+
 [ablations.windowed_table]
 kind = "replay"
 baseline_revision = "e807cde5df1d3e20461dab21fd994cf58c651c62"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4583, after = 2473, unit = "chars" }
+source = { before = 4583, after = 2373, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -60,7 +72,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 205
+size = 169
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
@@ -69,7 +81,7 @@ construction = "esolangs.languages.jumpless_language.generator:jumpless_language
 arity = 12
 rule = "random"
 seed = 1847
-size = 7866
+size = 7755
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
@@ -79,7 +91,7 @@ version = 3
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
 
 [resource_evidence.execution]
-# Straight-line but for one Copy: 5n - 2 lines of reads, then the offset,
+# Straight-line but for one Copy: 4n - 2 lines of reads, then the offset,
 # the Copy, the copied entry, Output and Halt.
 growth = "poly n"
 unit = "steps"
@@ -103,11 +115,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 161 }
-"00001100" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 143 }
-"00110110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 186 }
-"0110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13 }, source_units = 115 }
-"01101001" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 161 }
-"0110100110010110" = { commands_by_row = { "0" = 22, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 22, "8" = 22, "9" = 22, "10" = 22, "11" = 22, "12" = 22, "13" = 22, "14" = 22, "15" = 22 }, source_units = 205 }
-"1101001101101101" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 257 }
-"11111110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18 }, source_units = 161 }
+"00000001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 134 }
+"00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 125 }
+"00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 159 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 97 }
+"01101001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 134 }
+"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 169 }
+"1101001101101101" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21, "8" = 21, "9" = 21, "10" = 21, "11" = 21, "12" = 21, "13" = 21, "14" = 21, "15" = 21 }, source_units = 221 }
+"11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 134 }
