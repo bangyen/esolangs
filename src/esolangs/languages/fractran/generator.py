@@ -3,8 +3,8 @@
 From eight essential inputs the packed exponents are several words a fraction
 ([ablations.chunked_words_20261220]).  A table symmetric in its essential
 inputs puts them all on the prime 3, whose exponent is then their count, and
-spends a fraction a count.  Inputs that interchange only within classes are
-weighted on 3, and a fraction answers a tuple of class counts.
+spends a fraction a run of equal answers.  Any other table is counted by the
+signed sum of its inputs where few sums decide it, as in a comparison.
 
 Size:
     Worst-case Theta(T) text; n=10 parity: 98 chars,
@@ -13,6 +13,7 @@ Size:
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import islice
 
@@ -27,6 +28,8 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    read_at,
+    signed_sum,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import TemplateLayout
@@ -178,8 +181,7 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             or _widest(lookup.source) <= max(width, _widest(layout.source))
         ):
             layout = lookup
-    if (classes := counted_lookup(input_weights(truth_table, n))) is not None:
-        counted = _counted(*classes)
+    for counted in _count_layouts(truth_table, n):
         if len(counted.source) < len(layout.source) and (
             width is None
             or _widest(counted.source) <= max(width, _widest(layout.source))
@@ -188,20 +190,38 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     return wrap_fractions(layout, width)
 
 
+def _count_layouts(truth_table: str, n: int) -> Iterator[TemplateLayout]:
+    """Yield the table's counts by class, then by signed sum from either end."""
+    if (classes := counted_lookup(input_weights(truth_table, n))) is not None:
+        yield _counted(*classes)
+    used = essential_inputs(truth_table, n)
+    if (signed := signed_sum(read_at(truth_table, used, n), len(used))) is None:
+        return
+    weight = dict(zip(used, signed.weights, strict=True))
+    weights = tuple(weight.get(i, 0) for i in range(n))
+    yield _counted(weights, signed.outputs)
+    yield _counted(tuple(-w for w in weights), signed.outputs[::-1])
+
+
 def _counted(weights: tuple[int, ...], counts: str) -> TemplateLayout:
     """Return the template whose essential inputs are counted on the prime 3.
 
     The exponent of 3 is their count of ones, or the weighted count where
     they interchange only within classes (:func:`_class_primes`).  From the
-    top count down to the first that answers unlike zero ones, a fraction
-    takes exactly its count's power of 3 and sets or clears the 2; ``1/3``
-    then drains the lower counts, whose answer the start holds.  The top run
-    of equal answers may instead take one fraction that leaves a marker,
-    which two more pass back and forth to drain the 3s before any lower
-    count's fraction sees them.  Drains of ``n + 1`` counts or more take
-    powers of ``n + 1`` 3s, so a run stays under ``2n`` steps a power.
-    Majority at n=12: 1,057 -> 75 chars; two classes of six: 809 -> 348.
+    top count down to the first that answers unlike the least, a fraction a
+    run of equal answers takes the 3s of the run's least count and sets or
+    clears the 2.  The rest of the count then falls among the least counts,
+    whose answer the start holds and ``1/3`` drains; a longer run is cut.
+    The top run may instead take one fraction that leaves a marker, which
+    two more pass back and forth to drain the 3s before any lower count's
+    fraction sees them.  Drains of ``n + 1`` counts or more take powers of
+    ``n + 1`` 3s, so a run stays under ``2n`` steps a power.  A negative
+    weight takes its 3s from as many as the start holds, so ``counts`` begins
+    at the least sum.
+    Majority at n=12: 1,057 -> 57 chars; two classes of six: 809 -> 66;
+    a < b: 2,840 -> 149.
     """
+    offset = -sum(weight for weight in weights if weight < 0)
     low = counts[0]
     kept = len(counts) - len(counts.lstrip(low))
     turn = {"0": "2/", "1": "1/2*"}[low]
@@ -217,11 +237,14 @@ def _counted(weights: tuple[int, ...], counts: str) -> TemplateLayout:
             found.insert(0, found[0] * (len(weights) + 1))
         return found
 
-    def exact(top: int) -> list[str]:
-        return [
-            ("1/" if counts[c] == low else turn) + power(c)
-            for c in range(top, kept - 1, -1)
-        ]
+    def answers(top: int) -> list[str]:
+        """A fraction a run of equal answers, cut where it is over ``kept`` long."""
+        found = []
+        while top >= kept:
+            least = max(top - kept + 1, len(counts[: top + 1].rstrip(counts[top])))
+            found.append(("1/" if counts[top] == low else turn) + power(least))
+            top = least - 1
+        return found
 
     drain = [f"1/{power(stride)}" for stride in strides(kept - 1)]
     ignored = [f"1/{spare[0]}"] * (0 in weights)
@@ -236,16 +259,17 @@ def _counted(weights: tuple[int, ...], counts: str) -> TemplateLayout:
         ),
         f"{mark}/{other}",
         f"{mark}/{power(last)}",
-        *exact(last - 1),
+        *answers(last - 1),
         *drain,
         close,
     ]
     fractions = min(
-        exact(len(counts) - 1) + drain, marked, key=lambda f: sum(map(len, f)) + len(f)
+        answers(len(counts) - 1) + drain,
+        marked,
+        key=lambda f: sum(map(len, f)) + len(f),
     )
-    return fraction_template(
-        bases, [*loads, *fractions, *ignored], root="2" if low == "1" else ""
-    )
+    root = ["2"] * (low == "1") + [power(offset)] * (offset > 0)
+    return fraction_template(bases, [*loads, *fractions, *ignored], root="*".join(root))
 
 
 def _class_primes(
@@ -254,13 +278,20 @@ def _class_primes(
     """Each input's base, the fractions loading classes onto 3, three free primes.
 
     A class of weight w is on ``3**w`` where that is a base the interpreter
-    indexes and shorter, else on a prime p of its own under ``3^w/p``.  An
-    ignored input is on the first free prime.
+    indexes and shorter, else on a prime p of its own under ``3^w/p``, or
+    ``1/3^w*p`` for a weight of -w.  An ignored input is on the first free prime.
     """
-    heavy = sorted({weight for weight in weights if weight > 1})
+    heavy = sorted({weight for weight in weights if weight not in (0, 1)}, key=abs)
     primes = iter(_primes(len(heavy) + 5)[2:])
     base, loads, prime = {1: 3}, [], next(primes)
     for weight in heavy:
+        if weight < 0:
+            taken = 3**-weight * prime if weight > -6 else SMALL_BASE + 1
+            small = str(taken) if taken <= SMALL_BASE else f"3^{-weight}*{prime}"
+            base[weight] = prime
+            loads.append(f"1/{small}")
+            prime = next(primes)
+            continue
         load = f"3^{weight}/{prime}"
         extra = len(str(3**weight)) - len(str(prime)) if weight < 6 else 0
         if weight < 6 and weights.count(weight) * extra <= len(load):
