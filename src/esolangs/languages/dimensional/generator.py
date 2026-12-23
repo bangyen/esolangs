@@ -45,6 +45,7 @@ from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import change_points, constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
     symmetric_lookup,
 )
@@ -60,6 +61,8 @@ _INDEX, _PLANE = 1, 3
 # Double on the return pass: 9 steps per unit instead of 13.
 _DOUBLE = "{1<1>2}{2<2>1>1}"
 _COUNTER = 4
+# The plane of answers above two dimensions a class (:func:`_grid_lookup`).
+_GRID_PLANE = 9
 _READ = "d>!0"
 _FLIP = str.maketrans("01", "10")
 # Move the painted bit c onto a fresh cell as -c; 49 more then prints 1 - c.
@@ -114,6 +117,10 @@ def _program(truth_table: str, width: int | None = None) -> str:
     if counted := symmetric_lookup(WeightedLookup(weights, truth_table)):
         reads = "".join(_READ if weight else "d" for weight in counted.weights)
         candidates.append(_painted_lookup(counted.table, reads))
+    elif (counted := counted_lookup(WeightedLookup(weights, truth_table))) and (
+        grid := _grid_lookup(counted)
+    ):
+        candidates.append(grid)
     if n >= 11:
         # A painted slot's key costs about n workspace bits, so from eleven
         # inputs a lookup sets at most T/n slots: '+' runs or ':' bytes.
@@ -155,6 +162,41 @@ def _painted_lookup(table: str, reads: str) -> str:
     else:
         tail = "+" * _ASCII_ZERO
     return painted + reads + f">{_PLANE}" + tail + "."
+
+
+def _grid_lookup(counted: WeightedLookup) -> str | None:
+    """Return the program counting each class of inputs along its own axis.
+
+    A read of a 1 moves along the dimension it holds, so ``+`` twice more a
+    class sends class c's ones along dimension 2c + 1; its zeros move
+    along 2c, which the read clears.  The answers stand at the counts, on
+    plane 9.  None past the four classes nine dimensions hold.  Two classes
+    of six at n=12: 1,903 -> 206 chars.
+    """
+    weights, table = counted
+    classes = sorted(set(weights) - {0})
+    if len(classes) > (_GRID_PLANE - 1) // 2:
+        return None
+    painted, at = [f">{_GRID_PLANE}"], [0] * len(classes)
+    for index in (i for i, bit in enumerate(table) if bit == "1"):
+        left = index
+        to: list[int] = []
+        for weight in reversed(classes):
+            to.insert(0, left // weight)
+            left %= weight
+        for c, (old, new) in enumerate(zip(at, to, strict=True)):
+            axis = 2 * c + 1
+            painted.append(f"!{axis}" if new < old else "")
+            painted.append(f">{axis}" * (new if new < old else new - old))
+        painted.append("+")
+        at = to
+    painted += [f"!{2 * c + 1}" for c, old in enumerate(at) if old]
+    reads = [
+        "d" + "++" * (c := classes.index(w)) + f">!{2 * c}" if w else "d"
+        for w in weights
+    ]
+    ends = [f"<{_GRID_PLANE}", *reads, f">{_GRID_PLANE}", "+" * _ASCII_ZERO, "."]
+    return "".join(painted + ends)
 
 
 def _guarded_lookup(table: str, n: int) -> str:

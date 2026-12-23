@@ -132,6 +132,10 @@ def _check_coordinate_route() -> None:
             assert (io.getvalue(), io.reads) == (table[row], n)
 
 
+#: The counted routes off, for a test of the painted or byte lookup.
+_NO_COUNTS = dict.fromkeys(("symmetric_lookup", "counted_lookup"), lambda _: None)
+
+
 class TestDimensional:
     def test_a_bare_move_is_the_addressing(self) -> None:
         """A bare >/< takes its dimension from the cell, which is the point."""
@@ -143,7 +147,7 @@ class TestDimensional:
             assert evaluate_generated("Dimensional", "0001") == "0000"
             assert corrupted.called
         # Parity's inputs interchange; this pins the doubled index.
-        with patch.object(boolean, "symmetric_lookup", return_value=None):
+        with patch.multiple(boolean, **_NO_COUNTS):
             program = boolean.dimensional("0110")
         bare = [
             i
@@ -164,7 +168,7 @@ class TestDimensional:
         # A ones-heavy table stores its complement's bytes, a zero run, and
         # decodes through swapped landings.
         full, spaced = "0" + "1" * 255, "01" * 127 + "11"
-        with patch.object(boolean, "symmetric_lookup", return_value=None):
+        with patch.multiple(boolean, **_NO_COUNTS):
             assert boolean._SWAPPED in boolean.dimensional(full)
             assert len(boolean.dimensional(full)) < len(boolean.dimensional(spaced))
         parity = "".join("1" if (i).bit_count() % 2 else "0" for i in range(64))
@@ -184,7 +188,7 @@ class TestDimensional:
                 assert result.answer == table[row]
                 assert result.observation.input_position == 2 * n - 1
         either = "0" + "1" * 255
-        with patch.object(boolean, "symmetric_lookup", return_value=None):
+        with patch.multiple(boolean, **_NO_COUNTS):
             assert boolean._SWAPPED in esolangs.generate("Dimensional", either).source
 
     def test_a_sparse_table_with_trailing_zeros_executes(self) -> None:
