@@ -28,7 +28,11 @@ Size:
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import counted_lookup, input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookups,
+    input_weights,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -48,7 +52,15 @@ def _layout(truth_table: str) -> TemplateLayout:
     lookup = input_weights(truth_table, n)
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 16,590 -> 282 chars.
-    weights, table = counted_lookup(lookup) or lookup
+    return min(
+        map(_drawn, counted_lookups(lookup) or [lookup]),
+        key=lambda layout: len(layout.source),
+    )
+
+
+def _drawn(lookup: WeightedLookup) -> TemplateLayout:
+    """Draw the table's writes and a detour an input."""
+    weights, table = lookup
     # Index i's complement sits i + 1 cells below where the inputs start.
     writes = ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
     top: list[TemplateToken] = []
