@@ -12,8 +12,9 @@ Narrow widths fold the table into a block of columns, which the fish reaches
 by snaking down.  A parity table needs no table at all, and another symmetric
 one adds its bytes over m + 1 entries ([ablations.symmetric_count]); inputs
 that interchange only within classes add theirs times a weight a class.  The
-bytes stay raw and one subtraction clears their 48s (:func:`_counted`; n=12:
-middle band 44 cells, two classes of six 82).  From n=3 the
+bytes stay raw and one subtraction clears their 48s (:func:`_summed`; n=12:
+middle band 44 cells, two classes of six 82).  So does the row index of any
+other table through n=5 (n=4 random: 35 cells against 56 packed).  From n=6 the
 generic default is one row while coordinates are exact: the code, six powers of
 two, and six entries a cell ([ablations.packed_row]).  A constant half of the
 first input is raced as the live half plus one cell its rows are steered to;
@@ -21,7 +22,7 @@ with neither half constant, a constant quarter of the first two inputs is too.
 
 Size:
     O(T) generic default: about T/6 cells while packed coordinates are exact,
-    then 2T cells with integer addressing; n=16 parity: 71 chars,
+    then T cells with integer addressing; n=16 parity: 71 chars,
     n=10 random 1847: 267 chars.
     Constants use 2n+3 cells/commands in one row, with
     7+bl(2n+3)+bl(n) written bits; narrow requests snake or use one column.
@@ -145,20 +146,20 @@ def _folded_quarter(live: str, q: int, digit: str, n: int) -> str:
 
 def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
     weights, table = projected
-    # Through four inputs one line wins: n=3 random area -28%.
-    plain = min(plain, _inline(_lookup_reads(weights), table), key=grid_rank)
+    # Through five inputs one line beats packing: n=4 random area -37%.
+    plain = min(plain, _summed(weights, table), key=grid_rank)
     # Symmetric within classes of inputs: each bit is scaled by its class's
     # weight, and the entries are a count a class.
     symmetric = symmetric_lookup(projected) or counted_lookup(projected)
     if symmetric is not None:
         # A symmetric table adds its bits and indexes m + 1 entries
         # ([ablations.symmetric_count]).
-        plain = min(plain, _counted(*symmetric), key=grid_rank)
+        plain = min(plain, _summed(*symmetric), key=grid_rank)
     # Area decides; packing can cost more text at low arities.
     return min(packed, plain, key=grid_rank)
 
 
-def _counted(weights: tuple[int, ...], table: str) -> str:
+def _summed(weights: tuple[int, ...], table: str) -> str:
     """Index ``table`` by the weighted sum of the raw bytes, on one line.
 
     Every byte is 48 over its bit, so one subtraction of 48 times the weights'
@@ -167,9 +168,14 @@ def _counted(weights: tuple[int, ...], table: str) -> str:
     reads = _weighted_reads(weights)
     offset = 48 * sum(weights)
     column = len(reads) + len("-0go;")
-    while len(code := f"{reads}{_literal(offset - column)}-0go;") > column:
+    while True:
+        shift = offset - column
+        # A lone input behind many ignored ones has its column past its 48.
+        sign = "-" if shift >= 0 else "+"
+        code = f"{reads}{_literal(abs(shift))}{sign}0go;"
+        if len(code) <= column:
+            return code.ljust(column) + table
         column += 1
-    return code.ljust(column) + table
 
 
 def _weighted_reads(weights: tuple[int, ...]) -> str:
@@ -224,20 +230,6 @@ def _literal(value: int) -> str:
     if len(small) > 3 and value < 0x110000 and chr(value).isprintable():
         return f"'{chr(value)}'"
     return small
-
-
-def _inline(reads: str, table: str) -> str:
-    """Hold the table on the code's own line, after the ``;``.
-
-    One line of ``code + table`` cells against two of the longer: 66 cells
-    against 108 for a count of threshold-2 on seven of eight inputs.
-    """
-    # The literal's length moves the column, so pad with no-op spaces to the
-    # first column whose code fits.
-    column = len(f"0{reads}+0g68*-n;")
-    while len(code := f"0{reads}{_small(column)}+0g68*-n;") > column:
-        column += 1
-    return code.ljust(column) + table
 
 
 def _small(value: int) -> str:
