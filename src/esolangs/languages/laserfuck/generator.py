@@ -10,7 +10,7 @@ linear-space lookup by area, and from eight inputs a lookup that rewrites one
 chunk of cells a grid row (:mod:`._chunks`); it is built only when its rows
 times 2n + 1 undercut the lookup, which keeps generation O(T) and never skips
 a winner.  Inputs the table cannot tell apart share one lookup weight
-(:func:`~esolangs.generation.projection.counted_lookup`), so a symmetric
+(:func:`~esolangs.generation.projection.counted_lookups`), so a symmetric
 table presets n + 1 cells: n=10 majority 2,641 -> 1,096 chars.  Constants
 without a width read into one cell, zero it with a ring, then add their
 answer bit.
@@ -18,7 +18,7 @@ answer bit.
 Size:
     Weighted lookup with two answers a cell, snaked to a width that
     minimizes area, or a chunk a row: 1.4T chars at n=14 random 1847;
-    n=4 random 1847: 460 chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
+    n=4 random 1847: 440 chars, n=5 random 1847: 608 chars, n=6 random 1847: 782 chars,
     n=10 random 1847: 2,749 chars. The
     counted lookup takes symmetric tables: n=8 and: 888 chars,
     n=16 and: 1,764 chars.
@@ -51,7 +51,7 @@ from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
 )
@@ -608,17 +608,17 @@ def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
         lookups.append(_laserfuck_snaked(projected, paired=False))
     if essential > 1:
         lookups.append(_laserfuck_snaked(projected))
-    if (counted := counted_lookup(projected)) is not None:
+    for counted in counted_lookups(projected):
         # Interchangeable inputs share a weight ([ablations.counted_weights]):
         # a symmetric table presets essential + 1 cells, not 2^essential.
         lookups += [
             _laserfuck_weighted(counted),
             _laserfuck_snaked(counted, paired=False),
         ]
-        # Two answers a cell need the last read to be the lowest digit, alone:
+        # Two answers a cell need the last read alone to weigh an odd unit:
         # paired on a shared digit, 01001001 reads row 0 as 1.
         last = max(i for i, weight in enumerate(counted.weights) if weight)
-        if counted.weights.index(1) == last:
+        if [i for i, weight in enumerate(counted.weights) if weight % 2] == [last]:
             lookups.append(_laserfuck_snaked(counted))
     if essential >= _CHUNKED_FROM:
         lookups += [

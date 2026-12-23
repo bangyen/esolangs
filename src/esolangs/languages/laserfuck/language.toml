@@ -26,7 +26,7 @@ qualification = "above six inputs the pruned tree races a weighted lookup; from 
 "00000000000000000000000000000001" = { commands_by_row = { "0" = 2144, "1" = 2144, "16" = 2149, "31" = 2168 }, source_units = 532 }
 "00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
 "00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
-"00110110" = { commands_by_row = { "0" = 302, "1" = 298, "2" = 298, "3" = 294, "4" = 298, "5" = 294, "6" = 294, "7" = 290 }, source_units = 368 }
+"00110110" = { commands_by_row = { "0" = 282, "1" = 278, "2" = 278, "3" = 274, "4" = 278, "5" = 274, "6" = 274, "7" = 270 }, source_units = 346 }
 "0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 641, "1" = 645, "32" = 617, "63" = 609 }, source_units = 782 }
 "0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
 "01101001" = { commands_by_row = { "0" = 282, "1" = 278, "2" = 278, "3" = 274, "4" = 278, "5" = 274, "6" = 274, "7" = 270 }, source_units = 346 }
@@ -131,7 +131,7 @@ version = 1
 arity = 4
 rule = "random"
 seed = 1847
-size = 460
+size = 440
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
