@@ -38,7 +38,7 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -75,20 +75,23 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments(("0,", *(_INPUT,) * n, bit))
-    counted = None
     used = essential_inputs(truth_table, n)
     weights, table = lookup = input_weights(truth_table, n)
     outputs = counted_outputs(table, len(used))
-    classed = counted_lookup(lookup) if outputs is None else None
-    if outputs is not None:
-        classed = WeightedLookup(tuple(map(bool, weights)), outputs)
-    if classed is not None:
+    if outputs is None:
+        lookups = counted_lookups(lookup)
+    else:
+        lookups = [WeightedLookup(tuple(map(bool, weights)), outputs)]
+    counted = []
+    for classed in lookups:
         # A set bit advances a complete two-row cell a unit of its weight,
         # interchangeable inputs sharing one; use each cell's first entry.
         # An ignored input appends nothing: its command is a bare ``0``.
         reads = "".join(_read(2 * weight) for weight in classed.weights)
         rows = "".join("1" + answer + "00100" for answer in classed.table)
-        counted = layout_fragments((f"{reads}110{rows},", *(_INPUT,) * n, _SENTINEL))
+        counted.append(
+            layout_fragments((f"{reads}110{rows},", *(_INPUT,) * n, _SENTINEL))
+        )
     # An ignored input appends nothing either way: its command is a bare ``0``.
     reads = "".join(_read(weight) for weight in weights)
     rows = "".join(
@@ -98,9 +101,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         (f"{reads}1{_SENTINEL}0{rows},", *(_INPUT,) * n, _SENTINEL)
     )
     # Counting costs a fixed 9 characters more, so it loses only below n=3.
-    best = positional
-    if counted is not None and len(counted.source) < len(positional.source):
-        best = counted
+    best = min([positional, *counted], key=lambda layout: len(layout.source))
     if len(used) < 2:
         return best
     projected = read_at(truth_table, used, n)
