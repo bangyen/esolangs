@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
+from math import isqrt
 from typing import Any
 
 from esolangs import ExecutionBudgetError, ExecutionLimits, Language
@@ -156,3 +157,49 @@ def check_endless(
     assert isinstance(result.error, ExecutionBudgetError), result
     if output is not None:
         assert result.observation.output == output
+
+
+def prime_rules(
+    machine: Machine, start: tuple[int, int]
+) -> tuple[list[tuple[int, int]], int, int]:
+    """Return rules on one number, the prime of the halt, and the first number.
+
+    The number is ``3^x 5^y`` times a prime for the state.  A rule ``(q, p)`` makes
+    it ``n p / q`` where ``q`` divides it.  They run in order, over and over.
+    ``machine`` is what ``reporting`` returned, and what that added is left out.
+    """
+    machine = machine[:-REPORTING]
+    size = len(machine)
+    # State ``s`` has a second prime, for a decrement that stays in it.
+    primes = [
+        n
+        for n in range(7, 40 * size + 40)
+        if all(n % d for d in range(2, isqrt(n) + 1))
+    ]
+    again = primes[size + 1 :]
+    rules = []
+    for state, (op, arg, *to) in enumerate(machine):
+        here, counter = primes[state], 3 + 2 * arg
+        first, *other = (primes[min(j, size)] for j in to)
+        if op == "inc":
+            rules.append((here, first * counter))
+            continue
+        stays = first == here
+        rules.append((here * counter, again[state] if stays else first))
+        rules.append((here, other[0]))
+        if stays:
+            rules.append((again[state], here))
+    rules = [(old, new) for old, new in rules if old != new]
+    return rules, primes[size], 3 ** start[0] * 5 ** start[1] * primes[0]
+
+
+def prime_counters(value: int) -> str:
+    """Return the counters of ``2^k 3^x 5^y`` as ``reporting`` prints them."""
+    counts = []
+    for prime in (2, 3, 5):
+        counts.append(0)
+        while value % prime == 0:
+            value //= prime
+            counts[-1] += 1
+    assert value == 1
+    return "1" * counts[1] + "0" + "1" * counts[2]

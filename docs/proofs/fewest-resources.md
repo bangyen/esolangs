@@ -13,6 +13,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | INTERCAL | two variables that are stashed | one stack |
 | FALSE | the stack, with calls that nest without a limit | one stack |
 | Container, EGL, Emblema, Markont, OwO | two numbers that grow | one counter |
+| 3x | [two numbers](#3x) under fixed keys | halting is decidable |
 | REFRACTRAN | its one number | finite-state |
 | SendStuff | its one number, with two sends waiting | one stack |
 | Algebraic Programming Language | functions of one argument | no data |
@@ -20,6 +21,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | Piet | one number on the stack and [one item above it](#piet) | one stack |
 | Q-BAL | one variable | finite-state, but for the line number |
 | Shakespeare | one character with a value | no data |
+| Super SNUSP | [one cell](#super-snusp) and two items on the stack | one stack |
 | Whitespace | one number on the stack and one item above it, without the heap | [no data](#whitespace) |
 
 - **INTERCAL.** A variable has 16 or 32 bits and at most 79 `NEXT`s are open. So only what is stashed
@@ -38,14 +40,14 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 
 ## One number
 
-The last six multiply and find remainders. So one number `2^a 3^b` holds both counters: an
+The last seven multiply and find remainders. So one number `2^a 3^b` holds both counters: an
 increment multiplies it by 2 or 3, and a test is whether it divides. No other value is kept from one step to the
 next.
 
 Each has a second compiler in its class test that does this. They run the 162 machines of
 [the others](turing-completeness.md) that halt within 300 steps, and print or return the same counters.
 
-**Nothing bounded is needed besides,** but in Blindfolded Arithmetic, Piet and Whitespace.
+**Nothing bounded is needed besides,** but in Blindfolded Arithmetic, Piet, Super SNUSP and Whitespace.
 
 - **Algebraic Programming Language.** Each function has the number as its one argument.
 - **Blindfolded Arithmetic.** The number is `i`, and holds the state too. Each rule sets `a` before it
@@ -55,6 +57,32 @@ Each has a second compiler in its class test that does this. They run the 162 ma
 - **Q-BAL.** The number is the one variable. The remainder is added to the line number at once.
 - **Shakespeare.** Two characters, and only Juliet's value matters. Romeo speaks, and his value is only set to be
   printed. With one character nothing has a value but 0, since a sentence sets the other one on stage.
+
+### 3x
+
+Here the stack has a fixed height and the keys of the variables are fixed. Else one number is enough: the
+[first compiler](turing-completeness.md#the-other-languages) keeps a tape of bits, a key for each cell, and
+only the head's place grows.
+
+**Two.** The counters are two variables and the state a third. Loops that run once pick the state's lines.
+
+**One.** Say that what is kept past a loop's test is one number `N` and a rest with finitely many cases, and
+that nothing is read. `x` is `(c - b) / a`, so every value is a rational function of `N`, which the place and the
+rest give. A test only tells whether one is 0, and a key only whether one is a fixed key. So each case has finitely
+many `N` that are told apart, or on which `x` divides by 0. All others go the same way, which halts or comes
+round to a cycle that puts `G(N)` for `N`, with `G` a rational function. Whether `N, G(N), G(G(N)), ...` meets
+one of the finitely many `N` that leave the cycle is decidable:
+
+- If `G` is constant, look at two rounds.
+- If `G` has degree 1, `N` is a ratio of two sequences that a 2 by 2 matrix makes. Meeting a given value is a zero
+  of a linear recurrence of order 2, which is decidable.
+- If `G` has degree 2 or more, the size of numerator and denominator grows from some bound on, which `G` gives.
+  Below it there are finitely many fractions. So the sequence repeats, or passes every one of the `N` for good.
+
+If it does, the run goes on from one of finitely many pairs of a case and an `N`. So it halts, stays in a cycle, or
+comes to a pair again. ∎
+
+[The test](../../src/esolangs/languages/three_x/tests/test_three_x_class.py) runs the compiler with two numbers.
 
 ### Blindfolded Arithmetic
 
@@ -80,6 +108,17 @@ input, and it is within two passes or never.
 
 [The test](../../src/esolangs/languages/blindfolded_arithmetic/tests/test_blindfolded_arithmetic_class.py) runs
 the 162 machines on `a` and `i` alone, in at most 1,422 lines.
+
+### Super SNUSP
+
+The cell is `n = 3^x 5^y P` and the program the rules of [Blindfolded Arithmetic](#blindfolded-arithmetic), in
+a loop. It never leaves the one cell. The stack starts with a `C` that every `q` and `2^k` divide, so
+`n / q` is `n (C / q) / C`: a constant to multiply by goes above `C` and comes off again.
+
+A test puts `M = floor(2^k n / q)` above `C` and `2^k - 1` in the cell, and `&` leaves the residue of `M`. `?` then
+picks one of two rows, which multiply `M` by `p` or by `q`. So the stack never holds more than two items.
+
+[The test](../../src/esolangs/languages/super_snusp/tests/test_super_snusp_class.py) checks that on each machine.
 
 ### Whitespace
 

@@ -7,7 +7,7 @@ import pytest
 from esolangs.languages.three_x.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support import bit_tape
-from tests.support.counter_machine import Machine
+from tests.support.counter_machine import Machine, check_compiler, check_endless
 from tests.support.two_stacks import check_stacks
 
 #: ``x`` makes ``(c - b) / a`` of the top three.
@@ -51,3 +51,48 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 @pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, native_runner(run), count=10, long=8)
+
+
+def _less(code: str, taken: str) -> str:
+    return f"{_ONE}{taken}{code}x"
+
+
+def _if(test: str, body: str) -> str:
+    """Run ``body`` once if ``test`` pushes anything but 0."""
+    return f"{test}({_DROP}{body}{_ZERO}){_DROP}"
+
+
+def compile_numbers(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program with the counters under the keys 5 and 6.
+
+    The state is under 4, from 1 with 0 for the halt, and a flag under 7.
+    """
+    state, flag, size = 4, 7, len(machine)
+
+    def go(to: int) -> str:
+        return _set(state, _key((to + 1) % (size + 1)))
+
+    code = go(0) + _set(5, _key(start[0])) + _set(6, _key(start[1]))
+    code += f"{_get(state)}({_DROP}"
+    for nth, (op, arg, *to) in enumerate(machine):
+        cell = 5 + arg
+        if op == "out":
+            body = f"[{arg}]" + go(to[0])
+        elif op == "inc":
+            body = _set(cell, _less(_get(cell), _LESS)) + go(to[0])
+        else:
+            fewer = _set(cell, _less(_get(cell), _ONE)) + go(to[0])
+            body = go(to[1]) + _if(_get(cell), fewer)
+        code += _set(flag, _ONE)
+        code += _if(_less(_get(state), _key(nth + 1)), _set(flag, _ZERO))
+        code += _if(_get(flag), body)
+    return code + f"{_get(state)}){_DROP}"
+
+
+@pytest.mark.medium
+def test_two_numbers_are_enough() -> None:
+    check_compiler(compile_numbers, native_runner(run), count=60)
+
+
+def test_a_machine_that_never_halts_runs_forever() -> None:
+    check_endless("3x", compile_numbers)

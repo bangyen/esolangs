@@ -12,6 +12,8 @@ from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
+    prime_counters,
+    prime_rules,
     reporting,
 )
 from tests.support.two_stacks import check_stacks, number
@@ -161,50 +163,16 @@ def _rule(old: int, new: int) -> list[str]:
 
 
 def compile_two(machine: Machine, start: tuple[int, int]) -> tuple[str, str]:
-    """Return a program on ``a`` and ``i`` alone, and its input.
-
-    ``i`` is ``3^x 5^y`` times a prime for the state.
-    """
-    machine = machine[:-REPORTING]
-    size = len(machine)
-    # State ``s`` has a second prime, for a decrement that stays in it.
-    primes = [
-        n
-        for n in range(7, 40 * size + 40)
-        if all(n % d for d in range(2, isqrt(n) + 1))
-    ]
-    again = primes[size + 1 :]
-    rules = []
-    for state, (op, arg, *to) in enumerate(machine):
-        here, counter = primes[state], 3 + 2 * arg
-        first, *other = (primes[min(j, size)] for j in to)
-        if op == "inc":
-            rules.append((here, first * counter))
-            continue
-        stays = first == here
-        rules.append((here * counter, again[state] if stays else first))
-        rules.append((here, other[0]))
-        if stays:
-            rules.append((again[state], here))
-    code = [
-        line for old, new in rules if old != new for line in _rule(old, new)
-    ] + _rule(primes[size], 0)
-    return "\n".join(code), str(3 ** start[0] * 5 ** start[1] * primes[0])
+    """Return a program on ``a`` and ``i`` alone, and its input."""
+    rules, halt, first = prime_rules(machine, start)
+    code = [line for rule in [*rules, (halt, 0)] for line in _rule(*rule)]
+    return "\n".join(code), str(first)
 
 
 def _run_two(program: tuple[str, str]) -> str:
-    """Return the counters from the printed ``2^k 3^x 5^y``."""
     code, stdin = program
     assert set(code) <= set("ai=+-*/ \n")
-    value = int(native_runner(run)(code, stdin))
-    counts = []
-    for prime in (2, 3, 5):
-        counts.append(0)
-        while value % prime == 0:
-            value //= prime
-            counts[-1] += 1
-    assert value == 1
-    return "1" * counts[1] + "0" + "1" * counts[2]
+    return prime_counters(int(native_runner(run)(code, stdin)))
 
 
 def test_two_registers_are_enough() -> None:
