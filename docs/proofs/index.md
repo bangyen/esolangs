@@ -669,7 +669,8 @@ Where that contradicts the wiki or answers a question it leaves open:
 - Circuit Diagram's halting is [decidable and ignores the
   input](circuit-diagram-halting.md) under this package's reading, in which
   functions do not recurse. Without functions a run halts within one generation more than it has
-  wirings, or never.
+  wirings, or never. With them that still holds once a diagram parses, but whether it does is
+  [PSPACE-hard](circuit-diagram-halting.md#with-functions): nested calls compute widths.
 - COD's halting problem is [decidable](cod-halting-decidable.md) under this
   package's reading, in which cods that meet raise: each cod is a one-counter
   machine. [Its class](weaker-classes.md#cod) depends on the input: exactly

@@ -11,6 +11,7 @@ widely: some finite-state ones are the hardest.
 | Flipscript, Smallfuck | PSPACE-complete | the same | a bounded amount of memory for each character |
 | BFStack, Bifunge | P-complete | the same | one stack |
 | Circuit Diagram, without functions | P-complete | the same | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
+| Circuit Diagram, with functions | PSPACE-hard, in EXP | the same | [nested calls compute widths](circuit-diagram-halting.md#with-functions), which parsing checks |
 | Minsky Swap | L-complete | the same | one large counter |
 | Clockwise | L-complete | NL-complete | one counter; `?` joins two ways |
 | IEBEL | L-complete | NL-complete | 256 registers of a byte; jumps follow a path |
@@ -256,7 +257,7 @@ read once, which a machine with one counter can guess.
 | Flipscript | rings of 1 and 7 cells, 20 machines each |
 | Decleq | rings of 4 and 300 cells, 20 machines each |
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
-| Circuit Diagram | 150 circuits |
+| Circuit Diagram | 150 circuits; 40 formulas with functions |
 | BFStack, Bifunge | 60 circuits each |
 | Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs |
 | IEBEL | 200 graphs of 3 to 9 nodes with two ways out of each |
