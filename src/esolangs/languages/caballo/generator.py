@@ -16,8 +16,8 @@ agree pops its input untested.
 
 Where shorter, :func:`lookup` stores the table's runs instead, or
 :func:`paired_lookup` the runs of two rows a step, or
-:func:`counted_lookup_program` the runs by class count: majority at n=12
-1,463 -> 182 chars.
+:func:`summed_lookup` the runs by a sum of the inputs at weights of either
+sign: ``a < b`` on six bits each 3,075 -> 332 chars.
 
 Size:
     31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
@@ -25,8 +25,8 @@ Size:
     n=10 and: 38 chars, n=10 random 1847:
     2,774 chars.
     Where shorter, a shared route (:mod:`.shared`)
-    replaces the tree: n=8 parity 390 chars against 2,116, mod3_narrow n=16
-    1,131 against 409,608.
+    wins on few distinct subtables no short sum decides: a four-state
+    automaton at n=8, 576 chars against 761.
 
 Decisions:
     The tree repeats equal subtrees: Caballo has no names or jumps.  The
@@ -39,11 +39,11 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import (
-    WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.caballo.shared import shared_caballo
@@ -138,30 +138,81 @@ def _walk(entries: str) -> str:
     return walk + ")" * (len(runs) - 1)
 
 
-def counted_lookup_program(truth_table: str) -> str | None:
-    """Fold interchangeable inputs into their class counts, then walk the runs.
+def _add(k: int) -> str:
+    """``[a, x, ...] -> [a + kx, ...]`` for a bit x; a negative k lifts a by -k."""
+    if k > 0:
+        return f"2(p+dp({'i' * k}+-))"
+    return f"{'i' * -k}2(p+dp({'d' * -k}+-))"
 
-    ``[d2`` + m ``i`` + ``2](1+di-)p`` is ``[a, b] -> [m*a + b]``, so m = 1
-    adds an input of the same class and m = g + 1 opens a class of g.  That
-    spells a weight only as the product of the later multipliers: None
-    unless :func:`counted_lookup`'s weights never rise in input order, which
-    is every class standing in one block.
+
+def _fold(weights: list[int]) -> dict[int, str]:
+    """The shortest sum of ``weights`` by its sign: 1 from the least, -1 from the most.
+
+    The top counts units of some weight.  An input is added in units by
+    :func:`_add`; or, where its weight divides the unit and has the sign,
+    ``[d2`` + m ``i`` + ``2](1+di-)p`` is ``[a, x] -> [ma + x]`` and its
+    weight is the unit from there.  The same over a pushed zero only makes
+    the unit smaller.  The first input is the top as it stands, or is added
+    to a pushed zero.
+    """
+    kept = [i for i, weight in enumerate(weights) if weight]
+    first = weights[kept[0]]
+    best = {(abs(first), 1 if first > 0 else -1): ""}
+    units = {1, *map(abs, weights)} - {0}
+    for unit in units:
+        if first % unit == 0:
+            for sign in (1, -1):
+                best.setdefault((unit, sign), "q" + _add(sign * first // unit))
+    for weight in weights[kept[0] + 1 :]:
+        if not weight:
+            best = {state: fold + "2p" for state, fold in best.items()}
+            continue
+        after: dict[tuple[int, int], str] = {}
+        for (unit, sign), fold in best.items():
+            steps = []
+            for new in units:
+                if unit % new or weight % new:
+                    continue
+                count = sign * weight // new
+                loop = f"[d2{'i' * (unit // new)}2](1+di-)p"
+                steps.append(
+                    (new, _add(count) if new == unit else f"q2{loop}{_add(count)}")
+                )
+                if count == 1:
+                    steps.append((new, loop))
+            for new, step in steps:
+                held = after.get((new, sign))
+                if held is None or len(fold + step) < len(held):
+                    after[new, sign] = fold + step
+        best = after
+    return {
+        sign: "p" * kept[0] + fold for (unit, sign), fold in best.items() if unit == 1
+    }
+
+
+def summed_lookup(truth_table: str) -> str | None:
+    """Walk the runs of the answers by a sum of the inputs, or None without one.
+
+    The sums are :func:`signed_sum`'s and :func:`counted_lookup`'s, each
+    from its least up or from its most down.
     """
     n = _validate_truth_table(truth_table)
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
+    kept = essential_inputs(truth_table, n)
+    if len(kept) < 2:
         return None
-    kept = [i for i in range(n) if counted.weights[i]]
-    steps = [counted.weights[a] // counted.weights[b] for a, b in pairwise(kept)]
-    if 0 in steps:
-        return None
-    fold = "".join("p" for _ in range(kept[0]))
-    for i in range(kept[0] + 1, n):
-        if i in kept:
-            fold += f"[d2{'i' * steps[kept.index(i) - 1]}2](1+di-)p"
-        else:
-            fold += "2p"
-    return f"({fold}{_walk(counted.table)}(i+-)+{'p' * n})"
+    table = read_at(truth_table, kept, n)
+    sums = []
+    if signed := signed_sum(table, len(kept)):
+        sums.append((signed.weights, signed.outputs))
+    if counted := counted_lookup(input_weights(table, len(kept))):
+        sums.append((counted.weights, counted.table))
+    programs = []
+    for weights, outputs in sums:
+        placed = dict(zip(kept, weights, strict=True))
+        folds = _fold([placed.get(i, 0) for i in range(n)])
+        for sign, fold in folds.items():
+            programs.append(f"({fold}{_walk(outputs[::sign])}(i+-)+{'p' * n})")
+    return min(programs, key=len, default=None)
 
 
 #: By the change in a pair of rows, the branch making it.  It leaves the kept
@@ -218,8 +269,8 @@ def caballo_request(request: GenerationRequest) -> Program:
     tree = caballo(request.table)
     if len(set(request.table)) > 1:
         tree = min(tree, lookup(request.table), key=len)
-        if counted := counted_lookup_program(request.table):
-            tree = min(tree, counted, key=len)
+        if summed := summed_lookup(request.table):
+            tree = min(tree, summed, key=len)
         if (
             len(essential_inputs(request.table, _validate_truth_table(request.table)))
             > 1

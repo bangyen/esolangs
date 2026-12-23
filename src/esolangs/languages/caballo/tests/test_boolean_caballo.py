@@ -48,7 +48,7 @@ def _check_constants() -> None:
 
     assert (
         sum(len(esolangs.generate("Caballo", f"{v:08b}").source) for v in range(256))
-        == 9988  # 10,066 before the paired lookup, 10,012 before the counted one
+        == 9798  # 10,066 before the paired lookup, 9,988 before the signed sum
     )
 
 
@@ -80,18 +80,18 @@ def _check_shared_route() -> None:
     """The shared route answers, its bounds are exact, and each filter counts."""
     from esolangs.languages.caballo.shared import shared_bounds, shared_caballo
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow, parity
+    from tests.support.witness_tables import mod3_narrow, narrow_automaton, parity
 
-    # Parity ships the counted fold since 2026-12-22.
-    table = mod3_narrow(7)
+    # Parity and mod3_narrow ship the signed sum: this table is no short one.
+    table = narrow_automaton(8, 4, 1)
     assert esolangs.generate("Caballo", table).source == shared_caballo(table)
     assert_every_row("Caballo", table)
     program = shared_caballo(table)
     assert program is not None
-    assert shared_bounds(program, 7) == measure("Caballo", table, written=True)
+    assert shared_bounds(program, 8) == measure("Caballo", table, written=True)
     program = shared_caballo(parity(6))
     assert program is not None
-    assert len(esolangs.generate("Caballo", mod3_narrow(16)).source) == 1131
+    assert len(esolangs.generate("Caballo", mod3_narrow(16)).source) == 279
     # Positive control: the last level's index-1 filter tests index 0 instead.
     at = program.rindex("d(1+di-)")
     cut = program[:at] + program[at + 1 :]
@@ -314,27 +314,32 @@ def _check_eight_input_size_ceiling() -> None:
                 assert ceiling <= 2050, (loss, net, defects, widths, chosen)
 
 
-def test_blocks_of_interchangeable_inputs_fold_into_their_counts() -> None:
-    """Majority of 12 is 182 chars; classes that interleave have no fold."""
-    from esolangs.languages.caballo.generator import counted_lookup_program
+@pytest.mark.parametrize(
+    ("name", "chars"),
+    # Weights of both signs; before two ignored inputs; residues; one weight.
+    [("less", 104), ("trailing", 60), ("fifth", 106), ("majority", 79)],
+)
+def test_inputs_fold_into_a_signed_sum(name: str, chars: int) -> None:
+    answer = {
+        "less": lambda row: row >> 3 < row & 7,
+        "trailing": lambda row: (row >> 4).bit_count() > (row >> 2 & 3).bit_count(),
+        "fifth": lambda row: row % 5 == 0,
+        "majority": lambda row: row.bit_count() > 3,
+    }[name]
+    table = "".join(str(int(answer(row))) for row in range(64))
+    artifact = esolangs.generate("Caballo", table)
+    assert len(artifact.source) == chars
+    for row, bit in enumerate(table):
+        bits = [row >> (5 - j) & 1 for j in range(6)]
+        assert artifact.evaluate(bits).answer == bit
 
-    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
-    assert len(esolangs.generate("Caballo", majority).source) == 182
-    # x0 = x2 and x1 = x3 interchange, but the weights rise at x2.
-    mixed = "".join(
-        str(int((r >> 3 & 1) + (r >> 1 & 1) > (r >> 2 & 1) + (r & 1)))
-        for r in range(16)
-    )
-    assert counted_lookup_program(mixed) is None
-    # Two blocks: (x0 + x1) * 3 + (x2 + x3), every row.
-    blocks = "".join(
-        "001011010"[((r >> 3 & 1) + (r >> 2 & 1)) * 3 + (r >> 1 & 1) + (r & 1)]
-        for r in range(16)
-    )
-    program = counted_lookup_program(blocks)
-    assert program is not None
-    assert "[d2iii2]" in program
-    artifact = esolangs.generate("Caballo", blocks)
-    for r in range(16):
-        bits = [r >> (3 - j) & 1 for j in range(4)]
-        assert artifact.evaluate(bits).answer == blocks[r]
+
+def test_a_fold_multiplies_a_large_unit() -> None:
+    """``a < b`` on six bits each: twos beat 32 ``i`` an input."""
+    table = "".join(str(int(r >> 6 < (r & 63))) for r in range(1 << 12))
+    artifact = esolangs.generate("Caballo", table)
+    assert "q2[d2" in artifact.source
+    assert len(artifact.source) == 332
+    for row in (0, 1, 63, 64, 65, 2015, 2016, 4032, 4095):
+        bits = [row >> (11 - j) & 1 for j in range(12)]
+        assert artifact.evaluate(bits).answer == table[row]
