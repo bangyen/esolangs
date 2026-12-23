@@ -40,7 +40,7 @@ class TestUnsquare:
         """Size is the table plus its addressing, not a tree over it."""
         _check_shared_route()
         # The table's inputs interchange in two classes; this pins the lookup.
-        monkeypatch.setattr(boolean, "counted_lookup", lambda _lookup: None)
+        monkeypatch.setattr(boolean, "counted_lookups", lambda _lookup: [])
         for n in range(2, 11):
             table = "".join("01"[(row * row) % 3 % 2] for row in range(2**n))
             size = len(boolean.unsquare(table))

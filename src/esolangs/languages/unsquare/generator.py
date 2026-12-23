@@ -26,7 +26,7 @@ from itertools import groupby
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     input_weights,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -101,10 +101,11 @@ def unsquare(truth_table: str) -> str:
     lookup = node(reduced, 0, depth) + _popped(weights[first:])
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 2,995 -> 148 chars.
-    counted = counted_lookup(WeightedLookup(weights, reduced))
-    if counted is None:
-        return lookup
-    return min(lookup, _runs(counted.table[::-1]) + _popped(counted.weights), key=len)
+    counted = (
+        _runs(answers[::-1]) + _popped(shared)
+        for shared, answers in counted_lookups(WeightedLookup(weights, reduced))
+    )
+    return min([lookup, *counted], key=len)
 
 
 def _popped(weights: Sequence[int]) -> str:
