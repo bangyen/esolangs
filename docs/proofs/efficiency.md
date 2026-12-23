@@ -6,24 +6,25 @@ is one number there. So [Turing completeness](turing-completeness.md) says nothi
 A language is *efficient* here if for each Turing machine there is a compiler that takes an
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
+Where a program cannot halt, as in A Painter Ant and cheeseburger, it shows the halt [another way](turing-completeness.md#one-endless-pass).
 
-Of the 92 Turing complete languages 79 are efficient, and 13 are not unless two complexity classes
+Of the 93 Turing complete languages 80 are efficient, and 13 are not unless two complexity classes
 are equal.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 69 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 70 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
 `///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5,
 `_@/"`, A Painter Ant, Algebraic Programming Language, B-tapemark, Back, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx,
-Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE, Fargo, Fish,
+cheeseburger, Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE, Fargo, Fish,
 Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
 oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
 Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II, ZTOALC L.
 
-Of these, 51 are tested with two stacks. The other 18 only spell the steps of a program that one of the 51
+Of these, 52 are tested with two stacks. The other 18 only spell the steps of a program that one of the 52
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
@@ -54,7 +55,7 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 30 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 31 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
@@ -68,7 +69,7 @@ stack, for the reason in the table. Where a round goes past the code of all stat
 | A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Algebraic Programming Language, Bleh, Fargo, Piet, Q-BAL, Quassaunt, Shakespeare, Smu, Whitespace |
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
-| A cell holds the place of the top | Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
+| A cell holds the place of the top | cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
 | A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx |
 
@@ -83,7 +84,8 @@ states to itself, and its machine wraps a passed variable in a new closure witho
 at each step. Moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the compiler by name.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
-In all 30 the last 4 bits cost exactly twice what the 2 before them do. The control is brainfuck, whose compiler moves
+In 30 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
+counts one pass, of a fixed length, for each step. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
 This says nothing against the other 21 that are tested, as another compiler may do better.

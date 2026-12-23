@@ -7,7 +7,8 @@ SendStuff, Shakespeare, SLOW ACV MAMMALIAN, Vertical bar and Very logical esolan
 later name, as unknown. Combientièm is "probably Turing-complete or something",
 and whether 2D-Reverse is, is disputed on its talk page. Qrain is known to
 be Turing complete, and its page asks how few cells that takes. kxgxyo's
-page says its instructions are "not established to be Turing-complete".
+page says its instructions are "not established to be Turing-complete". cheeseburger's page has its
+class as unknown too (revision 208150).
 
 [The other languages](#the-other-languages) are the rest of the registry, apart from
 Globe and Lorry, whose own proofs ([1](globe-turing.md), [2](lorry-turing.md)) run Turing machines, and the
@@ -713,6 +714,36 @@ both places together. Moving the simulated head means turning a shift by one cel
 whole block, which a row of fixed bits does
 ([`displacement.py`](../../tests/support/displacement.py)). A halted machine's pass changes nothing.
 The first is tested by whether the ant ends where it began, the second by swapping cells.
+
+#### cheeseburger
+
+Nothing branches, so a halt line runs in the first pass or not at all, and whether a program halts
+is decidable. What is undecidable is whether it ever prints a given character, here `.`: each
+pass is one step of a machine with [two stacks](efficiency.md), prints one character, and prints
+`.` iff the machine has halted.
+
+- *Constants.* Each pass runs every `+n` again, so what it counts up has to be cleared. Cell 0 is never
+  written and stays 0, so `~0 b` clears the cell that cell `b` names. A pointer `p` that is 0 counts up to an address
+  `A <= p`, is used, counts on to `p`, and then `~0 p` clears `p` itself. So any
+  cell below the pointers can be cleared, set to a constant, or copied to another, and `+` adds a constant. A
+  cell with a computed address is read by `~a p` and written by `~p b`.
+- *The table.* A walking pointer clears and rewrites it on each pass. The state is the distance of its row,
+  0 for the first, and the row is copied to fixed cells.
+- *A stack* is a linked list, as nothing decrements. The top `t` is a distance, and the node there holds the
+  distance of the one below and a mark, 1 for a 0 and 2 for a 1. At `t = 0` both are cells never written, so the bottom
+  has the mark 0 and is below itself. The two stacks' nodes alternate, past the table.
+- *Choosing.* The row names the cell with the mark to look at, and its copy has the three next states side
+  by side, so the mark plus a constant is the address of the right one. For each stack
+  the pass writes the node above the top, which is free, and works out the top after a push and after a pop. The
+  row names the cell to take the new top from: one of these two, or the top as it is.
+
+All variables start at 0, which is state 0 with two empty stacks. ∎
+
+The halting state goes to itself and keeps both tops, so from its second pass on, a pass changes nothing. If the
+machine never repeats a configuration, the program's state repeats iff it halts, so that is undecidable too.
+
+[The test](../../src/esolangs/languages/cheeseburger/tests/test_cheeseburger_class.py) reads the
+output up to the first `.`.
 
 ### B-tapemark
 

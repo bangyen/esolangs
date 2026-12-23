@@ -630,11 +630,11 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Every language but cheeseburger, whose page has its class as unknown, has a proof of it: 92 are
+Every language has a proof of its class: 93 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines, EXP-complete for Circuit Diagram with functions and PSPACE-complete for
-Flipscript and Smallfuck. [79 of the 92](efficiency.md) run Turing machines with a polynomial slowdown, and
+Flipscript and Smallfuck. [80 of the 93](efficiency.md) run Turing machines with a polynomial slowdown, and
 [some need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
@@ -660,6 +660,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   established.
 - Jumpless Language is [Turing complete](turing-completeness.md#jumpless-language), as
   its page says; the page's own Turing machine step also runs (revision 208246).
+- cheeseburger is [Turing complete](turing-completeness.md#cheeseburger), which its page has as
+  unknown, though whether it halts is decidable: what it prints is not.
 - Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its
   page's question.
 - Globe runs Turing machines [with a logarithmic slowdown](globe-turing.md), which
