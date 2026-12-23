@@ -213,7 +213,7 @@ class TestContainer:
                 )
         tables = [format(i, "08b") for i in range(256)]
         # The threshold sum wins 215 of them: 114,994 for the tree alone.
-        assert sum(len(boolean.container(t)) for t in tables) == 78_081
+        assert sum(len(boolean.container(t)) for t in tables) == 77_961
         assert sum(len(_container_tree(t, prune=False)) for t in tables) == 164_976
 
     def test_no_line_restores_what_nothing_reads(self) -> None:
@@ -320,8 +320,10 @@ def test_balance_admits_blocks_from_four_inputs(monkeypatch) -> None:
 
 
 @pytest.mark.medium
-def test_balanced_parity_is_the_block_program() -> None:
+def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -> None:
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
+    # The unit-weight sum would win: (190, 694, 9).
+    monkeypatch.setattr(boolean, "symmetric_lookup", lambda _: None)
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     balanced = esolangs.generate("Container", table, balance=True).source
     assert balance_score(balanced) == (240, 938, 9)
@@ -458,4 +460,4 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert io.getvalue() == bit
             assert steps == 2 * n
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Container") == 78081
+    assert three_input_corpus_size("Container") == 77961
