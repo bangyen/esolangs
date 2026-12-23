@@ -9,7 +9,9 @@ copy. Fall-through sharing and the H-tree fold operate on this shorter tree.
 Width requests retain the descending layout or one-column full parity reader.
 From ten inputs a chunk route races them: a top tree writes each leaf's
 ``2^m`` table bits into fresh cells left of the tape, and a mux over the
-last ``m`` inputs reads one back into cell ``n``.
+last ``m`` inputs reads one back into cell ``n``.  A table symmetric in the
+inputs it reads counts its zeros in two rows (``_counted``): majority at
+n=12 is 100 cells against the comb's 2,009.
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
@@ -434,6 +436,67 @@ def _packed_back(
     return _render(rows)
 
 
+def _counted(table: str, weights: Sequence[int]) -> TemplateLayout | None:
+    r"""Return two rows counting a symmetric table's zero inputs, or None.
+
+    ``$>`` leaves a one and steps right on a zero input, so the zeros are a
+    run of ones; the last counted input stays put, so a full run ends on
+    the answer cell.  ``+<`` a cell walks back to the zero before the run,
+    where later ignored inputs flip and are undone.
+    Where the answers by count change, the cell there takes the carried
+    answer (``+\`` detours to flip a cell ahead); a last hop short of the
+    answer cell clears it or, by the detour, sets it.  Row 0 runs
+    east and row 1 back west, off the edge onto the hops, whose detours ride
+    above them.
+    """
+    levels = len(table).bit_length() - 1
+    ones = symmetric_outputs(table, levels)
+    if ones is None:
+        return None
+    zeros = ones[::-1]
+    changes = [t for t in range(1, levels + 1) if zeros[t] != zeros[t - 1]]
+    # Inputs after the last counted one are undone on the zero the walk
+    # back ends on; the last counted one may leave the pointer on a one.
+    final = max(i for i, weight in enumerate(weights) if weight)
+    path: list[TemplateToken] = [*"<" * (levels - 1)]
+    for i, weight in enumerate(weights):
+        path += [_BACK_INPUT, " " if i == final else ">" if weight else "-"]
+        slots = len(path)
+        if i == final:
+            path += ["<", *"+<" * levels]
+    # The run and the zero before it are levels + 1 cells; ignored inputs
+    # leave that short of the answer cell n, so the walk back overshoots.
+    spare_cells = len(weights) - levels
+    path += [*"<" * spare_cells, *">" * (spare_cells + changes[0])]
+    path += ["-"] if zeros[0] == "1" else []
+    main: list[str] = []
+    detour: list[str] = []
+    for hop in (b - a for a, b in pairwise(changes)):
+        block = ">" * hop + "-" + "<" * hop
+        main += ["+", "\\", *" " * len(block), "+", "/", *">" * hop]
+        detour += [" ", "\\", *block, " ", "/", *" " * hop]
+    if hop := levels - changes[-1]:
+        # Both sides go to the answer cell: one clears it, the detour sets it.
+        main += ["+", "\\", *">" * hop, *"+- +/"]
+        detour += [" ", "\\", *">" * hop, *"+--", " ", "/"]
+    main.append("*")
+    detour.append(" ")
+    # Slots are read row by row, so they stay on row 0 in input order.
+    turn = max(slots, -(-len(path) // 2))
+    while path[turn - 1] == "+":
+        # A skip must not straddle the turn.
+        turn += 1
+    last = turn + len(main)
+    rows: list[dict[int, TemplateToken]] = [{turn: "\\"}, {turn: "/"}]
+    for i, cell in enumerate(path):
+        rows[i >= turn][i if i < turn else 2 * turn - 1 - i] = cell
+    for i, (low, high) in enumerate(zip(main, detour, strict=True)):
+        rows[1][last - i] = low
+        if high != " ":
+            rows[0][last - i] = high
+    return _render(rows)
+
+
 def back(truth_table: str, width: int | None = None) -> str:
     """Build a Back template; ``truth_table`` has length ``2**n``, MSB first."""
     return _layout(truth_table, width).source
@@ -504,8 +567,10 @@ def _layout(
                 for m in dict.fromkeys((1, *range(max(1, mid - 1), mid + 2)))
                 if (p := _packed_back(table, weights, m, ids=ids)) is not None
             ]
+            counted = _counted(table, weights)
             default = min(
-                [default, *packed], key=lambda layout: grid_rank(layout.source)
+                [default, *packed, *([counted] if counted else [])],
+                key=lambda layout: grid_rank(layout.source),
             )
         return default
 
@@ -521,6 +586,8 @@ def _layout(
     )
     if shared is not None:
         candidates.append(shared)
+    if (counted := _counted(table, weights)) is not None:
+        candidates.append(counted)
     return min(candidates, key=lambda layout: balance_score(layout.source))
 
 
