@@ -128,7 +128,7 @@ def test_a_symmetric_table_counts_then_scans_down() -> None:
     table = "".join("01100100"[(r & 0b110111101).bit_count()] for r in range(512))
     artifact = esolangs.generate("IEBEL", table)
     assert artifact.source.count("0 9 -4") == 3
-    assert artifact.source.count("1 9 -4") == 3
+    assert artifact.source.count("5 9 -4") == 3
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]

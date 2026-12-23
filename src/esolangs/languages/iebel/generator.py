@@ -12,7 +12,7 @@ bank of 2 to 16 registers is loaded, one is copied out by counting it down,
 and halving it once per step of the last three inputs leaves the answer as
 its low bit, in some 6,200 more commands at most.
 
-A table symmetric in its essential inputs instead counts the set ones in
+A table whose inputs interchange, in classes, instead sums them by weight in
 register 9 and decrements down to the answer (:func:`_counted`): majority at
 n=12 738 -> 340 chars.
 
@@ -35,8 +35,13 @@ Decisions:
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.iebel._banks import bank_layout, bank_lookup, suffix_bits
 from esolangs.languages.iebel._registers import WORD, register_lookup
@@ -73,33 +78,48 @@ def iebel(truth_table: str) -> str:
         routes.append(register_lookup(read_at(truth_table, inputs, n), n, inputs))
     if n >= 7 and len(routes[0]) >= 6 * (len(truth_table) >> suffix_bits(n)):
         routes.append(bank_lookup(truth_table, bank_layout(n, suffix_bits(n))))
-    if (counted := _counted(truth_table, n, inputs)) is not None:
+    if (counted := _counted(truth_table, n)) is not None:
         routes.append(counted)
     return min(routes, key=len)
 
 
-def _counted(truth_table: str, n: int, inputs: list[int]) -> str | None:
-    """Count the set inputs in register 9, then scan down to the answer.
+def _counted(truth_table: str, n: int) -> str | None:
+    """Sum the set inputs' weights in register 9, then scan down to the answer.
 
-    A table symmetric in ``inputs``, or None.  Each one jumps over an
-    increment on ``'0'``.  The scan decrements once a count below the last
-    change of answer: ``0 9 -4`` where the count answers unlike the last run,
-    which loads 9 into register 0 when register 9 is 0, and ``1 9 -4``
-    elsewhere.  Register 9 then wraps, so no later line loads again, and
-    register 0 is nonzero just where the answer is not the last run's.
-    Register 9 never meets register 1's 49 under 49 inputs.
+    None unless inputs interchange.  Each set input steps its class's
+    register, 9 or one from 6; a loop then moves each of those into register
+    9, its weight a unit.  Register 5 is only compared, so a load is lost.
+    The scan decrements once a sum below the last change of answer:
+    ``0 9 -4`` where the sum answers unlike the last run, which loads 9 into
+    register 0 when register 9 is 0, and ``5 9 -4`` elsewhere.  Register 9
+    then wraps, so no later line loads again within 246, and register 0 is
+    nonzero just where the answer is not the last run's.  Two classes of six
+    at n=12: 1,114 -> 655 chars.
     """
-    answers = symmetric_outputs(read_at(truth_table, inputs, n), len(inputs))
-    if answers is None or n >= 49:
+    weighed = WeightedLookup(*input_weights(truth_table, n))
+    # One read input is a count as it stands.
+    counted = weighed if len(weighed.table) == 2 else counted_lookup(weighed)
+    if counted is None or len(counted.table) > 246:
         return None
+    weights, answers = counted
+    heavy = sorted(set(weights) - {0, 1})
+    if len(heavy) > 3:
+        return None
+    register = {1: 9, **{weight: 6 + i for i, weight in enumerate(heavy)}}
     lines = list(_SETUP)
-    for slot in range(n):
+    for weight in weights:
         lines.append("2 2 -3")
-        if slot in inputs:
-            lines += [f"2 1 {len(lines) + 2}", "1 9 -5"]
+        if weight:
+            lines += [f"2 1 {len(lines) + 2}", f"5 {register[weight]} -5"]
+    for weight in heavy:
+        # Enter at the test, which leaves once the class's register is 0.
+        lines.append(_GOTO.format(len(lines) + weight + 2))
+        body = len(lines)
+        lines += ["5 9 -5"] * weight
+        lines += [f"5 {register[weight]} -4", f"{register[weight]} 4 {body}"]
     last = answers[-1]
     scan = len(answers.rstrip(last))
-    lines += ["0 9 -4" if bit != last else "1 9 -4" for bit in answers[:scan]]
+    lines += ["0 9 -4" if bit != last else "5 9 -4" for bit in answers[:scan]]
     ahead, behind = ("1 3 -2", "3 1 -2") if last == "1" else ("3 1 -2", "1 3 -2")
     lines += [f"0 4 {len(lines) + 3}", ahead, "0 0 -1", behind]
     return "\n".join(lines)
