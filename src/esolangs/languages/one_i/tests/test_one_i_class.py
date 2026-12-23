@@ -60,10 +60,36 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         else:
             code = f"{away}:{_choose(f'{_MINUS}+{go}', other[0])}"
         body.append(f":{add(-state)}{_choose('', code)}")
+    counters = f"{_number(start[0])}{_number(start[1])}"
+    return _calling_itself(counters, body, len(machine))
+
+
+def _calling_itself(counters: str, body: list[str], halt: int) -> str:
     # Put the function over one that drops it, then call it unless all is done.
-    body.append(f":{add(-len(machine))})[$$](%(?")
-    function = f"[{''.join(body)}]"
-    return f"{_number(start[0])}{_number(start[1])}{_number(0)}[]{function}i?"
+    again = f":{_number(-halt)}+)[$$](%(?"
+    return f"{counters}{_number(0)}[][{''.join(body)}{again}]i?"
+
+
+def compile_complex(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program with the counters as one number, ``a + bi``.
+
+    From the bottom the stack is the function, that number and the state.
+    """
+    body = [")$"]
+    for state, (op, arg, *to) in enumerate(machine):
+        go, *other = [f"{_number(target - state)}+" for target in to]
+        unit, less = ("i", "ii*i*") if arg else (_PLUS, _MINUS)
+        if op == "out":
+            code = f"{_number(arg)}p{go}"
+        elif op == "inc":
+            code = f"){unit}+({go}"
+        else:
+            # ``n`` and its conjugate add to 2a, and differ by 2bi.
+            part = f"::c{_MINUS}*+" if arg else "::c+"
+            code = f"){part}{_choose(f'{less}+({go}', f'({other[0]}')}"
+        body.append(f":{_number(-state)}+{_choose('', code)}")
+    number = f"{_number(start[0])}{_number(start[1])}i*+"
+    return _calling_itself(number, body, len(machine))
 
 
 _run = native_runner(run)
@@ -81,3 +107,8 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 @pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run, count=20)
+
+
+@pytest.mark.medium
+def test_one_complex_number_is_enough() -> None:
+    check_compiler(compile_complex, _run)

@@ -14,6 +14,8 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | FALSE | the stack, with calls that nest without a limit | one stack |
 | Container, EGL, Emblema, Markont, OwO | two numbers that grow | one counter |
 | 3x | [two numbers](#3x) under fixed keys | halting is decidable |
+| 1 + i | [one complex number](#1--i-and-chicken), at a fixed height of the stack | one stack |
+| Chicken | [one cell](#1--i-and-chicken) that holds a number | one stack |
 | REFRACTRAN | its one number | finite-state |
 | SendStuff | its one number, with two sends waiting | one stack |
 | Algebraic Programming Language | functions of one argument | no data |
@@ -57,6 +59,25 @@ Each has a second compiler in its class test that does this. They run the 162 ma
 - **Q-BAL.** The number is the one variable. The remainder is added to the line number at once.
 - **Shakespeare.** Two characters, and only Juliet's value matters. Romeo speaks, and his value is only set to be
   printed. With one character nothing has a value but 0, since a sentence sets the other one on stage.
+
+### 1 + i and Chicken
+
+**1 + i.** The number is `a + bi`. It and its conjugate add to `2a` and differ by `2bi`, which are 0 iff the counter
+is. The state is above it, and the stack never holds more than seven values. If the height is fixed and the numbers are bounded,
+only the calls grow. If it is not, `(` and `)` move values between top and bottom, so the stack is a queue, and no number has to grow.
+
+**Chicken.** The number's decimal digits are a queue: a 4, then a 1 for each of one counter, a 2 for each of the
+other and 3s, in any order. `+` with a string joins texts, and a load from a string reads its first digit `d`.
+
+- `n` joined with `w` puts the digit `w` at the back.
+- `1` joined with `n`, less `n`, is `10^L` for `L` digits. `10^L d` less takes `d` off the front.
+
+An increment puts its digit at the back. A decrement turns the queue until its digit is in front and makes that a 3, or
+until the 4 is, when the counter is 0. Then it turns the queue until the 4 is in front again. If numbers and strings are
+bounded, only the array's end grows.
+
+The tests of [1 + i](../../src/esolangs/languages/one_i/tests/test_one_i_class.py) and
+[Chicken](../../src/esolangs/languages/chicken/tests/test_chicken_class.py) run the 162 machines this way.
 
 ### 3x
 

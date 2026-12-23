@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from esolangs.languages.chicken.interpreter import run
+from esolangs.languages.chicken.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
+    REPORTING,
     Machine,
     check_compiler,
     check_endless,
@@ -82,3 +84,89 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run)
+
+
+def compile_queue(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program with both counters in the digits of one number ``n``.
+
+    It is a queue: a 4, then a 1 for each of counter 0, a 2 for each of counter 1
+    and 3s, in any order.  An operation starts and ends with the 4 in front.
+    """
+    machine = machine[:-REPORTING]
+    #: Opcodes, names of places, and names of the places that a jump goes to.
+    code: list[int | str | tuple[str]] = []
+
+    def push(value: int) -> int:
+        return value + 10
+
+    # Cell 2 holds the number, over which the first two cells jump.
+    number: list[int | str | tuple[str]] = [push(2), 6, 0]
+    # The source of this load is cell 2, a string, so 0 is its first digit.
+    front: list[int | str | tuple[str]] = [push(0), 6, 2]
+
+    def turn(digit: list[int | str | tuple[str]]) -> None:
+        """Move the front digit ``d`` to the back as ``digit``."""
+        # ``n + digit`` is a string, ``1 + n - n`` is ``10^length``, and cell 1
+        # is the empty input, which makes the difference a string again.
+        code.extend([push(1), 6, 0, *number, *digit, 2, *front])
+        code.extend([push(1), *number, 2, *number, 3, 4, 3, 2, push(2), 7])
+
+    def jump(place: str, digit: int | None = None) -> None:
+        """Go to ``place``, if the front digit is ``digit``."""
+        test = [push(1)] if digit is None else [*front, push(digit), 5]
+        code.extend([*test, (place,)])
+
+    # Cell 2 starts as an opcode that pushes; make it the number.
+    code += [push(1), 6, 0, push(4), 2]
+    for digit, count in enumerate(start, 1):
+        code += [push(digit), 2] * count
+    code += [push(2), 7]
+    for state, (op, arg, *to) in enumerate(machine):
+        code.append(f"{state}")
+        if op == "inc":
+            code += [*number, push(1 + arg), 2, push(2), 7]
+            jump(f"{to[0]}")
+            continue
+        turn(front)
+        code.append(f"{state} look")
+        jump(f"{state} found", 1 + arg)
+        jump(f"{to[1]}", 4)
+        turn(front)
+        jump(f"{state} look")
+        code.append(f"{state} found")
+        turn([push(3)])
+        code.append(f"{state} back")
+        jump(f"{to[0]}", 4)
+        turn(front)
+        jump(f"{state} back")
+    code += [f"{len(machine)}", *number, 0]
+
+    # A jump takes four cells, and cells 0 to 2 are not the program's.
+    places, at = {}, 3
+    for item in code:
+        if isinstance(item, str):
+            places[item] = at
+        at += 4 if isinstance(item, tuple) else not isinstance(item, str)
+    cells = [push(0)]
+    for item in code:
+        if isinstance(item, tuple):
+            offset = places[item[0]] - (len(cells) + 2 + 4)
+            cells += [push(max(offset, 0)), push(max(-offset, 0)), 3, 8]
+        elif isinstance(item, int):
+            cells.append(item)
+    return "\n".join(" ".join(["chicken"] * count) for count in cells) + "\n"
+
+
+def _run_queue(code: str) -> str:
+    """Return the counters, having checked that only cell 2 grows."""
+    machine = _Machine(code, ScriptedIO(""))
+    size = len(machine.stack)
+    while not machine.halted:
+        machine.step()
+        assert len(machine.stack) <= size + 8
+    shown = native_runner(run)(code)
+    return "1" * shown.count("1") + "0" + "1" * shown.count("2")
+
+
+def test_one_number_is_enough() -> None:
+    check_compiler(compile_queue, _run_queue)
