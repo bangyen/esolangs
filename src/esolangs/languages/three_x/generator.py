@@ -40,7 +40,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.projection import (
     InputProjection,
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     read_at,
 )
@@ -173,8 +173,7 @@ def _three_x_ordered(truth_table: str, perm: tuple[int, ...]) -> str:
         candidates.append(_pair_lookup(projected))
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 3,895 -> 150 chars.
-    if counted := counted_lookup(projected):
-        candidates.append(_stack_lookup(counted))
+    candidates += map(_stack_lookup, counted_lookups(projected))
     return min(candidates, key=len)
 
 
