@@ -19,7 +19,8 @@ With ``h = 0`` the word is enqueued outright.  The complement's outright
 program also races, its pick printing the entry's NOT
 ([ablations.negated_pick]): NAND costs what AND does.  The smallest split and way of
 cancelling ships.  A symmetric table is ``h = 0`` with one entry per count and
-every weight 1.
+every weight 1; inputs the table cannot tell apart otherwise share a weight
+the same way, the word an entry per count a class.
 
 Size:
     2T + 4g + 11G + O(n) chars with G = 2^floor((n-1)/2) rows of g = T/G;
@@ -31,7 +32,12 @@ from collections.abc import Iterable, Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.im_a_queue.descriptor import PAIR
@@ -68,10 +74,19 @@ def _route(truth_table: str, n: int, *, negate: bool) -> str:
         weights = dict.fromkeys(used, 1)
         return _outright(weights, n, counts, negate=negate)
     if negate:
-        return _body(table, used, n, 0, ones=False, negate=True)
-    splits = [(high, ones) for high in range(len(used)) for ones in (False, True)]
-    high, ones = min(splits, key=lambda split: _cost(table, split[0], ones=split[1]))
-    return _body(table, used, n, high, ones=ones)
+        routes = [_body(table, used, n, 0, ones=False, negate=True)]
+    else:
+        splits = [(high, ones) for high in range(len(used)) for ones in (False, True)]
+        high, ones = min(
+            splits, key=lambda split: _cost(table, split[0], ones=split[1])
+        )
+        routes = [_body(table, used, n, high, ones=ones)]
+    classed = counted_lookup(WeightedLookup((1,) * len(used), table))
+    if classed is not None:
+        # Interchangeable inputs share a weight ([ablations.class_weights]).
+        weights = dict(zip(used, classed.weights, strict=True))
+        routes.append(_outright(weights, n, classed.table, negate=negate))
+    return min(routes, key=len)
 
 
 def _words(table: str, width: int, *, negate: bool = False) -> tuple[list[str], str]:

@@ -21,6 +21,18 @@ folds_without_tree = true
 version = 1
 archive_context = {}
 
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "6e700b88b48cba136ba68a2d247145e1097ca7b9"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 84, after = 61, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.im_a_queue.generator:im_a_queue_request"
+notes = "The outright route already enqueues a weight in zeros an input; only a fully symmetric table passed it shared weights. Interchangeable inputs now share one (generation.projection.counted_lookup) and the word is an entry per count a class, raced against the split by characters, the split kept on a tie. chars at n=6 / 8 / 10 / 12: first half's count above the second's 225 -> 109, 719 -> 166, 2445 -> 235, 8963 -> 316; even inputs' count above the odd ones' 213 -> 115, 673 -> 175, 2163 -> 247, 7949 -> 331; row divisible by 3 234 -> 118, 737 -> 178, 2479 -> 250, 9029 -> 334; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/iaq-classes/changed_check.py, step 7): 10,749 tables, 1,477 programs changed, their 47,040 rows right, 1,477 shorter (best 94.9%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; the weights handed out in reverse read 00010101 row 3 wrong."
+
 [ablations.marker_words]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
@@ -107,7 +119,7 @@ tests = [
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 18, "2" = 18, "3" = 19, "4" = 18, "5" = 19, "6" = 19, "7" = 21 }, source_units = 31 }
 "00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 20, "3" = 20, "4" = 22, "5" = 22, "6" = 22, "7" = 22 }, source_units = 34 }
-"00110110" = { commands_by_row = { "0" = 27, "1" = 28, "2" = 30, "3" = 31, "4" = 27, "5" = 29, "6" = 30, "7" = 30 }, source_units = 48 }
+"00110110" = { commands_by_row = { "0" = 25, "1" = 27, "2" = 27, "3" = 29, "4" = 27, "5" = 30, "6" = 29, "7" = 30 }, source_units = 46 }
 "0110" = { commands_by_row = { "0" = 14, "1" = 16, "2" = 16, "3" = 16 }, source_units = 25 }
 "01101001" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 23 }, source_units = 34 }
 "0110100110010110" = { commands_by_row = { "0" = 24, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 28, "8" = 26, "9" = 26, "10" = 26, "11" = 28, "12" = 26, "13" = 28, "14" = 28, "15" = 28 }, source_units = 43 }
