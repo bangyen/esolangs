@@ -10,7 +10,7 @@ from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.ztoalc_l.interpreter import _Machine, _prepare_source
 from esolangs.runtime.io import ScriptedIO
 from tests.support.counter_machine import REPORTING, SPIN, Machine, reporting
-from tests.support.two_stacks import as_stacks, check_stacks
+from tests.support.two_stacks import as_stacks, check_stacks, extra_steps
 
 #: One machine step, with no branch: the push node and the popped top are both
 #: made, and ``K[s]`` picks which, if either, becomes the top.  A node is
@@ -135,14 +135,19 @@ def machine_input(machine: Machine, start: tuple[int, int]) -> str:
     return "".join(map(chr, codes))
 
 
+def _halted(stdin: str) -> tuple[_Machine, int]:
+    """Run to the halt; return the machine and its steps."""
+    run = _Machine(_image(), ScriptedIO(stdin))  # type: ignore[arg-type]
+    for steps in range(10**7):
+        if run.halted:
+            return run, steps
+        run.step()
+    raise AssertionError("no halt")
+
+
 def _stacks(stdin: str) -> str:
     """Run to the halt; return both stacks, bottom first."""
-    run = _Machine(_image(), ScriptedIO(stdin))  # type: ignore[arg-type]
-    for _ in range(10**7):
-        if run.halted:
-            break
-        run.step()
-    assert run.halted
+    run, _ = _halted(stdin)
     top = run.variables["T"]
     assert isinstance(top, list)
     shown = []
@@ -157,6 +162,14 @@ def _stacks(stdin: str) -> str:
 @pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(machine_input, _stacks, final=lambda a, b: f"{a} {b}")
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(
+        machine_input, "ZTOALC L", final=True, count=lambda stdin: _halted(stdin)[1]
+    )
+    assert second == 2 * first
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:

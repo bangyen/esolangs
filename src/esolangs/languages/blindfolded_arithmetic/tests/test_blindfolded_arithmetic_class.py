@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from itertools import count
 from math import isqrt
 
-from esolangs.languages.blindfolded_arithmetic.interpreter import run
+from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     REPORTING,
@@ -16,7 +18,7 @@ from tests.support.counter_machine import (
     prime_rules,
     reporting,
 )
-from tests.support.two_stacks import check_stacks, number
+from tests.support.two_stacks import check_stacks, number, random_machines, simulate
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -186,3 +188,17 @@ def test_two_registers_run_forever_too() -> None:
         lambda machine, start: compile_two(machine, start)[0],
         stdin=stdin,
     )
+
+
+def test_a_step_costs_at_most_a_pass() -> None:
+    """A pass runs every line once and moves at least one step, as later states
+    follow in the same pass.  So a step costs at most the program's length."""
+    for machine in random_machines(20):
+        code = compile_machine([*machine, *[("out", 0, 0)] * REPORTING], (0, 0))
+        run = _Machine(code, ScriptedIO("1"))
+        lines = 0
+        while not run.halted:
+            run.step()
+            lines += 1
+        steps = next(cap for cap in count(1) if simulate(machine, cap))
+        assert lines <= len(code.splitlines()) * steps

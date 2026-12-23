@@ -187,18 +187,22 @@ def extra_steps(
     name: str,
     *,
     final: bool = False,
+    count: Callable[[Any], int] | None = None,
 ) -> tuple[int, int]:
     """Return how many more steps two moves take with 2 bits more, and with 4 more.
 
     A constant cost a step makes the second twice the first: docs/proofs/efficiency.md.
     The run with one move is taken off, so the setup cancels.  ``final`` is as for
-    ``check_stacks``.
+    ``check_stacks``; ``count`` gives the steps of what the compiler returns, if
+    that is not a program for ``name``.
     """
     reports: Machine = [("out", 0, 0)] * REPORTING if final else []
 
     def steps(height: int, moves: int) -> int:
         code = compiler([*_moving(height, moves), *reports], (0, 0))
-        result = Language(name).run(code, limits=ExecutionLimits(max_steps=10**6))
+        if count is not None:
+            return count(code)
+        result = Language(name).run(code, limits=ExecutionLimits(max_steps=10**7))
         assert result.error is None
         assert result.observation.steps is not None
         return result.observation.steps
