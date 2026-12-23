@@ -17,7 +17,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | SendStuff | its one number, with two sends waiting | one stack |
 | Algebraic Programming Language | functions of one argument | no data |
 | Blindfolded Arithmetic | one register, and the state in another | finite-state |
-| Piet | one number on the stack, under the state | finite-state |
+| Piet | one number on the stack, under the state | one stack |
 | Q-BAL | one variable | finite-state, but for the line number |
 | Shakespeare | one character with a value | no data |
 | Whitespace | one number on the stack and one item above it, without the heap | [no data](#whitespace) |
@@ -53,7 +53,8 @@ Each has a second compiler in its class test that does this. They run the 162 ma
   of states. `b`, `c` and `d` are set before they are read on each pass, and `i` is the input, 1.
 - **Piet.** The program is one loop, as in its [Turing-completeness proof](turing-completeness.md),
   so the state is a number on the stack, below the count of states, and the number lies under it.
-  Every other value is pushed and taken off within a state's commands.
+  Every other value is pushed and taken off within a state's commands. With every value bounded the
+  stack can still grow, as a loop that pushes 1 does, so one fewer is one stack.
 - **Q-BAL.** The number is the one variable. The remainder is added to the line number at once.
 - **Shakespeare.** Two characters, and only Juliet's value matters. Romeo speaks, and his value is only set to be
   printed. With one character nothing has a value but 0, since a sentence sets the other one on stage.
