@@ -69,9 +69,11 @@ stack, for the reason in the table. Where a round goes past the code of all stat
 | A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Algebraic Programming Language, Bleh, Fargo, Piet, Q-BAL, Quassaunt, Shakespeare, Smu, Whitespace |
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
-| A cell holds the place of the top | cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
+| A cell holds the place of the top | 3x, cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
 | A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx |
+| `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
+| One stack is the back of the deque, the other that of a block, which gets back its deque at each call | Nybbleist |
 
 Five have a cost that falls due later, but only once for each step:
 
@@ -81,14 +83,16 @@ Five have a cost that falls due later, but only once for each step:
 
 Bruijndejx's [compiler for counters](../../src/esolangs/languages/bruijndejx/tests/test_bruijndejx_class.py) passes a table of
 states to itself, and its machine wraps a passed variable in a new closure without looking it up. So the table is one more link deep
-at each step. Moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the compiler by name.
+at each step. Moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the compiler by name. Yayimhere-like
+esolang II's table given to itself grows the same way, as its reduction does not update a shared argument.
+The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
-In 30 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
+In 33 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
 counts one pass, of a fixed length, for each step. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
-This says nothing against the other 21 that are tested, as another compiler may do better.
+This says nothing against the other 18 that are tested, as another compiler may do better.
 
 ### The other ten
 

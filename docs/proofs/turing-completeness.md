@@ -513,6 +513,7 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Language | Counters | Test and jump |
 | --- | --- | --- |
 | 1 + i | under the state on the stack, which rolls | `(` `)` hold a value at the bottom while `?` picks one of two functions by it |
+| 3x | under the keys 5 and 6, with the state under 4 | `(` `)` run once on a value that is not 0, and a state runs if a flag is still 1 |
 | 6-5 | cells 0 and 1 | `70` skips a jump if the cell is 0. Markers past `Z` go on through the character codes, without the small letters, as `a` means `A` |
 | Algebraic Programming Language | a function's arguments | `(a & s(a - 1, b)) \| t(a, b)`, as `s` never returns 0 |
 | Blindfolded Arithmetic | `a` and `b`, with the state in `e` | `1 / x` is 1 for `x = 1` and 0 above, so each state's work is multiplied by whether it is the state |
@@ -641,7 +642,6 @@ loop on each flag.
 
 - **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants**, **Painfuck** and **Dimensional**
   spell this directly. Dimensional only uses one dimension.
-- **3x** has the cells as variables, and the head's place as one more.
 - **Circlefuck**'s tape is its own source, which is a circle. Moving right at the end puts two cells in.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
   character is always read at the same turn of the eight. Both directions work. In the forward one

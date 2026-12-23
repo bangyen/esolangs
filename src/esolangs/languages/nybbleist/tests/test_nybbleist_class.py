@@ -9,7 +9,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import as_stacks, check_stacks, extra_steps
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -35,21 +35,6 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
         elif op == "inc":
             code.append("*4*1")
             turn(state, to[0])
-        elif op == "push" and arg:
-            code.append(f"*{2 - to[1]}*1#{label(to[0])}")
-        elif op == "push":
-            code.append(f"*4*1*{2 - to[1]}")
-            turn(state, to[0])
-        elif op == "pop":
-            # A 1 lies outside of each bit, which is a 1 or a 2.
-            take = f"{'>' if arg else '<'}X~X"
-            code.append(f"{take}{label(state, 4)}")
-            if arg:
-                code.append(f"*2#{label(to[2])}")
-            else:
-                code.append("*4*2")
-                turn(state, to[2])
-            code.append(f":{label(state, 4)}{take}{label(to[0])}#{label(to[1])}")
         else:
             # What comes off is a 1, or the 2.
             code.append(f"{'>' if arg else '<'}X~X{label(to[0])}")
@@ -60,6 +45,39 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
                 turn(state, to[1])
     code.append(f":{label(len(machine))}@")
     return "".join(code)
+
+
+#: Called with Y = 0 it pushes X on its deque, and with Y = 1 it pops into X, or
+#: leaves X = 2 if the deque is empty.  ``|`` gets back the deque it last had.
+_OTHER, _BLOCK = "FFFFF", "[|~Y1*X#2:1%2>X:2]FFFFF"
+
+
+def compile_stacks(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program: stack 0 is the back of the deque, stack 1 that of a block.
+
+    The old one pushed on the front by turning the whole queue past.
+    """
+    machine = as_stacks(machine, start)
+
+    def label(state: int) -> str:
+        return f"{state:04X}"
+
+    def other(task: int, bit: int) -> str:
+        return f"^XX+X{bit}^YY+Y{task}#{_OTHER}"
+
+    code = [f"#{label(0)}"]
+    for state, (op, arg, *to) in enumerate(machine):
+        code.append(f":{label(state)}")
+        if op == "out":
+            code.append(f"!3{arg}#{label(to[0])}")
+        elif op == "push":
+            code.append(f"*{to[1]}" if arg == 0 else other(0, to[1]))
+            code.append(f"#{label(to[0])}")
+        else:
+            code.append(f"%{label(to[2])}>X" if arg == 0 else other(1, 2))
+            # X is 1, 0 or 2, for the bit or the bottom.
+            code.append(f"~X{label(to[0])}~X{label(to[2])}#{label(to[1])}")
+    return "".join([*code, f":{label(len(machine))}@", _BLOCK])
 
 
 _run = native_runner(run)
@@ -74,4 +92,9 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 
 
 def test_two_stacks_agree_with_a_simulator() -> None:
-    check_stacks(compile_machine, _run)
+    check_stacks(compile_stacks, _run)
+
+
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_stacks, "Nybbleist")
+    assert second == 2 * first
