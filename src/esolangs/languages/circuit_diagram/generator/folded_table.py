@@ -23,7 +23,7 @@ from math import prod
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Collection, Iterable, Iterator, Sequence
 
 # Not the built-in gates, the clock, or ``n``, which labels any width.
 _LETTERS = "bcdefghijklmpqrsuvwyzBCDEFGHIJKLMNPQRSTUVWYZ"
@@ -86,13 +86,19 @@ def _halving(name: str, inner: str, half: int) -> list[str]:
 
 
 def _selection(
-    names: Sequence[str], used: Sequence[int], ports: int, start: int, room: int
+    names: Sequence[str],
+    used: Sequence[int],
+    ports: int,
+    start: int,
+    room: int,
+    negated: Collection[int] = (),
 ) -> list[str]:
     """Feed each used port to its halving gate, down a staircase from ``start``.
 
     ``names`` runs from the widest wire to the last.  A step moves two columns
     right; where the next gate would pass ``room`` the wire returns left on a
-    row of its own.  An ignored port's row only passes the wire down.
+    row of its own.  An ignored port's row only passes the wire down, and a
+    ``negated`` port goes through a NOT.
     """
     rows: list[str] = []
     column = start  # where the wire waits, up and to the left of the next gate
@@ -103,7 +109,7 @@ def _selection(
         if name is None:
             rows.append(f"-{' ' * (column - 1)}." if waiting else "-")
             continue
-        row = "-" * (column + 1) + name
+        row = ("-~" if port in negated else "--") + "-" * (column - 1) + name
         following = waiting.pop(0)
         if following is None:
             rows.append(row + "-:")
@@ -111,8 +117,9 @@ def _selection(
         if len(row) + 1 + following + 2 > room:
             # One dash on: a gate drives a single cell, and the return row's
             # corner would be a second.
-            rows += [row + "-.", f"  .{'-' * (len(row) - 2)}."]
-            column = 2
+            # A corner diagonal to a NOT would be its second output.
+            column = 3 if negated else 2
+            rows += [row + "-.", f"{' ' * column}.{'-' * (len(row) - column)}."]
         elif port + 1 not in gates:
             rows.append(row + "-.")
             column = len(row) + 1

@@ -2,9 +2,9 @@
 
 Most tables ship as a lookup built from functions (:mod:`.folded_table`): one
 wire carries the table and each input halves it. A structured table's fold,
-below, replaces it where its rectangle is smaller. A table that cannot tell
-some essential inputs apart counts each such class instead (:mod:`.counted`)
-and looks the counts up.
+below, replaces it where its rectangle is smaller. A table of few weighted
+sums of its inputs adds them up instead (:mod:`.summed`), and one that cannot
+tell some essential inputs apart counts each such class (:mod:`.counted`).
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -56,9 +56,10 @@ Decisions:
     Sharing repeated subtrees, area vs the unshared build, mean of 20 seeded
     tables at n=5 / 6 / 7: random 0.93 / 0.91 / 0.92; two random 8-row blocks
     tiled at random 0.83 / 0.48 / 0.35, four 0.84 / 0.62 / 0.47.
-    The counter wins from seven inputs: majority 1,162 -> 976 cells at n=7
-    and 4,794 -> 1,216 at n=12 ([ablations.counted_table]). Two classes of
-    six count in two fields: 4,862 -> 1,920 ([ablations.counted_classes]).
+    The counter wins from six inputs: majority 845 -> 405 cells at n=6 and
+    4,794 -> 1,035 at n=12 ([ablations.counted_table]). Two classes of six
+    count in two fields: 4,862 -> 1,920 ([ablations.counted_classes]). Signed
+    weights compare two six-bit numbers in 2,070 ([ablations.signed_sums]).
 """
 
 from functools import cache
@@ -73,6 +74,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     read_at,
+    signed_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.circuit_diagram.generator.columns import _FreeColumns
@@ -89,6 +91,7 @@ from esolangs.languages.circuit_diagram.generator.layout import (
     _layout_area,
     _resolve_order,
 )
+from esolangs.languages.circuit_diagram.generator.summed import SummedTable
 from esolangs.languages.circuit_diagram.generator.tracks import (
     balanced_and_or,
     track_fold,
@@ -776,7 +779,7 @@ def _smallest_circuit(
     """Return the least-area drawing: a fold, balanced AND/OR or a lookup."""
     project = _essential_table if analysis is None else analysis.essential
     used, projected = project(truth_table, inputs)
-    lookups: list[FoldedTable | CountedTable] = [
+    lookups: list[FoldedTable | CountedTable | SummedTable] = [
         *folded_tables(projected, used, inputs)
     ]
     counted = counted_lookup(
@@ -784,8 +787,15 @@ def _smallest_circuit(
     )
     # A counter is O(n) rows where the lookup grows with the table; its own
     # table must at least halve to pay for them.
-    if counted is not None and address_bits(counted.weights) < len(used):
+    if (
+        counted is not None
+        and len(set(counted.weights)) > 1
+        and address_bits(counted.weights) < len(used)
+    ):
         lookups.append(CountedTable(counted.table, counted.weights, used, inputs))
+    summed = signed_sum(projected, len(used)) if len(used) > 1 else None
+    if summed is not None and len(summed.outputs) <= len(projected) // 2:
+        lookups.append(SummedTable(summed, used, inputs))
     models: list[_Layout] = []
     _linear_shared_layout(
         truth_table,
@@ -798,7 +808,10 @@ def _smallest_circuit(
     # ceil(log2 n) levels (n=8 AND 345 -> 165 cells, n=7 260 -> 143).
     if (tree := balanced_and_or(projected, inputs, used)) is not None:
         models.append(tree)
-    candidates: list[_Layout | FoldedTable | CountedTable] = [*models, *lookups]
+    candidates: list[_Layout | FoldedTable | CountedTable | SummedTable] = [
+        *models,
+        *lookups,
+    ]
     least = min(map(_layout_area, candidates))
     ties = (drawing for drawing in candidates if _layout_area(drawing) == least)
     return min((drawing.render() for drawing in ties), key=len)

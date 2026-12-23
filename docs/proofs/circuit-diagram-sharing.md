@@ -2,8 +2,9 @@
 
 Let a truth table have length $T=2^n$, indexed most significant input first.
 The default generator minimizes rectangle cells, then characters. It races
-a lookup built from functions against two complete shared folds, and a
-counter where the table cannot tell some essential inputs apart. This page
+a lookup built from functions against two complete shared folds, an adder
+where few weighted sums of the inputs decide the table, and a counter where
+it cannot tell some essential inputs apart. This page
 concerns unconstrained generation; an explicit width below the winner's
 keeps the fold's banding rules.
 
@@ -90,12 +91,40 @@ empty odd row, so the staircase stays a few columns wide at any depth. The
 result is the table's entry at $(c_1,\dots,c_q)$. The
 counter is drawn only where $\sum_j b_j<m$ for $m$ essential inputs.
 
-A symmetric table is one class: $O(\log m)$ definitions of $O(\log m)$
-columns, one row per port and $O(m)$ table rows, so $O(n\log n)$ cells. In
-general the table adds at most the lookup's $O(2^{m-1})$ cells. A row runs
+The table adds at most the lookup's $O(2^{m-1})$ cells. A row runs
 $m$ calls of depth $O(\log Q+\log B)$, the splits and $\sum_j b_j<m$
 halvings: $O(n)$ commands at the main grid. Wires hold $QB\le 2m\log_2 2m$
 count bits and fewer than $2^m$ table bits.
+
+## Signed sums
+
+Let the projected table be $f(\sum_i w_i x_i)$ for nonzero integers $w_i$,
+its sums filling an interval from $L$ of $S\le 2^{m-1}$ values. As
+$-|w|x=|w|(1-x)-|w|$, a NOT on each port of negative weight makes the wire
+gain $|w_i|$ or nothing, and $\sum_i w_ix_i-L$ is what it has gained.
+Negating every weight instead reverses the interval.
+
+Adder $A_{k,t}$ adds $s2^t$ to $k$ bits modulo $2^k$. Let the low half have
+$\ell$ bits. For $t\ge\ell$ it is $A_{k-\ell,t-\ell}$ on the high half
+alone. Otherwise it joins $A_{k-\ell,0}(\text{high},c)$ to
+$A_{\ell,t}(\text{low},s)$, with $c$ the AND of $s$ and the low half's bits
+from $t$ up: exactly then does the low half carry. That AND recurses on the
+same split. $A_{1,0}$ is XOR, so $A_{k,t}$ is right by induction on $k$. A
+weight calls one adder per set bit, which add up in any order.
+
+The wire has $k\ge2$ bits, the fewest for which sums equal modulo $2^k$
+agree, and starts at $0$ or at all ones, $-1$. Entries no sum reaches are
+all $0$ or all $1$. Where the answer then depends on one bit, a function
+splits down to it; where one address of all zeros or all ones answers alone,
+one gate reads the whole wire; otherwise the bits it depends on, in order,
+halve their table as above, the table's wire passing the rest.
+
+There are $O(k^2)$ adders and carries of $O(\log k)$ columns and
+constant rows, and $k\le m-1$, so $O(m^2\log m)$ cells beside a weight's
+$O(k)$ calls and a table of $2^k<2S$ entries. A symmetric table has weights
+one and $k=\lceil\log_2(m+1)\rceil$: $O(n\log n)$ cells. A row runs $m$
+calls at the main grid, each behind at most one NOT in its first
+generation: $O(n)$ commands.
 
 ## Construction and admission
 
