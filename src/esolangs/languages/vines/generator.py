@@ -15,11 +15,11 @@ the whole table and the third changes nothing: the run halts with the answer
 in the last cell.  The complement's layout, ``o`` NOTting the read, races it.
 
 A table that a machine of at most 15 states answers, reading the inputs in
-order or their halves in step, from either end (:mod:`.machine`), also races a
-walk.  The
-inputs and the machine's moves are written to cells of their own; one vine
-carries the state, a hex digit, and at each input reads its next state from
-the cell that the two address, seven rows of three characters an input.
+order or their halves in step, from either end
+(:mod:`esolangs.generation.machine`), also races a walk.  The inputs and the
+machine's moves are written to cells of their own; one vine carries the state,
+a hex digit, and at each input reads its next state from the cell that the two
+address, seven rows of three characters an input.
 
 Size:
     lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
@@ -33,11 +33,12 @@ import itertools
 from collections.abc import Iterator
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import STATES, Machine, machines
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.vines.descriptor import PAIR
-from esolangs.languages.vines.machine import STATES, Machine, machines, writes
+from esolangs.languages.vines.machine import coded, writes
 
 _INPUT = InputSlot(1, PAIR)
 #: Weights of a hex digit's inputs, in input order: neighbours then never need
@@ -354,7 +355,7 @@ def _machine_layouts(truth_table: str, least: int) -> Iterator[TemplateLayout]:
     for order, found in machines(read_at(truth_table, essential, n), k):
         walk = [essential[i] for i in order]
         invert = 2 * found.answers.count(True) > len(found.answers)
-        yield _drawn(*_machine_grid(n, walk, found, invert=invert))
+        yield _drawn(*_machine_grid(n, walk, coded(found), invert=invert))
 
 
 def _layout(truth_table: str) -> TemplateLayout:

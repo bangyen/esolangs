@@ -15,6 +15,7 @@ from tests.support.generator_support import (
     assert_every_row,
     assert_interior_prefix_lookup,
     constant_programs,
+    evaluate_generated,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 from tests.support.witness_tables import asymmetric
@@ -27,6 +28,7 @@ def test_every_row_prints_its_answer() -> None:
         if table == "00":
             _check_constants()
             _check_power_steps()
+            _check_walks()
         assert_every_row("Whitespace", table)
 
 
@@ -54,7 +56,7 @@ def _check_constants() -> None:
         assert peak == 5 + (2 * n + 3).bit_length() + (2 * n).bit_length()
     assert (
         sum(len(esolangs.generate("Whitespace", f"{v:08b}").source) for v in range(256))
-        == 22309
+        == 22307
     )
 
 
@@ -141,3 +143,18 @@ def _check_one_run_under_a_zero_top() -> None:
         stdin = artifact.bind(list(map(int, f"{row:08b}"))).stdin
         output = run("Whitespace", artifact.source, stdin=stdin).unwrap().output
         assert output == table[row], row
+
+
+def _check_walks() -> None:
+    """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
+    for rule, size in (
+        (lambda row: row & row >> 1 > 0, 155),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 265),
+    ):
+        table = "".join(str(int(rule(row))) for row in range(256))
+        assert len(esolangs.generate("Whitespace", table).source) == size
+        assert evaluate_generated("Whitespace", table) == table
+    # The third of eight inputs is ignored; the rest have two adjacent ones.
+    kept = [row >> 6 << 5 | row & 31 for row in range(256)]
+    table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
+    assert evaluate_generated("Whitespace", table) == table

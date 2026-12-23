@@ -19,6 +19,9 @@ generic default is one row while coordinates are exact: the code, six powers of
 two, and six entries a cell ([ablations.packed_row]).  A constant half of the
 first input is raced as the live half plus one cell its rows are steered to;
 with neither half constant, a constant quarter of the first two inputs is too.
+A table that few states answer (:mod:`esolangs.generation.machine`) walks
+their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
+92 cells against 654).
 
 Size:
     O(T) generic default: about T/6 cells while packed coordinates are exact,
@@ -42,6 +45,7 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, packed_cells
+from esolangs.generation.machine import STATES, machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
@@ -157,7 +161,26 @@ def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
         # ([ablations.symmetric_count]).
         plain = min(plain, _summed(*symmetric), key=grid_rank)
     # Area decides; packing can cost more text at low arities.
-    return min(packed, plain, key=grid_rank)
+    return min([packed, plain, *_walked(weights, table)], key=grid_rank)
+
+
+def _walked(weights: tuple[int, ...], table: str) -> list[str]:
+    """The line that walks a state machine's cells, an input at a time, if any.
+
+    A state is a character 48 under the column of its cells, so ``i+0g`` turns
+    it and a raw byte into the next, and ``'2'+0g`` into the answer.
+    """
+    if (found := machine(table)) is None:
+        return []
+    reads = "".join("i+0g" if weight else "i~" for weight in weights)
+    tail = "'2'+0go;"
+    first = max(48 + 35, len(reads) + len(tail) + 3)
+    while chr(first - 48) == "'" or not all(
+        chr(first - 48 + 3 * state).isprintable() for state in range(STATES)
+    ):
+        first += 1
+    code = f"'{chr(first - 48)}'{reads}{tail}"
+    return [code.ljust(first) + state_cells(found, first, 48)]
 
 
 def _summed(weights: tuple[int, ...], table: str) -> str:

@@ -27,6 +27,7 @@ from tests.support.generator_support import (
     assert_saved_rows,
     constant_layouts,
     constant_runs,
+    evaluate_generated,
 )
 from tests.support.witness_tables import row_bits
 
@@ -80,6 +81,7 @@ def test_befunge_default_uses_a_single_nibble_data_row() -> None:
         assert_saved_rows(language, artifact, table, range(len(table)))
 
     _check_one_row_nibbles()
+    _check_walks()
     # Eight inputs use sixty-four four-bit cells below a straight header.
     rows = befunge(_seeded(8)).splitlines()
     assert len(rows) == 2
@@ -351,9 +353,9 @@ def _check_one_row_nibbles() -> None:
     for value in range(256):
         table = f"{value:08b}"
         program = befunge(table)
-        # The ablation replays the lookup; a symmetric table ships its fold.
-        if not boolean._symmetric(table, 3):
-            assert ablate(table, "default") == program
+        # The ablation replays the lookup, without the sums and walks that beat it.
+        with patch.multiple(boolean, _symmetric=lambda *_: [], _walked=lambda *_: []):
+            assert ablate(table, "default") == befunge(table)
         baseline = ablate(table, "one_row_nibbles")
         totals[0] += len(baseline.splitlines()) * max(map(len, baseline.splitlines()))
         totals[1] += len(program.splitlines()) * max(map(len, program.splitlines()))
@@ -373,9 +375,10 @@ def _check_one_row_nibbles() -> None:
             assert io.past_end == 0
             assert io.input_num() == 7
             totals[2] += steps
-    assert totals == [19482, 7314, 34912]
+    assert totals == [19482, 7242, 34416]
     # A reversed selector exponent fails this asymmetric two-input function.
-    program = befunge("0010")
+    with patch.multiple(boolean, _symmetric=lambda *_: [], _walked=lambda *_: []):
+        program = befunge("0010")
     header, _data = program.split("\n")
     io = ScriptedIO("1 0")
     machine = _Machine([header, "$"], io)
@@ -435,3 +438,18 @@ def test_a_folded_header_leaves_no_empty_row() -> None:
             assert all(artifact.source.split("\n")), (n, options)
             for row in (0, len(table) // 3, len(table) - 1):
                 assert artifact.evaluate(row_bits(row, n)).answer == table[row]
+
+
+def _check_walks() -> None:
+    """Two adjacent ones, and runs of ones by threes, at n=8 in characters."""
+    for rule, size in (
+        (lambda row: row & row >> 1 > 0, 50),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, 59),
+    ):
+        table = "".join(str(int(rule(row))) for row in range(256))
+        assert len(esolangs.generate("Befunge", table).source) == size
+        assert evaluate_generated("Befunge", table) == table
+    # The third of eight inputs is ignored; the rest have two adjacent ones.
+    kept = [row >> 6 << 5 | row & 31 for row in range(256)]
+    table = "".join(str(int(row & row >> 1 > 0)) for row in kept)
+    assert evaluate_generated("Befunge", table) == table

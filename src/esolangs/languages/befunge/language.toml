@@ -10,7 +10,7 @@ execution = 13
 
 [proof_status]
 labels = ["exception"]
-qualification = "one-row nibbles through eight essential inputs, six-bit ASCII above; a table symmetric in its essential inputs adds them and indexes the count; inputs that interchange only within classes share a weight, each class one digit of the index; ships through thirteen inputs; the byte grid excludes some fourteen-input tables"
+qualification = "one-row nibbles through eight essential inputs, six-bit ASCII above; a table symmetric in its essential inputs adds them and indexes the count; inputs that interchange only within classes share a weight, each class one digit of the index; a table few states answer walks their cells, a state being its cells' column; ships through thirteen inputs; the byte grid excludes some fourteen-input tables"
 
 [proof_status.audit]
 totality = "Exception"
@@ -27,7 +27,7 @@ nibble_to_packed_index = { tables = [{ arity = 8, rule = "parity" }, { arity = 9
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 7 }
-"00001100" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 24, "3" = 24, "4" = 24, "5" = 24, "6" = 24, "7" = 24 }, source_units = 26 }
+"00001100" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 44 }
 "00110110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17 }, source_units = 24 }
 "0110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7 }, source_units = 7 }
 "01101001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 9 }
@@ -53,6 +53,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 128, unit = "cells" }
+budget = 30
+seed = 0
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.befunge.generator:befunge_request"
+notes = "A table at most 15 states answer walks three cells a state: its moves on 0 and 1 and its answer.  area at n=8 / 10 / 12: two adjacent ones 128 -> 50, 320 -> 58, 800 -> 66; contains 101 128 -> 53, 400 -> 61, 880 -> 69; runs of ones by threes 128 -> 59, 400 -> 67, 880 -> 75; parity of paired ANDs 128 -> 65, 240 -> 73, 320 -> 114. row % 5 128 -> 56, 240 -> 64, 240 -> 72.  Counts and thresholds keep the summed routes.  Random tables from n=6 are unchanged and none of 926 tables grew; the 166 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
 
 [audits]
 trick_prototype = 2026-11-02

@@ -234,7 +234,7 @@ may take the tree at any arity.
   input-forgetting residual DAG, proved below.
 - Suffolk competes with a NOR cofactor DAG within its workspace ledger.
 
-- Befunge reads one grid cell per table entry with `g`.
+- Befunge reads one grid cell per table entry with `g`, or walks a state machine's.
 
 These generators keep no unconstrained tree route and have no subtree to fold:
 
@@ -275,7 +275,7 @@ These generators keep no unconstrained tree route and have no subtree to fold:
   parity included, so a one-dependency table saves under the fold
   discriminator's 5% against it; the shared route is taken only where
   strictly shorter.
-- Fish: Reads one grid cell per table entry with `g`.
+- Fish: Reads one grid cell per table entry with `g`, or walks a state machine's.
   An ignored input is read and popped with `i~`.
 - Forbin: The literal and suffix-mask lookups both select a register argument.
   An ignored input is read into the scratch name through `input_weights`.
@@ -312,7 +312,8 @@ These generators keep no unconstrained tree route and have no subtree to fold:
 - Vines: Writes one memory cell per 1 row and reads the cell the inputs'
   hex digits address; a table few states answer walks its inputs instead.
   Tabulates only essential inputs.
-- Whitespace: Pushes the table as one literal and divides it by `2**index`.
+- Whitespace: Pushes the table as one literal and divides it by `2**index`, or
+  walks a state machine's moves in the heap.
   `essential_inputs` halves degenerate tables; the fold discriminator in
   `test_schemes.py` records this exception.
 
@@ -380,7 +381,7 @@ alone.
 | B-tapemark | finite lookup | the table stays on the program grid, a cell for two rows or, from ten inputs, four; a stage per input writes the second grid's program, whose pipes move the program grid's marker to the cell; the bounds are the default swap_marker dialect's — the old dialect copies the table in strips, with each stage rebuilt for its own round-trip landing, and is verified by execution (each dialect over the generated corpus at n=1..4, plus a swap witness distinguishing the readings) rather than re-derived | linear in cells | proved | sqrt T in steps | T log T in bits |
 | Back | parameterized tree | last tested bit held in cell n; equal halves pass; pair finishers compute the answer | linear in cells | proved | linear in commands | linear in bits |
 | Backstroke | parameterized tree | input i is the identity or a swap of the next two instructions, so one of two routers runs; the routers rotate and XOR the cell index of two regions of Fredkin bools and bury every block but the row's, one permutation of both regions; the last lifts both regions' cell 0 to run on the answers 0 and 1, so the first left is the XOR of the two bools; a block stores its rows as a bijection XOR an at-most-2-to-1 map, split by Euler orientations; a halving route, a shared diagram or a set-count profile ships when shorter | linear in characters | proved | poly n in steps | linear in bits |
-| Befunge | exception | one-row nibbles through eight essential inputs, six-bit ASCII above; a table symmetric in its essential inputs adds them and indexes the count; inputs that interchange only within classes share a weight, each class one digit of the index; ships through thirteen inputs; the byte grid excludes some fourteen-input tables | linear in cells | proved | poly n in steps | poly n in bits |
+| Befunge | exception | one-row nibbles through eight essential inputs, six-bit ASCII above; a table symmetric in its essential inputs adds them and indexes the count; inputs that interchange only within classes share a weight, each class one digit of the index; a table few states answer walks their cells, a state being its cells' column; ships through thirteen inputs; the byte grid excludes some fourteen-input tables | linear in cells | proved | poly n in steps | poly n in bits |
 | BFStack | minterms | zero-based byte index; a guarded decrement ladder applies the differences of answers, or of codes for 2 or 4 rows, on unwind | linear in characters | proved | poly n in commands | poly n in bits |
 | Bifunge | tree | folds each ASCII digit to one bit, then walks an alternating-axis tree in reverse input order; from eight inputs two interleaved combs push a chunk of the table and a shared mux picks its bit | linear in cells | proved | sqrt T in steps | linear in bits |
 | Bitdeque | parameterized tree | the load stores each input on the deque; each node pops its bit and jumps to the selected child; from six inputs the tree competes with unary selectors dispatching to shared suffix words | linear in characters | proved | poly n in commands | poly n in bits |
@@ -411,7 +412,7 @@ alone.
 | Eval | linear lookup | fixed reversed stack order selects the indexed row; a symmetric table drops one end of its outputs by count per input | linear in characters | proved | linear in commands | linear in bits |
 | FALSE | tree | shared trees and formulas split in input order; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table | linear in characters | proved | linear in commands | linear in bits |
 | Fargo | tree | factored expressions race a fixed-length mask lookup from eight inputs | linear in characters | proved | linear in commands | linear in bits |
-| Fish | finite lookup | the inputs form a Horner index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact | linear in cells | proved | poly n in commands | poly n in bits |
+| Fish | finite lookup | the inputs form a Horner index and g fetches its table bit; six-bit packing is used only while float coordinates remain exact; a table few states answer walks their cells, a state being 48 under its cells' column | linear in cells | proved | poly n in commands | poly n in bits |
 | Flipscript | tree | shorter of the shared decision diagram and a projected lookup with 48-bit words; a Gray-order scan answers above 62 retained inputs; a table symmetric in up to 52 essential inputs multiplies D by X+1 an input and divides the answers by count by D; inputs that interchange only within classes share a weight, each class one digit of the row | linear in characters | proved | linear in commands | poly n in bits |
 | Forbin | finite lookup | the last inputs compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input; inputs that interchange only within classes share a weight, each class one digit of the index | linear in characters | proved | poly n in commands | linear in bits |
 | FRACTRAN | parameterized tree | input exponents select a shared decision diagram or address a word of packed answers; inputs whose signed sum decides the table count on the prime 3 | linear in characters | proved | poly n in commands | linear in bits |
@@ -469,7 +470,7 @@ alone.
 | Vertical bar | parameterized lookup | the table's complement is written one cell an index below the inputs' start; each input of weight w writes its bit and, on a 1, detours through the second row to move the pointer w cells down; the last ? reads the complement and enters a loop that writes the answer back and stands still | linear in characters | proved | linear in commands | linear in bits |
 | Very logical esolang | tree | a repeated subtree is bound once at its immediate dominator; the basis has no K, so the ? that drops a branch drops its copy. A [stored lookup](very-logical-esolang-lookup.md) packs each half of its entries into a closure a level and reads between them; a lookup's E and every V walk all rows. A table symmetric in a run of inputs keeps a window of its outputs by one-count, a read dropping one end | linear in characters | proved | linear in rewrites | linear in bits |
 | Vines | parameterized lookup | writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order or their halves in step, from either end, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input | linear in characters | proved | linear in steps | linear in bits |
-| Whitespace | linear lookup | inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x. | linear in characters | proved | poly n in commands | linear in bits |
+| Whitespace | linear lookup | inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x; a table few states answer keeps their moves in the heap, a state being an address. | linear in characters | proved | poly n in commands | linear in bits |
 | Would you rather read IRC logs while dying in a trench or die in a trench while reading IRC logs? | linear lookup | each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around | linear in cells | proved | sqrt T in commands | poly n in bits |
 | Yayimhere-like esolang II | tree | the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows | linear in characters | proved | poly n in steps | poly n in bits |
 | ZTOALC L | linear lookup | the pointer walks line numbers that never repeat, by a local rule or by evenly spaced slots visited p apart modulo q, p/q just over log2(3/2), which [repeat none](ztoalc-l-walk.md); each line it steps from holds a command and any other jump if 1; the commands write one cell of t per sum of the first k inputs, whose v[input] += w weights are the row number or signed_sum, and shared arrays of 48 and 49 read the last n - k, 2^(n-k) growing like n, so T/n cells of O(n) characters are O(T) | linear in characters | proved | linear in lines | linear in bits |

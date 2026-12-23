@@ -6,7 +6,10 @@ input steps share one subroutine; ignored inputs are read into heap 0.
 A constant run of 64 or more rows is computed instead of pushed, ``2**L`` by
 squaring, when that is shorter; a repeated quarter is not shared.  Inputs
 that interchange only within classes count by a weight a class
-(:func:`_classed`; two classes of six: 214 chars against 4,201).
+(:func:`_classed`; two classes of six: 214 chars against 4,201).  A table that
+few states answer (:mod:`esolangs.generation.machine`) keeps their moves in the
+heap, one subroutine call an input (:func:`_walked`; n=12 two adjacent ones:
+171 chars against 2,608).
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
@@ -31,6 +34,7 @@ from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.machine import STATES, Machine, machine
 from esolangs.generation.projection import (
     background_prefixes,
     counted_lookups,
@@ -54,6 +58,7 @@ _SUB = _TAB + _SPACE + _SPACE + _TAB
 _MUL = _TAB + _SPACE + _SPACE + _LINE
 _DIV = _TAB + _SPACE + _TAB + _SPACE
 _MOD = _TAB + _SPACE + _TAB + _TAB
+_STORE = _TAB + _TAB + _SPACE
 _RETRIEVE = _TAB + _TAB + _TAB
 _OUT_NUM = _TAB + _LINE + _SPACE + _TAB
 _READ_NUM = _TAB + _LINE + _TAB + _TAB
@@ -151,6 +156,8 @@ def whitespace(truth_table: str) -> str:
         lookup = input_weights(truth_table, n, essential=essential)
         for classes in counted_lookups(lookup):
             best = min(best, _classed(*classes), key=len)
+    if (found := machine(projected)) is not None:
+        best = min(best, _walked(found, n, essential), key=len)
     if n >= 7 and outputs is None:
         for mask, _ in background_prefixes(indexed):
             shifted = "".join(indexed[row ^ mask] for row in range(len(indexed)))
@@ -186,6 +193,46 @@ def _lookup(
             parts += [_push(0), _READ_NUM]
     parts += [_DIV, _push(2), _MOD, _OUT_NUM, _END]
     if shared and mask != (1 << len(essential)) - 1:
+        parts += [_mark(""), step, _RETURN]
+    return "".join(parts)
+
+
+def _walked(found: Machine, n: int, essential: list[int]) -> str:
+    """Walk a state machine whose moves are in the heap, an input at a time.
+
+    A state is an even address: its cell holds its move on 0 and the next its
+    move on 1.  Half the address is odd where the state answers 1.  An unset
+    cell is 0, so a move to state 0, the likeliest that may be even, is not
+    stored.  The input is read into heap -1.
+    """
+    moves = [to for row in found.moves for to in row]
+    ranked = sorted(range(len(found.answers)), key=lambda state: -moves.count(state))
+    free = {False: iter(range(0, 4 * STATES, 4)), True: iter(range(2, 4 * STATES, 4))}
+    place = {}
+    taken = 0
+    for state in ranked:
+        answer = found.answers[state]
+        if answer is None:
+            # Either parity will do: the one with fewer states so far.
+            answer = taken > 0
+        taken += -1 if answer else 1
+        place[state] = next(free[answer])
+    parts = [
+        _push(place[state] + bit) + _push(place[to]) + _STORE
+        for bit, row in enumerate(found.moves)
+        for state, to in enumerate(row)
+        if to is not None and place[to]
+    ]
+    step = _PUSH_MINUS_ONE + _READ_NUM + _PUSH_MINUS_ONE + _RETRIEVE + _ADD + _RETRIEVE
+    shared = len(essential) >= 2
+    parts.append(_push(place[found.start]))
+    for i in range(n):
+        if i not in essential:
+            parts.append(_PUSH_MINUS_ONE + _READ_NUM)
+        else:
+            parts.append(_CALL if shared else step)
+    parts += [_push(2), _DIV, _push(2), _MOD, _OUT_NUM, _END]
+    if shared:
         parts += [_mark(""), step, _RETURN]
     return "".join(parts)
 

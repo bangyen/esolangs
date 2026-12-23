@@ -6,7 +6,7 @@ backlinks = 58
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x."
+qualification = "inputs build 2**index; dividing one packed literal exposes its answer bit A complemented input multiplies by 2-x instead of 1+x; a table few states answer keeps their moves in the heap, a state being an address."
 [schemes]
 folds_without_tree = true
 
@@ -36,6 +36,17 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-28" }
+
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { value = 357, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.whitespace.generator:whitespace_request"
+notes = "A table at most 15 states answer keeps their moves in the heap and calls one read-and-move subroutine an input.  chars at n=8 / 10 / 12: two adjacent ones 358 -> 155, 991 -> 163, 2608 -> 171; contains 101 356 -> 191, 1132 -> 199, 4093 -> 207; runs of ones by threes 358 -> 265, 1134 -> 273, 4214 -> 281; parity of paired ANDs 355 -> 342, 660 -> 350, 1452 -> 358; row % 5 266 -> 231, 275 -> 239, 298 -> 247.  Random tables from n=4 are unchanged and none of 933 tables grew; the 88 changed ones answer every row checked and miss each flipped one (notes/machine-screen/). The witness rules name no table that walks; tests/generators/test_state_machines.py pins two."
 
 [audits]
 trick_prototype = 2026-11-02
@@ -97,6 +108,7 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The walk's heap holds at most 30 moves under address 64.
 # With U = 2^m the stack peaks at 3U-2 bits and the heap at 2U-2; counters
 # take O(n).
 growth = "linear"

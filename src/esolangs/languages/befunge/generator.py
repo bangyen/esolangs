@@ -10,6 +10,9 @@ compared, masked for parity, or indexes the ``m + 1`` answers by count
 (:func:`_symmetric`).  Inputs that interchange only within classes share a
 weight, and the table is one answer a tuple of class counts; up to 80 answers
 are one row, read at the weighted sum itself (two classes of six: 79 chars).
+A table that few states answer (:mod:`esolangs.generation.machine`) walks
+their cells, four commands an input (:func:`_walked`; n=12 two adjacent ones:
+66 cells against 800).
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 11
@@ -37,6 +40,7 @@ from esolangs.generation.lookup import (
     packed_cells,
     symmetric_outputs,
 )
+from esolangs.generation.machine import machine, state_cells
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
@@ -111,7 +115,8 @@ def befunge(truth_table: str, width: int | None = None) -> str:
         return lookup
     folds = [_steered(*fold, n) for fold in _constant_halves(truth_table, n)]
     folds += [_quartered(*fold, n) for fold in _constant_quarters(truth_table, n)]
-    return min([lookup, *folds, *_symmetric(truth_table, n)], key=_area)
+    counted = _symmetric(truth_table, n)
+    return min([lookup, *folds, *counted, *_walked(truth_table, n)], key=_area)
 
 
 def _symmetric(truth_table: str, n: int) -> list[str]:
@@ -159,6 +164,31 @@ def _symmetric(truth_table: str, n: int) -> list[str]:
         return [total + "2%" + negate + _END]
     product = fold("&1+", "&1+*") + _literal(int(profile[::-1], 2)) + "\\/2%" + _END
     return [*_summed_rows(total, profile), product]
+
+
+def _walked(truth_table: str, n: int) -> list[str]:
+    """The grids that walk a state machine's cells, an input at a time.
+
+    A state is the column of its cells as a character, so ``&+0g`` turns it and
+    a bit into the next, and ``2+0g`` into the answer.  The cells follow the
+    code, or take a row of their own.
+    """
+    weights, table = input_weights(truth_table, n)
+    if (found := machine(table)) is None:
+        return []
+    grids = []
+    for row in (0, 1):
+        reads = "".join(f"&+{row}g" if weight else "&$" for weight in weights)
+        tail = f"2+{row}g{_END_CELL}"
+        # The least column that is a character, and not the quote that ends one.
+        first = 33 if row else max(35, len(reads) + len(tail) + 3)
+        code = f'"{chr(first)}"{reads}{tail}'
+        cells = state_cells(found, first)
+        if first + len(cells) > 80:
+            continue
+        gap = "\n" + " " * first if row else " " * (first - len(code))
+        grids.append(code + gap + cells)
+    return grids
 
 
 def _summed_rows(reads: str, table: str) -> list[str]:
