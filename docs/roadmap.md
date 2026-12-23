@@ -315,7 +315,7 @@ gadget does not compose, and half-selection costs about `6^n`.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-22 06:31 UTC (revision 208095),
+check across every revision. Screened through 2026-12-23 16:20 UTC (revision 208279),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.
