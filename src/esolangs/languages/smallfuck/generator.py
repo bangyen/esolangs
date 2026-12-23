@@ -16,7 +16,7 @@ depth. A word lookup stores one flag per answer between the compacted prefix
 and the suffix inputs, which move past it. Affine tables also race an XOR chain.
 
 Size:
-    O(T) dense; n=10 random 1847: 2,591 chars, n=10 parity: 58 chars,
+    O(T) dense; n=10 random 1847: 2,588 chars, n=10 parity: 58 chars,
     n=10 and: 55 chars. Constants: zero n; one n + 3.
 
 Decisions:
@@ -43,7 +43,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     input_weights,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest, TruthTable
@@ -76,7 +76,10 @@ def smallfuck(truth_table: str, width: int | None = None) -> str:
 def _layout(table: TruthTable, width: int | None) -> TemplateLayout:
     n = table.arity
     lookup = input_weights(table.bits, n)
-    natural = _pointer_walk(counted_lookup(lookup) or lookup)
+    natural = min(
+        map(_pointer_walk, counted_lookups(lookup) or [lookup]),
+        key=lambda layout: len(layout.source),
+    )
     if len(natural.source) > len(_INPUT) * n:
         # Every other route spends 4n characters on its input walk.
         natural = min(
