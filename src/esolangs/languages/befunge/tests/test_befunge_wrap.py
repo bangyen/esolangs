@@ -402,5 +402,7 @@ def test_quarter_folds_steer_every_constant_quarter() -> None:
                 program = boolean._quartered(rest, at, bit, n)
                 assert _evaluate("Befunge", program, inputs=n) == table
     # The race picks it at n=9: 240 cells against the 320-cell lookup.
-    parity = "".join(str(i.bit_count() & 1) for i in range(384))
-    assert "0&2*&+" in befunge("1" * 128 + parity)
+    # No two inputs of the live part interchange, so no count route applies.
+    rng = random.Random(9)
+    live = "".join(rng.choice("01") for _ in range(384))
+    assert "0&2*&+" in befunge("1" * 128 + live)

@@ -7,7 +7,8 @@ input is raced as the live half plus one cell its rows are steered to; with
 neither half constant, a constant quarter of the first two inputs is too.
 A table symmetric in its essential inputs adds them instead: the count is
 compared, masked for parity, or indexes the ``m + 1`` answers by count
-(:func:`_symmetric`).
+(:func:`_symmetric`).  Inputs that interchange only within classes share a
+weight, and the table is one answer a tuple of class counts.
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 11
@@ -35,7 +36,11 @@ from esolangs.generation.lookup import (
     packed_cells,
     symmetric_outputs,
 )
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -132,7 +137,16 @@ def _symmetric(truth_table: str, n: int) -> list[str]:
     m = sum(map(bool, weights))
     profile = symmetric_outputs(table, m) if m else None
     if profile is None:
-        return []
+        classes = counted_lookup(WeightedLookup(weights, table)) if m else None
+        if classes is None:
+            return []
+        # Interchangeable inputs share a weight: a class is one digit.
+        reads, seen = [], False
+        for weight in classes.weights:
+            scale = _literal(weight) + "*" if weight > 1 else ""
+            reads.append(f"&{scale}{'+' * seen}" if weight else "&$")
+            seen = seen or bool(weight)
+        return [_lookup_grid(classes.table, "".join(reads))]
 
     def fold(first: str, later: str) -> str:
         reads, seen = [], False
