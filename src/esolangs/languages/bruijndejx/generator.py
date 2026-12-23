@@ -38,7 +38,7 @@ from esolangs.generation.projection import (
     ResidualDiagram,
     WeightedLookup,
     _residual_ids,
-    counted_lookup,
+    counted_lookups,
     input_weights,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -139,19 +139,16 @@ def _lists(diagram: ResidualDiagram, n: int) -> list[str]:
     return made
 
 
-def _counted(truth_table: str, n: int) -> str | None:
-    """Drop answers from a list for each set input of a class, or None.
+def _counted(counted: WeightedLookup) -> str:
+    """Drop its weight in answers from a list for each set input.
 
-    The entries are :func:`counted_lookup`'s answers as leaves, sum 0
+    The entries are :func:`counted_lookups`' answers as leaves, sum 0
     nearest the selector.  ``STEP k s = k (? s (D s) s)`` reads a bit and on
     1 drops its input's weight in entries (``D s`` is ``s`` under that many
     lambdas); an ignored input's step is ``k (? s s s)``.  The steps are
     applied inside out to the identity, first input innermost, so its read
     is the head.  A step used once stands inline.
     """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return None
     uses = Counter(counted.weights)
     head, steps = "", {}
     for weight in sorted(uses):
@@ -176,8 +173,9 @@ def bruijndejx(truth_table: str) -> str:
         (_implicit_dots(_shared(diagram, n, echo=echo)) for echo in (False, True)),
         key=len,
     )
-    if root >= 2 and (counted := _counted(truth_table, n)) is not None:
-        shared = min(shared, _implicit_dots(counted), key=len)
+    if root >= 2:
+        for counted in counted_lookups(input_weights(truth_table, n)):
+            shared = min(shared, _implicit_dots(_counted(counted)), key=len)
     if root >= 2 and diagram.constants[root] is None:
         listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")
         if listed and len(listed) < len(shared):
