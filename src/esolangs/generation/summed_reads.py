@@ -70,15 +70,15 @@ def subleq_summed(table: str, n: int) -> str | None:
     return " ".join(map(str, cells))
 
 
-def subleq_classed(table: str, n: int) -> str | None:
-    """The Subleq program counting each class of interchangeable inputs apart.
+def _class_tree(
+    table: str, n: int
+) -> tuple[tuple[int, ...], list[int], list[int], dict[_Node, list[int]], _Node] | None:
+    """Each input's class weight, the weights and sizes by level, and the tree.
 
-    None where no two inputs interchange or all do.  A class has its own
-    count cell, and the answers by class counts (:func:`counted_lookup`) are
-    a tree with one level a class: a node tests its count against the
-    changes of its children, highest first, as :func:`subleq_summed` does,
-    and equal subtrees share one node.  A node whose children agree is
-    skipped; its lowest child follows it or is jumped to.
+    None where no two inputs interchange or all do.  The answers by class
+    counts (:func:`counted_lookup`) are a tree with one level a class; equal
+    subtrees are one node, a node whose children agree is its child, and a
+    node maps to the counts at which its child changes, highest first.
     """
     essential = essential_inputs(table, n)
     classes = counted_lookup(input_weights(table, n, essential=essential))
@@ -105,11 +105,26 @@ def subleq_classed(table: str, n: int) -> str | None:
         ]
         return level, children
 
+    root = resolve(0, answers)
+    assert not isinstance(root, str)
+    return weights, digits, sizes, nodes, root
+
+
+def subleq_classed(table: str, n: int) -> str | None:
+    """The Subleq program counting each class of interchangeable inputs apart.
+
+    None where :func:`_class_tree` is.  A class has its own count cell; a
+    node tests its count against its changes as :func:`subleq_summed` does,
+    and its lowest child follows it or is jumped to.
+    """
+    if (tree := _class_tree(table, n)) is None:
+        return None
+    weights, digits, sizes, nodes, root = tree
+
     def gaps(node: _Node) -> list[int]:
         cuts = nodes[node]
         return [top[node[0]] - cuts[0], *(h - low for h, low in pairwise(cuts))]
 
-    root = resolve(0, answers)
     top = [0] * len(digits)
     for (level, _), cuts in nodes.items():
         top[level] = max(top[level], cuts[0])
@@ -149,7 +164,6 @@ def subleq_classed(table: str, n: int) -> str | None:
             if not isinstance(child, str) and child not in placed:
                 place(child)
 
-    assert not isinstance(root, str)
     place(root)
     placed["0"] = len(cells)
     placed["1"] = len(cells) + 6
@@ -158,6 +172,65 @@ def subleq_classed(table: str, n: int) -> str | None:
     return " ".join(
         str(cell if isinstance(cell, int) else placed[cell]) for cell in cells
     )
+
+
+def sbleq_classed(table: str, n: int) -> str | None:
+    """The S*bleq program counting each class of interchangeable inputs apart.
+
+    None where :func:`_class_tree` is.  A read subtracts from its class's
+    cell, which starts at ``49g + 1`` for a class of ``g`` and so stays
+    positive; a node's first test subtracts ``g + 1`` less its highest
+    change.  Every jump goes through a pointer cell, one a target.
+    """
+    if (tree := _class_tree(table, n)) is None:
+        return None
+    weights, digits, sizes, nodes, root = tree
+
+    def gaps(node: _Node) -> list[int]:
+        cuts = nodes[node]
+        return [sizes[node[0]] + 1 - cuts[0], *(h - low for h, low in pairwise(cuts))]
+
+    constants = sorted({gap for node in nodes for gap in gaps(node)})
+    counts = 6
+    held = counts + len(digits)
+    pointers = held + len(constants)
+    # A non-integer cell is its target's pointer; code addresses are relative.
+    code: list[int | _Node | str] = []
+    for weight in weights:
+        # A store to -2 is dropped; cell 0 holds zero, so the byte stays positive.
+        code += [counts + digits.index(weight), -2, 0] if weight else [-2, 0, 0]
+    placed: dict[_Node | str, int] = {}
+
+    def place(node: _Node) -> None:
+        placed[node] = len(code)
+        level, children = node
+        for cut, gap in zip(nodes[node], gaps(node), strict=True):
+            code.extend([counts + level, held + constants.index(gap), children[cut]])
+        low = children[0]
+        if not isinstance(low, str) and low not in placed:
+            place(low)
+        else:
+            code.extend([0, 0, low])
+        for child in children:
+            if not isinstance(child, str) and child not in placed:
+                place(child)
+
+    place(root)
+    placed["0"] = len(code)
+    placed["1"] = len(code) + 6
+    # The second block runs off the end; the first jumps there.
+    code += [-3, 4, 0, 0, 0, "end", -3, 5, 0]
+    placed["end"] = len(code)
+    targets = list(dict.fromkeys(cell for cell in code if not isinstance(cell, int)))
+    start = pointers + len(targets)
+    starts = [_ASCII_ONE * size + 1 for size in sizes]
+    cells = [0, 0, 3, start, _ASCII_ZERO, _ASCII_ONE, *starts, *constants]
+    cells += [start + placed[target] for target in targets]
+    cells += [
+        cell if isinstance(cell, int) else pointers + targets.index(cell)
+        for cell in code
+    ]
+    return " ".join(map(str, cells))
 
 
 def sbleq_summed(table: str, n: int) -> str | None:
