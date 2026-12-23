@@ -7,7 +7,7 @@ admitted = 2026-10-15T13:25:54-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; a symmetric table compares the input sum with each change of its outputs by count; where shorter, a straight line keeps the index of the current distinct subtable and steps it by comparisons each level; from seven inputs a tree over the first inputs picks a Gaussian integer whose binary digits are the rows, and one loop doubles to the digit wanted"
+qualification = "a node pushes its two child functions and B? invokes one; essential-input projection interleaves ignored B$ reads; two-bit tails derive arithmetic, parity uses an exact sum/power, and constants drain remaining inputs; where shorter, inputs are summed at weights of either sign and the sum is compared with each change of its outputs; where shorter, a straight line keeps the index of the current distinct subtable and steps it by comparisons each level; from seven inputs a tree over the first inputs picks a Gaussian integer whose binary digits are the rows, and one loop doubles to the digit wanted"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 17 }

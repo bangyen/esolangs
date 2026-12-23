@@ -346,6 +346,7 @@ def weighted_sum(
     and ``+`` adds.  Adjacent inputs of one weight are summed before one
     multiplication.  The sum so far may itself be multiplied between runs,
     so a run with a factor f still to come needs only its weight over f.
+    Where a weight is negative, factors of either sign are tried.
     """
     # A weight and its reads, each behind the ignored ones before it.
     runs: list[tuple[int, list[str]]] = []
@@ -359,22 +360,24 @@ def weighted_sum(
             runs.append((weight, []))
         runs[-1][1].append(ignored + read)
         ignored = ""
-    factors = sorted({weight for weight, _ in runs} | {1})
+    factors = sorted({abs(weight) for weight, _ in runs} | {1})
+    if min(weights) < 0:
+        factors += [-factor for factor in factors]
 
     @cache
     def rest(at: int, pending: int) -> str:
         if at == len(runs):
-            return scale(pending) if pending > 1 else ""
+            return scale(pending) if pending != 1 else ""
         weight, reads = runs[at]
         options = []
         for after in factors:
-            if pending % after or weight % after or (at == 0 and after < pending):
+            if pending % after or weight % after or (at == 0 and after != pending):
                 continue
-            text = scale(pending // after) if after < pending else ""
+            text = scale(pending // after) if after != pending else ""
             own = weight // after
             text += reads[0] + "+" * (at > 0 and own == 1)
             text += "".join(read + "+" for read in reads[1:])
-            if own > 1:
+            if own != 1:
                 text += scale(own) + "+" * bool(at)
             options.append(text + rest(at + 1, after))
         return min(options, key=len)

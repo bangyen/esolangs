@@ -9,15 +9,12 @@ nested constant subtable reads its bits with bare ``B``, then prints ``iic+`` (0
 node of two constants reads both bits, drops the last and prints that.
 Two-input tails use products, zero-on-true comparisons, or (-1) to the
 input sum. Projected parity uses that sum directly; integer powers stay exact.
-A symmetric table races the sum against its profile's changes
-(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8; so does
-one symmetric on its essential inputs, dropping the others' reads.  Inputs
-the table cannot tell apart otherwise share a weight, and their weighted sum
-steps to the answer by a count a class: the even inputs' count above the odd
-ones' at n=10 is 337 chars against 1,011, a table no named witness reaches.
-Every
-table also races :func:`_shared`, a straight line that keeps the index of
-the current distinct subtable on the stack and steps it once a level.
+A sum of weighted inputs races the tree (:func:`_sums`): the weights are the
+least of either sign whose sum decides the table, so ``a < b`` on five bits
+each is 92 chars against 1,442, and the sum steps to the answer by its
+changes.  Every table also races :func:`_shared`, a straight line that keeps
+the index of the current distinct subtable on the stack and steps it once a
+level.
 From seven essential inputs it also races
 :func:`~esolangs.languages.one_i.words.word_lookup`, a tree over words of at
 most 16n rows, each one Gaussian integer read by a shared loop.
@@ -26,9 +23,8 @@ Size:
     O(T); at most 4n + 4 steps as a tree, L on a straight line, O(n) with
     words; n=10 and: 36 chars, n=10 random 1847: 2,424 chars.
     Root constants: n + 5/3 chars and commands for zero/one.  The shared
-    route pays per distinct subtable: on a narrow mod-3 counter 790 chars
-    at n=12 (15,694 as a tree) and 1,089 at n=16 (251,214); at n=8 its
-    two classes of inputs sum to 413.
+    route pays per distinct subtable: two adjacent ones take 453 chars at
+    n=12 (2,711 as a tree) and 625 at n=16 (18,753).
 
 Decisions:
     The tree shares no other repeat: a deeper function needs a whole-stack
@@ -41,6 +37,7 @@ Decisions:
 """
 
 import re
+from collections.abc import Iterator
 from itertools import pairwise
 
 from esolangs.generation.algebraic import parity_bias
@@ -49,12 +46,13 @@ from esolangs.generation.helpers import (
     subtable_levels,
     subtree_ids,
 )
-from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
+    SignedSum,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sum,
     weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -67,7 +65,11 @@ _CONSTANT = ("iic+", "ici*")
 def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
-    best = min([_unshared(truth_table, n), *_words(truth_table, n)], key=len)
+    # The tree may yet lose leading drops the other routes must keep.
+    found = [_tree(truth_table, n), *_words(truth_table, n)]
+    best = min(map(_keep_leading_reads, found), key=len)
+    sums = _sums(truth_table, n, len(best))
+    best = min([best, *map(_keep_leading_reads, sums)], key=len)
     return _keep_leading_reads(_shared(truth_table, len(best)) or best)
 
 
@@ -94,52 +96,66 @@ def _words(truth_table: str, n: int) -> list[str]:
     return [word_lookup(table, gaps, suffix_bits(len(used)))]
 
 
-def _unshared(truth_table: str, n: int) -> str:
-    """Return the tree, or the count when shorter."""
-    tree = _tree(truth_table, n)
-    used = essential_inputs(truth_table, n)
-    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
-    if outputs is None:
-        # The tree may yet lose leading drops the stepped sum must keep.
-        classed = _classed(truth_table, n) or tree
-        return min(tree, classed, key=lambda code: len(_keep_leading_reads(code)))
-    # Symmetric on the inputs it reads: an ignored one is read and dropped.
-    reads = "".join("B" if i in used else "B$" for i in range(n))
-    return min(tree, _counted(outputs, reads), key=len)
+def _sums(truth_table: str, n: int, limit: int) -> Iterator[str]:
+    """Yield programs that weigh each bit and read the answer off the sum.
 
-
-def _classed(truth_table: str, n: int) -> str | None:
-    """Sum each bit times its class's weight and step the sum to its answer.
-
-    Inputs the table cannot tell apart share a weight, so the sum indexes
-    the answers by a count a class and :func:`_step` maps it; None when no
-    two inputs interchange.  Neighbours of one weight share a multiplication
-    (:func:`~esolangs.generation.projection.weighted_sum`).
+    Both weighings run, each as it is and negated: the least weights of
+    either sign (:func:`~esolangs.generation.projection.signed_sum`), and a
+    digit a class of inputs the table cannot tell apart.  Neighbours of one
+    weight share a multiplication
+    (:func:`~esolangs.generation.projection.weighted_sum`).  A sum whose
+    changes alone reach ``limit`` is skipped.
     """
-    lookup = counted_lookup(input_weights(truth_table, n))
-    if lookup is None:
-        return None
-    code = weighted_sum(
-        lookup.weights, lambda factor: _number(factor) + "*", read="B", skip="B$"
-    )
-    return code + _step([int(answer) for answer in lookup.table]) + "p"
+    used = essential_inputs(truth_table, n)
+    m = len(used)
+    if m < 2:
+        return
+    table = read_at(truth_table, used, n)
+    found = [signed_sum(table, m)]
+    if classes := counted_lookup(input_weights(table, m)):
+        found.append(SignedSum(classes.weights, 0, classes.table))
+    for weights, low, outputs in filter(None, found):
+        # A change is ``:k<)``, and k is at least three characters.
+        if 6 * sum(a != b for a, b in pairwise(outputs)) >= limit:
+            continue
+        for sign in (1, -1):
+            placed = {i: sign * w for i, w in zip(used, weights, strict=True)}
+            reads = weighted_sum(
+                [placed.get(i, 0) for i in range(n)],
+                lambda factor: _number(factor) + "*",
+                read="B",
+                skip="B$",
+            )
+            first = low if sign > 0 else 1 - low - len(outputs)
+            for answer in _answers(outputs[::sign], first):
+                yield reads + answer + "p"
 
 
-def _signed(k: int) -> str:
-    """Push an integer: ``ii*`` is -1."""
-    return _number(k) if k >= 0 else _number(-k) + "ii**"
+def _answers(outputs: str, low: int) -> Iterator[str]:
+    """Yield codes taking ``[v]`` to ``[outputs[v - low]]``.
+
+    :func:`_step`'s sum; or, past one change, each change leaves ``[v >= k]``
+    at the bottom, and the parity of their sum flips ``outputs[0]`` as
+    :func:`_parity_reader` does.
+    """
+    yield _step([int(answer) for answer in outputs], low)
+    changes = [k for k, (a, b) in enumerate(pairwise(outputs), low + 1) if a != b]
+    if len(changes) > 1:
+        code = "".join(":" + _number(k) + "<)" for k in changes)
+        sign = "<" if outputs[0] == "0" else ">"
+        yield code + "$" + "+" * (len(changes) - 1) + "ii*%^::+" + sign
 
 
-def _step(child: list[int]) -> str:
-    """Take a stack ``[v]`` to ``[child[v]]``: a sum of steps at each change.
+def _step(child: list[int], low: int = 0) -> str:
+    """Take a stack ``[v]`` to ``[child[v - low]]``: a sum of steps at each change.
 
     A rise of d at k adds ``d [v >= k]`` (``<`` against k); a fall adds
     ``|d| [v <= k-1]`` (``>``) and moves -|d| into the constant.  Each step
     but the last works on a copy of v and rolls its term to the bottom.
     """
     constant, terms = child[0], []
-    for k in range(1, len(child)):
-        rise = child[k] - child[k - 1]
+    for k, (before, after) in enumerate(pairwise(child), low + 1):
+        rise = after - before
         if rise > 0:
             terms.append(_number(k) + "<" + ("" if rise == 1 else _number(rise) + "*"))
         elif rise < 0:
@@ -148,10 +164,10 @@ def _step(child: list[int]) -> str:
             )
             constant += rise
     if not terms:
-        return "$" + _signed(constant)
+        return "$" + _number(constant)
     code = "".join(":" + term + ")" for term in terms[:-1]) + terms[-1]
     code += "+" * (len(terms) - 1)
-    return code + (_signed(constant) + "+" if constant else "")
+    return code + (_number(constant) + "+" if constant else "")
 
 
 def _shared(truth_table: str, limit: int) -> str | None:
@@ -181,38 +197,14 @@ def _shared(truth_table: str, limit: int) -> str | None:
     return "".join(code)
 
 
-_ONE = "ici*"
-
-
 def _number(k: int) -> str:
-    """Push ``k >= 0``: zero, or one doubled and incremented by binary digit."""
+    """Push an integer: zero, or 1 or -1 doubled and stepped by binary digit."""
     if k == 0:
         return _CONSTANT[0]
-    code = _ONE
-    for bit in bin(k)[3:]:
-        code += ":+" + (_ONE + "+" if bit == "1" else "")
-    return code
-
-
-def _counted(outputs: str, reads: str) -> str:
-    """Sum the bits and answer by which profile changes the sum has passed.
-
-    One change at k is ``[S >= k]`` (``<`` against k) or its complement
-    (``>`` against k - 1).  Otherwise each change leaves ``[S >= k]`` at the
-    bottom, and the parity of their sum flips ``outputs[0]`` as
-    :func:`_parity_reader` does.  ``reads`` reads every input, dropping the
-    ignored ones.
-    """
-    n = len(outputs) - 1
-    changes = [k for k in range(1, n + 1) if outputs[k] != outputs[k - 1]]
-    code = reads + "+" * (n - 1)
-    if len(changes) == 1:
-        if outputs[0] == "0":
-            return code + _number(changes[0]) + "<p"
-        return code + _number(changes[0] - 1) + ">p"
-    code += "".join(":" + _number(k) + "<)" for k in changes)
-    sign = "<" if outputs[0] == "0" else ">"
-    return code + "$" + "+" * (len(changes) - 1) + "ii*%^::+" + sign + "p"
+    one = "ici*" if k > 0 else "ii*"
+    return one + "".join(
+        ":+" + (one + "+" if bit == "1" else "") for bit in bin(abs(k))[3:]
+    )
 
 
 def _tree(truth_table: str, n: int) -> str:

@@ -135,7 +135,10 @@ def test_weighted_sum_reads_every_input_once_at_its_weight() -> None:
     """Random weights, zeros included, evaluated on a stack of random inputs."""
     rng = random.Random(3)
     for _ in range(400):
-        weights = [rng.choice((0, 1, 1, 3, 5, 7, 35, 40)) for _ in range(9)]
+        weights = [
+            rng.choice((0, 1, 1, 3, 5, 7, 35, 40, -1, -3, -35)[: rng.choice((8, 11))])
+            for _ in range(9)
+        ]
         if not any(weights):
             continue
         code = weighted_sum(weights, lambda f: f" {f} *", read=" i", skip=" i ~")
