@@ -28,7 +28,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import counted_lookup, input_weights
+from esolangs.generation.projection import counted_lookups, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -48,10 +48,10 @@ def irc_trench(truth_table: str) -> str:
         cells, program = fold.cells, fold.draw(table)
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 4,487 -> 87 cells.
-    if counted := counted_lookup(lookup):
+    for counted in counted_lookups(lookup):
         row = _row(*counted)
         if len(row) < cells:
-            return row
+            cells, program = len(row), row
     return program
 
 

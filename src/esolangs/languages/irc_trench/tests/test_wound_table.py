@@ -41,9 +41,9 @@ def test_every_split_and_ignored_input() -> None:
 
 def test_the_fold_ships_where_it_takes_fewer_cells() -> None:
     rng = random.Random(1847)
-    for n in (5, 6):
+    for n in (5, 7):
         table = "".join(rng.choice("01") for _ in range(1 << n))
         source = esolangs.generate("IRC trench", table).source
         assert isinstance(source, str)
-        assert ("\n" in source) == (n == 6)
+        assert ("\n" in source) == (n == 7)
         _longest(source, table, n)
