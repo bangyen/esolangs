@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.smu.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
@@ -9,7 +11,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 #: The counters, ``+`` for 1 each and a ``|`` at the end, and a lone ``+``.
 _COUNTERS = ("++", "+++")
@@ -105,3 +107,9 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Smu")
+    assert second == 2 * first

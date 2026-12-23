@@ -10,7 +10,7 @@ from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.jumpless_language.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.counter_machine import DOUBLE, SPIN, Machine, _random
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 #: One step of the machine, then a copy of itself, its Halt too, over its Halt.
 #: Cell 1 is the state's row R, relative; cells 2 and 3 are the heads; cell 4
@@ -210,3 +210,9 @@ def _stacks(program: str) -> str:
 @pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_stacks, _stacks, final=lambda a, b: a[::-1] + b[::-1])
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_stacks, "Jumpless Language", final=True)
+    assert second == 2 * first

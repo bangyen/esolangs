@@ -14,7 +14,7 @@ from tests.support.counter_machine import (
     check_endless,
     check_two_numbers,
 )
-from tests.support.two_stacks import check_stacks, has_stacks
+from tests.support.two_stacks import check_stacks, extra_steps, has_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -68,3 +68,9 @@ def _load(code: str) -> _Machine:
 @pytest.mark.medium
 def test_two_numbers_grow_and_no_other() -> None:
     check_two_numbers(compile_machine, _load, count=4)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Subleq")
+    assert second == 2 * first

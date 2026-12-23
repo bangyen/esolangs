@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import pytest
+
 from esolangs.languages.eval.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
@@ -14,7 +16,7 @@ from tests.support.counter_machine import (
     grown,
 )
 from tests.support.cyclic_words import check_cyclic
-from tests.support.two_stacks import check_stacks, reversal
+from tests.support.two_stacks import check_stacks, extra_steps, reversal
 
 
 def _test(nonzero: str, zero: str) -> str:
@@ -165,3 +167,9 @@ def test_the_other_compilers_need_more() -> None:
     most = [0, 0, 0, 0]
     _most(_Machine(compile_stacks(reversal("1011001110"), (0, 0)), ScriptedIO()), most)
     assert most[:3] == [18, 16, 2]
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_stacks, "Eval")
+    assert second == 2 * first

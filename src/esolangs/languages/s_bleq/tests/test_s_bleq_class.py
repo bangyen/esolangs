@@ -16,7 +16,7 @@ from tests.support.counter_machine import (
     check_endless,
     check_two_numbers,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 #: The cells after the program: the counters, 0, 1, -1, a spare 0 and 1, the digits.
 _ZERO, _ONE, _LESS, _SPARE, _UNIT, _DIGITS = 2, 3, 4, 5, 6, 7
@@ -145,3 +145,17 @@ def _load(code: str) -> _Machine:
 @pytest.mark.medium
 def test_two_numbers_grow_and_no_other() -> None:
     check_two_numbers(compile_machine, _load, count=4)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(
+        lambda machine, _start: subtract_machine.lower(
+            machine,
+            lambda take, off, to: (off, take, to),
+            lambda cell: (-3, cell),
+            held=True,
+        ),
+        "S*bleq",
+    )
+    assert second == 2 * first

@@ -12,7 +12,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 #: The end of a round, which copies the program.  ``@`` is where its own encoded
 #: text goes, with ``/`` as ``cs``, ``\\`` as ``cb``, ``@`` as ``cv`` and the mark
@@ -91,3 +91,9 @@ def test_two_stacks_agree_with_a_simulator() -> None:
         lambda code: native_runner(run)(code).translate({50: "1", 51: "0"}),
         final=lambda first, second: f"{first}0{second[::-1]}",
     )
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "///", final=True)
+    assert second == 2 * first

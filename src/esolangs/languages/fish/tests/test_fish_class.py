@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.fish.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
@@ -12,7 +14,7 @@ from tests.support.counter_machine import (
     check_endless,
     prime_counters,
 )
-from tests.support.two_stacks import check_stacks, has_stacks
+from tests.support.two_stacks import check_stacks, extra_steps, has_stacks
 
 
 def _number(value: int) -> str:
@@ -103,3 +105,9 @@ def _run_number(code: str) -> str:
 
 def test_one_number_is_enough() -> None:
     check_compiler(compile_number, _run_number)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Fish")
+    assert second == 2 * first

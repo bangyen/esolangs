@@ -11,7 +11,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 #: -1 and 1, and the number below 0 as a sum.
 _MINUS = "ii*"
@@ -112,3 +112,9 @@ def test_two_stacks_agree_with_a_simulator() -> None:
 @pytest.mark.medium
 def test_one_complex_number_is_enough() -> None:
     check_compiler(compile_complex, _run)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "1 + i")
+    assert second == 2 * first

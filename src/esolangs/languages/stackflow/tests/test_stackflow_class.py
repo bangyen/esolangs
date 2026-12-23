@@ -6,6 +6,8 @@ import itertools
 import math
 import random
 
+import pytest
+
 from esolangs.languages.stackflow.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
@@ -14,7 +16,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 type _Rules = dict[int, dict[str, str]]
 
@@ -435,3 +437,9 @@ def test_two_stacks_never_hold_more_symbols() -> None:
 
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "StackFlow")
+    assert second == 2 * first

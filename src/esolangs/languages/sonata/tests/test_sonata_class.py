@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.sonata.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
@@ -10,7 +12,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -57,3 +59,9 @@ def test_two_stacks_agree_with_a_simulator() -> None:
         _run,
         final=lambda first, second: f"{first[::-1]}0{second[::-1]}",
     )
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Sonata", final=True)
+    assert second == 2 * first

@@ -77,7 +77,7 @@ Five have a cost that falls due later, but only once for each step:
 - Bleh works out a pushed stack when it is first looked at, and keeps the result.
 - `///` moves the halting state past one stack, a bit at a time.
 
-[The test](../../tests/interpreters/test_constant_slowdown.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
+[Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
 In all 29 the last 4 bits cost exactly twice what the 2 before them do. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 

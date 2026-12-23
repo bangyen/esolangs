@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.chicken.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
@@ -11,7 +13,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks, has_stacks
+from tests.support.two_stacks import check_stacks, extra_steps, has_stacks
 
 #: How many cells a state takes, with counters and with stacks.
 _SIZES = 21, 36
@@ -170,3 +172,9 @@ def _run_queue(code: str) -> str:
 
 def test_one_number_is_enough() -> None:
     check_compiler(compile_queue, _run_queue)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Chicken")
+    assert second == 2 * first
