@@ -115,3 +115,17 @@ def test_chain_workspace_uses_the_actual_halt_address(n: int, peak: int) -> None
         count_steps(machine, 3 * n + 2, written=written)
         assert io.getvalue() == table[row]
         assert written.bits == peak
+
+
+def test_a_symmetric_table_counts_then_scans_down() -> None:
+    """Majority of 12 is 340 chars; a middle band flags two runs' counts."""
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(esolangs.generate("IEBEL", majority).source) == 340
+    # One, two or five of inputs 0, 1, 3, 4, 5, 6 and 8 of 9: every row.
+    table = "".join("01100100"[(r & 0b110111101).bit_count()] for r in range(512))
+    artifact = esolangs.generate("IEBEL", table)
+    assert artifact.source.count("0 9 -4") == 3
+    assert artifact.source.count("1 9 -4") == 3
+    for r in range(512):
+        bits = [r >> (8 - j) & 1 for j in range(9)]
+        assert artifact.evaluate(bits).answer == table[r]

@@ -12,6 +12,10 @@ bank of 2 to 16 registers is loaded, one is copied out by counting it down,
 and halving it once per step of the last three inputs leaves the answer as
 its low bit, in some 6,200 more commands at most.
 
+A table symmetric in its essential inputs instead counts the set ones in
+register 9 and decrements down to the answer (:func:`_counted`): majority at
+n=12 738 -> 340 chars.
+
 Size:
     O(T) characters for shared chains or banks; n=4 parity: 130 chars.
     n=10 random 1847: 1,785 chars.
@@ -31,6 +35,7 @@ Decisions:
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.iebel._banks import bank_layout, bank_lookup, suffix_bits
@@ -68,7 +73,36 @@ def iebel(truth_table: str) -> str:
         routes.append(register_lookup(read_at(truth_table, inputs, n), n, inputs))
     if n >= 7 and len(routes[0]) >= 6 * (len(truth_table) >> suffix_bits(n)):
         routes.append(bank_lookup(truth_table, bank_layout(n, suffix_bits(n))))
+    if (counted := _counted(truth_table, n, inputs)) is not None:
+        routes.append(counted)
     return min(routes, key=len)
+
+
+def _counted(truth_table: str, n: int, inputs: list[int]) -> str | None:
+    """Count the set inputs in register 9, then scan down to the answer.
+
+    A table symmetric in ``inputs``, or None.  Each one jumps over an
+    increment on ``'0'``.  The scan decrements once a count below the last
+    change of answer: ``0 9 -4`` where the count answers unlike the last run,
+    which loads 9 into register 0 when register 9 is 0, and ``1 9 -4``
+    elsewhere.  Register 9 then wraps, so no later line loads again, and
+    register 0 is nonzero just where the answer is not the last run's.
+    Register 9 never meets register 1's 49 under 49 inputs.
+    """
+    answers = symmetric_outputs(read_at(truth_table, inputs, n), len(inputs))
+    if answers is None or n >= 49:
+        return None
+    lines = list(_SETUP)
+    for slot in range(n):
+        lines.append("2 2 -3")
+        if slot in inputs:
+            lines += [f"2 1 {len(lines) + 2}", "1 9 -5"]
+    last = answers[-1]
+    scan = len(answers.rstrip(last))
+    lines += ["0 9 -4" if bit != last else "1 9 -4" for bit in answers[:scan]]
+    ahead, behind = ("1 3 -2", "3 1 -2") if last == "1" else ("3 1 -2", "1 3 -2")
+    lines += [f"0 4 {len(lines) + 3}", ahead, "0 0 -1", behind]
+    return "\n".join(lines)
 
 
 def _chains(truth_table: str, n: int, *, drain: bool = False) -> str:
