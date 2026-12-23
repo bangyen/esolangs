@@ -49,6 +49,11 @@ band is three pixels wide: a line three from a corner can carry the corner's
 own ink on, and reads as one more branch. Units under 20 keep four
 throughout; 23,604 drawings at units 8, 10 and 20 were then all read back.
 
+A table symmetric in its essential inputs also draws a tally: every weight
+is 1, so the pointer reaches cell $-1-c$, $c$ the number of set essential
+inputs, and the strand holds the $m+1$ outputs by that count, a cell each with
+the mark 2, whatever $m$ is. Steps 1 to 4 are otherwise unchanged.
+
 ## Complete folds and selection
 
 The streaming construction reads in original input order. At depth $d$, a

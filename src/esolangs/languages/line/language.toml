@@ -17,18 +17,18 @@ admitted = 2026-08-21T23:40:31-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the inputs move the pointer to their row, the first four of nine or more by strides a counter repeats; one strand writes the table and a scan finds the marked cell; small trees and complete ordered residual folds race it by area"
+qualification = "the inputs move the pointer to their row, the first four of nine or more by strides a counter repeats; one strand writes the table and a scan finds the marked cell; small trees and complete ordered residual folds race it by area; a table symmetric in its essential inputs moves one cell an input and draws only its outputs by one-count"
 evidence = "docs/proofs/line-sharing.md"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 50, "1" = 54, "2" = 55, "3" = 59, "4" = 57, "5" = 61, "6" = 62, "7" = 63 }, source_units = 97234 }
+"00000001" = { commands_by_row = { "0" = 34, "1" = 38, "2" = 38, "3" = 42, "4" = 38, "5" = 42, "6" = 42, "7" = 43 }, source_units = 84490 }
 "00001100" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 37, "3" = 37, "4" = 35, "5" = 35, "6" = 39, "7" = 39 }, source_units = 82228 }
 "00110110" = { commands_by_row = { "0" = 62, "1" = 66, "2" = 64, "3" = 65, "4" = 63, "5" = 64, "6" = 62, "7" = 66 }, source_units = 96624 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 7, "3" = 7 }, source_units = 36573 }
-"01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 7, "7" = 7 }, source_units = 90630 }
-"0110100110010110" = { commands_by_row = { "0" = 112, "1" = 113, "2" = 111, "3" = 115, "4" = 110, "5" = 114, "6" = 115, "7" = 116, "8" = 108, "9" = 112, "10" = 113, "11" = 114, "12" = 112, "13" = 113, "14" = 111, "15" = 115 }, source_units = 132004 }
+"01101001" = { commands_by_row = { "0" = 38, "1" = 39, "2" = 39, "3" = 43, "4" = 39, "5" = 43, "6" = 43, "7" = 44 }, source_units = 86762 }
+"0110100110010110" = { commands_by_row = { "0" = 44, "1" = 45, "2" = 45, "3" = 49, "4" = 45, "5" = 49, "6" = 49, "7" = 50, "8" = 45, "9" = 49, "10" = 49, "11" = 50, "12" = 49, "13" = 50, "14" = 50, "15" = 54 }, source_units = 97980 }
 "1101001101101101" = { commands_by_row = { "0" = 117, "1" = 118, "2" = 119, "3" = 120, "4" = 118, "5" = 122, "6" = 120, "7" = 121, "8" = 116, "9" = 117, "10" = 115, "11" = 119, "12" = 114, "13" = 115, "14" = 116, "15" = 117 }, source_units = 139812 }
-"11111110" = { commands_by_row = { "0" = 71, "1" = 72, "2" = 70, "3" = 71, "4" = 66, "5" = 67, "6" = 65, "7" = 69 }, source_units = 98210 }
+"11111110" = { commands_by_row = { "0" = 39, "1" = 40, "2" = 40, "3" = 41, "4" = 40, "5" = 41, "6" = 41, "7" = 45 }, source_units = 90028 }
 
 [ablations]
 archive_refs = [
@@ -135,7 +135,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 1393800
+size = 166424
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"
@@ -143,7 +143,7 @@ construction = "esolangs.languages.line.generator:line_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 1053760
+size = 167702
 unit = "pixels"
 scale = 1
 construction = "esolangs.languages.line.generator:line_request"

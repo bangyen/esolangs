@@ -479,8 +479,8 @@ def test_balance_retains_a_more_balanced_shared_raster() -> None:
 
 @pytest.mark.medium
 def test_balance_still_races_the_trees() -> None:
-    """AND's flipped lookup, 1,589 wide, beats the skipped tree's 1,880 side."""
+    """AND's tally, 934 wide, beats the flipped lookup's 1,589 and the tree's 1,880."""
     table = "0" * 255 + "1"
     balanced = esolangs.generate("Line", table, balance=True).source
-    assert balanced.dimensions == (1589, 586)
+    assert balanced.dimensions == (934, 319)
     assert _evaluate("Line", balanced, inputs=8) == table

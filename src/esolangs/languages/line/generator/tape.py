@@ -15,6 +15,11 @@ With two rows a cell the complement's entries also race, the decode printing
 each answer's NOT: AND's ``00`` pairs cost three ``+`` against ``11``'s one
 (n=8 AND 772,800 -> 553,920 pixels).
 
+A table symmetric in its kept inputs also draws a tally (``tally=True``):
+every weight is 1, so the pointer ends at the one-count and the strand holds
+only the outputs by count, a cell each (n=12 majority 5,519,400 -> 193,120
+pixels).
+
 The drawing is one path folded into vertical strands between two lines.  A
 ``<`` ends on a sideways leg and a ``+`` run on a diagonal, so table cells
 need no straight between them: ``u(1+v)`` pixels down, ``u*v`` across.  Every
@@ -30,6 +35,7 @@ from collections.abc import Iterable, Iterator
 from itertools import count, pairwise
 from math import isqrt
 
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import InputProjection
 
 from .layout import Node, _op_segments, _rotate, chain
@@ -412,13 +418,15 @@ def tape_plan(
     *,
     counted: bool = False,
     flip: bool = False,
+    tally: bool = False,
 ) -> CanvasPlan:
     """Plan the lookup of ``core`` over at least two ``kept`` inputs of ``n``.
 
     ``flip`` (two rows a cell only) stores the complement and prints NOT.
+    ``tally`` reads ``core`` as the outputs by one-count, a cell each.
     """
     band = _Band(height, unit)
-    bit = len(kept) <= _BIT_INPUTS
+    bit = tally or len(kept) <= _BIT_INPUTS
     reads = [[("i", 1)] * times for times in _reads(kept)]
     last = [] if bit else reads.pop()
     tokens: list[Token] = [("+", 1), _LEFT]
@@ -435,7 +443,7 @@ def tape_plan(
         band.hop(1 << len(reads))
     for level, read in enumerate(reads):
         band.flow([*tokens, *read], down=True, end_down=True)
-        band.move(1 << len(reads) - 1 - level)
+        band.move(1 if tally else 1 << len(reads) - 1 - level)
         tokens = []
     band.mark([*last, ("+", 2 if bit else 4), _RIGHT])
     # Cell 0 has done its work, so the trailing ignored inputs land there.
@@ -452,6 +460,7 @@ def tape_graph(
     *,
     counted: bool = False,
     flip: bool = False,
+    tally: bool = False,
 ) -> Node:
     """The drawn program's nodes."""
 
@@ -472,7 +481,7 @@ def tape_graph(
             _last(body).goto = test
         return test
 
-    bit = len(kept) <= _BIT_INPUTS
+    bit = tally or len(kept) <= _BIT_INPUTS
     back = Node(">")
     if bit:
         test = chain("-", "o")
@@ -499,12 +508,35 @@ def tape_graph(
     high = reads[:_COUNTED] if counted else []
     reads = reads[len(high) :]
     for level, times in enumerate(reversed(reads)):
-        rest = follow("i" * times, loop(rest, "-" + "<" * (1 << level)))
+        rest = follow("i" * times, loop(rest, "-" + "<" * (1 if tally else 1 << level)))
     if high:
         rest = follow(">", loop(rest, "-", 1 << len(reads)))
     for level, times in enumerate(reversed(high)):
         rest = follow("i" * times, loop(rest, "->" + "+" * (1 << level) + "<"))
     return follow("+<<" if high else "+<", rest)
+
+
+def tally_plans(
+    projection: InputProjection, unit: int, *, square: bool = False
+) -> Iterator[tuple[CanvasPlan, str]]:
+    """Plan the tally of a table symmetric in its kept inputs, with its outputs.
+
+    The heights are the one-row-a-cell lookup's (:func:`tape_plans`).
+    """
+    n, kept, core = projection
+    if len(kept) < 2 or not (outputs := counted_outputs(core, len(kept))):
+        return
+    least = least_height(2, unit)
+    heights = (
+        (isqrt(least * least << half) for half in count())
+        if square
+        else (least + extra * unit for extra in range(5))
+    )
+    for height in heights:
+        plan = tape_plan(outputs, n, kept, height, unit, tally=True)
+        yield plan, outputs
+        if square and plan.height >= plan.width:
+            break
 
 
 def is_counted(kept: tuple[int, ...]) -> bool:
