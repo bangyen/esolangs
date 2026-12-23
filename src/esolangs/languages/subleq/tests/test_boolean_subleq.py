@@ -133,3 +133,27 @@ def test_square_popcount_bit_lookup(n: int) -> None:
     for row, bit in enumerate(table):
         output, reads, _steps = _execute_count(program, f"{row:0{n}b}")
         assert (output, reads) == (bit, n)
+
+
+@pytest.mark.parametrize(
+    ("name", "chars"),
+    # Weighed against each other, before two ignored inputs, by residues; the
+    # last is the class tree's.
+    [("less", 180), ("ones", 127), ("trailing", 113), ("fifth", 179), ("classes", 177)],
+)
+def test_inputs_weigh_against_each_other(name: str, chars: int) -> None:
+    answer = {
+        "less": lambda row: row >> 3 < row & 7,
+        "ones": lambda row: (row >> 3).bit_count() > (row & 7).bit_count(),
+        "trailing": lambda row: (row >> 4).bit_count() > (row >> 2 & 3).bit_count(),
+        "fifth": lambda row: row % 5 == 0,
+        "classes": lambda row: (
+            (row >> 3).bit_count() % 2 == 0 and (row & 7).bit_count() % 2 == 0
+        ),
+    }[name]
+    table = "".join(str(int(answer(row))) for row in range(64))
+    program = subleq(table)
+    assert len(program) == chars
+    for row, bit in enumerate(table):
+        output, reads, _ = _execute_count(program, f"{row:06b}")
+        assert (output, reads) == (bit, 6)

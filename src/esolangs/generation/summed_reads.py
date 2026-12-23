@@ -1,73 +1,228 @@
-"""Subtract-and-branch programs that sum their reads into one count cell.
+"""Subtract-and-branch programs that sum their reads into count cells.
 
-A table symmetric in its essential inputs is its outputs by one-count.  The
-count cell starts at ``48m + cut`` for the ``m`` essential inputs and the
-highest count ``cut`` at which the output changes, and each essential byte is
-subtracted from it: ``cut - ones``, not positive from ``cut`` ones up.  A
-test a lower change subtracts the gap and branches the same way; fewer ones
-than every change fall through.  An ignored input is read and dropped.
+:func:`subleq_summed` and :func:`sbleq_summed` weigh the inputs so that one
+sum decides the table, and test the last cell of a cascade against each change
+of its outputs.  :func:`subleq_classed` and :func:`sbleq_classed` count each
+class of interchangeable inputs apart and test the counts class by class.
+An ignored input is read and dropped.
 """
 
+from collections.abc import Iterator
 from itertools import pairwise
+from typing import NamedTuple
 
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO
-from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
+    SignedSum,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_sum,
 )
+
+
+class _Cascade(NamedTuple):
+    """Cells that end at a weighted sum, and the tests that read it.
+
+    ``starts`` are the cells' first values and ``steps`` the subtractions in
+    order: a cell (None drops an ignored input) and the cell it loses, None
+    for the next input.  The last cell runs from 1 up over runs of equal
+    outputs, the first ``first``: subtracting ``gaps`` in turn makes it not
+    positive at the end of each.  ``folded`` leaves the first gap in the
+    cell's start, so that the last subtraction is itself the first test.
+    """
+
+    starts: list[int]
+    steps: list[tuple[int | None, int | None]]
+    first: str
+    gaps: list[int]
+    folded: bool
+
+    @property
+    def tests(self) -> list[int]:
+        """The gaps that need a subtraction of their own."""
+        return self.gaps[self.folded :]
+
+    @property
+    def answers(self) -> list[str]:
+        """The output each branch jumps to, then the one all fall through to."""
+        other = {"0": "1", "1": "0"}[self.first]
+        return [(self.first, other)[i % 2] for i in range(len(self.gaps) + 1)]
+
+
+def _ratios(ratio: int) -> Iterator[int]:
+    """Yield the prime factors of ``ratio``, least first."""
+    prime = 2
+    while ratio > 1:
+        while ratio % prime == 0:
+            yield prime
+            ratio //= prime
+        prime += 1
+
+
+def _cascade(weights: list[int], outputs: str, sign: int) -> _Cascade | None:
+    """Sum ``weights`` through a cell a size, or None where sizes do not divide.
+
+    A size's cell loses the inputs of one sign, and a relay cell that lost
+    the others; the next size's cell loses it once a unit of their ratio,
+    which turns the sign.  Every cell starts so as to end at 1 or more, so no
+    subtraction before the tests can branch.  ``sign`` is the first cell's.
+    """
+    sizes = sorted({abs(weight) for weight in weights if weight}, reverse=True)
+    if any(above % below for above, below in pairwise(sizes)):
+        return None
+    levels = [(sizes[0], 0)]
+    for above, below in pairwise(sizes):
+        for ratio in _ratios(above // below):
+            levels.append((levels[-1][0] // ratio, ratio))
+    starts: list[int] = []
+    highs: list[int] = []
+    waiting: list[int] = []
+    owner: dict[int, int] = {}
+    merges: list[tuple[int, int, int]] = []
+
+    def cell(inputs: list[int], sources: list[tuple[int, int]]) -> None:
+        """Add a cell that loses ``inputs`` and each source so many times."""
+        most = _ASCII_ONE * len(inputs) + sum(highs[at] * t for at, t in sources)
+        least = _ASCII_ZERO * len(inputs) + sum(times for _, times in sources)
+        owner.update(dict.fromkeys(inputs, len(starts)))
+        merges.extend((len(starts), at, times) for at, times in sources)
+        waiting.append(len(inputs) + sum(times for _, times in sources))
+        starts.append(most + 1)
+        highs.append(most + 1 - least)
+
+    for size, ratio in levels:
+        sources = [(len(starts) - 1, ratio)] if ratio else []
+        if relayed := [i for i, w in enumerate(weights) if w * sign == size]:
+            cell(relayed, [])
+            sources.append((len(starts) - 1, 1))
+        cell([i for i, w in enumerate(weights) if w * sign == -size], sources)
+        sign = -sign
+    steps: list[tuple[int | None, int | None]] = []
+    for i in range(len(weights)):
+        steps.append((owner.get(i), None))
+        if i in owner:
+            waiting[owner[i]] -= 1
+        # A cell is lost as soon as it is whole; sources precede their cells.
+        for merge in list(merges):
+            into, whole, times = merge
+            if not waiting[whole]:
+                steps += [(into, whole)] * times
+                waiting[into] -= times
+                merges.remove(merge)
+    if sign > 0:
+        outputs = outputs[::-1]
+    changes = [k for k, (a, b) in enumerate(pairwise(outputs), 1) if a != b]
+    target, source = steps[-1]
+    lost = _ASCII_ONE if source is None else highs[source]
+    folded = target == len(starts) - 1 and changes[0] <= lost
+    if folded:
+        starts[-1] -= changes[0]
+    gaps = [high - low for low, high in pairwise([0, *changes])]
+    return _Cascade(starts, steps, outputs[0], gaps, folded)
+
+
+def _cascades(table: str, n: int, limit: int) -> Iterator[_Cascade]:
+    """Yield the cascades of both weighings, either sign first.
+
+    A sum whose tests alone reach ``limit`` characters is skipped.
+    """
+    essential = essential_inputs(table, n)
+    m = len(essential)
+    reduced = read_at(table, essential, n)
+    found = [SignedSum((1,), 0, reduced) if m == 1 else signed_sum(reduced, m)]
+    if classes := counted_lookup(input_weights(reduced, m)):
+        found.append(SignedSum(classes.weights, 0, classes.table))
+    for weights, _, outputs in filter(None, found):
+        # A test is three operands of a digit or more, each behind a space.
+        if 6 * sum(a != b for a, b in pairwise(outputs)) >= limit:
+            continue
+        placed = dict(zip(essential, weights, strict=True))
+        for sign in (1, -1):
+            plan = _cascade([placed.get(i, 0) for i in range(n)], outputs, sign)
+            if plan is not None:
+                yield plan
+
+
+def subleq_summed(table: str, n: int, limit: int) -> str | None:
+    """The shortest Subleq cascade, or None where no weighing gives one.
+
+    A read stores, so an input is a read into cell 5 and a subtraction.  A
+    subtraction that cannot branch names 0, the shortest target.  Ignored
+    inputs at the end are read into cell 1, spent by then, before the last
+    subtraction, which so stays the first test.
+    """
+    spare = n - 1 - essential_inputs(table, n)[-1]
+    plans = _cascades(table[:: 1 << spare], n - spare, limit)
+    programs = (_subleq_cascade(plan, spare) for plan in plans)
+    return min(programs, key=len, default=None)
+
+
+def _subleq_cascade(plan: _Cascade, spare: int) -> str:
+    constants = list(dict.fromkeys(plan.tests))
+    held = 6 + len(plan.starts)
+    code = held + len(constants)
+    body: list[list[int]] = []
+    for target, source in plan.steps:
+        if source is None:
+            body.append([-1, 5, 0])
+        if target is not None:
+            body.append([5 if source is None else 6 + source, 6 + target, 0])
+    final = max(at for at, step in enumerate(body) if step[0] == -1)
+    body[final + 1 : final + 1] = [[-1, 1, 0]] * spare
+    last = held - 1
+    body += [[held + constants.index(gap), last, 0] for gap in plan.tests]
+    *jumps, through = plan.answers
+    blocks = code + 3 * len(body)
+    for step, answer in zip(body[len(body) - len(jumps) :], jumps, strict=True):
+        step[2] = blocks + 6 * (answer != through)
+    cells = [0, 0, code, _ASCII_ZERO, _ASCII_ONE, 0, *plan.starts, *constants]
+    cells += [cell for step in body for cell in step]
+    # The second block runs off the end, which halts.
+    cells += [3 + int(through), -1, 0, 0, 0, -1, 4 - int(through), -1, 0]
+    return " ".join(map(str, cells))
+
+
+def sbleq_summed(table: str, n: int, limit: int) -> str | None:
+    """The shortest S*bleq cascade, or None where no weighing gives one.
+
+    A read subtracts in place, one instruction an input.  Jumps are
+    indirect: a pointer cell a block jumped to, and one past the end.
+    """
+    programs = (_sbleq_cascade(plan) for plan in _cascades(table, n, limit))
+    return min(programs, key=len, default=None)
+
+
+def _sbleq_cascade(plan: _Cascade) -> str:
+    constants = list(dict.fromkeys(plan.tests))
+    held = 6 + len(plan.starts)
+    # A store to -2 is dropped; cell 0 holds zero, so the byte stays positive.
+    body = [
+        [-2, 0, 0]
+        if target is None
+        else [6 + target, -2 if source is None else 6 + source, 0]
+        for target, source in plan.steps
+    ]
+    body += [[held - 1, held + constants.index(gap), 0] for gap in plan.tests]
+    *jumps, through = plan.answers
+    jumped = list(dict.fromkeys(jumps))
+    pointers = held + len(constants)
+    halt = pointers + len(jumped)
+    blocks = halt + 1 + 3 * len(body)
+    for step, answer in zip(body[len(body) - len(jumps) :], jumps, strict=True):
+        step[2] = pointers + jumped.index(answer)
+    cells = [0, 0, 3, halt + 1, _ASCII_ZERO, _ASCII_ONE, *plan.starts, *constants]
+    cells += [blocks + 6 * (answer != through) for answer in jumped]
+    cells.append(blocks + 9)
+    cells += [cell for step in body for cell in step]
+    # The second block runs off the end; the first jumps there.
+    cells += [-3, 4 + int(through), 0, 0, 0, halt, -3, 5 - int(through), 0]
+    return " ".join(map(str, cells))
+
 
 #: A count tree's node, its level and children; a child is a node or an answer.
 type _Node = tuple[int, tuple[_Node | str, ...]]
-
-
-def _counted(table: str, n: int) -> tuple[list[bool], str, list[int]] | None:
-    """Which inputs count, the outputs by count, and its changes, highest first."""
-    essential = essential_inputs(table, n)
-    outputs = counted_outputs(read_at(table, essential, n), len(essential))
-    if outputs is None:
-        return None
-    cuts = [c for c in range(len(essential), 0, -1) if outputs[c] != outputs[c - 1]]
-    return [i in essential for i in range(n)], outputs, cuts
-
-
-def subleq_summed(table: str, n: int) -> str | None:
-    """The Subleq program, or None where the table is not symmetric.
-
-    A read stores, so an essential input is a read into cell 6 and a
-    subtraction from the count in cell 5.  The last subtraction is the first
-    test where the last input is essential; else cell 0's zero is subtracted.
-    """
-    if (plan := _counted(table, n)) is None:
-        return None
-    used, outputs, cuts = plan
-    folded = used[-1]
-    steps = [high - low for high, low in pairwise(cuts)]
-    constants = list(dict.fromkeys(steps))
-    code = 7 + len(constants)
-    blocks = code + 3 * (n + sum(used)) + 3 * (len(cuts) - folded)
-
-    def block(count: int) -> int:
-        return blocks + 6 * (outputs[count] != outputs[0])
-
-    start = _ASCII_ZERO * sum(used) + cuts[0]
-    cells = [0, 0, code, _ASCII_ZERO, _ASCII_ONE, start, 0, *constants]
-    for keep in used:
-        cells += [-1, 6, 0]
-        if keep:
-            cells += [6, 5, len(cells) + 3]
-    if folded:
-        cells[-1] = block(cuts[0])
-    else:
-        cells += [0, 5, block(cuts[0])]
-    for cut, step in zip(cuts[1:], steps, strict=True):
-        cells += [7 + constants.index(step), 5, block(cut)]
-    low = int(outputs[0])
-    # The second block runs off the end, which halts.
-    cells += [3 + low, -1, 0, 0, 0, -1, 4 - low, -1, 0]
-    return " ".join(map(str, cells))
 
 
 def _class_tree(
@@ -114,7 +269,7 @@ def subleq_classed(table: str, n: int) -> str | None:
     """The Subleq program counting each class of interchangeable inputs apart.
 
     None where :func:`_class_tree` is.  A class has its own count cell; a
-    node tests its count against its changes as :func:`subleq_summed` does,
+    node tests its count against each of its changes, highest first,
     and its lowest child follows it or is jumped to.
     """
     if (tree := _class_tree(table, n)) is None:
@@ -230,46 +385,4 @@ def sbleq_classed(table: str, n: int) -> str | None:
         cell if isinstance(cell, int) else pointers + targets.index(cell)
         for cell in code
     ]
-    return " ".join(map(str, cells))
-
-
-def sbleq_summed(table: str, n: int) -> str | None:
-    """The S*bleq program, or None where the table is not symmetric.
-
-    A read subtracts in place, one instruction an input.  The count must stay
-    positive until the last read, whose branch is the first test: ``cut + 49
-    > m`` holds below 50 inputs.  Where the last input is ignored the count
-    starts at ``49m + 1`` instead and the first test is its own instruction.
-    Jumps are indirect: a pointer cell a block jumped to, and one past the end.
-    """
-    if (plan := _counted(table, n)) is None:
-        return None
-    used, outputs, cuts = plan
-    m = sum(used)
-    folded = used[-1] and m < 50
-    steps = [high - low for high, low in pairwise(cuts)]
-    start = _ASCII_ZERO * m + cuts[0]
-    if not folded:
-        steps.insert(0, m + 1 - cuts[0])
-        start = _ASCII_ONE * m + 1
-    constants = list(dict.fromkeys(steps))
-    jumped = list(dict.fromkeys(outputs[cut] for cut in cuts))
-    pointers = 7 + len(constants)
-    halt = pointers + len(jumped)
-    blocks = halt + 1 + 3 * n + 3 * len(steps)
-    end = blocks + 9
-    cells = [0, 0, 3, halt + 1, _ASCII_ZERO, _ASCII_ONE, start, *constants]
-    cells += [blocks + 6 * (bit != outputs[0]) for bit in jumped]
-    cells.append(end)
-    for keep in used:
-        # A store to -2 is dropped; cell 0 holds zero, so the byte stays positive.
-        cells += [6, -2, 0] if keep else [-2, 0, 0]
-    if folded:
-        cells[-1] = pointers + jumped.index(outputs[cuts[0]])
-    for cut, step in zip(cuts[folded:], steps, strict=True):
-        cells += [6, 7 + constants.index(step), pointers + jumped.index(outputs[cut])]
-    low = int(outputs[0])
-    # The second block runs off the end; the first jumps there.
-    cells += [-3, 4 + low, 0, 0, 0, halt, -3, 5 - low, 0]
-    assert len(cells) == end
     return " ".join(map(str, cells))

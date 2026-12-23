@@ -2,10 +2,9 @@
 
 Reads every input once. Short projections use one cell per output bit or a
 digit per row pair; larger tables use packed chunks. Either lookup races the
-shared tree, and a table symmetric in its essential inputs also races a
-summed read (:mod:`summed_reads`); one symmetric only within classes of
-inputs counts each class in its own cell and tests them class by class
-(n=12, first half's count above the second's: 849 -> 308 chars).  A
+shared tree, a sum of the inputs at weights of either sign
+(:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 2,665 -> 303 chars)
+and a count a class of interchangeable inputs, tested class by class.  A
 constant consumes all inputs before printing.
 
 Size:
@@ -42,8 +41,9 @@ def s_bleq(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit)
     lookup = _packed_nonconstant(truth_table, n, direct=False, race_bits=True)
-    if summed := sbleq_summed(truth_table, n) or sbleq_classed(truth_table, n):
-        lookup = min(lookup, summed, key=len)
+    summed = sbleq_summed(truth_table, n, len(lookup))
+    counts = filter(None, (summed, sbleq_classed(truth_table, n)))
+    lookup = min([lookup, *counts], key=len)
     if _tree_min_chars(truth_table, n) > len(lookup):
         return lookup
     return min(lookup, _tree(truth_table), key=len)

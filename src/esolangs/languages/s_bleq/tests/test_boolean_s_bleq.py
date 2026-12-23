@@ -252,3 +252,28 @@ def test_square_popcount_bit_lookup(n: int) -> None:
         event_io.count_steps(_Machine(program, io), 1_000_000)
         assert io.getvalue() == bit
         assert io.position() == n
+
+
+@pytest.mark.parametrize(
+    ("name", "chars"),
+    # Weighed against each other, before two ignored inputs, by residues; the
+    # last is the class tree's.
+    [("less", 150), ("ones", 96), ("trailing", 104), ("fifth", 152), ("classes", 144)],
+)
+def test_inputs_weigh_against_each_other(name: str, chars: int) -> None:
+    answer = {
+        "less": lambda row: row >> 3 < row & 7,
+        "ones": lambda row: (row >> 3).bit_count() > (row & 7).bit_count(),
+        "trailing": lambda row: (row >> 4).bit_count() > (row >> 2 & 3).bit_count(),
+        "fifth": lambda row: row % 5 == 0,
+        "classes": lambda row: (
+            (row >> 3).bit_count() % 2 == 0 and (row & 7).bit_count() % 2 == 0
+        ),
+    }[name]
+    table = "".join(str(int(answer(row))) for row in range(64))
+    program = boolean.s_bleq(table)
+    assert len(program) == chars
+    for row, bit in enumerate(table):
+        io = ScriptedIO(f"{row:06b}" + "Q")
+        event_io.count_steps(_Machine(program, io), 1000)
+        assert (io.getvalue(), io.reads) == (bit, 6)

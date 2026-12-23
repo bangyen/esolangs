@@ -4,16 +4,15 @@ Hoisted reads feed direct branches: on a 0 bit the byte is tested as read,
 on a 1 bit it is negated first; the shorter tree ships. Equal residuals share
 one entry; constant subtrees and ignored tests disappear. O(T/n) distinct
 residuals have O(n)-digit addresses. A lookup stores a bit a row or a digit
-a row pair; large tables use packed chunks. A table symmetric in its
-essential inputs also races a summed read (:mod:`summed_reads`); one
-symmetric only within classes of inputs counts each class in its own cell
-and tests them class by class (n=12, first half's count above the
-second's: 661 -> 376 chars).
+a row pair; large tables use packed chunks. A sum of the inputs at weights
+of either sign also races (:mod:`summed_reads`; n=12, ``a < b`` on six bits
+each: 2,136 -> 368 chars), as does a count a class of interchangeable
+inputs, tested class by class.
 Unused byte-I/O branch operands are zero; literal-bearing constant cells stay.
 
 Size:
     O(T) text, the shortest lookup or tree; n=10 random 1847: 1,356
-    chars, n=10 parity: 248 chars (6 an essential input, 3 an ignored one
+    chars, n=10 parity: 239 chars (6 an essential input, 3 an ignored one
     and 3 a change of output by count, in cells). Constants use 7n+7 chars
     and n+1 commands; written bits are loaded-image bits + 4 + bl(3n+3) + bl(n).
 """
@@ -39,8 +38,10 @@ def subleq(truth_table: str) -> str:
         in_input_order(truth_table, partial(_subleq_shared, flip=flip))
         for flip in (False, True)
     )
-    summed = subleq_summed(truth_table, n) or subleq_classed(truth_table, n)
-    return min(lookup, *trees, *([summed] if summed else []), key=len)
+    best = min(lookup, *trees, key=len)
+    summed = subleq_summed(truth_table, n, len(best))
+    counts = filter(None, (summed, subleq_classed(truth_table, n)))
+    return min([best, *counts], key=len)
 
 
 def _subleq_shared(table: str, perm: tuple[int, ...], *, flip: bool = False) -> str:
