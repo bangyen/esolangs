@@ -9,7 +9,7 @@ backlinks = 54
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "parity sums retained inputs modulo two; a table is words of 2 to 9 rows on a character's stack, popped down to the row and halved to its bit, or, when shorter, one number packed by Horner's rule, divided by two to the row, mod 2; a table symmetric in its essential inputs packs its answers by count and divides by two to the count"
+qualification = "parity sums retained inputs modulo two; a table is words of 2 to 9 rows on a character's stack, popped down to the row and halved to its bit, or, when shorter, one number packed by Horner's rule, divided by two to the row, mod 2; a table symmetric in its essential inputs packs its answers by count and divides by two to the count; inputs that interchange only within classes share a weight, each class one digit of the row"
 [schemes]
 folds_without_tree = true
 

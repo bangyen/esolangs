@@ -13,7 +13,9 @@ The table upside down races too, times ``2**row`` over ``2**(T-1)``: NAND's
 number becomes ``joy``, 1,294 -> 1,098 chars at n=8.
 A table symmetric in its essential inputs doubles the listener without
 squaring it, which leaves ``2**count``, under a number of its ``m + 1``
-answers by count: majority at n=12, 7,719 -> 1,270 chars.
+answers by count: majority at n=12, 7,719 -> 1,270 chars.  Inputs that
+interchange only within classes share a weight w, each class one digit of
+the row, and multiply by ``1 + (2**w - 1) x`` (:func:`counted_lookup`).
 
 No space follows a full stop, and the cast take the shortest names.
 
@@ -35,7 +37,12 @@ from pathlib import Path
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.shakespeare.stored import power, stored_play
 from esolangs.runtime._program import Program
@@ -143,14 +150,14 @@ def _packed(
     *,
     invert: bool,
     reverse: bool = False,
-    count: bool = False,
+    weights: tuple[int, ...] | None = None,
 ) -> str | None:
     """Return the play dividing one number by ``2**row``.
 
     With ``reverse`` the number stores the table upside down and is
     multiplied by ``2**row`` and divided by ``2**(T-1)`` instead.  With
-    ``count``, ``table`` is the answers by count of ones and the row is
-    that count.
+    ``weights``, one an input, the row is the set inputs' summed weights:
+    an input of weight w multiplies by ``1 + (2**w - 1) x``.
     """
     stored = table.translate(str.maketrans("01", "10")) if invert else table
     if reverse:
@@ -159,11 +166,15 @@ def _packed(
     if number is None:
         return None
     play = _HEAD + "Ajax:You are joy."
-    listener = "you" if count else "the square of you"
-    for kept in used:
+    listener = "you" if weights else "the square of you"
+    for kept, weight in zip(used, weights or used, strict=True):
         play += f"Ford:{_LISTEN}"
         if kept:
-            play += f"Ajax:You are the product of {listener} and the sum of I and joy."
+            factor = "the sum of I and joy"
+            if weights and weight > 1:
+                step = f"the difference between {power(weight)} and joy"
+                factor = f"the sum of joy and the product of I and {step}"
+            play += f"Ajax:You are the product of {listener} and {factor}."
     if reverse:
         top = power(len(table) - 1)
         bit = _LOW_BIT.format(
@@ -209,9 +220,15 @@ def shakespeare(truth_table: str) -> str:
         for reverse in (False, True)
     ]
     plays.append(stored_play(table, used, _cast_pool()))
-    if (counts := symmetric_outputs(table, len(essential))) is not None:
+    counts = symmetric_outputs(table, len(essential))
+    weights = tuple(map(int, used))
+    if counts is None:
+        classes = counted_lookup(input_weights(truth_table, n, essential=essential))
+        if classes is not None:
+            weights, counts = classes
+    if counts is not None:
         plays += [
-            _packed(counts, used, invert=invert, reverse=reverse, count=True)
+            _packed(counts, used, invert=invert, reverse=reverse, weights=weights)
             for invert in (False, True)
             for reverse in (False, True)
         ]
