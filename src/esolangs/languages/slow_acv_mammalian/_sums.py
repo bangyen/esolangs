@@ -74,16 +74,41 @@ def _read_seeds(head: int, total: int, modulus: int, *, headroom: int = _J2 + 1)
     return count
 
 
+def _discard(size: int, reads: int) -> list[str]:
+    """Read ``reads`` inputs onto array 0, ``size`` cells long, and pop them.
+
+    Runs on array 0 with a clear accumulator.  Zeros pad the array until the
+    bits are its middle cells.  CONSUME sets the accumulator, so one more pop,
+    a zero, clears it: only the length changes, to ``2 * size``.
+    """
+    return [
+        *["ACCEPT"] * reads,
+        *["EXCRETE"] * (size + 1),
+        *["CONSUME"] * (reads + 1),
+    ]
+
+
 class _Sums:
     """Build-time machine state: heads, the two big sums, the small cells.
 
     Arrays 0 and 16 are only ever read through ``DIGEST`` and through
     ``SPRINT``'s ``curr[0]``, so a head and a non-head sum say everything
     about them.  The pool and print arrays *are* indexed, by ``CONSUME``
-    and by ``SPRINT``'s ``curr[acc]``, so those carry their cells.
+    and by ``SPRINT``'s ``curr[acc]``, so those carry their cells.  Array 0's
+    length ``size0`` is how far :meth:`discard` pads.
     """
 
-    __slots__ = ("acc", "cells", "heads", "io_modulus", "n0", "nw", "ptr", "thrifty")
+    __slots__ = (
+        "acc",
+        "cells",
+        "heads",
+        "io_modulus",
+        "n0",
+        "nw",
+        "ptr",
+        "size0",
+        "thrifty",
+    )
 
     def __init__(self, *, io_modulus: int = _IO_MODULUS, thrifty: bool = True) -> None:
         self.io_modulus = MammalianModuli(io_modulus=io_modulus).io_modulus
@@ -93,6 +118,7 @@ class _Sums:
         self.heads = [0] * _ARRAYS
         self.cells: dict[int, list[int]] = {}
         self.n0 = self.nw = self.acc = self.ptr = 0
+        self.size0 = 1
 
     def clone(self) -> "_Sums":
         out = _Sums.__new__(_Sums)
@@ -100,6 +126,7 @@ class _Sums:
         out.heads = list(self.heads)
         out.cells = {key: list(val) for key, val in self.cells.items()}
         out.n0, out.nw, out.acc, out.ptr = self.n0, self.nw, self.acc, self.ptr
+        out.size0 = self.size0
         return out
 
     @property
@@ -132,10 +159,19 @@ class _Sums:
         """Append ``byte`` to array ``arr``, as ``EXCRETE`` does."""
         if arr == 0:
             self.n0 += byte
+            self.size0 += 1
         elif arr == _W:
             self.nw += byte
         else:
             self.cells.setdefault(arr, []).append(byte)
+
+    def discard(self, reads: int) -> list[str]:
+        """Read ``reads`` inputs and drop them (:func:`_discard`)."""
+        if self.ptr or self.acc:  # pragma: no cover - callers plant first
+            raise AssertionError("a discard starts on array 0 with a clear accumulator")
+        tokens = _discard(self.size0, reads)
+        self.size0 *= 2
+        return tokens
 
     def full(self, arr: int) -> list[int]:
         """Return array ``arr`` cell by cell; only small arrays have cells."""
@@ -175,7 +211,7 @@ def _apply(st: _Sums, tok: str, bit: int) -> None:
             raise AssertionError(
                 f"ACCEPT entered with acc % {_MODULUS} == {st.acc % _MODULUS}"
             )
-        st.n0 += (48 + bit) ^ st.acc % _MODULUS
+        st.append(0, (48 + bit) ^ st.acc % _MODULUS)
     elif tok == "CONSUME":
         cells = st.cells[st.ptr]
         mid = len(cells) // 2

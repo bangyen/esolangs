@@ -19,7 +19,7 @@ qualification = "a read chain banks each bit on array 16 and the dispatch's `DIG
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
-"00001100" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
+"00001100" = { commands_by_row = { "0" = 572, "1" = 572, "2" = 571, "3" = 571, "4" = 570, "5" = 570, "6" = 569, "7" = 569 }, source_units = 3220 }
 "00110110" = { commands_by_row = { "0" = 586, "1" = 585, "2" = 584, "3" = 583, "4" = 582, "5" = 581, "6" = 580, "7" = 579 }, source_units = 3329 }
 "0110" = { commands_by_row = { "0" = 571, "1" = 570, "2" = 570, "3" = 569 }, source_units = 3207 }
 "01101001" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
@@ -29,7 +29,7 @@ qualification = "a read chain banks each bit on array 16 and the dispatch's `DIG
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
-folding_ignored_read = "projection drops the input from the table, but ACCEPT appends its byte to array 0, whose sum every later landing reads, and no command removes the last cell (CONSUME pops the middle), so the read still needs a node whose branches merge: 1,565 chars at n=8 (inputs 3 and 7; 380 for input 0) against 2,977 for a real input, 280 of its 302 tokens SEED padding up to the landing"
+folding_ignored_read = "an ignored input is popped off array 0: zeros pad the array until its byte is the middle cell, and one more CONSUME, of a zero, clears the accumulator, so no sum changes; after the last essential input the tail reads it, one ACCEPT. Five of ten inputs, scattered: 28,459 -> 4,818 chars"
 
 [schemes]
 folds_without_tree = true

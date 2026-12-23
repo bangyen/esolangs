@@ -33,8 +33,10 @@ The table sits first, behind a jump sized against its own end
 (:func:`_emit`).  The branches leave a node with one sum, so a level
 merges at the first address both trampolines reach in time
 (:func:`_earliest_merge`), each trampoline's length computed, not built.
-Through eight inputs a Horner arm races them all: array 0's sum doubles
-per read and ACCEPT adds the bit, so the sum is the slot with no read
+An ignored input is popped off array 0 (:func:`._sums._discard`), or, after
+the last essential one, read in the tail; no sum sees it.
+Through eight essential inputs a Horner arm races them all: array 0's sum
+doubles per read and ACCEPT adds the bit, so the sum is the slot with no read
 levels (:mod:`._horner`).  Neighbouring inputs the table cannot tell apart
 add their bits undoubled, so that arm reaches any n where the counts fit
 (n=12 parity 49,776 -> 3,277 chars).
@@ -87,7 +89,6 @@ from esolangs.languages.slow_acv_mammalian._banking import (
 from esolangs.languages.slow_acv_mammalian._horner import (
     _CYCLE,
     _LAUNCH,
-    _Z,
     _launch,
     _loop,
 )
@@ -461,7 +462,12 @@ def _merge_address(head: int, rest: int, start: int, io_modulus: int) -> int:
 
 def _check_merge(merged: _Sums, zero: _Sums, weight: int) -> None:
     """Both branches must arrive with one state, up to the banked weight."""
-    if merged.heads != zero.heads or merged.acc != zero.acc or merged.n0 != zero.n0:
+    if (merged.heads, merged.acc, merged.n0, merged.size0) != (
+        zero.heads,
+        zero.acc,
+        zero.n0,
+        zero.size0,
+    ):
         raise AssertionError("the branch paths did not merge")
     if merged.nw - zero.nw != weight or merged.ptr or zero.ptr:
         raise AssertionError(f"the banked weight drifted by {merged.nw - zero.nw}")
@@ -585,8 +591,6 @@ def _toggle_or_counted(truth_table: str, n: int, io_modulus: int, resume: str) -
         counted = " ".join(tokens)
         toggled = _toggles(truth_table, n, io_modulus, list(range(n)), resume)
         return min(counted, toggled, key=len)
-    # An ignored input's node banks 0 with no pool, so it reads and the
-    # slots it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
     best = _toggles(truth_table, n, io_modulus, essential, resume)
     projected = input_weights(truth_table, n)
@@ -595,7 +599,7 @@ def _toggle_or_counted(truth_table: str, n: int, io_modulus: int, resume: str) -
             best = min(best, table, key=len)
     if (fold := _constant_half(truth_table, n)) is not None:
         table, half = fold
-        rest = list(range(n - 1))
+        rest = essential_inputs(table, n - 1) or list(range(n - 1))
         folded = _toggles(table, n - 1, io_modulus, rest, resume, constant_half=half)
         best = min(best, folded, key=len)
     return best
@@ -658,8 +662,11 @@ class _ToggleTail:
     prints it; a head of at least 49 makes the LEAPFROG after it halt.
     """
 
-    def __init__(self, array: int = _W) -> None:
-        self.room = _TOGGLE_ROOM
+    def __init__(self, array: int = _W, *, late: int = 0) -> None:
+        self.room = _TOGGLE_ROOM + late
+        # Ignored inputs left to read: ACCEPT appends to array 0 alone, and
+        # past the split nothing reads it.
+        self.late = late
         self.split: tuple[int, int] = (0, 0)
         # The dispatch array: 16, or 0 for the Horner arm.
         self.array = array
@@ -685,7 +692,7 @@ class _ToggleTail:
             h = (st.heads[w] + step * d) % _MODULUS
             if h % _ARRAYS:
                 continue
-            for s in range(self.room - 7):
+            for s in range(self.room - self.late - 7):
                 if (w + (h + step * s) % _MODULUS) % _ARRAYS != p1:
                     continue
                 if any(
@@ -707,7 +714,8 @@ class _ToggleTail:
 
     def tokens(self) -> list[str]:
         s1, s2 = self.split
-        tail = ["SEED"] * s1 + ["SPRINT", "EXCRETE"] + ["SEED"] * s2
+        tail = ["SEED"] * s1 + ["SPRINT", "EXCRETE"]
+        tail += ["ACCEPT"] * self.late + ["SEED"] * s2
         # The closing SPRINT guards ``cont``, which the opening jump targets.
         tail += ["SPRINT", "CONSUME", "PRONOUNCE", "LEAPFROG", "SPRINT"]
         return ["SPRINT"] * (self.room - len(tail)) + tail
@@ -795,7 +803,7 @@ def _classed_toggles(
     ]
     for i, pool in zip(alone, _TOGGLE_POOLS, strict=False):
         pools[i] = pool
-    toggle = _ToggleTail()
+    toggle = _ToggleTail(late=_gaps(weights)[1])
     tokens, base = _emit(
         [unit * weight for weight in classed.weights],
         pools,
@@ -853,7 +861,7 @@ def _toggle_256(
     pools: list[int | None] = [None] * n
     for i, weight, pool in zip(essential, kept, kept_pools, strict=True):
         weights[i], pools[i] = weight, pool
-    toggle = _ToggleTail()
+    toggle = _ToggleTail(late=_gaps(weights)[1])
     tokens, base = _emit(
         weights,
         pools,
@@ -887,9 +895,11 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
     """
     if n < 2:
         return None
+    lookup = input_weights(truth_table, n)
+    gaps, late = _gaps(lookup.weights)
     # Neighbouring inputs the table cannot tell apart add their bits undoubled,
     # so a slot is a count per run: n + 1 slots when symmetric, at any n.
-    runs = interchangeable_runs(truth_table)[::-1]
+    runs = interchangeable_runs(lookup.table)[::-1]
     rows = 0
     for length in runs:
         rows = (rows << length.bit_length()) + length
@@ -898,28 +908,26 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
     if rows > _IO_MODULUS:
         return None
     entries = ["0"] * rows
-    for row, answer in enumerate(truth_table):
-        at, slot = n, 0
+    for row, answer in enumerate(lookup.table):
+        at, slot = len(gaps), 0
         for length in runs:
             at -= length
             count = (row >> at & ((1 << length) - 1)).bit_count()
             slot = (slot << length.bit_length()) + count
         entries[slot] = answer
-    model: dict[int, int] = {}
+    model = []
     for bit in (0, 1):
         st = _Sums(io_modulus=io_modulus)
         _replay(st, ["SEED"])
-        st.ptr = _Z
-        loop = _loop(n, _LAUNCH[0], runs)
         # The launch array's cells never reach array 0, so no sum depends on it.
-        _replay(st, loop[loop.index("DIGEST") :], bit)
-        model[bit] = st.n0
+        st.ptr = _LAUNCH[0]
+        _loop(st, runs, gaps, bit)
+        model.append(st.n0)
     base = model[0]
     if model[1] != base + rows - 1:
         return None
-    # Each read appends at most two cells to array 0; the dispatch sum
-    # ``A >= base`` must index past them so SPRINT ignores it.
-    if base <= 2 * n + 1:
+    # The dispatch sum ``A >= base`` must index past array 0 so SPRINT ignores it.
+    if base < st.size0:
         return None
     end = base + rows
     # The first doubling past the table and a full tail.
@@ -927,7 +935,7 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
         (target, array, doublings)
         for array in _LAUNCH
         for doublings in range(1, 16)
-        if (target := _launch(array, doublings, io_modulus)) >= end + 48
+        if (target := _launch(array, doublings, io_modulus)) >= end + 48 + late
     )
     jump = [
         "SEED",
@@ -939,16 +947,22 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
     if len(jump) >= base:  # pragma: no cover - at most 41 tokens
         raise AssertionError("the opening jump reaches the table")
     st = _Sums(io_modulus=io_modulus)
+    early: list[str] = []
+    if gaps[0] and 2 * gaps[0] + 3 + len(jump) < base:
+        # The machine starts on array 0, so popping here saves the loop's walk
+        # there and back; it has to fit ahead of the table.
+        early = st.discard(gaps[0])
+        gaps[0] = 0
     _replay(st, jump[:-1])
     st.ptr = array
-    code = _loop(n, array, runs)
-    _replay(st, code)
+    code = _loop(st, runs, gaps, 0)
     if st.n0 != base:  # pragma: no cover - the model above is the same loop
         raise AssertionError(f"the dispatch sum is {st.n0}, not {base}")
-    tail = _ToggleTail(0)
+    tail = _ToggleTail(0, late=late)
     tail.room = target - end
     code += tail.close(st)
-    tokens = [*jump, *["SEED"] * (target - len(jump)), *code]
+    tokens = [*early, *jump]
+    tokens += [*["SEED"] * (target - len(tokens)), *code]
     # Walk back from the tail: a slot runs DIGEST when the parity after it
     # disagrees with its row; the ``A`` (even) run prints 1.
     shift = resume == "at"
@@ -960,6 +974,18 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
     tokens[base - 1 if not shift else end - 1] = "SPRINT"
     tokens[end:target] = tail.tokens()
     return " ".join(tokens)
+
+
+def _gaps(weights: Sequence[int]) -> tuple[list[int], int]:
+    """Count the ignored inputs, weight 0, before each other one, and after the last."""
+    gaps, ignored = [], 0
+    for weight in weights:
+        if weight:
+            gaps.append(ignored)
+            ignored = 0
+        else:
+            ignored += 1
+    return gaps, ignored
 
 
 def _drain_and_print(
@@ -1070,7 +1096,8 @@ def _emit(
     The table comes first, behind a jump from the empty machine that
     :func:`_merge_address` sizes against its own end; so its base is known
     before the prologue raises array 16 to it, and the chain after it has
-    no length to wait for.
+    no length to wait for.  Ignored inputs, weight 0, are popped, and the
+    last ones left to ``toggle``.
     """
     st = _Sums(io_modulus=io_modulus, thrifty=thrifty)
     sizes = [abs(weight) for weight in weights]
@@ -1089,8 +1116,14 @@ def _emit(
         guard, st = _half_guard(st, len(tokens), len(weights), *constant_half)
         tokens += guard
     tokens += _prologue(st, pairs, base)
-    pos = len(tokens)
+    pos, ignored = len(tokens), 0
     for weight, pool in zip(weights, pools, strict=True):
+        if not weight:
+            ignored += 1
+            continue
+        if ignored:
+            tokens += [*(_plant(st) if st.acc else []), *st.discard(ignored)]
+            pos, ignored = len(tokens), 0
         level, st, pos = _level(st, weight, pool, pos)
         tokens += level
         if len(tokens) != pos:  # pragma: no cover - the merge address is the length
