@@ -13,12 +13,14 @@ the last read.
 Both that shared form and the all-inline tree are priced arithmetically and
 only the shorter is built.  Dense tables instead ship a flat list of residual
 names indexed by the inputs above them (:func:`_list`); generation stays O(T).
+Interchangeable inputs drop answers from a list of leaves instead
+(:func:`_counted`): majority at n=12 375 -> 84 chars.
 
 Size:
     O(T): at most T + 2n + 106 chars at n=6..8, T/2 + 2n + 240 at n=9..14 and
     359T/1024 + 2n + 3260 beyond, from the list (docs/proofs/bruijndejx-size.md).
     A fold saves at least a 3-char leaf and the ``I`` header costs 13.
-    n=4 parity: 62 chars, n=10 random 1847: 744 chars.  Constant
+    n=4 parity: 44 chars, n=10 random 1847: 744 chars.  Constant
     tables: 2n + 16.
 
 Decisions:
@@ -32,7 +34,13 @@ import re
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import ResidualDiagram, _residual_ids
+from esolangs.generation.projection import (
+    ResidualDiagram,
+    WeightedLookup,
+    _residual_ids,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -131,6 +139,34 @@ def _lists(diagram: ResidualDiagram, n: int) -> list[str]:
     return made
 
 
+def _counted(truth_table: str, n: int) -> str | None:
+    """Drop answers from a list for each set input of a class, or None.
+
+    The entries are :func:`counted_lookup`'s answers as leaves, sum 0
+    nearest the selector.  ``STEP k s = k (? s (D s) s)`` reads a bit and on
+    1 drops its input's weight in entries (``D s`` is ``s`` under that many
+    lambdas); an ignored input's step is ``k (? s s s)``.  The steps are
+    applied inside out to the identity, first input innermost, so its read
+    is the head.  A step used once stands inline.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    uses = Counter(counted.weights)
+    head, steps = "", {}
+    for weight in sorted(uses):
+        drop = f"{'[' * weight}{weight}{']' * weight}" if weight else " 0 "
+        text = f"[[0{drop}0?:.1.]]"
+        if uses[weight] > 1:
+            steps[weight] = _name(head.count(";"))
+            head += f"{steps[weight]}={text};"
+        else:
+            steps[weight] = text
+    entries = "".join(_LEAF[int(bit)] for bit in reversed(counted.table))
+    levels = "".join(steps[weight] + "." for weight in counted.weights)
+    return f"{head}{entries}[0][0]{levels}."
+
+
 def bruijndejx(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` after reading every input."""
     n = _validate_truth_table(truth_table)
@@ -140,6 +176,8 @@ def bruijndejx(truth_table: str) -> str:
         (_implicit_dots(_shared(diagram, n, echo=echo)) for echo in (False, True)),
         key=len,
     )
+    if root >= 2 and (counted := _counted(truth_table, n)) is not None:
+        shared = min(shared, _implicit_dots(counted), key=len)
     if root >= 2 and diagram.constants[root] is None:
         listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")
         if listed and len(listed) < len(shared):
