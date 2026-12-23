@@ -13,7 +13,14 @@ from esolangs.generation.lookup import (
     prefix_counts,
     symmetric_outputs,
 )
-from esolangs.generation.projection import essential_inputs, signed_sum, weighted_sum
+from esolangs.generation.projection import (
+    counted_lookup,
+    counted_lookups,
+    essential_inputs,
+    input_weights,
+    signed_sum,
+    weighted_sum,
+)
 from tests.support.witness_tables import parity
 
 
@@ -194,3 +201,32 @@ def test_signed_sums_answer_every_row_and_find_named_weights():
     fifth = signed_sum(table(lambda row: row % 5 == 0, 8), 8)
     assert fifth is not None
     assert {abs(w) for w in fifth.weights} == {1, 2}
+
+
+def test_counted_lookups_add_the_least_positive_weights():
+    """Every lookup indexes every row; a carry's inputs weigh their place values."""
+    rng = random.Random(29)
+    tables = [f"{value:08b}" for value in range(1, 255)]
+    tables += ["".join(rng.choice("01") for _ in range(16)) for _ in range(200)]
+    for table in tables:
+        n = len(table).bit_length() - 1
+        projected = input_weights(table, n)
+        lookups = counted_lookups(projected)
+        classes = counted_lookup(projected)
+        assert classes is None or lookups[0] == classes
+        assert len(set(lookups)) == len(lookups)
+        for weights, answers in lookups:
+            assert all(
+                (w > 0) == (p > 0)
+                for w, p in zip(weights, projected.weights, strict=True)
+            )
+            assert len(answers) == sum(weights) + 1 or (weights, answers) == classes
+            for row in range(1 << n):
+                at = sum(w for i, w in enumerate(weights) if row >> (n - 1 - i) & 1)
+                assert answers[at] == table[row]
+    carry = "".join("01"[(row >> 4) + (row & 15) > 15] for row in range(256))
+    classes, sums = counted_lookups(input_weights(carry, 8))
+    assert len(classes.table) == 81
+    assert sums == ((8, 4, 2, 1) * 2, "0" * 16 + "1" * 15)
+    # Symmetric: the two agree, and one is listed.
+    assert len(counted_lookups(input_weights("00010111", 3))) == 1

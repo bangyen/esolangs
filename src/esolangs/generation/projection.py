@@ -331,6 +331,27 @@ def counted_lookup(projected: WeightedLookup) -> WeightedLookup | None:
     return WeightedLookup(tuple(weights), "".join(table))
 
 
+def counted_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
+    """Return :func:`counted_lookup`'s index and the least positive weights'.
+
+    The second is :func:`signed_sum` without negative weights, listed where it
+    differs: a carry's or a residue's inputs weigh their place values, so
+    ``a + b >= 64`` over 12 inputs has 127 sums, not 729 counts by class.
+    """
+    found = []
+    if (counted := counted_lookup(projected)) is not None:
+        found.append(counted)
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    if (summed := signed_sum(projected.table, len(kept), negative=False)) is not None:
+        weights = [0] * len(projected.weights)
+        for i, weight in zip(kept, summed.weights, strict=True):
+            weights[i] = weight
+        lookup = WeightedLookup(tuple(weights), summed.outputs)
+        if lookup not in found:
+            found.append(lookup)
+    return found
+
+
 def weighted_sum(
     weights: Sequence[int],
     scale: Callable[[int], str],
@@ -394,7 +415,7 @@ class SignedSum(NamedTuple):
     outputs: str
 
 
-def signed_sum(table: str, n: int) -> SignedSum | None:
+def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None:
     """Weigh the inputs so that few sums decide a table that reads them all.
 
     From the last input back, a class of interchangeable inputs at a time,
@@ -404,9 +425,9 @@ def signed_sum(table: str, n: int) -> SignedSum | None:
     negation belongs to it the opposite, and the bits of a residue their own
     residues.  The span of the sums so far always serves, as in a row number,
     and bounds the weight, so the sums leave no gap.  None where they are no
-    fewer than the rows.
+    fewer than the rows.  Without ``negative`` every weight is above 0.
     """
-    group = _input_classes(table, n, negated=True)
+    group = _input_classes(table, n, negated=negative)
     last = {name: i for i, name in enumerate(group)}
     order = sorted(range(n), key=lambda i: (last[group[i]], i))
     if order != sorted(order):
@@ -428,7 +449,7 @@ def signed_sum(table: str, n: int) -> SignedSum | None:
         weight = next(
             weight
             for size in range(1, span + 1)
-            for weight in (sign * size, -sign * size)
+            for weight in ((sign * size, -sign * size) if negative else (size,))
             if size == span
             or (
                 clear.startswith(marked[: span - size], size)
