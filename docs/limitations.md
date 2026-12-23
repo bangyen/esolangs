@@ -210,15 +210,12 @@ n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
 the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
 right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
 at n = 7/8/10/12, every row checked: declining, under 20%.
-A symmetric table could count on the pointer's overflow: with 30 cells a
-`^` append is `(16p + d) % 30`, and 16 = 1 mod 15, so appending each input as
-0 or E (one `<` leaf) lands on the even cell at -count mod 15.  Rows
-checked for up to 14 inputs, majority 8,187 -> 566 chars at n = 12
-(`notes/vines-count/price.py`).  Not shipped: the page (rev. 203360) says
-"Going too far along the memory plane will cause it to wrap around" only
-beside the `b`/`d` buds, its one nudge example stays inside the plane, and
-its interpreter is unpublished, so the wrap on `^` is this interpreter's
-reading (2026-12-22).
+Counting on the pointer's overflow (with 30 cells `^` appends mod 15)
+answers a symmetric table of up to 14 inputs, majority in 566 characters at
+n = 12 (`notes/vines-count/price.py`), but the page (rev. 203360) says "Going
+too far along the memory plane will cause it to wrap around" only beside the
+`b`/`d` buds, so the wrap on `^` is this interpreter's reading.  The shipped
+walk needs no such wrap and takes 695 (2026-12-23).
 Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
 most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46.  Its

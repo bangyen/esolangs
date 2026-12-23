@@ -14,20 +14,29 @@ the reader then blooms its cell with ``*`` and writes it to the last cell
 the whole table and the third changes nothing: the run halts with the answer
 in the last cell.  The complement's layout, ``o`` NOTting the read, races it.
 
+A table that a machine of at most 15 states answers, reading the inputs in
+order or their halves in step (:mod:`.machine`), also races a walk.  The
+inputs and the machine's moves are written to cells of their own; one vine
+carries the state, a hex digit, and at each input reads its next state from
+the cell that the two address, seven rows of three characters an input.
+
 Size:
-    about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline per row of
-    columns, plus O(n^2) for the digits; n=4 parity: 201 chars.
+    lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
+    per row of columns, plus O(n^2) for the digits; n=4 parity: 201 chars.
+    walk: about 42 chars an input and 20 a state; n=12 a < b: 741 chars.
 """
 
 from __future__ import annotations
 
 import itertools
+from collections.abc import Iterator
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.vines.descriptor import PAIR
+from esolangs.languages.vines.machine import STATES, Machine, machines, writes
 
 _INPUT = InputSlot(1, PAIR)
 #: Weights of a hex digit's inputs, in input order: neighbours then never need
@@ -258,15 +267,105 @@ def _grid(truth_table: str, *, invert: bool = False) -> tuple[_Grid, list[int]]:
     return grid, inputs
 
 
-def _layout(truth_table: str) -> TemplateLayout:
-    """Return the shorter of the table's layout and its complement's.
+def _stamp(grid: _Grid, row: int, col: int, *lines: str) -> None:
+    """Draw ``lines`` upward from ``row``, spaces left clear."""
+    for up, line in enumerate(lines):
+        for right, ch in enumerate(line):
+            if ch != " ":
+                _put(grid, row + up, col + right, ch)
 
-    The complement wins on tables of mostly ones ([ablations.complement_writers]).
+
+#: The rows an input costs the walk, bottom first.  The left vine copies itself
+#: and nudges the copy's pointer by its own value, the state, then by the
+#: input the right vine read; ``*`` is the next state.  Both vines stand clear
+#: again after ``q`` and a slant, the right one a cell on.
+_STEP = ("\\||", "^\\|", "^ b", "* *", "q |", "/ |", " ||")
+#: The same where the right vine skips the cells a state's row keeps.
+_SKIP = (*_STEP[:4], "q b", "/ b", " |b")
+#: The digit an answer sits at in its state's row.
+_ANSWER = 14
+
+
+def _machine_grid(
+    n: int, order: list[int], found: Machine, *, invert: bool
+) -> tuple[_Grid, list[int]]:
+    """Draw a walk of the inputs ``order`` by ``found``, and the input columns.
+
+    Row ``s`` of sixteen cells is state ``s``'s: its moves on 0 and F at those
+    digits, its answer at E and stored inputs at 1 to 13.  One generation
+    fills the plane, the next walks it.  ``invert`` stores the complement's
+    answers and NOTs the last read.
     """
-    return min(
-        (_drawn(*_grid(truth_table, invert=invert)) for invert in (False, True)),
-        key=lambda layout: len(layout.source),
-    )
+    grid: _Grid = {}
+    _stamp(grid, 0, 1, f"{found.start:X}0", "|b", "|*")
+    row = 3
+    for i in range(1, len(order) + 1):
+        _stamp(grid, row, 0, *(_STEP if (i + 1) % 13 else _SKIP))
+        row += len(_STEP)
+    # The last cell walked holds E, so the last read is the answer's.
+    tail = "*oqd@" if invert else "*qd@"
+    _stamp(grid, row, 0, "\\||", "^\\", "^", *tail)
+    # The cells walked, as a state's row and a digit.
+    place = {i: divmod(at, 13) for at, i in enumerate([*order, n])}
+    col = 3
+    inputs: list[int] = []
+    for i in range(n + 1):
+        inputs.append(col)
+        if i not in place:
+            _put(grid, 0, col, "0")
+            col += 1
+            continue
+        high, low = place[i]
+        col = _store(grid, col, "0" if i < n else f"{_ANSWER:X}", high, low + 1)
+    constant = inputs.pop()
+    assert grid[0, constant] == f"{_ANSWER:X}"
+    for value, state, zero, one in writes(found):
+        if zero:
+            col = _store(grid, col, f"{value:X}", state, 0, "d@" * one)
+        else:
+            col = _store(grid, col, f"{value:X}", state - 1, 15)
+    for state, answer in enumerate(found.answers):
+        if answer is not None and answer != invert:
+            col = _store(grid, col, "F", state, _ANSWER)
+    _stamp(grid, 0, col, " 80", "\\\\")
+    return grid, inputs
+
+
+def _store(
+    grid: _Grid, col: int, value: str, high: int, low: int, more: str = ""
+) -> int:
+    """Write ``value`` to cell ``16 * high + low``; return the next free column."""
+    if high:
+        _stamp(grid, 0, col, f"{value}{high:X}{low:X}", "^ |", "|\\", "^", "@", *more)
+        return col + 3
+    _stamp(grid, 0, col, f"{value}{low:X}", "^", "@", *more)
+    return col + 2
+
+
+def _machine_layouts(truth_table: str, least: int) -> Iterator[TemplateLayout]:
+    """Yield the state machines' layouts, unless none can be under ``least``."""
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    k = len(essential)
+    # Three characters and a newline a row, less the slants' trailing blanks.
+    if not 0 < k < 13 * STATES or 27 * k >= least:
+        return
+    for order, found in machines(read_at(truth_table, essential, n), k):
+        walk = [essential[i] for i in order]
+        invert = 2 * found.answers.count(True) > len(found.answers)
+        yield _drawn(*_machine_grid(n, walk, found, invert=invert))
+
+
+def _layout(truth_table: str) -> TemplateLayout:
+    """Return the shortest of the table's, its complement's and its machines' layouts.
+
+    The complement wins on tables of mostly ones ([ablations.complement_writers]),
+    a machine on tables few states answer ([ablations.state_machine]).
+    """
+    layouts = [_drawn(*_grid(truth_table, invert=invert)) for invert in (False, True)]
+    least = min(len(layout.source) for layout in layouts)
+    layouts += _machine_layouts(truth_table, least)
+    return min(layouts, key=lambda layout: len(layout.source))
 
 
 def _drawn(grid: _Grid, inputs: list[int]) -> TemplateLayout:
