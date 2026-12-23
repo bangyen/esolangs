@@ -14,6 +14,9 @@ a variable, then a variable default. For AND:
 
     (1 1)->s[]=1;x->s[]=0;($ $)->s[]
 
+Where two inputs interchange, a list of answers by class count races
+these (:func:`_counted`): majority at n=12 689 -> 146 chars.
+
 A bottom-up cost rule inlines cheap private nodes and names shared ones.
 Each literal head carries at most 2n atom bytes, matching the input frames'
 16n-bit payload. The diagram writes at most 32n bits before the halt dump.
@@ -26,7 +29,7 @@ Size:
     Through n = 4, equations for the k <= T/2 minority rows race the
     diagram at (2n + 9)k + 2n + 15 chars (9k + 15 at n = 1).
     From six inputs the fixed lookup length is the attained worst case;
-    n=4 parity: 139 chars, n=10 random 1847: 1,015 chars.
+    n=4 parity: 82 chars, n=10 random 1847: 1,015 chars.
     Constants match the input list once: 2n+15 chars (15 at n=1), one rewrite
     plus the halt dump, and at most 8n+8 written bits before the dump.
 
@@ -42,7 +45,13 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -102,6 +111,49 @@ def stisp(truth_table: str) -> str:
 
 
 def _layout(truth_table: str) -> TemplateLayout:
+    plain = _plain_layout(truth_table)
+    counted = _counted(truth_table)
+    if counted is not None and len(counted.source) < len(plain.source):
+        return counted
+    return plain
+
+
+def _counted(truth_table: str) -> TemplateLayout | None:
+    """Drop one answer from a list for each set input of a class, or None.
+
+    The head is :func:`counted_lookup`'s table as a list.  A frame leaves
+    it on ``0`` and on ``1`` drops its input's weight in answers, one block
+    a weight; an ignored input's block keeps the list either way.  A last
+    frame takes the first answer left.
+    """
+    n = _validate_truth_table(truth_table)
+    if constant_output(truth_table) is not None:
+        return None
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    blocks = dict(
+        zip(sorted(set(counted.weights)), "sbcdfghijkmnpqruvwz", strict=False)
+    )
+    if len(blocks) < len(set(counted.weights)):
+        return None
+    equations = ""
+    for weight, block in blocks.items():
+        if weight == 0:
+            equations += f"x->{block}[y]=x;"
+            continue
+        names = [f"a{i}" for i in range(weight)]
+        cells = "".join(f"({name} . " for name in names) + "t" + ")" * weight
+        equations += f"x->{block}[0]=x;{cells}->{block}[1]=t;"
+    equations += "(a . t)->e[]=a;"
+    frames: list[TemplateToken] = []
+    for weight in counted.weights:
+        frames += [f"->{blocks[weight]}[", _INPUT, "]"]
+    head = "(" + " ".join(counted.table) + ")"
+    return layout_fragments((equations + head, *frames, "->e[]"))
+
+
+def _plain_layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         head: tuple[TemplateToken, ...] = (_INPUT,)

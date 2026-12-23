@@ -40,8 +40,10 @@ def test_every_row_results_in_its_answer() -> None:
                 written.sample(machine.workspace_snapshot())
                 steps += 1
                 assert io.getvalue() == ""
-            # Constants and row equations take one frame, the diagram n.
-            assert steps == (1 if program.source.endswith("->s[]") else n)
+            # Constants and row equations take one frame, the diagram n,
+            # the counted list one more for its last frame.
+            frames = n + program.source.endswith("->e[]")
+            assert steps == (1 if program.source.endswith("->s[]") else frames)
             before_dump = written.bits
             machine.step()
             written.sample(machine.workspace_snapshot())
@@ -96,9 +98,11 @@ def test_an_ignored_input_still_selects_one_of_two_identical_children() -> None:
 
 def _check_constants() -> None:
     # Row equations take every two-input table; witness the diagram at five.
-    parity = "".join(str(row.bit_count() & 1) for row in range(32))
-    assert_analysis_complement("Stisp", "decision_layers", parity)
-    assert three_input_corpus_size("Stisp") == 15582
+    # No two inputs interchange, so no counted list (parity ships one).
+    assert_analysis_complement(
+        "Stisp", "decision_layers", "01010111010110001010100010100111"
+    )
+    assert three_input_corpus_size("Stisp") == 15562
     for n, bit, options, template in constant_artifacts("Stisp", range(1, 13)):
         assert template.source.count("$") == n
         if not options:
@@ -157,3 +161,21 @@ def test_packed_address_wraps_between_input_bits() -> None:
     for row, answer in enumerate(table):
         program = lang.instantiate(template, [int(bit) for bit in f"{row:06b}"])
         assert run("Stisp", program, timeout=5).output == answer
+
+
+def test_interchangeable_inputs_drop_answers_from_a_list() -> None:
+    """Majority of 12 is 146 chars; a class of weight 5 drops five answers."""
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(esolangs.generate("Stisp", majority).source) == 146
+    # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
+    answers = "0010110100111010001101011"
+    table = "".join(
+        answers[(r >> 1 & 0xAA).bit_count() * 5 + (r >> 1 & 0x55).bit_count()]
+        for r in range(512)
+    )
+    artifact = esolangs.generate("Stisp", table)
+    assert "(a0 . (a1 . (a2 . (a3 . (a4 . t)))))" in artifact.source
+    assert "[y]=x;" in artifact.source
+    for r in range(512):
+        bits = [r >> (8 - j) & 1 for j in range(9)]
+        assert artifact.evaluate(bits).answer == table[r]
