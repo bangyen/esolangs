@@ -2,14 +2,51 @@
 
 from __future__ import annotations
 
-from esolangs.languages.eval.interpreter import run
+from collections.abc import Sequence
+
+from esolangs.languages.eval.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
+    grown,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.cyclic_words import check_cyclic
+from tests.support.two_stacks import check_stacks, reversal
+
+
+def _test(nonzero: str, zero: str) -> str:
+    """Run one of two by the top, which stays; each leaves a 0 for the next ``?``.
+
+    The top waits on the other stack, over what is there.
+    """
+    return f"^=`{nonzero}0`~=~?!=`{zero}0`~=~?!;"
+
+
+def compile_cyclic(productions: Sequence[str], word: str) -> str:
+    """Return a program that prints the bits a cyclic tag system reads.
+
+    The word is on the left stack, read from the top, with a 0 under it: a 0 is 1
+    and a 1 is 2.  The right stack holds the string that runs a round of the
+    productions, which calls itself last, unless the word is empty.
+    """
+
+    def push(bits: str) -> str:
+        return "".join("0" + "+" * (1 + int(bit)) for bit in bits)
+
+    def append(production: str) -> str:
+        return f"*;{push(production)}0*"
+
+    # The first test prints a bit and makes it 0 or 1, and leaves a 0 on the
+    # empty word's 0; the second takes it off, and appends after a 1.
+    rounds = "".join(
+        _test("-^.", "0") + _test(f";{append(production)}", ";")
+        for production in productions
+    )
+    again = "~^~^=~?!"
+    return f'0{push(word[::-1])}~"~{rounds}{again}"^!'
 
 
 def compile_stacks(machine: Machine, _start: tuple[int, int]) -> str:
@@ -91,3 +128,40 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_stacks, _run)
+
+
+def _most(program: _Machine, most: list[int]) -> None:
+    """Run ``program``, raising ``most``: the stacks' heights, the largest number on
+    the left one, and the calls that have more to run."""
+    while not program.halted:
+        program.step()
+        left, right = program.stk
+        numbers = [abs(value) for value in left if isinstance(value, int)]
+        waiting = sum(at < len(text) for text, at in program.frames)
+        now = [len(left), len(right), max(numbers, default=0), waiting]
+        most[:] = map(max, most, now)
+
+
+def test_one_stack_runs_cyclic_tag_systems() -> None:
+    """The right stack holds at most three, the left only 0, 1 and 2."""
+    most = [0, 0, 0, 0]
+
+    def read(productions: Sequence[str], word: str) -> str:
+        program = _Machine(compile_cyclic(productions, word), ScriptedIO())
+        _most(program, most)
+        output = program.io.getvalue()  # type: ignore[attr-defined]
+        return "".join(output.split())
+
+    check_cyclic(read)
+    assert most[1:] == [3, 2, 2], most
+
+
+def test_the_other_compilers_need_more() -> None:
+    """Controls: the counters are large numbers, and the states' strings make a
+    stack of a height that grows with the machine."""
+    most = [0, 0, 0, 0]
+    _most(_Machine(compile_machine(grown([], 7), (1, 0)), ScriptedIO()), most)
+    assert most[2] == 128
+    most = [0, 0, 0, 0]
+    _most(_Machine(compile_stacks(reversal("1011001110"), (0, 0)), ScriptedIO()), most)
+    assert most[:3] == [18, 16, 2]

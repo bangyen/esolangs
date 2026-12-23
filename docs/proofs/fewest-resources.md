@@ -12,6 +12,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | StackFlow | [three stacks](stackflow-stacks.md) | finite-state |
 | INTERCAL | two variables that are stashed | one stack |
 | FALSE | the stack, with calls that nest without a limit | one stack |
+| Eval | [one stack](#eval) of 0, 1 and 2, with three items on the other | one stack |
 | Container, EGL, Emblema, Markont, OwO | two numbers that grow | one counter |
 | 3x | [two numbers](#3x) under fixed keys | halting is decidable |
 | Pilas | [two numbers](#pilas-and-others-that-add), at fixed heights of the stacks | halting is decidable |
@@ -153,6 +154,23 @@ and [S*bleq](../../src/esolangs/languages/s_bleq/tests/test_s_bleq_class.py) che
 seven times, from 16 and from 64. Every value but the program's own constants stays within 100 of a sum of at most two of its values, each
 taken up to twice, and they keep as many values. Two controls fail: a cell that counts the increments as well, which is 4 / 3 of the counter,
 and 6-5's compiler for a tape of bits.
+
+### Eval
+
+**One.** `*` reverses the stack, so it is a queue: its top is the front, and an item goes in at the back as `*`, a push, `*`.
+[`compile_cyclic`](../../src/esolangs/languages/eval/tests/test_eval_class.py) runs a cyclic tag system on it, with
+the word above a 0, a bit `b` as `b + 1`. The right stack holds one string, a round of the productions,
+which runs itself last unless the word is empty. A test parks the bit on the right stack, over that string, as the
+two-counter compiler does, so it never holds more than three. Each call but the last returns, and the last has nothing
+after it, so a call that waits on another only does so for the length of a test.
+
+**One fewer.** If both stacks keep below some height and their numbers below some size, then only the calls grow, which are a
+stack of places in strings from the source. Then a run is a machine with one stack.
+
+The test runs 40 random systems, and finds the right stack at most three high, the left one's numbers at most 2, and at
+most two calls waiting. Both other compilers fail it: the
+two-counter one keeps the heights but its numbers grow, and the two-stack one keeps a string for each state, on a stack
+18 high for a machine of 14 states.
 
 ### Blindfolded Arithmetic
 
