@@ -8,7 +8,9 @@ lookup selects a 32-bit chunk, sixteen of them side by side under one
 ``O``, and multiplies the wanted bit into its sign position
 ([ablations.picked_chunks]). Both print a normalized answer digit.
 A table symmetric in its essential inputs stores nothing: it folds the raw
-bytes on the stack (:func:`_symmetric`).
+bytes on the stack (:func:`_symmetric`).  Inputs that interchange only
+within classes share a weight and pick among one answer a tuple of class
+counts.
 
 Formulas split in input order. Shared residuals retain ordered input
 positions, and a command budget preserves the execution cap. Existing
@@ -34,7 +36,12 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -109,7 +116,18 @@ def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:
     m = len(ess)
     profile = symmetric_outputs(read_at(truth_table, ess, n), m)
     if profile is None:
-        return None
+        classes = counted_lookup(input_weights(truth_table, n, essential=ess))
+        if classes is None:
+            return None
+        # Interchangeable inputs share a weight: a class is one digit of
+        # the pick, and the bytes' 48s leave with the weights' sum.
+        reads, seen = [], False
+        for weight in classes.weights:
+            scale = f"{weight}*" if weight > 1 else ""
+            reads.append(f"^{scale}{'+' * seen}" if weight else _SKIP)
+            seen = seen or bool(weight)
+        base = _ASCII_ZERO * sum(classes.weights)
+        return " ".join(reversed(classes.table)) + "".join(reads) + f"{base}-O."
 
     def fold(op: str) -> str:
         reads = ("^" + op * (i != ess[0]) if i in ess else _SKIP for i in range(n))
