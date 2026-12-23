@@ -26,7 +26,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.generators.reader_support import _TABLES
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_saved_rows, constant_programs
-from tests.support.witness_tables import asymmetric, dense, witnesses
+from tests.support.witness_tables import asymmetric, dense, parity, witnesses
 from tests.support.witness_tables import row_bits as _bits
 
 
@@ -43,10 +43,15 @@ def _execute_rows(table: str, width: int | None, rows: Iterable[int]) -> None:
     for row in rows:
         io = ScriptedIO("\n".join(f"{row:0{n}b}"))
         machine = _Machine(program, io, Seeded(row))
+        rules = [(rule, frozenset(rule[0])) for rule in machine.rules]
         for _ in range(5 * len(table) + 4 * n + 10):
             if machine.halted:
                 break
-            assert len(_matches(machine.state, machine.rules)) == 1
+            # A rule needs all its characters present: 8 of 70 at n=13, where
+            # searching for every rule was over half the row's 9 s.
+            present = set(machine.state)
+            live = tuple(rule for rule, needs in rules if needs <= present)
+            assert len(_matches(machine.state, live)) == 1
             machine.step()
         assert machine.halted
         assert io.getvalue() == table[row]
@@ -117,13 +122,20 @@ def test_expansion_crosses_name_widths_without_rewrite_collisions() -> None:
 def test_chunk_bounds_stay_narrower_across_marker_digit_boundaries() -> None:
     """Expansion needs T>=8; its bound max(width,9,3d+3) is below T+3."""
     for n, floor in ((3, 7), (6, 9), (13, 12)):
-        parity = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-        table = parity if n < 7 else dense(n)
+        table = parity(n) if n < 7 else dense(n)
         natural = max(map(len, thue(table).splitlines()))
         assert max(map(len, thue(table, 1).splitlines())) == floor
         for width in (1, natural - 1):
             assert max(map(len, thue(table, width).splitlines())) < natural
-        _execute_rows(table, 1 if n < 13 else 80, (0, len(table) - 1))
+        if n < 13:
+            _execute_rows(table, 1, (0, len(table) - 1))
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("row", [0, (1 << 13) - 1])
+def test_a_chunked_row_executes_at_thirteen_inputs(row: int) -> None:
+    """A test each: a row takes 4 s of CPU."""
+    _execute_rows(dense(13), 80, (row,))
 
 
 @pytest.mark.medium
