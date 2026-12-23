@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from esolangs.languages.suffolk.interpreter import run
+from esolangs.languages.suffolk.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     GROW,
     Machine,
     check_compiler,
     check_endless,
+    check_two_numbers,
 )
 
 #: The cells: the counters, four for working, a 1, and whether it has started.
@@ -77,3 +79,19 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Suffolk", compile_machine, plain=GROW)
+
+
+class _Values(_Machine):
+    @property
+    def memory(self) -> list[int]:
+        """The accumulator and the cells."""
+        return [self.acc, *self.tape]
+
+
+def _load(code: str) -> _Values:
+    return _Values(code, ScriptedIO(""))
+
+
+@pytest.mark.medium
+def test_two_numbers_grow_and_no_other() -> None:
+    check_two_numbers(compile_machine, _load)

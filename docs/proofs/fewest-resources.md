@@ -14,7 +14,10 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | FALSE | the stack, with calls that nest without a limit | one stack |
 | Container, EGL, Emblema, Markont, OwO | two numbers that grow | one counter |
 | 3x | [two numbers](#3x) under fixed keys | halting is decidable |
-| Pilas | [two numbers](#pilas), at fixed heights of the stacks | halting is decidable |
+| Pilas | [two numbers](#pilas-and-others-that-add), at fixed heights of the stacks | halting is decidable |
+| 6-5, Suffolk | [two cells](#pilas-and-others-that-add) on a tape of fixed length | halting is decidable |
+| Unsquare | [two numbers](#pilas-and-others-that-add), at a fixed height of the stack | halting is decidable |
+| S*bleq, Subleq | [two cells](#pilas-and-others-that-add) in a memory of fixed size | halting is decidable |
 | 1 + i | [one complex number](#1--i-and-chicken), at a fixed height of the stack | one stack |
 | Chicken | [one cell](#1--i-and-chicken) that holds a number | one stack |
 | Fish | [one number](#fish), at a fixed height of the stack | one stack |
@@ -116,31 +119,40 @@ comes to a pair again. ∎
 
 [The test](../../src/esolangs/languages/three_x/tests/test_three_x_class.py) runs the compiler with two numbers.
 
-### Pilas
+### Pilas and others that add
 
-Here both stacks have fixed heights. With bounded numbers instead, both have to grow, or only one stack does.
+Here what holds values has a fixed size: Pilas's stacks, the tapes of 6-5 and Suffolk, Unsquare's stack and the
+memory of Subleq and S*bleq. With bounded numbers instead, that has to grow.
 
-**Two.** The [first compiler](turing-completeness.md#the-other-languages) keeps two counters and the state, and never stacks more than
-four values on one line and three on the other.
+**Two.** The [first compilers](turing-completeness.md#the-other-languages) keep two counters and the state, and every other
+value is a constant, or near a multiple of a counter or a sum of two.
 
-**One.** Say that nothing is read, and that a run keeps to finitely many cases. A case fixes both places in the source, whose turn it is
-and, for each value on the stacks, integers `c` and `d` that make it `c N + d`, for one number `N`. A copy of
+**One.** Say that nothing is read, and that a run keeps to finitely many cases. A case fixes the place in the program, whose turn it is in Pilas,
+the size of what holds values and, for each value, integers `c` and `d` that make it `c N + d`, for one number `N`. A copy of
 `N` or a multiple of it is thus no second number.
 
-A step moves, copies, adds or subtracts values, so it takes a case to one form in `N`. It tells `N` apart only where `{` finds
-a 0 or `.` can print, which is finitely many `N` unless `c = 0`, when all go the same way. If that form is
-no case, or is one with another number `N'` in it, compare the two:
+A step adds, subtracts, doubles, copies or sets a value, so it takes a case to one form in `N`. A step looks at a value only
+to compare it with a constant: Pilas's `{` and 6-5's `7` ask if it is equal, Unsquare's loops if it is 0 or 1, Subleq's jump if it is at most 0,
+Suffolk's `!` stops at 0, and a value that prints must be a character. Subleq also reads an address, or jumps to one, from a value, and asks of it
+what the memory holds there. If `c = 0` each asks nothing of `N`. Else all `N` above some bound get the same answer, and so do all below
+its negative. So set the finitely many `N` between apart. If the form after a step is no case, or is one with another number `N'` in it, compare the two:
 
 - If they are the same line of points, `N'` is `g N + h` with fixed rational `g` and `h`.
 - If not, they share at most one point. So only finitely many `N` go on in one of the finitely many cases.
 
-Set these finitely many `N` of each case apart. All others go the same way, which halts or comes round to a cycle that puts
+Set these apart too. All other `N` above the bound go the same way, and so do those below its negative, which halts or comes round to a cycle that puts
 `g N + h` for `N`. Whether that meets a given number is decidable: the sequence is constant from its second term on if `g = 0`,
 repeats if `g = -1`, and moves by `h` each time if `g = 1`. Else its distance from `h / (1 - g)` is multiplied by `|g|` each time.
 If it meets one that is set apart, the run goes on from one of finitely many pairs of a case and an `N`. So it halts, stays in a cycle,
-or comes to a pair again. ∎
+or comes to a pair again. A run of Suffolk ends when its state comes back, and this tells that too. ∎
 
-[The test](../../src/esolangs/languages/pilas/tests/test_pilas_class.py) checks the heights on the 162 machines.
+The class tests of [Pilas](../../src/esolangs/languages/pilas/tests/test_pilas_class.py) and
+[6-5](../../src/esolangs/languages/six_five/tests/test_six_five_class.py), [Suffolk](../../src/esolangs/languages/suffolk/tests/test_suffolk_class.py),
+[Unsquare](../../src/esolangs/languages/unsquare/tests/test_unsquare_class.py), [Subleq](../../src/esolangs/languages/subleq/tests/test_subleq_class.py)
+and [S*bleq](../../src/esolangs/languages/s_bleq/tests/test_s_bleq_class.py) check this. The others run machines whose counter 0 is first doubled
+seven times, from 16 and from 64. Every value but the program's own constants stays within 100 of a sum of at most two of its values, each
+taken up to twice, and they keep as many values. Two controls fail: a cell that counts the increments as well, which is 4 / 3 of the counter,
+and 6-5's compiler for a tape of bits.
 
 ### Blindfolded Arithmetic
 

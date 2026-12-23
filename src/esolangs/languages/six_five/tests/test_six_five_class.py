@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
-from esolangs.languages.six_five.interpreter import run
+import pytest
+
+from esolangs.languages.six_five.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.bit_steps import lower
-from tests.support.counter_machine import Machine, check_compiler, check_endless
+from tests.support.counter_machine import (
+    Machine,
+    check_compiler,
+    check_endless,
+    check_two_numbers,
+)
 from tests.support.two_stacks import check_stacks
 
 #: Add 1 and take 1 off.
@@ -94,3 +102,28 @@ def test_a_machine_with_many_states_jumps_past_the_small_letters() -> None:
     machine: Machine = [("inc", 0, state + 1) for state in range(states)]
     machine += [("dec", 0, states + 1, states + 2), ("out", 1, states)]
     assert _run(compile_machine(machine, (0, 0))) == "1" * states
+
+
+def _load(code: str) -> _Machine:
+    return _Machine(code, ScriptedIO(""))
+
+
+@pytest.mark.medium
+def test_two_numbers_grow_and_no_other() -> None:
+    check_two_numbers(compile_machine, _load)
+
+
+def test_a_third_number_that_grows_is_caught() -> None:
+    """Control: a third cell also counts each increment, 4 / 3 of the counter."""
+
+    def counting(machine: Machine, start: tuple[int, int]) -> str:
+        return compile_machine(machine, start).replace(_INC, f"1{_INC}33{_INC}")
+
+    with pytest.raises(AssertionError):
+        check_two_numbers(counting, _load, machines=[[]])
+
+
+def test_counters_on_a_tape_are_caught() -> None:
+    """Control: the tape that ``compile_steps`` keeps grows with the counters."""
+    with pytest.raises(AssertionError, match="values"):
+        check_two_numbers(compile_steps, _load, machines=[[]])

@@ -203,3 +203,79 @@ def prime_counters(value: int) -> str:
             counts[-1] += 1
     assert value == 1
     return "1" * counts[1] + "0" + "1" * counts[2]
+
+
+def _two_numbers(values: list[int], bound: int, constants: set[int]) -> bool:
+    """Return whether each value is near ``a x + b y`` for two of them.
+
+    Values in ``constants``, those the program starts with, are left out.
+    """
+    large = sorted({abs(n) for n in values if abs(n) > bound} - constants)
+    if len(large) <= 2:
+        return True
+    near = range(-2, 3)
+    return any(
+        all(
+            any(abs(n - a * x - b * y) <= bound for a in near for b in near)
+            for n in large
+        )
+        for x in large
+        for y in large
+    )
+
+
+def grown(machine: Machine, doublings: int = 12) -> Machine:
+    """Return the machine after one that doubles counter 0 ``doublings`` times."""
+    size = 3 * doublings
+    out: Machine = []
+    for step in range(doublings):
+        here, there = step % 2, 1 - step % 2
+        at = 3 * step
+        out += [
+            ("dec", here, at + 1, at + 3),
+            ("inc", there, at + 2),
+            ("inc", there, at),
+        ]
+    if doublings % 2:
+        # Move the doubled counter back.
+        out += [("dec", 1, size + 1, size + 2), ("inc", 0, size)]
+        size += 2
+    return out + [
+        (op, arg, *(target + size for target in to))  # type: ignore[misc]
+        for op, arg, *to in machine
+    ]
+
+
+def check_two_numbers(
+    compiler: Compiler,
+    load: Callable[[Any], Any],
+    *,
+    count: int = 8,
+    machines: list[Machine] | None = None,
+    steps: int = 60_000,
+    bound: int = 100,
+) -> None:
+    """Require every value but two to stay near a sum of small multiples of those.
+
+    ``load`` gives a machine whose ``memory`` lists its values.  The machines first
+    double counter 0 seven times, from 16 or 64.  Values that the program starts
+    with are left out, and a value may be off by ``bound``.  There are about as many
+    values either way: they are read every 64 steps, so the most can be a few off.
+    """
+    rng = random.Random(3)
+    for plain in machines or [_random(rng)[0] for _ in range(count)]:
+        sizes = []
+        for first in (16, 64):
+            program = load(compiler(grown(plain, 7), (first, 0)))
+            constants = {abs(n) for n in program.memory}
+            size = 0
+            for at in range(steps):
+                if program.halted:
+                    break
+                program.step()
+                if at % 64 == 0:
+                    values = list(program.memory)
+                    size = max(size, len(values))
+                    assert _two_numbers(values, bound, constants), (plain, values)
+            sizes.append(size)
+        assert sizes[1] <= sizes[0] + 16, f"{plain}: {sizes} values"

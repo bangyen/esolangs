@@ -6,13 +6,15 @@ from collections.abc import Callable
 
 import pytest
 
-from esolangs.languages.s_bleq.interpreter import run
+from esolangs.languages.s_bleq.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import run_program
 from tests.support import subtract_machine
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
+    check_two_numbers,
 )
 from tests.support.two_stacks import check_stacks
 
@@ -134,3 +136,12 @@ def test_two_stacks_agree_with_a_simulator() -> None:
         ),
         lambda code: run_program(run, code),
     )
+
+
+def _load(code: str) -> _Machine:
+    return _Machine(code, ScriptedIO(""))
+
+
+@pytest.mark.medium
+def test_two_numbers_grow_and_no_other() -> None:
+    check_two_numbers(compile_machine, _load, count=4)
