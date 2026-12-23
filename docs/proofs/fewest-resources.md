@@ -17,7 +17,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | SendStuff | its one number, with two sends waiting | one stack |
 | Algebraic Programming Language | functions of one argument | no data |
 | Blindfolded Arithmetic | one register, and the state in another | finite-state |
-| Piet | one number on the stack, under the state | one stack |
+| Piet | one number on the stack and [one item above it](#piet) | one stack |
 | Q-BAL | one variable | finite-state, but for the line number |
 | Shakespeare | one character with a value | no data |
 | Whitespace | one number on the stack and one item above it, without the heap | [no data](#whitespace) |
@@ -51,10 +51,8 @@ Each has a second compiler in its class test that does this. They run the 162 ma
 - **Blindfolded Arithmetic.** The number is `a`. The program runs over and over with no jumps,
   so the state is a number too, in `e`, which picks the lines that act; it stays below the count
   of states. `b`, `c` and `d` are set before they are read on each pass, and `i` is the input, 1.
-- **Piet.** The program is one loop, as in its [Turing-completeness proof](turing-completeness.md),
-  so the state is a number on the stack, below the count of states, and the number lies under it.
-  Every other value is pushed and taken off within a state's commands. With every value bounded the
-  stack can still grow, as a loop that pushes 1 does, so one fewer is one stack.
+- **Piet.** The state is the place in the picture, and the stack holds two items at most: [below](#piet).
+  With every value bounded the stack can still grow, as a loop that pushes 1 does, so one fewer is one stack.
 - **Q-BAL.** The number is the one variable. The remainder is added to the line number at once.
 - **Shakespeare.** Two characters, and only Juliet's value matters. Romeo speaks, and his value is only set to be
   printed. With one character nothing has a value but 0, since a sentence sets the other one on stage.
@@ -95,3 +93,32 @@ only the stack of calls.
 The tests run 150 machines with two items, and measure the height, which is three for the compiler without calls. They
 also run 300 random programs with two items and no calls from two numbers of 81 digits. Both go through the same places
 while both numbers are large. The control, with three items, tells odd from even.
+
+### Piet
+
+Two items are enough, unlike in Whitespace without calls: `pointer` turns by a copy of `N` mod 4, and
+`N` stays below it.
+
+| Stack | Piet |
+| --- | --- |
+| two items | Turing complete |
+| one | finite-state |
+
+**Two.** A test makes `N` into an `M` whose residue mod 4 turns the pointer, then copies `M` and turns by it.
+Each way out works `N` back from `M` and takes 2 or 3 off it if it divides.
+
+- *By 2,* `M = 2N + 1`, which is 1 mod 4 if 2 divides `N` and 3 if not: down or up. `N = (M - 1) / 2`.
+- *By 3,* write `N = 3q + r`. Then `M = floor(4N / 3) + 3 = 4q + r + 3`: up, right or down for `r` = 0,
+  1 or 2. `q = floor((M - 3) / 4)`, and `N = 3q + r`.
+
+Each step needs `N` and one constant, or `M` and its copy. Each state is a row. Its ways out run on white
+tracks of their own to a column for the state they go to, down it, along the bottom and up a column at
+the left into that state's row. White turns clockwise when black stops it and goes straight across white,
+so the tracks cross and join without commands.
+
+**One.** No command takes two values, so a value is pushed, read, or the result of `not`. A number read
+from the input acts only through `not`, its residue mod 4 or 2, and being printed.
+
+[The test](../../src/esolangs/languages/piet/tests/test_piet_two_items.py) runs the 162 machines, which
+print the same counters with never more than two items. With the ways out of either test swapped they
+do not.
