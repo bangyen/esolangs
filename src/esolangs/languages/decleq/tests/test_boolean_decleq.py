@@ -132,7 +132,7 @@ def test_multiline_source_is_untouched() -> None:
 @pytest.mark.medium
 def test_constants_reuse_scratch_and_print_after_every_read() -> None:
     assert_oisc_constants("Decleq", decrement=True)
-    assert sum(len(boolean.decleq(format(v, "08b"))) for v in range(256)) == 44_532
+    assert sum(len(boolean.decleq(format(v, "08b"))) for v in range(256)) == 44_530
 
 
 @pytest.mark.parametrize("table", ["0000", "1111", "0001", "0110"])

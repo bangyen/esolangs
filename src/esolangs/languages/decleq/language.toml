@@ -7,7 +7,7 @@ admitted = 2026-08-14T08:52:07-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared decision trees race packed word pages in a binary de Bruijn dictionary"
+qualification = "shared decision trees race packed word pages in a binary de Bruijn dictionary; a table symmetric in its essential inputs counts its set inputs down in one cell"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 242, "1" = 242, "2" = 242, "3" = 242, "4" = 243, "5" = 243, "6" = 244, "7" = 245 }, source_units = 158 }
