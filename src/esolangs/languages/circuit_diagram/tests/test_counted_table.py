@@ -72,12 +72,12 @@ def test_a_wrong_carry_is_caught() -> None:
 
 
 @pytest.mark.medium
-def test_counter_replaces_the_lookup_from_nine_inputs() -> None:
+def test_counter_replaces_the_lookup_from_seven_inputs() -> None:
     """Majority at n=12 was 4,794 cells and 3,425 characters."""
-    eight = circuit_diagram(_table(8, list(range(8)), "000001111"))
-    assert ">" not in eight
-    assert _area(eight) == 1500
-    for n, cells, chars in ((9, 1533, 726), (12, 1596, 762)):
+    six = circuit_diagram(_table(6, list(range(6)), "0000111"))
+    assert ">" not in six
+    assert _area(six) == 845
+    for n, cells, chars in ((7, 976, 517), (12, 1216, 703)):
         outputs = "".join("01"[2 * count > n] for count in range(n + 1))
         table = _table(n, list(range(n)), outputs)
         code = circuit_diagram(table)
@@ -146,7 +146,21 @@ def test_two_classes_of_six_halve_the_lookup() -> None:
     """Random tables of two counts at n=12 were 4,862 cells and 3,729 characters."""
     table = _classes([0] * 6 + [1] * 6, 112)
     code = circuit_diagram(table)
-    assert (_area(code), len(code)) == (2318, 1219)
+    assert (_area(code), len(code)) == (1920, 1129)
     execute(table, code, range(0, 4096, 37))
-    # Three classes of four tie the lookup at twelve inputs and lose.
-    assert ">" not in circuit_diagram(_classes([0] * 4 + [1] * 4 + [2] * 4, 112))
+
+
+@pytest.mark.medium
+def test_three_classes_of_four_leave_the_lookup() -> None:
+    """The answer's staircase was 23 columns: 4,876 cells to the lookup's 4,862."""
+    table = _classes([0] * 4 + [1] * 4 + [2] * 4, 112)
+    code = circuit_diagram(table)
+    assert (_area(code), len(code)) == (3553, 2076)
+    execute(table, code, range(0, 4096, 61))
+
+
+def test_the_answer_staircase_stays_narrow() -> None:
+    """Straight steps drew eight count bits 29 columns wide."""
+    for n, width in ((7, 16), (15, 16), (16, 21)):
+        code = CountedTable("01" * 8 + "0", [1] * n, range(n), n).render()
+        assert grid_width(code) == width

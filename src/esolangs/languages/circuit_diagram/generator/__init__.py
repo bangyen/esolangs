@@ -56,9 +56,9 @@ Decisions:
     Sharing repeated subtrees, area vs the unshared build, mean of 20 seeded
     tables at n=5 / 6 / 7: random 0.93 / 0.91 / 0.92; two random 8-row blocks
     tiled at random 0.83 / 0.48 / 0.35, four 0.84 / 0.62 / 0.47.
-    The counter wins from nine inputs: majority 1,905 -> 1,533 cells at n=9
-    and 4,794 -> 1,596 at n=12 ([ablations.counted_table]). Two classes of
-    six count in two fields: 4,862 -> 2,318 ([ablations.counted_classes]).
+    The counter wins from seven inputs: majority 1,162 -> 976 cells at n=7
+    and 4,794 -> 1,216 at n=12 ([ablations.counted_table]). Two classes of
+    six count in two fields: 4,862 -> 1,920 ([ablations.counted_classes]).
 """
 
 from functools import cache

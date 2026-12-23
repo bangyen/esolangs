@@ -70,7 +70,7 @@ def _increment(name: str, high: str, low: str, size: int) -> list[str]:
     """
     feed = f"-{size}-<"
     left = len(feed)
-    call = left + 6
+    call = left + 3
     carry = call + len(low) + 1
     join = carry + 1 + len(high)
     canvas = _Canvas()
@@ -85,13 +85,12 @@ def _increment(name: str, high: str, low: str, size: int) -> list[str]:
     canvas.put(2, carry, "=")
     canvas.put(2, join, ".")
     canvas.put(3, left, "=-.")
-    canvas.put(3, call - 1, ".")
     canvas.put(3, carry, "|")
     canvas.put(4, left, ".--a")
     canvas.put(4, carry, ".")
     canvas.run(0, left, carry + 1)
     canvas.run(2, left, join)
-    canvas.run(3, 0, call)
+    canvas.run(3, 0, left)
     canvas.run(4, left, carry)
     return _define(name, *canvas.lines())
 
@@ -133,9 +132,11 @@ def _answer(
 
     A split tree cuts a wire of ``size`` into leaves of ``unit``, leaf ``i``
     on row ``2 * i``.  ``feed`` is the table's source, or its input row above
-    the wire's.
+    the wire's.  Between two gates the table runs along the odd row, back to
+    the left where it can, so the staircase stays two or three columns wide.
     """
     canvas = _Canvas()
+    label = _upper(unit)
     leaves: list[int] = []
 
     def row_of(count: int, top: int) -> int:
@@ -145,47 +146,54 @@ def _answer(
     def split(count: int, top: int, col: int) -> None:
         row = row_of(count, top)
         if count == 1:
-            canvas.put(row, col, _upper(unit))
-            leaves.append(col + len(_upper(unit)) - 1)
+            canvas.put(row, col, label)
+            leaves.append(col)
             return
         feed = f"-{count * unit}-<" if col == 0 else f".-{count * unit}-<"
         canvas.put(row, col, feed)
+        at = col + len(feed)
         half = count // 2
         for sign, part, start in ((-1, half, top), (1, count - half, top + 2 * half)):
-            at = col + len(feed)
             child = row_of(part, start)
-            for step in range(row + sign, child, sign):
-                canvas.put(step, at, "/" if sign < 0 else "\\")
-                at += 1
+            canvas.put(row + sign, at, ".")
+            for step in range(row + 2 * sign, child, sign):
+                canvas.put(step, at, "|")
             split(part, start, at)
 
     split(size // unit, 0, 0)
-    leaf = max(leaves)
-    if first:
-        # Down a column two past the leaves: a corner beside one joins it.
-        corner = max(leaf + 2, len(feed))
-        gate = corner + 1
-        canvas.put(-1, 0, feed)
-        canvas.run(-1, 0, corner)
-        for row in range(-1, 2 * first):
-            canvas.put(row, corner, "|")
-        canvas.put(-1, corner, ".")
-        canvas.put(2 * first - 1, corner, ".")
-    else:
-        # Two free rows above the tree and a diagonal: a column narrower.
-        corner = max(leaf, len(feed))
-        gate = corner + 2
-        canvas.put(-2, 0, feed)
-        canvas.run(-2, 0, corner)
-        canvas.put(-2, corner, ".")
-        canvas.put(-1, corner + 1, "\\")
+    # A corner next to a leaf's joins it; a gate waits for the leaf's label.
+    clear = [leaf + max(2, len(label) - 1) for leaf in leaves]
+    last = first + len(gates) - 1
+
+    def place(at: int, corner: int) -> int:
+        """Move gate ``at``'s input corner right until its output is clear."""
+        reach = 1 + len(gates[at - first])
+        while at < last and abs(corner + reach - leaves[at + 1]) < 2:
+            corner += 1
+        return corner
+
+    corner = place(first, max(clear[first], len(feed)))
+    canvas.put(-1, 0, feed)
+    canvas.run(-1, 0, corner)
+    for row in range(2 * first - 1):
+        canvas.put(row, corner, "|")
+    canvas.put(-1, corner, ".")
+    canvas.put(2 * first - 1, corner, ".")
     for at, call in enumerate(gates, first):
-        last = at - first + 1 == len(gates)
+        gate = corner + 1
+        end = gate + len(call)
         canvas.run(2 * at, leaves[at], gate)
-        # A call drives the corner below it, up and left of the next call.
-        canvas.put(2 * at, gate, call + ("-:" if last else ""))
-        canvas.put(2 * at + 1, gate + len(call), "" if last else ".")
-        gate += len(call) + 1
+        canvas.put(2 * at, gate, call)
+        if at == last:
+            canvas.put(2 * at, end, "-:")
+            break
+        corner = place(at + 1, max(clear[at], clear[at + 1]))
+        if corner == gate - 1:
+            # Below and left of its own gate it would be an input.
+            corner = place(at + 1, gate)
+        canvas.put(2 * at + 1, end, ".")
+        canvas.put(2 * at + 1, corner, ".")
+        canvas.run(2 * at + 1, min(corner, end), max(corner, end))
     return _define(name, *canvas.lines())
 
 

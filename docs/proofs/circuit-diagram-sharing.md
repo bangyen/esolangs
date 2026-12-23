@@ -85,7 +85,9 @@ class order and zero where some $c_j>g_j$. The answer function splits the
 wire into fields and passes the table down one function a class, which
 splits its field into bits on alternate rows and applies the lookup's next
 $b_j$ halvings, most significant bit first; a field's bits above $b_j$ are
-left unread. The result is the table's entry at $(c_1,\dots,c_q)$. The
+left unread. Between two halvings the table's wire turns back left along the
+empty odd row, so the staircase stays a few columns wide at any depth. The
+result is the table's entry at $(c_1,\dots,c_q)$. The
 counter is drawn only where $\sum_j b_j<m$ for $m$ essential inputs.
 
 A symmetric table is one class: $O(\log m)$ definitions of $O(\log m)$
