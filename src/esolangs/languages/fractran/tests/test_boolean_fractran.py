@@ -70,7 +70,7 @@ def test_fractran_shares_equal_subtables() -> None:
     # A root, two nodes a level below it: two fractions a node.
     assert len(parity.split()) - 1 == 2 * (2 * 5 - 1)
     tables = [format(i, "08b") for i in range(256)]
-    assert sum(len(boolean.fractran(t)) for t in tables) == 14_681
+    assert sum(len(boolean.fractran(t)) for t in tables) == 11_850
 
 
 def _fractran_steps(template: str, n: int) -> int:
@@ -90,7 +90,7 @@ def test_fractran_command_bounds() -> None:
     """Check the three-input corpus, bank bounds and constant clears."""
     _check_native_constants()
     tables = [format(i, "08b") for i in range(256)]
-    assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 7_021
+    assert sum(_fractran_steps(boolean.fractran(t), 3) for t in tables) == 5_563
     for n in range(1, 8):
         # The machine's count includes the step that finds it halted.
         # One clear per set input, then the halt: 1 + popcount per row.
@@ -108,6 +108,28 @@ def test_fractran_programs_are_indexed() -> None:
             boolean.fractran(table), TEMPLATE_CHAR, [FRACTRAN_PAIR] * n, [1] * n
         )
         assert compile_index(program) is not None, n
+
+
+@pytest.mark.parametrize("least", [5, 723])
+def test_fractran_class_counts_stay_indexed_and_drain_in_strides(least: int) -> None:
+    """Six classes of two weigh up to 243 each: a drain one 3 at a time takes 728."""
+    from esolangs.languages.fractran.interpreter.index import compile_index
+
+    weights = tuple(3 ** (5 - i // 2) for i in range(12))
+    counts = "0" * least + "1" * (729 - least)
+    layout = boolean._counted(weights, counts)
+    for bits in ([0] * 12, [1] * 12, [1] * 11 + [0], [0, 1] * 6, [0] * 8 + [1] * 4):
+        program = fill_runs(layout.source, TEMPLATE_CHAR, [FRACTRAN_PAIR] * 12, bits)
+        assert compile_index(program) is not None
+        machine = _Machine(program, ScriptedIO(""))
+        steps = 0
+        while not machine.halted:
+            machine.step()
+            steps += 1
+        assert steps <= 60
+        total = sum(w * bit for w, bit in zip(weights, bits, strict=True))
+        output = run("FRACTRAN", program).unwrap().output
+        assert esolangs.read_answer("FRACTRAN", output) == counts[total]
 
 
 @pytest.mark.parametrize("width", [1, 4, 9, 40, 80])
