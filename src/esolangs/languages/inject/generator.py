@@ -14,7 +14,8 @@ the shared tree races a loop that halves the table string by each input
 (:func:`_inject_loop`), and from n=5 a halving with one ``inject`` pair a
 level, which projects ignored inputs; all build in O(T).  A table symmetric
 in all its inputs races that loop without the halving, a one dropping the
-first of its answers by count (:func:`_inject_counted`).
+first of its answers by count (:func:`_inject_counted`), or its class's
+weight in them (:func:`_inject_classes`).
 
 Size:
     At most T + 92 characters from n=2 (the loop), and from n=8 several rows
@@ -40,7 +41,7 @@ import string
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import WeightedLookup, input_weights
+from esolangs.generation.projection import WeightedLookup, counted_lookup, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.runtime._program import Program
@@ -230,6 +231,8 @@ def _program(
         )
         if (counted := _inject_counted(truth_table, n)) is not None:
             program = min(program, counted, key=len)
+        if (classes := counted_lookup(lookup)) is not None:
+            program = min(program, _inject_classes(classes), key=len)
         if balance:
             # The loop is already square: n=5 table 10011111...0101 ships
             # side 32 by default and 130 through the halving.
@@ -392,6 +395,43 @@ def _inject_loop(truth_table: str) -> str:
             "send t",
             "t;",
             text,
+            "t;",
+        ]
+    )
+
+
+def _inject_classes(counted: WeightedLookup) -> str:
+    r"""Return the counting loop over inputs that interchange within classes.
+
+    ``t`` is a letter an input naming its class, a comma, and the answers by
+    weighted sum.  Each pass takes a letter off, and a one takes the class's
+    weight in answers off as well; the first left is sent.  Two classes of
+    six at n=12: 1,023 -> 185 chars.
+    """
+    weights, table = counted
+    letters = {w: _ALPHABET[at] for at, w in enumerate(dict.fromkeys(weights))}
+    arms, kept, group = [], "", 1
+    for weight, letter in letters.items():
+        kept += rf"\\{group}"
+        arm, group = f"^{letter}(.*,)", group + 1
+        if weight == 1:
+            arm += r".{\1}"
+        elif weight:
+            arm, group = arm + rf"(.{{{weight}}}){{\1}}", group + 1
+        arms.append(arm)
+    return "\n".join(
+        [
+            "L;",
+            "readto c",
+            rf"inject c=(.+)/inject t={'|'.join(arms)}/{kept}",
+            "c;",
+            "c;",
+            "skipif c",
+            "L;",
+            r"inject t=,(.).*/\1",
+            "send t",
+            "t;",
+            "".join(letters[weight] for weight in weights) + "," + table,
             "t;",
         ]
     )
