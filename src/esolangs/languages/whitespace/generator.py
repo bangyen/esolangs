@@ -4,7 +4,9 @@ The stack holds the packed table and ``p = 2**index``. Each essential input
 updates ``p`` to ``p*p*(1+x)``; division by p exposes the answer bit. Repeated
 input steps share one subroutine; ignored inputs are read into heap 0.
 A constant run of 64 or more rows is computed instead of pushed, ``2**L`` by
-squaring, when that is shorter; a repeated quarter is not shared.
+squaring, when that is shorter; a repeated quarter is not shared.  Inputs
+that interchange only within classes count by a weight a class
+(:func:`_classed`; two classes of six: 214 chars against 4,201).
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
@@ -31,7 +33,9 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     background_prefixes,
+    counted_lookup,
     essential_inputs,
+    input_weights,
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -143,6 +147,10 @@ def whitespace(truth_table: str) -> str:
         parts = [_push(table), *[_DUP, _READ_NUM] * n, _OUT_NUM, _END]
         return "".join(parts)
     best = _lookup(indexed, n, essential, 0, counted=outputs is not None)
+    if outputs is None:
+        classes = counted_lookup(input_weights(truth_table, n, essential=essential))
+        if classes is not None:
+            best = min(best, _classed(*classes), key=len)
     if n >= 7 and outputs is None:
         for mask, _ in background_prefixes(indexed):
             shifted = "".join(indexed[row ^ mask] for row in range(len(indexed)))
@@ -179,6 +187,39 @@ def _lookup(
     parts += [_DIV, _push(2), _MOD, _OUT_NUM, _END]
     if shared and mask != (1 << len(essential)) - 1:
         parts += [_mark(""), step, _RETURN]
+    return "".join(parts)
+
+
+def _classed(weights: tuple[int, ...], answers: str) -> str:
+    """Index ``answers`` by a count a class of interchangeable inputs.
+
+    An input of weight w multiplies the power by ``1 + (2**w - 1) x``, so
+    the power ends at two to the weighted count.  A weight read twice is a
+    subroutine, labelled by its rank in spaces.
+    """
+    literal = _push(int(answers[::-1], 2))
+    if (folded := _folded_push(answers)) is not None and len(folded) < len(literal):
+        literal = folded
+    read = _DUP + _READ_NUM + _DUP + _RETRIEVE
+    steps = {
+        weight: read
+        + (_push((1 << weight) - 1) + _MUL if weight > 1 else "")
+        + _push(1)
+        + _ADD
+        + _MUL
+        for weight in sorted(set(weights) - {0})
+    }
+    shared = [weight for weight in steps if weights.count(weight) >= 2]
+    labels = {weight: _SPACE * rank for rank, weight in enumerate(shared)}
+    parts = [literal, _push(1)]
+    for weight in weights:
+        if weight in labels:
+            parts.append(_LINE + _SPACE + _TAB + labels[weight] + _LINE)
+        else:
+            parts.append(steps[weight] if weight else _push(0) + _READ_NUM)
+    parts += [_DIV, _push(2), _MOD, _OUT_NUM, _END]
+    for weight, label in labels.items():
+        parts += [_mark(label), steps[weight], _RETURN]
     return "".join(parts)
 
 
