@@ -25,6 +25,8 @@ Size:
     Constants use 6n+6 chars, n+1 commands and 1+bl(n+1)+bl(2n-1) written bits.
 """
 
+from math import isqrt
+
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
@@ -35,7 +37,8 @@ from esolangs.generation.projection import (
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.wrap import align_fields
+from esolangs.generation.token_balance import CELL_ASPECT
+from esolangs.generation.wrap import align_fields, balance_score
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
 
@@ -191,7 +194,53 @@ def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:
     return "\n".join([*lines, "div! N p N", "mod! N two N", "out! N"])
 
 
+def _split_literals(text: str, digits: int) -> str:
+    """Build each ``set!`` literal over ``digits`` digits from pieces that long.
+
+    A command cannot break over lines, so a wide integer is read by Horner's
+    rule in base ``10**digits``: three lines a piece, over fresh names.
+    """
+    lines: list[str] = []
+    scaled = False
+    for line in text.split("\n"):
+        command, _, rest = line.partition(" ")
+        name, _, literal = rest.partition(" ")
+        if command != "set!" or len(literal) <= digits:
+            lines.append(line)
+            continue
+        if not scaled:
+            lines.append(f"set! base 1{'0' * digits}")
+            scaled = True
+        first = len(literal) % digits or digits
+        lines.append(f"set! {name} {literal[:first]}")
+        for at in range(first, len(literal), digits):
+            piece = literal[at : at + digits].lstrip("0") or "0"
+            lines += [
+                f"mul! {name} base {name}",
+                f"set! piece {piece}",
+                f"add! {name} piece {name}",
+            ]
+    return "\n".join(lines)
+
+
+def _balanced(text: str) -> str:
+    """Return the squarest aligned layout, its wide literals split if that helps."""
+    whole = align_fields(text, 1)
+    lines = text.split("\n")
+    size = sum(len(line) for line in lines if line.startswith("set! "))
+    # A piece of c digits costs three rows: c = A * (rows + 3 * size / c).
+    rows = CELL_ASPECT * len(lines)
+    root = (rows + isqrt(rows * rows + 12 * CELL_ASPECT * size)) // 2
+    if max(map(len, lines)) <= root:
+        return whole
+    pieces = (
+        align_fields(_split_literals(text, digits), 1)
+        for digits in range(max(1, root - 16), root + 1)
+    )
+    return min(whole, *pieces, key=balance_score)
+
+
 def creativescript_v2_request(request: GenerationRequest) -> Program:
-    """Emit source; balanced output lines arguments up after the command."""
+    """Emit source; balanced output splits wide literals and aligns arguments."""
     text = creativescript_v2(request.table)
-    return align_fields(text, 1) if request.balance else text
+    return _balanced(text) if request.balance else text

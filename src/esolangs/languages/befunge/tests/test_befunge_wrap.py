@@ -169,8 +169,12 @@ def test_width_one_and_balance_cross_the_packing_cutoff() -> None:
         language = esolangs.Language("Befunge")
         for options in ({"width": 1}, {"balance": True}):
             artifact = language.generate(table, **options)
-            # Parity can use a one-column sum through ten inputs only.
-            assert (max(map(len, artifact.source.splitlines())) == 1) == (n == 10)
+            widest = max(map(len, artifact.source.splitlines()))
+            if "width" in options:
+                # Parity can use a one-column sum through ten inputs only.
+                assert (widest == 1) == (n == 10)
+            else:
+                assert artifact.source == "&" + "&+" * (n - 1) + "2%.@"
             restored = language.from_json(language.to_json(artifact))
             prepared = language.prepare(restored)
             for row in (0, 5, 6, 479, 480, len(table) - 1):
@@ -411,3 +415,9 @@ def test_quarter_folds_steer_every_constant_quarter() -> None:
     rng = random.Random(9)
     live = "".join(rng.choice("01") for _ in range(384))
     assert "0&2*&+" in befunge("1" * 128 + live)
+
+
+def test_balance_races_the_counted_grids() -> None:
+    """XOR's one-row parity beats every lookup grid: side 7 against 12."""
+    source = esolangs.generate("Befunge", "0110", balance=True).source
+    assert source == "&&+2%.@"

@@ -494,7 +494,9 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
         )
         return min(candidates, key=balance_score)
     lookup = _Lookup(truth_table, n)
-    candidates = [lookup.render(None) if default is None else default]
+    # The default is the least area; a larger counted grid can be squarer.
+    default = befunge(truth_table) if default is None else default
+    candidates = [default, *_symmetric(truth_table, n)]
     bound = 5 * n + _BOUND_WIDE
     if n > 10:
         count = (count + 5) // 6
@@ -510,8 +512,6 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
             min(80, max(floor, width)) for width in (side - 1, side, side + 1, side + 2)
         )
     )
-    if n <= 10 and lookup.parity is not None:
-        candidates.append(lookup.render(1))
     return min(candidates, key=balance_score)
 
 

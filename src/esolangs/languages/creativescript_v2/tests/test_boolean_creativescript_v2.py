@@ -1,5 +1,7 @@
 """Tests for the CreativeScript v2 Boolean generator."""
 
+import random
+
 import esolangs
 from scripts.benchmark import WrittenState
 from tests.support.event_io import ReadFirstIO, count_steps
@@ -62,3 +64,22 @@ def _check_one_run_under_a_zero_top() -> None:
         stdin = artifact.bind(list(map(int, f"{row:010b}"))).stdin
         output = esolangs.run("CreativeScript v2", artifact.source, stdin=stdin)
         assert output.unwrap().output == table[row], row
+
+
+def test_balance_splits_the_table_literal() -> None:
+    """One literal of T bits held n=10's balanced output to 316 columns."""
+    table = format(random.Random(10).getrandbits(1 << 10), "01024b")
+    artifact = esolangs.generate("CreativeScript v2", table, balance=True)
+    assert max(map(len, artifact.source.split("\n"))) <= 110
+    for row in (0, 1, 341, 682, 1023):
+        bits = [row >> (9 - at) & 1 for at in range(10)]
+        assert artifact.evaluate(bits).answer == table[row]
+
+
+def test_split_literals_keep_zero_pieces() -> None:
+    """A piece of zeros is ``0`` and a leading zero is dropped."""
+    from esolangs.languages.creativescript_v2.generator import _split_literals
+
+    text = _split_literals("set! N 1200034\nout! N", 2)
+    assert "set! piece 0\n" in text
+    assert esolangs.run("CreativeScript v2", text).unwrap().output == "1200034"

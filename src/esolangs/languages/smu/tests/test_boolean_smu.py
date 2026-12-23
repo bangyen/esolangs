@@ -1,6 +1,7 @@
 """Execution tests for the Smu boolean generator."""
 
 import random
+import re
 
 import pytest
 
@@ -165,3 +166,17 @@ def _check_constants() -> None:
             assert steps == 55 * n - 1
             assert io.getvalue() == bit
             assert io.past_end == 0
+
+
+def test_only_a_literal_wider_than_its_line_breaks() -> None:
+    """The table is one flat literal: whole, it held n=10 to 292 columns."""
+    table = format(random.Random(10).getrandbits(1 << 10), "01024b")
+    plain = esolangs.generate("Smu", table).source
+    balanced = esolangs.generate("Smu", table, balance=True).source
+    assert "".join(balanced.split()) == plain
+    assert max(map(len, balanced.split("\n"))) <= 60
+    lines = esolangs.generate("Smu", table, width=30).source.split("\n")
+    assert max(map(len, lines)) == 30
+    # Every literal that fits a line stands whole on one.
+    short = [x for x in re.findall(r"\([^()]*\)", plain) if len(x) <= 30]
+    assert all(any(x in line for line in lines) for x in short)
