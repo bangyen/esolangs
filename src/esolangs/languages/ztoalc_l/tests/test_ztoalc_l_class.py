@@ -1,8 +1,7 @@
-"""A universal two-counter machine in ZTOALC L: docs/proofs/turing-completeness.md."""
+"""A universal two-stack machine in ZTOALC L: docs/proofs/turing-completeness.md."""
 
 from __future__ import annotations
 
-import random
 from functools import cache
 
 import pytest
@@ -10,28 +9,38 @@ import pytest
 from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.ztoalc_l.interpreter import _Machine, _prepare_source
 from esolangs.runtime.io import ScriptedIO
-from tests.support.counter_machine import DOUBLE, SPIN, Machine, _random
+from tests.support.counter_machine import REPORTING, SPIN, Machine, reporting
+from tests.support.two_stacks import as_stacks, check_stacks
 
-#: One pass a step, on the cycle 2 3 10 5 16 8 4 of the Collatz walk.  2 ends
-#: the run at state 0; 10 tests the counter, whose nonzero way 11 rejoins at 16
-#: through ``jump if 1`` at 20; ``f`` says which way was taken.
-_MAIN = {
-    2: "jump if s",
-    3: "c = C[s]",
-    10: "jump if N[c]",
-    5: "f = 0",
-    11: "f = 1",
-    20: "jump if 1",
-    16: "N[c] += U[f][s]",
-    8: "N[c] -= V[f][s]",
-    4: "s = X[f][s]",
-    6: "s = 1",
-} | dict.fromkeys((34, 17, 52, 26, 13, 40, 21, 64, 32), "")
-#: A state's record: its counter, then what to add, take off and go to on 0 and
-#: on a positive counter.
+#: One machine step, with no branch: the push node and the popped top are both
+#: made, and ``K[s]`` picks which, if either, becomes the top.  A node is
+#: ``[bit, rest, 1]`` and the bottom ``z = [0, z, 0]``, so ``f`` is 0 on an
+#: empty stack and 1 + the bit otherwise.
+_STEP = [
+    "c = C[s]",
+    "t = T[c]",
+    "f = t[2]",
+    "f += t[0]",
+    "n = [3]",
+    "n[0] = B[s]",
+    "n[1] = t",
+    "n[2] = 1",
+    "Y = [3]",
+    "Y[0] = t",
+    "Y[1] = n",
+    "Y[2] = t[1]",
+    "T[c] = Y[K[s]]",
+    "s = X[f][s]",
+    "",
+    "",
+]
+#: A state's record: its stack, the bit it pushes, 1 to push or 2 to pop, and
+#: where it goes when the stack is empty, has a 0 on top or a 1.
 _READ = [
     "C[i] = input",
-    *(f"{t}[{f}][i] = input" for f in (0, 1) for t in "UVX"),
+    "B[i] = input",
+    "K[i] = input",
+    *(f"X[{f}][i] = input" for f in range(3)),
     "i += 1",
     "r -= 1",
 ]
@@ -39,13 +48,19 @@ _INIT = [
     "m = input",
     "t = m",
     "t += 1",
-    "C = [t]",
-    *(line for t in "UVX" for line in (f"{t} = [2]", f"{t}[0] = [t]", f"{t}[1] = [t]")),
-    "N = [3]",
-    "N[1] = input",
-    "N[2] = input",
+    *(f"{name} = [t]" for name in "CBK"),
+    "X = [3]",
+    *(f"X[{f}] = [t]" for f in range(3)),
+    "z = [3]",
+    "z[0] = 0",
+    "z[1] = z",
+    "z[2] = 0",
+    "T = [3]",
+    "T[1] = z",
+    "T[2] = z",
     "i = 1",
     "r = m",
+    "s = 1",
 ]
 
 
@@ -71,88 +86,83 @@ def _ladder(start: int, rungs: int, halvings: int, slots: list[str]) -> dict[int
     return lines
 
 
+def _corridor(low: int, high: int, test: int, text: str) -> dict[int, str]:
+    return dict.fromkeys(range(low, high), "jump if 1") | {test: text}
+
+
 @cache
 def program() -> str:
     """Return the program: read a machine, then run it.
 
-    The read loop is the corridor 97..150 with its test at 99, and a body from
-    151 that lands at 97; at r = 0, 99 climbs from 298 to 384 and halves to 6.
-    The start, 545, lands at 98.
+    The step loop is the corridor 66..90, testing ``s`` at 67, and a body from 91
+    that lands at 66.  At s = 0, 67 goes to 202, climbs to 256 and halves to 1.
+    The read loop is 356..420, testing at 357; at r = 0, 357 goes to 1072 and
+    halves to 67.  The start, 1333, lands at 357.
     """
     parts = [
-        _MAIN,
-        _ladder(151, 3, 7, [*_READ, "", ""]),
-        dict.fromkeys(range(97, 151), "jump if 1") | {99: "jump if r"},
-        dict.fromkeys(range(298, 384), "jump if 1"),
-        {6 * 2**k: "" for k in range(1, 7)},
-        _ladder(545, 5, 12, _INIT),
+        _ladder(91, 5, 10, _STEP),
+        _corridor(66, 91, 67, "jump if s"),
+        dict.fromkeys(range(202, 256), "jump if 1"),
+        {2**k: "" for k in range(1, 9)},
+        _ladder(421, 2, 5, _READ),
+        _corridor(356, 421, 357, "jump if r"),
+        {1072: "", 536: "", 268: "", 134: ""},
+        _ladder(1333, 6, 13, _INIT),
     ]
     lines: dict[int, str] = {}
     for part in parts:
         assert not lines.keys() & part.keys()
         lines |= part
-    return "\n".join(["545", *(lines.get(k, "") for k in range(2, max(lines) + 1))])
+    return "\n".join(["1333", *(lines.get(k, "") for k in range(2, max(lines) + 1))])
+
+
+@cache
+def _image() -> tuple[object, ...]:
+    return _prepare_source(program())
 
 
 def machine_input(machine: Machine, start: tuple[int, int]) -> str:
     """Return the machine as characters: states from 1, and 0 for the halt."""
-    size = len(machine)
-    codes = [size, *start]
-    for op, counter, *to in machine:
-        states = [0 if j >= size else j + 1 for j in to]
-        if op == "inc":
-            codes += [counter + 1, 1, 0, states[0], 1, 0, states[0]]
+    stacks = as_stacks(machine[:-REPORTING], start)
+    size = len(stacks)
+    codes = [size]
+    for op, which, *to in stacks:
+        go = [0 if j >= size else j + 1 for j in to]
+        if op == "push":
+            codes += [which + 1, to[1], 1, go[0], go[0], go[0]]
         else:
-            codes += [counter + 1, 0, 0, states[1], 0, 1, states[0]]
+            codes += [which + 1, 0, 2, go[2], go[1], go[0]]
     return "".join(map(chr, codes))
 
 
-def _counters(machine: Machine, start: tuple[int, int], cap: int) -> tuple[int, ...]:
-    a, state = list(start), 0
-    for _ in range(cap):
-        if state >= len(machine):
-            return tuple(a)
-        op, counter, *to = machine[state]
-        taken = op == "dec" and not a[counter]
-        if not taken:
-            a[counter] += 1 if op == "inc" else -1
-        state = to[taken]
-    return ()
-
-
-def _run(machine: Machine, start: tuple[int, int]) -> tuple[int, ...]:
-    """Run to the halt; return counters 1 and 2."""
-    run = _Machine(
-        _prepare_source(program()), ScriptedIO(machine_input(machine, start))
-    )
+def _stacks(stdin: str) -> str:
+    """Run to the halt; return both stacks, bottom first."""
+    run = _Machine(_image(), ScriptedIO(stdin))  # type: ignore[arg-type]
     for _ in range(10**7):
         if run.halted:
-            counters = run.variables["N"]
-            assert isinstance(counters, list)
-            return tuple(int(str(counters[k])) for k in (1, 2))
+            break
         run.step()
-    raise AssertionError("still running")
+    assert run.halted
+    top = run.variables["T"]
+    assert isinstance(top, list)
+    shown = []
+    for head in top[1:]:
+        bits, node = "", head
+        while isinstance(node, list) and node[2]:
+            bits, node = f"{node[0]}{bits}", node[1]
+        shown.append(bits)
+    return " ".join(shown)
 
 
 @pytest.mark.medium
-def test_machines_agree_with_a_simulator() -> None:
-    rng = random.Random(0)
-    cases = [(DOUBLE, (12, 0)), *(_random(rng) for _ in range(300))]
-    halted = moved = 0
-    for machine, start in cases:
-        if not (expected := _counters(machine, start, 300)):
-            continue
-        halted += 1
-        assert _run(machine, start) == expected, (machine, start)
-        moved += _counters(machine, (start[0] + 1, start[1]), 300) != expected
-    assert halted > 100
-    assert moved > 30
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(machine_input, _stacks, final=lambda a, b: f"{a} {b}")
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     result = Language("ZTOALC L").run(
         program(),
-        stdin=machine_input(SPIN, (2, 0)),
+        stdin=machine_input(reporting(SPIN), (2, 0)),
         limits=ExecutionLimits(max_steps=200_000),
     )
     assert isinstance(result.error, ExecutionBudgetError), result

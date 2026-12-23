@@ -533,7 +533,6 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Suffolk | cells 0 and 1 | `!` adds 1 less the register but stops at 0, which gives complements |
 | Unsquare | the stack | a loop that only a 0 skips |
 | Whitespace | heap cells 0 and 1 | jump if zero |
-| ZTOALC L | `N[1]` and `N[2]`, [read with the machine](#ztoalc-l) | `jump if N[c]` |
 | Jumpless Language | where heads in cells 2 and 3 point, [in a table](#jumpless-language) | `\|\|\|+0` reads 0 past an empty counter's marker |
 
 #### Jumpless Language
@@ -561,33 +560,36 @@ the new top, or a pop's into a scratch cell. A step is a fixed 12 instructions.
 reads the counters off the heads for DOUBLE and the random machines that halt within
 300 steps. A machine that never halts uses up its budget.
 
-#### ZTOALC L
+### ZTOALC L
 
 A line runs only where the Collatz walk of line numbers goes, and a taken `jump if`
 goes one line up instead. So a straight run of `k` lines needs about `2^k` of them,
-and one fixed program reads the machine from the input instead. Then it runs every
-two-counter machine, and a universal one has a fixed number of states.
+and one fixed program reads a machine with two stacks from the input instead and runs
+it. A universal one has a fixed number of states.
 
-- *Reading.* A state is seven characters: its counter `c`, and what to add, take off
-  and go to on 0 and on a positive counter, held in `C[s]`, `U[f][s]`, `V[f][s]`
-  and `X[f][s]`. The states are numbered from 1, and 0 is the halt. A loop reads
-  them into arrays, and the start puts the counters in `N[1]` and `N[2]`.
-- *A step* is one round of the Collatz cycle `2 3 10 5 16 8 4`. Line 2 is
-  `jump if s`, which goes to 1 and halts at state 0. Line 10 is `jump if N[c]`: on 0
-  it goes to 5, which sets `f = 0`, and otherwise to 11, which sets `f = 1`, and
-  through `34 17 52 26 13 40`, `jump if 1` at 20 and `21 64 32` back to 16. Lines
-  16, 8 and 4 add `U[f][s]`, take off `V[f][s]` and set `s = X[f][s]`.
+- *Reading.* A state is six characters: its stack, the bit it pushes, 1 to push or 2
+  to pop, and where it goes when the stack is empty, has a 0 on top or a 1. The
+  states are numbered from 1, and 0 is the halt. A loop reads them into arrays.
+- *Stacks.* A node is an array `[bit, rest, 1]`, and both stacks start at the bottom
+  `z = [0, z, 0]`. So `f = t[2] + t[0]` is 0 for an empty stack and 1 plus the top
+  bit otherwise, and popping the bottom leaves it.
+- *A step* has no branch. It makes the node a push would add and finds the rest a pop
+  would leave, and `T[c] = Y[K[s]]` keeps the top, the node or the rest. Then
+  `s = X[f][s]`. A loop runs this while `jump if s` finds a state, and at 0 the run
+  climbs to 256 and halves to line 1.
 - *Longer runs.* An odd line `p` goes to `3p + 1`, where `jump if 1` steps to
   `3p + 2`, odd again. After the last such rung jumps climb to a multiple of `2^h`,
-  and its `h` halvings are lines too. The read loop climbs 3 rungs and falls 7
-  halvings back into its corridor of jumps; the start climbs 5 and falls 12.
+  and its `h` halvings are lines too. The step loop climbs 5 rungs and falls 10
+  halvings back into its corridor of jumps, the read loop 2 and 5, and the start 6
+  and 13.
 
 Every line the program reads is written first, so it does not depend on what a new
-array holds. ∎
+array holds. A step takes 589 lines, so the machine runs with a constant slowdown. ∎
 
 [The test](../../src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l_class.py) builds
-the program, of 401,408 lines, and compares the counters of DOUBLE and the random
-machines that halt within 300 steps. A machine that never halts uses up its budget.
+the program, of 2,924,544 lines, and compares both stacks with the simulator for a
+reversal of 24 bits and 60 random machines. A machine that never halts uses up its
+budget.
 
 ### Counters as strings and queues
 
