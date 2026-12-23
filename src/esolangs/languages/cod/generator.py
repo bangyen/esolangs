@@ -17,7 +17,7 @@ A wire-fed block kills its own code just east of its tap, so a label lives
 only from its join to its target's tap.  With every subtable under the root
 shared, :meth:`_Tree.windowed` gives a block the least code no tap in that
 stretch holds: a table symmetric in its inputs has about n^2/2 blocks and
-codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,983 -> 17,030 chars).
+codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,985 -> 17,032 chars).
 
 An input a node ignores needs no split: its cod swims over the read dot and
 on to the next, which overwrites the bit.  A constant subtable of height h
@@ -25,7 +25,7 @@ splits before its h reads: one copy lands on the dots and dies on ``-``, and
 the other, its value still known, takes the one arm.  A node whose halves
 are the two constants echoes instead: it copies its read, one copy drains the
 h reads below on row 2 and the other swims row 4 to the node's split, so the
-h dots stand once, not once a half (x1 at n=7: 332 -> 280 chars).
+h dots stand once, not once a half (x1 at n=7: 334 -> 282 chars).
 
 A wire cod carries a label plus the wire's offset there, the sum of the ops
 west of it.  A label is its target's code or an answer plus 1.  A tap has to
@@ -52,12 +52,12 @@ wire's own ops fold up and down in ``rise`` rows put under the traps.
 The page leaves cod meetings, crossings and every ``+`` but a T open
 (interpreter Decisions); no cod here meets another, passes a cell with
 both sides open, or meets a ``+`` other than a T, and only the reads and
-``---`` touch an edge.  Only waves beside water are drawn; the rest of the
-rectangle is sealed water, spaces.
+``---`` touch an edge.  Only waves beside water, corners included, are
+drawn; the rest of the rectangle is sealed water, spaces.
 
 Size:
     11 to 15 rows by O(T) columns, 51 to 56 cells an entry on random tables
-    from n=10 to 14.  n=4 parity: 1,437 chars; and: 863 chars.
+    from n=10 to 14.  n=4 parity: 1,439 chars; and: 865 chars.
 
 Decisions:
     A one-dimensional U-trap cannot kill both signs: away from 0 each round
@@ -564,13 +564,14 @@ def _draw(drawn: list[_Block], rise: int) -> str:
     # The wire past the last join already takes 1 off the answer's label.
     canvas.lay([(canvas.wire, end + i) for i in range(3)], "---")
     # A cod looks only at its four neighbours, so a wave touching no water
-    # walls nothing: it is drawn as sealed water, a space.  Trailing ones
-    # are dropped; the interpreter pads rows with waves.
+    # walls nothing: it is drawn as sealed water, a space.  A corner is such
+    # a wave but is drawn, as on the page, for 2 characters a program.
+    # Trailing spaces are dropped; the interpreter pads rows with waves.
     grid = [[" "] * (end + 3) for _ in range(canvas.wire + 2)]
     for r, c in canvas.cells:
-        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            if 0 <= r + dr < len(grid) and 0 <= c + dc < end + 3:
-                grid[r + dr][c + dc] = "~"
+        for y in range(max(0, r - 1), min(len(grid), r + 2)):
+            for x in range(max(0, c - 1), min(end + 3, c + 2)):
+                grid[y][x] = "~"
     for (r, c), ch in canvas.cells.items():
         grid[r][c] = ch
     return "\n".join("".join(row).rstrip(" ") for row in grid)
