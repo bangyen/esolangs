@@ -14,7 +14,9 @@ A table symmetric in its essential inputs weights each ``in`` by one: the
 exponent is the count of ones and ``N`` the ``m + 1`` answers by count
 (majority at n=12: 1,295 -> 44 chars).  Inputs that interchange only
 within classes share a weight, each class one digit of the exponent
-(:func:`counted_lookup`).
+(:func:`counted_lookup`).  A table that few signed sums of its inputs decide
+is shifted by the sum less its least value (:func:`_signed`): a < b at n=12,
+923 -> 82 chars.
 
 A sparse integer is shorter as signed powers of two, its non-adjacent
 form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
@@ -36,6 +38,8 @@ Decisions:
     operations, so the literal "^ \ / | + -" order is not load-bearing.
 """
 
+from collections.abc import Iterable
+
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import constant_spans
 from esolangs.generation.lookup import symmetric_outputs
@@ -43,6 +47,7 @@ from esolangs.generation.projection import (
     InputProjection,
     background_prefixes,
     counted_lookup,
+    signed_sum,
 )
 from esolangs.generation.requests import GenerationRequest, project_inputs
 from esolangs.runtime._program import Program
@@ -107,10 +112,11 @@ def _emit(projection: InputProjection) -> str:
             terms.append("1")
         return f"({'+'.join(terms)})|2->out"
     weights = projection.weighted().weights
-    best = _lookup(table, weights, 0)
+    row = _weighted(weights)
+    best = _lookup(table, row)
     # ``-`` binds looser than ``|``: ``1-`` prints the complement's NOT.
     flip = str.maketrans("01", "10")
-    best = min(best, "1-" + _lookup(table.translate(flip), weights, 0), key=len)
+    best = min(best, "1-" + _lookup(table.translate(flip), row), key=len)
     counts = symmetric_outputs(table, len(kept))
     unit = tuple(int(weight > 0) for weight in weights)
     if counts is None and (classes := counted_lookup(projection.weighted())):
@@ -119,31 +125,70 @@ def _emit(projection: InputProjection) -> str:
     if counts is not None:
         best = min(
             best,
-            _lookup(counts, unit, 0),
-            "1-" + _lookup(counts.translate(flip), unit, 0),
+            _lookup(counts, _weighted(unit)),
+            "1-" + _lookup(counts.translate(flip), _weighted(unit)),
             key=len,
         )
+    if (signed := signed_sum(table, len(kept))) is not None:
+        weight = dict(zip(kept, signed.weights, strict=True))
+        signs = [weight.get(i, 0) for i in range(n)]
+        for sums, places in (
+            (signed.outputs, signs),
+            (signed.outputs[::-1], [-w for w in signs]),
+        ):
+            total = _signed(places)
+            best = min(
+                best,
+                _lookup(sums, total),
+                "1-" + _lookup(sums.translate(flip), total),
+                key=len,
+            )
     prefix = background_prefixes(table) if len(table) >= 256 else ()
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))
-        best = min(best, _lookup(shifted, weights, mask), key=len)
+        best = min(best, _lookup(shifted, _weighted(weights, mask)), key=len)
     return best
 
 
-def _lookup(table: str, weights: tuple[int, ...], mask: int) -> str:
+def _weighted(weights: Iterable[int], mask: int = 0) -> str:
+    """The sum of the inputs by weight, those whose weight is in ``mask`` negated."""
+    terms = []
+    for weight in weights:
+        read = "(1-in)" if weight & mask else "in"
+        terms.append(read if weight == 1 else f"{read}\\{weight}")
+    return "+".join(terms)
+
+
+def _signed(weights: list[int]) -> str:
+    """The sum less its least value; negative weights at the end follow one ``-``.
+
+    ``-`` binds looser than ``+``, so ``a+63-b+c`` is ``a + 63 - (b + c)``.  A
+    negative weight before a positive one reads its input as ``(1-in)``.
+    """
+    last = max((i for i, weight in enumerate(weights) if weight > 0), default=-1) + 1
+    flat = "+".join(
+        ("(1-in)" if w < 0 else "in") + ("" if abs(w) == 1 else f"\\{abs(w)}")
+        for w in weights
+    )
+    if last == 0 or any(weight < 0 for weight in weights[:last]):
+        return flat
+    tail = [-weight for weight in weights[last:]]
+    if not any(tail):
+        return flat
+    grouped = f"{_weighted(weights[:last])}+{sum(tail)}-{_weighted(tail)}"
+    return min(flat, grouped, key=len)
+
+
+def _lookup(table: str, exponent: str) -> str:
     value = int(table[::-1], 2)
     number = format_integer(value)
     for spelled in (_number(table), _powers(value) if value else number):
         if len(spelled) < len(number):
             number = spelled
-    terms = []
-    for weight in weights:
-        read = "(1-in)" if weight & mask else "in"
-        terms.append(read if weight == 1 else f"{read}\\{weight}")
     if number == "1":
         # Only row 0 is set: 0^row is 1 there and 0 elsewhere (0^0 = 1).
-        return f"0^({'+'.join(terms)})->out"
-    return f"{number}/2^({'+'.join(terms)})|2->out"
+        return f"0^({exponent})->out"
+    return f"{number}/2^({exponent})|2->out"
 
 
 def q_bal_request(request: GenerationRequest) -> Program:

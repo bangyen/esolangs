@@ -10,7 +10,7 @@ admitted = 2026-11-17T19:00:00-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one attachment shifts the projected table integer by the row, shifts the answers by count by the count of ones for a table symmetric in its essential inputs (inputs that interchange only within classes share a weight, each class one digit of the row), or sums the essential inputs for parity, then returns the remainder modulo two Complemented inputs can shift the contrasting prefix to the low end."
+qualification = "one attachment shifts the projected table integer by the row, shifts the answers by count by the count of ones for a table symmetric in its essential inputs (inputs that interchange only within classes share a weight, each class one digit of the row, and any table by the signed sum of its inputs where that is shorter), or sums the essential inputs for parity, then returns the remainder modulo two Complemented inputs can shift the contrasting prefix to the low end."
 
 [semantic_evidence]
 version = 1
@@ -89,7 +89,7 @@ notes = "Test the projected table for parity or its complement. A sum gives the 
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 21 }
-"00001100" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 25 }
+"00001100" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 23 }
 "00110110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 26 }
 "0110" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1 }, source_units = 14 }
 "01101001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 17 }

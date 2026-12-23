@@ -8,7 +8,10 @@ from esolangs import Language
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.q_bal.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import assert_interior_prefix_lookup
+from tests.support.generator_support import (
+    assert_interior_prefix_lookup,
+    evaluate_generated,
+)
 
 _STRINGS = (
     "QQ x\nQ y\ny = 'in\n*$y -> x\n; - 3\\(#y != 0) -> ;\n"
@@ -226,6 +229,28 @@ def test_output_retry_uses_the_same_number() -> None:
 def test_errors(code: str, error: type[Exception]) -> None:
     with pytest.raises(error):
         _out(code)
+
+
+@pytest.mark.parametrize(
+    ("places", "size", "form"),
+    [((7, 6, 5, 4), 55, "+15-in"), ((7, 5, 3, 1), 68, "+(1-in)\\8+in")],
+)
+def test_a_comparison_shifts_by_a_signed_sum(
+    places: tuple[int, ...], size: int, form: str
+) -> None:
+    """The second operand follows one minus; read in turn, its bits are negated."""
+
+    def less(row: int) -> bool:
+        first = [row >> place & 1 for place in places]
+        return first < [
+            row >> place & 1 for place in range(8)[::-1] if place not in places
+        ]
+
+    table = "".join("01"[less(row)] for row in range(256))
+    source = Language("Q-BAL").generate(table).source
+    assert len(source) == size
+    assert form in source
+    assert evaluate_generated("Q-BAL", table) == table
 
 
 def test_interior_prefix_lookup() -> None:
