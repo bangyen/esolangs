@@ -254,19 +254,22 @@ def check_two_numbers(
     machines: list[Machine] | None = None,
     steps: int = 60_000,
     bound: int = 100,
+    starts: tuple[int, int] = (16, 64),
+    doublings: int = 7,
 ) -> None:
     """Require every value but two to stay near a sum of small multiples of those.
 
-    ``load`` gives a machine whose ``memory`` lists its values.  The machines first
-    double counter 0 seven times, from 16 or 64.  Values that the program starts
-    with are left out, and a value may be off by ``bound``.  There are about as many
-    values either way: they are read every 64 steps, so the most can be a few off.
+    ``load`` gives a machine whose ``memory`` lists its values.  The machines
+    first double counter 0 ``doublings`` times, from each of ``starts``.  Values
+    that the program starts with are left out, and a value may be off by
+    ``bound``.  There are about as many values either way: they are read every
+    64 steps, so the most can be a few off.
     """
     rng = random.Random(3)
     for plain in machines or [_random(rng)[0] for _ in range(count)]:
         sizes = []
-        for first in (16, 64):
-            program = load(compiler(grown(plain, 7), (first, 0)))
+        for first in starts:
+            program = load(compiler(grown(plain, doublings), (first, 0)))
             constants = {abs(n) for n in program.memory}
             size = 0
             for at in range(steps):

@@ -17,6 +17,7 @@ from tests.support.counter_machine import (
     Machine,
     check_endless,
     check_short,
+    check_two_numbers,
 )
 
 #: Code on the stack below the state's number, and the states it may go to:
@@ -178,3 +179,32 @@ def test_a_run_modulo_a_prime_is_the_same() -> None:
     assert small > 20
     assert cyclic
     assert large > 20
+
+
+class _Values(_Machine):
+    @property
+    def memory(self) -> list[int]:
+        """The stack."""
+        return self.stack
+
+
+def _load(code: str) -> _Values:
+    return _Values(code, ScriptedIO(""))
+
+
+@pytest.mark.medium
+def test_two_numbers_grow_and_no_other() -> None:
+    """A division keeps ``N`` and its quotient, and copies of ``N``.
+
+    Dividing takes ``N`` steps, so the counters start at 12 and 14.  The
+    states' numbers reach the hundreds, below the bound.
+    """
+    check_two_numbers(compile_machine, _load, starts=(12, 14), doublings=0, bound=1000)
+    # The probe fires: a division has both numbers above the bound.
+    program = _load(compile_machine([("dec", 0, 1, 1)], (12, 0)))
+    for _ in range(20_000):
+        program.step()
+        if len({abs(v) for v in program.stack if abs(v) > 1000}) == 2:
+            break
+    else:
+        raise AssertionError(program.stack)
