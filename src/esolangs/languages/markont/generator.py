@@ -100,7 +100,8 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
     """Break lines only before ``when``, ``BUY``, ``SELL`` and ``}``.
 
     Each of those starts a token after one ends, so a newline there splits
-    no token.
+    no token.  A line's leading ``BUY`` is padded to ``SELL``'s width
+    after the breaks are chosen: counted, the space moves a ``}`` down.
     """
     if not width:
         return layout_fragments(tuple(parts))
@@ -117,13 +118,19 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
     for atom in atoms:
         size = len(atom) if isinstance(atom, str) else 1
         # A literal's digits after an input stay with it.
-        breaks = isinstance(atom, str) and atom.startswith(("when", "BUY", "SELL", "}"))
-        if breaks and line and line + size > width:
+        if (
+            isinstance(atom, str)
+            and atom.startswith(("when", "BUY", "SELL", "}"))
+            and line
+            and line + size > width
+        ):
             if isinstance(out[-1], str) and out[-1].endswith(" "):
                 out[-1] = out[-1][:-1]
             out.append("\n")
             line = 0
-        out.append(atom)
+            out.append("BUY " + atom[3:] if atom.startswith("BUY") else atom)
+        else:
+            out.append(atom)
         line += size
     return layout_fragments(tuple(out))
 

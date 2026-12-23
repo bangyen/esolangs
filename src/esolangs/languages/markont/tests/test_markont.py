@@ -206,3 +206,14 @@ def test_line_breaks_keep_the_answer() -> None:
         # A break replaces the space before it.
         assert "".join(source.split()) == "".join(whole.split())
         assert _out(source) == _out(whole)
+
+
+def test_balanced_lines_pad_buy_to_sell() -> None:
+    """A line's leading order starts its count in one column."""
+    parts = _shortest(_random(4))
+    for width in range(16, 60):
+        source = _wrap(parts, width).source
+        lines = source.split("\n")
+        orders = [line for line in lines if line.startswith(("BUY", "SELL"))]
+        assert orders
+        assert all(line[4] == " " != line[5] for line in orders)
