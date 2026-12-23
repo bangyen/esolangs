@@ -612,12 +612,11 @@ at 04:59:11 UTC (GH Archive push events 12854612852 and 12855358140).
 
 Vandevelo left under the scaling rule with an `O(T log n)` source build.
 ZTOALC L left on 2026-09-17, when its lookup was a table placed by search,
-and returned on 2026-12-21 with an `O(T)` build: a sweep of prefix rows
-names one of the subfunctions of the last m bits, and 2^m ~ n entries share
-each row literal.  The page leaves a new array's cells unstated, so a loop
-at lines 7..88 writes every cell read, and a ladder of `jump if 1` lines on
-2 mod 4 triples back up past the powers of two; placed among the sweeps,
-that loop had cost about `T**2/n**2` steps.
+and returned on 2026-12-21 with an `O(T)` build, two sweeps of `jump if`
+corridors.  Its table is on a dense walk again since 2026-12-23, by
+[a rule](proofs/ztoalc-l-walk.md): evenly spaced slots on a log scale, visited
+in steps of p mod q, p/q just over log2(3/2), repeat no line and take `O(L)`
+lines for L commands.
 Polynomial, Piet++ and Tiangou had outside implementations predating
 admission. The archive gives those implementations and dates.
 

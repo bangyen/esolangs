@@ -141,23 +141,6 @@ rows, counts against brute force).
   shorter, saves at most 7.4/3.1/2.7% at n=8/10/12 with routing free
   (2026-12-20): array 0's live `SEED`s are 26.8/18.9/14.0% of the program, and
   each new host needs its own stash chunks to follow the address.
-- **ZTOALC L 111** (477 at n=8; 109 at n=14, 16; 2026-12-21,
-  notes/gap-reattempt/ztoalc/): `jump if 1` corridor lines are 60% of the
-  characters.  A sweep row is `jump if u[i]` and three of them, 4 lines
-  apart so every landing is even (33%); the filler corridor is R lines
-  (11%) and loop 1's about P1/19 (11%).  Below n=12 (m = 1, stage 2's own
-  K = 2^7 for random tables) the floor sets size.  Through n=10 it is 2^9,
-  the fill loop under stage 2's corridor with its exit just above (40.6%
-  at n=8, 2026-12-22); the window is empty at 2^8, and at n=11 that ladder
-  finds no route for n2 = 2, 3, so 2^10 stays there.  A fill block above
-  stage 2 needs ell > 4K and Q1 near 18K + R.  Both large-n levers are
-  under the bar (2026-12-22, notes/ztoalc-low/): rows 2 apart save 22.5%
-  of sweep lines and 5.6% of filler gross, but odd landings step to about
-  0.75 P1 + 1.5t, a 1.5R-line corridor (17%) that rejoins the descent only
-  through 3b + 1 = 8 Q1, forcing a 0.46R filler gap (5%): about 6% net.
-  Loop 1 low cuts its corridor (10.4%) but its exit at about 12K sits
-  within 3x of P1, so it must halve to an odd start for a second ladder:
-  3.7/5.9% at n=14/16 where a layout exists, none at n=12, 13.
 - **Clockwise 33.1 by area** (33.5 in characters): cut from 42.1 by
   letting alternate lanes climb a second column, so no lane needs a spacer
   row: 14 rows to 11, area 11T+176 (2026-12-20).  Left: six gadget rows,

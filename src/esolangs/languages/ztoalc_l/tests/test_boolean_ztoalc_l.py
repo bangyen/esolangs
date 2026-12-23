@@ -1,13 +1,13 @@
 """ZTOALC L generator tests."""
 
 import random
-from bisect import bisect_right
 from itertools import pairwise
 from unittest.mock import patch
 
 import pytest
 
-from esolangs.languages.ztoalc_l import generator, interpreter
+from esolangs.languages.ztoalc_l import generator, interpreter, walk
+from esolangs.languages.ztoalc_l.walk import Walk
 from tests.generators.boolean_runners import _runner, assert_runner_rows
 from tests.support.witness_tables import parity
 
@@ -46,102 +46,50 @@ def test_every_row_n8_random() -> None:
     assert_runner_rows(run_ztoalc_l, generator.ztoalc_l(table), table)
 
 
-def test_shared_subfunctions_share_one_landing_id() -> None:
-    """Rows of the prefix sweep name a subfunction id, not the row's bits."""
-    n = 12
-    assert generator.choose_m(n) == 2
-    table = ("0110" + "1111") * (1 << (n - 3))
+def _check(walk: Walk, commands: int) -> None:
+    """Every link holds, no line repeats, and the commands all fit."""
+    lines = [line for line, _ in walk]
+    assert len(set(lines)) == len(lines)
+    assert walk[-1] == (2, True)
+    assert sum(steps for _, steps in walk) >= commands
+    for (line, steps), (after, _) in pairwise(walk):
+        collatz = 3 * line + 1 if line % 2 else line // 2
+        assert after == (collatz if steps else line + 1)
+
+
+def test_slotted_walks_never_repeat() -> None:
+    """The walk behind the size bound, within its lines and jumps."""
+    for commands in (*range(1, 60), *range(60, 3000, 113), 20000):
+        slotted = walk._slotted(commands)
+        _check(slotted, commands)
+        base = 4 * commands + 1695
+        assert max(line for line, _ in slotted) < 4 * base + 4
+        jumps = sum(not steps for _, steps in slotted)
+        assert jumps < 2.5 * len(slotted) / 3.5
+
+
+def test_shortest_walks_hold_their_commands() -> None:
+    for commands in (*range(1, 80), 300, 2000):
+        shortest = walk.shortest_walk(commands)
+        _check(shortest, commands)
+        assert sum(steps for _, steps in shortest) == commands
+        assert walk._size(shortest) < (25 if commands < 14 else 12) * commands
+
+
+def test_a_line_is_free_only_if_the_walk_can_leave_it() -> None:
+    """A narrow window walls the local rule in, and it says so."""
+    assert walk._steered(300, 60) is None
+
+
+def test_equal_subfunctions_share_an_array() -> None:
+    table = ("0110" + "1111") * (1 << 5)
     program = generator.ztoalc_l(table)
-    ids = {line for line in program.split("\n") if line.startswith("y = ")}
-    assert ids == {"y = 0", "y = 1"}
+    assert program.count("= [50]") <= 6
+    assert_runner_rows(run_ztoalc_l, program, table)
 
 
-def test_the_split_grows_with_n() -> None:
-    assert [generator.choose_m(n) for n in (8, 12, 16, 20, 25, 40)] == [
-        1,
-        2,
-        2,
-        3,
-        3,
-        4,
-    ]
-
-
-def _collatz(u: int) -> int:
-    return 3 * u + 1 if u & 1 else u // 2
-
-
-C = _collatz
-
-
-def _check(n: int, m: int, n2: int) -> None:
-    """Recheck a plan from its positions alone, apart from the ladder search.
-
-    Every placed run and line is disjoint from every other and from the lines
-    walks need blank, and every Collatz link the program uses holds.
-    """
-    p = generator.plan(n, m, n2)
-    r, e2, k, q1, p1, h2, a = (p[x] for x in ["R", "E2", "K", "Q1", "P1", "h2", "a"])
-    l1, l2 = p["L1"], p["L2"]
-    fill, start = p["fill"], p["start"]
-    p2 = l2["P"]
-    ladder = p["ladder"]
-    runs = [
-        (k - e2, k),
-        (p2 - 1 - l2["d"], 2 * k),
-        (p1 - 1 - l1["d"], p1 + 4 * r),
-        (p1 // 2, p1 // 2 + 2 * r),
-        (p1 // 4, p1 // 4 + r),
-    ]
-    # Lines a walk passes blank (powers of two to K, the descent's lower
-    # points, the ladder's rung tops) count as placed: nothing else may sit there.
-    pts = [2, start // 2, start, k, 2 * k] + [h2 << j for j in range(1, a + 1)]
-    pts += [1 << j for j in range(2, p["b2"])]
-    for loop in (l1, l2, fill):
-        ell, e, c, lo = loop["ell"], loop["e"], loop["c"], loop["lo"]
-        runs += [(2 * ell - e, 2 * ell), (lo, c)]
-        pts += [ell, 2 * ell, c, 3 * c + 1, (3 * c + 1) // 2]
-        assert C(loop["q"]) == 2 * ell - e, "exit"
-        assert C(2 * ell) == ell, "exit"
-        assert lo <= loop["q"] < c, "exit"
-        assert c % 4 == 1, "loop"
-        assert C((3 * c + 1) // 2) == lo, "loop"
-    for loop in (l1, l2):
-        assert C(loop["ell"]) == loop["P"] - 1 - loop["d"], "into sweep"
-    assert C(start) == start // 2, "fill chain"
-    assert fill["lo"] <= C(start // 2) <= fill["q"], "fill chain"
-    assert C(fill["ell"]) == ladder[0][0], "fill exits onto the ladder"
-    for (q, top), (q2, _) in pairwise(ladder):
-        assert q < top, "rung"
-        assert top % 2 == 1, "rung"
-        assert C(top) == q2, "rung"
-    for q, top in ladder:
-        runs.append((q, top))
-        pts.append(top)
-    assert l1["lo"] <= C(ladder[-1][1]) <= l1["q"], "the ladder ends in loop 1"
-    assert len(set(pts)) == len(pts), "dup point"
-    rs = sorted(runs)
-    for (x, y), (x2, y2) in pairwise(rs):
-        assert y <= x2, ("runs overlap", (x, y), (x2, y2))
-    starts = [x for x, _ in rs]
-    for x in pts:
-        i = bisect_right(starts, x)
-        assert not (i and x < rs[i - 1][1]), ("point in run", x, rs[i - 1])
-    assert h2 % 2 == 0, "descent"
-    assert h2 & (h2 - 1), "descent"
-    assert l2["lo"] <= h2 < l2["q"], "descent"
-    assert p1 // 4 + r == q1, "landing"
-    assert p1 % 4 == 0, "landing"
-
-
-@pytest.mark.parametrize("hi", [60])
-def test_layout_is_collision_free(hi: int) -> None:
-    """For every n2 to n = 60 (n = 200 in 87 s, 2026-12-21)."""
-    for n in range(2, hi + 1):
-        m = min(generator.choose_m(n), n - 1)
-        for n2 in range(m + 1, m + min(n - m, 1 << m) + 1):
-            _check(n, m, n2)
-
-
-def test_print_is_line_two() -> None:
-    assert generator.ztoalc_l("0110").split("\n")[1] == "print o"
+def test_an_ignored_input_weighs_nothing() -> None:
+    table = "".join("01"[(row >> 4 & 3) > (row & 3)] for row in range(64))
+    program = generator.ztoalc_l(table)
+    assert program.count("v[input] += 0") == 2
+    assert_runner_rows(run_ztoalc_l, program, table)

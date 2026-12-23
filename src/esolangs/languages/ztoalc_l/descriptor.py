@@ -23,9 +23,8 @@ def _backend() -> BackendDefinition:
         layout=SourceLayout(
             no_wrap="a line's number is its address on the Collatz walk",
         ),
-        # Not a tree: both sweeps' lines are fixed by n, so an ignored input
-        # saves nothing (19,865 chars with or without one at n=6).
-        shape=Shape.LOOKUP,
+        # An ignored input weighs 0 and leaves its table's cells.
+        shape=Shape.REDUCING,
     )
 
 
