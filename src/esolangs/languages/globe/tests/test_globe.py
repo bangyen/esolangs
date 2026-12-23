@@ -175,7 +175,9 @@ def test_quarter_folds_steer_every_constant_quarter(monkeypatch) -> None:
     rows = f"{Random(13).getrandbits(6144):06144b}"
     assert "\nL1Z:" in generator.globe("1" * 2048 + rows)
     # The counted route can ship shorter but less square than the plain layout.
-    table = "0" * 31 + "1"
+    table = "0" * 32 + "".join(str(int(i.bit_count() > 3)) for i in range(32, 64))
+    # Its inputs fall in two classes; this compares the tree's layouts.
+    monkeypatch.setattr(generator, "_counted", lambda *_: None)
     folded, plain = generator._layout(table).source, generator._layout(table, 0).source
     assert len(folded) < len(plain)
     assert balance_score(plain)[0] < balance_score(folded)[0]

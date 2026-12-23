@@ -37,12 +37,18 @@ Decisions:
     and 2488 for the screen).
 """
 
-from itertools import pairwise
+from itertools import groupby, pairwise
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -64,6 +70,8 @@ _FRESH: list[str] = [
 ][:256]
 #: The state change printing ``'0'``; ``'1'`` takes one ``+`` more.
 _ZERO = "+" * ord("0")
+#: The state and bracket of each counting pass (:func:`_counted`).
+_PASSES = tuple(zip("IJKLM", "CDEGH", strict=True))
 
 
 def _level(index: int) -> str:
@@ -165,41 +173,50 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
 def _counted(truth_table: str, n: int) -> TemplateLayout | None:
     """Halve the count of set inputs and the answers together, or None.
 
-    A table symmetric in its essential inputs: the string is the inputs,
+    A table whose essential inputs interchange, in classes: the string is the inputs,
     then an answer a count, padded to a power of two.  In every ``S`` state
     each ``B`` and each answer is odd, so the answer at index j follows
     count + j odd symbols.  A step deletes the answers at odd parity,
     leaving those with j = count mod 2, and turns each ``B`` at even parity
     into ``A``, leaving count // 2: the answer at the count keeps index
     count.  After log2 of the answers one is left, and ``F`` prints it.
-    ``C``, odd in ``I`` alone, brackets each run of ignored inputs, whose
-    ``B`` the first step turns into ``A``.
+    A class of interchangeable inputs that does not weigh one first takes a
+    step of its own: a symbol odd in that state alone brackets each of its
+    runs, whose ``B`` becomes its weight in ``B``, or ``A`` where ignored.
+    Two classes of six at n=12: 1,082 -> 289 chars.
     """
     if constant_output(truth_table) is not None:
         return None
-    used = essential_inputs(truth_table, n)
-    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
-    if answers is None:
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
         return None
-    steps = len(used).bit_length()
+    weights, answers = counted
+    passes = dict(zip(sorted(set(weights) - {1}), _PASSES, strict=False))
+    if len(passes) < len(set(weights) - {1}):
+        return None
+    steps = (len(answers) - 1).bit_length()
     rows = answers.ljust(1 << steps, "0").translate(str.maketrans("01", "XY"))
     head: list[TemplateToken] = []
-    for slot in range(n):
-        if (slot in used) != (slot == 0 or slot - 1 in used):
-            head.append("C")
-        head.append(_INPUT)
-    if n - 1 not in used:
-        head.append("C")
-    states = [f"S{_level(k + 1)}" for k in reversed(range(steps))] + ["F"]
-    rules = [f"I0:{states[0]}{_ZERO}", "S₋0B:A@1", "S₋1X:@1", "S₋1Y:@1"]
-    if len(used) < n:
-        rules += ["I0C:@1", "I1C:@1", "I1B:A"]
+    for weight, run in groupby(weights):
+        bracket = passes[weight][1] if weight in passes else ""
+        head += [bracket, *[_INPUT] * len(list(run)), bracket]
+    halvings = [f"S{_level(k + 1)}" for k in reversed(range(steps))]
+    opening = [state for state, _ in passes.values()] or ["I"]
+    states = [*halvings, "F"]
+    rules = [f"{opening[0]}0:{[*opening, *states][1]}{_ZERO}"]
+    rules += [
+        f"{state}0:{after}" for state, after in pairwise([*opening[1:], states[0]])
+    ]
+    rules += ["S₋0B:A@1", "S₋1X:@1", "S₋1Y:@1"]
+    for weight, (state, bracket) in passes.items():
+        rules += [f"{state}{bit}{bracket}:@1" for bit in "01"]
+        rules.append(f"{state}1B:{'B' * weight or 'A'}")
     for state, after in pairwise(states):
         rules += [f"{state}0:{after}", f"{state}1:{after}"]
     rules.remove(f"{states[-2]}0:F")  # As in :func:`_body`.
     rules += ["F0Y:Y@1", "F0:$!", "F1:$+!"]
-    tail = f"{rows} I\n" + "\n".join(rules) + "\n"
-    return layout_fragments((*head, tail), char=TEMPLATE_CHAR)
+    tail = f"{rows} {opening[0]}\n" + "\n".join(rules) + "\n"
+    return layout_fragments((*filter(None, head), tail), char=TEMPLATE_CHAR)
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[int, str]]:
