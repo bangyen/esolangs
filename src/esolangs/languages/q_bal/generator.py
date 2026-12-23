@@ -12,7 +12,9 @@ Projected parity uses ``(in+...+in)|2->out``, adding one for its
 complement. Both forms read every input in source order.
 A table symmetric in its essential inputs weights each ``in`` by one: the
 exponent is the count of ones and ``N`` the ``m + 1`` answers by count
-(majority at n=12: 1,295 -> 44 chars).
+(majority at n=12: 1,295 -> 44 chars).  Inputs that interchange only
+within classes share a weight, each class one digit of the exponent
+(:func:`counted_lookup`).
 
 A sparse integer is shorter as signed powers of two, its non-adjacent
 form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
@@ -37,7 +39,11 @@ Decisions:
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import constant_spans
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import InputProjection, background_prefixes
+from esolangs.generation.projection import (
+    InputProjection,
+    background_prefixes,
+    counted_lookup,
+)
 from esolangs.generation.requests import GenerationRequest, project_inputs
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
@@ -105,8 +111,12 @@ def _emit(projection: InputProjection) -> str:
     # ``-`` binds looser than ``|``: ``1-`` prints the complement's NOT.
     flip = str.maketrans("01", "10")
     best = min(best, "1-" + _lookup(table.translate(flip), weights, 0), key=len)
-    if (counts := symmetric_outputs(table, len(kept))) is not None:
-        unit = tuple(int(weight > 0) for weight in weights)
+    counts = symmetric_outputs(table, len(kept))
+    unit = tuple(int(weight > 0) for weight in weights)
+    if counts is None and (classes := counted_lookup(projection.weighted())):
+        # Interchangeable inputs share a weight: a class is one digit.
+        unit, counts = classes
+    if counts is not None:
         best = min(
             best,
             _lookup(counts, unit, 0),
