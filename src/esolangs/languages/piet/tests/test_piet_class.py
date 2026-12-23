@@ -180,7 +180,66 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> Raster:
     w.do("+", 2)
     w.match(len(machine))
     w.code += [("pointer", 1), ("pop", 1)]
+    return _picture(w, setup)
 
+
+def compile_number(machine: Machine, start: tuple[int, int]) -> Raster:
+    """Return the picture with one number, ``n = 2^a 3^b``, under the state.
+
+    Every other value is pushed and taken off within a state's commands.
+    """
+    machine = machine[:-REPORTING]
+    w = _Writer()
+    w.push(1)
+    for prime, value in zip((2, 3), start, strict=True):
+        for _ in range(value):
+            w.push(prime)
+            w.do("*", 2)
+    w.names[-1] = "n"
+    w.push(0)
+    w.names[-1] = "state"
+    setup = len(w.code)
+    for state, (op, arg, *to) in enumerate(machine):
+        prime = 2 + arg
+        w.match(state, "now")
+        if op == "inc":
+            # n + (p - 1) n where this is the state.
+            w.get("n")
+            w.push(prime - 1)
+            w.do("*", 2)
+            w.change("n", "now", "+")
+            w.add("state", "now", to[0] - state)
+        else:
+            # ``take`` is whether p divides n too; n then loses (p - 1) n / p.
+            w.get("n")
+            w.push(prime)
+            w.do("%", 2)
+            w.do("not", 1)
+            w.get("now")
+            w.do("*", 2, "take")
+            w.add("state", "now", to[1] - state)
+            w.add("state", "take", to[0] - to[1])
+            w.get("n")
+            w.push(prime)
+            w.do("/", 2)
+            w.push(prime - 1)
+            w.do("*", 2)
+            w.change("n", "take", "-")
+            w.drop("take")
+        w.drop("now")
+    for name in ("n", "state"):
+        w.lift(name)
+    # 1 + n is dropped, or printed at the halt.
+    w.get("n")
+    w.push(1)
+    w.do("+", 2)
+    w.match(len(machine))
+    w.code += [("pointer", 1), ("pop", 1)]
+    return _picture(w, setup)
+
+
+def _picture(w: _Writer, setup: int) -> Raster:
+    """Lay the commands out as a top row whose white leads back to ``setup``."""
     top: list[tuple[int, int, int]] = []
     colour = (0, 0)
     head = 0
@@ -235,3 +294,22 @@ def test_two_stacks_agree_with_a_simulator() -> None:
         count=15,
         final=lambda first, second: str(_shown(number(first), number(second))),
     )
+
+
+def _run_number(program: Raster) -> str:
+    """Return the counters from the printed ``1 + 2^a 3^b``."""
+    value = int(native_runner(run)(program)) - 1
+    counts = []
+    for prime in (2, 3):
+        count = 0
+        while value % prime == 0:
+            value //= prime
+            count += 1
+        counts.append(count)
+    assert value == 1
+    return "1" * counts[0] + "0" + "1" * counts[1]
+
+
+@pytest.mark.medium
+def test_one_number_is_enough() -> None:
+    check_compiler(compile_number, _run_number)
