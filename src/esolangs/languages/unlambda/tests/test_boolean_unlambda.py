@@ -122,11 +122,12 @@ def _check_constants(arities: range) -> None:
 
 
 @pytest.mark.medium
-def test_parity_attains_the_pair_list_ceiling() -> None:
+def test_parity_attains_the_pair_list_ceiling(monkeypatch) -> None:
     """Parity with row 1 flipped ships the list at T + 35n - 2.
 
-    Parity itself is symmetric and ships the counted list.
+    Interchangeable inputs ship a list by count, so that is withdrawn.
     """
+    monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
     for n in range(3, 8):
         table = "".join(str(row.bit_count() & 1 ^ (row == 1)) for row in range(1 << n))
         program = esolangs.generate("Unlambda", table)

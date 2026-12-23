@@ -17,7 +17,9 @@ the table and reaches the front when that pass ends.
   first pass consumes its bytes and ``X`` dispatches the second bit,
   which on the quarter's side enqueues the constant as above.
 - Symmetric tables: each 1 drops one popcount entry. A marker ends each
-  pass, and the last pass keeps only the front byte.
+  pass, and the last pass keeps only the front byte.  Inputs the table
+  cannot tell apart may share a weight there, a 1 dropping that many
+  entries of a count a class.
 
 Ignored input instructions run before dispatch and can redefine the byte
 rules. The queued bit sets the rules again before any table byte runs.
@@ -27,6 +29,7 @@ Size:
     through n=9: O(T); n=4 parity: 163 chars, n=10 random 1847: 1,084
     chars; n=16 constant first quarter: 17,536 chars against 22,850
     unfolded
+    First half's count above the second's, twelve inputs: 1,858 -> 501 chars.
 
 Decisions:
     The screening probe's tree, which redefines the dispatch at each node,
@@ -41,6 +44,7 @@ from typing import Any
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
     symmetric_lookup,
 )
@@ -180,13 +184,31 @@ def _lookup(
 
 
 def _symmetric(lookup: WeightedLookup) -> TemplateLayout:
-    """Each 1 drops the front byte; a last pass keeps only the front."""
+    """Each 1 drops its weight in front bytes; a last pass keeps only the front.
+
+    A weight past 1 is spent by that many dispatches before the pass, which
+    drop the bytes on a 1 and re-enqueue them on a 0, so an ignored input
+    still only redefines.  A repeated weight's dispatches get a name.
+    """
+    weights = lookup.weights
+    essential = [weight for weight in weights if weight]
     head = [
         _enqueue(lookup.table + "M"),
-        " K(0((0) ()) 1((1) ())) M((M)) n(K) y(0(K ()) 1(K ()))",
+        " K(0((0) ()) 1((1) ())) M((M)) ",
     ]
     tail = " Z(0(()) 1(()) M()) 0((0) Z ()) 1((1) Z ()) ()"
-    return _passes(lookup.weights, head, lambda _: "()", tail)
+    if max(weights) == 1:
+        head.append("n(K) y(0(K ()) 1(K ()))")
+        return _passes(weights, head, lambda _: "()", tail)
+    head.append("n(0((0)) 1((1))) y(0() 1())")
+    spent = {}
+    for name, weight in zip(_POOL, sorted({*essential}), strict=False):
+        spent[weight] = " ".join(["()"] * weight)
+        uses = essential.count(weight)
+        if (uses - 1) * len(spent[weight]) > uses + 3:
+            head.append(f" {name}({spent[weight]})")
+            spent[weight] = name
+    return _passes(weights, head, lambda k: f"{spent[essential[k]]} K ()", tail)
 
 
 def _layout(truth_table: str) -> TemplateLayout:
@@ -226,6 +248,9 @@ def _layout(truth_table: str) -> TemplateLayout:
         for lookup, part, digit, least in parts
         if len(kept) >= least and (digit == "0" or kept[-1] == n - 1)
     ]
+    # Interchangeable inputs share a weight.
+    if (classed := counted_lookup(weighted)) is not None:
+        candidates.append(_symmetric(classed))
     return min(candidates, key=lambda layout: len(layout.source))
 
 

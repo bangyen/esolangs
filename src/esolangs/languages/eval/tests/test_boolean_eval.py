@@ -11,6 +11,7 @@ import pytest
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.helpers import permute_truth_table
+from esolangs.generation.projection import symmetric_lookup
 from esolangs.languages.eval import generator as boolean
 from esolangs.languages.eval.generator import PAIR
 from esolangs.languages.eval.tests.eval_support import (
@@ -30,7 +31,14 @@ _X = TEMPLATE_CHAR * len(PAIR[0])
 def _without_diagram() -> Iterator[None]:
     """Pin the lookup builds: the shared-subtable diagram never wins."""
     never = boolean.layout_fragments(("~" * 10**5,))
-    with patch.object(boolean, "_diagram", return_value=never):
+    with patch.object(boolean, "_diagram", return_value=never), _without_counts():
+        yield
+
+
+@contextlib.contextmanager
+def _without_counts() -> Iterator[None]:
+    """Withdraw the count a class, which one row off parity still ships."""
+    with patch.object(boolean, "counted_lookup", side_effect=symmetric_lookup):
         yield
 
 
@@ -58,7 +66,8 @@ class TestEvalBoolean:
         # diagram, which shares its two subtables a level, is off.
         with _without_diagram():
             assert_analysis_complement("Eval", "read_at", _parity_flipped(6))
-        assert_analysis_complement("Eval", "subtree_ids", _parity_flipped(7))
+        with _without_counts():
+            assert_analysis_complement("Eval", "subtree_ids", _parity_flipped(7))
         _check_constants()
         full = boolean.eval("10010110")
         folded = boolean.eval("11111111")
@@ -194,13 +203,15 @@ class TestEvalBoolean:
         sizes = []
         for width in range(6, 13):
             table = _parity_flipped(width)
-            sizes.append(len(boolean.eval(table)) / len(table))
+            with _without_counts():
+                sizes.append(len(boolean.eval(table)) / len(table))
         assert sizes == sorted(sizes, reverse=True)
         assert sizes[-1] < 2.1
 
         n = 6
         table = _parity_flipped(n)
-        template = esolangs.generate("Eval", table)
+        with _without_counts():
+            template = esolangs.generate("Eval", table)
         # The template is the exact shape of every program it fills to; the
         # paired lookup ships here (the diagram is 147).
         assert len(template.source) == len(self.instantiate(template, [0] * n)) == 131

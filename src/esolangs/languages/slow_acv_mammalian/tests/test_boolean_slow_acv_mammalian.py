@@ -10,6 +10,7 @@ import pytest
 import esolangs
 from esolangs import run as execute
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import WeightedLookup
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.slow_acv_mammalian import generator as boolean
 from esolangs.languages.slow_acv_mammalian._banking import (
@@ -46,6 +47,28 @@ def _check_table(source: str, table: str, **settings: object) -> None:
         run(source, io, **settings)
         assert io.getvalue() == expected
         assert io.reads == n
+
+
+@pytest.mark.parametrize("io_modulus", [255, 256])
+@pytest.mark.parametrize("resume", ["at", "after"])
+def test_classes_share_the_count_pool(io_modulus: int, resume: str) -> None:
+    """The chain by class wins from about nine inputs, so its text runs here."""
+    for weights in ((3, 1, 3, 1), (1, 3, 0, 1, 3), (4, 4, 1, 4)):
+        size = sum(weights) + 1
+        outputs = f"{random.Random(size).getrandbits(size):0{size}b}"
+        source = boolean._classed_toggles(
+            WeightedLookup(weights, outputs), io_modulus, resume
+        )
+        assert source is not None
+        n = len(weights)
+        table = "".join(
+            outputs[sum(w * bit for w, bit in zip(weights, bits, strict=True))]
+            for bits in (row_bits(row, n) for row in range(1 << n))
+        )
+        _check_table(source, table, io_modulus=io_modulus, leapfrog_resume=resume)
+    # The hop the count pool holds is worth three slots.
+    ones = WeightedLookup((1, 1), "010")
+    assert boolean._classed_toggles(ones, io_modulus, resume) is None
 
 
 @pytest.mark.medium

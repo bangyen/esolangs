@@ -2,10 +2,12 @@
 
 import random
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
+from esolangs.languages.monotonic_boolfuck import generator
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.cli_support import call_main
@@ -33,7 +35,7 @@ def test_plain_cli_source_can_exceed_the_stream_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     language = "Monotonic Boolfuck"
-    table = "".join(str((row.bit_count() + (row == 3)) % 2) for row in range(64))
+    table = f"{random.Random(0).getrandbits(64):064b}"
     source = call_main(["generate", "--plain", language, table], capsys)
     path = tmp_path / "program"
     assert path.write_text(source, encoding="utf-8") > 256
@@ -75,7 +77,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 20378
+    assert three_input_corpus_size("Monotonic Boolfuck") == 19011
 
 
 def _check_shared_non_symmetric_subtable() -> None:
@@ -85,15 +87,18 @@ def _check_shared_non_symmetric_subtable() -> None:
     from tests.support.witness_tables import mod3_narrow
 
     # Small tables never take the shared route; check every row where it wins.
+    # Its inputs fall in two classes, whose count tape is withdrawn here.
     small = mod3_narrow(10)
-    shared = esolangs.generate("Monotonic Boolfuck", small).source
+    with patch.object(generator, "counted_lookup", return_value=None):
+        shared = esolangs.generate("Monotonic Boolfuck", small).source
     assert isinstance(shared, str)
     assert shared.endswith("]]>" + _PRINT_BLOCK)
     assert_native_rows("Monotonic Boolfuck", small, shared, run, sentinel="Q")
 
     n = 16
     table = mod3_narrow(n)
-    source = esolangs.generate("Monotonic Boolfuck", table).source
+    with patch.object(generator, "counted_lookup", return_value=None):
+        source = esolangs.generate("Monotonic Boolfuck", table).source
     assert isinstance(source, str)
     assert len(source) == 3212
     # Prefixes 00 and 11 have the same residual, but suffix order matters.

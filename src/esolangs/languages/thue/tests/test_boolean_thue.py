@@ -146,8 +146,9 @@ def test_thue_counts_the_emitted_rules() -> None:
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
     """From four inputs, the table plus a constant: ``T + 187`` characters."""
-    # Parity with row 1 flipped is asymmetric, so it keeps the lookup.
-    sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (4, 5, 6)]
+    # Row 1 flipped leaves two classes; without their count, the lookup.
+    with patch.object(boolean, "counted_lookup", return_value=None):
+        sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (4, 5, 6)]
     assert sizes == [2**n + 187 for n in (4, 5, 6)]
 
 
@@ -167,11 +168,12 @@ def test_one_rule_a_row_through_three_inputs() -> None:
             plain = (
                 n == 1 or counted_outputs(read_at(table, used, n), len(used)) is None
             )
-            (rows if plain else counted).add(len(boolean.thue(table)))
+            with patch.object(boolean, "counted_lookup", return_value=None):
+                (rows if plain else counted).add(len(boolean.thue(table)))
         assert rows == {(n + 7) * width + 18 * n - 4}
         assert all(size <= (n + 7) * width + 18 * n - 4 for size in counted)
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 31838
+    assert total == 30162
 
 
 @pytest.mark.parametrize("table", _TABLES)
@@ -196,9 +198,10 @@ def test_an_ignored_input_reads_without_halving() -> None:
     inner = "".join(str((row * 73 + row // 3) & 1) for row in range(64))
     # Seven inputs, the third ignored: 64 entries, not 128.
     table = "".join(inner[row >> 5 << 4 | row & 15] for row in range(128))
-    program = boolean.thue(table)
-    assert "SR::=MR" in program
-    assert len(program) < len(boolean.thue(inner)) + 50
+    with patch.object(boolean, "counted_lookup", return_value=None):
+        program = boolean.thue(table)
+        assert "SR::=MR" in program
+        assert len(program) < len(boolean.thue(inner)) + 50
     for row in range(0, 128, 5):
         io = ScriptedIO("".join(f"{bit}\n" for bit in _bits(row, 7)))
         machine = _Machine(program, io, Seeded(row))

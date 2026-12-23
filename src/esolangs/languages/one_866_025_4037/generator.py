@@ -12,7 +12,9 @@ not split on: each printing argument skips them first, as a leaf runs one
 print once (n=8, one of them ignored: 443 to 249 chars on a random table).
 A nonconstant table symmetric on its essential inputs races a list of its
 outputs in set-count order: each one read takes the tail, an ignored input
-is a skip, then the selected head prints.
+is a skip, then the selected head prints.  Inputs the table cannot tell apart
+otherwise share a weight, each one read taking that many tails over the
+outputs by a count a class.
 Every table also races :func:`_shared`, which spells each distinct
 subtable once.
 
@@ -22,6 +24,8 @@ Size:
     A profile costs 8n+31 chars.  The shared route pays per distinct
     subtable: on a narrow mod-3 counter 381 chars at n=8 (419 as a tree),
     629 at n=12 (6,175) and 877 at n=16 (98,337).
+    A random table by count over two interleaved classes of six:
+    6,127 -> 685 chars.
 """
 
 from collections.abc import Sequence
@@ -31,8 +35,11 @@ from esolangs.generation.helpers import (
     subtable_levels,
     subtree_ids,
 )
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -44,26 +51,26 @@ _K = "``rkr"  # r k r x y = r x k y = k y x = x
 _DRAIN = 1 + 1 + len(_K) + len(_SKIP) - 1
 
 
-def _profile_list(outputs: str, used: Sequence[int], n: int) -> str:
-    """Apply one tail per input one, then select the output head.
+def _profile_list(outputs: str, weights: Sequence[int]) -> str:
+    """Apply an input one's weight in tails, then select the output head.
 
-    A run of read inputs applies the step by ``o``; an ignored input between
-    runs is a skip.  The outermost term reads first, so the list is wrapped
+    A run of read inputs of one weight applies the step by ``o``; an ignored input
+    between runs is a skip.  The outermost term reads first, so the list is wrapped
     from the last input in.
     """
     # r b (r d) s = s b d. Only the head of the last cell is reachable.
     data = "".join(f"``r{bit}`r" for bit in outputs[:-1]) + f"`{_FIRST}{outputs[-1]}"
-    tail = f"``rk{_I}"  # tail x = x k, and k b d = d
-    step = f"``?{tail}{_I}"
     # H1 f = f data, and (o H) f = f (H f).
-    term, i = data, n - 1
+    term, i = data, len(weights) - 1
     while i >= 0:
-        if i not in used:
+        if not (weight := weights[i]):
             term, i = _SKIP + term, i - 1
             continue
         run = 0
-        while i >= 0 and i in used:
+        while i >= 0 and weights[i] == weight:
             run, i = run + 1, i - 1
+        # tail x = x k, k b d = d, and r k t x = t x k repeats it.
+        step = f"``?{'``rk' * weight}{_I}{_I}"
         term = "`" + "`o" * (run - 1) + f"``r{term}{_I}{step}"
     return f"`{term}{_FIRST}"
 
@@ -131,10 +138,11 @@ def _unshared(truth_table: str, n: int) -> str:
         depth = n - late - held
         if passed := frozenset(i for i in range(depth) if i not in used):
             trees.append(_tree(rest, ids, depth, held, late, passed))
-    if (
-        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
-    ) is not None:
-        trees.append(_profile_list(outputs, used, n))
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(used) == 1 else counted_lookup(projected)
+    if counted is not None:
+        trees.append(_profile_list(counted.table, counted.weights))
     return min(trees, key=len)
 
 

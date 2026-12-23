@@ -4,7 +4,6 @@ import pytest
 
 import esolangs
 from esolangs.runtime.io import ScriptedIO
-from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import assert_every_row, three_input_corpus_size
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -79,42 +78,15 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
                 assert io.input_char() == ord("Q")
 
 
-def test_three_input_corpus_size(monkeypatch) -> None:
-    _check_profile_race()
-    assert three_input_corpus_size("Hot") == 13016
-    from esolangs.languages.hot import generator
-
-    table = "0110100110010110"
-    admitted = generator._unshared(table, 4)
-    with monkeypatch.context() as patch:
-        patch.setattr(generator, "counted_outputs", lambda _table, _n: None)
-        generic = generator._unshared(table, 4)
-        assert len(generic) > len(admitted)
-        assert_every_row("Hot", table, program=generic)
+def test_three_input_corpus_size() -> None:
+    _check_majority_sizes()
+    assert three_input_corpus_size("Hot") == 12680
 
 
-def _check_profile_race() -> None:
-    from esolangs.languages.hot import generator
+def _check_majority_sizes() -> None:
     from esolangs.languages.hot.interpreter import _Machine
 
-    language = esolangs.Language("Hot")
-    for witness in construction_boundaries(language.name)["profile_list_race"]:
-        n, table = witness.arity, witness.table()
-        artifact = language.generate(table)
-        # The race is tree against list; four-input AND then ships shared.
-        unshared = generator._unshared(table, n)
-        assert (unshared == generator._tree(table)) == (witness.rule == "and")
-        restored = language.from_json(language.to_json(artifact))
-        prepared = language.prepare(restored)
-        for row, expected in enumerate(table):
-            bits = [int(bit) for bit in f"{row:0{n}b}"]
-            result = prepared.evaluate(bits)
-            assert result.answer == expected
-            assert result.observation.input_position == len(
-                language.encode_inputs(bits)
-            )
-
-    for n, size in ((2, 27), (3, 61), (7, 204), (8, 228)):
+    for n, size in ((2, 27), (3, 42), (7, 82), (8, 92)):
         table = "".join(str(int(2 * row.bit_count() > n)) for row in range(1 << n))
         for options in ({}, {"width": 1}, {"balance": True}):
             program = esolangs.generate("Hot", table, **options).source
@@ -130,43 +102,6 @@ def _check_profile_race() -> None:
                 assert io.past_end == 0
                 assert machine.pending is None
                 assert io.input_char() == ord("Q")
-
-
-@pytest.mark.medium
-def test_finite_list_peaks() -> None:
-    """The lists' peaks; parity itself now ships the shorter shared route."""
-    from esolangs.languages.hot.generator import _unshared
-    from esolangs.languages.hot.interpreter import _Machine
-    from scripts.benchmark import WrittenState
-    from tests.support.witness_tables import parity
-
-    for n, maximum in enumerate((2494, 3382, 4406, 5566, 6863), start=4):
-        bits = parity(n)
-        for table in (bits, bits.translate(str.maketrans("01", "10"))):
-            program = _unshared(table, n)
-            assert len(program) == 24 * n + 36
-            peak = 0
-            rows = (
-                range(len(table))
-                if n <= 6
-                else (0, 1, 2, len(table) // 2, len(table) - 2, len(table) - 1)
-            )
-            for row in rows:
-                expected = table[row]
-                stream = ScriptedIO(f"{row:0{n}b}")
-                machine = _Machine(program, stream)
-                meter = WrittenState(machine.workspace_snapshot())
-                steps = 0
-                while not machine.halted:
-                    machine.step()
-                    meter.sample(machine.workspace_snapshot())
-                    steps += 1
-                j = row.bit_count()
-                assert steps == 8 * (n + j) + 10 + int(expected) - 4 * (j == n)
-                assert stream.progress() == n
-                assert stream.getvalue() == expected
-                peak = max(peak, meter.bits)
-            assert peak == maximum
 
 
 def _check_selectors() -> None:
@@ -201,12 +136,10 @@ def _check_shared_terms() -> None:
         (narrow_automaton(7, 4, 1), None),
         (mod3_narrow(16), (0, 21_845, 43_690, 65_535)),
     ):
-        n = len(table).bit_length() - 1
-        source = generator.hot(table)
-        assert source == generator._shared(table, 1 << 30)
+        source = generator._shared(table, 1 << 30)
         measured_worst(_Machine, "Hot", source, table, rows)
         if rows is not None:
-            assert len(generator._unshared(table, n)) == 589_815
+            assert len(generator._tree(table)) == 589_815
 
 
 @pytest.mark.medium

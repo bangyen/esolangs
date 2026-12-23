@@ -18,7 +18,9 @@ setup lines cost O(1) steps an entry.  The table is one queue, ``D`` per 0 entry
 for small tables, two queues naming ``P`` at the 0s and at the 1s.
 
 The weights are the essential inputs' binary place values, or 1 each with
-the table by popcount for a symmetric table; the shortest program ships.
+the table by popcount for a symmetric table, or a weight a class of inputs
+the table cannot tell apart, over a count a class ([ablations.class_weights]);
+the shortest program ships.
 When the leading essential input's half is constant, that input instead
 prints the constant and halts, weighing 0: the half costs one block.  From
 four essential inputs the k = floor((m-2)/2) lowest instead offset the table
@@ -41,8 +43,8 @@ Decisions:
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
-    symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -318,9 +320,8 @@ def artppeice(truth_table: str) -> str:
             candidates.append((rest, (kept[0], side, table[side * half])))
     candidates.insert(0, (projected, None))
     for lookup, lead in candidates[:]:
-        symmetric = symmetric_lookup(lookup)
-        if symmetric is not None:
-            candidates.append((symmetric, lead))
+        if (classed := counted_lookup(lookup)) is not None:
+            candidates.append((classed, lead))
     logs = [
         _log(lookup, split=split, lead=lead)
         for lookup, lead in candidates

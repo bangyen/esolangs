@@ -3,8 +3,9 @@
 Each input is a uniform ``++``/``**`` run. Weighted stages index the higher
 essential bits; the last essential input stays at 0/2 in the other register.
 A ``~`` cascade routes row pairs to four fixed leaves. Symmetric tables keep
-their popcount reader ([ablations.symmetric_count]); a narrow ``width``
-switches to RMSN, one command per line.
+their popcount reader ([ablations.symmetric_count]), and inputs the table
+cannot tell apart may share a stage weight, one ``~`` a count a class; a
+narrow ``width`` switches to RMSN, one command per line.
 
 The last two or three inputs can stay in the other register instead, so a
 ``~`` routes 4 or 8 rows (:func:`_held_cascade`, [ablations.held_rows]):
@@ -20,6 +21,8 @@ Size:
     O(T): one ``~`` per 2, 4 or 8 rows; n=8 random 1847: 535 chars, n=10
     random 1847: 1,498 chars, n=12 random 1847: 4,801 chars. Constants:
     n=8: 20/23 chars, two/five commands including the dump.
+    A random table by count over two interleaved classes of six:
+    1,504 -> 361 chars.
 
 Decisions:
     Pair leaves target 2, 4, 9 or 13, independent of T. Trailing ignored
@@ -34,6 +37,7 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
+    counted_lookup,
     essential_inputs,
     input_weights,
     symmetric_lookup,
@@ -80,12 +84,16 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         resolved = [2 * n + 2 + 3 * bit]
     else:
         # Symmetric tables count inputs into n+1 rows instead of a binary index.
-        symmetric = symmetric_lookup(input_weights(truth_table, n))
+        projected = input_weights(truth_table, n)
+        symmetric = symmetric_lookup(projected)
         if symmetric:
-            tokens, resolved = _cascade(*symmetric)
+            routes = [_cascade(*symmetric)]
         else:
-            tokens, resolved = _pair_cascade(*input_weights(truth_table, n))
-        routes = [(tokens, resolved), _diagram(truth_table)]
+            routes = [_pair_cascade(*projected)]
+            # Interchangeable inputs share a weight.
+            if (classed := counted_lookup(projected)) is not None:
+                routes.append(_cascade(*classed))
+        routes.append(_diagram(truth_table))
         last = essential_inputs(truth_table, n)[-1]
         routes += [_held_cascade(truth_table, n, k) for k in (2, 3) if k <= last]
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))

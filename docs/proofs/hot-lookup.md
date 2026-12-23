@@ -44,3 +44,15 @@ entries it saves, so the list over every input races this one. Its level is
 `IGN k d s = k d (A0A0 s)`, which reads the bit and keeps the dropper. The
 chain becomes `λt.` over numerals of t for runs of essential inputs, applied
 to STEP. `c` reads the ignored inputs past the last essential one.
+
+## Counts by class
+
+Inputs the table cannot tell apart share a weight, and `_counted` stores one
+entry a weighted count, highest first, as `C` or `D`. A read of weight w is
+`S(AA0) d s = AA0 s (d s)` with `d = S(KK)(..K)` dropping w arguments: 1
+keeps `s`, 0 first drops w entries. The entry left when every input is read
+is the one at the sum of the set weights, and `P` prints it. An ignored input
+is `A0A0`.
+
+Parity takes 10n + 12 characters and at most 7n + 7 rewrites, every row run
+at n = 4..10.

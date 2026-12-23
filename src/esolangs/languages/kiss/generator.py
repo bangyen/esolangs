@@ -13,7 +13,8 @@ constants shares one drain, ``S f g D`` for ``S (D 0) (D 1)`` (first input
 alone: 131 to 107 chars at n=8, 203 to 129 at n=12; about 10 steps a bit
 against 4). Symmetric tables race
 shared levels at small arities. From eight inputs a list stores the outputs
-by set count and each input one takes its tail.  Every table also races
+by set count and each input one takes its tail; inputs the table cannot tell
+apart take a weight a class in tails (:func:`_classed_list`).  Every table also races
 :func:`_shared`: one term a level over the level's distinct subtables,
 whose state is a selector, so a narrow table pays per level, not per row.
 A dense table instead stores its entries once (:func:`lookup`).
@@ -28,6 +29,7 @@ Size:
     tree), 1,630 at n=12 (28,667) and 2,202 at n=16 (458,747).  Their
     state thunks are forced only at the leaves, so workspace charged per
     shared reference can reach T**2: workspace is traded for size.
+    First half's count above the second's, twelve inputs: 3,206 -> 1,189 chars.
 """
 
 from collections.abc import Sequence
@@ -36,7 +38,12 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -56,6 +63,9 @@ def kiss(truth_table: str) -> str:
     best = _unshared(truth_table, n)
     if len(set(truth_table)) > 1:
         best = min(best, lookup(truth_table), key=len)
+        projected = input_weights(truth_table, n)
+        if (classed := counted_lookup(projected)) is not None:
+            best = min(best, _classed_list(classed.table, classed.weights), key=len)
     return _shared(truth_table, n, len(best)) or best
 
 
@@ -402,12 +412,39 @@ def _counted(outputs: str) -> _Term:
     return body
 
 
-def _profile_list(outputs: str) -> str:
-    """Read once per input, advancing a Church pair only on one."""
-    # pair b p = λs.s b p; the final cell only needs to answer the head request.
+def _list(outputs: str) -> _Term:
+    """Return Church pairs, ``b p = λs. s b p``; the last only gives its head."""
     data: _Term = "K", _LEAF[outputs[-1]][0]
     for bit in reversed(outputs[:-1]):
         data = ("S", (("S", _I), ("K", _LEAF[bit][0]))), ("K", data)
+    return data
+
+
+def _classed_list(outputs: str, weights: Sequence[int]) -> str:
+    """Read an input at a time, a one taking its weight in tails.
+
+    A step a distinct weight, ``f x -> S (f x) (f (tail^w x))``, bound once and
+    named once an input; an ignored input's takes no tail on either bit.
+    """
+    body: _Term = _abstract("x", (("x", "K"), "K"))
+    for weight in reversed(weights):
+        body = f"<{weight}>", body
+    steps: list[_Term] = []
+    for weight in sorted({*weights}):
+        body = _abstract(f"<{weight}>", body)
+        rest: _Term = "x"
+        for _ in range(weight):
+            rest = rest, ("K", _I)
+        step = _abstract("x", (("S", ("f", "x")), ("f", rest)))
+        steps.append(_abstract("f", step))
+    for step in reversed(steps):
+        body = body, step
+    return _render((body, _list(outputs)))
+
+
+def _profile_list(outputs: str) -> str:
+    """Read once per input, advancing a Church pair only on one."""
+    data = _list(outputs)
     # step f x = S (f x) (f (tail x)); done x = x K K prints the head.
     tail = _abstract("x", ("x", ("K", _I)))
     step = _abstract("f", _abstract("x", (("S", ("f", "x")), ("f", (tail, "x")))))

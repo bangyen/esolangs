@@ -16,11 +16,11 @@ qualification = "one rule a row matches the read inputs through three; beyond, t
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 74 }
 "00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
+"00110110" = { commands_by_row = { "0" = 10, "1" = 13, "2" = 12, "3" = 15, "4" = 13, "5" = 16, "6" = 15, "7" = 18 }, source_units = 116 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 61 }
 "01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 74 }
 "0110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 88 }
-"1101001101101101" = { commands_by_row = { "0" = 42, "1" = 42, "2" = 42, "3" = 42, "4" = 42, "5" = 42, "6" = 42, "7" = 42, "8" = 42, "9" = 42, "10" = 42, "11" = 42, "12" = 42, "13" = 42, "14" = 42, "15" = 42 }, source_units = 203 }
+"1101001101101101" = { commands_by_row = { "0" = 13, "1" = 15, "2" = 18, "3" = 20, "4" = 16, "5" = 18, "6" = 21, "7" = 23, "8" = 18, "9" = 20, "10" = 23, "11" = 25, "12" = 21, "13" = 23, "14" = 26, "15" = 28 }, source_units = 149 }
 "11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 74 }
 
 [ablations]
@@ -49,6 +49,19 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = {  }
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 203, after = 119, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.thue.generator:thue_request"
+notes = "A rule a count matched the ones of a symmetric table, X by X. Each set input now strips its weight from a table of the outputs, an entry a character. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; the even inputs' above the odd ones' 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; row divisible by 3 251 -> 131, 309 -> 143, 363 -> 157, 417 -> 173. Of 10,749 corpus tables 3,976 programs changed, none longer, the best 56.6% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 153,632 rows ran right."
 
 [ablations.deep_packing]
 kind = "replay"
@@ -88,7 +101,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 193
+size = 104
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -96,7 +109,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 154
+size = 100
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -104,7 +117,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 154
+size = 100
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"

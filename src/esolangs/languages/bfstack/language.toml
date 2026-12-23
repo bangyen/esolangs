@@ -20,11 +20,11 @@ qualification = "zero-based byte index; a guarded decrement ladder applies the d
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 206, "1" = 215, "2" = 215, "3" = 224, "4" = 215, "5" = 224, "6" = 224, "7" = 238 }, source_units = 231 }
 "00001100" = { commands_by_row = { "0" = 157, "1" = 157, "2" = 166, "3" = 166, "4" = 174, "5" = 174, "6" = 188, "7" = 188 }, source_units = 182 }
-"00110110" = { commands_by_row = { "0" = 206, "1" = 215, "2" = 223, "3" = 232, "4" = 236, "5" = 248, "6" = 253, "7" = 267 }, source_units = 256 }
+"00110110" = { commands_by_row = { "0" = 206, "1" = 226, "2" = 218, "3" = 238, "4" = 226, "5" = 243, "6" = 238, "7" = 257 }, source_units = 248 }
 "0110" = { commands_by_row = { "0" = 155, "1" = 167, "2" = 167, "3" = 181 }, source_units = 176 }
 "01101001" = { commands_by_row = { "0" = 206, "1" = 218, "2" = 218, "3" = 230, "4" = 218, "5" = 230, "6" = 230, "7" = 244 }, source_units = 237 }
 "0110100110010110" = { commands_by_row = { "0" = 257, "1" = 269, "2" = 269, "3" = 281, "4" = 269, "5" = 281, "6" = 281, "7" = 293, "8" = 269, "9" = 281, "10" = 281, "11" = 293, "12" = 281, "13" = 293, "14" = 293, "15" = 307 }, source_units = 298 }
-"1101001101101101" = { commands_by_row = { "0" = 268, "1" = 277, "2" = 273, "3" = 285, "4" = 303, "5" = 311, "6" = 303, "7" = 312, "8" = 300, "9" = 312, "10" = 324, "11" = 338, "12" = 328, "13" = 337, "14" = 335, "15" = 347 }, source_units = 344 }
+"1101001101101101" = { commands_by_row = { "0" = 258, "1" = 267, "2" = 285, "3" = 297, "4" = 275, "5" = 284, "6" = 302, "7" = 311, "8" = 285, "9" = 297, "10" = 312, "11" = 324, "12" = 302, "13" = 311, "14" = 329, "15" = 343 }, source_units = 327 }
 "11111110" = { commands_by_row = { "0" = 207, "1" = 216, "2" = 216, "3" = 225, "4" = 216, "5" = 225, "6" = 225, "7" = 239 }, source_units = 232 }
 
 [ablations]
@@ -44,6 +44,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 337, after = 301, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.bfstack.generator:bfstack_request"
+notes = "One byte indexed the answers by the count of ones, on a symmetric table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup), the byte indexing the answers by a count a class while they fit 256 entries, raced against the plain build. Chars at n=6, 8, 10, 12: the first half's count above the second's 580 -> 456, 1,003 -> 606, 2,311 -> 764, 8,413 -> 930; the even inputs' above the odd ones' 614 -> 447, 1,184 -> 594, 2,991 -> 749, 11,054 -> 912; row divisible by 3 571 -> 469, 1,031 -> 631, 2,488 -> 795, 9,432 -> 991; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,080 programs changed, their 73,144 rows right, every one shorter (best 50.8%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 3 wrong."
 
 [ablations.row_codes]
 kind = "replay"

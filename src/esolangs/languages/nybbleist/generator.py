@@ -10,7 +10,9 @@ reads the rest and prints its bit, any other runs the plain program over
 the rest in brackets.  A table symmetric in its essential inputs, the
 answer a function of their sum mod 16,
 adds them in X and jumps to the count's label: the labels of the ones sit
-before ``!31@`` and the rest before ``!30@``.
+before ``!31@`` and the rest before ``!30@``.  Inputs the table cannot tell
+apart otherwise add a weight a class, wherever some choice of them leaves
+each sum mod 16 one answer ([ablations.class_weights]).
 
 Size:
     O(T) characters, n=4 parity: 32 chars, n=8 and: 81 chars,
@@ -19,12 +21,18 @@ Size:
 
 from collections.abc import Iterator, Sequence
 from functools import cache, partial
-from itertools import count, islice
+from itertools import count, islice, product
+from operator import mul
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import constant_span_test
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -98,24 +106,64 @@ def _program(table: str) -> str:
     reduced = read_at(table, essential, arity)
 
     lookup = _lookup(reduced, essential, arity)
-    counts = symmetric_outputs(reduced, len(essential))
-    # X counts mod 16, so counts 16 apart must agree.
-    if counts is None or counts[16:] != counts[:-16]:
+    weighted = input_weights(table, arity)
+    # A lone essential input is its own count.
+    classed = weighted if len(essential) == 1 else counted_lookup(weighted)
+    if classed is None:
         return lookup
-    return min(lookup, _counted(counts[:16], essential, arity), key=len)
+    counts = [
+        _counted(sums, weights) for weights, sums in _residues(classed) if len(sums) > 1
+    ]
+    return min([lookup, *counts], key=len)
 
 
-def _counted(counts: str, essential: Sequence[int], arity: int) -> str:
-    """Return the program jumping to the label of the essential inputs' sum.
+def _residues(classed: WeightedLookup) -> Iterator[tuple[list[int], dict[int, str]]]:
+    """Yield weights a class whose sum mod 16 fixes the answer, and its answers.
+
+    X counts mod 16, so sums 16 apart must agree.  The first class adds 1,
+    1 and -1 being mirror images; at most two more try every weight.
+    """
+    spans = sorted({*classed.weights} - {0})
+    if len(spans) > 3:
+        return
+    ends = [*spans[1:], len(classed.table)]
+    sizes = [end // span for span, end in zip(spans, ends, strict=True)]
+    for rest in product(range(1, 16), repeat=len(spans) - 1):
+        steps = (1, *rest)
+        sums: dict[int, str] = {}
+        for index, answer in enumerate(classed.table):
+            digits = (
+                index // span % size for span, size in zip(spans, sizes, strict=True)
+            )
+            total = sum(map(mul, digits, steps)) % 16
+            if sums.setdefault(total, answer) != answer:
+                break
+        else:
+            weight = dict(zip(spans, steps, strict=True))
+            yield [weight.get(old, 0) for old in classed.weights], sums
+
+
+def _add(weight: int) -> str:
+    """Add Y to X ``weight`` times: a copy a set bit, Y doubled between."""
+    places = f"{weight:b}"[::-1]
+    return "+YY".join("+XY" * (bit == "1") for bit in places)
+
+
+def _counted(answers: dict[int, str], weights: Sequence[int]) -> str:
+    """Return the program jumping to the label of the inputs' weighted sum.
 
     Threshold 3 at n=12: 1,345 -> 117 chars.
     """
+    # A first weight of 1 is X itself.
+    first = next(k for k, weight in enumerate(weights) if weight)
     reads = "".join(
-        "?X?X" if k == essential[0] else "?Y?Y+XY" if k in essential else "?Y?Y"
-        for k in range(arity)
+        "?X?X"
+        if weight == 1 and k == first
+        else "?Y?Y" + (_add(weight) if weight else "")
+        for k, weight in enumerate(weights)
     )
     labels = {
-        bit: "".join(f":{k:X}" for k, answer in enumerate(counts) if answer == bit)
+        bit: "".join(f":{k:X}" for k in sorted(answers) if answers[k] == bit)
         for bit in "10"
     }
     return f"{reads}#X{labels['1']}!31@{labels['0']}!30@"

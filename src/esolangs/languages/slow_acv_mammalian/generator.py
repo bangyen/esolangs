@@ -47,6 +47,8 @@ Size:
     interchangeable neighbours at n=2..8 depends on n alone: 6,372 at n=8).
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
+    A random table by count over two interleaved classes of six:
+    84,664 -> 53,000 chars.
 
 Decisions:
     The tree it replaced was super-linear, ``S(d) >= (2 + 1/m) S(d-1)`` for
@@ -57,7 +59,13 @@ from collections.abc import Sequence
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, interchangeable_runs
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    interchangeable_runs,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.slow_acv_mammalian._banking import (
     _COUNT_POOL,
@@ -574,6 +582,9 @@ def _toggle_or_counted(truth_table: str, n: int, io_modulus: int, resume: str) -
     # slots it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
     best = _toggles(truth_table, n, io_modulus, essential, resume)
+    classed = counted_lookup(input_weights(truth_table, n))
+    if classed is not None and (table := _classed_toggles(classed, io_modulus, resume)):
+        best = min(best, table, key=len)
     if (fold := _constant_half(truth_table, n)) is not None:
         table, half = fold
         rest = list(range(n - 1))
@@ -728,6 +739,65 @@ def _toggles(
     )
 
 
+def _toggled(
+    tokens: list[str],
+    slots: dict[int, str],
+    base: int,
+    end: int,
+    toggle: _ToggleTail,
+    resume: str,
+) -> str:
+    """Fill the landing from ``base`` to ``end`` by the rows' ``slots``."""
+    # Walk back from the tail: a slot runs DIGEST when the parity after it
+    # disagrees with its row; the ``A`` (even) run prints 1.
+    shift = resume == "at"
+    odd = False
+    for pos in range(end - 1, base - 1, -1):
+        held = slots.get(pos)
+        flip = held is not None and odd != (held == "0")
+        tokens[pos - shift] = "DIGEST" if flip else "SPRINT"
+        odd ^= flip
+    tokens[base - 1 if not shift else end - 1] = "SPRINT"
+    tokens[end : end + toggle.room] = toggle.tokens()
+    return " ".join(tokens)
+
+
+def _classed_toggles(
+    classed: WeightedLookup, io_modulus: int, resume: str
+) -> str | None:
+    """A toggle table over a count a class, or None when the pools run out.
+
+    A CONSUME pool banks once, but the count pool banks its weight for a
+    whole class; neither reads array 16's sum, so the classes come in any
+    order.  The commonest weight takes the count pool, the heaviest on ties;
+    its slots must pass the hop the pool holds, which its sum counts in.
+    """
+    weights = classed.weights
+    hop = (_W - _COUNT_POOL) % _ARRAYS
+    sharable = {weight for weight in weights if _TOGGLE_UNIT * weight >= hop}
+    if not sharable:
+        return None
+    shared = max(sharable, key=lambda weight: (weights.count(weight), weight))
+    alone = [i for i, weight in enumerate(weights) if weight not in (0, shared)]
+    if len(alone) > len(_TOGGLE_POOLS):
+        return None
+    pools: list[int | None] = [
+        _COUNT_POOL if weight == shared else None for weight in weights
+    ]
+    for i, pool in zip(alone, _TOGGLE_POOLS, strict=False):
+        pools[i] = pool
+    toggle = _ToggleTail()
+    tokens, base = _emit(
+        [_TOGGLE_UNIT * weight for weight in weights],
+        pools,
+        io_modulus=io_modulus,
+        unit=_TOGGLE_UNIT,
+        toggle=toggle,
+    )
+    slots = {base + _TOGGLE_UNIT * at: entry for at, entry in enumerate(classed.table)}
+    return _toggled(tokens, slots, base, max(slots) + 1, toggle, resume)
+
+
 def _toggle_256(
     truth_table: str,
     n: int,
@@ -785,7 +855,7 @@ def _toggle_256(
         thrifty=thrifty,
     )
     end = base + sum(weights) + 1
-    slots = dict.fromkeys(range(base, end))
+    slots: dict[int, str] = {}
     banked = 0
     deltas = [0] * n
     suffix = 0
@@ -796,18 +866,7 @@ def _toggle_256(
         if row:
             banked += deltas[n - (row & -row).bit_length()]
         slots[base + banked] = entry
-    # Walk back from the tail: a slot runs DIGEST when the parity after it
-    # disagrees with its row; the ``A`` (even) run prints 1.
-    shift = resume == "at"
-    odd = False
-    for pos in range(end - 1, base - 1, -1):
-        held = slots[pos]
-        flip = held is not None and odd != (held == "0")
-        tokens[pos - shift] = "DIGEST" if flip else "SPRINT"
-        odd ^= flip
-    tokens[base - 1 if not shift else end - 1] = "SPRINT"
-    tokens[end : end + toggle.room] = toggle.tokens()
-    return " ".join(tokens)
+    return _toggled(tokens, slots, base, end, toggle, resume)
 
 
 def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | None:

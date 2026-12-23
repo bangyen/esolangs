@@ -14,12 +14,12 @@ so R flips at most once.  From n=4,
 two-input cofactors normalize to shared AND/XOR gates; input flips and output
 bias distinguish their functions without extra flags.  Affine tables stream
 through two data cells, toggling the accumulator once per selected bit.
-Symmetric tables stream their bytes into a unary count track and decide
-from the count alone, printing from cell 1 before the high bits from cell 0.
 A dense table is stored once instead (``lookup_stream``): the top
 ``(k-3)//2`` essential inputs branch in code, each branch writing only its
 block of the table one cell per entry, and the rest walk ``2^place``
-cells per set input over a zero region one block past the entries.
+cells per set input over a zero region one block past the entries.  Inputs
+the table cannot tell apart may walk one shared weight instead, over an entry
+a count a class ([ablations.class_weights]).
 Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.
@@ -27,10 +27,9 @@ again: ``'0'``/``'1'`` in exactly 8 prints.
 Size:
     Affine tables are O(n), other tables at most 3T/2 + 23*2^b +
     2^(m+1) + 11m - 9 chars (b = max(0, (n-3)//2), m = n - b, the lookup);
-    n=10 parity: 175 chars, n=10 random 1847: 2,037 chars, n=16 random
+    n=10 parity: 161 chars, n=10 random 1847: 2,037 chars, n=16 random
     1847: 101,731 chars.
-    A symmetric table costs the count build's 25n read phase plus its
-    decision walk: n=12 majority: 356 chars, against the tree's 23,917.
+    n=12 majority: 184 chars, against the tree's 23,917.
 
 Decisions:
     Deferring repeated residuals to unused level flags was retired: it paid
@@ -38,10 +37,8 @@ Decisions:
     The gates are admitted up to the tree's own 2n^2 + 27n + 8 commands;
     admitting them up to the execution clause, 4n^2 + 30n + 8, was retired
     ([ablations.command_bound]).
-    The count build is a class rule for
-    symmetric tables, not a race-wide win: 0.0% on random tables at
-    n=10/12, where the class does not occur, and a within-class saving
-    that rises with arity ([ablations.popcount_stream]).
+    A unary count track deciding symmetric tables by one-count was retired: it
+    won none of 1,410 against the class weights ([ablations.popcount_stream]).
 """
 
 from collections.abc import Sequence
@@ -49,8 +46,13 @@ from typing import Literal
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
-from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, input_weights, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import ContinuationCost as _Cost
 from esolangs.generation.shared_flag import flag_tree_body
@@ -80,67 +82,6 @@ def affine_stream(table: str) -> str | None:
     )
     # Ignored reads can leave cell 0 set; clear it before the ASCII high bits.
     parts.append("[+]>;<;;;+;;+;;")
-    return "".join(parts)
-
-
-#: One input's read-and-count block (25 chars) for popcount_stream: the
-#: value bit lands on R (cell 0), the byte's other seven bits land on A
-#: (cell 1; the last pad bit is 0, so A ends the block cleared), and a
-#: set bit extends the unary count track (cells 2..n+1) by one cell.
-_COUNT_BLOCK = (
-    ",>"  # value bit to R, step to A
-    ",,,,,,,"  # the seven pad bits, discarded on A
-    "<"  # back to R
-    "[+"  # a set bit: clear R, then count it
-    ">>"  # to the track's first cell
-    "[>]"  # scan right over the counted prefix
-    "+"  # set the frontier cell
-    "[<]"  # scan back left; A = 0 stops it
-    ">"  # to the track's first cell
-    "<<]"  # back to R; the cleared bit ends the loop
-)
-
-
-def popcount_stream(table: str) -> str | None:
-    """Stream a symmetric table's bytes into a unary count; decide by count.
-
-    A symmetric table's output depends only on how many inputs are set,
-    so its decision bits describe it whole; so does one symmetric on its
-    essential inputs, counting only those.  One block per input reads
-    the byte and extends the count track for a set bit; the decision
-    walks the track once, flipping the answer cell where the bits flip.
-    Threshold-shaped bits flip once or twice (27n + O(1) chars, majority
-    356 at n=12); bits that flip at every count pay the walk's O(n^2)
-    and lose to affine_stream, as the race expects.
-
-    Executed commands are exact, not fitted.  At popcount p the read
-    phase costs 3p^2 + 11p + 13n + 14 (the m-th set bit scans an
-    m-cell prefix out and back), a flip at count j costs 2j + 5 when
-    it fires and 1 when skipped, and a set f[0] costs 1; the worst is
-    the all-ones row of the alternating-bits table, 4n^2 + 30n + 15.
-    Affine streaming undercuts that table; the public count maximum omits
-    the count-one flip and is 4n^2 + 30n + 8.
-    """
-    n = _validate_truth_table(table)
-    used = essential_inputs(table, n)
-    bits = symmetric_outputs(read_at(table, used, n), len(used))
-    if bits is None:
-        return None
-    # An ignored byte is read whole onto R; its last, zero pad bit clears it.
-    parts = ["".join(_COUNT_BLOCK if i in used else _SKIP for i in range(n)), ">"]
-    if bits[0] == "1":
-        parts.append("+")
-    parts.append(">")
-    n = len(used)
-    for j in range(1, n + 1):
-        if bits[j] != bits[j - 1]:
-            # On the track's j-1 cell; the answer sits j cells left.
-            parts.append("[+" + "<" * j + "+" + ">" * j + "]")
-        parts.append(">")
-    parts.append("<" * (n + 1))  # guard cell back to the answer cell
-    parts.append(";")
-    parts.append("<")
-    parts.append(";;;+;;+;;")
     return "".join(parts)
 
 
@@ -451,6 +392,27 @@ def lookup_stream(table: str) -> str:
     return "".join(parts)
 
 
+def classed_stream(table: str) -> str | None:
+    """Store one entry a count a class and walk there by the class weights.
+
+    :func:`lookup_stream` with no branch: interchangeable inputs move one
+    shared weight a set bit.  None when no two inputs interchange.
+    """
+    lookup = counted_lookup(input_weights(table, _validate_truth_table(table)))
+    if lookup is None:
+        return None
+    entries = lookup.table
+    flip = entries.count("1") * 2 > len(entries)
+    if flip:
+        entries = entries.translate(str.maketrans("01", "10"))
+    reads = "".join(
+        ",[+" + ">" * weight + "],,,,,,," if weight else _SKIP
+        for weight in lookup.weights
+    )
+    back = "<" * (len(entries) + 1)
+    return f"{_leaf(entries)}{reads}{back}{'+' * flip};[+];;;+;;+;;"
+
+
 def boolfuck(truth_table: str) -> str:
     """Return a native Boolfuck program for an MSB-first truth table."""
     n = _validate_truth_table(truth_table)
@@ -460,7 +422,8 @@ def boolfuck(truth_table: str) -> str:
         flip = "+" if bit == "1" else ""
         return reads + flip + ";" + flip + ";;;+;;+;;"
     # An opening move only relabels cells on a uniform two-way tape.
-    return min(_unstored(truth_table), lookup_stream(truth_table), key=len).lstrip("<>")
+    stored = lookup_stream(truth_table), classed_stream(truth_table)
+    return min(_unstored(truth_table), *filter(None, stored), key=len).lstrip("<>")
 
 
 def _unstored(truth_table: str) -> str:
@@ -471,7 +434,6 @@ def _unstored(truth_table: str) -> str:
         for candidate in (
             affine_stream(truth_table),
             normal_gates(truth_table),
-            popcount_stream(truth_table),
         )
         if candidate is not None
     )

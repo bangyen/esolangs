@@ -7,6 +7,8 @@ that the last one or two inputs pick from: its place in a sequence holding
 every such pattern, so those inputs add their own place to it and one
 shared lookup answers (:func:`_bfstack_coded`).  Wider tables branch on the
 leading inputs into blocks, which rejoin before the last inputs are read.
+Inputs the table cannot tell apart may share a weight, one byte then indexing
+the answers by a count a class ([ablations.class_weights]).
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 664 chars,
@@ -29,6 +31,7 @@ from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table, subt
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
     symmetric_lookup,
 )
@@ -226,9 +229,14 @@ def bfstack(truth_table: str) -> str:
         return _constant_leaf(n, bit)[:-1]
     projected = input_weights(truth_table, n)
     symmetric = symmetric_lookup(projected)
-    if symmetric is None or len(symmetric.table) > (1 << _BLOCK_INPUTS):
-        return _bfstack_plain(truth_table, projected=projected)
-    return _bfstack_small(truth_table, n, symmetric)
+    if symmetric is not None and len(symmetric.table) <= (1 << _BLOCK_INPUTS):
+        return _bfstack_small(truth_table, n, symmetric)
+    plain = _bfstack_plain(truth_table, projected=projected)
+    classed = counted_lookup(projected)
+    if classed is None or len(classed.table) > (1 << _BLOCK_INPUTS):
+        return plain
+    # Interchangeable inputs share a weight ([ablations.class_weights]).
+    return min(plain, _bfstack_small(truth_table, n, classed), key=len)
 
 
 def _bfstack_plain(truth_table: str, *, projected: WeightedLookup | None = None) -> str:

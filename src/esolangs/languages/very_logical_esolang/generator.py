@@ -19,7 +19,8 @@ symmetric one its outputs by one-count (:func:`counted`).
 Size:
     Linear in T = 2^n: the plain tree is 4T - 1 chars and races every
     binding depth; the lookup's T + 283 plus its numeral wins from n=8.
-    A counted window over m inputs is m + 507 plus its numeral, from m=9.
+    A counted window over m inputs is m + 507 plus its numeral, from m=9;
+    a window by two runs of six 1,236 chars against 4,415 (:func:`classed`).
     n=8 parity: 391 chars; n=16 parity: 724 chars.
 
 Decisions:
@@ -34,7 +35,11 @@ from functools import cache
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    essential_inputs,
+    interchangeable_runs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -262,6 +267,8 @@ def very_logical_esolang(truth_table: str) -> str:
         best = min(best, lookup(truth_table), key=len)
         if (window := counted(truth_table)) is not None:
             best = min(best, window, key=len)
+        if (window := classed(truth_table)) is not None:
+            best = min(best, window, key=len)
     return best
 
 
@@ -397,6 +404,59 @@ def counted(truth_table: str) -> str | None:
         return None
     head = _app(_app(_numeral(len(kept) - 1), _WINDOW_STEP), _WINDOW)
     return f"{'?II' * kept[0]}{head}II{outputs}{'(?II)' * (n - 1 - kept[-1])}"
+
+
+#: ``RUN w n s = n (STEP w) (SEL w) I s`` by the bracket abstraction above:
+#: n + 1 reads of weight w over the selector s.  ``P = w B`` applies through w
+#: arguments, ``SEL w d s = P (d (λb a. P (C ? a) b) s) s`` and ``STEP w k d s
+#: = k (w NEXT d) (SEL w d s)``.  d shares the entries both ends keep, so it
+#: starts from ``D_0 = I`` when s takes exactly w of them.
+_RUN = (
+    "C(G(C(LI))(CC))(G(C(C(G(CC)(GI))C(C(G(CC)(GI))(C(G(CC)(GI))C)(C(G(CC)(G"
+    "I))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI))C)(C(G(CC"
+    ")(GI))(C(G(CC)(GI))(CI))(C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI))(C(G(C(L"
+    "I))(CC)))))(C(G(CC)(GI))C(C(G(CC)(GI))(C(G(CC)(GI))G)(C(G(CC)(GI))(C(G("
+    "CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI)))))(C(G(CC)(GI))(C(C(G(CC)(GI))))(CI("
+    "C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI))(C(G(C(LI))(CC))))))"
+    "(C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI))G))(C(G(CC)(GI))(C(G(CC)(GI)))))"
+    "))))))))))I))))I)(C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI))(C(G(C(LI))(CC)"
+    ")))(C(C(G(CC)(GI))C(C(G(CC)(GI))(C(G(CC)(GI))G)(C(G(C(LI))(CC))(G(C(G(C"
+    "C)(GI))(C(G(CC)(GI)))(C(G(CC)(GI))))(C(G(CC)(GI))(CI)(C(G(CC)(GI))C(C(C"
+    "(G(CC)(GI)))(C?))))))))I))(CI(C(G(CC)(GI))))))"
+)
+
+
+def classed(truth_table: str) -> str | None:
+    """Keep a window of the outputs by a count a run, a read dropping w at one end.
+
+    The runs of interchangeable neighbours are mixed-radix digits, the last
+    input's the lowest: a read in a run of weight w drops the w lowest
+    outputs left for a 1 and the w highest for a 0.  Dropping both ends of a
+    window under 2w would erase the middle, which this basis cannot, so
+    scattered classes stay out, and so does a run of one, whose n is 0.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    if len(kept) < 4 or kept[-1] - kept[0] != len(kept) - 1:
+        return None
+    table = read_at(truth_table, kept, n)
+    runs = interchangeable_runs(table)
+    if len(runs) < 2 or min(runs) < 2:
+        return None
+    # ``chain`` abstracts the runs over RUN, which they share.
+    chain, weight, rows = "I", 1, [0]
+    for place, run in enumerate(runs):
+        read = f"C({_app('CI', _numeral(weight))})({_numeral(run - 1)})"
+        chain = f"{_CC_W}(G({read})({chain}))" if place else f"C({read})I"
+        weight *= run + 1
+    shift = 0
+    for run in runs:
+        rows = [
+            row | ((1 << ones) - 1) << shift for ones in range(run + 1) for row in rows
+        ]
+        shift += run
+    outputs = "".join(table[row] for row in rows)
+    return f"{'?II' * kept[0]}{chain}({_RUN}){outputs}{'(?II)' * (n - 1 - kept[-1])}"
 
 
 def very_logical_esolang_request(request: GenerationRequest) -> Program:

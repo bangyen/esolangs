@@ -1,29 +1,37 @@
 """Hot Boolean program generator.
 
-AA0 uses the input marker to select the next bit, which chooses between
-two subtrees. Equal halves use A0 twice and keep one subtree. A bit over
-two constants may instead pass itself through one drain (:func:`_split`;
-first input alone: 101 to 81 chars at n=12). Symmetric
-tables can instead store one output per set-bit count and take the tail
-on input one. Every table also races :func:`_shared`, which spells each
-distinct subtable once, and :func:`lookup`, which stores every entry.
+AA0 uses the input marker to select the next bit, which chooses between two subtrees.
+Equal halves use A0 twice and keep one subtree. A bit over two constants may instead
+pass itself through one drain (:func:`_split`; first input alone: 101 to 81 chars at
+n=12). Inputs the table cannot tell apart share a weight instead, each 0
+dropping that many entries of a flat list, an atom an output by a count a class
+(:func:`_counted`, [ablations.class_weights]). Every table also races :func:`_shared`,
+which spells each distinct subtable once, and :func:`lookup`, which stores every entry.
 All routes emit the framed output after the last read.
 
 Size:
     Worst 13, 29, 67 and 141 chars at n=1..4, then the lookup's T/2+11n+98.
     n=10 random 1847: 720 chars.
-    n=8 majority: 228 chars, n=8 zero: 35 chars.  The shared route pays per
+    n=8 majority: 92 chars, n=8 zero: 35 chars.  The shared route pays per
     distinct subtable: on a narrow mod-3 counter 305 chars at n=8 (2,301 as
     a tree), 493 at n=12 (36,855) and 681 at n=16 (589,815).
 """
+
+from itertools import groupby
 
 from esolangs.generation.helpers import (
     _validate_truth_table,
     subtable_levels,
     subtree_ids,
 )
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -72,28 +80,29 @@ def _split(count: int, one: int) -> str:
     return min(written, shared, key=len)
 
 
-def _profile_list(
-    outputs: str, used: list[int] | None = None, total: int | None = None
-) -> str:
-    """Read into a list cursor, then frame and print its selected head.
+def _dropper(weight: int) -> str:
+    """``d s x_1 .. x_weight = s``: ``S (K K)`` adds a dropped argument."""
+    return "S(KK)(" * (weight - 1) + "K" + ")" * (weight - 1)
 
-    Each level of the reader reads one input; an ignored one before the last
-    counted input is a level ``S(K(A0A0))``, which reads and drops a bit.
-    One after it is an ``A0A0`` before each printed answer, of which one runs.
+
+def _counted(classed: WeightedLookup) -> str:
+    """Drop each 0's weight from a flat list of the outputs, highest first.
+
+    A read is ``S(AA0) d s``: the bit picks ``s`` on 1 and ``d s``, which
+    drops its weight's entries, on 0.  A run of one weight iterates it by a
+    numeral when shorter.  The entry left is a :data:`_PAIRS` code.
     """
-    n = len(outputs) - 1
-    used = list(range(n)) if used is None else used
-    drop = "A0A0" * ((total or used[-1] + 1) - 1 - used[-1])
-    # pair b d = S (S I (K b)) (K d); the final cell only needs a head.
-    cells = "".join(f"S(S(0K)(K{bit}))(K(" for bit in outputs[:-1])
-    data = cells + "K" + outputs[-1] + "))" * n
-    # H1 f = f data; H(i+1) f = f (Hi f). AA0 selects tail or identity.
-    reader = f"S(0K)(K({data}))"
-    for i in reversed(range(used[-1])):
-        reader = f"S(0K)({reader})" if i in used else f"S(K(A0A0))({reader})"
-    if drop:
-        return reader + f"(AA0(S(0K)(K0))(0K))K({drop}(DDC))({drop}(DCC))"
-    return reader + "(AA0(S(0K)(K0))(0K))K(DDC)(DCC)"
+    parts: list[str] = []
+    for weight, run in groupby(classed.weights):
+        count = len(list(run))
+        if not weight:
+            parts.append("A0A0" * count)
+            continue
+        step = f"S(AA0){_group(_dropper(weight))}"
+        parts.append(min(f"{step}(" * count, f"{_numeral(count)}({step})(", key=len))
+    text = "".join(parts) + _PAIR_HIGH
+    stored = "".join(_PAIRS[bit * 2] for bit in reversed(classed.table))
+    return f"D{text}{')' * (text.count('(') - text.count(')'))}{stored}"
 
 
 #: ``STEP k d s = k (W d) (AA0 s (d s))`` with ``W d f = d (d f)``: from
@@ -180,25 +189,12 @@ def _listed(truth_table: str, kept: list[int], n: int) -> str:
 def hot(truth_table: str) -> str:
     """Build a Hot program printing the table entry after reading all inputs."""
     n = _validate_truth_table(truth_table)
-    best = min(_unshared(truth_table, n), lookup(truth_table), key=len)
-    return _shared(truth_table, len(best)) or best
-
-
-def _unshared(truth_table: str, n: int) -> str:
-    """Return the constant, the tree or the profile list."""
     if (bit := constant_output(truth_table)) is not None:
         return "A0A0" * n + _LEAVES[bit]
-    used = essential_inputs(truth_table, n) or [0]
-    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
-    if n >= 4 and outputs is not None:
-        listed = _profile_list(outputs, used, n)
-        # Even an endpoint test needs a growing constant sibling per tree level.
-        # The tree stays in the race while an input is ignored: a few
-        # essential inputs make it small (49 chars against the list's 103).
-        if n >= 10 and len(used) == n:
-            return listed
-        return min(_tree(truth_table), listed, key=len)
-    return _tree(truth_table)
+    best = min(_tree(truth_table), lookup(truth_table), key=len)
+    if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
+        best = min(best, _counted(classed), key=len)
+    return _shared(truth_table, len(best)) or best
 
 
 #: Shortest selectors ``λa_0 .. a_{w-1}. a_j`` by (w, j) that the generic

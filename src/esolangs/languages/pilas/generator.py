@@ -10,8 +10,9 @@ halves are opposite constants reads the rest, then prints its first input's
 byte, or 97 minus it. Adjacent zero-push/add identities are omitted.
 A symmetric table races a sum of its bits, then one equality test per
 count that prints that count's output (:func:`_counted`); it is shorter
-than the tree for every symmetric table from n=4.  The shared route
-(shared.py) holds the subtable id on line one's stack and merges points
+than the tree for every symmetric table from n=4.  Inputs the table cannot
+tell apart otherwise share a weight in the sum, one test a count a class.
+The shared route (shared.py) holds the subtable id on line one's stack and merges points
 with equal children.  The lookup (lookup.py) stores the table as digits on
 line one's stack and counts on line two; it ships random tables from n=5.
 All four race, the first of equal lengths kept.
@@ -26,6 +27,8 @@ Size:
     and 0.35 of the tree on random tables at n=6, 0.17 by n=14.
     Root constants retain every read: n+13+2b chars, 2n+15+4b steps;
     6n+14+bl(3n+10)+bl(n) written bits at most.
+    A random table by count over two interleaved classes of six:
+    1,953 -> 1,112 chars.
 
 Decisions:
     The tree writes a repeated subtree once per place it is reached; the
@@ -34,9 +37,19 @@ Decisions:
     two's stack, where its ``{`` would pop it instead of its own 0.
 """
 
-from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from collections.abc import Sequence
+
+from esolangs.generation.helpers import (
+    _validate_truth_table,
+    copy_chain,
+    subtree_ids,
+)
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.pilas.lookup import lookup_pilas
 from esolangs.languages.pilas.shared import shared_pilas
@@ -61,10 +74,11 @@ def pilas(truth_table: str) -> str:
         return "," * n + _ZERO_BYTE + bump + ".\n0{0}"
     candidates = [_tree(truth_table, n)]
     used = essential_inputs(truth_table, n)
-    if (
-        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
-    ) is not None:
-        candidates.append(_counted(outputs, n, used))
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(used) == 1 else counted_lookup(projected)
+    if counted is not None:
+        candidates.append(_counted(counted.table, counted.weights))
     shared = shared_pilas(truth_table)
     assert shared is not None  # None only for a constant table
     candidates.append(shared)
@@ -93,16 +107,19 @@ def _number(k: int) -> str:
     return digits[0] + "".join(digit + "+" for digit in digits[1:])
 
 
-def _counted(outputs: str, n: int, used: list[int]) -> str:
-    """Sum the bits, then let each count's test print its output.
+def _counted(outputs: str, weights: Sequence[int]) -> str:
+    """Sum the weighted bits, then let each count's test print its output.
 
     ``:k-{`` enters only when the sum is k; the body prints that output's
     byte and pushes 1, which the reentered ``{`` pops to leave.  Exactly one
     test prints, and the sum stays below each test.
     """
     # ``,:-`` leaves a zero: past the first counted read it is added in.
+    first = next(i for i, weight in enumerate(weights) if weight)
     code = [
-        (_READ if i in used else _DROP) + ("+" if i > used[0] else "") for i in range(n)
+        (_READ + copy_chain(weight, "+") if weight else _DROP)
+        + ("+" if i > first else "")
+        for i, weight in enumerate(weights)
     ]
     for k, bit in enumerate(outputs):
         test = ":" if k == 0 else ":" + _number(k) + "-"

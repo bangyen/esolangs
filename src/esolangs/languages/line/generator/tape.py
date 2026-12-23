@@ -15,9 +15,10 @@ With two rows a cell the complement's entries also race, the decode printing
 each answer's NOT: AND's ``00`` pairs cost three ``+`` against ``11``'s one
 (n=8 AND 772,800 -> 553,920 pixels).
 
-A table symmetric in its kept inputs also draws a tally (``tally=True``):
-every weight is 1, so the pointer ends at the one-count and the strand holds
-only the outputs by count, a cell each (n=12 majority 5,519,400 -> 193,120
+A table with kept inputs it cannot tell apart also draws a tally (``tally``):
+such inputs share a weight, so the pointer ends at a count a class and the
+strand holds only the outputs by it, a cell each ([ablations.class_weights]).
+One symmetric in them weighs every input 1 (n=12 majority 5,519,400 -> 193,120
 pixels).
 
 The drawing is one path folded into vertical strands between two lines.  A
@@ -31,12 +32,15 @@ Size:
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from itertools import count, pairwise
 from math import isqrt
 
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import InputProjection
+from esolangs.generation.projection import (
+    InputProjection,
+    WeightedLookup,
+    counted_lookup,
+)
 
 from .layout import Node, _op_segments, _rotate, chain
 from .render import _UNIT, Canvas, _arrowhead, _tip
@@ -418,15 +422,15 @@ def tape_plan(
     *,
     counted: bool = False,
     flip: bool = False,
-    tally: bool = False,
+    tally: Sequence[int] = (),
 ) -> CanvasPlan:
     """Plan the lookup of ``core`` over at least two ``kept`` inputs of ``n``.
 
     ``flip`` (two rows a cell only) stores the complement and prints NOT.
-    ``tally`` reads ``core`` as the outputs by one-count, a cell each.
+    ``tally`` weighs the kept inputs, ``core`` the outputs by sum, a cell each.
     """
     band = _Band(height, unit)
-    bit = tally or len(kept) <= _BIT_INPUTS
+    bit = bool(tally) or len(kept) <= _BIT_INPUTS
     reads = [[("i", 1)] * times for times in _reads(kept)]
     last = [] if bit else reads.pop()
     tokens: list[Token] = [("+", 1), _LEFT]
@@ -443,7 +447,7 @@ def tape_plan(
         band.hop(1 << len(reads))
     for level, read in enumerate(reads):
         band.flow([*tokens, *read], down=True, end_down=True)
-        band.move(1 if tally else 1 << len(reads) - 1 - level)
+        band.move(tally[level] if tally else 1 << len(reads) - 1 - level)
         tokens = []
     band.mark([*last, ("+", 2 if bit else 4), _RIGHT])
     # Cell 0 has done its work, so the trailing ignored inputs land there.
@@ -460,7 +464,7 @@ def tape_graph(
     *,
     counted: bool = False,
     flip: bool = False,
-    tally: bool = False,
+    tally: Sequence[int] = (),
 ) -> Node:
     """The drawn program's nodes."""
 
@@ -481,7 +485,7 @@ def tape_graph(
             _last(body).goto = test
         return test
 
-    bit = tally or len(kept) <= _BIT_INPUTS
+    bit = bool(tally) or len(kept) <= _BIT_INPUTS
     back = Node(">")
     if bit:
         test = chain("-", "o")
@@ -507,8 +511,9 @@ def tape_graph(
     rest = follow("i" * last + "+" * (2 if bit else 4) + ">", home)
     high = reads[:_COUNTED] if counted else []
     reads = reads[len(high) :]
-    for level, times in enumerate(reversed(reads)):
-        rest = follow("i" * times, loop(rest, "-" + "<" * (1 if tally else 1 << level)))
+    weights = tally or [1 << level for level in reversed(range(len(reads)))]
+    for weight, times in zip(reversed(weights), reversed(reads), strict=True):
+        rest = follow("i" * times, loop(rest, "-" + "<" * weight))
     if high:
         rest = follow(">", loop(rest, "-", 1 << len(reads)))
     for level, times in enumerate(reversed(high)):
@@ -518,13 +523,16 @@ def tape_graph(
 
 def tally_plans(
     projection: InputProjection, unit: int, *, square: bool = False
-) -> Iterator[tuple[CanvasPlan, str]]:
-    """Plan the tally of a table symmetric in its kept inputs, with its outputs.
+) -> Iterator[tuple[CanvasPlan, WeightedLookup]]:
+    """Plan the tally of a table with interchangeable kept inputs, with its lookup.
 
     The heights are the one-row-a-cell lookup's (:func:`tape_plans`).
     """
     n, kept, core = projection
-    if len(kept) < 2 or not (outputs := counted_outputs(core, len(kept))):
+    places = tuple(1 << k for k in reversed(range(len(kept))))
+    classed = counted_lookup(WeightedLookup(places, core))
+    # A cell holds one output, as :func:`_table` spells them through 2^7.
+    if classed is None or len(classed.table) > 1 << _BIT_INPUTS:
         return
     least = least_height(2, unit)
     heights = (
@@ -533,8 +541,8 @@ def tally_plans(
         else (least + extra * unit for extra in range(5))
     )
     for height in heights:
-        plan = tape_plan(outputs, n, kept, height, unit, tally=True)
-        yield plan, outputs
+        plan = tape_plan(classed.table, n, kept, height, unit, tally=classed.weights)
+        yield plan, classed
         if square and plan.height >= plan.width:
             break
 

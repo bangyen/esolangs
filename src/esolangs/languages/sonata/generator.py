@@ -1,25 +1,24 @@
 """Sonata Boolean program generator: a unary row index strips the table.
 
-The input is the initial string. Through four inputs one rule per
-minority-answer row rewrites it to its answer and a constant rule answers
-the rest; from three inputs an ignored input is an s-var. Otherwise a
-rule with one s-var a bit keeps the
-essential bits and appends their table. Each kept bit doubles the unary
-index between ``@`` and ``#`` in one rewrite (``_U_U``, or ``_U_Uu`` for a
-1), each ``u`` strips a table entry, and
-``@#^x_T->=^x`` leaves the answer.  For a AND NOT b the setup rule is
-``%^a^b->^a^b@#0010``.  A symmetric table counts its ones instead, one ``u``
-a 1, over m + 1 entries: AND's is ``%^a^b->^a^b@#001``
-([ablations.symmetric_count]).  From m = 7 essential bits an asymmetric table
-stores one char per row pair: ``0``/``1`` for 00/11, ``a`` for 01 (the answer
-is the last bit), ``b`` for 10 (its negation); the last essential bit rides
-after the table and only the other m - 1 double ([ablations.pair_table]).
-From 256 rows a symbol may hold 4 or 8 of them: the other bits' index finds
-it, its rule ``c_I->_I@#rows`` writes those rows out, and the bits kept behind
-``!`` index them in turn, one rule a distinct block ([ablations.block_table]).
-A table with a constant subtree splits under prefixes of the leading
-inputs, when that is shorter; a constant subtree is one ``prefix->=b`` rule,
-every other its own setup rule and table.
+The input is the initial string.  Through four inputs one rule per minority-answer row
+rewrites it to its answer and a constant rule answers the rest; from three inputs an
+ignored input is an s-var.  Otherwise a rule with one s-var a bit keeps the essential
+bits and appends their table.  Each kept bit doubles the unary index between ``@`` and
+``#`` in one rewrite (``_U_U``, or ``_U_Uu`` for a 1), each ``u`` strips a table entry,
+and ``@#^x_T->=^x`` leaves the answer.  For a AND NOT b the setup rule is
+``%^a^b->^a^b@#0010``.  A symmetric table counts its ones instead, one ``u`` a 1, over
+m + 1 entries: AND's is ``%^a^b->^a^b@#001`` ([ablations.symmetric_count]).  Inputs the
+table cannot tell apart may count the same way over an entry a count a class, the setup
+copying each kept bit its class's weight over.  From m = 7
+essential bits an asymmetric table stores one char per row pair: ``0``/``1`` for 00/11,
+``a`` for 01 (the answer is the last bit), ``b`` for 10 (its negation); the last
+essential bit rides after the table and only the other m - 1 double
+([ablations.pair_table]).  From 256 rows a symbol may hold 4 or 8 of them: the other
+bits' index finds it, its rule ``c_I->_I@#rows`` writes those rows out, and the bits
+kept behind ``!`` index them in turn, one rule a distinct block
+([ablations.block_table]).  A table with a constant subtree splits under prefixes of
+the leading inputs, when that is shorter; a constant subtree is one ``prefix->=b``
+rule, every other its own setup rule and table.
 
 Size:
     At most (n + 5)T/2 + 2n + 5 chars from n = 3 through 4, (n + 5)k + 2n + 5
@@ -31,6 +30,7 @@ Size:
     against 12,961 random. Constants: 2n+5 chars (16 at n=2),
     two commands and 8max(n,2)+2 written bits below the name limit.
     At 55,041 inputs the setup uses a mask with a fixed set of variable names.
+    First half's count above the second's, twelve inputs: 747 -> 245 chars.
 
 Decisions:
     Halving the table pairwise by a walking cursor (T + 101 chars) was not
@@ -41,7 +41,12 @@ from string import ascii_letters, digits
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -109,6 +114,10 @@ def sonata(truth_table: str) -> str:
         if len(essential) >= _PAIR_FROM
         else _program(n, essential, table, _DOUBLE)
     )
+    if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
+        copies = [k for k, weight in enumerate(classed.weights) for _ in range(weight)]
+        counted = _program(n, copies, classed.table, _COUNT)
+        shipped = min(shipped, counted, key=len)
     # A distinct block's rule is at least 14 characters, so 128 rows never pay.
     if len(table) >= _BLOCK_FROM:
         leaf = ("", list(range(n)), essential, table)

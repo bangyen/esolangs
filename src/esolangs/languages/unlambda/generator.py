@@ -19,7 +19,9 @@ selector applied to one element per row pair, one char per row.
 An ignored input is read past for four chars, so the list indexes only
 the essential inputs.  A table symmetric in them races a counted list
 (:func:`_counted_list`): each read is ``k`` or ``i`` applied to the rest, so
-the ones drop that many of its ``n + 1`` outputs by count.
+the ones drop that many of its ``n + 1`` outputs by count.  Inputs the table
+cannot tell apart otherwise share a weight, each read repeated that often by
+a numeral over the outputs by a count a class ([ablations.class_weights]).
 
 Size:
     At most T+35n-2 from n=3, the list's length; a counted list over m
@@ -43,8 +45,12 @@ from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
 )
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -125,14 +131,43 @@ def _pair_list(rows: str, n: int, essential: Sequence[int]) -> str:
     )
 
 
-def _counted_list(outputs: str, n: int, essential: Sequence[int]) -> str:
-    """Apply ``K^ones`` of a printer to the outputs by one-count.
+def _numerals(limit: int) -> list[str]:
+    """Return the shortest ``f -> f . f . ...`` for each count to ``limit``.
 
-    Each essential read is ``k`` on a 1 and ``i`` on a 0, applied to the
-    rest, so every one drops an element and the printer meets ``outputs``
-    at the count; ``v`` absorbs the elements after it.
+    ``S (S (K S) K)`` composes one more ``f``; ``S (K a) b`` multiplies.
+    Counts ascend: a weight can be a quarter of the table.
     """
-    reads = "".join("`" + _READ_K if i in essential else _READ_PAST for i in range(n))
+    forms = ["", "i"] + [""] * (limit - 1)
+    for count in range(1, limit + 1):
+        if count > 1:
+            successor = "``s``s`ksk" + forms[count - 1]
+            product = forms[count]
+            forms[count] = min(filter(None, (successor, product)), key=len)
+        for low in range(2, min(count, limit // count) + 1):
+            product = "``s`k" + forms[low] + forms[count]
+            known = forms[low * count]
+            if not known or len(product) <= len(known):
+                forms[low * count] = product
+    return forms
+
+
+def _counted_list(outputs: str, weights: Sequence[int]) -> str:
+    """Apply ``K^count`` of a printer to the outputs by count.
+
+    Each weighted read is ``k`` on a 1 and ``i`` on a 0, repeated its weight
+    over and applied to the rest, so every one drops that many elements and
+    the printer meets ``outputs`` at the sum; ``v`` absorbs the elements after
+    it.
+    """
+    numerals = _numerals(max(weights))
+    reads = "".join(
+        _READ_PAST
+        if not weight
+        else "`" + _READ_K
+        if weight == 1
+        else "``" + numerals[weight] + _READ_K
+        for weight in weights
+    )
     elements = "".join("." + bit for bit in outputs)
     return "`" * len(outputs) + reads + _PRINT + elements
 
@@ -232,8 +267,12 @@ def unlambda(truth_table: str) -> str:
     used = essential_inputs(truth_table, n)
     rows = read_at(truth_table, used, n)
     routes = [best, _pair_tree(diagram, n), _pair_list(rows, n, used)]
-    if outputs := counted_outputs(rows, len(used)):
-        routes.append(_counted_list(outputs, n, used))
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(used) == 1 else counted_lookup(projected)
+    # An output costs three characters.
+    if counted and 3 * len(counted.table) < min(map(len, routes)):
+        routes.append(_counted_list(counted.table, counted.weights))
     return min(routes, key=len)
 
 

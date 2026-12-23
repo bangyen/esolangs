@@ -16,7 +16,8 @@ once.  Repeated residuals share through level flags or banks, admitted under a
 command bound; inline text stays a candidate; the tree is also built for the
 complement, with the result preset to 1 and cleared at each leaf, and the
 shorter kept.  An affine table sums its bits and prints the sum mod 2
-([ablations.parity_sum]); a symmetric table sums them the same way and
+([ablations.parity_sum]); a symmetric table, or one with inputs it cannot
+tell apart, a weight a class, sums them too and
 steps a preset answer through nested loops by count (:func:`_counted`),
 shorter on 503 of 510 symmetric tables at n=8.  From five inputs
 :mod:`.lookup` packs four answers a cell ([ablations.word_lookup]).
@@ -27,15 +28,21 @@ Size:
     The OR/NOR chain costs 13n+4 / 13n chars from n=2 (unary: 2 / 4)
     ([ablations.zero_guarded_single_branch_trick]).
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
+    First half's count above the second's, twelve inputs: 2,111 -> 331 chars.
 """
+
+from collections.abc import Sequence
 
 from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import (
     _validate_truth_table,
     subtree_ids,
 )
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import (
     FoldedTree,
@@ -103,10 +110,11 @@ def painfuck(truth_table: str) -> str:
     if (form := affine_form(truth_table, n)) is not None:
         candidates.append(_parity_sum(form.bias, form.coefficients))
     used = essential_inputs(truth_table, n)
-    if (
-        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
-    ) is not None:
-        candidates.append(_counted(outputs, [int(i in used) for i in range(n)]))
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(used) == 1 else counted_lookup(projected)
+    if counted is not None:
+        candidates.append(_counted(counted.table, counted.weights))
     if len(used) >= 2:
         candidates.append(_encode(word_lookup(truth_table, n)))
     return min(candidates, key=len)
@@ -201,22 +209,27 @@ def _parity_sum(bias: int, coefficients: tuple[int, ...]) -> str:
     return _encode("".join(code))
 
 
-def _counted(outputs: str, counted: list[int]) -> str:
-    """Sum the bits as :func:`_parity_sum` does, then step the answer by count.
+def _counted(outputs: str, weights: Sequence[int]) -> str:
+    """Sum the weighted bits, then step the answer by the sum.
+
+    Each read lands two right of the sum, and a counted one's loop drains it
+    into the sum, its weight a step.
 
     The answer sits right of the sum, preset to ``outputs[0]``.  Level k of
     nested ``a s ... b`` runs only while the sum is at least k, takes one
     off and adds the profile's step at k; the deepest changing level zeroes
-    the sum, so every loop exits after one pass.  An ignored read is zeroed
-    before it is added, as :func:`_parity_sum` does.
+    the sum, so every loop exits after one pass.
     """
     n = len(outputs) - 1
     steps = [int(outputs[k]) - int(outputs[k - 1]) for k in range(1, n + 1)]
     depth = max(k for k in range(1, n + 1) if steps[k - 1])
-    code = [
-        ("i" if k == 0 else "ri") + ("" if bit else "z") + ("llasrpsllbr" if k else "")
-        for k, bit in enumerate(counted)
-    ]
+    # ``p`` adds two and ``s`` takes one off.
+    code = ["r"]
+    code += (
+        "i" + (f"asll{'p' * (-(-weight // 2))}{'s' * (weight % 2)}rb" if weight else "")
+        for weight in weights
+    )
+    code.append("ll")
     if outputs[0] == "1":
         code.append("rlpsl")
     code += ("as" + _STEP[step] for step in steps[:depth])

@@ -1,9 +1,10 @@
 """Very logical esolang generator tests."""
 
 import dataclasses
+import random
 
 import esolangs
-from esolangs.languages.very_logical_esolang.generator import counted
+from esolangs.languages.very_logical_esolang.generator import classed, counted
 from tests.support.evaluation import _evaluate
 
 LANGUAGE = "Very logical esolang"
@@ -53,3 +54,27 @@ def test_a_symmetric_table_ships_the_window_from_nine_inputs() -> None:
     majority = "".join(str(int(row.bit_count() > 4)) for row in range(1 << 9))
     assert esolangs.generate(LANGUAGE, majority).source == counted(majority)
     assert len(counted(majority) or "") == 621
+
+
+def _by_runs(runs: tuple[int, ...], seed: int) -> str:
+    """A random output for each count of ones in every run, last input first."""
+    rng, outputs = random.Random(seed), {}
+    table = ""
+    for row in range(1 << sum(runs)):
+        key, rest = (), row
+        for run in runs:
+            key, rest = (*key, (rest & (1 << run) - 1).bit_count()), rest >> run
+        table += outputs.setdefault(key, rng.choice("01"))
+    return table
+
+
+def test_a_window_by_runs_drops_a_weight_at_one_end() -> None:
+    """Other routes undercut it below ten inputs, so its text runs here."""
+    for runs in ((3, 2), (2, 3), (2, 2, 2)):
+        table = _by_runs(runs, 3)
+        source = classed(table)
+        assert source is not None
+        assert _answers(table, source) == table, runs
+    assert classed(_by_runs((3, 1, 2), 3)) is None  # a run of one
+    table = _by_runs((5, 5), 1)
+    assert esolangs.generate(LANGUAGE, table).source == classed(table)

@@ -12,11 +12,11 @@ qualification = "workspace-limited NOR cofactors share computed values; fallback
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 554, "1" = 554, "2" = 554, "3" = 554, "4" = 554, "5" = 554, "6" = 554, "7" = 554 }, source_units = 493 }
 "00001100" = { commands_by_row = { "0" = 668, "1" = 668, "2" = 668, "3" = 668, "4" = 668, "5" = 668, "6" = 668, "7" = 668 }, source_units = 613 }
-"00110110" = { commands_by_row = { "0" = 744, "1" = 744, "2" = 744, "3" = 744, "4" = 744, "5" = 744, "6" = 744, "7" = 744 }, source_units = 689 }
+"00110110" = { commands_by_row = { "0" = 623, "1" = 623, "2" = 623, "3" = 623, "4" = 623, "5" = 623, "6" = 623, "7" = 623 }, source_units = 550 }
 "0110" = { commands_by_row = { "0" = 493, "1" = 493, "2" = 493, "3" = 493 }, source_units = 432 }
 "01101001" = { commands_by_row = { "0" = 563, "1" = 563, "2" = 563, "3" = 563, "4" = 563, "5" = 563, "6" = 563, "7" = 563 }, source_units = 502 }
 "0110100110010110" = { commands_by_row = { "0" = 624, "1" = 624, "2" = 624, "3" = 624, "4" = 624, "5" = 624, "6" = 624, "7" = 624, "8" = 624, "9" = 624, "10" = 624, "11" = 624, "12" = 624, "13" = 624, "14" = 624, "15" = 624 }, source_units = 563 }
-"1101001101101101" = { commands_by_row = { "0" = 876, "1" = 876, "2" = 876, "3" = 876, "4" = 876, "5" = 876, "6" = 876, "7" = 876, "8" = 876, "9" = 876, "10" = 876, "11" = 876, "12" = 876, "13" = 876, "14" = 876, "15" = 876 }, source_units = 815 }
+"1101001101101101" = { commands_by_row = { "0" = 783, "1" = 783, "2" = 783, "3" = 783, "4" = 783, "5" = 783, "6" = 783, "7" = 783, "8" = 783, "9" = 783, "10" = 783, "11" = 783, "12" = 783, "13" = 783, "14" = 783, "15" = 783 }, source_units = 696 }
 "11111110" = { commands_by_row = { "0" = 553, "1" = 553, "2" = 553, "3" = 553, "4" = 553, "5" = 553, "6" = 553, "7" = 553 }, source_units = 492 }
 
 [ablations]
@@ -97,6 +97,18 @@ unit = "bits"
 [resource_evidence.scaling]
 growth = "linear"
 unit = "characters"
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 806, after = 615, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.suffolk.generator:suffolk_request"
+notes = "One cell summed the ones of a symmetric table. Each class now has a sum cell, read its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 1,081 -> 784, 1,896 -> 950, 3,778 -> 1,124, 10,566 -> 1,306; the even inputs' above the odd ones' 1,114 -> 784, 2,023 -> 950, 4,383 -> 1,124, 12,741 -> 1,306; row divisible by 3 1,209 -> 810, 2,404 -> 994, 5,906 -> 1,177, 19,464 -> 1,404. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 58.4% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right."
 
 [ablations.quarter_sweep_20261220]
 kind = "replay"

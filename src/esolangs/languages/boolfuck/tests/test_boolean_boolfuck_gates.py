@@ -10,7 +10,6 @@ from esolangs.languages.boolfuck import generator
 from esolangs.languages.boolfuck.generator import (
     affine_stream,
     normal_gates,
-    popcount_stream,
 )
 from esolangs.languages.boolfuck.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -33,8 +32,6 @@ def boolfuck(table: str) -> str:
 
 def _execute(table: str, program: str, rows: range | list[int]) -> int:
     n = len(table).bit_length() - 1
-    # Raw count controls include alternating bits; affine streaming
-    # undercuts that raw maximum in the public generator.
     command_bound = max(2 * n * n + 27 * n + 8, 4 * n * n + 30 * n + 15)
     workspace = (
         (len(program) - 1).bit_length()
@@ -63,36 +60,21 @@ def test_small_tables_keep_existing_paths(monkeypatch) -> None:
     assert affine_stream("0001") is None
 
     from esolangs.generation.algebraic import affine_form
-    from esolangs.generation.lookup import symmetric_outputs
     from esolangs.generation.projection import input_weights
     from esolangs.generation.shared_flag import flag_tree_body
     from esolangs.languages.boolfuck import generator
 
     assert generator.affine_form is affine_form
     assert generator.input_weights is input_weights
-    assert generator.symmetric_outputs is symmetric_outputs
     assert generator.flag_tree_body is flag_tree_body
 
     def flipped_bias(table: str, n: int):
         form = affine_form(table, n)
         return None if form is None else form._replace(bias=1 - form.bias)
 
-    def flipped_counts(table: str, n: int):
-        bits = symmetric_outputs(table, n)
-        return None if bits is None else bits.translate(str.maketrans("01", "10"))
-
     with monkeypatch.context() as patch:
         patch.setattr(generator, "affine_form", flipped_bias)
         damaged = affine_stream("01101001")
-        assert damaged is not None
-        _execute("10010110", damaged, range(8))
-    with monkeypatch.context() as patch:
-        patch.setattr(
-            generator,
-            "symmetric_outputs",
-            flipped_counts,
-        )
-        damaged = popcount_stream("01101001")
         assert damaged is not None
         _execute("10010110", damaged, range(8))
 
@@ -145,32 +127,26 @@ def test_public_two_input_and_executes_the_guarded_tree_at_exact_cost(n: int) ->
     assert _execute(table, boolfuck(table), [(1 << n) - 1]) == 2 * n * n + 20 * n + 10
 
 
-@pytest.mark.parametrize("n", [3, 4, 5, 6, 9, 10, 16])
-def test_public_and_selects_guarded_tree_then_count_at_exact_cost(n: int) -> None:
-    from esolangs.languages.boolfuck.generator import _boolfuck_tree
-
-    # Guarded AND has 2n²+19n+10 chars; count has 29n+18, crossing at n=6.
+@pytest.mark.parametrize("n", [3, 4, 5])
+def test_and_executes_the_guarded_tree_at_exact_cost(n: int) -> None:
     table = "0" * ((1 << n) - 1) + "1"
     program = boolfuck(table)
-    if n <= 5:
-        assert program == _boolfuck_tree(table)
-        assert len(program) == 2 * n * n + 19 * n + 10
-        expected = 2 * n * n + 20 * n + 10
-    else:
-        assert program == popcount_stream(table)
-        assert len(program) == 29 * n + 18
-        expected = 3 * n * n + 26 * n + 19
-    assert _execute(table, program, [(1 << n) - 1]) == expected
+    assert program == generator._boolfuck_tree(table)
+    assert len(program) == 2 * n * n + 19 * n + 10
+    assert _execute(table, program, [(1 << n) - 1]) == 2 * n * n + 20 * n + 10
 
 
-@pytest.mark.parametrize("n", [3, 6, 9, 12])
-def test_count_build_attains_the_restated_execution_bound(n: int) -> None:
-    # The alternating-bits table flips at every count with f[0] set:
-    # the raw count build's worst row, undercut publicly by affine streaming.
-    table = "".join(str((row.bit_count() + 1) & 1) for row in range(1 << n))
-    program = popcount_stream(table)
-    assert program is not None
-    assert _execute(table, program, [(1 << n) - 1]) == 4 * n * n + 30 * n + 15
+@pytest.mark.parametrize("n", [3, 6, 9, 16])
+def test_interchangeable_inputs_walk_to_an_entry_a_count(n: int) -> None:
+    table = "0" * ((1 << n) - 1) + "1"
+    program = generator.boolfuck(table)
+    assert program == generator.classed_stream(table)
+    for row in (0, 1, (1 << n) - 2, (1 << n) - 1):
+        io = ScriptedIO(f"{row:0{n}b}")
+        machine = _Machine(program, io)
+        while not machine.halted:
+            machine.step()
+        assert io.getvalue() == table[row]
 
 
 # One code per _normal class: constants 0 and 15, literal 3, xor 6, and-type 11.

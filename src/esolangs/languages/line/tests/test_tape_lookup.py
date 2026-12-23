@@ -98,11 +98,12 @@ def test_a_tally_answers_by_count_past_ignored_inputs(
 ) -> None:
     """Unit moves reach the one-count; the strand holds an output a count."""
     n, outputs = 10, "0110100110"[: len(kept) + 1]
-    plan = tape_plan(outputs, n, kept, least_height(2, unit), unit, tally=True)
+    ones = (1,) * len(kept)
+    plan = tape_plan(outputs, n, kept, least_height(2, unit), unit, tally=ones)
     mask = from_grey(plan().pixels)
     programs = (
         _freeze_program(compile_program(extract_mask(mask, scale=1, unit=unit))),
-        _freeze_node(tape_graph(outputs, n, kept, tally=True)),
+        _freeze_node(tape_graph(outputs, n, kept, tally=ones)),
     )
     rng = random.Random(unit)
     for row in (0, 1023, *(rng.randrange(1024) for _ in range(40))):

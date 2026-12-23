@@ -11,12 +11,16 @@ and fixed thresholds 3..6 give each shared node a fall-through parent
 ([ablations.fallthrough_owner_families_20261102]); other tables keep DFS order.
 A table symmetric in its essential inputs also races a count: every set
 input decrements one cell, which picks the output (:class:`_CountedBuilder`).
+Inputs the table cannot tell apart otherwise decrement a cell a class, tested
+in turn (:class:`_ClassedBuilder`).
 
 Size:
     O(T) characters and O(n) steps. A packed lookup of four-row words races
     the tree from three essential inputs, eight-row words from eight inputs
     ([ablations.packed_words_20261203]); n=10 random 1847: 1,597 chars.
     Constants: n+3 commands; n=8: 102 chars.  n=12 middle band: 631 chars.
+    A random table by count over two interleaved classes of six:
+    2,397 -> 1,041 chars.
 """
 
 from esolangs.generation.helpers import (
@@ -30,7 +34,13 @@ from esolangs.generation.lookup import (
     counted_outputs,
     symmetric_outputs,
 )
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.decleq.lookup import Lookup, word_bits
 from esolangs.runtime._program import Program
@@ -75,6 +85,9 @@ def decleq(truth_table: str) -> str:
         tree = min(owned, tree, key=len)
     if outputs := counted_outputs(reduced, len(essential)):
         counted = _CountedBuilder(reduced, n, essential, outputs).build()
+        tree = min(tree, counted, key=len)
+    elif (classed := counted_lookup(input_weights(truth_table, n))) is not None:
+        counted = _ClassedBuilder(reduced, n, essential, classed).build()
         tree = min(tree, counted, key=len)
     # Four-row words race from three essential inputs: their 19-cell cycle,
     # tiled to reach cell 49, costs 90 chars against 530 for eight-row words.
@@ -282,6 +295,82 @@ class _CountedBuilder(_CodeBuilder):
         for at in decrements:
             self.mem[at] = self.mem[at + 1] = counter
         self.mem.append(low)  # never run: every path above jumps away
+
+
+class _ClassedBuilder(_CodeBuilder):
+    """Count each class of interchangeable inputs in a cell, then chain tests.
+
+    A class's cell starts one past its size, so counting never empties it.
+    Then ``K K next`` jumps for its counts from the highest down, to a chain
+    over the next class or a gadget, and the counts left with one answer
+    share a plain jump.  Equal subtables are one chain.
+    """
+
+    def __init__(
+        self, truth_table: str, n: int, routes: list[int], classed: WeightedLookup
+    ):
+        super().__init__(truth_table, n, routes)
+        self.classed = classed
+
+    def node(self, level: int, row: int) -> None:
+        """Emit the counting, the chains and the counter cells."""
+        assert (level, row) == (0, 0)
+        weights, table = self.classed
+        spans = sorted({*weights} - {0}, reverse=True)
+        uses: dict[int, list[int]] = {span: [] for span in spans}
+        for i in self.routes:
+            rc = self.read_cells[i]
+            self.emit(rc, rc, self.pc() + 6)
+            uses[weights[i]].append(self.pc())
+            self.emit(0, 0, 0)
+        chains: dict[str, int] = {}
+        waiting: list[tuple[int, str]] = []
+
+        def aim(at: int, sub: str) -> None:
+            """Point the jump at ``at`` to ``sub``'s chain, or its gadget."""
+            if len({*sub}) == 1:
+                self.mem[at + 2] = _OUT_ONE if sub[0] == "1" else _OUT_ZERO
+            else:
+                waiting.append((at, sub))
+
+        def split(sub: str) -> tuple[int, list[str]]:
+            """Return the heaviest span below ``sub`` and its slices by it."""
+            span = next(span for span in spans if span < len(sub))
+            return span, [sub[i : i + span] for i in range(0, len(sub), span)]
+
+        def reduced(sub: str) -> str:
+            """Drop the classes ``sub`` ignores from its front."""
+            while len({*sub}) > 1 and len({*(parts := split(sub)[1])}) == 1:
+                sub = parts[0]
+            return sub
+
+        todo = [reduced(table)]
+        while todo:
+            sub = todo.pop()
+            if sub in chains:
+                continue
+            chains[sub] = self.pc()
+            span, slices = split(sub)
+            parts = [reduced(part) for part in slices]
+            low = next(i for i, part in enumerate(parts) if part != parts[0]) - 1
+            for part in reversed(parts[low + 1 :]):
+                uses[span].append(self.pc())
+                self.emit(0, 0, 0)
+                aim(self.pc() - 3, part)
+            if len({*parts[0]}) > 1 and parts[0] not in chains:
+                # Emitted next, so it falls through.
+                todo += [*(part for part in parts[1:] if len({*part}) > 1), parts[0]]
+                continue
+            self.emit(0, 0, 0)
+            aim(self.pc() - 3, parts[0])
+            todo += [part for part in parts[1:] if len({*part}) > 1]
+        for at, sub in waiting:
+            self.mem[at + 2] = chains[sub]
+        for span in spans:
+            counter = self.pc()
+            for at in uses[span]:
+                self.mem[at] = self.mem[at + 1] = counter
+            self.mem.append(weights.count(span) + 1)  # never run
 
 
 def decleq_request(request: GenerationRequest) -> Program:

@@ -12,7 +12,9 @@ and a node whose arms open with the same skips picks its arm first and skips
 once.  From three inputs an asymmetric tree also prices a shared output emitter
 ([ablations.shared_output_numerals]). A nonconstant symmetric table from
 two inputs walks an R-pair list in
-set-count order, carrying discarded arguments unevaluated.
+set-count order, carrying discarded arguments unevaluated; inputs the table
+cannot tell apart take a weight a class in tails over the outputs by a count
+a class (:func:`_classed_list`).
 Either races a pair tree, the table as pairs ``r L (r R)`` over leaves
 i and r, which one picker applied Church-n times halves per input
 ([ablations.pair_tree]); a leaf may be a code for 2 or 4 rows, which the last
@@ -29,6 +31,7 @@ Size:
     50bit_count(m)+1475 for m = n-2 on four-row ones.
     n=4 parity: 1,009 chars; n=8 random 1847: 2,121 chars;
     n=12 random 1847: 9,199 chars; n=8 first input: 903 chars (from 1,167).
+    First half's count above the second's, twelve inputs: 9,451 -> 2,329 chars.
 """
 
 import re
@@ -38,7 +41,12 @@ from itertools import groupby
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -180,8 +188,8 @@ def _skip(child: _Term) -> _Term:
 _SKIP_BEFORE, _SKIP_AFTER = "".join(_tokens(_skip("L"))).split("L")
 
 
-def _list_step() -> _Term:
-    """Read one digit, taking the tail on one and preserving the unused branch."""
+def _list_step(weight: int = 1) -> _Term:
+    """Read a digit, taking ``weight`` tails on one, the unused branch kept."""
     zero = _lambda(
         _app("f", "data", _app("unused", "junk")), "unused", "f", "data", "junk"
     )
@@ -193,6 +201,20 @@ def _list_step() -> _Term:
         "f",
         "junk",
     )
+    if weight > 1:
+        # Spelled once around its inner step: a weight can be a quarter of the
+        # table, and abstracting each level rescans the ones inside it.
+        level = _lambda(
+            _app("tail", "take", "unused", "f", _app("bit", "junk")),
+            "bit",
+            "tail",
+            "unused",
+            "f",
+            "junk",
+        )
+        before, after = "".join(_tokens(level)).split("take")
+        inner = "".join(_tokens(take))
+        take = before * (weight - 1) + inner + after * (weight - 1)
     one = _lambda(_app("data", take, "unused", "f"), "unused", "f", "data")
     # Church 1 and 2 use T to put zero or one first. The selected arm
     # receives its sibling, continuation, cursor, junk, and input tail.
@@ -214,12 +236,29 @@ _LIST_DONE = _list_done()
 _ITERATE = _app(_B, _W, _app(_C, _B))  # O h f = f (h f)
 
 
-def _profile_list(outputs: str) -> str:
-    """Read the whole input, then print the head of the remaining list."""
+def _list(outputs: str) -> _Term:
+    """Return the outputs as R-pairs, ``r b (r d) s = s b d``."""
     data: _Term = "i"
     for bit in reversed(outputs):
-        # r b (r d) s = s b d; i selects the first output arm, r the second.
+        # i selects the first output arm, r the second.
         data = _app("r", "i" if bit == "0" else "r", _app("r", data))
+    return data
+
+
+def _classed_list(weights: Sequence[int], outputs: str) -> str:
+    """Take each set input's weight in tails, a step a distinct weight bound once."""
+    reader = _LIST_DONE
+    for weight in reversed(weights):
+        reader = _app(f"step{weight}", reader)
+    distinct = sorted({*weights})
+    reader = _lambda(reader, *(f"step{weight}" for weight in distinct))
+    steps = (_list_step(weight) if weight else _SKIP_TERM for weight in distinct)
+    return "".join(_tokens(_app(reader, *steps, _list(outputs), "i")))
+
+
+def _profile_list(outputs: str) -> str:
+    """Read the whole input, then print the head of the remaining list."""
+    data = _list(outputs)
     reader = _app(_T, _LIST_DONE)
     for _ in range(len(outputs) - 2):
         reader = _app(_ITERATE, reader)
@@ -437,6 +476,9 @@ def yayimhere_like_esolang_ii(truth_table: str) -> str:
         selector = _profile_list(outputs)
     else:
         selector = _tree(truth_table, share_output=n >= 3)
+    classed = counted_lookup(input_weights(truth_table, n))
+    if classed is not None and len({*classed.weights}) > 1:
+        selector = min(selector, _classed_list(*classed), key=len)
     pairs = (
         _pairs(truth_table, n, kept, held)
         for kept in (tuple(range(n)), tuple(essential_inputs(truth_table, n)))

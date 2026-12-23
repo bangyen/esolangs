@@ -189,6 +189,7 @@ def _check_shared_route() -> None:
     # The chunk lookup beats the shared route here; check the shared one.
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(generator, "CHUNKED_FROM", 99)
+        patch.setattr(generator, "counted_lookup", lambda _: None)
         for table in (mod3_narrow(6), mod3_narrow(7)):
             template = language.generate(table)
             layout = shared_dragon(table)

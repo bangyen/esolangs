@@ -9,6 +9,18 @@ admitted = 2026-12-02T18:00:00+00:00
 version = 1
 archive_context = {}
 
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 330, after = 230, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.backstroke.generator:backstroke_request"
+notes = "A 1 dropped half the entries left, or one on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 827 -> 439, 1,495 -> 699, 2,439 -> 1,019, 3,707 -> 1,399; the even inputs' above the odd ones' 827 -> 436, 1,495 -> 695, 2,439 -> 1,015, 3,707 -> 1,395; row divisible by 3 669 -> 436, 953 -> 693, 1,237 -> 1,009, 1,521 -> 1,387. Of 10,749 corpus tables 3,221 programs changed, none longer, the best 30.5% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 85,552 rows ran right."
+
 [ablations.halving_20261202]
 kind = "measurement"
 witness = { arity = 6, rule = "random", seed = 1847 }
@@ -85,11 +97,11 @@ unit = "characters"
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 135 }
 "00001100" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 6, "7" = 7 }, source_units = 131 }
-"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 183 }
+"00110110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 159 }
 "0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6 }, source_units = 87 }
 "01101001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 137 }
 "0110100110010110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 193 }
-"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 328 }
+"1101001101101101" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10, "8" = 10, "9" = 10, "10" = 10, "11" = 10, "12" = 10, "13" = 10, "14" = 10, "15" = 10 }, source_units = 276 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 139 }
 
 [ablations.shared_subtables]

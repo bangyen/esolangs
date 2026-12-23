@@ -18,6 +18,18 @@ admitted = 2026-12-02T12:00:00+00:00
 version = 1
 archive_context = {}
 
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 467, after = 321, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "A counted book took one count of ones. A class is now a decimal place, its zeros following the input digit. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 644 -> 542, 1,091 -> 708, 2,076 -> 888, 4,279 -> 1,060; the even inputs' above the odd ones' 764 -> 541, 1,332 -> 707, 2,489 -> 887, 6,536 -> 1,059; row divisible by 3 807 -> 807, 1,339 -> 1,321, 2,576 -> 1,630, 7,072 -> 2,487. Of 10,749 corpus tables 1,768 programs changed, none longer, the best 60.0% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 79,616 rows ran right."
+
 [ablations.packed_counts]
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
@@ -116,9 +128,9 @@ unit = "characters"
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 9, "2" = 9, "3" = 10, "4" = 9, "5" = 10, "6" = 10, "7" = 15 }, source_units = 166 }
 "00001100" = { commands_by_row = { "0" = 32, "1" = 33, "2" = 33, "3" = 34, "4" = 35, "5" = 36, "6" = 33, "7" = 34 }, source_units = 400 }
-"00110110" = { commands_by_row = { "0" = 46, "1" = 47, "2" = 58, "3" = 51, "4" = 73, "5" = 62, "6" = 85, "7" = 69 }, source_units = 424 }
+"00110110" = { commands_by_row = { "0" = 26, "1" = 38, "2" = 31, "3" = 41, "4" = 38, "5" = 50, "6" = 41, "7" = 49 }, source_units = 360 }
 "0110" = { commands_by_row = { "0" = 7, "1" = 12, "2" = 12, "3" = 11 }, source_units = 208 }
 "01101001" = { commands_by_row = { "0" = 8, "1" = 13, "2" = 13, "3" = 12, "4" = 13, "5" = 12, "6" = 12, "7" = 15 }, source_units = 299 }
 "0110100110010110" = { commands_by_row = { "0" = 9, "1" = 14, "2" = 14, "3" = 13, "4" = 14, "5" = 13, "6" = 13, "7" = 16, "8" = 14, "9" = 13, "10" = 13, "11" = 16, "12" = 13, "13" = 16, "14" = 16, "15" = 15 }, source_units = 373 }
-"1101001101101101" = { commands_by_row = { "0" = 83, "1" = 76, "2" = 98, "3" = 87, "4" = 107, "5" = 94, "6" = 119, "7" = 98, "8" = 134, "9" = 109, "10" = 146, "11" = 116, "12" = 155, "13" = 120, "14" = 170, "15" = 131 }, source_units = 519 }
+"1101001101101101" = { commands_by_row = { "0" = 220, "1" = 221, "2" = 318, "3" = 321, "4" = 228, "5" = 229, "6" = 330, "7" = 331, "8" = 318, "9" = 321, "10" = 420, "11" = 419, "12" = 330, "13" = 331, "14" = 428, "15" = 431 }, source_units = 441 }
 "11111110" = { commands_by_row = { "0" = 12, "1" = 13, "2" = 13, "3" = 14, "4" = 13, "5" = 14, "6" = 14, "7" = 13 }, source_units = 207 }

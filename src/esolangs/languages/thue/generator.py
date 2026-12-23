@@ -20,12 +20,12 @@ Size:
     Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
     Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
     ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen; n=4
-    random 1847: 203 chars, n=10 random 1847: 623 chars, n=10 and: 193 chars.
+    random 1847: 203 chars, n=10 random 1847: 623 chars, n=10 and: 104 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
-    Symmetric tables, also on their essential inputs alone, count set bits
-    from two inputs: n=8 parity: 154 chars,
-    n=8 and: 154 chars.
+    Inputs the table cannot tell apart strip a weight a class from the outputs
+    by a count a class ([ablations.class_weights]): n=8 parity: 100 chars,
+    n=8 and: 100 chars. A small symmetric table instead matches a rule a count.
 
 Decisions:
     A named repeated block, expanded before lookup, saved 0% on random tables
@@ -36,6 +36,7 @@ Decisions:
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from itertools import pairwise
 from math import isqrt
 from string import ascii_letters
@@ -43,7 +44,13 @@ from string import ascii_letters
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import _residual_ids, essential_inputs, read_at
+from esolangs.generation.projection import (
+    _residual_ids,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -243,6 +250,26 @@ def _count_ones(outputs: str, n: int, used: list[int]) -> str:
     return "\n".join([*rules, "::=", f"L{queue}RE"])
 
 
+def _strip(weights: Sequence[int], outputs: str) -> str:
+    """Strip each set input's weight in entries, then print the first one left.
+
+    A weight has a queue letter and a mark: the letter beside ``R`` reads a
+    line beside its mark, which a 0 turns into ``R`` and a 1 into ``Q`` and an
+    ``X`` a unit.  Each ``X`` beside the table deletes an entry, and ``Q``
+    beside it is ``R`` again, so every state has one rule at one position.
+    """
+    letters = zip(*[iter("STUVWYZCDFGHIJKNOP")] * 2, strict=False)
+    names = dict(zip(sorted({*weights}), letters, strict=False))
+    rules = ["M::=:::"]
+    for weight, (letter, mark) in names.items():
+        drop = f"Q{'X' * weight}" if weight else "R"
+        rules += [f"{letter}R::=M{mark}", f"0{mark}::=R", f"1{mark}::={drop}"]
+    rules += ["Xa::=", "Xb::=", "Qa::=Ra", "Qb::=Rb", "LRa::=~0", "LRb::=~1"]
+    queue = "".join(names[weight][0] for weight in reversed(weights))
+    table = outputs.translate(str.maketrans("01", "ab"))
+    return "\n".join([*rules, "::=", f"L{queue}R{table}"])
+
+
 def _render(
     truth_table: str, width: int | None, *, tables: list[_Layout] | None = None
 ) -> str:
@@ -260,11 +287,15 @@ def _render(
         outputs := counted_outputs(read_at(truth_table, used, n), len(used))
     ) is not None:
         counted = _count_ones(outputs, n, used)
+    classed = counted_lookup(input_weights(truth_table, n))
     if tables is None:
         tables = _tables(truth_table)
     layouts = [_thue_layout(*layout, width) for layout in tables]
     if counted is not None:
         layouts.append(counted)
+    # Nine weights have names; more would mean 256 entries or more.
+    if classed is not None and len({*classed.weights}) <= 9:
+        layouts.append(_strip(*classed))
     layouts.extend(
         shared
         for layout in tables

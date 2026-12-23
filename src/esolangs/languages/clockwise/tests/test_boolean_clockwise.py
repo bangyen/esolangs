@@ -143,8 +143,10 @@ class TestClockwise:
 
     def test_size_is_linear_in_the_table(self) -> None:
         """The folded lookup grows linearly above the layout cutoff."""
-        # Flipping row 1 breaks the symmetry, so the positional lookup builds.
-        with patch.object(boolean, "_diagram", return_value=None):
+        with (
+            patch.object(boolean, "_diagram", return_value=None),
+            patch.object(boolean, "counted_lookup", return_value=None),
+        ):
             sizes = [len(boolean.clockwise(_skewed(parity(n)))) for n in (8, 10, 12)]
         rise = (sizes[2] - sizes[1]) / (sizes[1] - sizes[0])
         assert 3.5 < rise < 4.4, sizes
@@ -198,11 +200,11 @@ def test_four_lane_cutoff() -> None:
 
 @pytest.mark.medium
 def test_counted_lookup_and_diagram_preserve_each_input() -> None:
-    """n=8 counting takes 1,370 cells; two subtables a level 805, 1,200 in 60 wide."""
+    """n=8 counting takes 1,125 cells; two subtables a level 805, 1,200 in 60 wide."""
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with patch.object(boolean, "_diagram", return_value=None):
             assert _area(boolean.clockwise(table)) == (
-                1370 if table != _narrow(8) else 2992
+                1125 if table != _narrow(8) else 2992
             )
         program = boolean.clockwise(table)
         assert _area(program) == 805

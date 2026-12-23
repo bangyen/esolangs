@@ -15,15 +15,15 @@ labels = ["linear lookup"]
 qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 295 }
+"00000001" = { commands_by_row = { "0" = 136, "1" = 140, "2" = 148, "3" = 152, "4" = 156, "5" = 160, "6" = 168, "7" = 172 }, source_units = 285 }
 "00001100" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 96, "3" = 96, "4" = 106, "5" = 106, "6" = 110, "7" = 110 }, source_units = 187 }
 "0000110000000111" = { commands_by_row = { "0" = 128, "1" = 128, "8" = 162, "15" = 182 }, source_units = 342 }
-"00110110" = { commands_by_row = { "0" = 144, "1" = 148, "2" = 158, "3" = 162, "4" = 178, "5" = 182, "6" = 192, "7" = 196 }, source_units = 319 }
-"0110" = { commands_by_row = { "0" = 92, "1" = 96, "2" = 106, "3" = 110 }, source_units = 187 }
-"01101001" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 190, "3" = 194, "4" = 206, "5" = 210, "6" = 194, "7" = 198 }, source_units = 293 }
+"00110110" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 152, "3" = 156, "4" = 172, "5" = 176, "6" = 184, "7" = 188 }, source_units = 309 }
+"0110" = { commands_by_row = { "0" = 90, "1" = 94, "2" = 102, "3" = 106 }, source_units = 182 }
+"01101001" = { commands_by_row = { "0" = 136, "1" = 140, "2" = 148, "3" = 152, "4" = 156, "5" = 160, "6" = 168, "7" = 172 }, source_units = 285 }
 "0110100110010110" = { commands_by_row = { "0" = 234, "1" = 238, "2" = 254, "3" = 258, "4" = 270, "5" = 274, "6" = 258, "7" = 262, "8" = 286, "9" = 290, "10" = 274, "11" = 278, "12" = 258, "13" = 262, "14" = 278, "15" = 282 }, source_units = 393 }
 "1101001101101101" = { commands_by_row = { "0" = 130, "1" = 130, "2" = 130, "3" = 130, "4" = 142, "5" = 142, "6" = 148, "7" = 148, "8" = 160, "9" = 160, "10" = 170, "11" = 170, "12" = 178, "13" = 178, "14" = 178, "15" = 178 }, source_units = 348 }
-"11111110" = { commands_by_row = { "0" = 170, "1" = 174, "2" = 174, "3" = 178, "4" = 190, "5" = 194, "6" = 210, "7" = 214 }, source_units = 293 }
+"11111110" = { commands_by_row = { "0" = 136, "1" = 140, "2" = 148, "3" = 152, "4" = 156, "5" = 160, "6" = 168, "7" = 172 }, source_units = 283 }
 
 [ablations]
 archive_refs = [
@@ -41,6 +41,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-27" }
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 484, after = 425, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "A gadget doubled its index, or added one on a symmetric table with a blank column an entry. Its rail now steps between any distinct values, so an entry leaves its next state doubled, low bit free for the other arrival, and the counts of several classes merge; symmetric n=12 area 2,750 -> 2,145. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Two classes of six over a random table by count, n=12: 28,700 -> 9,595. Of 10,749 corpus tables 749 programs changed, none larger, the best 20.2% smaller; with 182 tables over random classes at n=2..9 and 20 named ones, 70,584 rows ran right."
 
 [ablations.shared_subtables]
 kind = "replay"

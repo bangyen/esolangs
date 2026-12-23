@@ -4,7 +4,9 @@ Line's ``i`` reads a number and ``o`` prints one.  From three inputs the tape
 lookup (:mod:`.tape`) mostly wins: the inputs move the pointer, one strand
 writes the table, a row or from eight inputs two a cell, and a loop scans back
 to the marked cell.  A table symmetric in its essential inputs moves one
-cell an input instead and draws only its outputs by one-count.
+cell an input instead and draws only its outputs by one-count; inputs the
+table cannot tell apart move a weight a class, over a count a class
+([ablations.class_weights]).
 
 The inline tree reads every essential input into one cell on its test stem;
 ignored reads land there first and are overwritten, and trailing ignores
@@ -32,6 +34,7 @@ from esolangs.generation.helpers import _validate_truth_table, permute_truth_tab
 from esolangs.generation.projection import (
     InputProjection,
     ResidualDiagram,
+    WeightedLookup,
     _residual_ids,
 )
 from esolangs.generation.requests import GenerationRequest, TruthTable, project_inputs
@@ -224,8 +227,10 @@ def _lookup_graph(
     return tape_graph(core, n, kept, counted=counted, flip=flip)
 
 
-def _tally_graph(projection: InputProjection, outputs: str) -> Node:
-    return tape_graph(outputs, projection.arity, projection.kept, tally=True)
+def _tally_graph(projection: InputProjection, classed: WeightedLookup) -> Node:
+    return tape_graph(
+        classed.table, projection.arity, projection.kept, tally=classed.weights
+    )
 
 
 def _raster(node: Node, plan: CanvasPlan) -> Raster:
@@ -294,9 +299,9 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
         if lookup.area < best.area:
             counted = is_counted(projection.kept)
             tree, best = _lookup_graph(projection, counted=counted, flip=flip), lookup
-    for lookup, outputs in tally_plans(projection, unit):
+    for lookup, classed in tally_plans(projection, unit):
         if lookup.area < best.area:
-            tree, best = _tally_graph(projection, outputs), lookup
+            tree, best = _tally_graph(projection, classed), lookup
     return _raster(tree, best)
 
 
@@ -408,10 +413,10 @@ def _balanced(table: TruthTable, unit: int, *, merge: bool) -> _Choice:
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:
             choice = _Choice(score, _lookup_graph(projection, flip=flip), lookup)
-    for lookup, outputs in tally_plans(projection, unit, square=True):
+    for lookup, classed in tally_plans(projection, unit, square=True):
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:
-            choice = _Choice(score, _tally_graph(projection, outputs), lookup)
+            choice = _Choice(score, _tally_graph(projection, classed), lookup)
     return choice
 
 

@@ -25,7 +25,9 @@ b`` is at most 2-to-1 and ``e`` tells the two apart (:func:`_split`).
 Halving (:func:`_routed`): the table's 2^n entries follow the routers, 0 as
 ``[(0) 1]`` and 1 as ``[(0) 1 2]``; the second router also moves the low
 half behind itself, and after n routers the first entry left is the
-answer.  A symmetric table keeps its outputs by set count instead.
+answer.  A symmetric table keeps its outputs by set count instead, and inputs
+the table cannot tell apart share a weight, the entries a 1 drops from the
+outputs by a count a class ([ablations.class_weights]).
 
 Shared subtables (:func:`_shared`): each subtable of the quasi-reduced
 diagram keeps one router pair in its depth's block, and the router running
@@ -49,8 +51,13 @@ from dataclasses import dataclass
 from functools import partial
 
 from esolangs.generation.helpers import subtree_ids
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.token_balance import balanced_token_width
@@ -111,10 +118,11 @@ def _units(truth_table: str) -> list[_Unit]:
     n = len(truth_table).bit_length() - 1
     routes = [_routed(truth_table, n, None), _shared(truth_table, n)]
     used = essential_inputs(truth_table, n)
-    if (
-        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
-    ) is not None:
-        routes.append(_routed(truth_table, n, outputs))
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(used) == 1 else counted_lookup(projected)
+    if counted is not None:
+        routes.append(_routed(truth_table, n, counted))
     routes += _blocks(truth_table, n)
     return min(routes, key=_text_length)
 
@@ -129,16 +137,16 @@ def _ignored() -> list[_Unit]:
     return [_SLOT, (_NOP,), (_NOP,)]
 
 
-def _routed(truth_table: str, n: int, outputs: str | None) -> list[_Unit]:
-    """Halve the table per input, or with ``outputs`` drop one front entry per 1.
+def _routed(truth_table: str, n: int, counted: WeightedLookup | None) -> list[_Unit]:
+    """Halve the table per input, or if ``counted`` drop a weight's entries per 1.
 
-    A counted router B moves only the profile's first entry behind itself,
-    so after n inputs the first entry left is ``outputs[set count]``; the
-    count is over the essential inputs, the others followed by two nops.
+    A counted router B moves only the first entries behind itself, its
+    input's weight of them, so after n inputs the first entry left is the
+    count's; an ignored input is followed by two nops.
     """
     used = essential_inputs(truth_table, n)
-    if outputs is not None:
-        table = outputs
+    if counted is not None:
+        table = counted.table
     else:
         table = read_at(truth_table, used, n) if used else truth_table[0]
     units: list[_Unit] = []
@@ -149,7 +157,7 @@ def _routed(truth_table: str, n: int, outputs: str | None) -> list[_Unit]:
             continue
         left -= 1
         deeper = 3 * (n - 1 - i)
-        drop = 1 if outputs is not None else 1 << left
+        drop = counted.weights[i] if counted is not None else 1 << left
         units += [_SLOT, ("[1 (0)]",), (_Perm(2 + deeper + drop, _drop(deeper, drop)),)]
     units += [(ONE if bit == "1" else ZERO,) for bit in table]
     return units

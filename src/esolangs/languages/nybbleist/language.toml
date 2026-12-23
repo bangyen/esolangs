@@ -38,6 +38,18 @@ construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 version = 1
 archive_context = {}
 
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 68, after = 63, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
+notes = "X summed the ones mod 16 on a symmetric table. Each class now adds a weight, any that leaves every sum mod 16 one answer. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; the even inputs' above the odd ones' 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; row divisible by 3 109 -> 81, 196 -> 104, 454 -> 127, 1,345 -> 228. Of 10,749 corpus tables 841 programs changed, none longer, the best 52.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 64,368 rows ran right."
+
 [ablations.affine_xor]
 kind = "measurement"
 witness = { arity = 4, rule = "parity" }
@@ -112,7 +124,7 @@ tests = [
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 36 }
 "00001100" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 16, "3" = 16, "4" = 15, "5" = 15, "6" = 14, "7" = 14 }, source_units = 46 }
-"00110110" = { commands_by_row = { "0" = 21, "1" = 20, "2" = 19, "3" = 18, "4" = 20, "5" = 19, "6" = 18, "7" = 17 }, source_units = 55 }
+"00110110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 49 }
 "0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9 }, source_units = 18 }
 "01101001" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 12, "7" = 12 }, source_units = 25 }
 "0110100110010110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 32 }

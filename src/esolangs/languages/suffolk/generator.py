@@ -5,7 +5,9 @@ NOR gates sharing equal cofactors (admitted only when it fits the workspace
 ledger), a countdown sweep that counts the table's steps up and down, and from eight
 inputs one over a quarter of the rows (:func:`quarter_sweep`).
 A table symmetric in its essential inputs races the sweep over its outputs by
-one-count (:func:`_counted`), ``m + 1`` rounds.
+one-count (:func:`_counted`), ``m + 1`` rounds.  Inputs the table cannot tell
+apart otherwise share a sum cell, read its weight over, for a round a count a
+class ([ablations.class_weights]).
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
@@ -17,6 +19,7 @@ Size:
     15+bl(L-1)+bl(n) written bits, b the answer.
 """
 
+from collections.abc import Sequence
 from typing import NamedTuple
 
 from esolangs.generation.helpers import (
@@ -25,8 +28,13 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
     subtree_ids,
 )
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
 from esolangs.runtime._program import Program
@@ -121,34 +129,45 @@ def suffolk(truth_table: str) -> str:
         lookup = min(lookup, quarter_sweep(reduced, n, used), key=len)
     shared = shared_dag(truth_table, n, projection=projection)
     best = lookup if shared is None or len(shared) >= len(lookup) else shared
-    if outputs := counted_outputs(reduced, len(used)):
-        best = min(best, _counted(outputs, n, used), key=len)
+    weighted = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = weighted if len(used) == 1 else counted_lookup(weighted)
+    if counted is not None:
+        best = min(best, _counted(counted.table, counted.weights), key=len)
     return best
 
 
-#: The counted sweep's step counters, sum and record flag, after cells 0 and 1.
-_FALLS, _RISES, _SUM, _COUNTED_CHECK = 2, 3, 4, 5
+#: The counted sweep's step counters and first sum, after cells 0 and 1.
+_FALLS, _RISES, _SUM = 2, 3, 4
 
 
-def _counted(outputs: str, n: int, used: list[int]) -> str:
-    """Sweep the ``m + 1`` outputs by one-count instead of the rows.
+def _counted(outputs: str, weights: Sequence[int]) -> str:
+    """Sweep the outputs by a count a weight instead of the rows.
 
     Each essential byte becomes its negated bit in cell 0, and one read of
-    it into the sum cell, which starts at one, adds the bit.  Cell 0 then
-    counts down from ``m + 1 - count`` and the sweep is :func:`_lookup`'s
-    with no top bit: the counted steps telescope to the output at the count.
+    it into its weight's sum cell, which starts at one, adds the bit.  Cell 0
+    then counts down from the outputs left past the index, each sum read its
+    weight over, and the sweep is :func:`_lookup`'s with no top bit: the
+    counted steps telescope to the output at the index.
     """
-    rounds = len(used) + 1
-    out = [_write(_DOWN), _one(_SUM)]
-    for i in range(n):
-        check = _COUNTED_CHECK if i == n - 1 else None
-        if i not in used:
+    rounds, n = len(outputs), len(weights)
+    # The heaviest sum sits lowest, its reads being the most.
+    sums = {
+        weight: _SUM + k
+        for k, weight in enumerate(sorted({*weights} - {0}, reverse=True))
+    }
+    flag = _SUM + len(sums)
+    out = [_write(_DOWN), *map(_one, sums.values())]
+    for i, weight in enumerate(weights):
+        check = flag if i == n - 1 else None
+        if not weight:
             out.append(_read_byte(_DOWN, check_at=check, used=False))
             continue
         out.append(_set(_DOWN, _ASCII_ZERO) + _read_byte(_DOWN, check_at=check))
-        out.append(_read(_DOWN) + _write(_SUM))
-    out.append(_one(_DOWN) + _write(_DOWN) * (rounds - 1))
-    out.append(_read(_SUM) + _write(_DOWN))
+        out.append(_read(_DOWN) + _write(sums[weight]))
+    out.append(_one(_DOWN) + _write(_DOWN) * (rounds + sum(sums) - 2))
+    out += (_read(cell) * weight for weight, cell in sums.items())
+    out.append(_write(_DOWN))
     out.append(_one(_TWO) + _write(_TWO))
     out.extend(_nor(cell, _TWO) for cell in (_FALLS, _RISES))
     for row in reversed(range(rounds)):
@@ -161,9 +180,7 @@ def _counted(outputs: str, n: int, used: list[int]) -> str:
         out.append(_write(_FALLS))
     out.append(_read(_RISES) + _write(_FALLS))  # falls <- f(count) + 1
     out.append(_write(_TWO) * (_ASCII_ZERO - 2))
-    return "".join(out) + _checked_output(
-        _COUNTED_CHECK, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2)
-    )
+    return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
 
 
 def _load_countdown(

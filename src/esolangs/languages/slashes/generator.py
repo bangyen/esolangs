@@ -19,7 +19,9 @@ the input letters as a rule pattern that cannot match their literal answer.
 A symmetric table races a count instead: ``/b/*//a//`` leaves one star per
 set input, and the same sweeps index its n+1 outputs by set count
 (:func:`_counted`); it ships for every symmetric table from n=5, and counts
-only the essential inputs of one symmetric on those alone.
+only the essential inputs of one symmetric on those alone.  Inputs the table
+cannot tell apart otherwise share a weight, the stars a set one leaves, over
+the outputs by a count a class.
 
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
@@ -31,6 +33,7 @@ Size:
     3,773 chars.  Counted: n=10
     parity, 111 chars.
     Constants: n + 4 chars and three commands.
+    First half's count above the second's, twelve inputs: 324 -> 213 chars.
 
 Decisions:
     ``balance=True`` prefixes a rule deleting every later newline, and
@@ -42,8 +45,12 @@ Decisions:
 from itertools import chain, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, input_weights, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -57,8 +64,6 @@ from esolangs.languages.slashes.descriptor import PAIR
 
 #: Binary to unary, most significant bit first: the row as that many ``*``.
 _UNARY = "/b/a*//*a/a**//a//"
-#: A symmetric table's count instead: each 1 is a star, each 0 goes.
-_COUNT = "/b/*//a//"
 #: One sweep: a star deletes a ``qA`` at the cursor, then one deletes a
 #: ``qB``.  The pattern's ``\>`` keeps this sweep from rewriting later ones:
 #: unescaped, they become ``/>/>/`` and every non-constant row through n=2
@@ -163,9 +168,11 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (bit := constant_output(truth_table)) is not None:
         # The a/b pattern is parsed but cannot match the literal digit.
         return layout_fragments(("/", *(_INPUT,) * n, "//" + bit))
-    used = essential_inputs(truth_table, n)
-    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
-    counted = _counted(outputs, n, used) if outputs else None
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    lone = len(projected.table) == 2
+    classed = projected if lone else counted_lookup(projected)
+    counted = _counted(classed) if classed else None
     if n <= _ROW_RULES_TO:
         tree = layout_fragments(_row_rules(truth_table, n))
     else:
@@ -177,17 +184,25 @@ def _layout(truth_table: str) -> TemplateLayout:
     )
 
 
-def _counted(outputs: str, n: int, used: list[int]) -> TemplateLayout:
-    """Count the set inputs in stars and sweep to that entry of the profile.
+def _counted(classed: WeightedLookup) -> TemplateLayout:
+    """Turn each set input into its weight in stars and sweep to that entry.
 
-    An ignored input is ``X``-marked and deleted before the count.
+    An ignored input is ``X``-marked and deleted before the count, and one of
+    any weight but the commonest is marked and rewritten before it too.
     """
+    weights, outputs = classed
     table = "".join("qA" if bit == "0" else "qB" for bit in outputs)
-    ignore = _IGNORE if len(used) < n else ""
-    rules = ignore + _COUNT + _sweep_rules(outputs) + _DECODE
+    ignore = _IGNORE if 0 in weights else ""
+    plain, *marked = sorted({*weights} - {0}, key=weights.count, reverse=True)
+    marks = {0: "X", plain: "", **dict(zip(marked, _SYMBOLS, strict=False))}
+    classes = "".join(
+        f"/{marks[weight]}a///{marks[weight]}b/{'*' * weight}/" for weight in marked
+    )
+    count = f"/b/{'*' * plain}//a//"
+    rules = ignore + classes + count + _sweep_rules(outputs) + _DECODE
     slots: list[TemplateToken] = []
-    for i in range(n):
-        slots += [_INPUT] if i in used else ["X", _INPUT]
+    for weight in weights:
+        slots += [marks[weight], _INPUT] if marks[weight] else [_INPUT]
     return layout_fragments((rules, *slots, ">" + table))
 
 

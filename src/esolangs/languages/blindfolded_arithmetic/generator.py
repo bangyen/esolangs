@@ -12,7 +12,9 @@ The ignored bits below the first essential one go at once, by d and e's
 leftover powers of two (n=8 x1 149 -> 125 chars).
 Neighbouring inputs the table cannot tell apart share one Q, so a run of g
 is a digit of g + 1 rows and a symmetric table has n + 1 (n=10 parity 3,257
--> 407 chars).
+-> 407 chars).  Such inputs apart, or in small runs, instead divide by
+``1 + bit`` squared up to their weight, a count a class
+([ablations.class_weights]).
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
@@ -48,6 +50,7 @@ Decisions:
     copies disappear ([ablations.alternating_counter_rounds_trick]).
 """
 
+from collections.abc import Sequence
 from functools import cache
 from typing import Literal, NamedTuple
 
@@ -55,7 +58,9 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     background_prefixes,
+    counted_lookup,
     essential_inputs,
+    input_weights,
     interchangeable_runs,
     read_at,
 )
@@ -368,6 +373,38 @@ def _lookup(
     ]
 
 
+def _weighted(
+    weights: Sequence[int], *, flip: bool, powers: tuple[int, int]
+) -> list[str]:
+    """Return the code shifting ``b`` right by each input bit's weight.
+
+    A bit's divisor starts at ``1 + bit`` and squares to ``1`` or ``2^(2^j)``,
+    so a weight costs a square a place and a division a set place, whatever
+    order the classes come in.  ``flip`` shifts by the clear inputs instead.
+    """
+    low = next(k for k, weight in enumerate(reversed(weights)) if weight)
+    code = ["i=i-a", *_drop(low, powers)]
+    counter, scratch = "i", "d"
+    first = next(k for k, weight in enumerate(weights) if weight)
+    for weight in reversed(weights[first : len(weights) - low]):
+        if not weight:
+            code.append(f"{counter}={counter}/c")
+            continue
+        code += [
+            f"{scratch}={counter}/c",
+            f"{counter}={counter}-{scratch}",
+            f"{counter}={counter}-{scratch}",
+            f"{counter}=c-{counter}" if flip else f"{counter}={counter}+a",
+        ]
+        for place, bit in enumerate(f"{weight:b}"[::-1]):
+            if place:
+                code.append(f"{counter}={counter}*{counter}")
+            if bit == "1":
+                code.append(f"b=b/{counter}")
+        counter, scratch = scratch, counter
+    return [*code, "e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e"]
+
+
 def _counted(projected: str, runs: tuple[int, ...]) -> str:
     """Return the table indexed by each run's count of ones, mixed radix.
 
@@ -413,17 +450,28 @@ def blindfolded_arithmetic(truth_table: str) -> str:
                 if flip:
                     code.insert(-2, "i=a-i")
                 candidates.append(code)
+    names: tuple[_Name, ...] = ("octal", "mixed")
     runs = interchangeable_runs(projected)
     if max(runs) > 1:
         counts = _counted(projected, runs)
         every = sum(1 << (n - 1 - k) for k in essential)
-        names: tuple[_Name, ...] = ("octal", "mixed")
         for read, flips in ((counts, 0), (counts[::-1], every)):
             for flip in (False, True):
                 bits = read.translate(str.maketrans("01", "10")) if flip else read
                 for name in names:
                     code = _table_integer(bits, name) + _lookup(
                         n, essential, flips=flips, powers=_POWERS[name], runs=runs
+                    )
+                    if flip:
+                        code.insert(-2, "i=a-i")
+                    candidates.append(code)
+    if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
+        for read, mirror in ((classed.table, False), (classed.table[::-1], True)):
+            for flip in (False, True):
+                bits = read.translate(str.maketrans("01", "10")) if flip else read
+                for name in names:
+                    code = _table_integer(bits, name) + _weighted(
+                        classed.weights, flip=mirror, powers=_POWERS[name]
                     )
                     if flip:
                         code.insert(-2, "i=a-i")

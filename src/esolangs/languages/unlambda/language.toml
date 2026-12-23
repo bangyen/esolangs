@@ -18,7 +18,7 @@ qualification = "each half is a `d` promise, forced by the `?` test that selects
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 371, "1" = 378, "2" = 378, "3" = 385, "4" = 378, "5" = 385, "6" = 385, "7" = 392 }, source_units = 76 }
 "00001100" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 117, "3" = 117, "4" = 180, "5" = 180, "6" = 180, "7" = 180 }, source_units = 76 }
-"00110110" = { commands_by_row = { "0" = 547, "1" = 547, "2" = 594, "3" = 594, "4" = 554, "5" = 568, "6" = 598, "7" = 569 }, source_units = 111 }
+"00110110" = { commands_by_row = { "0" = 569, "1" = 560, "2" = 576, "3" = 567, "4" = 560, "5" = 551, "6" = 567, "7" = 558 }, source_units = 106 }
 "0110" = { commands_by_row = { "0" = 260, "1" = 267, "2" = 267, "3" = 274 }, source_units = 54 }
 "01101001" = { commands_by_row = { "0" = 371, "1" = 378, "2" = 378, "3" = 385, "4" = 378, "5" = 385, "6" = 385, "7" = 392 }, source_units = 76 }
 "0110100110010110" = { commands_by_row = { "0" = 482, "1" = 489, "2" = 489, "3" = 496, "4" = 489, "5" = 496, "6" = 496, "7" = 503, "8" = 489, "9" = 496, "10" = 496, "11" = 503, "12" = 496, "13" = 503, "14" = 503, "15" = 510 }, source_units = 98 }
@@ -39,6 +39,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 154, after = 143, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+notes = "A read dropped one output on a symmetric table alone. A numeral now repeats it its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; the even inputs' above the odd ones' 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; row divisible by 3 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670. Of 10,749 corpus tables 246 programs changed, none longer, the best 12.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 32,904 rows ran right."
 
 [ablations.pair_tree]
 kind = "replay"

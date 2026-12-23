@@ -93,7 +93,7 @@ def _tree_source(table: str) -> str:
 def test_setters_are_equal_width_and_embedded_once() -> None:
     # The tree is the narrow route; "0011" takes the drop list at default width.
     assert_analysis_complement("Underload", "SubtreeDiagram", "0" * 31 + "1", width=1)
-    assert_analysis_complement("Underload", "read_at")
+    assert_analysis_complement("Underload", "input_weights")
     assert len(LIST_PAIR[0]) == len(LIST_PAIR[1]) == 4
     for n in range(1, 8):
         for table in ("01" * (1 << (n - 1)), "0" * ((1 << n) - 1) + "1"):

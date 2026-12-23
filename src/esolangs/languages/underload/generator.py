@@ -12,9 +12,11 @@ with the drops appended removes ``r`` entries from under the dummy, and
 
 and prints 1.
 
-Counted list.  A table symmetric in its essential inputs appends their
-selectors undoubled, so the drops count the ones, and the entries are its
-``n + 1`` outputs by count.  Threshold-2 on four inputs is the selectors and
+Counted list.  A table symmetric in its essential inputs appends their selectors
+undoubled, so the drops count the ones, and the entries are its ``n + 1`` outputs by
+count.  Inputs the table cannot tell apart otherwise share a weight, their selectors
+repeated that often, over the outputs by a count a class ([ablations.class_weights]).
+Threshold-2 on four inputs is the selectors and
 
     ~*~*~*((1)::(0):())~*^!S
 
@@ -72,9 +74,17 @@ from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
     constant_span_test,
+    copy_chain,
 )
-from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at, reflected_table
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+    reflected_table,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import TokenWrapper
@@ -173,7 +183,7 @@ def _shared(truth_table: str) -> str:
     return "(" + body + ")^S"
 
 
-def _drop_list(truth_table: str, n: int, outputs: str | None = None) -> str:
+def _drop_list(truth_table: str, n: int, build: WeightedLookup | None = None) -> str:
     """Return the body after the selectors: drop ``r`` entries, print the top.
 
     Selector ``i`` sits ``n - 1 - i`` strings deep.  Over the essential
@@ -184,19 +194,20 @@ def _drop_list(truth_table: str, n: int, outputs: str | None = None) -> str:
     dummy ``()``; running them with the drops appended leaves entry ``r``
     under the dummy, and ``!S`` prints it.
 
-    Given the ``outputs`` by one-count of a table symmetric in its essential
-    inputs, no selector is doubled: the drops count the ones and the entries
-    are those outputs.
+    Given a ``build`` whose weights a table's interchangeable inputs share,
+    each selector is repeated its weight over instead (``copy_chain``) and
+    the entries are the outputs by a count a class; on a table symmetric in
+    its essential inputs every weight is 1.
     """
-    kept = essential_inputs(truth_table, n)
-    table = outputs or read_at(truth_table, kept, n)
-    place = {i: 0 if outputs else len(kept) - 1 - k for k, i in enumerate(kept)}
+    weights, table = build or input_weights(truth_table, n)
+    place = {i: weight for i, weight in enumerate(weights) if weight}
     steps, started = [], False
     for i in reversed(range(n)):
         if i not in place:
             steps.append("~!" if started else "!")
-        elif started:
-            steps.append("~" + ":*" * place[i] + "*")
+        else:
+            copies = copy_chain(place[i], "*")
+            steps.append(f"~{copies}*" if started else copies)
         started |= i in place
     entries, previous = [], ""
     for bit in reversed(table):
@@ -290,9 +301,9 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         kept = essential_inputs(truth_table, n)
         if len(kept) >= 3:
             bodies.append(_coded_list(truth_table, n))
-        if outputs := counted_outputs(read_at(truth_table, kept, n), len(kept)):
+        if (counted := counted_lookup(input_weights(truth_table, n))) is not None:
             # First: on a size tie it drops at most n entries, not 2^n - 1.
-            bodies.insert(0, _drop_list(truth_table, n, outputs))
+            bodies.insert(0, _drop_list(truth_table, n, counted))
         layout = min(
             (layout_fragments((*slots, body)) for body in bodies),
             key=lambda candidate: len(candidate.source),

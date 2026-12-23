@@ -21,7 +21,9 @@ passes' parity, bit r.  O below 2 crosses two MARKET orders, which halts.
 The first active block runs, so blocks stand in reverse order of use.
 
 A table symmetric in its essential inputs races a counted book
-(:func:`_counted`): each input is a bid's count, and the bids buy up through
+(:func:`_counted`), as does one with inputs it cannot tell apart, a decimal
+place a class ([ablations.class_weights]): each input is a bid's count, and
+the bids buy up through
 one SELL a run of equal outputs by one-count.
 
 Size:
@@ -32,11 +34,16 @@ Size:
 
 import re
 from collections.abc import Iterator
-from itertools import groupby
+from itertools import groupby, pairwise
 from math import isqrt
 
-from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
@@ -136,33 +143,65 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
         ),
         key=_length,
     )
-    if outputs := counted_outputs(read_at(truth_table, used, n), len(used)):
-        best = min(best, _counted(outputs, n, used), key=_length)
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    classed = projected if len(used) == 1 else counted_lookup(projected)
+    if classed is not None and (book := _placed(classed)) is not None:
+        best = min(best, _counted(*book), key=_length)
     return best
+
+
+def _placed(classed: WeightedLookup) -> tuple[list[tuple[str, int]], list[int]] | None:
+    """Return the runs of answers by count and each input's zeros, or None.
+
+    An input is a digit, so a class weighs a power of ten: the least past the
+    sums below it.  A count no row reaches joins the run below it.  None once
+    a count would pass :func:`_most_rows`' ``2^(n+7)``.
+    """
+    spans = sorted({*classed.weights} - {0})
+    ends = [*spans[1:], len(classed.table)]
+    sums, zeros = [0], {0: -1}
+    for span, end in zip(spans, ends, strict=True):
+        zeros[span] = len(str(sums[-1])) if span > 1 else 0
+        weight = 10 ** zeros[span]
+        sums = [k * weight + low for k in range(end // span) for low in sums]
+    if sums[-1] >> (len(classed.weights) + 7):
+        return None
+    starts = [
+        k
+        for k, bit in enumerate(classed.table)
+        if k == 0 or bit != classed.table[k - 1]
+    ]
+    edges = [*(sums[k] for k in starts), sums[-1] + 1]
+    runs = [
+        (classed.table[k], b - a)
+        for k, (a, b) in zip(starts, pairwise(edges), strict=True)
+    ]
+    return runs, [zeros[weight] for weight in classed.weights]
 
 
 #: Trade O at 1, then halt: the second BUY rests for the SELL to cross.
 _ONE = _order("SELL", "O", 1) + "BUY2O MARKET SELL1O MARKET"
 
 
-def _counted(outputs: str, n: int, used: list[int]) -> list[str | InputSlot]:
-    """Sell A up through the runs of equal ``outputs``, a bid an input.
+def _counted(runs: list[tuple[str, int]], zeros: list[int]) -> list[str | InputSlot]:
+    """Sell A up through the ``runs`` of equal answers, a bid an input.
 
     Init rests one SELL a run, run j at price ``j + 1`` with the run's
     length as its count.  A constant BUY and one per essential input, the
-    digit its count, each cross the lowest SELL left, so A's last trade
-    price is one more than the index of the run holding the one-count.
+    digit and its class's zeros its count, each cross the lowest SELL left,
+    so A's last trade price is one more than the index of the run holding the
+    count.
     ``when(A>j)``, highest first, answers run j and halts; the lowest run
     needs no block when it answers 0, O's starting price.
     """
-    runs = [(bit, len(list(same))) for bit, same in groupby(outputs)]
     top = 10 ** len(str(len(runs))) - 1
     parts: list[str | InputSlot] = ["when(A<1){"]
     parts += [_order("SELL", "A", j + 1, size) for j, (_, size) in enumerate(runs)]
     parts.append(_order("BUY", "A", top))
-    for i in range(n):
-        if i in used:
-            parts += ["BUY", _INPUT, f"A LIMIT{top}"]
+    for places in zeros:
+        if places >= 0:
+            parts += ["BUY", _INPUT, f"{'0' * places}A LIMIT{top}"]
         else:
             parts += _unread(range(1))
     parts.append("}")

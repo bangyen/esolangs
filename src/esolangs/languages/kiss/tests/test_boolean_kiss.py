@@ -98,13 +98,16 @@ def _check_shared_terms() -> None:
 
 def _check_shared_at_n16() -> None:
     """The shared levels ship on a narrow table, far under the tree."""
-    from esolangs.languages.kiss.generator import _unshared
+    from esolangs.languages.kiss.generator import _shared, _unshared
     from tests.support.witness_tables import mod3_narrow
 
     n = 16
     table = mod3_narrow(n)
-    source = esolangs.generate("Kiss", table).source
+    source = _shared(table, n, 1 << 30)
+    assert source is not None
     assert len(source) == 2202
+    # Its inputs fall in two classes, so the list by count ships.
+    assert len(esolangs.generate("Kiss", table).source) == 1873
     assert len(_unshared(table, n)) == 458_747
     for row, (answer, _steps, _bits) in zip(
         (0, 21_845, 43_690, 65_535),
