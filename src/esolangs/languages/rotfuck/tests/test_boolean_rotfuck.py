@@ -261,12 +261,17 @@ class TestRotfuck:
         """The forward layout is deterministic down to the character."""
         assert len(boolean.rotfuck(table, rotation="forward")) == length
 
-    def test_a_lone_late_one_in_a_64_table_is_exactly_577_long(self) -> None:
+    def test_a_lone_late_one_in_a_64_table_is_exactly_490_long(self) -> None:
         """The loop-phase set (0, 3, 4, 5) mod 8 fixes the pads, so the length.
 
-        Its zero first half walks past a 16-cell strip.
+        Its three set and three clear inputs walk a count a class (577 by
+        the zero first half's fold).
         """
-        assert len(boolean.rotfuck("0" * 52 + "1" + "0" * 11)) == 577
+        table = "0" * 52 + "1" + "0" * 11
+        program = boolean.rotfuck(table)
+        assert len(program) == 490
+        for row in range(64):
+            assert run_rotfuck(program, list(f"{row:06b}")) == table[row]
 
     @pytest.mark.medium
     def test_a_zero_upper_half_runs(self) -> None:
@@ -410,7 +415,7 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 68289
+        == 64955
     )
 
 

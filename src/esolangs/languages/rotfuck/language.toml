@@ -22,11 +22,11 @@ qualification = "every loop's cycle is 0 (mod 8), so its exit rotation is the sa
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 267, "1" = 307, "2" = 307, "3" = 363, "4" = 291, "5" = 347, "6" = 347, "7" = 419 }, source_units = 243 }
 "00001100" = { commands_by_row = { "0" = 1052, "1" = 1052, "2" = 1076, "3" = 1076, "4" = 1060, "5" = 1060, "6" = 1092, "7" = 1092 }, source_units = 204 }
-"00110110" = { commands_by_row = { "0" = 1094, "1" = 1118, "2" = 1150, "3" = 1174, "4" = 1206, "5" = 1246, "6" = 1294, "7" = 1334 }, source_units = 294 }
+"00110110" = { commands_by_row = { "0" = 276, "1" = 348, "2" = 316, "3" = 420, "4" = 348, "5" = 484, "6" = 420, "7" = 588 }, source_units = 252 }
 "0110" = { commands_by_row = { "0" = 213, "1" = 253, "2" = 237, "3" = 293 }, source_units = 173 }
 "01101001" = { commands_by_row = { "0" = 268, "1" = 308, "2" = 308, "3" = 364, "4" = 292, "5" = 348, "6" = 348, "7" = 420 }, source_units = 244 }
 "0110100110010110" = { commands_by_row = { "0" = 322, "1" = 362, "2" = 362, "3" = 418, "4" = 362, "5" = 418, "6" = 418, "7" = 490, "8" = 346, "9" = 402, "10" = 402, "11" = 474, "12" = 402, "13" = 474, "14" = 474, "15" = 562 }, source_units = 314 }
-"1101001101101101" = { commands_by_row = { "0" = 1191, "1" = 1215, "2" = 1191, "3" = 1231, "4" = 1263, "5" = 1287, "6" = 1351, "7" = 1375, "8" = 1479, "9" = 1519, "10" = 1599, "11" = 1639, "12" = 1735, "13" = 1759, "14" = 1831, "15" = 1871 }, source_units = 383 }
+"1101001101101101" = { commands_by_row = { "0" = 344, "1" = 384, "2" = 552, "3" = 656, "4" = 416, "5" = 488, "6" = 752, "7" = 888, "8" = 552, "9" = 656, "10" = 1016, "11" = 1184, "12" = 752, "13" = 888, "14" = 1344, "15" = 1544 }, source_units = 344 }
 "11111110" = { commands_by_row = { "0" = 269, "1" = 309, "2" = 309, "3" = 365, "4" = 293, "5" = 349, "6" = 349, "7" = 421 }, source_units = 245 }
 
 [ablations]
@@ -46,6 +46,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-28" }
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "df8a2302df4c4ec28133255a5ff44519999300b5"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 382, after = 318, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.rotfuck.generator:rotfuck_request"
+notes = "The count summed the essential bits on the carrier only for a table symmetric in them. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): each bit is added its weight over, one run sheds the raw bias for the weights' sum, and the walk is over the answers by a count a class, while that index fits a byte. Chars at n=6, 8, 10, 12: the first half's count above the second's 598 -> 495, 870 -> 314, 2,057 -> 380, 6,962 -> 456; the even inputs' above the odd ones' 605 -> 495, 877 -> 314, 2,064 -> 380, 6,969 -> 456; row divisible by 3 598 -> 495, 863 -> 313, 2,013 -> 377, 6,742 -> 452; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,388 programs changed, their 78,048 rows right, every one shorter (best 78.5%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every weight flattened to 1 reads 00010101 row 3 wrong."
 
 [ablations.paired_cells_20261220]
 kind = "replay"

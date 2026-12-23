@@ -19,7 +19,10 @@ no-op runs (:meth:`_Builder._pad`), each command placed to hide from every open
 seek.
 
 A symmetric table sums its bits on the carrier and walks n + 1 entries
-([ablations.symmetric_count]).  From n = 7 the inputs are read raw and the
+([ablations.symmetric_count]); inputs the table cannot tell apart otherwise
+share a weight, each bit added that much over, and the walk is over a count
+a class while the index fits a byte ([ablations.class_weights]).  From n = 7
+the inputs are read raw and the
 ASCII bias leaves once per digit ([ablations.raw_digits]). Full symmetric
 tables multiply bias and output constants on zero carriers
 ([ablations.constant_runs_by_multiplication]). Raw lookup digits use five bits
@@ -54,7 +57,12 @@ from esolangs.generation.helpers import (
     constant_span_test,
 )
 from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.rotfuck.dialect import (
     ROTFUCK_CYCLES,
@@ -465,21 +473,39 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
     table = truth_table if len(used) == n else read_at(truth_table, used, n)
     raw = n >= _RAW_FROM
     # At one input the lookup already is the sum reader.
-    lookups = [(table, _select(n, used, _groups(len(used), raw=raw), raw=raw), n == 1)]
+    plain = _unbias(len(used), raw=raw)
+    lookups: list[tuple[str, str, str | None]] = [
+        (
+            table,
+            _select(n, used, _groups(len(used), raw=raw), raw=raw),
+            plain if n == 1 else None,
+        )
+    ]
     if (
         len(used) >= 2
         and (symmetric := symmetric_outputs(table, len(used))) is not None
     ):
-        lookups.append((symmetric, _count(n, used, raw=raw), True))
+        lookups.append((symmetric, _count(n, used, raw=raw), plain))
+    elif (classed := counted_lookup(input_weights(truth_table, n))) is not None and len(
+        classed.table
+    ) <= 256:
+        # Interchangeable inputs share a weight; the index must fit a byte.
+        weights = [weight for weight in classed.weights if weight]
+        lookups.append(
+            (
+                classed.table,
+                _count(n, used, raw=raw, weights=weights),
+                _unbias(sum(weights), raw=raw),
+            )
+        )
     texts = []
-    for entries, select, multiply in lookups:
+    for entries, select, bias in lookups:
         out = _Builder(cycle)
         out.emit(_parse(_strip(_units(entries))))
-        if multiply:
+        if bias is not None:
             # A count, also over the essential inputs alone, writes its bias
             # by multiplication ([ablations.constant_runs_by_multiplication]);
             # the generic lookup retains its separately admitted reader.
-            bias = _unbias(len(used), raw=raw)
             walk = _walk(2)
             assert select.endswith(bias + walk)
             out.emit(_parse(select[: -(len(bias) + len(walk))]))
@@ -576,22 +602,25 @@ def _zero_quarter(span: str, m: int) -> tuple[str, list[int], tuple[int, int]] |
     return None
 
 
-def _count(n: int, used: list[int], *, raw: bool) -> str:
+def _count(
+    n: int, used: list[int], *, raw: bool, weights: list[int] | None = None
+) -> str:
     """Brainfuck summing the essential bits on the carrier, then one walk.
 
     A symmetric table is indexed by that count ([ablations.symmetric_count]);
-    an ignored input lands above, as in :func:`_select`.
+    an ignored input lands above, as in :func:`_select`.  ``weights`` adds
+    each bit its weight over, for the answers by a count a class.
     """
-    chosen = set(used)
+    weight = dict(zip(used, weights or [1] * len(used), strict=True))
     out = []
     for cursor in range(n):
-        if cursor not in chosen:
+        if cursor not in weight:
             out.append(">,<")
-        elif cursor == used[0]:
+        elif cursor == used[0] and weight[cursor] == 1:
             out.append(_read(raw=raw))
         else:
-            out.append(f">{_read(raw=raw)}[-<+>]<")
-    return "".join(out) + _unbias(len(used), raw=raw) + _walk(2)
+            out.append(f">{_read(raw=raw)}[-<{'+' * weight[cursor]}>]<")
+    return "".join(out) + _unbias(sum(weight.values()), raw=raw) + _walk(2)
 
 
 def rotfuck_request(request: GenerationRequest) -> Program:
