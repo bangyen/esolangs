@@ -19,12 +19,16 @@ With neither half constant, a constant quarter of the first two inputs
 is raced as three live blocks: ``L`` keeps an outer row or turns the middle
 block's ``Z``/``W`` row into the constant.
 
+A table symmetric in its essential inputs instead halves their count and
+one answer a count together (:func:`_counted`): majority at n=12 742 -> 185
+chars.
+
 Size:
     O(T/2^d) table symbols, the decode rules, O(n log n) more; d deepens
     while that shrinks the program: O(T);
     from sixteen inputs the first candidate packs a power of two near n/2
     rows per cell, keeping the live symbol string linear in bits;
-    n=4 parity: 208 chars, n=10 random 1847: 769 chars; n=16 random 1847: 12,280 chars
+    n=4 parity: 155 chars, n=10 random 1847: 769 chars; n=16 random 1847: 12,280 chars
 
 Decisions:
     One state per level filters in one step: the screen's read, then
@@ -33,13 +37,19 @@ Decisions:
     and 2488 for the screen).
 """
 
+from itertools import pairwise
 from string import ascii_letters
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
-from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.generation.template import (
+    InputSlot,
+    TemplateLayout,
+    TemplateToken,
+    layout_fragments,
+)
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.globe.descriptor import PAIR, TEMPLATE_CHAR
 
@@ -147,7 +157,48 @@ def _layout(truth_table: str, chunks: int | None = None) -> TemplateLayout:
         _laid_out(truth_table, None, lead) for lead in _constant_halves(truth_table, n)
     ]
     folds += [_quartered(truth_table, n, q) for q in _constant_quarters(truth_table, n)]
+    if (counted := _counted(truth_table, n)) is not None:
+        folds.append(counted)
     return min([plain, *folds], key=lambda layout: len(layout.source))
+
+
+def _counted(truth_table: str, n: int) -> TemplateLayout | None:
+    """Halve the count of set inputs and the answers together, or None.
+
+    A table symmetric in its essential inputs: the string is the inputs,
+    then an answer a count, padded to a power of two.  In every ``S`` state
+    each ``B`` and each answer is odd, so the answer at index j follows
+    count + j odd symbols.  A step deletes the answers at odd parity,
+    leaving those with j = count mod 2, and turns each ``B`` at even parity
+    into ``A``, leaving count // 2: the answer at the count keeps index
+    count.  After log2 of the answers one is left, and ``F`` prints it.
+    ``C``, odd in ``I`` alone, brackets each run of ignored inputs, whose
+    ``B`` the first step turns into ``A``.
+    """
+    if constant_output(truth_table) is not None:
+        return None
+    used = essential_inputs(truth_table, n)
+    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if answers is None:
+        return None
+    steps = len(used).bit_length()
+    rows = answers.ljust(1 << steps, "0").translate(str.maketrans("01", "XY"))
+    head: list[TemplateToken] = []
+    for slot in range(n):
+        if (slot in used) != (slot == 0 or slot - 1 in used):
+            head.append("C")
+        head.append(_INPUT)
+    if n - 1 not in used:
+        head.append("C")
+    states = [f"S{_level(k + 1)}" for k in reversed(range(steps))] + ["F"]
+    rules = [f"I0:{states[0]}{_ZERO}", "S₋0B:A@1", "S₋1X:@1", "S₋1Y:@1"]
+    if len(used) < n:
+        rules += ["I0C:@1", "I1C:@1", "I1B:A"]
+    for state, after in pairwise(states):
+        rules += [f"{state}0:{after}", f"{state}1:{after}"]
+    rules += ["F0Y:Y@1", "F0:$!", "F1:$+!"]
+    tail = f"{rows} I\n" + "\n".join(rules) + "\n"
+    return layout_fragments((*head, tail), char=TEMPLATE_CHAR)
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[int, str]]:
