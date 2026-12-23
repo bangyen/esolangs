@@ -287,3 +287,73 @@ def test_a_longer_first_run_gains_in_every_round_of_the_input() -> None:
                 for was, then in zip(early, late, strict=True)
             }
             assert gains == {(0, 16 * more - 4)}
+
+
+def _runs_on(rows: list[str], cap: int = 40) -> bool:
+    """Return whether some bits, each read when it comes, keep the program running.
+
+    Every input gives such bits, so if none do, no input runs forever.
+    """
+    graph: dict[tuple[int, int, int, int], list[tuple[int, int, int, int]]] = {}
+    todo = [(0, 0, 0, 0)]
+    while todo:
+        state = todo.pop()
+        if state in graph:
+            continue
+        row, col, heading, value = state
+        graph[state] = []
+        if row == col == 0 and heading:
+            continue
+        try:
+            row, col, heading, char = move(row, col, heading, rows, value)
+        except ValueError:
+            continue
+        values = [value]
+        if char == ".":
+            values = [(value | 1) - 1 + bit for bit in (0, 1)]
+        elif char in "+-S":
+            values = [{"+": value + 1, "-": value - 1, "S": 0}[char]]
+        assert all(abs(number) <= cap for number in values)
+        graph[state] = [(row, col, heading, number) for number in values]
+        todo += graph[state]
+    # A finite graph has an endless path iff taking away each state whose
+    # successors are all gone leaves some.
+    before: dict[tuple[int, int, int, int], list[tuple[int, int, int, int]]] = {}
+    for state, after in graph.items():
+        for other in set(after):
+            before.setdefault(other, []).append(state)
+    waiting = {state: len(set(after)) for state, after in graph.items()}
+    gone = [state for state, count in waiting.items() if not count]
+    for state in gone:
+        for earlier in before.get(state, []):
+            waiting[earlier] -= 1
+            if not waiting[earlier]:
+                gone.append(earlier)
+    return len(gone) < len(graph)
+
+
+def test_an_input_that_runs_forever_picks_a_path() -> None:
+    """A graph without cycles but one at a node ``last``, and the goal past the rest.
+
+    The control is the same graph without that cycle.
+    """
+    rng = random.Random(2)
+    count = [0, 0]
+    for _ in range(60):
+        size = rng.randint(3, 8)
+        last = rng.randrange(1, size)
+        to = [
+            [rng.randint(node + 1, size) for _ in range(rng.randint(1, 2))]
+            for node in range(size)
+        ]
+        to[last] = [last]
+        reached = {0}
+        for _ in range(size):
+            reached |= {into for node in reached if node < size for into in to[node]}
+        rows = compile_path([*to, [size]], size)
+        runs = _runs_on(rows)
+        assert runs == (last in reached), (to, last)
+        to[last] = [size]
+        assert not _runs_on(compile_path([*to, [size]], size))
+        count[runs] += 1
+    assert min(count) > 15, count

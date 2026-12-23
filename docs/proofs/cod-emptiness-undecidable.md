@@ -97,6 +97,29 @@ their blocks, and every cod dies in the end. It remains that no others meet.
 So it is also undecidable whether two COD programs halt on the same inputs. For one-stack machines
 it is decidable whether some input makes them halt, as it is whether a pushdown automaton accepts anything.
 
+## Running forever
+
+Whether some input makes a COD program run forever is undecidable too. The listing for a machine `M` changes in three ways:
+
+- A site comes first that nothing leads to, with an edge `y = x` to the first state's. So the first number is read once.
+- Each site's pond lets an even number from 0 up out, as before, but into a `+` whose copies meet. The first site has two
+  more shuttles that add, one after adding 1. A negative number gets out of one and meets its copy, and a positive one goes on in both forever.
+- A send takes off at most its number's residue, and a block adds a constant instead of taking one off. So a small odd number
+  never turns negative. The timing takes these into account.
+
+Now the run never halts, as the two cods of the first site never die.
+
+**If it runs forever, the input lists a halting run.** Every number read is positive and odd: the first by the arms that add, and
+any later one, or it would never leave its block, where the signal from the step before meets it. So the proof above goes through.
+The reads come one after another, so the run reads all its input, which is finite. Then all but the two cods of the first site die,
+and no failure comes later.
+
+**If `M` halts, some input runs forever:** its listing with a large `c`, as above, read twice at the start.
+
+[The test](../../src/esolangs/languages/cod/tests/test_cod_listing.py) runs it for one machine. On the listing all cods but the two die. The listing cut short
+fails, and one with the first number negative or even, or a later one 2 off, raises. Without the arms that add, a negative first number runs forever.
+Of 367 random inputs near listings with `c` up to 15, not in the test, none that ran forever was wrong. Three right ones raised, as `c` was too small.
+
 ## What is run
 
 [`cod_listing.py`](../../src/esolangs/languages/cod/tests/cod_listing.py) is the compiler. It draws the

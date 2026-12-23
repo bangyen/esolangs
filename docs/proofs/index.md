@@ -675,7 +675,7 @@ Where that contradicts the wiki or answers a question it leaves open:
   finite-state on bits, and more than a one-stack machine in part on large numbers.
   It tells any semilinear relation of two numbers. Of three it tells those whose
   boundaries, for each residue of the first, fit one of three families: not `z = x + y` or `z = |x - y|`.
-  Whether some input makes a program halt is [undecidable](cod-emptiness-undecidable.md).
+  Whether some input makes a program halt, or run forever, is [undecidable](cod-emptiness-undecidable.md).
 - Clockwise is [weaker than a one-counter machine](weaker-classes.md#clockwise), which
   its page calls it. Whether some input makes a program halt is
   [decidable](halting-cost.md#some-input), though the input is read again and again. BFStack, Bifunge and Minsky Swap are as strong as their pages
