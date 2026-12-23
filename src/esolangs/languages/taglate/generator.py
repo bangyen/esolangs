@@ -9,6 +9,8 @@ an input becomes ``2**weight`` if it is 1, and their product shifts the leaf.
 
 Interchangeable inputs with at most 16 sums are one leaf, doubled a set
 input's weight in times (:func:`_counted`): majority at n=12 919 -> 85 chars.
+Two classes side by side count one down over leaves of the other
+(:func:`_crossed`).
 
 Size:
     T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
@@ -18,6 +20,7 @@ Size:
 
 import re
 from collections.abc import Callable
+from itertools import groupby
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -54,6 +57,8 @@ _LEVEL = _HALVE + "fgy" + _HALVE + "fegz"
 #: ``m``, less ``s``, is a factor ``f``; with printable constants it loses ``z``
 #: first and gains ``p`` last.  Factors multiply, the leaf ``v`` comes off its
 #: base ``b`` and takes the factor beside it, and ``j`` and ``0`` are dropped.
+#: Of a class only counted (:func:`_crossed`), a digit ``r`` less ``n`` is a bit
+#: ``q``, and bits add up.
 _STEPS = (
     ("xm", "c", "y"),
     ("[xy]s", "b", "f"),
@@ -64,6 +69,8 @@ _STEPS = (
     ("bv", "b", "v"),
     ("fv", "c", "v"),
     ("[j0]", "f", ""),
+    ("rn", "b", "q"),
+    ("qq", "a", "q"),
 )
 _STEP = re.compile("|".join(f"({pattern})" for pattern, _, _ in _STEPS) + "|.")
 
@@ -119,6 +126,72 @@ def _tail_cells(
         cells += [("x" if constants else "j", 0), *constants]
         reads.append("h" + "e" * len(constants))
     return cells, "".join(reads)
+
+
+def _crossed(truth_table: str, n: int) -> str | None:
+    """Drop a leaf for each one of a class and shift the next by the other's.
+
+    A leaf is the answers at one count of the first class, by the second's
+    count from the top bit, over a 1 that keeps it nonzero.  The first
+    count, just ahead of the leaves, runs down to zero, dropping one a lap;
+    the rest go once the leaf it stops at is past them, beside the second
+    class's factor.  None unless two classes stand one after the other.  Two
+    classes of six at n=12: 919 -> 155 chars.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    weights, table = counted
+    classes = [weight for weight, _ in groupby(filter(None, weights))]
+    if len(classes) != 2:
+        return None
+    low, high = sorted(classes)
+    rows = [table[i : i + high] for i in range(0, len(table), high)]
+    columns = ["".join(column) for column in zip(*rows, strict=True)]
+    programs = []
+    for dropped, leaves in ((high, rows), (low, columns)):
+        if len(leaves[0]) > 15:
+            continue
+        store = [("l", int(leaf, 2) << 16 - len(leaf) | 1) for leaf in leaves]
+        store.append(("o", 0))
+        # An input's cell comes from ``h``, so it seeds nothing.
+        cells: list[tuple[str, int | None]] = [("k", 1 << 15), ("k", 48)]
+        reads = "ee"
+        last = max(i for i, weight in enumerate(weights) if weight == dropped)
+        for i, weight in enumerate(weights):
+            if not weight:
+                cells.append(("j", None))
+                reads += "h"
+                continue
+            cells += (
+                [("r", None), ("n", 48)]
+                if weight == dropped
+                else [("x", None), ("s", 47)]
+            )
+            reads += "he"
+            if i == last:
+                cells += store
+                reads += "e" * len(store)
+        parts, tail = [reads], "".join(kind for kind, _ in cells)
+        kept = "l" * len(leaves) + "o"
+        while tail not in (f"kkq{kept}f", f"kkfq{kept}"):
+            commands, tail = _trip(tail)
+            parts.append(commands)
+        ahead = tail[2] == "q"
+        parts += [
+            "ee" if ahead else "eee",
+            "gyjfgyegzeeeegz",
+            "fegyfgzf",
+            "eee" if ahead else "ee",
+            "ceedai",
+        ]
+        seed = (value for _, value in cells if value is not None)
+        programs.append(
+            "".join(chr(v if v == 48 else _ASTRAL + v) for v in seed)
+            + "\n"
+            + "".join(parts)
+        )
+    return min(programs, key=len, default=None)
 
 
 def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
@@ -229,8 +302,9 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     if len(used) == 1:
         return _one_input(used[0], n, inverted=truth_table[0] == "1")
     halving = _halving(used, read_at(truth_table, used, n), n, wide=wide)
-    if wide and (counted := _counted(truth_table, n)) is not None:
-        halving = min(halving, counted, key=len)
+    if wide:
+        routes = (_counted(truth_table, n), _crossed(truth_table, n))
+        halving = min([halving, *filter(None, routes)], key=len)
     shared = shared_taglate(truth_table, len(halving))
     return shared if shared is not None and len(shared) < len(halving) else halving
 
