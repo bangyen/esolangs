@@ -35,8 +35,7 @@ from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
-    WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -152,8 +151,7 @@ def owo(truth_table: str) -> str:
     body = _build(reads, chunks, digit_index=False)
     if len(chunks) > 1:
         body = min(body, _build(reads, chunks, digit_index=True), key=len)
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is not None:
+    for counted in counted_lookups(input_weights(truth_table, n)):
         # Interchangeable inputs share a weight: the index is their sum and
         # each chunk one answer, which the first answer cell holds.
         steps = [weight for weight in counted.weights if weight]
