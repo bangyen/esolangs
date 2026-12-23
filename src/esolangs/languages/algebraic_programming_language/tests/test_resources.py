@@ -1,6 +1,7 @@
 """Shared expressions preserve ordered paths and evaluator resource bounds."""
 
 import random
+from unittest.mock import patch
 
 import pytest
 
@@ -130,7 +131,10 @@ def test_lookup_transitions() -> None:
 def _check_ignored_last_input(lookup_commands) -> None:
     """The ignored-input prefix binds inputs in order: here f is ignored."""
     table = "110011" * 10 + "1100"  # period 6: the last input never matters
-    program = str(esolangs.generate(NAME, table).source)
+    # Its five others fall in two classes, which would weigh into a sum.
+    generator = "esolangs.languages.algebraic_programming_language.generator"
+    with patch(f"{generator}.counted_lookup", return_value=None):
+        program = str(esolangs.generate(NAME, table).source)
     assert program.rsplit("\n", 1)[1].startswith("0&abcdef|")
     commands = lookup_commands(6, program)
     for row in range(64):

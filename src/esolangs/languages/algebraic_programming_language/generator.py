@@ -28,7 +28,6 @@ Decisions:
     characters.
 """
 
-from collections.abc import Sequence
 from functools import cached_property
 from string import ascii_uppercase
 
@@ -39,8 +38,13 @@ from esolangs.generation.helpers import (
     constant_span_test,
     short_name,
 )
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.algebraic_programming_language._lookup import (
@@ -96,9 +100,9 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         key=len,
     )
     used = essential_inputs(truth_table, n)
-    counts = symmetric_outputs(read_at(truth_table, used, n), len(used))
-    if counts is not None and len(used) > 1:
-        diagram = min(diagram, _counted(counts, used, n), key=len)
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is not None:
+        diagram = min(diagram, _counted(counted), key=len)
     if n < 5:
         return diagram
     if 5 <= len(used) < n:
@@ -123,18 +127,32 @@ def _splits(table: str, n: int) -> list[tuple[str, tuple[int, ...]]]:
     ]
 
 
-def _counted(counts: str, used: Sequence[int], n: int) -> str:
+def _counted(counted: WeightedLookup) -> str:
     """Return the program reading bit ``sum`` of the answers by count.
 
-    The mask's bit c answers c ones among the essential inputs; the shorter
-    of the lookup's extractor and the same test inline.  Majority at n=12:
-    601 -> 76 chars.
+    The mask's bit c answers a sum of c, each class of interchangeable
+    inputs adding its weight a one; the shorter of the lookup's extractor
+    and the same test inline.  At n=12 majority is 601 -> 76 chars and two
+    classes of six 619 -> 72.
     """
+    weights, counts = counted
     mask = int(counts[::-1], 2)
-    total = "+".join(_NAMES[i] for i in used)
-    # Input binds in first-appearance order: name through the last ignored one.
-    ignored = [i for i in range(n) if i not in used]
-    prefix = _reads(ignored[-1] + 1, "&") + "|" if ignored else ""
+    terms = []
+    for weight in dict.fromkeys(filter(None, weights)):
+        names = [_NAMES[i] for i, w in enumerate(weights) if w == weight]
+        term = "+".join(names)
+        if weight > 1:
+            term = f"{weight}*({term})" if len(names) > 1 else f"{weight}*{term}"
+        terms.append(term)
+    total = "+".join(terms)
+    # Input binds in first-appearance order: name the inputs through the last
+    # one after which the sum names every input in order.
+    n = len(weights)
+    order = [_NAMES.index(c) for c in total if c in _NAMES]
+    named = next(
+        k for k in range(n + 1) if [i for i in order if i >= k] == list(range(k, n))
+    )
+    prefix = _reads(named, "&") + "|" if named else ""
     called = f"{_EXTRACT}{prefix}F({mask},2**({total}))"
     inline = f"{prefix}({mask}%2**({total}+1)-{mask}%2**({total}))&1"
     return min(called, inline, key=len)

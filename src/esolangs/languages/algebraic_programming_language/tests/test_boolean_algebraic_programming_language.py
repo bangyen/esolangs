@@ -251,8 +251,8 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 16665, 7299),
-            (five_input_sample(), 44999, 13183),
+            (three, 16665, 7286),
+            (five_input_sample(), 44999, 13148),
         ):
             inline = [
                 len(_apl_tree_ordered(t, tuple(range(len(t).bit_length() - 1))))
@@ -398,7 +398,7 @@ def test_default_beats_shared_frames_on_tiled_table() -> None:
     plain = _apl_reduced_ordered(table, tuple(range(8)))
     program = boolean.algebraic_programming_language(table)
     shared = boolean._apl_shared_ordered(table, tuple(range(8)))
-    assert (len(plain), len(shared), len(program)) == (998, 334, 160)
+    assert (len(plain), len(shared), len(program)) == (998, 334, 121)
     assert (
         execute(
             "Algebraic Programming Language",
