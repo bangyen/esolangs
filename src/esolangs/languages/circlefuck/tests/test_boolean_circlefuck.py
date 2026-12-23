@@ -2,6 +2,7 @@
 
 import random
 from itertools import product
+from unittest.mock import patch
 
 import pytest
 
@@ -63,7 +64,7 @@ class TestCirclefuck:
     def test_the_index_survives_more_than_one_digit(self) -> None:
         """Past 256 rows the index needs a second digit, and it is spent right."""
         n = 9
-        table = "".join("1" if row % 3 == 0 else "0" for row in range(2**n))
+        table = "".join("1" if row * row % 11 < 5 else "0" for row in range(2**n))
         # Five bits delete blocks of 16 rows, three characters each.
         assert "[-{+++[-<}]}]" in boolean.circlefuck(table)
         for row in (0, 127, 128, 129, 255, 256, 257, 383, 384, 511):
@@ -95,8 +96,11 @@ class TestCirclefuck:
     def test_a_filled_gap_is_cheaper_than_its_loop(self) -> None:
         """An ignored input between used ones is indexed while the table is short."""
         table = "".join("0111000110110100"[row & 1 | row >> 1 & 6] for row in range(16))
-        assert len(boolean.circlefuck(table)) == 66
-        _rows(boolean.circlefuck(table), table, 4)
+        with patch.object(boolean, "_classed", return_value=None):
+            program = boolean.circlefuck(table)
+        assert len(program) == 66
+        _rows(program, table, 4)
+        assert len(boolean.circlefuck(table)) == 57
 
     def test_an_inessential_input_is_read_but_not_tabulated(self) -> None:
         """A degenerate table is the smaller table it really is."""
@@ -164,7 +168,7 @@ def test_entries_and_readers_change_where_they_are_shorter() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_char() == ord("7")
-    assert total == 14442
+    assert total == 13714
 
     from esolangs.languages.circlefuck.interpreter import _Machine
 

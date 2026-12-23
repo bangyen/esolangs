@@ -13,7 +13,7 @@ constant half or quarter under the leading inputs is left out of the table,
 and a match with it skips the looked-up bit ([ablations.packed_entries]).  A
 symmetric table counts its set bits over m + 1 entries for m essential inputs;
 inputs that interchange only within classes count by a weight a class
-(:func:`_classed`; two classes of six: 139 chars against 842).
+(:func:`_classed`; two classes of six: 113 chars against 842).
 
 Size:
     T/6 chars plus a few per digit: n=10 random 1847: 315 chars, n=10 parity:
@@ -65,7 +65,9 @@ _UNIT = "{<<}[>]}[{]{<{>-[->+<[->->+<]<]}<[>]}>>-"
 
 
 def _byte(value: int) -> str:
-    """Return the escape for a control character."""
+    """Return the character, or the escape for one that is not printed bare."""
+    if 32 < value < 127 and value != 92:
+        return chr(value)
     return f"\\{value:X}" if value < 16 else f"\\{value:03d}"
 
 
@@ -156,32 +158,23 @@ def _short(n: int, essential: list[int], entries: str, body: str) -> str:
 
 
 def _classed(truth_table: str, n: int, essential: list[int]) -> str | None:
-    """Count by a weight a class of interchangeable inputs, or None.
+    """Sum the inputs by weight, one a class of interchangeable ones, or None.
 
-    A run of adjacent inputs of one class has a counter, and its bit moves
-    into the digit as that class's weight in units.  The digit is a byte, so
-    the entries stop at 256.
+    One loop reads every input: its weight is a cell of the tail, and each
+    unit of its byte moves the weight over a cell and adds it to the digit.
+    The digit starts 48 times the weights short, modulo 256, so the bytes
+    need no reduction and the entries stop at 256.  Where an input is
+    ignored every cell holds one more, for a zero would end the loop.
     """
-    classes = counted_lookup(input_weights(truth_table, n, essential=essential))
-    if classes is None or len(classes.table) > 256:
+    weighed = input_weights(truth_table, n, essential=essential)
+    weights, entries = counted_lookup(weighed) or weighed
+    if len(entries) > 256:
         return None
-    weights = classes.weights
-    runs: list[tuple[int, int]] = []
-    for place in essential:
-        if runs and runs[-1][1] == place - 1 and weights[place - 1] == weights[place]:
-            runs[-1] = (runs[-1][0], place)
-        else:
-            runs.append((place, place))
-    code = _skip(runs[0][0]) + "<" * len(runs)
-    last = runs[0][0] - 1
-    for at, (first, end) in enumerate(runs):
-        # The spent counter takes the ignored bytes and is deleted.
-        code += "," * (first - last - 1) + "}" * bool(at)
-        code += f"[{_PARITY}<[-<{'+' * weights[first]}>]}}}}-]"
-        last = end
-    code += "," * (n - 1 - last)
-    counters = "".join(_byte(end - first + 1) for first, end in runs)
-    return f"{code}<[-<}}]<.@{classes.table[::-1]}\\0{counters}"
+    spare = int(0 in weights)
+    digit = _byte(-48 * sum(weights) % 256)
+    cells = "".join(_byte(weight + spare) for weight in reversed(weights))
+    code = f"<<[{'-' * spare}{{,[->{{>[-<+>>+<]}}<<]}}}}<]}}[-<}}]<.@"
+    return f"{code}{entries[::-1]}\\0{cells}{digit}"
 
 
 class _Plan(NamedTuple):
