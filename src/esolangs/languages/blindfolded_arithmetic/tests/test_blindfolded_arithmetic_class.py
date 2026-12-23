@@ -8,9 +8,11 @@ from esolangs.languages.blindfolded_arithmetic.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     REPORTING,
+    SPIN,
     Machine,
     check_compiler,
     check_endless,
+    reporting,
 )
 from tests.support.two_stacks import check_stacks, number
 
@@ -99,67 +101,120 @@ def test_two_stacks_agree_with_a_simulator() -> None:
     )
 
 
-def compile_number(machine: Machine, start: tuple[int, int]) -> str:
-    """Return the program with one number, ``a = 2^x 3^y``; ``e`` is the state.
+def _rule(old: int, new: int) -> list[str]:
+    """Return the lines that make ``i`` ``i * new / old`` where ``old`` divides it.
 
-    ``b``, ``c`` and ``d`` are set before they are read in each state's lines, so
-    no value but ``a`` and the bounded ``e`` lasts from one pass to the next.
+    ``a`` is the only other register, and lasts from no rule to the next.  With
+    ``new`` 0 they halt there instead, with ``i * 2^k / old`` in ``i``.
+    """
+    power = max(old, new).bit_length()
+    code: list[str] = []
+
+    def constant(value: int) -> None:
+        """Set ``a``: ``value`` times ``i``, by its bits, over ``i``."""
+        code.append("a = i - i")
+        for bit in f"{value:b}":
+            code.extend(["a = a + a", *["a = a + i"] * int(bit)])
+        code.append("a = a / i")
+
+    def add(value: int) -> int:
+        """Add ``value`` to ``a``; ``i`` doubles as often as is returned."""
+        code.append("a = a * i")
+        bits = f"{abs(value):b}"[::-1]
+        for nth, bit in enumerate(bits):
+            code.extend(["i = i + i"] * (nth > 0))
+            code.extend([f"a = a {'+' if value > 0 else '-'} i"] * int(bit))
+        code.extend(["a = a + a"] * (len(bits) - 1))
+        code.append("a = a / i")
+        return len(bits) - 1
+
+    # ``i`` is now ``m = floor(2^power n / old)``, and ``a`` is ``m`` mod
+    # ``2^power``, which is 0 iff ``old`` divides ``n``.
+    code += ["i = i + i"] * power
+    constant(old)
+    code.append("i = i / a")
+    constant(2**power)
+    code += ["a = i / a", *["a = a + a"] * power, "a = i - a"]
+    # Then ``a`` is whether it is not 0: ``(i + a - 1) / i``.
+    add(-1)
+    code += ["a = a + i", "a = a / i"]
+    if not new:
+        code.append("a = i / a")
+        constant(old)
+    else:
+        # ``new`` if it was 0 and ``old`` if not, as ``(a + c)^2`` is
+        # ``c^2 + (2c + 1) a``.
+        odd, twos = old - new, 0
+        while odd % 2 == 0:
+            odd, twos = odd // 2, twos + 1
+        half = (odd - 1) // 2
+        power += add(half)
+        code += ["a = a * a", *["a = a + a"] * twos]
+        power += add(new - half * half * 2**twos)
+    # The floor took off less than 1 in all, so round up.
+    code.append("i = i * a")
+    constant(2**power - 1)
+    code.append("i = i + a")
+    constant(2**power)
+    code.append("i = i / a")
+    return code
+
+
+def compile_two(machine: Machine, start: tuple[int, int]) -> tuple[str, str]:
+    """Return a program on ``a`` and ``i`` alone, and its input.
+
+    ``i`` is ``3^x 5^y`` times a prime for the state.
     """
     machine = machine[:-REPORTING]
-    halt, code = len(machine), []
-
-    def here(state: int) -> None:
-        code.append("d = i - i")
-        code.extend(["d = d + i"] * state)
-        code.extend(["c = e - d", "c = c * c", "c = c + i", "c = i / c"])
-
-    def move(old: int, new: int, when: str) -> None:
-        code.extend([f"e = e {'+' if new > old else '-'} {when}"] * abs(new - old))
-
-    def times(prime: int) -> None:
-        """Multiply ``a`` by ``prime`` where ``c`` is 1."""
-        code.append("d = a * c")
-        code.extend(["a = a + d"] * (prime - 1))
-
-    here(0)
-    code.append("a = a + c")
-    for prime, value in zip((2, 3), start, strict=True):
-        for _ in range(value):
-            times(prime)
-    move(0, 1, "c")
-    for state, (op, arg, *to) in enumerate(machine, 1):
-        prime = 2 + arg
-        here(state)
+    size = len(machine)
+    # State ``s`` has a second prime, for a decrement that stays in it.
+    primes = [
+        n
+        for n in range(7, 40 * size + 40)
+        if all(n % d for d in range(2, isqrt(n) + 1))
+    ]
+    again = primes[size + 1 :]
+    rules = []
+    for state, (op, arg, *to) in enumerate(machine):
+        here, counter = primes[state], 3 + 2 * arg
+        first, *other = (primes[min(j, size)] for j in to)
         if op == "inc":
-            times(prime)
-            move(state, to[0] + 1, "c")
+            rules.append((here, first * counter))
             continue
-        # ``d`` is 1 if ``prime`` divides ``a`` and this is the state.
-        code += ["b = i + i", *["b = b + i"] * (prime - 2)]
-        code += ["d = a / b", "d = d * b", "d = a - d", "d = d * d", "d = d + i"]
-        code += ["d = i / d", "d = d * c", "b = a / b", "b = b * d"]
-        code += ["a = a - b"] * (prime - 1)
-        move(to[1], to[0], "d")
-        move(state, to[1] + 1, "c")
-    # Print 1 + a, by dividing by 0.
-    here(halt + 1)
-    code += ["d = a * c", "c = i - c", "i = i + d", "d = d / c"]
-    return "\n".join(code)
+        stays = first == here
+        rules.append((here * counter, again[state] if stays else first))
+        rules.append((here, other[0]))
+        if stays:
+            rules.append((again[state], here))
+    code = [
+        line for old, new in rules if old != new for line in _rule(old, new)
+    ] + _rule(primes[size], 0)
+    return "\n".join(code), str(3 ** start[0] * 5 ** start[1] * primes[0])
 
 
-def _run_number(code: str) -> str:
-    """Return the counters from the printed ``1 + 2^x 3^y``."""
-    value = int(native_runner(run)(code, "1")) - 1
+def _run_two(program: tuple[str, str]) -> str:
+    """Return the counters from the printed ``2^k 3^x 5^y``."""
+    code, stdin = program
+    assert set(code) <= set("ai=+-*/ \n")
+    value = int(native_runner(run)(code, stdin))
     counts = []
-    for prime in (2, 3):
-        count = 0
+    for prime in (2, 3, 5):
+        counts.append(0)
         while value % prime == 0:
             value //= prime
-            count += 1
-        counts.append(count)
+            counts[-1] += 1
     assert value == 1
-    return "1" * counts[0] + "0" + "1" * counts[1]
+    return "1" * counts[1] + "0" + "1" * counts[2]
 
 
-def test_one_number_is_enough() -> None:
-    check_compiler(compile_number, _run_number)
+def test_two_registers_are_enough() -> None:
+    check_compiler(compile_two, _run_two)
+
+
+def test_two_registers_run_forever_too() -> None:
+    stdin = compile_two(reporting(SPIN), (2, 0))[1]
+    check_endless(
+        "Blindfolded Arithmetic",
+        lambda machine, start: compile_two(machine, start)[0],
+        stdin=stdin,
+    )

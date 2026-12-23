@@ -16,7 +16,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | REFRACTRAN | its one number | finite-state |
 | SendStuff | its one number, with two sends waiting | one stack |
 | Algebraic Programming Language | functions of one argument | no data |
-| Blindfolded Arithmetic | one register, and the state in another | finite-state |
+| Blindfolded Arithmetic | [two registers](#blindfolded-arithmetic), one of them scratch | the input does not matter |
 | Piet | one number on the stack and [one item above it](#piet) | one stack |
 | Q-BAL | one variable | finite-state, but for the line number |
 | Shakespeare | one character with a value | no data |
@@ -48,14 +48,38 @@ Each has a second compiler in its class test that does this. They run the 162 ma
 **Nothing bounded is needed besides,** but in Blindfolded Arithmetic, Piet and Whitespace.
 
 - **Algebraic Programming Language.** Each function has the number as its one argument.
-- **Blindfolded Arithmetic.** The number is `a`. The program runs over and over with no jumps,
-  so the state is a number too, in `e`, which picks the lines that act; it stays below the count
-  of states. `b`, `c` and `d` are set before they are read on each pass, and `i` is the input, 1.
+- **Blindfolded Arithmetic.** The number is `i`, and holds the state too. Each rule sets `a` before it
+  reads it: [below](#blindfolded-arithmetic).
 - **Piet.** The state is the place in the picture, and the stack holds two items at most: [below](#piet).
   With every value bounded the stack can still grow, as a loop that pushes 1 does, so one fewer is one stack.
 - **Q-BAL.** The number is the one variable. The remainder is added to the line number at once.
 - **Shakespeare.** Two characters, and only Juliet's value matters. Romeo speaks, and his value is only set to be
   printed. With one character nothing has a value but 0, since a sentence sets the other one on stage.
+
+### Blindfolded Arithmetic
+
+**Two.** `i` starts as the input, `n = 3^x 5^y P`, with a prime `P` for each state. The program is a list of
+rules "if `q` divides `n`, multiply it by `p / q`", which run in order, over and over. An increment in state
+`P` is `P -> 3P'`. A decrement is `3P -> P'` and then `P -> P''`; if `P' = P`, the first goes to a second
+prime for the state, and a third rule leads back. Each rule uses only `a` besides:
+
+1. A constant `c` is `a = c i`, by doubling and adding `i`, and then `a / i`. To add `c` to `a`, multiply
+   it by `i` first. Bits of `c` add `i`, `2i`, `4i` and so on, so `i` ends up doubled; step 5 undoes it.
+2. Take `2^k` above `p` and `q`, and `M = floor(2^k n / q)`. It is 0 mod `2^k` iff `q` divides `n`.
+3. A residue mod `2^k` needs only doubling: `a = i / 2^k`, doubled `k` times, and `a = i - a`.
+4. `(M + a - 1) / M` is `b`, 0 if the residue is 0 and else 1. `(b + c)^2 = c^2 + (2c + 1) b`, so
+   squaring, doubling and adding a constant make it `p` for 0 and `q` for 1.
+5. Multiply `M` by that and divide by `2^k`, rounded up. The floor in 2 took off less than 1 of this, so
+   it is `n p / q` or `n`.
+
+To halt in state `P`, divide by `b` for `q = P`: `i` is then `2^k 3^x 5^y`.
+
+**One.** If it is not `i` it starts at 0, and if it is `i` it starts positive. `+` and `*` keep 0 and positive
+as they are, `-` gives 0, and `/` gives 1 or halts. So whether and when it halts does not depend on the
+input, and it is within two passes or never.
+
+[The test](../../src/esolangs/languages/blindfolded_arithmetic/tests/test_blindfolded_arithmetic_class.py) runs
+the 162 machines on `a` and `i` alone, in at most 1,422 lines.
 
 ### Whitespace
 
