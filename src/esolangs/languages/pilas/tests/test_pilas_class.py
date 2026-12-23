@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from esolangs.languages.pilas.interpreter import run
+from esolangs.languages.pilas.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     Machine,
@@ -103,8 +104,19 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 _run = native_runner(run)
 
 
+def _run_low(code: str) -> str:
+    """Return the output, having checked the heights of the stacks."""
+    machine = _Machine(code, ScriptedIO(""))
+    while not machine.halted:
+        machine.step()
+        first, second = machine.state.stks
+        assert len(first) <= 4
+        assert len(second) <= 3
+    return _run(code)
+
+
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
-    check_compiler(compile_machine, _run)
+    check_compiler(compile_machine, _run_low)
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
