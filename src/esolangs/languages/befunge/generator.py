@@ -26,7 +26,7 @@ Decisions:
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import cached_property
 from math import isqrt
 
@@ -348,8 +348,7 @@ def _constant(inputs: int, bit: str, width: int | None) -> str:
     if width < 4 and len(header) < 25:
         return "\n".join("v" + header)
     columns = max(4, width)
-    rows = (len(header) + columns - 3) // (columns - 2)
-    return "\n".join(_fold_header(header, columns, rows))
+    return "\n".join(_fold_header(lambda _rows: header, columns))
 
 
 def _area(program: str) -> tuple[int, int]:
@@ -406,22 +405,28 @@ def _plain_befunge(table: str, reads: str, width: int | None) -> str:
         # cells fit the 80 columns ([ablations.header_folding]).  Narrower
         # widths still fold below.
         return "\n".join(_rows(header, table, columns))
-    header_rows = _header_rows(header_bound, columns)
-    header = _header(reads, literal, _literal(header_rows))
-    folded = _fold_header(header, columns, header_rows)
+    folded = _fold_header(lambda rows: _header(reads, literal, rows), columns)
     folded.extend(table[base : base + columns] for base in range(0, count, columns))
     return "\n".join(folded)
 
 
-def _fold_header(header: str, columns: int, header_rows: int) -> list[str]:
-    """Return alternating instruction rows with the reserved table offset."""
+def _fold_header(build: Callable[[str], str], columns: int) -> list[str]:
+    """Return ``build(rows)`` as alternating instruction rows, ``rows`` of them.
+
+    The header pushes its own row count to address the table below it.  A
+    longer count only lengthens it, so the count climbs to a fixed point and
+    no row is left blank.
+    """
+    step = columns - 2
+    count = 1
+    while (rows := -(-len(header := build(_literal(count))) // step)) != count:
+        count = rows
     folded = []
-    for row, base in enumerate(range(0, len(header), columns - 2)):
-        payload = header[base : base + columns - 2].ljust(columns - 2)
+    for row, base in enumerate(range(0, len(header), step)):
+        payload = header[base : base + step].ljust(step)
         folded.append(
             ">" + payload + "v" if row % 2 == 0 else "v" + payload[::-1] + "<"
         )
-    folded.extend("" for _ in range(header_rows - len(folded)))
     return folded
 
 
@@ -442,11 +447,10 @@ def _packed_befunge(
         # one row below the address encoded in g (n=8 parity, width=10).
         bound += len(_literal(header_rows)) - 1
         columns = min(80, max(requested, _min_columns(count, bound)))
-        header_rows = _header_rows(bound, columns)
     literal = _literal(columns)
     # For u = row % 6, its binary digits build 2**u without a loop:
     # (1+u%2)*(1+3*((u//2)%2))*(1+15*(u//4)).
-    header = (
+    decode = (
         "0"
         + reads
         + ":6%:2%1+\\:2/2%3*1+\\4/35**1+**\\6/:"
@@ -454,11 +458,9 @@ def _packed_befunge(
         + "%\\"
         + literal
         + "/"
-        + _literal(header_rows)
-        + "+g48*-\\/2%"  # 48* is 32, the packed chr offset
-        + _END
     )
-    folded = _fold_header(header, columns, header_rows)
+    # 48* is 32, the packed chr offset.
+    folded = _fold_header(lambda rows: f"{decode}{rows}+g48*-\\/2%{_END}", columns)
     if data is None:
         data = packed_cells(truth_table, 6, offset=32)
     folded.extend(data[base : base + columns] for base in range(0, count, columns))

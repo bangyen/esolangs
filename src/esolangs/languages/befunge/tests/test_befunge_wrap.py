@@ -232,7 +232,7 @@ def _shape(program: str) -> tuple[int, int, int]:
     [
         (1, 11, (5, 1, 5)),  # this seed is constant; no lookup header
         (4, 20, (79, 4, 20)),
-        (7, 1, (170, 21, 8)),  # the packed row floor of the narrowest request
+        (7, 1, (168, 19, 8)),  # the packed row floor of the narrowest request
         (11, 1, (500, 21, 23)),  # the packed count's ceiling sets 23 columns
         (13, 1, (1522, 23, 67)),  # the packed lookup's row floor
     ],
@@ -248,8 +248,8 @@ def test_requested_width_builds_the_exact_grid(
     ("table", "shape"),
     [
         ("1" * 16, (20, 3, 6)),
-        ("0010001010001001", (74, 7, 13)),  # the crossing's side + 2 wins
-        (_seeded(6), (130, 8, 16)),
+        ("0010001010001001", (73, 6, 13)),  # the crossing's side + 2 wins
+        (_seeded(6), (135, 8, 16)),  # ties the packed grid's area
         (_seeded(7), (143, 8, 19)),
         (_seeded(11), (484, 15, 32)),
     ],
@@ -421,3 +421,17 @@ def test_balance_races_the_counted_grids() -> None:
     """XOR's one-row parity beats every lookup grid: side 7 against 12."""
     source = esolangs.generate("Befunge", "0110", balance=True).source
     assert source == "&&+2%.@"
+
+
+def test_a_folded_header_leaves_no_empty_row() -> None:
+    """The row count in the header is the count it folds to, not a bound.
+
+    A bound left n=4 and 5 balanced with an empty row, 12-14% of the area.
+    """
+    for n in range(2, 9):
+        table = _seeded(n)
+        for options in ({"balance": True}, *({"width": w} for w in (1, 8, 10, 16))):
+            artifact = esolangs.generate("Befunge", table, **options)
+            assert all(artifact.source.split("\n")), (n, options)
+            for row in (0, len(table) // 3, len(table) - 1):
+                assert artifact.evaluate(row_bits(row, n)).answer == table[row]
