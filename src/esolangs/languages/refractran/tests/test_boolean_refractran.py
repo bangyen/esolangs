@@ -103,7 +103,7 @@ def _check_constants() -> None:
 
 
 def _check_marked_paths() -> None:
-    for table in ("10", "1101", "0110", "00110110", "00010111"):
+    for table in ("10", "1101", "0110", "00110110", "00101101", "00010111"):
         n = len(table).bit_length() - 1
         for options in ({}, {"width": 1}, {"balance": True}):
             language = esolangs.Language("REFRACTRAN")
@@ -132,7 +132,8 @@ def _check_marked_paths() -> None:
                 max_steps = max(steps, max_steps)
                 max_bits = max(measured.bits, max_bits)
 
-    table = "00110110"
+    # No two inputs interchange, so the diagram is what ships.
+    table = "00101101"
     marks = generator.edge_marks
     with (
         patch.object(
