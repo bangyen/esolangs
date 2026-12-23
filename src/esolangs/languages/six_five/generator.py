@@ -36,8 +36,13 @@ from esolangs.generation.helpers import (
     subtree_ids,
     subtree_slot,
 )
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, input_weights, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -107,21 +112,23 @@ def _drop_final_halt(program: str) -> str:
 def _six_five(truth_table: str) -> str:
     plain = _six_five_plain(truth_table)
     n = _validate_truth_table(truth_table)
-    essential = essential_inputs(truth_table, n)
-    counts = symmetric_outputs(read_at(truth_table, essential, n), len(essential))
-    if counts is None or len(essential) < 2:
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
         return plain
-    return min(plain, _six_five_counted(counts, essential, n), key=len)
+    return min(plain, _six_five_counted(counted), key=len)
 
 
-def _six_five_counted(counts: str, essential: Sequence[int], n: int) -> str:
+def _six_five_counted(counted: WeightedLookup) -> str:
     """Return the program whose pointer counts the essential inputs' ones.
 
     The answers by count stand in every other cell left of the origin, the
     count of all ones nearest it; a read in the cells between steps right
     on a 1, and the last step lands one cell right, on the count's answer.
-    Majority at n=12: 3,431 -> 125 chars.
+    A class of interchangeable inputs steps its weight: past the first, each
+    test finds a blank cell, never a held 0, and steps again.
+    At n=12 majority is 3,431 -> 125 chars and two classes of six 3,862 -> 339.
     """
+    weights, counts = counted
     # Ones as 1 over blank zeros, or every answer as 5 or 6: the shorter.
     marks, lift = min(
         (["62" if bit == "1" else "" for bit in counts], 48),
@@ -130,8 +137,8 @@ def _six_five_counted(counts: str, essential: Sequence[int], n: int) -> str:
     )
     paint = "3" + "33".join(reversed(marks)) + "3"
     reads = "".join(
-        "B" + _SIX_FIVE_TREE_NORMALIZE + "7V1" if k in essential else "B"
-        for k in range(n)
+        "B" + _SIX_FIVE_TREE_NORMALIZE + "7V1" * weight if weight else "B"
+        for weight in weights
     )
     return paint + reads + "13" + _six_five_const(lift) + "A0"
 

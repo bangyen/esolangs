@@ -356,7 +356,8 @@ class TestSixFive:
         # from 219: its and/or-shaped wins now tie the stream build; 198
         # once the copy node retired; 200 after native constants lose one move.
         # 200 once both drop a closing halt: four wins were that ``0``.
-        assert improved == 200
+        # 214 once two classes of interchangeable inputs step a pointer.
+        assert improved == 214
 
     def test_the_guarded_walk_has_linear_source(self) -> None:
         for n in range(1, 13):
