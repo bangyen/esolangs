@@ -5,8 +5,6 @@ import random
 import pytest
 
 import esolangs
-from esolangs.generation.projection import counted_lookup, input_weights
-from tests.support.witness_tables import narrow_automaton, row_bits
 
 # ``-`` is ignored.  The last input shares the heavier weight in the first, the
 # first read is not the unit weight in either, and once an ``a`` is set the
@@ -41,19 +39,3 @@ def test_classes_count_whatever_order_they_are_read_in(language: str) -> None:
         for row in {0, (1 << n) - 1, *random.Random(n).sample(range(1 << n), 14)}:
             bits = [int(bit) for bit in rows[row]]
             assert artifact.evaluate(bits).answer == table[row], (order, rows[row])
-
-
-@pytest.mark.parametrize("language", ["Unlambda", "Yayimhere-like esolang II"])
-def test_a_weight_can_be_a_large_part_of_the_table(language: str) -> None:
-    """Two alike inputs of fourteen weigh 4,096.
-
-    Unlambda's numeral recursed once a unit; Yayimhere's step abstracted every
-    level again.
-    """
-    table = narrow_automaton(14, 12, 5)
-    weighted = counted_lookup(input_weights(table, 14))
-    assert weighted is not None
-    assert max(weighted.weights) == 4096
-    artifact = esolangs.generate(language, table)
-    for row in (0, 5000, 12287, 16383):
-        assert artifact.evaluate(row_bits(row, 14)).answer == table[row]

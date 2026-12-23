@@ -16,7 +16,11 @@ from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import constant_programs, verify_generated
+from tests.support.generator_support import (
+    assert_a_heavy_class,
+    constant_programs,
+    verify_generated,
+)
 
 
 @pytest.mark.medium  # both builds of 456 tables: 0.95s alone
@@ -159,3 +163,8 @@ def test_the_pair_tree_still_ships_for_two_rows() -> None:
     program = unlambda(table)
     assert program == boolean._pair_tree(boolean.SubtreeDiagram(table), n)
     assert _evaluate("Unlambda", program, inputs=n) == table
+
+
+def test_a_weight_can_be_a_large_part_of_the_table() -> None:
+    """The numeral once recursed a unit at a time."""
+    assert_a_heavy_class("Unlambda")

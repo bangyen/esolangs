@@ -12,6 +12,7 @@ from esolangs.languages.yayimhere_like_esolang_ii.generator import (
 from esolangs.languages.yayimhere_like_esolang_ii.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.fixtures import text
+from tests.support.generator_support import assert_a_heavy_class
 
 
 def test_identity_echoes_bytes_and_halts() -> None:
@@ -376,3 +377,8 @@ def test_the_decoder_skips_ignored_inputs_among_its_own(held: int) -> None:
         while not machine.halted:
             machine.step()
         assert (io.getvalue(), io.progress()) == (table[row], n)
+
+
+def test_a_weight_can_be_a_large_part_of_the_table() -> None:
+    """The step once abstracted every level again."""
+    assert_a_heavy_class("Yayimhere-like esolang II")

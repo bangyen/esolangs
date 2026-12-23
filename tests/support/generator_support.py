@@ -7,6 +7,7 @@ from math import isqrt
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.generation.projection import counted_lookup, input_weights
 from esolangs.registry import resolve
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime._vm_adapter import _capture_workspace
@@ -14,7 +15,7 @@ from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _DEFAULT, _Default, _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.execution import run_observed
-from tests.support.witness_tables import parity, row_bits
+from tests.support.witness_tables import narrow_automaton, parity, row_bits
 
 
 def generator_for(language: str):
@@ -101,6 +102,17 @@ def assert_interior_prefix_lookup(name: str, characters: int) -> None:
     artifact = language.generate(table)
     assert len(artifact.source) == characters
     assert_saved_rows(language, artifact, table, (0, 383, 384, 385, 511, 512, 1023))
+
+
+def assert_a_heavy_class(name: str) -> None:
+    """Assert four rows of a table where two alike inputs of 14 weigh 4,096."""
+    table = narrow_automaton(14, 12, 5)
+    weighted = counted_lookup(input_weights(table, 14))
+    assert weighted is not None
+    assert max(weighted.weights) == 4096
+    artifact = esolangs.generate(name, table)
+    for row in (0, 5000, 12287, 16383):
+        assert artifact.evaluate(row_bits(row, 14)).answer == table[row]
 
 
 def assert_native_rows(
