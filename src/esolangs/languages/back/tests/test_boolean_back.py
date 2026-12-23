@@ -223,7 +223,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 30772
+        assert three_input_corpus_size("Back") == 26444
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""

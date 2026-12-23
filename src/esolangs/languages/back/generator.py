@@ -11,7 +11,8 @@ From ten inputs a chunk route races them: a top tree writes each leaf's
 ``2^m`` table bits into fresh cells left of the tape, and a mux over the
 last ``m`` inputs reads one back into cell ``n``.  A table symmetric in the
 inputs it reads counts its zeros in two rows (``_counted``): majority at
-n=12 is 100 cells against the comb's 2,009.
+n=12 is 100 cells against the comb's 2,009.  Classes of interchangeable
+inputs count by weight in four rows (``_weighed``).
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
@@ -51,7 +52,11 @@ from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.grid import grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -497,6 +502,62 @@ def _counted(table: str, weights: Sequence[int]) -> TemplateLayout | None:
     return _render(rows)
 
 
+def _weighed(table: str, weights: Sequence[int]) -> TemplateLayout | None:
+    r"""Return four rows summing the weights of the zero inputs, or None.
+
+    As :func:`_counted`, but an input of weight w > 1 leaves a one on a zero
+    input and ``+\\`` then detours to mark w cells in all, so the run of
+    ones is the sum.  Row 0 reads east, its detours on row 1, and starts the
+    walk back; row 3 runs west over the hops, theirs on row 2.  The answer
+    goes to the cell past the longest run, the tape's last.  Two classes of
+    six at n=12: 2,993 -> 920 cells.
+    """
+    counted = counted_lookup(WeightedLookup(tuple(weights), table))
+    if counted is None or max(counted.weights) < 2:
+        return None
+    span = len(counted.table) - 1
+    sums = counted.table[::-1]
+    changes = [t for t in range(1, span + 1) if sums[t] != sums[t - 1]]
+    lanes: list[tuple[TemplateToken, str]] = []
+    for weight in counted.weights:
+        lanes.append((_BACK_INPUT, " "))
+        if weight < 2:
+            lanes.append((">" if weight else "-", " "))
+            continue
+        block = ">" + "->" * (weight - 1)
+        lanes += zip(
+            " +\\" + " " * len(block) + "+/", "  \\" + block + " /", strict=True
+        )
+    reads = len(lanes)
+    # The run and the zeros around it are span + 2 cells; ignored inputs can
+    # leave that short of n + 1, so the walk back overshoots.
+    spare = max(0, len(weights) - span - 1)
+    walk = "<" + "+<" * span + "<" * spare
+    walk += ">" * (spare + changes[0]) + "-" * (sums[0] == "1")
+    lanes += [(cell, " ") for cell in walk]
+    walked = len(lanes)
+    for old, new in pairwise(changes):
+        hop = new - old
+        block = ">" * hop + "-" + "<" * hop
+        main = "+\\" + " " * len(block) + "+/" + ">" * hop
+        lanes += zip(main, " \\" + block + " /" + " " * hop, strict=True)
+    far = ">" * (span + 1 - changes[-1])
+    lanes += zip("+\\" + far + " +/*", " \\" + far + "- / ", strict=True)
+    # A skip must not straddle the turn, nor the hops' lanes swap sides.
+    turn = min(walked, max(reads, -(-len(lanes) // 2)))
+    while turn > reads and lanes[turn - 1][0] == "+":
+        turn -= 1
+    width = max(turn, len(lanes) - turn)
+    rows: list[dict[int, TemplateToken]] = [{width: "\\"}, {}, {}, {width: "/"}]
+    for i, (cell, aside) in enumerate(lanes):
+        east = i < turn
+        column = i if east else width - 1 - (i - turn)
+        rows[0 if east else 3][column] = cell
+        if aside != " ":
+            rows[1 if east else 2][column] = aside
+    return _render(rows)
+
+
 def back(truth_table: str, width: int | None = None) -> str:
     """Build a Back template; ``truth_table`` has length ``2**n``, MSB first."""
     return _layout(truth_table, width).source
@@ -569,7 +630,7 @@ def _layout(
         if shared is not None:
             default = min(default, shared, key=lambda layout: grid_rank(layout.source))
         if width is None:
-            counted = _counted(table, weights)
+            counted = _counted(table, weights) or _weighed(table, weights)
             default = min(
                 [default, *packed, *([counted] if counted else [])],
                 key=lambda layout: grid_rank(layout.source),
@@ -588,7 +649,7 @@ def _layout(
     )
     if shared is not None:
         candidates.append(shared)
-    if (counted := _counted(table, weights)) is not None:
+    if counted := _counted(table, weights) or _weighed(table, weights):
         candidates.append(counted)
     return min(candidates, key=lambda layout: balance_score(layout.source))
 
