@@ -13,6 +13,12 @@ one stands once, east of it, and the arms above send its code; ``deep``
 shares their own subtables in turn.  Every cut of at most ``_SHARED`` blocks
 races the plain tree ([ablations.shared_blocks]).
 
+A wire-fed block kills its own code just east of its tap, so a label lives
+only from its join to its target's tap.  With every subtable under the root
+shared, :meth:`_Tree.windowed` gives a block the least code no tap in that
+stretch holds: a table symmetric in its inputs has about n^2/2 blocks and
+codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,983 -> 17,030 chars).
+
 An input a node ignores needs no split: its cod swims over the read dot and
 on to the next, which overwrites the bit.  A constant subtable of height h
 splits before its h reads: one copy lands on the dots and dies on ``-``, and
@@ -64,6 +70,7 @@ Decisions:
 
 from collections import Counter
 from functools import cache
+from itertools import count
 from typing import Literal, NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -226,6 +233,7 @@ class _Tree:
         deep: bool = False,
         answers: bool = False,
         echo: bool = False,
+        capped: bool = True,
     ) -> list[_Block] | None:
         """Return the drawing west to east, or ``None`` past ``_SHARED``.
 
@@ -293,7 +301,7 @@ class _Tree:
         code = top = max(self.n + 1 - cut, cut + 1)
         tree_blocks = len(drawn)
         for height in range(cut, 0, -1):
-            if len(codes) + len(uses[height]) > _SHARED:
+            if capped and len(codes) + len(uses[height]) > _SHARED:
                 return None
             for name, _ in uses[height].most_common():
                 code += 1
@@ -307,6 +315,54 @@ class _Tree:
         if answers:
             return _chain(drawn)
         return self.number(drawn[:tree_blocks], drawn[tree_blocks:], cut, top)
+
+    def windowed(self, *, echo: bool = False) -> list[_Block] | None:
+        """Share every subtable under the root, coded by its label's stretch.
+
+        A label passes the taps between its join and its target's, so a
+        block takes the least code none of the taps east of its westmost
+        emitter holds, and a tap kills the smaller labels that pass it and
+        the answers.  ``None`` if a stretch holds more than ``_SHARED`` taps,
+        which keeps every code, and so a trap's laps, at most ``_SHARED + 3``.
+        """
+        drawn = self.blocks(
+            self.n - 1, deep=True, answers=True, echo=echo, capped=False
+        )
+        if not drawn or any(block.feed != "wire" for block in drawn[1:]):
+            return None
+        at = {block.code: i for i, block in enumerate(drawn) if i}
+        sends = [
+            [at[label] for label in (block.south, block.east) if label in at]
+            for block in drawn
+        ]
+        west = list(range(len(drawn)))
+        for i, targets in enumerate(sends):
+            for j in targets:
+                west[j] = min(west[j], i)
+        if any(j - i - 1 > _SHARED for j, i in enumerate(west)):
+            return None
+        code = [0] * len(drawn)
+        for j in range(1, len(drawn)):
+            held = {code[k] for k in range(west[j] + 1, j)}
+            code[j] = next(c for c in count(3) if c not in held)
+        passing: list[set[int]] = [set() for _ in drawn]
+        for i, targets in enumerate(sends):
+            for j in targets:
+                for k in range(i + 1, j):
+                    passing[k].add(code[j])
+
+        def local(label: int) -> int:
+            return code[at[label]] if label in at else label
+
+        out = []
+        for k, block in enumerate(drawn):
+            east = None if block.east is None else local(block.east)
+            sent = block._replace(south=local(block.south), east=east)
+            if k:
+                kills = {1, 2} | {label for label in passing[k] if label < code[k]}
+                sent = sent._replace(code=code[k], kills=tuple(sorted(kills)))
+            out.append(sent)
+        return _chain(out)
 
     def number(
         self, tree: list[_Block], shared: list[_Block], cut: int, top: int
@@ -544,6 +600,8 @@ def cod(truth_table: str) -> str:
             for cut, deep, answers in options
             if (drawn := tree.blocks(cut, deep=deep, answers=answers, echo=echo))
         ]
+        if n > 2 and len(options) > 1 and (drawn := tree.windowed(echo=echo)):
+            raced.append(drawn)
         _, rise, best = min(
             (_area(Counter(drawn), rise), rise, i)
             for i, drawn in enumerate(raced)

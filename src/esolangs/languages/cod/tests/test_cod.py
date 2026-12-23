@@ -140,6 +140,37 @@ def test_every_cut_answers_every_row(*, cut: int, deep: bool, rise: int) -> None
         assert _wrong(_draw(drawn, rise), table)
 
 
+@pytest.mark.parametrize("profile", ["0110100", "0001111", "0101010", "0010011"])
+def test_windowed_codes_answer_every_row(profile: str) -> None:
+    """A symmetric table's blocks reuse codes outside each label's stretch."""
+    table = "".join(profile[row.bit_count()] for row in range(64))
+    drawn = _Tree(table, 6).windowed()
+    assert drawn is not None
+    assert max(block.code for block in drawn) <= 6 + 3
+    for rise in (0, 3):
+        assert _wrong(_draw(drawn, rise), table) == []
+    # Positive control: a code reused inside a stretch catches the wrong
+    # label or leaves one bouncing in a trap; either way a row fails.
+    first, second = drawn[1].code, drawn[2].code
+
+    def same(label: int) -> int:
+        return first if label == second else label
+
+    broken = [
+        block._replace(
+            code=same(block.code),
+            south=same(block.south),
+            east=None if block.east is None else same(block.east),
+        )
+        for block in drawn
+    ]
+    program = _draw(broken, 0)
+    assert any(
+        _ticks(program, " ".join(f"{row:06b}"), 20_000) != (table[row], True)
+        for row in range(64)
+    )
+
+
 def test_a_low_label_under_an_upper_block_keeps_its_arm_nonnegative() -> None:
     # A join below minus its label once left the arm one high, and two cods met.
     n = 8

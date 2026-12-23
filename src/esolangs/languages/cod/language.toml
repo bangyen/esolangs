@@ -76,7 +76,7 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["tree"]
-qualification = "a pre-order read tree on one eastward wire whose small subtables stand once at its end; each cod carries its target's code and one-sided U-traps sieve it"
+qualification = "a pre-order read tree on one eastward wire whose small subtables stand once at its end; each cod carries its target's code and one-sided U-traps sieve it; with every subtable shared a block takes the least code no tap in its label's stretch holds"
 
 [resource_evidence]
 version = 3
