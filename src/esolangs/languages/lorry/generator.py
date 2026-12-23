@@ -36,7 +36,7 @@ from itertools import pairwise
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -221,9 +221,7 @@ def lorry(truth_table: str) -> str:
         candidates.append(head + _body(table, n, essential))
     if 0 < len(essential) < 11:
         candidates.append(_body(truth_table, n, essential, reverse=True))
-    counted = _counted(_project(truth_table, n, essential), n, essential)
-    if counted is not None:
-        candidates.append(counted)
+    candidates += _counted(_project(truth_table, n, essential), n, essential)
     return min(map(_last_move, candidates), key=len)
 
 
@@ -252,27 +250,25 @@ def _project(truth_table: str, n: int, essential: list[int]) -> list[int]:
     return t
 
 
-def _counted(t: list[int], n: int, essential: list[int]) -> str | None:
+def _counted(t: list[int], n: int, essential: list[int]) -> list[str]:
     """Index the table by how many of each interchangeable group are 1.
 
     Inputs the table cannot tell apart share one unary weight, so a group
     of g is a digit of g + 1 values, not 2^g rows: a symmetric table has
-    e + 1.  None when no two inputs interchange.
+    e + 1.  Another program indexes by the least weights whose sum decides
+    the table (:func:`counted_lookups`).
     """
-    counted = counted_lookup(
-        WeightedLookup((1,) * len(essential), "".join(map(str, t)))
-    )
-    if counted is None:
-        return None
-    weights = counted.weights
-    table = list(map(int, counted.table))
-    prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
-    prefix += "".join(
-        _add(k, weights[i])
-        for i, k in enumerate(essential)
-        if (k, weights[i]) != (1, 1)
-    )
-    return _chain(table, n, prefix)
+    drain = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
+    programs = []
+    projected = WeightedLookup((1,) * len(essential), "".join(map(str, t)))
+    for weights, answers in counted_lookups(projected):
+        prefix = drain + "".join(
+            _add(k, weights[i])
+            for i, k in enumerate(essential)
+            if (k, weights[i]) != (1, 1)
+        )
+        programs.append(_chain(list(map(int, answers)), n, prefix))
+    return programs
 
 
 def _guard(count: int, delta: int | None = None) -> str:
