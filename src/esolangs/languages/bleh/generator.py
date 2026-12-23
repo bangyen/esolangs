@@ -11,11 +11,13 @@ character other than ``0`` or ``1``, or EOF, stops the run.  For AND:
     main:=z::debug s(s(0,0),s(0,1));
 
 From four inputs literals of four answers a byte, nested in the same
-selectors, race the diagram (:func:`packed`).
+selectors, race the diagram (:func:`packed`).  Where two inputs
+interchange, one literal of answers by class count races both
+(:func:`_counted`): majority at n=12 605 -> 121 chars.
 
 Size:
     O(T) text: the packed lookup caps the diagram;
-    n=8 constant zero: 97 chars; n=4 parity: 137 chars, n=10 random 1847: 567 chars.
+    n=8 constant zero: 97 chars; n=4 parity: 97 chars, n=10 random 1847: 567 chars.
 """
 
 from collections import Counter
@@ -23,7 +25,12 @@ from string import ascii_letters
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+)
 from esolangs.generation.reflow import balance_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -54,11 +61,47 @@ def bleh(truth_table: str) -> str:
         _Diagram(truth_table, quads, skips) for quads in (0, 1) for skips in (0, 1)
     ]
     diagram = min(plans, key=lambda plan: plan.size)
+    best = diagram.emit()
     if n >= 4:
         lookup = packed(truth_table, n)
         if len(lookup) < diagram.size:
-            return lookup
-    return diagram.emit()
+            best = lookup
+    counted = _counted(truth_table, n)
+    return counted if counted is not None and len(counted) < len(best) else best
+
+
+def _counted(truth_table: str, n: int) -> str | None:
+    """Drop one answer from a bitstring for each set input of a class, or None.
+
+    The literal is :func:`counted_lookup`'s table.  A reader passes it on a
+    ``0`` and on a ``1`` matches off its input's weight in bits, a reader and
+    a dropper a weight; an ignored input is read in a block.  ``h`` takes
+    the first bit left.  A call forces its read before its argument, so the
+    leftmost reader takes the first input.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    letters = "abcdefgijklmnpqrstuvwxy"
+    if 2 * len(set(counted.weights)) > len(letters):
+        # Two rule names a weight; a narrow table at n=14 has more classes.
+        return None
+    names = iter(letters)
+    rules = ["^:std::io=z;"]
+    reader = {}
+    for weight in sorted(set(counted.weights)):
+        if weight == 0:
+            reader[0] = "o"
+            rules.append("o:x={z::next();x};")
+            continue
+        reader[weight], dropper = next(names), next(names)
+        rules.append(
+            f"{reader[weight]}:x={dropper}(z::next(),x);"
+            f'{dropper}:"0",x=x:"1",[{"_," * weight}r..]=r;'
+        )
+    reads = " ".join(reader[weight] for weight in counted.weights)
+    rules.append(f"h:[b,..]=b;main:=z::debug h {reads} {counted.table};")
+    return "".join(rules)
 
 
 #: Letters free for node names: the selectors and ``io`` hold the others.
