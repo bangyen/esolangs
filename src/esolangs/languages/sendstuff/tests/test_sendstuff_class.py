@@ -8,7 +8,8 @@ from collections.abc import Iterator
 
 import pytest
 
-from esolangs.languages.sendstuff.interpreter import run
+from esolangs.languages.sendstuff.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import Machine, check_endless, check_short
 
@@ -149,3 +150,19 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 @pytest.mark.medium
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("SendStuff", compile_machine, steps=400)
+
+
+@pytest.mark.medium
+def test_two_sends_wait_at_most() -> None:
+    """Only the one number grows: the sends left waiting stay at two."""
+    deepest = []
+
+    def measured(program: str) -> str:
+        machine = _Machine(program, ScriptedIO(""))
+        while not machine.halted:
+            deepest.append(len(machine.stack))
+            machine.step()
+        return native_runner(run)(program)
+
+    check_short(compile_machine, measured, count=6)
+    assert max(deepest) == 2

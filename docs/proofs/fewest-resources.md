@@ -13,6 +13,8 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | INTERCAL | two variables that are stashed | one stack |
 | FALSE | the stack, with calls that nest without a limit | one stack |
 | Container, EGL, Emblema, Markont, OwO | two numbers that grow | one counter |
+| REFRACTRAN | its one number | finite-state |
+| SendStuff | its one number, with two sends waiting | one stack |
 | Algebraic Programming Language | functions of one argument | no data |
 | Blindfolded Arithmetic | one register, and the state in another | finite-state |
 | Piet | one number on the stack, under the state | finite-state |
@@ -27,6 +29,12 @@ finitely many values, it is then a machine with one counter or stack, whose halt
   the calls do, which are a stack of places in the source.
 - **Those with two numbers.** Each step changes a number by a bounded amount and tells only which of finitely many cases
   holds. The numbers that stay bounded are part of the control.
+- **REFRACTRAN.** A run is its number, the fraction it has reached and which way it searches. The
+  [proof](turing-completeness.md#the-other-languages) keeps the counters and a history in its powers.
+- **SendStuff.** The [proof](turing-completeness.md#sendstuff) runs the machine as cells in the bits of the
+  one number sent. A node with one target and one result leaves nothing waiting, so only the side chain
+  that prints does, and the class test finds at most two sends waiting. In general what waits is a
+  stack of places and results; with every number bounded, that is all that grows.
 
 ## One number
 
