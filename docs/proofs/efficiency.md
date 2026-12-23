@@ -54,7 +54,7 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 29 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 30 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
@@ -70,6 +70,7 @@ stack, for the reason in the table. Where a round goes past the code of all stat
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
 | A cell holds the place of the top | Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
+| A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx |
 
 Five have a cost that falls due later, but only once for each step:
 
@@ -77,11 +78,15 @@ Five have a cost that falls due later, but only once for each step:
 - Bleh works out a pushed stack when it is first looked at, and keeps the result.
 - `///` moves the halting state past one stack, a bit at a time.
 
+Bruijndejx's [compiler for counters](../../src/esolangs/languages/bruijndejx/tests/test_bruijndejx_class.py) passes a table of
+states to itself, and its machine wraps a passed variable in a new closure without looking it up. So the table is one more link deep
+at each step. Moving 32 bits twice more takes 42,745 steps with it, and 1,600 with the compiler by name.
+
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
-In all 29 the last 4 bits cost exactly twice what the 2 before them do. The control is brainfuck, whose compiler moves
+In all 30 the last 4 bits cost exactly twice what the 2 before them do. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
-This says nothing against the other 22 that are tested, as another compiler may do better.
+This says nothing against the other 21 that are tested, as another compiler may do better.
 
 ### The other ten
 
