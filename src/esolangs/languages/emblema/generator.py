@@ -33,13 +33,15 @@ The template races a shared route (shared.py), one line a level holding
 
 A table symmetric in its essential inputs needs no index: the inputs
 themselves leave twice their count in ``a``, and ``b`` climbs by ``++``
-past a test a count (:func:`_counted`).
+past a test a count (:func:`_counted`).  Inputs that interchange only
+within classes count by a weight a class, into one register or, for two
+classes, one each.
 
 Size:
     Theta(T): 3 chars a test, of 2^h rows with h inputs held; n=4 parity:
     42 chars, n=10 parity: 72 chars by the count (563 by the shared route).
-    The shared route is poly n on narrow tables (mod3_narrow n=16:
-    1,402 chars against the lookup's 174,912).
+    The shared route is poly n on narrow tables (narrow_automaton(16, 4, 1):
+    1,579 chars against the lookup's 15,844).
 """
 
 import re
@@ -49,7 +51,12 @@ from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
@@ -158,25 +165,62 @@ def _layout(
     return layout_fragments(tuple(parts))
 
 
-def _counted(truth_table: str) -> TemplateLayout | None:
-    """Return the program testing twice the essential inputs' count, if symmetric.
+def _counted(truth_table: str) -> list[TemplateLayout]:
+    """Return the programs testing twice a count of the essential inputs.
 
-    An input is ``!!`` or ``++``, so ``a`` ends at twice the count with no
-    doubling; an ignored one lands in ``b`` and is zeroed.  ``!`` then makes
-    ``b`` current (middle band at n=12: 1,965 -> 74 chars).
+    Symmetric: an input is ``!!`` or ``++``, so ``a`` ends at twice the count
+    with no doubling; an ignored one lands in ``b`` and is zeroed.  ``!``
+    then makes ``b`` current (middle band at n=12: 1,965 -> 74 chars).
+
+    Symmetric within classes (:func:`counted_lookup`): the index has a
+    weight a class.  An input of weight w > 1 is read into ``b`` over a
+    ``+``, and ``{!`` w ``+`` ``!}`` adds w(1 + 2 bit) to ``a``; ``b`` then
+    starts at those w's.  Two classes with none ignored also race one
+    register each: ``+{!`` w ``+`` ``!}`` on the heavy class in ``a`` leaves
+    twice the index plus w in ``b``, and ``a`` restarts at w (two equal
+    classes at n=12: 1,757 -> 205 chars).
     """
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
+    if not essential:
+        return []
     counts = symmetric_outputs(read_at(truth_table, essential, n), len(essential))
-    if not essential or counts is None:
-        return None
-    default = max("01", key=lambda bit: (counts.count(bit), bit == counts[-1]))
-    line: _Line = ["st"]
-    kept = set(essential)
-    for i in range(n):
-        line += [_INPUT] if i in kept else ["!", _INPUT, "*!"]
-    line.append("!")
-    for unit in _count([_NAME[bit] for bit in counts], _NAME[default]):
+    if counts is not None:
+        kept = set(essential)
+        line: _Line = ["st"]
+        for i in range(n):
+            line += [_INPUT] if i in kept else ["!", _INPUT, "*!"]
+        return [_tested([*line, "!"], counts)]
+    classes = counted_lookup(input_weights(truth_table, n, essential=essential))
+    if classes is None:
+        return []
+    weights, answers = classes
+    line = ["st"]
+    for weight in weights:
+        if weight > 1:
+            line += ["!+", _INPUT, "{!", "+" * weight, "!}", "*!"]
+        else:
+            line += [_INPUT] if weight else ["!", _INPUT, "*!"]
+    start = sum(weight for weight in weights if weight > 1)
+    layouts = [_tested([*line, "!", "+" * start], answers)]
+    if 0 not in weights and len(set(weights)) == 2:
+        heavy = max(weights)
+        line, on_a = ["st"], True
+        for weight in weights:
+            if (weight == heavy) != on_a:
+                line.append("!")
+                on_a = not on_a
+            line.append(_INPUT)
+        line += ["!"] * (not on_a)
+        line += ["+", "{!", "+" * heavy, "!}", "*", "+" * heavy]
+        layouts.append(_tested(line, answers))
+    return layouts
+
+
+def _tested(line: _Line, answers: str) -> TemplateLayout:
+    """Finish ``line`` with a test an answer, two apart, and the halt lines."""
+    default = max("01", key=lambda bit: (answers.count(bit), bit == answers[-1]))
+    for unit in _count([_NAME[bit] for bit in answers], _NAME[default]):
         line.append("++" if unit == "+" else unit)
     line.append(_NAME[default])
     lines: list[_Line] = [line, [_HALT["1"]], [_HALT["0"]]]
@@ -256,8 +300,7 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
     The lookups race the shared route (shared.py), which loses ties.
     """
     layouts = _lookups(request.table)
-    if (counted := _counted(request.table)) is not None:
-        layouts.append(counted)
+    layouts += _counted(request.table)
     lookup = min(layouts, key=lambda layout: len(layout.source))
     shared = shared_emblema(request.table, len(lookup.source))
     if shared is not None and len(shared.source) < len(lookup.source):
