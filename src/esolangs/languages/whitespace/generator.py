@@ -33,7 +33,7 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     background_prefixes,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -148,8 +148,8 @@ def whitespace(truth_table: str) -> str:
         return "".join(parts)
     best = _lookup(indexed, n, essential, 0, counted=outputs is not None)
     if outputs is None:
-        classes = counted_lookup(input_weights(truth_table, n, essential=essential))
-        if classes is not None:
+        lookup = input_weights(truth_table, n, essential=essential)
+        for classes in counted_lookups(lookup):
             best = min(best, _classed(*classes), key=len)
     if n >= 7 and outputs is None:
         for mask, _ in background_prefixes(indexed):
