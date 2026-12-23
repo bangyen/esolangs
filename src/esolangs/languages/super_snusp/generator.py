@@ -9,6 +9,9 @@ opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
+Inputs that interchange only within classes count by a weight a class
+(:func:`_class_reads`; two classes of six: 141 chars against 1,334).
+
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
@@ -35,6 +38,7 @@ from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     background_prefixes,
+    counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
@@ -135,6 +139,11 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
         weights, projected = tuple(int(i in used) for i in range(n)), outputs
         read = ">,%{<+$"
     lookup = _indexed_lookup(projected, weights, read, 0)
+    if outputs is None:
+        classes = counted_lookup(input_weights(truth_table, n, essential=used))
+        if classes is not None:
+            classed = _packed(classes.table, _class_reads(classes.weights))
+            lookup = min(lookup, classed, key=lambda plan: len(_emit_lookup(plan)))
     if outputs is None and len(projected) >= 256:
         for mask, _ in background_prefixes(projected):
             shifted = "".join(projected[row ^ mask] for row in range(len(projected)))
@@ -146,11 +155,6 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
 def _indexed_lookup(
     projected: str, weights: tuple[int, ...], read: str, mask: int
 ) -> _Lookup:
-    # The projected source is reversed so bit i is row i.
-    value = int(projected[::-1], 2)
-    opposite = (1 << len(projected)) - 1 - value
-    plain, other = _decimal(value), _decimal(opposite)
-    flip = len(other) < len(plain)
     # Keep the persistent 2 above the ASCII offset. Ignored inputs use
     # scratch cell 1, which the next read or literal overwrites.
     # See [ablations.stacked_two_horner] and [ablations.stacked_ascii_zero].
@@ -165,6 +169,54 @@ def _indexed_lookup(
         # doubled or added to: the read cell becomes the accumulator, and the
         # relative run continues one cell right.
         head = ">,%{$" + head[1 + len(read) :]
+    return _packed(projected, head)
+
+
+def _class_reads(weights: tuple[int, ...]) -> str:
+    """Leave in cell 0 a count a class of interchangeable inputs, each weighted.
+
+    Cell 1 takes every read.  A weight-1 bit is added to cell 0.  A heavier
+    class either adds its bit w times, or counts in a cell of its own (2,
+    -1, 3, ...) that is multiplied by w and added once the reads are done:
+    whichever is shorter for it.
+    """
+    heavy = sorted({weight for weight in weights if weight > 1})
+    cells: dict[int, int] = {}
+    for weight in heavy:
+        # The k-th own cell is 2, -1, 3, -2, ...: out and back from cell 1.
+        k = len(cells)
+        cell = k // 2 + 2 if k % 2 == 0 else -(k // 2 + 1)
+        out = (">" if cell > 1 else "<") * abs(cell - 1)
+        back = ("<" if cell > 0 else ">") * abs(cell)
+        own = weights.count(weight) * len(out + back) + len(
+            f">{weight}{{{out}*${{{back}+$"
+        )
+        if own < weights.count(weight) * weight:
+            cells[weight] = cell
+    parts = ["0"]
+    for weight in weights:
+        if weight in cells:
+            cell = cells[weight]
+            out = (">" if cell > 1 else "<") * abs(cell - 1)
+            back = ("<" if cell > 0 else ">") * abs(cell)
+            parts.append(f">,%{{{out}+${back}")
+        elif weight:
+            parts.append(">,%{<" + "+" * weight + "$")
+        else:
+            parts.append(">,<")
+    for weight, cell in cells.items():
+        out = (">" if cell > 1 else "<") * abs(cell - 1)
+        back = ("<" if cell > 0 else ">") * abs(cell)
+        parts.append(f">{weight}{{{out}*${{{back}+$")
+    return "".join(parts)
+
+
+def _packed(projected: str, head: str) -> _Lookup:
+    """Return the lookup of ``projected`` behind ``head``, in its shorter polarity."""
+    value = int(projected[::-1], 2)
+    opposite = (1 << len(projected)) - 1 - value
+    plain, other = _decimal(value), _decimal(opposite)
+    flip = len(other) < len(plain)
     return _Lookup(
         f'"{49 if flip else 48}{{2{{{head}',
         other if flip else plain,
