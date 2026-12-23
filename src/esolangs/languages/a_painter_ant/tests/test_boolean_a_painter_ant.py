@@ -136,7 +136,7 @@ class TestAPainterAnt:
         assert "p" not in _instantiate_apa(template, [1, 1])
         # Input i's run is followed by 2**(n-1-i) E's and SN; the corridor
         # is binary once interchangeable inputs may not share a weight.
-        with patch.object(boolean, "counted_lookup", return_value=None):
+        with patch.object(boolean, "counted_lookups", return_value=[]):
             binary = a_painter_ant(_parity(3))
         assert binary.split(TEMPLATE_CHAR)[1:] == [
             "E" * 4 + "SN",
@@ -242,7 +242,7 @@ def _check_coordinate_witness() -> None:
     table = resource_tables(n)[-1]
     assert len(a_painter_ant(table)) == 146
     # Its inputs interchange; the rest pins the coordinate route.
-    with patch.object(boolean, "counted_lookup", return_value=None):
+    with patch.object(boolean, "counted_lookups", return_value=[]):
         template = a_painter_ant(table)
     assert len(template) == 295
     for row in (0, 1, 31, 32, 62, 63):

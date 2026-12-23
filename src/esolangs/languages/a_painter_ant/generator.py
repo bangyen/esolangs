@@ -49,7 +49,7 @@ from esolangs.generation.lookup import constant_output, near_unanimity
 from esolangs.generation.projection import (
     WeightedLookup,
     background_prefixes,
-    counted_lookup,
+    counted_lookups,
     input_weights,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -104,7 +104,7 @@ def _program(truth_table: str, *, reindex: bool = False) -> TemplateLayout:
             )
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 6,917 -> 82 chars.
-    if counted := counted_lookup(WeightedLookup(weights, table)):
+    for counted in counted_lookups(WeightedLookup(weights, table)):
         candidates = chain(
             candidates,
             _corridors(counted.table, counted.weights, westward=False),
