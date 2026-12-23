@@ -43,7 +43,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
-from esolangs.generation.wrap import balance_score
+from esolangs.generation.wrap import align_fields, balance_score
 from esolangs.runtime._program import Program
 
 #: The names Container gives its own meaning, which a generated container
@@ -783,7 +783,8 @@ def balance_container(table: str, default: str, *, threshold: str | None = None)
 
 
 def container_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
+    """Emit source; balanced output right-aligns the rules' deltas."""
     if request.balance:
-        return _bare_clock(_zero_default(_program(request.table, balance=True)))
+        text = _bare_clock(_zero_default(_program(request.table, balance=True)))
+        return align_fields(text, 1)
     return container(request.table, request.width)

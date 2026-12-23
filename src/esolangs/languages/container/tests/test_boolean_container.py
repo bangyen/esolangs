@@ -8,7 +8,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.grid import grid_width
-from esolangs.generation.wrap import balance_score
+from esolangs.generation.wrap import align_fields, balance_score
 from esolangs.languages.container import generator as boolean
 from esolangs.languages.container.generator import (
     _RESERVED,
@@ -324,12 +324,12 @@ def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     counted = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(counted) == (190, 694, 9)
+    assert balance_score(counted) == (190, 781, 9)
     assert _evaluate("Container", counted, inputs=8) == table
     # Parity's inputs interchange; the rest pins the block program.
     monkeypatch.setattr(boolean, "counted_lookup", lambda _lookup: None)
     balanced = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(balanced) == (240, 938, 9)
+    assert balance_score(balanced) == (240, 1057, 10)
     assert _evaluate("Container", balanced, inputs=8) == table
     from esolangs.languages.container.interpreter import _Machine
 
@@ -393,7 +393,7 @@ def _swept_balance(table: str, default: str) -> str:
         )
         for width in thresholds
     )
-    return min(candidates, key=balance_score)
+    return align_fields(min(candidates, key=balance_score), 1)
 
 
 def test_balance_closed_form_is_never_worse_than_the_swept_one() -> None:
@@ -464,3 +464,14 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
             assert steps == 2 * n
             assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Container") == 77361
+
+
+@pytest.mark.parametrize("n", [2, 4, 6])
+def test_balanced_conditions_share_a_column(n: int) -> None:
+    """Every rule's condition starts in one column, after its padded delta."""
+    table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
+    lines = esolangs.generate("Container", table, balance=True).source.split("\n")
+    rules = [line for line in lines if " " in line]
+    assert len({line.rindex(" ") for line in rules}) == 1
+    assert any(line.startswith(" ") for line in rules)
+    assert any(line.lstrip().startswith("-") for line in rules)
