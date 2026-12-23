@@ -35,6 +35,7 @@ from esolangs.generation.decision import (
 )
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth_table
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import align_fields
@@ -55,6 +56,9 @@ def brainif(truth_table: str, width: int | None = None) -> str:
     The residual DAG reuses one input cell and shares equal cofactors.
     OR skips the zero climb; ignored OR rows can cost seven more commands.
     Width requests retain the tree/spatial construction.
+    A table symmetric in all its inputs that answers 1 to all ones counts
+    its zeros along the tape (:func:`_counted`): majority at n=12
+    2,492 -> 789 chars.
     """
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
@@ -80,6 +84,8 @@ def brainif(truth_table: str, width: int | None = None) -> str:
             return _brainif_zero_jumps(truth_table)
         return plain
     dag = _brainif_dag(truth_table)
+    if (counted := _counted(truth_table, n)) is not None and len(counted) < len(dag):
+        dag = counted
     if n >= 8:
         # The shared widths still win where few of their wider words occur.
         widths = {bank_widths(n), bank_bits(n)} if n > 9 else {bank_widths(n)}
@@ -91,6 +97,36 @@ def brainif(truth_table: str, width: int | None = None) -> str:
         )
         return min((dag, *banks), key=len)
     return dag
+
+
+def _counted(truth_table: str, n: int) -> str | None:
+    """Step right on each 0 read and walk back counting, or None.
+
+    A table symmetric in all its inputs that answers 1 to all ones.  A read
+    of 48 leaves it and moves on, so the zeros stand as a run of 48 cells;
+    the walk back leaves that run on a grown zero cell, one stage a count.
+    A 48 prints 0 as it stands and 1 incremented; with no zero read the
+    cell holds 49, which is why that row must answer 1.  The stages stop
+    where the remaining counts answer alike and fall into that answer.
+    """
+    answers = symmetric_outputs(truth_table, n)
+    if answers is None or answers[-1] != "1":
+        return None
+    by_zeros = answers[::-1]
+    lines = ["if 49 input", "if 0 input", "if 48 move right"] * n
+    # A fresh cell first: its step lands on a 48, which the 49 line skips.
+    lines += ["if 0 move left", "if 49 move left"]
+    cut = len(by_zeros.rstrip(by_zeros[-1]))
+    for bit in by_zeros[:cut]:
+        lines += [f"if 0 goto @{bit}", "if 48 move left"]
+    zero = ["@0", "if 0 move right", "if 48 output"]
+    one = ["@1", "if 0 move right", "if 48 increment", "if 49 output"]
+    if by_zeros[-1] == "1":
+        # The 1 block leaves 49, which the 0 block after it passes over.
+        lines += one + (zero if "0" in by_zeros[:cut] else [])
+    else:
+        lines += [*zero, "if 48 goto @end", *one]
+    return _resolve([*lines, "@end"])
 
 
 def _zero_jump_tree(

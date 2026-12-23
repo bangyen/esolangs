@@ -146,7 +146,7 @@ class TestBrainIf:
                 unpruned = _brainif_tree(table, prune=False)
                 assert len(_brainif_tree(table)) <= len(unpruned)
         tables = [format(i, "08b") for i in range(256)]
-        assert sum(len(boolean.brainif(t)) for t in tables) == 244_458
+        assert sum(len(boolean.brainif(t)) for t in tables) == 241_245
         assert sum(len(_brainif_tree(t, prune=False)) for t in tables) == 336_716
 
     def test_spatial_lookup_executes_wide_rows(self) -> None:

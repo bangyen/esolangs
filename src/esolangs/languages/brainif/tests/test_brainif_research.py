@@ -68,8 +68,8 @@ def test_brainif_selection_size_and_steps_never_regress() -> None:
                 new_total += len(new)
                 old_steps += counts[0]
                 new_steps += counts[1]
-    assert (old_total, new_total) == (310_116, 244_458)
-    assert (old_steps, new_steps) == (130_888, 65_680)
+    assert (old_total, new_total) == (310_116, 241_245)
+    assert (old_steps, new_steps) == (130_888, 65_210)
 
 
 @pytest.mark.medium
@@ -96,5 +96,6 @@ def test_dag_forgets_the_previous_input_before_reuse() -> None:
             table.translate(str.maketrans("01", "10"))
         ),
     ) as corrupted:
-        assert evaluate_generated("BrainIf", "0001") == "1110"
+        # Parity answers 0 to all ones, so it keeps the diagram.
+        assert evaluate_generated("BrainIf", "0110") == "1001"
         assert corrupted.called
