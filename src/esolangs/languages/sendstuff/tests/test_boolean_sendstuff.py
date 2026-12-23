@@ -30,8 +30,10 @@ def test_every_row_prints_its_answer() -> None:
 
 
 def test_equal_subtables_share_one_node() -> None:
-    # Parity: one node per (level, parity), not one per row prefix.
-    assert sendstuff("0110100110010110").count("!y ") == 7
+    # Parity: one node per (level, parity), not one per row prefix; the last
+    # level reads its bit and prints it or its negation.
+    program = sendstuff("0110100110010110")
+    assert program.count("!y ") + program.count("Input>(") == 7
 
 
 @pytest.mark.medium
@@ -63,7 +65,7 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     assert io.getvalue() == table[row]
                     assert steps == n + (1 if identity else 3 if negation else 2)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("SendStuff") == 44953
+    assert three_input_corpus_size("SendStuff") == 43189
 
 
 @pytest.mark.medium

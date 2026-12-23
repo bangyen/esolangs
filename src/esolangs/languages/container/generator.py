@@ -7,17 +7,20 @@ to a leaf that adds its entry to ``OUT`` at tick ``2n`` (see
 :func:`_container_tree`).  In the threshold sum, each bit latches into its own
 container and one gate dip adds the binary weights to a row counter, so
 ``OUT`` is a prefix sum with one line per step in the table
-(:func:`_container_threshold`, halting in ``2n + 2`` ticks). The packed lookup selects
+(:func:`_container_threshold`, halting in ``2n + 2`` ticks); interchangeable
+inputs share a weight there, a symmetric table's steps those of its counts.
+The packed lookup selects
 a word by its signed differences, each input held in ``IN`` for the ticks it
 counts, and decodes one bit in ``2S + 2`` more ticks.  The block size ``S`` is
 linear in n.
 
 Size:
     Tree up to 2**n lines in the worst case, threshold one line per table
-    step; n=8 constant zero: 88 chars; n=6 random 1847: 589 chars,
-    n=10 parity: 1,884 chars, n=10 random 1847: 2,141 chars.
+    step; n=8 constant zero: 88 chars; n=6 random 1847: 587 chars,
+    n=10 parity: 850 chars, n=10 random 1847: 2,139 chars.
 """
 
+import re
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import count
@@ -33,7 +36,11 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import change_points
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -516,7 +523,33 @@ def _narrow_rules(program: str, width: int) -> str:
 
 def container(truth_table: str, width: int | None = None) -> str:
     """Build Container rules; narrow widths factor constants and deltas."""
-    return _program(truth_table, width)
+    return _bare_clock(_zero_default(_program(truth_table, width)))
+
+
+#: The tick ``T`` and the empty-named reader ``""`` that every non-constant
+#: program opens with.
+_CLOCK = "T:\n1 T>=T\n:\n"
+
+
+def _zero_default(program: str) -> str:
+    """Spell ``name=0:`` as ``name:``; the page: "it is set by default to zero"."""
+    return re.sub(r"(?m)^([^\s=:]+)=0:$", r"\1:", program)
+
+
+def _bare_clock(program: str) -> str:
+    """Compare the clock with the reader instead of a constant or itself.
+
+    ``T>=`` is ``T`` against the empty-named container.  The reader's rules
+    are +1, -2, +2, ... at rising ticks, so the ones firing are a prefix
+    summing to at most 1: it starts at 0 with ``T`` and gains at most what
+    ``T`` gains, so ``T>=`` holds on every tick, as ``T>=T`` and ``T>=0`` do.
+    """
+    if not program.startswith(_CLOCK):
+        return program
+    rest = program[len(_CLOCK) :]
+    if rest.startswith("1 T>=0\n"):
+        rest = "1 T>=\n" + rest[len("1 T>=0\n") :]
+    return "T:\n1 T>=\n:\n" + rest
 
 
 def _program(
@@ -536,6 +569,10 @@ def _program(
     tree = _container_tree(truth_table, share=True)
     weights, projected = input_weights(truth_table, n)
     threshold = _threshold_program(n, weights, projected)
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values, so a symmetric table steps ``OUT`` along its answers by count.
+    if counted := counted_lookup(WeightedLookup(weights, projected)):
+        threshold = min(threshold, _threshold_program(n, *counted), key=len)
     program = min(tree, threshold, key=len)
     if balance:
         return balance_container(truth_table, program, threshold=threshold)
@@ -544,9 +581,12 @@ def _program(
         low = block_bits(sum(map(bool, weights)))
         lookup = _packed_program(n, weights, low, _words(projected, 1 << low))
         # A narrow delta can expand into exponentially many single-unit rules.
-        if len(lookup) < len(program) and (
-            width is None or grid_width(lookup) <= width
-        ):
+        # Compared as emitted: the lookup's clock spells 2 characters
+        # shorter, which a counted sum tying it raw would hide (562 against
+        # 564 on 6 of 6,534 tables).
+        if len(_bare_clock(_zero_default(lookup))) < len(
+            _bare_clock(_zero_default(program))
+        ) and (width is None or grid_width(lookup) <= width):
             return lookup
     if width is None or grid_width(program) <= width:
         return program
@@ -745,5 +785,5 @@ def balance_container(table: str, default: str, *, threshold: str | None = None)
 def container_request(request: GenerationRequest) -> Program:
     """Emit source through the declared generation request interface."""
     if request.balance:
-        return _program(request.table, balance=True)
+        return _bare_clock(_zero_default(_program(request.table, balance=True)))
     return container(request.table, request.width)

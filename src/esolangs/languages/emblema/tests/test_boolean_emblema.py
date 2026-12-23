@@ -16,7 +16,8 @@ def test_every_row_dumps_its_answer(monkeypatch) -> None:
     with monkeypatch.context() as patch:
         # Copying instead of halving: the index misses its rows.
         patch.setattr(generator, "_HALVE", "{!+!}")
-        assert evaluate_generated("Emblema", "00010111") != "00010111"
+        # Not symmetric, so the lookup and its halving ship.
+        assert evaluate_generated("Emblema", "00100111") != "00100111"
     _check_shared_route()
 
 
@@ -26,16 +27,17 @@ def _check_shared_route() -> None:
     from esolangs.languages.emblema.descriptor import PAIR
     from esolangs.languages.emblema.shared import shared_bounds, shared_emblema
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow, parity
+    from tests.support.witness_tables import narrow_automaton, parity
 
-    for table in (mod3_narrow(11), parity(10)):
+    # Parity and mod3_narrow count now: no two of these tables' inputs interchange.
+    for table in (narrow_automaton(11, 4, 1), narrow_automaton(12, 4, 1)):
         template = esolangs.generate("Emblema", table)
         layout = shared_emblema(table)
         assert layout is not None
         assert template.source == layout.source
         assert evaluate_generated("Emblema", table) == table
         assert shared_bounds(template.source) == measure("Emblema", table, written=True)
-    assert len(esolangs.generate("Emblema", mod3_narrow(16)).source) == 1402
+    assert len(esolangs.generate("Emblema", narrow_automaton(16, 4, 1)).source) == 1579
     # Positive control: the last level's first test removed, parity misanswers.
     layout = shared_emblema(parity(6))
     assert layout is not None

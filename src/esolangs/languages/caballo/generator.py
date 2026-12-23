@@ -15,7 +15,9 @@ A constant subtable pops what is left (``p`` per level); a node whose halves
 agree pops its input untested.
 
 Where shorter, :func:`lookup` stores the table's runs instead, or
-:func:`paired_lookup` the runs of two rows a step.
+:func:`paired_lookup` the runs of two rows a step, or
+:func:`counted_lookup_program` the runs by class count: majority at n=12
+1,463 -> 182 chars.
 
 Size:
     31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
@@ -36,7 +38,13 @@ Decisions:
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.caballo.shared import shared_caballo
 from esolangs.runtime._program import Program
@@ -114,6 +122,11 @@ def lookup(truth_table: str) -> str:
         else ("p" if i < kept[0] else "2p")
         for i in range(n)
     )
+    return f"({fold}{_walk(entries)}(i+-)+{'p' * n})"
+
+
+def _walk(entries: str) -> str:
+    """Return the forks leaving ``[]`` weighing ``entries[r]`` from ``[r]``."""
     runs = [
         j for j in range(len(entries)) if entries[j] != (entries[j - 1] if j else "0")
     ]
@@ -122,8 +135,33 @@ def lookup(truth_table: str) -> str:
         pop = "p" if entries[j] == "1" else "p-"
         walk += "d" * (j - at) + (pop if j == runs[-1] else f"({pop}+")
         at = j
-    walk += ")" * (len(runs) - 1)
-    return f"({fold}{walk}(i+-)+{'p' * n})"
+    return walk + ")" * (len(runs) - 1)
+
+
+def counted_lookup_program(truth_table: str) -> str | None:
+    """Fold interchangeable inputs into their class counts, then walk the runs.
+
+    ``[d2`` + m ``i`` + ``2](1+di-)p`` is ``[a, b] -> [m*a + b]``, so m = 1
+    adds an input of the same class and m = g + 1 opens a class of g.  That
+    spells a weight only as the product of the later multipliers: None
+    unless :func:`counted_lookup`'s weights never rise in input order, which
+    is every class standing in one block.
+    """
+    n = _validate_truth_table(truth_table)
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    kept = [i for i in range(n) if counted.weights[i]]
+    steps = [counted.weights[a] // counted.weights[b] for a, b in pairwise(kept)]
+    if 0 in steps:
+        return None
+    fold = "".join("p" for _ in range(kept[0]))
+    for i in range(kept[0] + 1, n):
+        if i in kept:
+            fold += f"[d2{'i' * steps[kept.index(i) - 1]}2](1+di-)p"
+        else:
+            fold += "2p"
+    return f"({fold}{_walk(counted.table)}(i+-)+{'p' * n})"
 
 
 #: By the change in a pair of rows, the branch making it.  It leaves the kept
@@ -180,6 +218,8 @@ def caballo_request(request: GenerationRequest) -> Program:
     tree = caballo(request.table)
     if len(set(request.table)) > 1:
         tree = min(tree, lookup(request.table), key=len)
+        if counted := counted_lookup_program(request.table):
+            tree = min(tree, counted, key=len)
         if (
             len(essential_inputs(request.table, _validate_truth_table(request.table)))
             > 1

@@ -12,6 +12,7 @@ import pytest
 from esolangs import ExecutionLimits, HaltError, InterpreterLimitError, Language
 from esolangs.languages.fractran.interpreter import _choose, _Machine, _parse, run
 from esolangs.languages.fractran.interpreter import index as fractran_index
+from esolangs.runtime._state import WorkspaceVariant
 from esolangs.runtime.io import IO, ScriptedIO
 from tests.interpreters.runner import run_program
 from tests.support.raises import assert_rejected_with_hint
@@ -365,6 +366,12 @@ def test_indexed_transitions_do_not_materialize_factor_snapshots(
 ) -> None:
     machine = _Machine("2^20*3^20 5/2 7/3 1/5 1/7", ScriptedIO(""))
     assert machine._cursor is not None
+    # The snapshot charges the integer itself (fractran-v2); stepping must not.
+    saved = machine.workspace_snapshot()
+    assert saved.parts[0] == WorkspaceVariant("integer", (6**20,))
+    machine._cursor.value = dict(reversed(tuple(machine._cursor.value.items())))
+    machine._cursor.value[257] = 0
+    assert machine.workspace_snapshot() == saved
 
     def forbidden(_machine: _Machine) -> None:
         pytest.fail("ordinary indexed execution copied the canonical factor snapshot")
@@ -372,15 +379,8 @@ def test_indexed_transitions_do_not_materialize_factor_snapshots(
     monkeypatch.setattr(_Machine, "_factors", property(forbidden))
     value_property = _Machine.value
     monkeypatch.setattr(_Machine, "value", property(forbidden))
-    saved = machine.workspace_snapshot()
-    retained = {saved}
-    machine._cursor.value = dict(reversed(tuple(machine._cursor.value.items())))
-    machine._cursor.value[257] = 0
-    assert machine.workspace_snapshot() == saved
     while not machine.halted:
         machine.step()
-        assert saved in retained
-        assert machine.workspace_snapshot().model == saved.model
     monkeypatch.setattr(_Machine, "value", value_property)
     assert machine.value == 1
     assert machine._cursor.factor_updates == 120

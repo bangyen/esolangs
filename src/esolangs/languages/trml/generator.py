@@ -7,25 +7,35 @@ subtable is its digit, which eats a bit by ``0(b):0``.  ``Q``, ``R`` and
 ``S`` are nodes over the next two to four bits: a bit leaves the node over one
 less.  A repeated subtree
 may be named by one character, ``E;E:X;``, expanded once it is the root.
-An ignored bit follows a ``D`` and goes by ``(a)D(b):(a)``.
+An ignored bit follows a ``D`` and goes by ``(a)D(b):(a)``, in a fold by
+``D0:;D1:;``.
 
 A table that folds the bits left to right through one two-bit operation
 needs only that operation's rows, ``00:0;01:1;10:1;11:0;$`` for parity;
 constants are such a fold behind their digit.  Through five inputs a rule
-per minority-answer row races both.
+per minority-answer row races both.  Where two inputs interchange, the
+answers by class count stand behind the bits and each set bit deletes its
+weight of them (:func:`_counted`): majority at n=12 284 -> 68 chars.
 
 Size:
     The tree has at most 2T-1 characters, and at most T/2-1 once every
     distinct four-row subtable is named: O(T).  n=4 parity: 25 chars,
-    n=10 random 1847: 576 chars, n=10 majority: 212 chars.
+    n=10 random 1847: 576 chars, n=10 majority: 64 chars.
 """
 
 from collections.abc import Iterator
 from itertools import chain
+from string import ascii_lowercase
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -39,6 +49,8 @@ _SLOT = InputSlot(1, PAIR)
 #: Nodes over the next one to four bits, with 2 to 16 children.
 _KINDS = "PQRS"
 _SKIP = "(a)D(b):(a);"
+#: A fold's ignored bit: no fold rule spans ``D``, so it goes by itself.
+_DROP = "D0:;D1:;"
 #: Characters that may name a subtree, all assigned in every supported
 #: Python's Unicode tables.
 _NAMES = [
@@ -86,6 +98,38 @@ def _fold(table: str, *, bare: bool) -> str | None:
                 rules = (f"{pair}:{operation[int(pair, 2)]};" for pair in sorted(used))
                 found.append(("".join(rules) or "0;") + "$" + start)
     return min(found, key=len) if found else None
+
+
+def _counted(truth_table: str, arity: int) -> TemplateLayout | None:
+    """Delete one answer for each set bit of a class, or None.
+
+    The object is the bits, ``M``, :func:`counted_lookup`'s table and ``E``.
+    A step takes the leftmost match, so the bit beside ``M`` goes first: a 0
+    alone, a 1 with its weight in answers, a class above weight 1 behind its
+    own letter.  Only then does ``M`` drop the answer after its first, and
+    ``M(a)E`` leaves that one.  An ignored bit follows a ``D``.
+    """
+    if len(set(truth_table)) < 2:
+        return None
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, arity)))
+    if counted is None:
+        return None
+    heavy = sorted(set(counted.weights) - {0, 1})
+    marks = dict(zip(heavy, "FGHIJKLNOTUVWXYZ", strict=False))
+    if len(marks) < len(heavy):
+        return None
+    marks[1] = ""
+    rules = "0;1;"
+    for weight, mark in sorted(marks.items()):
+        if weight in counted.weights:
+            taken = "".join(f"({name})" for name in ascii_lowercase[:weight])
+            rules += f"{mark}0M:M;{mark}1M{taken}:M;"
+    if 0 in counted.weights:
+        rules = "D(a):;" + rules
+    tokens: list[TemplateToken] = [rules + "M(a)(b):M(a);M(a)E:(a);$"]
+    for weight in counted.weights:
+        tokens += ["D" if weight == 0 else marks[weight], _SLOT]
+    return layout_fragments((*tokens, f"M{counted.table}E"), char="@")
 
 
 type _Nodes = list[tuple[int, int]]
@@ -289,9 +333,13 @@ def trml(truth_table: str) -> TemplateLayout:
     table = read_at(truth_table, kept, arity)
     layouts = []
     skip = _SKIP if len(kept) < arity else ""
-    if (fold := _fold(table, bare=kept[0] == 0)) is not None:
-        head = ("0;1;" + skip if skip else "") + fold
+    # Leftmost first, a fold meets ``D`` only beside its state, so a bare
+    # deletion drops each ignored bit, leading ones before the first fold.
+    if (fold := _fold(table, bare=True)) is not None:
+        head = (_DROP if skip else "") + fold
         layouts.append(layout_fragments((head, *_bits(arity, kept)), char="@"))
+    if (counted := _counted(truth_table, arity)) is not None:
+        layouts.append(counted)
     if len(set(table)) == 2:
         head = skip + _tree(table)
         layouts.append(layout_fragments((head, *_bits(arity, kept)), char="@"))

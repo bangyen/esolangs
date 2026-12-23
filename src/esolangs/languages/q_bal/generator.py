@@ -6,15 +6,26 @@ inputs; each ``in`` pops one input line, weighted by its place in that row,
 so the exponent is the row and ``|2`` keeps the answer bit.  A constant run
 of 64 or more rows is written ``2^b-2^a`` (a zero run not at all), when
 that is shorter than the literal.  An ignored
-input is read as ``in\0``. A constant table prints ``b+0\(in+...+in)``.
+input is read as ``in\0``. A constant table prints ``0\(in+...+in)``,
+or ``1+`` that; a table set only at row 0 is ``0^(...)``.
 Projected parity uses ``(in+...+in)|2->out``, adding one for its
 complement. Both forms read every input in source order.
+A table symmetric in its essential inputs weights each ``in`` by one: the
+exponent is the count of ones and ``N`` the ``m + 1`` answers by count
+(majority at n=12: 1,295 -> 44 chars).  Inputs that interchange only
+within classes share a weight, each class one digit of the exponent
+(:func:`counted_lookup`).
+
+A sparse integer is shorter as signed powers of two, its non-adjacent
+form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
+The complement's program under ``1-`` races, as ``-`` binds looser than
+``|``: OR's ``2^T-2`` becomes ``1``, 43 -> 38 chars at n=5.
 
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
 Size:
-    Worst-case Theta(T) characters. Parity takes O(n) characters.
+    Worst-case Theta(T) characters. Symmetric tables take O(n) characters.
     n=4 parity: 20 chars, n=10 random 1847: 376 chars.
     At n=16 a constant half takes 9,993 chars against 19,847 random.
 
@@ -27,7 +38,12 @@ Decisions:
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import constant_spans
-from esolangs.generation.projection import InputProjection, background_prefixes
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import (
+    InputProjection,
+    background_prefixes,
+    counted_lookup,
+)
 from esolangs.generation.requests import GenerationRequest, project_inputs
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
@@ -58,10 +74,32 @@ def _number(table: str) -> str:
     return f"({'+'.join(plus)}{''.join('-' + term for term in minus)})"
 
 
+def _powers(value: int) -> str:
+    """``value`` > 0 as signed powers of two, its non-adjacent form.
+
+    Every ``+`` term precedes the ``-`` terms: ``-`` binds looser than ``+``.
+    """
+    # Digit i is bit i+1 of 3v less that of v; peeling digits off v instead
+    # shifts a T-bit integer T times.
+    tripled = 3 * value
+    plus_bits = f"{(tripled & ~value) >> 1:b}"[::-1]
+    minus_bits = f"{(value & ~tripled) >> 1:b}"[::-1]
+
+    def word(k: int) -> str:
+        return "1" if k == 0 else "2" if k == 1 else f"2^{k}"
+
+    plus = [word(k) for k in reversed(range(len(plus_bits))) if plus_bits[k] == "1"]
+    minus = [word(k) for k in reversed(range(len(minus_bits))) if minus_bits[k] == "1"]
+    spelled = "+".join(plus) + "".join("-" + term for term in minus)
+    return spelled if len(plus) + len(minus) == 1 else f"({spelled})"
+
+
 def _emit(projection: InputProjection) -> str:
     n, kept, table = projection
     if not kept:
-        return f"{table[0]}+0\\({'+'.join(['in'] * n)})->out"
+        # Zero is the product alone; one adds it to 1.
+        lead = "" if table[0] == "0" else "1+"
+        return f"{lead}0\\({'+'.join(['in'] * n)})->out"
     if (bias := parity_bias(table)) is not None:
         essential = set(kept)
         terms = ["in" if i in essential else "in\\0" for i in range(n)]
@@ -70,6 +108,21 @@ def _emit(projection: InputProjection) -> str:
         return f"({'+'.join(terms)})|2->out"
     weights = projection.weighted().weights
     best = _lookup(table, weights, 0)
+    # ``-`` binds looser than ``|``: ``1-`` prints the complement's NOT.
+    flip = str.maketrans("01", "10")
+    best = min(best, "1-" + _lookup(table.translate(flip), weights, 0), key=len)
+    counts = symmetric_outputs(table, len(kept))
+    unit = tuple(int(weight > 0) for weight in weights)
+    if counts is None and (classes := counted_lookup(projection.weighted())):
+        # Interchangeable inputs share a weight: a class is one digit.
+        unit, counts = classes
+    if counts is not None:
+        best = min(
+            best,
+            _lookup(counts, unit, 0),
+            "1-" + _lookup(counts.translate(flip), unit, 0),
+            key=len,
+        )
     prefix = background_prefixes(table) if len(table) >= 256 else ()
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))
@@ -78,13 +131,18 @@ def _emit(projection: InputProjection) -> str:
 
 
 def _lookup(table: str, weights: tuple[int, ...], mask: int) -> str:
-    number = format_integer(int(table[::-1], 2))
-    if len(folded := _number(table)) < len(number):
-        number = folded
+    value = int(table[::-1], 2)
+    number = format_integer(value)
+    for spelled in (_number(table), _powers(value) if value else number):
+        if len(spelled) < len(number):
+            number = spelled
     terms = []
     for weight in weights:
         read = "(1-in)" if weight & mask else "in"
         terms.append(read if weight == 1 else f"{read}\\{weight}")
+    if number == "1":
+        # Only row 0 is set: 0^row is 1 there and 0 elsewhere (0^0 = 1).
+        return f"0^({'+'.join(terms)})->out"
     return f"{number}/2^({'+'.join(terms)})|2->out"
 
 

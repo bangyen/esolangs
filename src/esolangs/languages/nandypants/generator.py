@@ -13,13 +13,18 @@ subtable is one block that reads its remaining inputs and prints the answer
 byte, with b moved to a second cell holding 1 so ``^`` toggles a between bits.
 Constants at depth > 0 share one ladder per answer: a block reads 8 per level
 down to the next entry and falls into it, and only the last entry prints.
+A node whose 0-child is constant 0 and 1-child constant 1 may instead keep
+its read as a = NOT x, read the rest and print x (raced; n=8 x1 162 -> 87).
 
 From five inputs the chains race a banked layout. Input bits stay on tape B;
 a one-hot selector on tape A dispatches to a shared suffix word by even label.
 
+Interchangeable inputs instead step tape a along a row of answers
+(:func:`_counted`): majority at n=12 688 -> 220 chars.
+
 Size:
     Theta(T / log T) blocks of O(log T) digits: Theta(T) characters; n=4
-    parity: 130 chars. n=10 random 1847: 1,355 chars.
+    parity: 80 chars. n=10 random 1847: 1,355 chars.
     Constants: 8n+11+2b characters and commands, b the answer.
 
 Decisions:
@@ -30,7 +35,13 @@ from heapq import heapify, heappop, heappush
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.nandypants._banks import bank_lookup, bank_shape
 from esolangs.runtime._program import Program
@@ -39,6 +50,9 @@ from esolangs.runtime._program import Program
 #: after the pointer move onto the cell that holds 1; a starts at 1 and ends 0.
 _PRINT = {"0": ">^\\\\\\\\^\\\\^\\\\", "1": ">\\^\\\\\\^\\\\^\\\\"}
 _END = "1"  # label every printer jumps to; its last occurrence ends the program
+#: After ``^`` stored a = NOT x on cell 0: print x (cell 1 holds 1), zero a
+#: through cell 2, still 0, and cell 1, then the rest of ``0``'s bits.
+_PRINT_READ = ">^\\>^<^\\\\\\^\\\\^\\\\"
 
 
 def _odd_labels(count: int) -> list[str]:
@@ -105,7 +119,12 @@ def nandypants(truth_table: str) -> str:
         # Reads leave a at zero; v makes the current b a NAND toggle partner.
         prefix, tail = ("v^", _PRINT[bit][1:]) if bit == "1" else ("v", _PRINT[bit][2:])
         return "/" * (8 * n) + prefix + tail
-    chain = _chains(truth_table, n)
+    chain = min(
+        _chains(truth_table, n, keep=False), _chains(truth_table, n, keep=True), key=len
+    )
+    counted = _counted(truth_table, n)
+    if counted is not None and len(counted) < len(chain):
+        chain = counted
     if n < 5:
         return chain
     best = chain
@@ -123,10 +142,45 @@ def nandypants(truth_table: str) -> str:
     return best
 
 
-def _chains(truth_table: str, n: int) -> str:
+def _counted(truth_table: str, n: int) -> str | None:
+    """Step tape a right by each set input's weight, or None.
+
+    Tape a alternates a 1 with :func:`counted_lookup`'s answers, built
+    leftward from cell 0, so the pointer starts under sum 0 and rests on a
+    1: ``/ L`` jumps over the step when the bit is 0.  The answer is the
+    cell after the sum's; the 1 after that prints the byte's other bits,
+    toggled against ``b`` set to 1.  An ignored input is eight reads.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    # Two classes keep the row under (n/2 + 1)^2 cells, inside the ledger's
+    # sqrt T commands and poly n bits; more can take a cell a row.
+    if counted is None or len(set(counted.weights) - {0}) > 2:
+        return None
+    build = "^" + "".join(
+        "{^{^" if bit == "1" else "{{^" for bit in counted.table[::-1]
+    )
+    labels = iter(_odd_labels(n))
+    reads = ""
+    for weight in counted.weights:
+        if weight:
+            label = next(labels)
+            reads += f"/{label}{'}}' * weight}{label}///////"
+        else:
+            reads += "////////"
+    return build + reads + "}\\}v^\\\\\\^\\\\^\\\\"
+
+
+def _chains(truth_table: str, n: int, *, keep: bool = False) -> str:
+    """Lay out the diagram as label chains.
+
+    With ``keep``, a node whose 0-child is constant 0 and 1-child constant 1
+    keeps its read in a and prints it after its own reads, instead of
+    entering two ladders.
+    """
     ids = subtree_ids(truth_table)
     # (depth, id) -> (child ids) for a node, None for a constant block.
     order: list[tuple[int, int]] = []
+    kept: set[tuple[int, int]] = set()
     kids: dict[tuple[int, int], tuple[int, int] | None] = {}
     frontier = {ids[0][0]: 0}
     for depth in range(n + 1):
@@ -137,6 +191,10 @@ def _chains(truth_table: str, n: int) -> str:
                 kids[depth, ident] = None
                 continue
             zero, one = ids[depth + 1][2 * pos], ids[depth + 1][2 * pos + 1]
+            if keep and (zero, one) == (0, 1):
+                kids[depth, ident] = None
+                kept.add((depth, ident))
+                continue
             kids[depth, ident] = (zero, one)
             following.setdefault(zero, 2 * pos)
             following.setdefault(one, 2 * pos + 1)
@@ -144,12 +202,12 @@ def _chains(truth_table: str, n: int) -> str:
 
     # Constants form one read ladder per answer, the answer with fewer
     # blocks first ([ablations.read_ladder]).
-    constants = [k for k in order if kids[k] is None]
+    constants = [k for k in order if kids[k] is None and k not in kept]
     firsts = [str(k[1]) for k in constants]
     ladders = []
     for c in sorted(dict.fromkeys(firsts), key=firsts.count):
         ladders += sorted(k for k in constants if str(k[1]) == c)
-    order = [k for k in order if kids[k] is not None] + ladders
+    order = [k for k in order if kids[k] is not None] + ladders + sorted(kept)
 
     # [ablations.trick_prototype_20261102_chain_cover_layout]
     order = _chain_order(order, kids)
@@ -184,6 +242,11 @@ def _chains(truth_table: str, n: int) -> str:
             tokens.append(label[key])
         pair = kids[key]
         reads = 8 * (n - key[0]) + (7 if key[0] else 0)
+        if key in kept:
+            head = (7 if key[0] else 0) + 1
+            tokens += ["/" * head, "^", "/" * (reads - head)]
+            tokens += [_PRINT_READ, _END]
+            continue
         if pair is None:
             after = order[index + 1] if index + 1 < len(order) else key
             if after[1] == key[1] and after[0] > key[0]:
@@ -194,6 +257,10 @@ def _chains(truth_table: str, n: int) -> str:
         tokens.append("/" * ((7 if key[0] else 0) + 1))
         for move, target in plan[key]:
             tokens += [move, label[target]] if move else [label[target]]
+    if tokens[1].startswith("/"):
+        # ``^`` sets a = 0 NAND b = 1 whatever b holds, and the read then
+        # overwrites b: the leading ``v`` stores nothing anyone reads.
+        tokens[0] = "^>v<"
     out: list[str] = []
     for token in tokens:
         if out and out[-1][-1].isdigit() and token[0].isdigit():

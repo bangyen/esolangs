@@ -11,6 +11,9 @@ Where that takes fewer cells, the table folds into rows and layer 0 winds
 around it instead, never entering it: layer 1 turns down at (0, 1), walks to
 a row, turns right and walks to the entry ([ablations.wound_table]).
 
+Interchangeable inputs share a weight in a second one-line form, so a
+symmetric table is its answers by count.
+
 Only the page's stated readings carry the answer: ``!`` meets only a turn,
 ``0`` or ``1``, which do the same whichever layer runs them, and layer 1
 is running when it does.  Every skip is layer 0's.
@@ -18,14 +21,14 @@ is running when it does.  Every skip is layer 0's.
 Size:
     On one line ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs;
     folded, ``2^k + O(2^(k/2))`` cells.  A constant table is ``n + 2``.
-    n=4 parity: 53 chars, n=10 parity: 1,190 cells
+    n=4 parity: 31 chars, n=10 parity: 1,190 cells
 """
 
 from collections.abc import Sequence
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import counted_lookup, input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -33,10 +36,27 @@ from esolangs.runtime._program import Program
 def irc_trench(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` for the inputs read."""
     n = _validate_truth_table(truth_table)
-    weights, table = input_weights(truth_table, n)
+    lookup = input_weights(truth_table, n)
+    weights, table = lookup
     if len(table) == 1:
         # Nothing to look up: read the inputs and print the constant.
         return "?" * n + table + "~"
+    row = _row(weights, table)
+    fold = smallest_fold(weights)
+    cells, program = len(row), row
+    if fold is not None and fold.cells < cells:
+        cells, program = fold.cells, fold.draw(table)
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values: majority at n=12 4,487 -> 87 cells.
+    if counted := counted_lookup(lookup):
+        row = _row(*counted)
+        if len(row) < cells:
+            return row
+    return program
+
+
+def _row(weights: Sequence[int], table: str) -> str:
+    """Return the one-line program: the table, then a read an input."""
     last = max(i for i, w in enumerate(weights) if w)
     parts = [table]
     for i, weight in enumerate(weights):
@@ -48,9 +68,7 @@ def irc_trench(truth_table: str) -> str:
         # or skips the ``0`` if a 1 left it running, so ``!`` reads it live.
         parts.append(f"?#,{'^' * weight}{',0' if i == last else '.0'}")
     parts.append("!~")
-    row = "".join(parts)
-    fold = smallest_fold(weights)
-    return row if fold is None or fold.cells >= len(row) else fold.draw(table)
+    return "".join(parts)
 
 
 def smallest_fold(weights: Sequence[int]) -> "_Fold | None":

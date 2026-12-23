@@ -11,8 +11,8 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.generation.wrap import wrap_space_delimited
     from esolangs.registry._backend import BooleanBackend, Shape, SourceLayout
+    from esolangs.registry._functions import FunctionRef
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
 
@@ -21,7 +21,16 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.shakespeare.generator", "shakespeare_request"
         ),
         layout=SourceLayout(
-            wrap=wrap_space_delimited,
+            wrap=FunctionRef(
+                "esolangs.languages.shakespeare.wrapping",
+                "_shakespeare",
+                ("program", "width"),
+            ),
+            wrap_balance=FunctionRef(
+                "esolangs.languages.shakespeare.wrapping",
+                "_balance_shakespeare",
+                ("program",),
+            ),
         ),
         shape=Shape.LOOKUP,
     )

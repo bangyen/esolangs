@@ -14,12 +14,15 @@ the first d inputs decode it, ``K`` keeping the half where that input is
 erasing the others, so cells run in bit-reversed row order.  An
 inessential input is erased unread behind a ``3`` cell.
 
+A table symmetric in its essential inputs keeps no table: the state is the
+count of ones (:func:`_counted`), majority at n=12 1,243 -> 280 chars.
+
 Size:
     O(T/2^d) table cells and the rules for the distinct blocks; d
     covers all alphabets that fit, then deepens while the program shrinks: O(T).
     From sixteen inputs the tape starts with a power of two near n/2 rows
     per cell, so address and symbol widths cost O(T) bits together.
-    n=4 parity: 341 chars, n=6 parity: 409 chars, n=10 random 1847: 1,370 chars
+    n=4 parity: 96 chars, n=6 parity: 100 chars, n=10 random 1847: 1,370 chars
     n=16 random 1847: 35,717 chars
 
 Decisions:
@@ -29,11 +32,13 @@ Decisions:
     chars, against 2369 unpacked).
 """
 
+import itertools
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -204,6 +209,7 @@ def _layout(truth_table: str) -> TemplateLayout:
         return layout_fragments(tokens, char=TEMPLATE_CHAR)
     rows = read_at(truth_table, used, n)
     m = len(used)
+    counted = _counted(rows, m, skips=skips)
     blocks = _Blocks()
     cells = [int(row) for row in rows]
     depth = min(m, (n // 2).bit_length() - 1) if n >= 16 else 0
@@ -226,8 +232,68 @@ def _layout(truth_table: str) -> TemplateLayout:
         if (1 << (depth + 1)) > m - depth - 1 and encounter_size >= previous:
             break
         depth, cells, previous = depth + 1, deeper, encounter_size
-    tokens.append(f"{_MARK},{best_table}{_END}]\nset state R\n{best_rules}")
+    tail = f"{_MARK},{best_table}{_END}]\nset state R\n{best_rules}"
+    if counted is not None and len(counted) < len(tail):
+        tail = counted
+    tokens.append(tail)
     return layout_fragments(tokens, char=TEMPLATE_CHAR)
+
+
+def _names() -> Iterator[str]:
+    """Yield state names, shortest first, never the halt state ``H``."""
+    letters = "ABCDEFGIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+    for size in itertools.count(1):
+        for name in itertools.product(letters, repeat=size):
+            yield "".join(name)
+
+
+def _counted(rows: str, m: int, *, skips: bool) -> str | None:
+    """Return the tape's end and a machine whose state is the count of ones.
+
+    A table symmetric in its m essential inputs needs no table on the tape:
+    a state erases an input and steps to the next count on a ``2``, and at
+    the marker writes its answer.  Counts no later input can tell apart
+    share a state, the full count's unused step free to match any: parity
+    has two, a threshold k + 1.  A skip cell sends each state through its
+    own two-rule detour.
+    """
+    answers = symmetric_outputs(rows, m)
+    if answers is None:
+        return None
+    best: list[int] = []
+    for top in range(m + 1):
+        step = [*range(1, m + 1), top]
+        part = [int(a) for a in answers]
+        while True:
+            keys = [(part[c], part[step[c]]) for c in range(m + 1)]
+            order = {key: i for i, key in enumerate(dict.fromkeys(keys))}
+            refined = [order[key] for key in keys]
+            if refined == part:
+                break
+            part = refined
+        if not best or max(part) < max(best):
+            best, chosen = part, step
+    names = dict(zip(dict.fromkeys(best), _names(), strict=False))
+    skip_names = _names()
+    for _ in names:
+        next(skip_names)
+    rules = []
+    for count, block in enumerate(best):
+        if block not in best[:count]:
+            name = names[block]
+            body = [
+                _rule(1, 0, "R", name),
+                _rule(2, 0, "R", names[best[chosen[count]]]),
+                _rule(_MARK, answers[count], "Z", "H"),
+            ]
+            if skips:
+                detour = next(skip_names)
+                body.append(_rule(_SKIP, 0, "R", detour))
+                rules.append(
+                    _state(detour, [_rule(1, 0, "R", name), _rule(2, 0, "R", name)])
+                )
+            rules.append(_state(name, body))
+    return f"{_MARK}]\nset state {names[best[0]]}\n{''.join(rules)}"
 
 
 def _pack(blocks: _Blocks, cells: list[int]) -> list[int]:

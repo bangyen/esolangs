@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.shakespeare.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import Machine, check_compiler, check_endless
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 _CAST = ("Romeo", "Juliet")
 
@@ -140,3 +142,9 @@ def test_two_stacks_agree_with_a_simulator() -> None:
 
 def test_one_number_is_enough() -> None:
     check_compiler(compile_number, native_runner(run))
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Shakespeare")
+    assert second == 2 * first

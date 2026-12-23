@@ -164,7 +164,7 @@ def _advance_indexed(
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
-    "fractran-v1", ("register", "printed", "input_cursor")
+    "fractran-v2", ("register", "printed", "input_cursor")
 )
 
 
@@ -268,18 +268,11 @@ class _Machine:
         return None if index is None else self.offsets[index + 1]
 
     def workspace_snapshot(self) -> WorkspaceSnapshot:
-        """Capture the logical numeric representation, excluding evaluator indexes."""
-        if self._index is None:
-            register = WorkspaceVariant("integer", (self._integer,))
-        else:
-            entries = (
-                self._scan_factors
-                if self._cursor is None
-                else self._cursor.value.items()
-            )
-            register = WorkspaceVariant(
-                "prime_exponents", (frozenset((p, e) for p, e in entries if e),)
-            )
+        """Capture the register as the integer it is, whichever evaluator runs.
+
+        Exponent pairs charged ~61 bits where the packed routes hold ~6T.
+        """
+        register = WorkspaceVariant("integer", (self.value,))
         accepted = self._writer.accepted
         printed = (
             WorkspaceVariant("pending_output", (self.printed, accepted))

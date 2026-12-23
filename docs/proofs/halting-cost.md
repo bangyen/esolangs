@@ -5,24 +5,26 @@ Whether a program halts on a given input is decidable for the
 the input grow, under the readings in each interpreter's docstring. The languages split
 widely: some finite-state ones are the hardest.
 
-| Language | Halting | Why |
-| --- | --- | --- |
-| Decleq, Vines | EXPSPACE-complete | a short number gives a long memory |
-| Flipscript, Smallfuck | PSPACE-complete | a bounded amount of memory for each character |
-| BFStack, Bifunge | P-complete | one stack |
-| Circuit Diagram, without functions | P-complete | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
-| Minsky Swap | L-complete | one large counter |
-| Clockwise | L-complete | one counter; `?` joins two ways |
-| IEBEL | L-complete | 256 registers of a byte; jumps follow a path |
-| Befunge-93 | [LOGDCFL-complete](#befunge-93) | one stack; the program has bounded size, so only the input grows |
-| Malbolge | constant memory | the same, without a stack |
-| COD | [P-complete](#cod) | races to read evaluate a circuit; a value matters only near 0 |
-| CreativeScript v2, Deadfish, HQ9+, Nope. | always | total |
+| Language | Halting | On [some input](#some-input) | [Forever](#forever-on-some-input) on some input | Why |
+| --- | --- | --- | --- | --- |
+| Decleq, Vines | EXPSPACE-complete | the same | the same | a short number gives a long memory |
+| Flipscript, Smallfuck | PSPACE-complete | the same | the same | a bounded amount of memory for each character |
+| BFStack, Bifunge | P-complete | the same | the same | one stack |
+| Circuit Diagram, without functions | P-complete | the same | the same | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
+| Circuit Diagram, with functions | EXP-complete | the same | the same | [nested calls compute widths](circuit-diagram-halting.md#with-functions) as long as a tape, which parsing checks |
+| Minsky Swap | L-complete | the same | the same | one large counter |
+| Clockwise | L-complete | NL-complete | NL-hard; whether it is decidable is open | one counter; `?` joins two ways |
+| IEBEL | L-complete | NL-complete | NL-complete | 256 registers of a byte; jumps follow a path |
+| Befunge-93 | [LOGDCFL-complete](#befunge-93) | constant time | constant time | one stack; the program has bounded size, so only the input grows |
+| Malbolge | constant memory | the same | the same | the same, without a stack |
+| COD | [P-complete](#cod) | [undecidable](cod-emptiness-undecidable.md) | [undecidable](cod-emptiness-undecidable.md#running-forever) | races to read evaluate a circuit; a value matters only near 0 |
+| CreativeScript v2, Deadfish, HQ9+, Nope. | always | always | never | total |
 
 PSPACE is what a polynomial amount of memory decides, EXPSPACE an exponential one, and L
 a logarithmic one. LOGDCFL is L with a stack, in polynomial time. It lies between L and P. EXPSPACE is strictly larger than PSPACE, and PSPACE than L. So no
 method decides Decleq or Vines in polynomial memory, and for Flipscript or Smallfuck a
-polynomial-time one would mean P = PSPACE.
+polynomial-time one would mean P = PSPACE. EXP is what exponential time decides. It is strictly larger than P, so for
+Circuit Diagram with functions there is none.
 
 ## The hard machine
 
@@ -212,6 +214,68 @@ gates it has about `17g` rows and `14g^2` columns (299 by 3,562 at `g = 16`). âˆ
 The test runs 8 random circuits of 2 to 5 gates on every input and checks each ending.
 The control gives each race's 3 to the second reader.
 
+## Some input
+
+This is whether there is an input on which a program halts. NL is what a logarithmic amount of memory decides if it may
+guess. It lies between L and P. The upper bounds guess the input as it is read, and forget it.
+
+**The same as for a given input.**
+
+- *Smallfuck, Vines* and *Minsky Swap* have no input, and [for Circuit Diagram](circuit-diagram-halting.md) it does not matter.
+- *BFStack, Bifunge.* A one-stack machine that may guess is still decided in polynomial time: find for each two states and top item whether some
+  run leads from one to the other and takes the item off.
+- *Decleq.* What is read is one character, so the bound on the values still holds. Guessing adds nothing to EXPSPACE, nor to PSPACE (Savitch 1970).
+- *Flipscript.* A `num` that is read is one of fewer than `2^64`. A string that is read can have any length. But strings are only copied, printed and
+  compared for being equal. So give each one a short name: its own if the source has it, that of the same string if a variable holds it,
+  and else one that no variable holds and the source does not have. All tests come out the same. With `v` variables `v + 1` names besides the source's are enough,
+  so halting on some input is in PSPACE.
+- *Malbolge* still has finitely many programs and states.
+
+**Befunge-93: constant time.** There are finitely many programs, and now nothing else is given. So a table has the answers. It
+can be computed, as a one-stack machine is decided.
+
+**IEBEL: NL-complete.** Its state takes a logarithmic number of bits, and it reads a byte at a time. The other way, take a node with
+ways out to `u` and `w`, and let register 0 be 1 and registers 1 and 3 stay 0. Then `2 2 -3` reads a byte into
+register 2, `2 3 u` jumps to `u` unless it is 0, and `0 1 w` jumps to `w`. The goal is past the end.
+
+**Clockwise: NL-complete.** The input starts again at its end, so it looks like something a program could check a run on, as [COD](cod-emptiness-undecidable.md) does.
+But a run that halts has read finitely many bits. Give it those as its input, with any bits up to a whole
+character. It reads each at most once and goes the same way. So it is enough to ask for bits that are
+read once, which a machine with one counter can guess.
+
+- **In NL.** Let that machine have `K` keys, with the sign and the last bit in them. Take a shortest run that halts, and a visit to its peak.
+  For each height from 1 to the peak take the key at the last visit before it, and at the first one after it or that there is
+  none. If the peak is above `K (K + 1)`, two heights have the same pair. Leave out what is between them on both sides, and lower what is left above
+  them. That is a shorter run. So the peak is polynomial, and so is the run, as nothing in it repeats. Guess it one step at a time.
+- **NL-hard.** Whether a graph has a path from one node to another is NL-complete. In the [program](#one-counter) for paths a node with two ways out
+  reads a bit and turns at a `?`, so the input picks the path.
+
+## Forever on some input
+
+This is whether some input makes a program run forever. A run can also fail, as by reading past the end of its input, so
+this is not the opposite of the last question. A run that goes on reads finitely many items, or it would come to the end.
+
+**The same as for a given input.**
+
+- *Smallfuck, Vines, Minsky Swap* have no input, and [for Circuit Diagram](circuit-diagram-halting.md) it does not matter. Each class
+  here is closed under taking the opposite answer, and a run never fails in the programs that show hardness.
+- *Decleq, Flipscript.* Guess the input as it is read, and then a state from which the run repeats without reading. Guessing adds nothing
+  to EXPSPACE or PSPACE (Savitch 1970).
+- *BFStack, Bifunge.* A one-stack machine that may guess goes on forever iff a key comes back with the stack never lower, by
+  [the argument for one stack](weaker-classes.md#one-stack), which a polynomial number of summaries decides. The circuits' programs loop iff the value is 1.
+- *Befunge-93, Malbolge* still have finitely many programs.
+
+**IEBEL: NL-complete.** Guess the input, and then a state that comes back without a read; a state takes a logarithmic number of bits.
+The other way, take a graph without cycles, two ways out of each node, and a goal. The program for [some input](#some-input) does it, with
+each way out of the graph past the end and the goal's line `0 1 g`, which jumps to itself. Every other path halts. Whether a graph without
+cycles has a path is NL-complete too.
+
+**Clockwise: NL-hard.** The same graph in the [program for paths](#one-counter), with a node `t` that leads to itself and the goal
+past all others, runs forever iff some input picks a path to `t`. An upper bound is open. The input comes round again, so the run is one on
+an endless periodic word, and a long one can raise the accumulator a little each round. The argument for reading each bit once does not carry over.
+
+**COD: undecidable.** [The listing](cod-emptiness-undecidable.md#running-forever) can be made to run forever on a halting run instead.
+
 ## What is run
 
 | Test | Programs |
@@ -220,11 +284,13 @@ The control gives each race's 3 to the second reader.
 | Flipscript | rings of 1 and 7 cells, 20 machines each |
 | Decleq | rings of 4 and 300 cells, 20 machines each |
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
-| Circuit Diagram | 150 circuits |
+| Circuit Diagram | 150 circuits; 26 sweepers with functions |
 | BFStack, Bifunge | 60 circuits each |
-| Clockwise | 300 graphs of 2 to 9 nodes |
+| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs; 60 graphs without cycles |
+| IEBEL | 200 graphs of 3 to 9 nodes with two ways out of each; 200 without cycles |
+| Flipscript, short strings | 400 programs that read, copy and compare |
 | Befunge-93 | 80 one-stack machines, all on one program |
-| COD | 8 monotone circuits of 2 to 5 gates, every input; `decide` on 145 programs |
+| COD | 8 monotone circuits of 2 to 5 gates, every input; `decide` on 145 programs; a listing that runs forever, with 4 changes to it |
 
 Each ring machine ends with the cells that a [simulator](../../tests/support/ring_machine.py) gives,
 and an endless one runs on. Each [circuit](../../tests/support/gate_circuit.py) halts iff its value is 0,

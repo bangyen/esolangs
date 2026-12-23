@@ -4,7 +4,8 @@
 accumulator 48 appends the bit itself.  Read most significant first, every
 row's sum is ``base + row`` while no appended sum reaches the I/O modulus,
 so the dispatch lands on the row's slot with no read levels or pools: 16
-tokens an input.  Through eight inputs.
+tokens an input.  Through eight inputs, or more where neighbouring inputs
+interchange: a run of them adds its bits undoubled, one token an input.
 """
 
 from esolangs.languages.slow_acv_mammalian._banking import _PRINT
@@ -17,19 +18,32 @@ _Z = 2
 _LAUNCH = tuple(a for a in _CYCLE[1 : _CYCLE.index(_Z)] if a not in _PRINT)
 
 
-def _loop(n: int, launch: int) -> list[str]:
-    """Read every input into array 0's sum, most significant first."""
+def _loop(n: int, launch: int, runs: tuple[int, ...] = ()) -> list[str]:
+    """Read every input into array 0's sum, most significant first.
+
+    ``runs`` groups the inputs in read order; empty means each alone.  A
+    run's bits are appended with no doubling between them, so they add, and
+    the sum doubles before a run until that run's count fits below it.
+    """
     walk = _CYCLE.index(_Z) - _CYCLE.index(launch)
     tokens = ["EXCRETE", *["SPRINT"] * walk, *["DIGEST", "EXCRETE"] * 4]
-    # On Z: DIGEST takes acc to 48, ACCEPT appends the bit, DIGEST clears;
-    # three SPRINTs walk Z -> 5 -> 11 -> 0 and eight walk 0 back to Z.
-    read, back, out = ["DIGEST", "ACCEPT", "DIGEST"], ["SPRINT"] * 3, ["SPRINT"] * 8
-    tokens += read + back
-    for k in range(1, n):
-        tokens += ["DIGEST", "EXCRETE"]
-        # The last ACCEPT runs at acc 0: it appends '0' or '1', so array 0's
-        # last cell is nonzero for the closing LEAPFROG.
-        tokens += ["ACCEPT"] if k == n - 1 else out + read + back
+    # Three SPRINTs walk Z -> 5 -> 11 -> 0 and eight walk 0 back to Z.
+    back, out = ["SPRINT"] * 3, ["SPRINT"] * 8
+    runs = runs or (1,) * n
+    for at, length in enumerate(runs):
+        last = at == len(runs) - 1
+        if at:
+            tokens += ["DIGEST", "EXCRETE"] * length.bit_length()
+        # The last ACCEPT runs at acc 0 on array 0: it appends '0' or '1', so
+        # array 0's last cell is nonzero for the closing LEAPFROG.
+        on_z = length - last
+        if on_z:
+            # On Z: DIGEST takes acc to 48, each ACCEPT appends its bit,
+            # DIGEST clears.
+            tokens += [*(out if at else []), "DIGEST", *["ACCEPT"] * on_z, "DIGEST"]
+            tokens += back
+        if last:
+            tokens += ["ACCEPT"]
     return tokens
 
 

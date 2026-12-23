@@ -110,7 +110,10 @@ def _units(truth_table: str) -> list[_Unit]:
     """Return the shortest route's instructions, the earlier on ties."""
     n = len(truth_table).bit_length() - 1
     routes = [_routed(truth_table, n, None), _shared(truth_table, n)]
-    if (outputs := counted_outputs(truth_table, n)) is not None:
+    used = essential_inputs(truth_table, n)
+    if (
+        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
+    ) is not None:
         routes.append(_routed(truth_table, n, outputs))
     routes += _blocks(truth_table, n)
     return min(routes, key=_text_length)
@@ -130,9 +133,10 @@ def _routed(truth_table: str, n: int, outputs: str | None) -> list[_Unit]:
     """Halve the table per input, or with ``outputs`` drop one front entry per 1.
 
     A counted router B moves only the profile's first entry behind itself,
-    so after n inputs the first entry left is ``outputs[set count]``.
+    so after n inputs the first entry left is ``outputs[set count]``; the
+    count is over the essential inputs, the others followed by two nops.
     """
-    used = essential_inputs(truth_table, n) if outputs is None else list(range(n))
+    used = essential_inputs(truth_table, n)
     if outputs is not None:
         table = outputs
     else:

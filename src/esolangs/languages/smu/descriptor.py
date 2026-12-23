@@ -12,7 +12,7 @@ from esolangs.runtime._definition import RuntimeSpec
 
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
-    from esolangs.generation.wrap import wrap_chars
+    from esolangs.generation.wrap import TokenWrapper
     from esolangs.registry._backend import BooleanBackend, SourceLayout
     from esolangs.registry._operations import OperationRef
     from esolangs.runtime._program import Program
@@ -22,7 +22,9 @@ def _backend() -> BackendDefinition:
             "esolangs.languages.smu.generator", "smu_request"
         ),
         layout=SourceLayout(
-            wrap=wrap_chars,
+            # The preprocessor drops whitespace, so any break is legal; this one
+            # keeps a flat literal like ``(+)`` and a macro name like ``0u`` whole.
+            wrap=TokenWrapper(r"\([^()]*\)|\d+[A-Za-z]|[\s\S]"),
         ),
     )
 

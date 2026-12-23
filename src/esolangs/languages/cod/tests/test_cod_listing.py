@@ -54,3 +54,28 @@ def test_only_a_listed_run_halts(machine: Machine) -> None:
         for off in (-2, 2):
             # Two is the least change that leaves a number odd.
             assert end([*run[:at], run[at] + off, *run[at + 1 :]]) == "met"
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("change", ["none", "cut", "negative", "even", "off"])
+def test_only_a_listed_run_runs_forever(change: str) -> None:
+    """A run that goes on keeps the cods of the first read alone, which count up."""
+    layout = checker([("inc", 0, 1), ("dec", 0, 2, 0)], endless=True)
+    run = [SCALE * number for number in listing(layout.edges, 1, 20)]
+    tokens = {
+        "none": run,
+        "cut": run[:-1],
+        "negative": [-run[0], *run[1:]],
+        "even": [run[0] + 1, *run[1:]],
+        "off": [*run[:2], run[2] + 2, *run[3:]],
+    }[change]
+    machine = _Machine(layout.text, ScriptedIO(" ".join(map(str, tokens))))
+    end = _ends(machine, 110 * sum(run))
+    if change == "none":
+        # Each is in a U three columns wide.
+        kept = {layout.marks["kept", n, 0][1] + k for n in (0, 1) for k in range(3)}
+        assert end == "limit"
+        assert len(machine.state) == 2
+        assert all(col in kept and value > 0 for _, col, _, value in machine.state)
+    else:
+        assert end == {"cut": "failed"}.get(change, "met")

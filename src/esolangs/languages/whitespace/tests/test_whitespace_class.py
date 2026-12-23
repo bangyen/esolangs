@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
 from esolangs.languages.whitespace.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
@@ -13,7 +15,7 @@ from tests.support.counter_machine import (
     check_endless,
     check_short,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 
 def _number(value: int) -> str:
@@ -241,3 +243,9 @@ def test_a_stack_of_two_without_calls_cannot_tell_large_numbers_apart() -> None:
             machine.step()
             seen.append(machine.pc)
     assert places[0] != places[1]
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Whitespace")
+    assert second == 2 * first

@@ -5,7 +5,9 @@ to reach one; ignored inputs inside may be indexed too.  Inputs are summed as
 raw digit bytes and the excess taken off at once.  Symmetric and one-row
 tables walk over counts of ones instead, the complement's counts under a
 flipped print racing them (NAND 110 to 95 at n=8), a lone input is printed as read,
-and affine ones test whether the inputs' sum is odd (:mod:`.lookup`).  From
+and affine ones test whether the inputs' sum is odd (:mod:`.lookup`).  Inputs
+the table cannot tell apart otherwise share a weight, and the walk is over a
+count a class ([ablations.class_weights]).  From
 eight inputs one chunk of cells rewritten between two counters also races,
 for tables whose chunks resemble their neighbours
 (:mod:`esolangs.generation.two_counters`).
@@ -35,6 +37,7 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_flag import flag_tree_body, shared_flag_tree
 from esolangs.generation.two_counters import two_counter_lookup
 from esolangs.languages.brainfuck.lookup import (
+    classed_lookup,
     copy_input,
     counted,
     counted_lookup,
@@ -65,6 +68,8 @@ def brainfuck(truth_table: str) -> str:
     if form is not None:
         programs.append(parity_lookup(kept, n, form.bias))
     if (code := counted_lookup(table, kept, n, counted)) is not None:
+        programs.append(code)
+    if (code := classed_lookup(truth_table, n, counted)) is not None:
         programs.append(code)
     for places in filled_gaps(kept):
         programs += lookups(read_at(truth_table, places, n), places, n)

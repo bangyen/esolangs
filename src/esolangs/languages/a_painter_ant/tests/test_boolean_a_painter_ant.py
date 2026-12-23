@@ -135,7 +135,10 @@ class TestAPainterAnt:
         assert _instantiate_apa(template, [0, 1]) == mixed
         assert "p" not in _instantiate_apa(template, [1, 1])
         # Input i's run is followed by 2**(n-1-i) E's and SN; the corridor
-        assert a_painter_ant(_parity(3)).split(TEMPLATE_CHAR)[1:] == [
+        # is binary once interchangeable inputs may not share a weight.
+        with patch.object(boolean, "counted_lookup", return_value=None):
+            binary = a_painter_ant(_parity(3))
+        assert binary.split(TEMPLATE_CHAR)[1:] == [
             "E" * 4 + "SN",
             "E" * 2 + "SN",
             "E" * 1 + "SNs",
@@ -237,7 +240,10 @@ def _check_coordinate_witness() -> None:
 
     n = 6
     table = resource_tables(n)[-1]
-    template = a_painter_ant(table)
+    assert len(a_painter_ant(table)) == 146
+    # Its inputs interchange; the rest pins the coordinate route.
+    with patch.object(boolean, "counted_lookup", return_value=None):
+        template = a_painter_ant(table)
     assert len(template) == 295
     for row in (0, 1, 31, 32, 62, 63):
         source = _instantiate_apa(template, list(map(int, f"{row:0{n}b}")))

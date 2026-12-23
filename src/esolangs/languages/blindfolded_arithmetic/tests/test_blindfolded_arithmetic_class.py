@@ -8,9 +8,13 @@ from esolangs.languages.blindfolded_arithmetic.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     REPORTING,
+    SPIN,
     Machine,
     check_compiler,
     check_endless,
+    prime_counters,
+    prime_rules,
+    reporting,
 )
 from tests.support.two_stacks import check_stacks, number
 
@@ -96,4 +100,89 @@ def test_two_stacks_agree_with_a_simulator() -> None:
         compile_machine,
         lambda code: native_runner(run)(code, "1"),
         final=lambda first, second: str(_shown(number(first), number(second))),
+    )
+
+
+def _rule(old: int, new: int) -> list[str]:
+    """Return the lines that make ``i`` ``i * new / old`` where ``old`` divides it.
+
+    ``a`` is the only other register, and lasts from no rule to the next.  With
+    ``new`` 0 they halt there instead, with ``i * 2^k / old`` in ``i``.
+    """
+    power = max(old, new).bit_length()
+    code: list[str] = []
+
+    def constant(value: int) -> None:
+        """Set ``a``: ``value`` times ``i``, by its bits, over ``i``."""
+        code.append("a = i - i")
+        for bit in f"{value:b}":
+            code.extend(["a = a + a", *["a = a + i"] * int(bit)])
+        code.append("a = a / i")
+
+    def add(value: int) -> int:
+        """Add ``value`` to ``a``; ``i`` doubles as often as is returned."""
+        code.append("a = a * i")
+        bits = f"{abs(value):b}"[::-1]
+        for nth, bit in enumerate(bits):
+            code.extend(["i = i + i"] * (nth > 0))
+            code.extend([f"a = a {'+' if value > 0 else '-'} i"] * int(bit))
+        code.extend(["a = a + a"] * (len(bits) - 1))
+        code.append("a = a / i")
+        return len(bits) - 1
+
+    # ``i`` is now ``m = floor(2^power n / old)``, and ``a`` is ``m`` mod
+    # ``2^power``, which is 0 iff ``old`` divides ``n``.
+    code += ["i = i + i"] * power
+    constant(old)
+    code.append("i = i / a")
+    constant(2**power)
+    code += ["a = i / a", *["a = a + a"] * power, "a = i - a"]
+    # Then ``a`` is whether it is not 0: ``(i + a - 1) / i``.
+    add(-1)
+    code += ["a = a + i", "a = a / i"]
+    if not new:
+        code.append("a = i / a")
+        constant(old)
+    else:
+        # ``new`` if it was 0 and ``old`` if not, as ``(a + c)^2`` is
+        # ``c^2 + (2c + 1) a``.
+        odd, twos = old - new, 0
+        while odd % 2 == 0:
+            odd, twos = odd // 2, twos + 1
+        half = (odd - 1) // 2
+        power += add(half)
+        code += ["a = a * a", *["a = a + a"] * twos]
+        power += add(new - half * half * 2**twos)
+    # The floor took off less than 1 in all, so round up.
+    code.append("i = i * a")
+    constant(2**power - 1)
+    code.append("i = i + a")
+    constant(2**power)
+    code.append("i = i / a")
+    return code
+
+
+def compile_two(machine: Machine, start: tuple[int, int]) -> tuple[str, str]:
+    """Return a program on ``a`` and ``i`` alone, and its input."""
+    rules, halt, first = prime_rules(machine, start)
+    code = [line for rule in [*rules, (halt, 0)] for line in _rule(*rule)]
+    return "\n".join(code), str(first)
+
+
+def _run_two(program: tuple[str, str]) -> str:
+    code, stdin = program
+    assert set(code) <= set("ai=+-*/ \n")
+    return prime_counters(int(native_runner(run)(code, stdin)))
+
+
+def test_two_registers_are_enough() -> None:
+    check_compiler(compile_two, _run_two)
+
+
+def test_two_registers_run_forever_too() -> None:
+    stdin = compile_two(reporting(SPIN), (2, 0))[1]
+    check_endless(
+        "Blindfolded Arithmetic",
+        lambda machine, start: compile_two(machine, start)[0],
+        stdin=stdin,
     )

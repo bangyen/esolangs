@@ -6,6 +6,10 @@ shares suffix words. Width requests retain the tree or
 linear spatial lookup, which stores the table one cell an entry and walks
 to the selected one, its widest levels by loop.
 Whole constants use one read chain and only their own output tail.
+Cells only count up, so a '0' after a drain climbs 48 lines; where only '0'
+reads reach a constant zero, the read's 48 is kept and the rest drain in
+the next cell, one chain entered at any depth (AND 1,373 to 806 characters
+at n=8).  A table whose all-ones row answers 0 always climbs.
 
 Size:
     O(T) lines for the lookup; n=10 parity: 1,645 chars, n=10 random 1847:
@@ -19,6 +23,7 @@ Decisions:
     node before one of its children (:func:`_chains`), dropping that goto.
 """
 
+from collections.abc import Callable, Mapping
 from itertools import count, pairwise
 from typing import NamedTuple
 
@@ -30,8 +35,10 @@ from esolangs.generation.decision import (
 )
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO, _validate_truth_table
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.wrap import align_fields
 from esolangs.languages.brainif._assembly import _climb, _Lines, _resolve
 from esolangs.languages.brainif._banks import bank_program, bank_widths
 from esolangs.languages.brainif._linear import _brainif_linear
@@ -49,6 +56,9 @@ def brainif(truth_table: str, width: int | None = None) -> str:
     The residual DAG reuses one input cell and shares equal cofactors.
     OR skips the zero climb; ignored OR rows can cost seven more commands.
     Width requests retain the tree/spatial construction.
+    A table symmetric in all its inputs that answers 1 to all ones counts
+    its zeros along the tape (:func:`_counted`): majority at n=12
+    2,492 -> 789 chars.
     """
     n = _validate_truth_table(truth_table)
     if truth_table.count(truth_table[0]) == len(truth_table):
@@ -74,6 +84,8 @@ def brainif(truth_table: str, width: int | None = None) -> str:
             return _brainif_zero_jumps(truth_table)
         return plain
     dag = _brainif_dag(truth_table)
+    if (counted := _counted(truth_table, n)) is not None and len(counted) < len(dag):
+        dag = counted
     if n >= 8:
         # The shared widths still win where few of their wider words occur.
         widths = {bank_widths(n), bank_bits(n)} if n > 9 else {bank_widths(n)}
@@ -85,6 +97,36 @@ def brainif(truth_table: str, width: int | None = None) -> str:
         )
         return min((dag, *banks), key=len)
     return dag
+
+
+def _counted(truth_table: str, n: int) -> str | None:
+    """Step right on each 0 read and walk back counting, or None.
+
+    A table symmetric in all its inputs that answers 1 to all ones.  A read
+    of 48 leaves it and moves on, so the zeros stand as a run of 48 cells;
+    the walk back leaves that run on a grown zero cell, one stage a count.
+    A 48 prints 0 as it stands and 1 incremented; with no zero read the
+    cell holds 49, which is why that row must answer 1.  The stages stop
+    where the remaining counts answer alike and fall into that answer.
+    """
+    answers = symmetric_outputs(truth_table, n)
+    if answers is None or answers[-1] != "1":
+        return None
+    by_zeros = answers[::-1]
+    lines = ["if 49 input", "if 0 input", "if 48 move right"] * n
+    # A fresh cell first: its step lands on a 48, which the 49 line skips.
+    lines += ["if 0 move left", "if 49 move left"]
+    cut = len(by_zeros.rstrip(by_zeros[-1]))
+    for bit in by_zeros[:cut]:
+        lines += [f"if 0 goto @{bit}", "if 48 move left"]
+    zero = ["@0", "if 0 move right", "if 48 output"]
+    one = ["@1", "if 0 move right", "if 48 increment", "if 49 output"]
+    if by_zeros[-1] == "1":
+        # The 1 block leaves 49, which the 0 block after it passes over.
+        lines += one + (zero if "0" in by_zeros[:cut] else [])
+    else:
+        lines += [*zero, "if 48 goto @end", *one]
+    return _resolve([*lines, "@end"])
 
 
 def _zero_jump_tree(
@@ -180,6 +222,39 @@ def _brainif_dag(table: str) -> str:
     )
 
 
+def _trailing(
+    last: Mapping[int, tuple[int, int]],
+    name: Callable[[int, int], str],
+    kids: dict[str, tuple[str, str]],
+    trailing: int,
+) -> dict[str, list[str]]:
+    """Return OR's terminals when ignored inputs follow its last kept one.
+
+    The answer stays in cell 0 and the trailing inputs are read in cell 1.
+    A last layer's read is its own answer, so it enters ``out_read`` at
+    once (rewriting ``kids``); other ones raise theirs to 49 in ``out_1``.
+    The last read is raised to 49 too, so one guarded left returns and the
+    answer, 48 or 49, cannot fire a second (x1 at n=8: 365 -> 281).
+    """
+    for node, children in last.items():
+        if children == (0, 1):
+            kids[name(0, node)] = ("out_read", "out_read")
+    return {
+        "out_1": ["@out_1", "if 48 increment"],
+        "out_read": [
+            "@out_read",
+            "if 48 move right",
+            "if 49 move right",
+            "if 0 input",
+            *["if 48 increment", "if 49 input"] * (trailing - 1),
+            "if 48 increment",
+            "if 49 move left",
+            "if 48 output",
+            "if 49 output",
+        ],
+    }
+
+
 def _dag_source(
     diagram: DecisionLayers, skips: list[int], *, or_family: bool, trailing: int
 ) -> str:
@@ -190,25 +265,79 @@ def _dag_source(
     def name(depth: int, node: int) -> str:
         return f"node_{depth}_{node}" if depth >= 0 else f"out_{node}"
 
+    # Constant zero keeps id 0 at every depth.  If only '0' reads enter it,
+    # that read's 48 is the answer: the node steps right and the rest drain
+    # there, a chain that steps back onto it; the 48-line climb is never
+    # emitted.
+    keep = not or_family and all(
+        node == 0 or children[1] != 0
+        for layer in layers
+        for node, children in layer.items()
+    )
     blocks: dict[str, list[str]] = {}
     kids: dict[str, tuple[str, str]] = {}
+    pair = [f"if {_ASCII_ZERO} increment", f"if {_ASCII_ONE} input"]
+    # Depths whose zero read steps right: the drain below starts on a 0 cell.
+    stepped = {
+        depth
+        for depth in range(1, top + 1)
+        if keep and any(n and c[0] == 0 for n, c in layers[depth].items())
+    }
+    # The drains come first so each follows the one above it (:func:`_chains`).
+    highest = max(stepped, default=0) - 1
+    for depth in range(highest, -1, -1):
+        label = f"drain_{depth}"
+        # Fallen into on a read cell, entered on a fresh one: one read
+        # either way.  Nothing falls into the highest.
+        fallen = pair if depth < highest else []
+        fresh = ["if 0 input"] if depth + 1 in stepped else []
+        blocks[label] = [f"@{label}", *fallen, *fresh, *pair * skips[depth]]
+        child = f"drain_{depth - 1}" if depth else "drained"
+        kids[label] = (child, child)
+    # Guards of a block's two exits; None is an exit the block spells itself.
+    guards: dict[str, tuple[int | None, int]] = {}
     for depth in range(top, -1, -1):
-        pair = [f"if {_ASCII_ZERO} increment", f"if {_ASCII_ONE} input"]
         first = ["if 0 input"] if depth == top else pair
         reads = first + pair * skips[depth]
+        shared = False
         for node, children in layers[depth].items():
+            if keep and node == 0:
+                continue
             label = name(depth, node)
             blocks[label] = [f"@{label}", *reads]
-            kids[label] = (name(depth - 1, children[0]), name(depth - 1, children[1]))
-    if or_family:
-        blocks["out_0"] = (
-            ["@out_0", "if 48 goto @trailing"]
-            if trailing
-            else ["@out_0", "if 48 output", "if 48 goto @done"]
-        )
-        blocks["out_1"] = ["@out_1", "if 48 increment"] + (
-            [] if trailing else ["if 49 output"]
-        )
+            below = [name(depth - 1, child) for child in children]
+            if depth in stepped and children[0] == 0 and shared:
+                # A later node borrows the first one's step.
+                blocks[label].append(f"if {_ASCII_ZERO} goto @step_{depth}")
+                below[0] = below[1]
+                guards[label] = (None, _ASCII_ONE)
+            elif depth in stepped and children[0] == 0:
+                shared = True
+                blocks[label] += [f"@step_{depth}", f"if {_ASCII_ZERO} move right"]
+                below[0] = f"drain_{depth - 1}"
+                guards[label] = (0, _ASCII_ONE)
+            kids[label] = (below[0], below[1])
+    if keep:
+        blocks["drained"] = [
+            "@drained",
+            f"if {_ASCII_ZERO} move left",
+            f"if {_ASCII_ONE} move left",
+            f"if {_ASCII_ZERO} output",
+            "if 48 goto @done",
+        ]
+        blocks["out_0"] = ["@out_0", f"if {_ASCII_ZERO} output", "if 48 goto @done"]
+        # No depth may step, and no last read may be a kept zero.
+        reached = _reached(name(top, diagram.root), kids)
+        blocks["out_1"] = [
+            "@out_1",
+            f"if {_ASCII_ZERO} increment",
+            f"if {_ASCII_ONE} output",
+        ]
+    elif or_family and trailing:
+        blocks.update(_trailing(layers[0], name, kids, trailing))
+    elif or_family:
+        blocks["out_0"] = ["@out_0", "if 48 output", "if 48 goto @done"]
+        blocks["out_1"] = ["@out_1", "if 48 increment", "if 49 output"]
     else:
         blocks["out_0"] = [
             "@out_0",
@@ -223,37 +352,52 @@ def _dag_source(
             f"if {_ASCII_ONE} output",
         ]
     lines: list[str] = []
-    for label, follows in _chains(name(top, diagram.root), kids):
+    terminals: tuple[str, ...] = ("out_0", "out_1")
+    if keep:
+        terminals = tuple(t for t in ("drained", *terminals) if t in reached)
+    elif or_family and trailing:
+        reached = _reached(name(top, diagram.root), kids)
+        terminals = tuple(t for t in ("out_1", "out_read") if t in reached)
+    order = _chains(name(top, diagram.root), kids, terminals)
+    for at, (label, follows) in enumerate(order):
         lines.extend(blocks[label])
+        lines.extend(_joins(label, order[at + 1 :], terminals))
         if label in kids:
-            for char, child in zip((_ASCII_ZERO, _ASCII_ONE), kids[label], strict=True):
-                if child != follows:
+            exits = guards.get(label, (_ASCII_ZERO, _ASCII_ONE))
+            for char, child in zip(exits, kids[label], strict=True):
+                if child != follows and char is not None:
                     lines.append(f"if {char} goto @{child}")
-    if or_family and trailing:
-        # Keep the answer in cell 0; trailing input occupies cell 1.
-        # Split the return so a restored answer cannot fire a second left.
-        lines.extend(
-            ["@trailing", "if 48 move right", "if 49 move right", "if 0 input"]
-        )
-        lines.extend(["if 48 increment", "if 49 input"] * (trailing - 1))
-        lines.extend(
-            [
-                "if 49 goto @from_one",
-                "if 48 move left",
-                "if 48 goto @print",
-                "if 49 goto @print",
-                "@from_one",
-                "if 49 move left",
-                "@print",
-                "if 48 output",
-                "if 49 output",
-            ]
-        )
     lines.append("@done")
     return _resolve(lines)
 
 
-def _chains(root: str, kids: dict[str, tuple[str, str]]) -> list[tuple[str, str]]:
+def _joins(
+    label: str, rest: list[tuple[str, str]], terminals: tuple[str, ...]
+) -> list[str]:
+    """Return the jumps ``out_1`` and ``out_read`` need where not adjacent."""
+    if label == "out_1" and "out_read" in terminals:
+        return [] if rest and rest[0][0] == "out_read" else ["if 49 goto @out_read"]
+    if label == "out_read" and rest:
+        return ["if 48 goto @done", "if 49 goto @done"]
+    return []
+
+
+def _reached(root: str, kids: dict[str, tuple[str, str]]) -> set[str]:
+    """Return the labels reachable from ``root``."""
+    reached, stack = set(), [root]
+    while stack:
+        label = stack.pop()
+        if label not in reached:
+            reached.add(label)
+            stack.extend(kids.get(label, ()))
+    return reached
+
+
+def _chains(
+    root: str,
+    kids: dict[str, tuple[str, str]],
+    terminals: tuple[str, ...] = ("out_0", "out_1"),
+) -> list[tuple[str, str]]:
     """Order the blocks, each paired with the child placed right after it.
 
     Each block follows at most one parent, taken greedily layer by layer
@@ -267,8 +411,15 @@ def _chains(root: str, kids: dict[str, tuple[str, str]]) -> list[tuple[str, str]
         if pick is not None and pick != "out_1":
             follows[label] = pick
             taken.add(pick)
-    heads = [label for label in [*kids, "out_0", "out_1"] if label not in taken]
-    heads.sort(key=lambda label: (label != root, label == "out_1"))
+    heads = [label for label in [*kids, *terminals] if label not in taken]
+    # ``out_read`` ends the program, so ``out_1`` before it falls in.
+    heads.sort(
+        key=lambda label: (
+            label != root,
+            label in ("out_1", "out_read"),
+            label == "out_read",
+        )
+    )
     order: list[tuple[str, str]] = []
     for head in heads:
         cursor: str | None = head
@@ -414,5 +565,6 @@ def _brainif_tree(
 
 
 def brainif_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return brainif(request.table, request.width)
+    """Emit source; balanced output lines each command up after its value."""
+    text = brainif(request.table, request.width)
+    return align_fields(text, 2) if request.balance else text

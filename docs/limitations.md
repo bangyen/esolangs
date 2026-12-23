@@ -150,9 +150,9 @@ keep `O(T/n)` or `O(T)` steps to keep their sharing or compression, and
 FALSE's `poly n` split cost 1.36x at n = 12. Kiss's shared route reaches `T**2` workspace only
 because shared references are charged each time: its lazy state is an
 unforced chain that each level copies into w pending arguments, and at
-w = 16, n = 12 the peak holds 1,483,154 charged atoms in 3,544 distinct nodes
-from 8,217 characters. Applying the state before passing it down cut that
-peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
+w = 16, n = 14 the peak holds 2,700,700 charged atoms in 4,540 distinct nodes
+from 10,567 characters (2026-12-22). Applying the state before passing it
+down cut that peak 2-5x but cost 12-25% more source and stayed superlinear, since SK
 places an argument as `K c f`, which references `f` (2026-12-08).
 Bitwise Cyclic Tag's shared diagram runs about `m^2/2` passes over its
 program (`T log² T` steps) because each round re-appends a P-bit copy of
@@ -185,7 +185,12 @@ integer pairs, so the bank's `3^w/5^k` exponents are spelled out
 Backstroke's two block regions
 cannot both shrink to L cells: with two bijections every column's parity
 over a block's rows is fixed, so only the 1/L of blocks whose rows XOR to
-0 fit (exhaustive at w = 2: 64 of 256).  A COD leaf whose answer is the
+0 fit (exhaustive at w = 2: 64 of 256).  Its first-input table cannot drain
+once: an input swaps only the two instructions after it, so x1's router
+pair sits beside it, and the one that runs carries the answer past every
+later input and its two nops, one index a cell (`[1 23 (0) 2 .. 22]` at
+n = 8, 255 chars against 199 for the last input).  A relay costs more
+than an index (2026-12-22).  A COD leaf whose answer is the
 bit it reads (`01`) still needs its split: an eastbound wire cod sends a
 copy up every arm it passes (the T `+` rule), so each arm needs a U-trap,
 and a trap's exit valve passes only 0, so one arm cannot carry two
@@ -202,6 +207,15 @@ n = 7, 8 the reader block's spaces are 35% and 31%, but vines turn only by
 the k-th digit tree sits ~8k columns out.  Moving the memory-size stems
 right of the trees and the reader beside the writers saves 14.4/10.6/6.8/2.5%
 at n = 7/8/10/12, every row checked: declining, under 20%.
+A symmetric table could count on the pointer's overflow: with 30 cells a
+`^` append is `(16p + d) % 30`, and 16 = 1 mod 15, so appending each input as
+0 or E (one `<` leaf) lands on the even cell at -count mod 15.  Rows
+checked for up to 14 inputs, majority 8,187 -> 566 chars at n = 12
+(`notes/vines-count/price.py`).  Not shipped: the page (rev. 203360) says
+"Going too far along the memory plane will cause it to wrap around" only
+beside the `b`/`d` buds, its one nudge example stays inside the plane, and
+its interpreter is unpublished, so the wrap on `^` is this interpreter's
+reading (2026-12-22).
 Suffolk's n = 7, 8 are 42% and 34% input reads, 9% and 7% print: `!` adds at
 most one, and a byte gives its bit only against a cell at 48, which the
 write consumes, so each input costs 47-48 writes and the print 46.  Its
@@ -216,6 +230,21 @@ Reading every input inverted by swapping the embed pair breaks the uniform
 pair: the filler, not the program, does the NOT.  It cut Emblema's AND
 50.0% and 2D-Reverse's 34.4% at n = 8; both shipped and were reverted
 (2026-12-22).  A NOT inside the program is fine: Vines' `o`, Retrograde's `/`.
+Where the language branches on one bit value only, that NOT costs what the
+asymmetry saves.  Minsky Swap's embed leaves a 0 input empty and a 1 as
+`++`: one `~` jumps on a 0, a 1 needs two, so OR and threshold-2 pay a `~`
+and a jump number an input over AND (109 against 81 chars at n = 8).  im a
+queue's one conditional, `0x`, fires on a front 1, so an input can only add
+on a 1 and a count of zeros (threshold-2's reversed word, 79 against 64 at
+n = 8) has no reader; its complement half ships as the negated pick
+(2026-12-22).  BrainIf's NAND and NOR (1,401 and 1,376 chars at n = 8
+against OR's 615) are OR plus the 758-char climb: on the all-ones row
+every read leaves 49, and a cell reaches 48 only through 48 increments
+guarded by 0..47, so any table answering 0 there pays it.
+Byte-packed readers (Boolfuck, Monotonic Boolfuck, Nandypants) still read
+the last input's seven padding bits: skipping them saves about 7 characters
+a program but leaves an input byte half-consumed (ruled 2026-12-22).
+
 See the archived measurements for the other trials.
 
 ### Searches
@@ -323,9 +352,17 @@ n=1, 2 in 20 languages, every string over the generator's alphabet,
 `notes/shortest/enumerate.py`) found shorter programs that read every
 input before printing for 20.  All are constant slack on a constant,
 projection or ignored input: Very logical esolang 7 -> 3 and Hot 7 -> 1
-at n=1, neither rule holding at n=2.  Only Circuit Diagram's constants
-(2n+3 -> 2n+2) and some of 1 + i's ignored reads (`B$` -> `B`) save a
-character at larger n.
+at n=1, neither rule holding at n=2.  Held and shipped: Circuit
+Diagram's constants end the last port's row below three inputs (4n cells
+against 3(n+1); by area, not the 2n+2 characters the search counted);
+1 + i's ignored reads that open a body keep their value (`B$` -> `B`);
+APL's reads line juxtaposes its names (`0&abc|`); BFStack's reads below a
+projection or constant stay (`,<` -> `,`; the search's "n<=3" was wrong).
+The same keep-the-read rule then held for FALSE's stored-input prologues
+and Quassaunt's opening reads; not Underload (every drop changed broke).
+The search scored the last printed character, so 12 of its 65 hits print
+a non-bit (`-1`, `10`, `01`); Painfuck's all do, or print before the last
+read (`itt` prints `-1` for NOT 0), leaving it no rule.
 
 ### Scaling
 
@@ -423,31 +460,31 @@ The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,
 the sparse suite executes packed programs.
 
-Of the 73 non-`poly n` workspace rows in the [generator
-ledger](proofs/index.md#generator-ledger) (`2D-Reverse`, `B-tapemark`, `Line`,
-`SendStuff` and `Tubes` `T log T`, `Kiss` `T**2`, `A Painter Ant` `sqrt T`, 66
-`linear`), 41 are forced by mutable program/tape/grid state or
-string/term/queue rewriting (`///`, `1-866-025-4037`, `2D-Reverse`,
-`A Painter Ant`, `artppeice`, `B-tapemark`, `Backstroke`, `Bitwise Cyclic Tag`,
-`bit~`, `Chicken`, `Circlefuck`, `Circuit Diagram`, `Combientièm`,
-`Cyclic tag`, `Dimensional`, `EGL`, `Globe`, `Hot`, `im a queue`, `Inject`,
-`Kiss`, `LaserFuck`, `moar cheese :3`, `oBrainfuck`, `Piet`, `REFRACTRAN`,
-`ROTfuck`, `S*bleq`, `Smallfuck`, `Smu`, `Sonata`, `Subleq`, `Taglate`, `Thue`,
-`Trml`, `Tubes`, `Turing Code`, `Underload`, `Unlambda`,
-`Very logical esolang`, `Vines`), and the remaining 32 (`1 + i`, `3x`, `6-5`,
-`Back`, `Bifunge`, `Blindfolded Arithmetic`, `Boolfuck`, `Bruijndejx`,
-`Caballo`, `Collatz Multiverse`, `Container`, `CreativeScript v2`, `Decleq`,
-`Eval`, `Fargo`, `Forbin`, `INTERCAL`, `kxgxyo`, `Line`, `Markont`,
-`Monotonic Boolfuck`, `Nybbleist`, `Pilas`, `Quassaunt`, `Retrograde`,
-`SendStuff`, `Shakespeare`, `SLOW ACV MAMMALIAN`, `StackFlow`, `Super SNUSP`,
-`Unsquare`, `Whitespace`) ship packed lookups or shared routes over a larger
-`poly n` tree.
+Of the 78 non-`poly n` workspace rows in the [generator
+ledger](proofs/index.md#generator-ledger) (`2D-Reverse`, `B-tapemark`,
+`Bruijndejx`, `Line`, `SendStuff` and `Tubes` `T log T`, `Kiss` `T**2`,
+`A Painter Ant` `sqrt T`, 70 `linear`), 43 are forced by mutable
+program/tape/grid state or string/term/queue rewriting (`///`, `1-866-025-4037`,
+`2D-Reverse`, `A Painter Ant`, `artppeice`, `B-tapemark`, `Backstroke`,
+`Bitwise Cyclic Tag`, `bit~`, `Bleh`, `brainfuck`, `Chicken`, `Circlefuck`,
+`Circuit Diagram`, `Combientièm`, `Cyclic tag`, `Dimensional`, `EGL`, `Globe`,
+`Hot`, `im a queue`, `Inject`, `Kiss`, `LaserFuck`, `moar cheese :3`,
+`oBrainfuck`, `Piet`, `ROTfuck`, `S*bleq`, `Smallfuck`, `Smu`, `Sonata`,
+`Subleq`, `Taglate`, `Thue`, `Trml`, `Tubes`, `Turing Code`, `Underload`,
+`Unlambda`, `Vertical bar`, `Very logical esolang`, `Vines`), and the remaining
+35 (`1 + i`, `3x`, `6-5`, `Back`, `Bifunge`, `Blindfolded Arithmetic`,
+`Boolfuck`, `Bruijndejx`, `Caballo`, `Collatz Multiverse`, `Container`,
+`CreativeScript v2`, `Decleq`, `Eval`, `FALSE`, `Fargo`, `Forbin`, `FRACTRAN`,
+`INTERCAL`, `kxgxyo`, `Line`, `Markont`, `Monotonic Boolfuck`, `Nybbleist`,
+`Pilas`, `Quassaunt`, `Retrograde`, `SendStuff`, `Shakespeare`,
+`SLOW ACV MAMMALIAN`, `StackFlow`, `Super SNUSP`, `Unsquare`, `Whitespace`,
+`ZTOALC L`) ship packed lookups or shared routes over a larger `poly n` tree.
 
 ## Curation
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 108 languages.
+The collection has 109 languages.
 
 <!-- COLLECTION-SIZE:END -->
 

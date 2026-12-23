@@ -7,17 +7,17 @@ admitted = 2026-08-13T17:57:16-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the first input partitions planting, then weighted jumps, the first of them runs to marks, and one selector address a three-cell pair"
+qualification = "the first input partitions planting, then weighted jumps, the first of them runs to marks, and one selector address a three-cell pair; a table symmetric in its essential inputs moves the tested bit of one read window 3 cells a 1 onto its output by one-count"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 73, "1" = 73, "2" = 73, "3" = 73, "4" = 107, "5" = 107, "6" = 72, "7" = 72 }, source_units = 169 }
-"00001100" = { commands_by_row = { "0" = 73, "1" = 73, "2" = 73, "3" = 73, "4" = 69, "5" = 69, "6" = 69, "7" = 69 }, source_units = 118 }
-"00110110" = { commands_by_row = { "0" = 47, "1" = 47, "2" = 47, "3" = 47, "4" = 46, "5" = 46, "6" = 46, "7" = 46 }, source_units = 69 }
+"00000001" = { commands_by_row = { "0" = 127, "1" = 127, "2" = 127, "3" = 127, "4" = 127, "5" = 127, "6" = 127, "7" = 144 }, source_units = 136 }
+"00001100" = { commands_by_row = { "0" = 71, "1" = 71, "2" = 71, "3" = 71, "4" = 67, "5" = 67, "6" = 67, "7" = 67 }, source_units = 116 }
+"00110110" = { commands_by_row = { "0" = 45, "1" = 45, "2" = 45, "3" = 45, "4" = 44, "5" = 44, "6" = 44, "7" = 44 }, source_units = 67 }
 "0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 11 }
 "01101001" = { commands_by_row = { "0" = 4, "1" = 4, "2" = 4, "3" = 4, "4" = 4, "5" = 4, "6" = 4, "7" = 4 }, source_units = 4 }
 "0110100110010110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13, "8" = 13, "9" = 13, "10" = 13, "11" = 13, "12" = 13, "13" = 13, "14" = 13, "15" = 13 }, source_units = 13 }
-"1101001101101101" = { commands_by_row = { "0" = 266, "1" = 259, "2" = 247, "3" = 260, "4" = 243, "5" = 236, "6" = 262, "7" = 255, "8" = 183, "9" = 196, "10" = 202, "11" = 185, "12" = 198, "13" = 191, "14" = 179, "15" = 192 }, source_units = 226 }
-"11111110" = { commands_by_row = { "0" = 189, "1" = 182, "2" = 188, "3" = 181, "4" = 143, "5" = 136, "6" = 144, "7" = 157 }, source_units = 182 }
+"1101001101101101" = { commands_by_row = { "0" = 230, "1" = 230, "2" = 210, "3" = 227, "4" = 212, "5" = 212, "6" = 226, "7" = 226, "8" = 210, "9" = 227, "10" = 224, "11" = 207, "12" = 226, "13" = 226, "14" = 206, "15" = 223 }, source_units = 215 }
+"11111110" = { commands_by_row = { "0" = 146, "1" = 146, "2" = 146, "3" = 146, "4" = 146, "5" = 146, "6" = 146, "7" = 129 }, source_units = 138 }
 
 [schemes]
 folds_without_tree = true
@@ -58,7 +58,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 2586
+size = 2583
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
@@ -66,7 +66,7 @@ construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 719
+size = 304
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
@@ -81,9 +81,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The tape holds three cells an entry pair, 3T/2 bits at most, and pointer and
+# cursor add O(log T); the other routes lay out less.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"
@@ -96,6 +97,18 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/bit_tilde/tests/oracle_checks.py::check_raw_bit_tilde",
 ]
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "ee785e3cb9466b80d4dae87ff1452ac6d290f7fa"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 222, after = 185, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
+notes = "The counted walk moved the tested bit 3 cells a 1 only when every essential input was interchangeable. A 1 now moves it 3 cells a unit of its input's weight (generation.projection.counted_lookup); the landing cell is ahead of every read so far and still zero, and what reads leave behind stays below the index. The lane and table run to the last index, the answers by a count a class. One class is the old walk, byte-identical, and a lone essential input keeps it. chars at n=6 / 8 / 10 / 12: first half's count above the second's 387 -> 276, 882 -> 377, 2470 -> 493, 8451 -> 624; even inputs' count above the odd ones' 377 -> 276, 847 -> 377, 2344 -> 493, 7989 -> 624; row divisible by 3 394 -> 276, 912 -> 376, 2601 -> 490, 9014 -> 620; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/bittilde-classes/changed_check.py, step 7): 10,749 tables, 3,318 programs changed, their 77,128 rows right, 3,318 shorter (best 46.7%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; a lane one cell an input, not an entry, reads 00001000 row 7 wrong."
 
 [ablations.group_marks]
 kind = "replay"

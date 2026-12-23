@@ -1,11 +1,16 @@
-"""FALSE Boolean generator: shared diagram, formula and 32-bit literal lookup.
+"""FALSE Boolean generator: shared diagram, formula, lookup and a byte fold.
 
 The diagram reads along a reduced path; its leaves drain unread inputs before
 printing. The formula and lookup read every input first, storing essential
-bits and draining ignored ones. Formulas combine their bits with Boolean
-operators or ``A x;[%B]?``; lookup selects a 32-bit chunk, sixteen of them
-side by side under one ``O``, and multiplies the wanted bit into its sign
-position ([ablations.picked_chunks]). Both print a normalized answer digit.
+bits and leaving ignored ones on the stack, below anything they reach.
+Formulas combine their bits with Boolean operators or ``A x;[%B]?``;
+lookup selects a 32-bit chunk, sixteen of them side by side under one
+``O``, and multiplies the wanted bit into its sign position
+([ablations.picked_chunks]). Both print a normalized answer digit.
+A table symmetric in its essential inputs stores nothing: it folds the raw
+bytes on the stack (:func:`_symmetric`).  Inputs that interchange only
+within classes share a weight and pick among one answer a tuple of class
+counts.
 
 Formulas split in input order. Shared residuals retain ordered input
 positions, and a command budget preserves the execution cap. Existing
@@ -13,7 +18,7 @@ diagram/formula routes protect structured classes, including linear parity;
 the alphabet bounds both stored-input routes. See the 2026-11-02 ablations.
 
 Size:
-    O(n) for parity, O(T) for random tables; n=10 parity: 98 chars,
+    O(n) for symmetric tables, O(T) for random ones; n=10 parity: 22 chars,
     n=10 random 1847: 458 chars.
 """
 
@@ -25,8 +30,18 @@ from string import ascii_lowercase
 from typing import NamedTuple
 
 from esolangs.generation.decision import decision_layers
-from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.helpers import (
+    _ASCII_ZERO,
+    _validate_truth_table,
+    subtree_ids,
+)
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -77,9 +92,61 @@ def false(truth_table: str, width: int | None = None) -> str:
         literal = _lookup(projected, n, ess)
         if len(literal) < len(program):
             program = literal
+    folded = _symmetric(truth_table, n, ess) if ess else None
+    if folded is None or len(folded) >= len(program):
+        return program if width is None else wrap_program(program, "false", width)
     if width is None:
-        return program
+        return folded
+    # A fold's literal is one token: narrower than it, the stored build wraps.
+    wrapped = wrap_program(folded, "false", width)
+    if max(map(len, wrapped.splitlines())) <= width:
+        return wrapped
     return wrap_program(program, "false", width)
+
+
+def _symmetric(truth_table: str, n: int, ess: list[int]) -> str | None:
+    """Return the byte fold of a table symmetric in its essential inputs.
+
+    No input is stored, so the alphabet does not bound it.  ``&`` and ``|``
+    keep the bytes' low bit; ``+`` leaves ``48 m`` plus the count of ones,
+    compared against a threshold, masked for parity, or, for any other
+    profile, picking one of the ``m + 1`` answers pushed first (``O``).
+    Threshold 2 at n=8: 147 -> 22 chars.
+    """
+    m = len(ess)
+    profile = symmetric_outputs(read_at(truth_table, ess, n), m)
+    if profile is None:
+        classes = counted_lookup(input_weights(truth_table, n, essential=ess))
+        if classes is None:
+            return None
+        # Interchangeable inputs share a weight: a class is one digit of
+        # the pick, and the bytes' 48s leave with the weights' sum.
+        reads, seen = [], False
+        for weight in classes.weights:
+            scale = f"{weight}*" if weight > 1 else ""
+            reads.append(f"^{scale}{'+' * seen}" if weight else _SKIP)
+            seen = seen or bool(weight)
+        base = _ASCII_ZERO * sum(classes.weights)
+        return " ".join(reversed(classes.table)) + "".join(reads) + f"{base}-O."
+
+    def fold(op: str) -> str:
+        reads = ("^" + op * (i != ess[0]) if i in ess else _SKIP for i in range(n))
+        return "".join(reads)
+
+    base = _ASCII_ZERO * m
+    low = profile[0]
+    step = profile.rfind(low) + 1  # the least count answering the other way
+    if profile == low * step + profile[-1] * (m + 1 - step):
+        # a threshold when low is 0, else its complement
+        if step == m:
+            return fold("&") + ("1&." if low == "0" else "~1&.")
+        if step == 1:
+            return fold("|") + ("1&." if low == "0" else "~1&.")
+        test = f"{base + step - 1}>" if low == "0" else f"{base + step}\\>"
+        return fold("+") + test + "1&."
+    if profile == ((low + profile[1]) * m)[: m + 1]:
+        return fold("+") + ("1&." if low == "0" else "~1&.")
+    return " ".join(reversed(profile)) + fold("+") + f"{base}-O."
 
 
 #: A node around its two halves, whether written ``[...]`` or fetched ``x;``.
@@ -258,7 +325,9 @@ def _expression(
     letters = {pos: chr(ord("a") + pos) for pos in ess}
 
     formula = _OrderedExpression(letters)
-    prologue = "".join(f"^1&{letters[i]}:" if i in letters else "^%" for i in range(n))
+    # An ignored read stays on the stack: every used bit is in a variable and
+    # nothing after the prologue reaches below what it pushes itself.
+    prologue = "".join(f"^1&{letters[i]}:" if i in letters else "^" for i in range(n))
     suffix = "~1&." if flip_out else "."
     budget = (
         (9 * (1 << n)) // 2 + 5 * n - 7 - len(prologue) - len(suffix)
@@ -436,7 +505,9 @@ def _lookup(sub: str, n: int, ess: list[int]) -> str:
         _selection(chunks, ids, high, picked)
         for picked in range(min(_PICKED, len(high)) + 1)
     ]
-    parts = ["^1&" + letters[i] + ":" if i in letters else "^%" for i in range(n)]
+    # As in the formula prologue: ``O`` picks from the top, so leftover
+    # ignored reads below the chunks are never reached.
+    parts = ["^1&" + letters[i] + ":" if i in letters else "^" for i in range(n)]
     parts.append(min(selections, key=len))
     for j, pos in enumerate(ess[-low:]):
         weight = 1 << (low - 1 - j)

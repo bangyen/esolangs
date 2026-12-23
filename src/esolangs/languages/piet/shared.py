@@ -10,7 +10,7 @@ entries are the answers, and ``out(number)`` prints the selected one.
 
 Size:
     2m pushed indices and two pushed counts a level of m subtables, plus 13
-    commands: poly n on narrow tables (mod3_narrow n=16: 792 codels of area).
+    commands: poly n on narrow tables (two adjacent ones, n=16: 790 codels).
 """
 
 from __future__ import annotations

@@ -2,11 +2,17 @@
 
 A bare 0 or 1 prints and halts. Above the leaves, ? reads and chooses a
 half. On equal halves, ? k k k X reads once and continues with X.
+A run of r >= 3 such reads is one drain, ``o^r (K X)`` applied to the
+skip: O x y = y (x y), so 2r + 14 chars against 8r (first input alone:
+107 to 65 chars at n=8; a constant 3n + 2 steps against 2n).
 A leaf may stand for 2 or 4 rows: the tree is then applied to shared
 arguments, and the leaf is a short combinator that makes them read the last
-one or two inputs and print (:data:`_CODES`).
-From five inputs, a nonconstant symmetric table stores its outputs in
-set-count order. Each one takes the tail, then the selected head prints.
+one or two inputs and print (:data:`_CODES`).  Ignored last inputs are
+not split on: each printing argument skips them first, as a leaf runs one
+print once (n=8, one of them ignored: 443 to 249 chars on a random table).
+A nonconstant table symmetric on its essential inputs races a list of its
+outputs in set-count order: each one read takes the tail, an ignored input
+is a skip, then the selected head prints.
 Every table also races :func:`_shared`, which spells each distinct
 subtable once.
 
@@ -26,23 +32,40 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
 _I = "`kk"  # k k x = x
 _FIRST = "``rkr"  # r k r x y = x
 _SKIP = "````?kkk"  # ? k k k X -> k k X -> X on either bit.
+_K = "``rkr"  # r k r x y = r x k y = k y x = x
+#: A drain's fixed cost: its application, ``K`` and the skip.
+_DRAIN = 1 + 1 + len(_K) + len(_SKIP) - 1
 
 
-def _profile_list(outputs: str) -> str:
-    """Apply one tail per input one, then select the output head."""
+def _profile_list(outputs: str, used: Sequence[int], n: int) -> str:
+    """Apply one tail per input one, then select the output head.
+
+    A run of read inputs applies the step by ``o``; an ignored input between
+    runs is a skip.  The outermost term reads first, so the list is wrapped
+    from the last input in.
+    """
     # r b (r d) s = s b d. Only the head of the last cell is reachable.
     data = "".join(f"``r{bit}`r" for bit in outputs[:-1]) + f"`{_FIRST}{outputs[-1]}"
-    # H1 f = f data, and (o H) f = f (H f).
-    reader = "`o" * (len(outputs) - 2) + f"``r{data}{_I}"
     tail = f"``rk{_I}"  # tail x = x k, and k b d = d
     step = f"``?{tail}{_I}"
-    return f"``{reader}{step}{_FIRST}"
+    # H1 f = f data, and (o H) f = f (H f).
+    term, i = data, n - 1
+    while i >= 0:
+        if i not in used:
+            term, i = _SKIP + term, i - 1
+            continue
+        run = 0
+        while i >= 0 and i in used:
+            run, i = run + 1, i - 1
+        term = "`" + "`o" * (run - 1) + f"``r{term}{_I}{step}"
+    return f"`{term}{_FIRST}"
 
 
 def one_866_025_4037(truth_table: str) -> str:
@@ -89,35 +112,92 @@ _CODES: dict[int, tuple[tuple[str, ...], dict[str, str]]] = {
 
 def _unshared(truth_table: str, n: int) -> str:
     """Return the profile list or the shortest tree."""
-    if n >= 5 and (outputs := counted_outputs(truth_table, n)) is not None:
-        return _profile_list(outputs)
     ids = subtree_ids(truth_table)
-    trees = (_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n)
+    trees = [_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n]
+    used = essential_inputs(truth_table, n)
+    # Ignored last inputs: the tree over the rest, its prints read them.
+    late = n - 1 - used[-1] if used else 0
+    rest = truth_table[:: 1 << late]
+    ids = subtree_ids(rest)
+    if late:
+        trees += [
+            _tree(rest, ids, n - late - held, held, late)
+            for held in _CODES
+            if held <= n - late
+        ]
+    # Ignored inputs above the leaves share one skip: a leaf code gives Q
+    # the argument it needs after it.
+    for held in (1, 2):
+        depth = n - late - held
+        if passed := frozenset(i for i in range(depth) if i not in used):
+            trees.append(_tree(rest, ids, depth, held, late, passed))
+    if (
+        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
+    ) is not None:
+        trees.append(_profile_list(outputs, used, n))
     return min(trees, key=len)
 
 
-def _tree(truth_table: str, ids: Sequence[Sequence[int]], n: int, held: int) -> str:
-    """Read ``n`` inputs down to leaves for ``2^held`` rows each."""
+def _tree(
+    truth_table: str,
+    ids: Sequence[Sequence[int]],
+    n: int,
+    held: int,
+    late: int = 0,
+    passed: frozenset[int] = frozenset(),
+) -> str:
+    """Read ``n`` inputs down to leaves for ``2^held`` rows each.
+
+    Each print first skips ``late`` more inputs: a leaf runs exactly one
+    print once, so 8 chars an input per printing argument, not per leaf.
+    The tree is first applied to one skip W per ``passed`` depth, in order,
+    and a node there is ``` `qX ```: Q X W z = W (X z) reads, then X runs on
+    the rest, 2 chars a node against a skip's 8 (n=8, input 5 ignored:
+    437 to 311 chars on a random table).  Requires ``held`` >= 1.
+    """
     arguments, codes = _CODES[held]
-    parts = ["`" * len(arguments)]
-    work = [(0, 0)]
+    if late:
+        skip = _SKIP * late
+        # The printing arguments are the ones holding a bit.
+        arguments = tuple(skip + a if {"0", "1"} & set(a) else a for a in arguments)
+        if not held:
+            codes = {rows: skip + leaf for rows, leaf in codes.items()}
+    parts = ["`" * (len(arguments) + len(passed))]
+    work: list[tuple[int, int] | str] = [(0, 0)]
     while work:
-        depth, k = work.pop()
+        item = work.pop()
+        if isinstance(item, str):
+            parts.append(item)
+            continue
+        depth, k = item
         if depth == n:
             parts.append(codes[truth_table[k << held : k + 1 << held]])
             continue
         lo, hi = 2 * k, 2 * k + 1
-        # A skip ties at child height one (5 chars), then saves space.
-        if depth + 1 < n and ids[depth + 1][lo] == ids[depth + 1][hi]:
+        if depth in passed:
+            parts.append("`q")
+            work.append((depth + 1, lo))
+            continue
+        run = 0
+        while (
+            depth + run + 1 < n
+            and depth + run not in passed
+            and ids[depth + run + 1][lo << run] == ids[depth + run + 1][(lo << run) + 1]
+        ):
+            run += 1
+        if run * 8 > _DRAIN + 2 * run:
+            # O x y = y (x y): o^run (K X) applied to the skip is the skip
+            # applied run times to X.
+            parts.append("`" + "`o" * run + "`" + _K)
+            work += [_SKIP[1:], (depth + run, k << run)]
+        elif run:
+            # A skip ties at child height one (5 chars), then saves space.
             parts.append(_SKIP)
             work.append((depth + 1, lo))
         else:
             parts.append("``?")
             work += [(depth + 1, lo), (depth + 1, hi)]
-    return "".join((*parts, *arguments))
-
-
-_K = "``rkr"  # r k r x y = r x k y = k y x = x
+    return "".join((*parts, _SKIP[1:] * len(passed), *arguments))
 
 
 def _wrap(term: str, times: int) -> str:

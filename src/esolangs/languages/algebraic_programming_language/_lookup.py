@@ -94,13 +94,7 @@ def lookup_commands(n: int, program: str) -> int:
         return 0
     last = program.rsplit("\n", 1)[1]
     head, _, call = last.partition("|") if last.startswith("0&") else ("", "", last)
-    named = head.count("&")
+    named = len(head) - 2 if head else 0
     n = sum(1 for c in set(call) if c.islower())
     _, k, _, digits = _layout(n)
-    return (
-        6 * n
-        + 2 * k
-        + 26
-        + (2 * named + 4 if named else 0)
-        + (40 + 12 * digits if digits else 0)
-    )
+    return 6 * n + 2 * k + 26 + named + (40 + 12 * digits if digits else 0)

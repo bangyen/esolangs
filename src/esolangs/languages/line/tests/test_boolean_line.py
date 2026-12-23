@@ -364,7 +364,7 @@ def test_shorter_stems_balance_keeps_the_area_ceiling(table: str) -> None:
     if table == "00010111":
         witness = "00011100"
         image = esolangs.generate("Line", witness, balance=True).source
-        assert len(image.rows) * len(image.rows[0]) == 339 * 315
+        assert len(image.rows) * len(image.rows[0]) == 336 * 319
         assert _evaluate("Line", image.to_png(), inputs=3) == witness
 
 
@@ -479,8 +479,8 @@ def test_balance_retains_a_more_balanced_shared_raster() -> None:
 
 @pytest.mark.medium
 def test_balance_still_races_the_trees() -> None:
-    """AND keeps a skipped tree, whose side the lookup does not reach."""
+    """AND's tally, 934 wide, beats the flipped lookup's 1,589 and the tree's 1,880."""
     table = "0" * 255 + "1"
     balanced = esolangs.generate("Line", table, balance=True).source
-    assert balanced.dimensions == (900, 1880)
+    assert balanced.dimensions == (934, 319)
     assert _evaluate("Line", balanced, inputs=8) == table

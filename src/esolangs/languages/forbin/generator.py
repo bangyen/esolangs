@@ -3,11 +3,14 @@
 A single multi-assignment reads the low bit of every input byte. A prefix
 branch selects a block and each middle bit halves the register window.
 From six inputs the last bits can first compute each distinct suffix mask
-once, so one argument supplies several rows.
+once, so one argument supplies several rows.  A table symmetric in its
+essential inputs passes its answers by count to a register that slides
+one place per set input (:func:`_counted`); inputs that interchange only
+within classes slide by a shared weight.
 
 Size:
     O(T) characters;
-    n=8 constant zero: 80 chars; n=10 random 1847: 1,332 chars,
+    n=8 constant zero: 80 chars; n=10 random 1847: 1,330 chars,
     n=12 random 1847: 3,405 chars.
 
 Decisions:
@@ -38,7 +41,12 @@ from esolangs.generation.helpers import (
     short_name,
     subtree_ids,
 )
-from esolangs.generation.projection import input_weights
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
@@ -125,6 +133,12 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     literal = min(
         (_build_projected(weights, table, width, bits) for bits in widths), key=len
     )
+    counts = symmetric_outputs(table, retained)
+    if counts is not None:
+        unit = [int(weight > 0) for weight in weights]
+        literal = min(literal, _counted(unit, counts, width), key=len)
+    elif classes := counted_lookup(WeightedLookup(tuple(weights), table)):
+        literal = min(literal, _counted(*classes, width), key=len)
     suffix = mask_inputs(n)
     # Each mask argument needs a token and a delimiter even when every name fits
     # in one letter. Sparse, shared trees can already beat that minimum.
@@ -166,6 +180,51 @@ def _build_projected(
     if width is None:
         return program
     return _wrapped(program, width)
+
+
+def _counted(weights: Sequence[int], counts: str, width: int | None) -> str:
+    """Return the program sliding the answers by count one place a set input.
+
+    With r inputs left the answer lies in the first r + 1 cells, so each
+    loop moves one cell fewer (middle band at n=12: 2,007 -> 729 chars).
+    Inputs that interchange only within classes slide by a shared weight
+    (:func:`counted_lookup`), and r is the weight still to come.
+    """
+    kept = [weight for weight in weights if weight]
+    names = _forbin_names()
+    junk = next(names)
+    bits = list(islice(names, len(kept)))
+    table = next(names)
+    cells = list(islice(names, len(counts)))
+    body = []
+    left = len(counts) - 1
+    for bit, weight in zip(bits, kept, strict=True):
+        left -= weight
+        targets = ",".join(cells[: left + 1])
+        sources = ",".join(cells[weight : weight + left + 1])
+        body.append(f"for _:1..{bit}{{{targets}={sources}}}")
+    body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
+    head = [
+        "main{",
+        _reads(weights, junk, bits),
+        f"{table} {','.join(cells)}{{{''.join(body)}}}",
+    ]
+    arguments = _arguments(counts)
+    natural = "\n".join([*head, f"return({table}", f"{arguments})", "}"])
+    if width is None or grid_width(natural) <= width:
+        return natural
+    return _wrapped("\n".join([*head, f"{table} {arguments};", "}"]), width)
+
+
+def _arguments(values: Sequence[str]) -> str:
+    """Join call arguments, leaving off trailing zeros.
+
+    "Unpassed parameters are set to 0"; a call still passes one argument.
+    """
+    values = list(values)
+    while len(values) > 1 and values[-1] == "0":
+        values.pop()
+    return ",".join(values)
 
 
 def _wrapped(program: str, width: int) -> str:
@@ -281,7 +340,7 @@ class _TreeBuilder:
             # The literal block starts on its own line; commas let the
             # wrapper split its digits when the block exceeds the width.
             self.used.add(names.table)
-            block = ",".join(self.truth_table[row : row + span])
+            block = _arguments(self.truth_table[row : row + span])
             if self.narrow:
                 return [f"{names.table} {block};"]
             return [f"return({names.table}", f"{block})"]
@@ -385,7 +444,9 @@ def _mask_program(weights: Sequence[int], table: str, suffix: int) -> str:
     def branch(depth: int, index: int) -> None:
         if depth == high:
             start = index * size
-            arguments = ",".join(references[v] for v in values[start : start + size])
+            arguments = _arguments(
+                [references[v] for v in values[start : start + size]]
+            )
             lines.append(f"return({register} {arguments})")
             return
         lines.append(f"for _:1..{prefix[depth]}{{")

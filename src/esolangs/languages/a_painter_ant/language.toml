@@ -13,14 +13,14 @@ labels = ["parameterized lookup"]
 qualification = "embedded inputs walk by weight; long lookups scan answers in source, folded over rows and columns, and short corridors clamp constant runs, including prefix blocks moved to the corridor entrance by reversed setters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 34 }
+"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 30 }
 "00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 30 }
-"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 59 }
-"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 30 }
-"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 59 }
-"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 114 }
-"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 110 }
-"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 34 }
+"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 46 }
+"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 22 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 33 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 41 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 87 }
+"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 30 }
 
 [catalogue]
 folding_constant_local = "_program"  # restore inputs and leave one answer cell
@@ -88,7 +88,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 2195
+size = 98
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"
@@ -96,7 +96,7 @@ construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 1063
+size = 58
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.a_painter_ant.generator:a_painter_ant_request"

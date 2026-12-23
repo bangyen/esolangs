@@ -247,3 +247,71 @@ def symmetric_lookup(projected: WeightedLookup) -> WeightedLookup | None:
 def reflected_table(table: str, n: int) -> str:
     """Reorder rows by bit-reversed index, so the last input is tested first."""
     return read_at(table, tuple(range(n - 1, -1, -1)), n)
+
+
+def interchangeable_runs(table: str) -> tuple[int, ...]:
+    """Return the lengths of the runs of interchangeable neighbouring inputs.
+
+    From the least significant input.  Swapping two neighbours fixes the
+    table iff every block's (0, 1) and (1, 0) quarters agree, and the swaps
+    within a run generate all its orders.
+    """
+    runs = [1]
+    quarter = 1
+    while 4 * quarter <= len(table):
+        same = all(
+            table[at + quarter : at + 2 * quarter]
+            == table[at + 2 * quarter : at + 3 * quarter]
+            for at in range(0, len(table), 4 * quarter)
+        )
+        if same:
+            runs[-1] += 1
+        else:
+            runs.append(1)
+        quarter *= 2
+    return tuple(runs)
+
+
+def counted_lookup(projected: WeightedLookup) -> WeightedLookup | None:
+    """Index a projected lookup by how many of each interchangeable class are 1.
+
+    Inputs the table cannot tell apart share one weight, so a class of g is
+    a digit of g + 1 values, not 2^g rows: a symmetric table has u + 1.  The
+    class that starts last is the lowest digit.  None when no two inputs
+    interchange.
+    """
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    u = len(kept)
+    full = (1 << (1 << u)) - 1
+    packed = int(projected.table[::-1], 2)
+
+    def zero(p: int) -> int:
+        """Return the rows whose index bit ``p`` is 0."""
+        return ((1 << (1 << p)) - 1) * (full // ((1 << (2 << p)) - 1))
+
+    # Swapping two inputs moves a row with bits (1, 0) onto (0, 1).
+    group = list(range(u))
+    for i in range(u):
+        for j in range(i):
+            p, q = u - 1 - j, u - 1 - i
+            rows = zero(p) & ~zero(q)
+            if not ((packed >> ((1 << p) - (1 << q))) ^ packed) & rows:
+                group[i] = group[j]
+                break
+    sizes = [group.count(g) for g in range(u)]
+    if max(sizes, default=1) < 2:
+        return None
+    digit, span = [0] * u, 1
+    for g in reversed(range(u)):
+        if sizes[g]:
+            digit[g], span = span, span * (sizes[g] + 1)
+    table = [projected.table[0]] * span
+    at = [0] * len(projected.table)
+    for index in range(1, len(projected.table)):
+        low = index & -index
+        at[index] = at[index ^ low] + digit[group[u - low.bit_length()]]
+        table[at[index]] = projected.table[index]
+    weights = [0] * len(projected.weights)
+    for rank, i in enumerate(kept):
+        weights[i] = digit[group[rank]]
+    return WeightedLookup(tuple(weights), "".join(table))

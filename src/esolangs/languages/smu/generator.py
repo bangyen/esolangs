@@ -20,9 +20,12 @@ Equal subtables at one level are one subtree, and a subtree two parents
 reach is a macro of its own when that is shorter: defined once, named at
 each use.
 
+A table symmetric in its essential inputs instead drops one stored answer
+a set input (:func:`_counted`): majority at n=12 465 -> 159 chars.
+
 Size:
     O(T) worst case; from ten inputs a four-row dictionary caps the source.
-    O(n) steps, one run per input bit.  n=10 parity: 280 chars, n=10 and: 238 chars,
+    O(n) steps, one run per input bit.  n=10 parity: 155 chars, n=10 and: 155 chars,
     n=10 random 1847: 1,237 chars. Constants: n=8: 106 chars; 55n-1 commands.
 
 Decisions:
@@ -38,13 +41,15 @@ Decisions:
     ([ablations.constant_fold]).
 """
 
+import re
 from collections import Counter
 from functools import cache
 from string import ascii_letters
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, symmetric_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -60,6 +65,7 @@ _LEAVES = ("z()=(||||++||)z", "o()=(+|||++||)o")
 _FINAL_NODE = "0u(+)=(|)=()+kkkkkk()0u"
 _FINAL_PAD = "0v(+)=(+)()+(|)=()+kkkkkk()0v"
 _MACROS = _SKIP + _NODE + _PAD + "".join(_LEAVES) + _FINAL_NODE + _FINAL_PAD
+_FIXED = (_SKIP, _NODE, _PAD, *_LEAVES, _FINAL_NODE, _FINAL_PAD)
 
 #: Delimiter macros, each defined only where its uses pay the 4 characters.
 _DELIMS = {"X": "X)(X", "Y": "Y)nY", "W": "W)mW"}
@@ -152,10 +158,65 @@ def smu(truth_table: str) -> str:
             + ")0v"
             + close * (n - 1)
         )
-    shared = _shared_tree(truth_table, n)
+    shared = _drop_unused(_shared_tree(truth_table, n))
+    counted = _counted(truth_table, n)
+    if counted is not None and len(counted) < len(shared):
+        shared = counted
     if n >= 10 and packed_size(n) < len(shared):
         return _packed(truth_table, n)
     return shared
+
+
+#: Drop the run's bit, then the first answer of the list named ``=``.
+_TAIL = "(())=(=)()+|(())=(=)=()"
+#: Drop the run's bit; output the list's first answer and seven fixed bits.
+_ANSWER = "(())=(=)()+|(|)=(())=(|||++||)(+)=(|)(+)+"
+
+
+def _counted(truth_table: str, n: int) -> str | None:
+    """Drop one answer from a list for each set input, or None.
+
+    A table symmetric in its essential inputs.  The bit's own name holds
+    the program its second run takes: ``+`` drops an answer, ``|`` skips.
+    The first run lays the whole schedule on the stack, so a later input's
+    program is ``()+()`` and the answers are stored once.
+    """
+    used = essential_inputs(truth_table, n)
+    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if answers is None:
+        return None
+    stage, idle = "(()+())kkkkkk", "kkkkkkkk"
+    later = [stage if i in used else idle for i in range(n - 1, 0, -1)]
+    head = _SKIP
+    for name, text in (("s", stage), ("j", idle)):
+        # A definition spends its text and its name twice.
+        if later.count(text) * (len(text) - 1) > len(text) + 2:
+            head += name + text + name
+            later = [name if item == text else item for item in later]
+    schedule = f"(())=({_ANSWER})kkkkk{''.join(later)}()"
+    first = "(||)+()" if 0 in used else "(())=(|)(||)+()"
+    stored = answers.translate(str.maketrans("01", "|+"))
+    return f"{head}({_TAIL})(+)=k(|)=({schedule})(||)=({stored})(=)={first}"
+
+
+#: A macro name: digits, then one ASCII letter.
+_NAME = re.compile(r"\d*[A-Za-z]")
+
+
+def _drop_unused(program: str) -> str:
+    """Remove fixed macro definitions no other text names.
+
+    A table with no inner node never names ``n``, one with no pad ``m``;
+    a definition is its name, its body and its name again, so a name seen
+    only twice is defined and never expanded.
+    """
+    while True:
+        counts = Counter(_NAME.findall(program))
+        dead = [d for d in _FIXED if counts[d[: d.index("(")]] == 2 and d in program]
+        if not dead:
+            return program
+        for definition in dead:
+            program = program.replace(definition, "", 1)
 
 
 def _shared_tree(truth_table: str, n: int) -> str:

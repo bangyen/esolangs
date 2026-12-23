@@ -4,8 +4,6 @@
 [construction_boundaries]
 tree_to_loop_cutoff = { tables = [{ arity = 1, rule = "dense" }, { arity = 2, rule = "dense" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_halving_lookup_executes_wide_rows" }
 
-shared_tree_race = { tables = [{ arity = 10, rule = "and" }], benchmark = false, test = "test_boolean_inject.py::TestInject::test_shared_tree_wins_structured_tables" }
-
 [catalogue]
 folding_ignored_read = "the input loop halves the full table, so an ignored input doubles T as a real one does (128 chars against 128 at n=8, dense); the projecting halving drops it but pays about 70 chars a level, 721 against 281 with one ignored input at n=8 random, and ships only from n=14 (2,620 against 2,678)"
 
@@ -18,14 +16,14 @@ labels = ["finite lookup"]
 qualification = "one table block halved by `O(n)` conditional substitutions; from eight inputs a symbol holds several rows, expanded first"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
+"00000001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 96 }
 "00001100" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
 "00110110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
-"0110" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28 }, source_units = 96 }
-"01101001" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
-"0110100110010110" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 108 }
+"0110" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26 }, source_units = 95 }
+"01101001" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 96 }
+"0110100110010110" = { commands_by_row = { "0" = 40, "1" = 40, "2" = 40, "3" = 40, "4" = 40, "5" = 40, "6" = 40, "7" = 40, "8" = 40, "9" = 40, "10" = 40, "11" = 40, "12" = 40, "13" = 40, "14" = 40, "15" = 40 }, source_units = 97 }
 "1101001101101101" = { commands_by_row = { "0" = 44, "1" = 44, "2" = 44, "3" = 44, "4" = 44, "5" = 44, "6" = 44, "7" = 44, "8" = 44, "9" = 44, "10" = 44, "11" = 44, "12" = 44, "13" = 44, "14" = 44, "15" = 44 }, source_units = 108 }
-"11111110" = { commands_by_row = { "0" = 36, "1" = 36, "2" = 36, "3" = 36, "4" = 36, "5" = 36, "6" = 36, "7" = 36 }, source_units = 100 }
+"11111110" = { commands_by_row = { "0" = 33, "1" = 33, "2" = 33, "3" = 33, "4" = 33, "5" = 33, "6" = 33, "7" = 33 }, source_units = 96 }
 
 [ablations]
 archive_refs = [
@@ -97,7 +95,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 281
+size = 101
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"
@@ -105,7 +103,7 @@ construction = "esolangs.languages.inject.generator:inject_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 281
+size = 101
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.inject.generator:inject_request"

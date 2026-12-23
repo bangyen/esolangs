@@ -19,11 +19,13 @@ from esolangs.languages.six_five import generator as boolean
 from esolangs.languages.six_five.generator import (
     _SIX_FIVE_TEST,
     _SIX_FIVE_TREE_NORMALIZE,
+    _drop_final_halt,
     _six_five_const,
     _six_five_guarded,
     _six_five_hoisted,
     _six_five_markers,
     _six_five_packed,
+    _six_five_plain,
     _six_five_walk,
 )
 from esolangs.languages.six_five.tests.resource_witnesses import resource_tables
@@ -44,8 +46,10 @@ run_six_five = _runner("six_five")
 
 
 def _identity(table: str) -> str:
-    """The unshared tree in the table's own input order."""
-    return _six_five_hoisted(table, tuple(range(len(table).bit_length() - 1)))
+    """The unshared tree in the table's own input order, as shipped."""
+    return _drop_final_halt(
+        _six_five_hoisted(table, tuple(range(len(table).bit_length() - 1)))
+    )
 
 
 def run_six_five_from(program: str, feed: Iterator[str]) -> str:
@@ -77,10 +81,10 @@ class TestSixFive:
         assert program.startswith("B")
         assert _SIX_FIVE_TREE_NORMALIZE in program
         assert _SIX_FIVE_TEST in program
-        assert program.endswith("A0")
+        assert program.endswith("A")  # running off the end halts
         # The right half is NOT of the last input, with nothing left to
         # read: a node, whose leaves add 18 to the 31 and 16 to the 32.
-        assert boolean.six_five("0110").endswith("7V83666A04655A0")
+        assert _six_five_plain("0110").endswith("7V83666A04655A0")
 
         from esolangs.generation.helpers import stored_inputs
         from esolangs.generation.projection import input_weights
@@ -257,7 +261,7 @@ class TestSixFive:
         """A table past the shared budget goes on the tape, two rows a cell."""
         table = _dense(8)
         program = boolean.six_five(table)
-        assert program == _six_five_packed(table)
+        assert program == _drop_final_halt(_six_five_packed(table))
         assert len(program) < len(_six_five_walk(table)) == 913
         assert _markers(program) == 16
         for combo in range(0, 256, 3):
@@ -291,7 +295,7 @@ class TestSixFive:
         dense10 = _dense(10)
         program = boolean.six_five(dense10)
         assert _markers(program) == 20
-        assert len(program) == 1155
+        assert len(program) == 1154
         for combo in (0, 1, 512, 1023, *range(7, 1024, 128)):
             bits = [(combo >> (9 - i)) & 1 for i in range(10)]
             feed = iter([str(b) for b in bits])
@@ -351,7 +355,8 @@ class TestSixFive:
         # winner's raw-copy re-emission retired (candidate #11), down
         # from 219: its and/or-shaped wins now tie the stream build; 198
         # once the copy node retired; 200 after native constants lose one move.
-        assert improved == 204  # Both candidates keep their explicit halt.
+        # 200 once both drop a closing halt: four wins were that ``0``.
+        assert improved == 200
 
     def test_the_guarded_walk_has_linear_source(self) -> None:
         for n in range(1, 13):
@@ -388,7 +393,7 @@ class TestSixFiveSharing:
 
     def test_a_left_leaf_is_one_copy(self) -> None:
         """AND's 0 leaves are one: each later test jumps to the first."""
-        program = boolean.six_five("0" * 15 + "1")
+        program = _drop_final_halt(_six_five_plain("0" * 15 + "1"))
         assert program.count("665A04") == 1
         assert _markers(program) == 2
         _check_and_label_boundary()
@@ -420,14 +425,15 @@ def test_the_walk_carries_a_table_when_no_tree_order_fits(
 ) -> None:
     """With every tree order over the label budget, the walk takes over."""
     module = importlib.import_module("esolangs.languages.six_five.generator")
-    table = "00000101"
+    # Not an AND on its essential inputs, which the chain would take.
+    table = "00000110"
 
     def over_budget(_rows: str, _order: tuple[int, ...], **_kwargs: bool) -> str:
         return ""
 
     monkeypatch.setattr(module, "_six_five_hoisted", over_budget)
-    program = boolean.six_five(table)
-    assert program == _six_five_walk(table)
+    program = _drop_final_halt(module._six_five_plain(table))
+    assert program == _drop_final_halt(_six_five_walk(table))
     for row in range(8):
         assert run_six_five(program, list(format(row, "03b"))) == table[row]
 
@@ -539,7 +545,7 @@ def test_generated_routes_execute_halt(table: str) -> None:
         while not machine.halted:
             last = machine.toks[machine.ind]
             machine.step()
-        assert last == "0"
+        assert last == "0" or machine.ind >= len(machine.toks)
         assert stream.getvalue() == answer
         assert stream.input_char() == ord("Q")
 
@@ -578,7 +584,7 @@ def test_marked_walk_size(n: int) -> None:
     """The equal-pair-count witness ships the marked walk, and every row answers."""
     table = resource_tables(n)[0]
     program = esolangs.generate("6-5", table)
-    assert program.source == _six_five_packed(table)
+    assert program.source == _drop_final_halt(_six_five_packed(table))
     for row, bit in enumerate(table):
         assert run_six_five(str(program.source), list(f"{row:0{n}b}")) == bit
 
@@ -686,3 +692,15 @@ def test_short_shared_tree_size() -> None:
     assert len(source) == upper
     for row, bit in enumerate(table):
         assert run_six_five(source, list(f"{row:0{n}b}")) == bit
+
+
+def test_a_symmetric_table_counts_its_ones_with_the_pointer() -> None:
+    """Majority of 12 is 133 chars, and a count over inputs 0, 2, 3 of 4 is right."""
+    majority = "".join("01"[2 * row.bit_count() > 12] for row in range(1 << 12))
+    assert len(boolean.six_five(majority)) == 133
+    for profile in range(16):
+        answers = format(profile, "04b")
+        table = "".join(answers[(row & 0b1011).bit_count()] for row in range(16))
+        program = boolean.six_five(table)
+        for row in range(16):
+            assert run_six_five(program, list(format(row, "04b"))) == table[row]

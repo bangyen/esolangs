@@ -1,7 +1,7 @@
 # Turing completeness by two-counter machines
 
 The wiki lists Collatz Multiverse, EGL, Fargo, im a queue, IRC trench, Monotonic Boolfuck,
-SendStuff, Shakespeare, SLOW ACV MAMMALIAN and Very logical esolang under
+SendStuff, Shakespeare, SLOW ACV MAMMALIAN, Vertical bar and Very logical esolang under
 "Unknown computational class" and calls Bleh's Turing completeness "suspected, but not yet proven"
 (read 2026-12-19). It also lists !dragon!eater!67!loves!eating!children!, under its
 later name, as unknown. Combientièm is "probably Turing-complete or something",
@@ -467,6 +467,33 @@ by 2 or 3 and then by -1, if the remainder is 0, and changes nothing otherwise.
 This uses negative literals, and that `z` leaves the 0 it skips on. Both are the
 interpreter's readings.
 
+## Vertical bar
+
+The page lists its class as unknown and has no halt: a run ends when a configuration
+repeats. The only branch is `?`, which turns clockwise on a 1, and both axes of the
+grid wrap. It runs the [steps of a machine with two stacks](#bits-on-a-tape) on a tape
+of bits, with the simulated cell `c` on cell `2c` and a spare cell `2c + 1`, on which
+the pointer rests between steps.
+
+- *A step* is a column, run going down: `<?>` for a test, `<` and the bit and `>` for a
+  write, `>>` or `<<` for a move.
+- *Turning.* `1?` on the spare cell turns down to left, left to up and up to right.
+- *A way out* turns left into a row of its own, up a lane of its own, and right along a
+  row of its own to the next step's column, where `?` turns it down. A test's 1 turns
+  left at its `?`, and its 0 goes on down to a `1?`.
+- *Joining.* Below each join a `0` clears the spare cell, so a way that comes down
+  from above passes the joins after it.
+- *Crossing.* Two ways cross only on blanks.
+- *Halting.* Past the last step a column of joins and blanks runs down forever and
+  wraps, and the tape stays as it is.
+
+So the run repeats iff the machine halts or repeats a configuration of its own, and one
+with a counter that grows each step never does. ∎
+
+[The test](../../src/esolangs/languages/vertical_bar/tests/test_vertical_bar_class.py)
+reads both stacks off the tape for eight random machines and a reversal of six bits,
+and a machine that adds to a counter forever never repeats.
+
 ## The other languages
 
 Most of these pages claim Turing completeness, with a sketch or without one. Three
@@ -506,6 +533,63 @@ The tables give how a program holds the counters `a` and `b` and how it tests on
 | Suffolk | cells 0 and 1 | `!` adds 1 less the register but stops at 0, which gives complements |
 | Unsquare | the stack | a loop that only a 0 skips |
 | Whitespace | heap cells 0 and 1 | jump if zero |
+| Jumpless Language | where heads in cells 2 and 3 point, [in a table](#jumpless-language) | `\|\|\|+0` reads 0 past an empty counter's marker |
+
+#### Jumpless Language
+
+Nothing jumps, so a step copies itself onto the lines after it. Cell 1 is the
+state's row `R`, relative, and counter `c` at value `v` puts its head, in cell
+`2 + c`, at cell `10 + c + 2v`. Only cells 10 and 11 hold a marker, an absolute 5.
+
+- *A step* moves the pointer to `R`, whose first cell names the state's head, so
+  `|||+0` there reads the marker on an empty counter and an unwritten absolute 0
+  otherwise. Setting cell 4 to that and adding `R` gives `R` or `R + 5`, the half
+  of the row for the test. Its cells add 2, -2 or 0 to the head, the next row's
+  offset to cell 1, and 0 to the length of the step's last line, `Copy +1 -9 11`,
+  which copies the step and its `Halt` over that `Halt`.
+- *The halt* has a row of its own, which adds -11 instead: the copy is empty, and
+  the `Halt` after it runs.
+
+Until the halt `Argument` adds 0, so every copy keeps the length 11. ∎
+
+For [two stacks](efficiency.md) the same step reads a code at the top, 0, 7 or 14 for
+a 1, a 0 or none, so a row has three halves, and `Set ||+5 |+6` writes a push's bit at
+the new top, or a pop's into a scratch cell. A step is a fixed 12 instructions.
+
+[The test](../../src/esolangs/languages/jumpless_language/tests/test_jumpless_language_class.py)
+reads the counters off the heads for DOUBLE and the random machines that halt within
+300 steps. A machine that never halts uses up its budget.
+
+### ZTOALC L
+
+A line runs only where the Collatz walk of line numbers goes, and a taken `jump if`
+goes one line up instead. So a straight run of `k` lines needs about `2^k` of them,
+and one fixed program reads a machine with two stacks from the input instead and runs
+it. A universal one has a fixed number of states.
+
+- *Reading.* A state is six characters: its stack, the bit it pushes, 1 to push or 2
+  to pop, and where it goes when the stack is empty, has a 0 on top or a 1. The
+  states are numbered from 1, and 0 is the halt. A loop reads them into arrays.
+- *Stacks.* A node is an array `[bit, rest, 1]`, and both stacks start at the bottom
+  `z = [0, z, 0]`. So `f = t[2] + t[0]` is 0 for an empty stack and 1 plus the top
+  bit otherwise, and popping the bottom leaves it.
+- *A step* has no branch. It makes the node a push would add and finds the rest a pop
+  would leave, and `T[c] = Y[K[s]]` keeps the top, the node or the rest. Then
+  `s = X[f][s]`. A loop runs this while `jump if s` finds a state, and at 0 the run
+  climbs to 256 and halves to line 1.
+- *Longer runs.* An odd line `p` goes to `3p + 1`, where `jump if 1` steps to
+  `3p + 2`, odd again. After the last such rung jumps climb to a multiple of `2^h`,
+  and its `h` halvings are lines too. The step loop climbs 5 rungs and falls 10
+  halvings back into its corridor of jumps, the read loop 2 and 5, and the start 6
+  and 13.
+
+Every line the program reads is written first, so it does not depend on what a new
+array holds. A step takes 589 lines, so the machine runs with a constant slowdown. ∎
+
+[The test](../../src/esolangs/languages/ztoalc_l/tests/test_ztoalc_l_class.py) builds
+the program, of 2,924,544 lines, and compares both stacks with the simulator for a
+reversal of 24 bits and 60 random machines. A machine that never halts uses up its
+budget.
 
 ### Counters as strings and queues
 

@@ -6,6 +6,7 @@ from random import Random
 import pytest
 
 from esolangs import generate, run
+from esolangs.languages.trml import generator
 from esolangs.languages.trml.generator import _NAMES, _fold
 from esolangs.operations.instantiation import instantiate
 from tests.support.witness_tables import mod3_narrow
@@ -35,8 +36,11 @@ def test_folded_and_wrapped_templates() -> None:
                 assert result.input_reads == 0
 
 
-def test_repeated_subtrees_take_one_name_each() -> None:
+def test_repeated_subtrees_take_one_name_each(monkeypatch: pytest.MonkeyPatch) -> None:
     """Narrow tables stay poly n: one name a distinct subtable at most."""
+    # Its two classes of alternate inputs ship the counted list at 187.
+    assert len(str(generate("Trml", mod3_narrow(16)).source)) == 187
+    monkeypatch.setattr(generator, "counted_lookup", lambda _: None)
     source = str(generate("Trml", mod3_narrow(16)).source)
     assert len(source) == 325
     description = source.split("$")[0]
@@ -91,3 +95,23 @@ def test_a_wide_node_spends_one_character_on_its_forks(n: int, kind: str) -> Non
         for row in (0, 170, 511):
             program = instantiate("Trml", template, [int(bit) for bit in f"{row:09b}"])
             assert run("Trml", program).unwrap().output == table[row]
+
+
+def test_interchangeable_inputs_delete_answers_behind_the_bits() -> None:
+    """Majority of 12 is 68 chars; a class of weight 5 deletes five answers."""
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(str(generate("Trml", majority).source)) == 68
+    # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
+    answers = "0010110100111010001101011"
+    table = "".join(
+        answers[(r >> 1 & 0xAA).bit_count() * 5 + (r >> 1 & 0x55).bit_count()]
+        for r in range(512)
+    )
+    source = str(generate("Trml", table).source)
+    assert "F1M(a)(b)(c)(d)(e):M;" in source
+    assert source.startswith("D(a):;")
+    for r in range(512):
+        program = source
+        for bit in f"{r:09b}":
+            program = program.replace("@", bit, 1)
+        assert run("Trml", program).unwrap().output == table[r]

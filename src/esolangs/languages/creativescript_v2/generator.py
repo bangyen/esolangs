@@ -11,21 +11,31 @@ that is shorter than its digits.
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
+A table symmetric in its essential inputs does not square ``p``, which
+ends as ``2**count`` under an ``N`` of the ``m + 1`` answers by count;
+parity adds the inputs and takes the sum mod 2 (:func:`_counted`).  A
+table symmetric only within classes of inputs gives each class one digit
+of the row (:func:`_classed`).
+
 Size:
     Theta(T) text for the literal plus 3 lines an essential input past the
-    first; n=4 parity: 207 chars, n=10 parity: 756 chars; n=16 zero half:
+    first; n=4 parity: 87 chars, n=10 parity: 189 chars; n=16 zero half:
     10,558 chars against 20,422 random.  Commands: 4n+4, plus O(log T) a
     folded run.
     Constants use 6n+6 chars, n+1 commands and 1+bl(n+1)+bl(2n-1) written bits.
 """
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
     background_prefixes,
+    counted_lookup,
     essential_inputs,
+    input_weights,
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.generation.wrap import align_fields
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
 
@@ -96,7 +106,69 @@ def creativescript_v2(truth_table: str) -> str:
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))
         best = min(best, _lookup(n, essential, shifted, mask), key=len)
+    counts = symmetric_outputs(table, len(essential))
+    if counts is not None:
+        return min(best, _counted(n, essential, counts), key=len)
+    classes = counted_lookup(input_weights(truth_table, n, essential=essential))
+    if classes is not None:
+        best = min(best, _classed(classes.weights, classes.table), key=len)
     return best
+
+
+def _classed(weights: tuple[int, ...], table: str) -> str:
+    """Return the program answering ``table`` at the set inputs' summed weights.
+
+    Interchangeable inputs share a weight w (:func:`counted_lookup`) and
+    multiply ``p`` by ``1 + (2**w - 1) x``, so ``p`` is two to the index
+    (first half's count above the second's at n=12: 1,763 -> 508 chars).
+    """
+    lines = [f"set! N {int(table[::-1], 2)}", "set! one 1", "set! two 2"]
+    lines += [
+        f"set! c{weight} {(1 << weight) - 1}"
+        for weight in sorted(set(weights))
+        if weight > 1
+    ]
+    register = "p"
+    for weight in weights:
+        lines.append(f"in! {register}")
+        if not weight:
+            continue
+        if weight > 1:
+            lines.append(f"mul! {register} c{weight} {register}")
+        lines.append(f"add! {register} one {register}")
+        if register == "t":
+            lines.append("mul! p t p")
+        register = "t"
+    return "\n".join([*lines, "div! N p N", "mod! N two N", "out! N"])
+
+
+def _counted(n: int, essential: list[int], counts: str) -> str:
+    """Return the program answering ``counts[ones]`` for the essential inputs.
+
+    Parity sums them; any other profile multiplies ``p`` by ``1 + x`` an
+    input and shifts the profile integer by it (threshold 2 at n=12:
+    1,764 -> 413 chars).
+    """
+    m = len(essential)
+    low = counts[0]
+    parity = counts == ((low + counts[1]) * m)[: m + 1]
+    step = "add! p t p" if parity else "mul! p t p"
+    lines = [f"set! N {int(counts[::-1], 2)}"] * (not parity)
+    lines += ["set! one 1"] * (not parity or low == "1") + ["set! two 2"]
+    for k in range(n):
+        if k == essential[0]:
+            lines.append("in! p")
+            if not parity:
+                lines.append("add! p one p")
+        elif k in essential:
+            lines += ["in! t"] + ["add! t one t"] * (not parity) + [step]
+        else:
+            lines.append("in! t")
+    if parity:
+        lines += ["add! p one p"] * (low == "1") + ["mod! p two p", "out! p"]
+    else:
+        lines += ["div! N p N", "mod! N two N", "out! N"]
+    return "\n".join(lines)
 
 
 def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:
@@ -120,5 +192,6 @@ def _lookup(n: int, essential: list[int], table: str, mask: int) -> str:
 
 
 def creativescript_v2_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return creativescript_v2(request.table)
+    """Emit source; balanced output lines arguments up after the command."""
+    text = creativescript_v2(request.table)
+    return align_fields(text, 1) if request.balance else text

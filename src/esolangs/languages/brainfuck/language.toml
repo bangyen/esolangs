@@ -17,11 +17,11 @@ qualification = "a raw input sum walks over pairs of rows or counts, or tests pa
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1023, "1" = 1009, "2" = 1009, "3" = 1002, "4" = 1009, "5" = 1002, "6" = 1002, "7" = 1002 }, source_units = 84 }
 "00001100" = { commands_by_row = { "0" = 579, "1" = 579, "2" = 596, "3" = 596, "4" = 579, "5" = 579, "6" = 589, "7" = 589 }, source_units = 56 }
-"00110110" = { commands_by_row = { "0" = 410, "1" = 410, "2" = 421, "3" = 421, "4" = 424, "5" = 431, "6" = 435, "7" = 428 }, source_units = 139 }
+"00110110" = { commands_by_row = { "0" = 955, "1" = 978, "2" = 965, "3" = 1002, "4" = 978, "5" = 1029, "6" = 1002, "7" = 1067 }, source_units = 84 }
 "0110" = { commands_by_row = { "0" = 920, "1" = 929, "2" = 929, "3" = 937 }, source_units = 50 }
 "01101001" = { commands_by_row = { "0" = 1335, "1" = 1344, "2" = 1344, "3" = 1352, "4" = 1344, "5" = 1352, "6" = 1352, "7" = 1361 }, source_units = 51 }
 "0110100110010110" = { commands_by_row = { "0" = 1750, "1" = 1759, "2" = 1759, "3" = 1767, "4" = 1759, "5" = 1767, "6" = 1767, "7" = 1776, "8" = 1759, "9" = 1767, "10" = 1767, "11" = 1776, "12" = 1767, "13" = 1776, "14" = 1776, "15" = 1784 }, source_units = 52 }
-"1101001101101101" = { commands_by_row = { "0" = 3201, "1" = 3203, "2" = 3217, "3" = 3216, "4" = 3247, "5" = 3250, "6" = 3263, "7" = 3265, "8" = 3322, "9" = 3321, "10" = 3351, "11" = 3350, "12" = 3410, "13" = 3412, "14" = 3468, "15" = 3467 }, source_units = 151 }
+"1101001101101101" = { commands_by_row = { "0" = 1455, "1" = 1465, "2" = 1525, "3" = 1563, "4" = 1478, "5" = 1502, "6" = 1604, "7" = 1656, "8" = 1525, "9" = 1563, "10" = 1707, "11" = 1773, "12" = 1604, "13" = 1656, "14" = 1842, "15" = 1922 }, source_units = 114 }
 "11111110" = { commands_by_row = { "0" = 989, "1" = 999, "2" = 999, "3" = 1016, "4" = 999, "5" = 1016, "6" = 1016, "7" = 1040 }, source_units = 88 }
 
 [ablations]
@@ -119,6 +119,18 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/brainfuck/tests/test_semantic_oracle.py::test_raw_programs_match_independent_oracle",
 ]
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "61512427177c2f1b32cf56ab636b478d8f89e279"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 145, after = 110, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
+notes = "The counted walk took one stride a matching input, on a symmetric or one-row table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a raw input is added its weight over, the offset takes the 48s off at once, and the walk spends the weighted sum over the answers by a count a class, while that index fits a byte (brainfuck.lookup.classed_lookup, shared with oBrainfuck). Chars at n=6, 8, 10, 12: the first half's count above the second's 206 -> 141, 461 -> 194, 1,303 -> 242, 3,889 -> 272; the even inputs' above the odd ones' 218 -> 135, 476 -> 186, 1,326 -> 232, 4,225 -> 260; row divisible by 3 222 -> 143, 472 -> 195, 1,285 -> 241, 4,176 -> 270; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,080 programs changed, their 51,580 rows right, every one shorter (best 44.1%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every weight flattened to 1 reads 00010101 row 3 wrong."
 
 [ablations.raw_walk_20261220]
 kind = "replay"

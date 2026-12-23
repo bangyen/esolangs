@@ -13,6 +13,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from esolangs import ExecutionLimits, Language
 from tests.support.counter_machine import REPORTING, Compiler, Machine
 
 #: As counters, the stacks for this many bits would be at about ``2 ** LONG``.
@@ -155,3 +156,52 @@ def as_stacks(machine: Machine, start: tuple[int, int]) -> Machine:
         else:
             stacks.append((op, arg, *go))  # type: ignore[arg-type]
     return stacks
+
+
+#: Heights at which ``extra_steps`` moves bits.
+_HEIGHTS = (2, 4, 8)
+
+
+def _moving(height: int, moves: int) -> Machine:
+    """Return a machine that moves ``height`` bits to the other stack 1 or 3 times.
+
+    Only where two states go next depends on these, so all have the same size.
+    """
+    tallest = _HEIGHTS[-1]
+    halt = 9 + tallest
+    machine: Machine = [("push", 0, 10, 0)]
+    for move in range(3):
+        at, stack = 1 + 3 * move, move % 2
+        machine += [
+            ("pop", stack, at + 1, at + 2, halt if move + 1 == moves else at + 3),
+            ("push", 1 - stack, at, 1),
+            ("push", 1 - stack, at, 0),
+        ]
+    for nth in range(1, tallest):
+        machine.append(("push", 0, 10 + nth if nth + 1 < height else 1, nth % 2))
+    return machine
+
+
+def extra_steps(
+    compiler: Callable[[Machine, tuple[int, int]], Any],
+    name: str,
+    *,
+    final: bool = False,
+) -> tuple[int, int]:
+    """Return how many more steps two moves take with 2 bits more, and with 4 more.
+
+    A constant cost a step makes the second twice the first: docs/proofs/efficiency.md.
+    The run with one move is taken off, so the setup cancels.  ``final`` is as for
+    ``check_stacks``.
+    """
+    reports: Machine = [("out", 0, 0)] * REPORTING if final else []
+
+    def steps(height: int, moves: int) -> int:
+        code = compiler([*_moving(height, moves), *reports], (0, 0))
+        result = Language(name).run(code, limits=ExecutionLimits(max_steps=10**6))
+        assert result.error is None
+        assert result.observation.steps is not None
+        return result.observation.steps
+
+    low, middle, high = (steps(height, 3) - steps(height, 1) for height in _HEIGHTS)
+    return middle - low, high - middle

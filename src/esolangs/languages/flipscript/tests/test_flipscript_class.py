@@ -6,11 +6,14 @@ two-counter machines here stay below that.
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import ExecutionCapError
-from esolangs.languages.flipscript.interpreter import run
+from esolangs.languages.flipscript.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import Machine, check_compiler, check_endless
 from tests.support.ring_machine import Ring, cases, endless
@@ -89,3 +92,78 @@ def test_an_endless_ring_machine_runs_on() -> None:
         compile_ring(endless(3), 3), limits=ExecutionLimits(max_steps=20_000)
     )
     assert isinstance(result.error, ExecutionCapError)
+
+
+_NAMES = "A", "B", "C", "D"
+_LITERALS = "p", "q"
+
+
+def _strings_program(rng: random.Random) -> str:
+    """Return a program that reads, copies and compares strings."""
+
+    def value() -> str:
+        return rng.choice([*_NAMES, *(f'"{text}"' for text in _LITERALS)])
+
+    lines = [f"string {name} = input" for name in _NAMES]
+    lines += ["start(0)", "up flip(1==1)", *lines]
+    for _ in range(rng.randint(8, 16)):
+        way = rng.choice(["", "", "up ", "down "])
+        name = rng.choice(_NAMES)
+        lines.append(
+            way
+            + rng.choice(
+                [
+                    f"string {name} = input",
+                    f"string {name} = {value()}",
+                    f"flip({name}$={value()})",
+                    f"flip({name}$!={value()})",
+                ]
+            )
+        )
+    return "\n".join(lines)
+
+
+def _path(code: str, texts: list[str]) -> tuple[list[tuple[int, int]], list[str]]:
+    """Return the lines run, and the input with a short name for each string.
+
+    A string that the source has keeps its name.  Another one gets the name of the
+    same string in a variable, or one that no variable has.
+    """
+    machine = _Machine(code, ScriptedIO("\n".join(texts) + "\n"))
+    names = {text: text for text in _LITERALS}
+    path, short, left = [], [], iter(texts)
+    for _ in range(300):
+        path.append((machine.way, machine.ind))
+        if machine.halted:
+            break
+        line = machine.lines[machine.ind]
+        guard = {"up": -1, "down": 1}.get(line.split()[0], machine.way)
+        if line.endswith("= input") and guard == machine.way:
+            text = next(left)
+            kept = {value for _, value in machine.env.values()} | set(_LITERALS)
+            names = {old: name for old, name in names.items() if old in kept}
+            if text not in names:
+                free = (str(k) for k in range(len(_NAMES) + 1))
+                names[text] = next(k for k in free if k not in names.values())
+            short.append(names[text])
+        machine.step()
+    return path, short
+
+
+def test_short_strings_do_for_long_ones() -> None:
+    rng = random.Random(0)
+    count = [0, 0]
+    changed = 0
+    for _ in range(400):
+        code = _strings_program(rng)
+        pool = ["x" * rng.randint(50, 90) + str(k) for k in range(9)]
+        texts = rng.choices([*pool, *_LITERALS], k=301)
+        path, short = _path(code, texts)
+        assert _path(code, short + ["0"] * 300)[0] == path
+        # Control: all strings but the source's get one name.
+        same = [text if text in _LITERALS else "0" for text in short]
+        changed += _path(code, same + ["0"] * 300)[0][: len(path)] != path
+        # A run that halts ends below the last line.
+        count[path[-1][1] == code.count("\n") + 1] += 1
+    assert min(count) > 20, count
+    assert changed > 20

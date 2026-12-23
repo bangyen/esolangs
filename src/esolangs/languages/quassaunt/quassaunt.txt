@@ -1,21 +1,21 @@
-@@[_s]
-@@@@d?%%Swap?%%Empty?%%Makecontain?%%Store?%%Empty?%%Makecontain?
-@@%%Store?@@?@@?@@@@[_s]?@@d?%%Obtain?@@@@[_root]?@@?%%Empty?
+@@[]
+@@@@?%%Inputchar?%%Empty?%%Makecontain?@@%%Tail?@@1?%%Empty?
+@@%%Makecontain?%%Ifdisjoint?%%Swap?@@?%%Swap?@@?%%Swap?%%Obtain?
 %%Concatenate
-@@%%Makecontain?%%Ifdisjoint?%%Obtain?@@?%%Concatenateall?
-%%Concatenate @@%%Evaluatereplace
-%%Concatenate %%Empty %%Makecontain
-%%Store @@[_x] @@ @@ @@[!]
-@@@@["]?@@[#] @@! @@["] @@@@0?@@0 @@!
-@@[#] @@@@0?@@1 @@! @@[] @@1 @@!
-@@[_root] @@@@[!] @@! @@[_step]
-@@@@?%%Swap?@@?%%Swap?@@?%%Swap?%%Obtain?@@?%%Concatenateall?
-@@%%Evaluate?@@%%Swap?%%Inputchar?%%Empty?%%Makecontain?@@?@@[]?
+@@@@?%%Concatenateall?%%Evaluatereplace
 %%Concatenate
-@@%%Obtain?%%Ifdisjoint?%%Empty?%%Makecontain?@@?%%Concatenateall
-%%Concatenate @@! @@ @@ @@[_s]
-%%Obtain @@ %%Concatenateall
-%%Evaluate @@ @@ @@[_step] %%Obtain @@
-%%Concatenateall %%Evaluate @@ @@
-@@[_step] %%Obtain @@ %%Concatenateall
-%%Evaluate %%Printtoconsole
+%%Empty
+%%Makecontain
+%%Store
+@@##Errormessage
+@@[]
+@@001
+@@
+@@
+@@[]
+%%Obtain
+@@
+%%Concatenateall
+%%Evaluate
+%%Head
+%%Printtoconsole

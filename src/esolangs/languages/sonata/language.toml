@@ -100,9 +100,10 @@ growth = "linear"
 unit = "steps"
 
 [resource_evidence.workspace]
+# The string holds the unary row index, 2 characters a unit, beside the stored
+# table: O(T) characters of 8 bits.
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

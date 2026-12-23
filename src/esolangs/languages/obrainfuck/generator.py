@@ -4,7 +4,8 @@ The table is laid out two rows a cell, an empty cell after each, and raw
 digit bytes are summed into an index that walks to one.  Symmetric and
 one-row tables walk over counts of ones, or the complement's under a flipped
 print (NAND 119 to 104 at n=8), and affine ones test whether the
-inputs' sum is odd.  From
+inputs' sum is odd.  Inputs the table cannot tell apart otherwise share a
+weight, and the walk is over a count a class ([ablations.class_weights]).  From
 eight inputs one chunk of cells rewritten between two counters also races
 (:mod:`esolangs.generation.two_counters`), and wins most from ten.
 
@@ -15,7 +16,7 @@ parity test; all other loops are flat or close together on an empty cell.
 
 Size:
     O(T) for dense tables, O(n) for symmetric and affine ones; n=4 parity:
-    61 chars, n=10 random 1847: 1,656 chars.
+    59 chars, n=10 random 1847: 1,656 chars.
     Constant tables: n + 22 + b chars, b the answer.
 """
 
@@ -29,6 +30,7 @@ from esolangs.generation.two_counters import two_counter_lookup
 from esolangs.languages.brainfuck.generator import joined
 from esolangs.languages.brainfuck.lookup import (
     add_each,
+    classed_lookup,
     copy_input,
     counted_lookup,
     layout,
@@ -58,13 +60,16 @@ def obrainfuck(truth_table: str) -> str:
     code = counted_lookup(read_at(truth_table, kept, n), kept, n, _counted)
     if code is not None:
         programs.append(code)
+    if (code := classed_lookup(truth_table, n, _counted)) is not None:
+        programs.append(code)
     for places in filled_gaps(kept):
         if len(places) > 1:
             table = read_at(truth_table, places, n)
             programs += [walk_lookup(table, places, n, wrap=w) for w in (False, True)]
     if len(kept) >= 8:
         programs.append(two_counter_lookup(truth_table, n))
-    return min(map(joined, programs), key=len)
+    # An opening move only relabels cells on a uniform two-way tape.
+    return min(map(joined, programs), key=len).lstrip("<>")
 
 
 def _walk(stride: int) -> str:
@@ -108,13 +113,21 @@ def _sum(places: list[int], matches: list[bool]) -> str:
 
 
 def _counted(
-    outputs: str, matches: list[bool], places: list[int], n: int, tail: str
+    outputs: str,
+    matches: list[bool],
+    places: list[int],
+    n: int,
+    tail: str,
+    weights: list[int] | None = None,
 ) -> str:
     """Walk to the answer for how many inputs equal their bit of ``matches``."""
     # Empty cells at the far end are on the tape anyway; the walk takes one
     # stride more than the count.
     code = "".join("+" * int(bit) + ">>" for bit in reversed(outputs)).lstrip(">")
-    code += ">" + add(match_offset(matches)) + _sum(places, matches)
+    total = (
+        _sum(places, matches) if weights is None else add_each(places, matches, weights)
+    )
+    code += ">" + add(match_offset(matches, weights)) + total
     return f"{code}{rest(places, n)}{_walk(2)}<{tail}"
 
 

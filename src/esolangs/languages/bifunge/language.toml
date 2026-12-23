@@ -20,7 +20,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 669
+size = 677
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
@@ -46,6 +46,18 @@ construction = "esolangs.languages.bifunge.generator:bifunge_request"
 [ablations]
 version = 1
 archive_context = {}
+
+[ablations.folded_lattice]
+kind = "replay"
+baseline_revision = "18fd8eae24a2d17119c9d344cab7559e0e6cd34d"
+witness = { arity = 10, rule = "majority" }
+source = { before = 2288, after = 462, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.bifunge.generator:bifunge_request"
+notes = "The counted lattice is 2n+1 rows, but its reader ran along row 0, 15 cells an input, and each of its n+1 leaves carried a 17-cell print tail: (2n+1)(16n+18) cells, so it lost the area race until n=12. The reader now folds into full-height columns, its last one stopping on the lattice's entry row; each leaf pushes its answer, falls down one channel column, and one tail folds up beside it: 2u+1 rows by about 15u/(2u-1) + u + 3 columns. It also takes a table symmetric on its u essential inputs, ignored reads folded to zero as elsewhere. cells/chars at n=4 / 8 / 10 / 12: parity 221/669 -> 171/677, 910/3289 -> 340/1393, 1188/4483 -> 462/1857, 1404/5347 -> 600/2385; majority 221/677 -> 171/677, 910/3289 -> 340/1393, 2288/7695 -> 462/1857, 5250/20233 -> 600/2385; majority of the first n-1 inputs 187/473 -> 147/601, 561/1669 -> 315/1245, 1456/5207 -> 418/1693, 3956/13739 -> 552/2205. The race is by area: corpus (notes/bifunge-lattice/changed_check.py, step 7) 10,749 tables, 611 programs changed, their 47,432 rows right, 611 smaller by area (best 79.8%), none larger; by characters 461 shorter and 130 longer (worst +27.4%), small tables whose narrower grid has more rows. Controls (control.py): 154 tables symmetric on a random subset at n=2..9, 21,984 rows right; leaves placed in reversed row order read 0001 row 0 wrong."
 
 [ablations.alternating_tree]
 kind = "replay"
@@ -162,11 +174,11 @@ tests = [
 ]
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 459 }
+"00000001" = { commands_by_row = { "0" = 96, "1" = 98, "2" = 98, "3" = 100, "4" = 98, "5" = 100, "6" = 100, "7" = 102 }, source_units = 517 }
 "00001100" = { commands_by_row = { "0" = 100, "1" = 100, "2" = 102, "3" = 102, "4" = 100, "5" = 100, "6" = 102, "7" = 102 }, source_units = 447 }
 "00110110" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 451 }
-"0110" = { commands_by_row = { "0" = 71, "1" = 73, "2" = 71, "3" = 73 }, source_units = 321 }
-"01101001" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 467 }
-"0110100110010110" = { commands_by_row = { "0" = 109, "1" = 113, "2" = 115, "3" = 119, "4" = 111, "5" = 115, "6" = 117, "7" = 121, "8" = 109, "9" = 113, "10" = 115, "11" = 119, "12" = 111, "13" = 115, "14" = 117, "15" = 121 }, source_units = 669 }
+"0110" = { commands_by_row = { "0" = 84, "1" = 86, "2" = 86, "3" = 88 }, source_units = 409 }
+"01101001" = { commands_by_row = { "0" = 96, "1" = 98, "2" = 98, "3" = 100, "4" = 98, "5" = 100, "6" = 100, "7" = 102 }, source_units = 517 }
+"0110100110010110" = { commands_by_row = { "0" = 117, "1" = 119, "2" = 119, "3" = 121, "4" = 119, "5" = 121, "6" = 121, "7" = 123, "8" = 119, "9" = 121, "10" = 121, "11" = 123, "12" = 121, "13" = 123, "14" = 123, "15" = 125 }, source_units = 677 }
 "1101001101101101" = { commands_by_row = { "0" = 109, "1" = 113, "2" = 115, "3" = 119, "4" = 111, "5" = 115, "6" = 117, "7" = 121, "8" = 109, "9" = 113, "10" = 115, "11" = 119, "12" = 111, "13" = 115, "14" = 117, "15" = 121 }, source_units = 669 }
-"11111110" = { commands_by_row = { "0" = 102, "1" = 104, "2" = 102, "3" = 104, "4" = 102, "5" = 104, "6" = 102, "7" = 104 }, source_units = 467 }
+"11111110" = { commands_by_row = { "0" = 96, "1" = 98, "2" = 98, "3" = 100, "4" = 98, "5" = 100, "6" = 100, "7" = 102 }, source_units = 517 }

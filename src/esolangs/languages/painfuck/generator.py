@@ -35,7 +35,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import (
     FoldedTree,
@@ -102,9 +102,12 @@ def painfuck(truth_table: str) -> str:
     candidates = [stream, tree]
     if (form := affine_form(truth_table, n)) is not None:
         candidates.append(_parity_sum(form.bias, form.coefficients))
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        candidates.append(_counted(outputs))
-    if len(essential_inputs(truth_table, n)) >= 2:
+    used = essential_inputs(truth_table, n)
+    if (
+        outputs := counted_outputs(read_at(truth_table, used, n), len(used))
+    ) is not None:
+        candidates.append(_counted(outputs, [int(i in used) for i in range(n)]))
+    if len(used) >= 2:
         candidates.append(_encode(word_lookup(truth_table, n)))
     return min(candidates, key=len)
 
@@ -198,18 +201,22 @@ def _parity_sum(bias: int, coefficients: tuple[int, ...]) -> str:
     return _encode("".join(code))
 
 
-def _counted(outputs: str) -> str:
+def _counted(outputs: str, counted: list[int]) -> str:
     """Sum the bits as :func:`_parity_sum` does, then step the answer by count.
 
     The answer sits right of the sum, preset to ``outputs[0]``.  Level k of
     nested ``a s ... b`` runs only while the sum is at least k, takes one
     off and adds the profile's step at k; the deepest changing level zeroes
-    the sum, so every loop exits after one pass.
+    the sum, so every loop exits after one pass.  An ignored read is zeroed
+    before it is added, as :func:`_parity_sum` does.
     """
     n = len(outputs) - 1
     steps = [int(outputs[k]) - int(outputs[k - 1]) for k in range(1, n + 1)]
     depth = max(k for k in range(1, n + 1) if steps[k - 1])
-    code = ["i", "rillasrpsllbr" * (n - 1)]
+    code = [
+        ("i" if k == 0 else "ri") + ("" if bit else "z") + ("llasrpsllbr" if k else "")
+        for k, bit in enumerate(counted)
+    ]
     if outputs[0] == "1":
         code.append("rlpsl")
     code += ("as" + _STEP[step] for step in steps[:depth])

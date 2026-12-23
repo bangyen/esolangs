@@ -24,7 +24,15 @@ and against grammar floors StackFlow 2.4 (10.2 against `T / log2(A)`,
 BrainIf 8.2 (30.0).
 The 20 cut-off was a triage line, not a bar; the rows under it were
 reattempted 2026-12-21 (notes/gap-reattempt/round2/): only Markont's
-held lever clears 10%, now shipped.
+held lever clears 10%, now shipped.  Refreshed 2026-12-22
+(notes/counting/n8_12_r1222.jsonl): the one new row, Jumpless Language
+21.1, fell to about 10 by de Bruijn windows (a line answers 2^b rows).
+That lever needs an indexed read and positional literals; every other
+row over 1.5 characters a row lacks one (unary moves or counts: Vertical
+bar, Vines, Tubes, Chicken, Back, Bifunge, OwO, Lorry; constant gotos only:
+BrainIf, Bitdeque, Suffolk, Caballo, Qrain, Monotonic Boolfuck) or already
+packs several rows a literal (BFStack, kxgxyo, Collatz Multiverse, 1 + i,
+Blindfolded Arithmetic, Markont).
 Shakespeare: 83% is 820 `Remember` pushes at 4.98 of 5 bits; six-row words
 save 6.6% at best.  Lorry: unary depot steps (34%) and travel with fuel
 (36%) are at their floor; width and top level are optimal.  LaserFuck:
@@ -44,7 +52,12 @@ and count canonical programs by length.  BrainIf's (lines `if V CMD`, V in
 0..255, goto targets up to the line count) is 3.65x `T / log2(A)` at n=12
 (3,143 characters against 861; `notes/counting/grammar/brainif.py`,
 checked against `_parse`, brute-force counts and 672 canonicalized shipped
-rows, 2026-12-19).  A template adds its n input slots' positions to the
+rows, 2026-12-19).  Its n=12 bank program (25,856 chars) is 65% dispatch:
+128 prefix leaves of 8 `if r goto W` lines, each choosing one of 16
+four-row words, 4 bits a 14-character line.  Every (selector, suffix) of
+15 at n=10, 12 is at least the shipped (3, 2) (2026-12-22,
+notes/brainif-dispatch/widths.py): eight-row words need 256 dictionary
+words, each reading its input once a rank.  A template adds its n input slots' positions to the
 count.  StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters
@@ -89,7 +102,8 @@ rows, counts against brute force).
   SEEDs for live no-ops), leaving each merge's hop as the one choice.
   All dead tokens are 18.0% of n=8 and 14.9% of n=12, under the 20% bar
   even if removed; a searched one-step lookahead over the hop saves
-  1.1%/9.8%/8.7% at n=8/10/12 (notes/sacv-scatter).  Choosing each
+  11.1/11.9/4.6/7.3% at n=9..12 on the thrifty-solve chain (2026-12-22,
+  notes/sacv-combo/combo.py; every random table the same size).  Choosing each
   pool's hop cell saves 17.5%/13.2% at n=7/8, also under it
   (notes/slow/hop_choice.diff).  Thrifty solves (cheapest byte a cell
   allows, raced against the forced ones) cut n=8 38,330 to 31,215 and
@@ -104,7 +118,9 @@ rows, counts against brute force).
   of n=8, other arrays' exact appends 23%, dead slack and pad 28%.
   The table's 3,855 `SPRINT` no-ops at n=12 have no cheaper word: 5-character
   ones would save at most 9.1% (2026-12-20).  Through n=8 a Horner arm ships (array 0's sum doubles per read; n=8
-  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255.  A chain over
+  31,215 to 6,372, 2026-12-20); from nine its sums wrap 255.  Runs of
+  interchangeable neighbours add undoubled, so symmetric tables keep the arm
+  at any n (n=12 parity 49,776 to 3,277, 2026-12-22); the 86.2 is random tables.  A chain over
   the high inputs feeding a Horner low eight, through a ladder that adds a
   block stride to array 0's sum (notes/gap-reattempt/sacv-hybrid/), wins
   46.9/35.4/14.9% at n=9/10/11 and loses 1.8% at 12 under I/O 255: a block
@@ -170,7 +186,8 @@ Malbolge 217.5 / 19.2 (after its held-1 lanes, 2026-12-20), Collatz Multiverse 6
 StackFlow 45.2 / 8.8 (after its Horner counter, 2026-12-20) and Quassaunt 32.0 / 4.4. No route races late: artppeice's packed words
 (beta 1, 2), Back's chunk widths, Chicken's input loop and Taglate's
 shared route are all raced at n=8.  The n=2
-program, a proxy for setup, is 50% of n=8 for Quassaunt (729 of 1,450,
+program, a proxy for setup, is 23% of n=8 for Quassaunt (336 of 1,450
+after its weighted tails, 2026-12-22; 729 before;
 keyword-bound: 1,112 of its n=8 characters are fixed command words), 26%
 for Chicken and artppeice and 7-13% for the rest, so the fall toward n=12
 is sharing and packing that grow with n (notes/counting/small-n/curve.py).
@@ -298,7 +315,7 @@ gadget does not compose, and half-selection costs about `6^n`.
 
 Screen new Category:Languages pages as they appear on the admission grounds
 in [limitations](limitations.md#curation), with the outside-implementation
-check across every revision. Screened through 2026-12-21 06:13 UTC (revision 207987),
+check across every revision. Screened through 2026-12-22 06:31 UTC (revision 208095),
 including uncategorized articles.
 At each intake, compare every language's pinned `oldid` with its page's latest
 revision, and read what changed.

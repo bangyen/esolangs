@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
-from esolangs.languages.subleq.interpreter import run
+import pytest
+
+from esolangs.languages.subleq.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support import subtract_machine
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
+    check_two_numbers,
 )
-from tests.support.two_stacks import check_stacks, has_stacks
+from tests.support.two_stacks import check_stacks, extra_steps, has_stacks
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -55,3 +59,18 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run)
+
+
+def _load(code: str) -> _Machine:
+    return _Machine(code, ScriptedIO(""))
+
+
+@pytest.mark.medium
+def test_two_numbers_grow_and_no_other() -> None:
+    check_two_numbers(compile_machine, _load, count=4)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Subleq")
+    assert second == 2 * first

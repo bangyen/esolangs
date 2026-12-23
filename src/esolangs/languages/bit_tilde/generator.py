@@ -9,14 +9,20 @@ a group of blocks, and later weighted jumps select a block; the last input
 clears the cell it does not select. The minority ``e0`` is
 planted, the print windows swapped
 when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
-into one window instead ([ablations.xor_window]). Constants drain that window
+into one window instead ([ablations.xor_window]).  Inputs the table
+cannot tell apart share a weight in a counted walk (:func:`_counted`): the
+tested bit of one read window moves 3 cells a unit of a 1's weight, so the
+position is a count a class ([ablations.class_weights]).
+Constants drain the affine window
 and print from the untouched next one. A constant half of the first input
 guards the other half's program behind flags left of the origin; with
 neither half constant, a constant quarter branches to each half's program.
 
 Size:
-    O(T) cells, three per entry pair; n=10 random 1847: 2,586 chars, n=10 and:
-    719 chars. Constants: n+17+9b characters and commands,
+    O(T) cells, three per entry pair; n=10 random 1847: 2,583 chars, n=10 and:
+    304 chars. A counted walk over m interchangeable essential inputs is
+    24m+63 characters and 1 a one output; an ignored input is 3, or 16 and
+    1 each after the last essential one. Constants: n+17+9b characters and commands,
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
 """
 
@@ -24,9 +30,19 @@ from functools import partial
 from itertools import pairwise
 
 from esolangs.generation.algebraic import affine_form
-from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.helpers import (
+    _validate_truth_table,
+    constant_span_test,
+    move_text,
+)
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -62,8 +78,60 @@ def bit_tilde(truth_table: str) -> str:
     block, the last input selects within it, and the sentinel then holds the
     entry. Its bit selects one of two walks, whose final positions print
     distinct eight-cell windows planted as ASCII zero and one in the prologue.
+    An opening move is dropped: on a uniform two-way tape it only
+    relabels cells.
     """
-    return _program(truth_table)
+    best = _program(truth_table).lstrip("<>")
+    n = _validate_truth_table(truth_table)
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    counted = projected if len(projected.table) == 2 else counted_lookup(projected)
+    if counted is not None:
+        best = min(best, _counted(counted), key=len)
+    return best
+
+
+#: From the output at the count: a 1 runs the lane of ones and sets its
+#: terminator; then both run the lane, a 0 stopping at the terminator and a 1
+#: nine cells on, each eight cells left of its ASCII window.
+_COUNTED_FINISH = ">{>{>>>}~<}>{>>>}>>>>>>>>("
+
+
+def _counted(lookup: WeightedLookup) -> str:
+    """Step 3 cells a unit of a 1's weight, onto the output at the index.
+
+    Every essential read XORs into the window whose low bit is cell
+    ``7 + 3c`` at index ``c``.  A read leaves ones at window offsets 2 and
+    3 and a set low bit behind; none reaches offset 7 again, so nothing is
+    cleaned.  An ignored byte goes into the window eight cells left, which
+    holds only cells of lower counts.  Planted first, right to left: the
+    ASCII windows, the lane at ``9 + 3i`` with its terminator after a one an
+    entry and two more ones beyond, and the table at ``8 + 3c``.
+    """
+    weights, outputs = lookup
+    m = len(outputs) - 1
+    end = 3 * m + 12
+    cells = {8 + 3 * c for c, bit in enumerate(outputs) if bit == "1"}
+    cells |= {9 + 3 * i for i in range(m + 1)}
+    cells |= {end + 3, end + 6, end + 10, end + 11, end + 19, end + 20, end + 24}
+    parts, at = [], end + 24
+    for cell in sorted(cells, reverse=True):
+        parts.append("<" * (at - cell) + "~")
+        at = cell
+    # The pointer rests on the low bit, cell 0 of this relabelling.
+    at -= 7
+    for weight in weights:
+        offset = -7 if weight else -8
+        parts.append(_move(at, offset) + ")")
+        at = offset
+        if weight:
+            parts.append(_move(at, 0) + "{" + ">>>" * weight + "}")
+            at = 0
+    return "".join(parts) + _move(at, 0) + _COUNTED_FINISH
+
+
+def _move(here: int, there: int) -> str:
+    return move_text(here, there, ">", "<")
 
 
 def _program(truth_table: str, *, branch: bool = True) -> str:

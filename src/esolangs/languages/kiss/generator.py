@@ -7,7 +7,11 @@ halves agree above the leaves still reads its bit, as ``SS(SKK)X``: that
 reduces to ``S X (SKK X)``, whose two branches both reach ``X``, written
 once.  Output follows the last read: a constant over the last bits is the same
 skip over a leaf (``S(KK)(KK)`` for one bit; printing first was 3 chars, 7
-for two, shorter but wrote before the input was read). Symmetric tables race
+for two, shorter but wrote before the input was read). A run of skips may
+instead apply a Church numeral to the skip, and a node over the two
+constants shares one drain, ``S f g D`` for ``S (D 0) (D 1)`` (first input
+alone: 131 to 107 chars at n=8, 203 to 129 at n=12; about 10 steps a bit
+against 4). Symmetric tables race
 shared levels at small arities. From eight inputs a list stores the outputs
 by set count and each input one takes its tail.  Every table also races
 :func:`_shared`: one term a level over the level's distinct subtables,
@@ -27,6 +31,7 @@ Size:
 """
 
 from collections.abc import Sequence
+from functools import cache
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -112,6 +117,47 @@ def lookup(truth_table: str) -> str:
     return f"{chain}({_STEP}){rest}"
 
 
+@cache
+def _church(count: int) -> str:
+    """The shortest Church numeral ``count`` >= 1 by successors and products."""
+    if count == 1:
+        return "SKK"
+    forms = [f"{_SUCC}({_church(count - 1)})"]
+    forms += [
+        f"S(K({_church(a)}))({_church(count // a)})"
+        for a in range(2, count)
+        if count % a == 0
+    ]
+    return min(forms, key=len)
+
+
+@cache
+def _drain(count: int) -> str:
+    """``λx. R^count x`` for the skip R: nested, composed or a numeral."""
+    composed = _SKIP
+    for _ in range(count - 1):
+        composed = f"S(K({_SKIP}))({composed})"
+    nested = f"{_SKIP}(" * (count - 1) + _SKIP + ")" * (count - 1)
+    # Nested spells λx only applied; it costs its 9 chars a level written out.
+    return min(composed, f"{_church(count)}({_SKIP})", key=len) if count > 1 else nested
+
+
+def _constant(count: int, leaf: str) -> str:
+    """Read ``count`` >= 1 bits, then the leaf: skips and a doubled leaf, or a drain."""
+    written = f"{_SKIP}(" * (count - 1) + f"S({leaf})({leaf})" + ")" * (count - 1)
+    return min(written, f"{_drain(count)}({leaf})", key=len)
+
+
+def _split(count: int, zero: str, one: str) -> str:
+    """Read a bit, then ``count`` ignored bits and the leaf it chose.
+
+    ``S f g D`` is ``S (D zero) (D one)`` with the drain D written once.
+    """
+    written = f"S({_constant(count, zero)})({_constant(count, one)})"
+    shared = f"S(S(KS)(S(SKK)(K({zero}))))(S(SKK)(K({one})))({_drain(count)})"
+    return min(written, shared, key=len)
+
+
 def _unshared(truth_table: str, n: int) -> str:
     """Return the tree, the counted levels or the profile list."""
     outputs = counted_outputs(truth_table, n)
@@ -135,12 +181,33 @@ def _unshared(truth_table: str, n: int) -> str:
         if depth == n:
             parts.append(_LEAF[truth_table[k]])
             continue
+        # A run of skips: one drain for the run.
+        run = 0
+        while (
+            depth + run + 1 < n
+            and ids[depth + run][k << run] >= 2
+            and ids[depth + run + 1][2 * k << run]
+            == ids[depth + run + 1][(2 * k << run) + 1]
+        ):
+            run += 1
+        if run:
+            # Written out, a skip costs 9 chars a level.
+            drain = _drain(run)
+            if len(drain) + 2 < 9 * run:
+                parts.append(drain + "(")
+                work += [")", (depth + run, k << run)]
+            else:
+                parts.append(f"{_SKIP}(" * run)
+                work += [")" * run, (depth + run, k << run)]
+            continue
+        node = ids[depth][k]
+        if node < 2:
+            parts.append(_constant(n - depth, _LEAF[str(node)]))
+            continue
         lo, hi = 2 * k, 2 * k + 1
-        # The skip costs 9 chars against a second copy; a 2-char leaf is
-        # cheaper written twice.
-        if depth + 1 < n and ids[depth + 1][lo] == ids[depth + 1][hi]:
-            parts.append(_SKIP + "(")
-            work += [")", (depth + 1, lo)]
+        pair = ids[depth + 1][lo], ids[depth + 1][hi]
+        if depth + 1 < n and sorted(pair) == [0, 1]:
+            parts.append(_split(n - depth - 1, *(_LEAF[str(c)] for c in pair)))
         else:
             parts.append("S(")
             work += [")", (depth + 1, hi), ")(", (depth + 1, lo)]

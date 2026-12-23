@@ -11,6 +11,14 @@ The last input ``x`` stays in the cell reached, which gains 4, so after its
 decrements it holds ``x`` plus its entry, whose answer is ``_ANSWERS`` there.
 From nine inputs the first four address bits are counted into one cell, which
 hops a sixteenth of the table a pass: five strides drawn instead of fifteen.
+With two rows a cell the complement's entries also race, the decode printing
+each answer's NOT: AND's ``00`` pairs cost three ``+`` against ``11``'s one
+(n=8 AND 772,800 -> 553,920 pixels).
+
+A table symmetric in its kept inputs also draws a tally (``tally=True``):
+every weight is 1, so the pointer ends at the one-count and the strand holds
+only the outputs by count, a cell each (n=12 majority 5,519,400 -> 193,120
+pixels).
 
 The drawing is one path folded into vertical strands between two lines.  A
 ``<`` ends on a sideways leg and a ``+`` run on a diagonal, so table cells
@@ -27,6 +35,7 @@ from collections.abc import Iterable, Iterator
 from itertools import count, pairwise
 from math import isqrt
 
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import InputProjection
 
 from .layout import Node, _op_segments, _rotate, chain
@@ -50,6 +59,10 @@ _CLEAR = 4
 #: neighbours here, so both values of the input read one entry.
 _ANSWERS = "01100"
 _ENTRIES = {_ANSWERS[v : v + 2]: v for v in range(4)}
+#: With ``flip`` the cells store the complement's entries and the decode
+#: prints each answer's NOT: an entry is its ``+`` count, and AND's ``00``
+#: pairs cost 3 where the complement's ``11`` cost 1.
+_FLIPPED = str.maketrans("01", "10")
 #: Most kept inputs whose rows take a cell each; two rows a cell need a scan of
 #: 286 rows against 110, and win from eight (seed 1847: 753,000 px to 821,508).
 _BIT_INPUTS = 7
@@ -289,7 +302,7 @@ class _Band:
             self.ink([(0, column), (0, shift)])
         self.end = height, foot[1] + shift
 
-    def scan(self, *, bit: bool) -> None:
+    def scan(self, *, bit: bool, flip: bool = False) -> None:
         """Draw the scan and what prints: a rising staircase of tests."""
         unit, straight, height = self.unit, self.straight, self.height
         rise = straight + unit
@@ -336,19 +349,22 @@ class _Band:
             rows = sum(_rows(token, unit) + straight for token in last) + straight
             finish(last, min(row - straight, height - rows))
         else:
+            # Answers for 0, 1 or 2 left, then for more: the cell behind
+            # was scanned to zero, so ``o`` there prints 0.
+            zero, ones, more = (
+                ([("+", 1), ("o", 1)], [("o", 1)], [_LEFT, ("+", 1), ("o", 1)])
+                if flip
+                else ([("o", 1)], [("+", 1), ("o", 1)], [_LEFT, ("o", 1)])
+            )
             for _ in range(3):
                 join()
             _, test = climb()
-            strokes.append(_draw([("o", 1)], test, _DOWN, unit))
-            _, test = climb(unit + _GAP)
+            strokes.append(_draw(zero, test, _DOWN, unit))
+            _, test = climb(unit * len(zero) + _GAP)
             landing = test[0] + straight, test[1]
-            strokes += [
-                [test, landing],
-                _draw([("+", 1), ("o", 1)], landing, _DOWN, unit),
-            ]
+            strokes += [[test, landing], _draw(ones, landing, _DOWN, unit)]
             join()
-            # Neither one nor two left: the cell behind was scanned to zero.
-            finish([_LEFT, ("o", 1)], row - straight)
+            finish(more, row - straight)
         column = self.column
         shift = self.place(strokes, column)
         self.ink([(height, column), (height, shift)])
@@ -379,13 +395,15 @@ def _reads(kept: tuple[int, ...]) -> Iterator[int]:
         yield at - before
 
 
-def _table(core: str) -> list[Token]:
+def _table(core: str, *, flip: bool = False) -> list[Token]:
     """The table's cells, an entry of 0 as a bare move."""
     size = 1 if len(core) <= 1 << _BIT_INPUTS else 2
     tokens = []
     for at in range(0, len(core), size):
         tokens.append(_LEFT)
         cell = core[at : at + size]
+        if flip:
+            cell = cell.translate(_FLIPPED)
         if entry := int(cell) if size == 1 else _ENTRIES[cell]:
             tokens.append(("+", entry))
     return tokens
@@ -399,10 +417,16 @@ def tape_plan(
     unit: int,
     *,
     counted: bool = False,
+    flip: bool = False,
+    tally: bool = False,
 ) -> CanvasPlan:
-    """Plan the lookup of ``core`` over at least two ``kept`` inputs of ``n``."""
+    """Plan the lookup of ``core`` over at least two ``kept`` inputs of ``n``.
+
+    ``flip`` (two rows a cell only) stores the complement and prints NOT.
+    ``tally`` reads ``core`` as the outputs by one-count, a cell each.
+    """
     band = _Band(height, unit)
-    bit = len(kept) <= _BIT_INPUTS
+    bit = tally or len(kept) <= _BIT_INPUTS
     reads = [[("i", 1)] * times for times in _reads(kept)]
     last = [] if bit else reads.pop()
     tokens: list[Token] = [("+", 1), _LEFT]
@@ -419,18 +443,24 @@ def tape_plan(
         band.hop(1 << len(reads))
     for level, read in enumerate(reads):
         band.flow([*tokens, *read], down=True, end_down=True)
-        band.move(1 << len(reads) - 1 - level)
+        band.move(1 if tally else 1 << len(reads) - 1 - level)
         tokens = []
     band.mark([*last, ("+", 2 if bit else 4), _RIGHT])
     # Cell 0 has done its work, so the trailing ignored inputs land there.
     trailing = [("i", 1)] * (n - 1 - kept[-1])
-    band.flow([*trailing, *_table(core)], down=False, end_down=True)
-    band.scan(bit=bit)
+    band.flow([*trailing, *_table(core, flip=flip)], down=False, end_down=True)
+    band.scan(bit=bit, flip=flip)
     return band.plan()
 
 
 def tape_graph(
-    core: str, n: int, kept: tuple[int, ...], *, counted: bool = False
+    core: str,
+    n: int,
+    kept: tuple[int, ...],
+    *,
+    counted: bool = False,
+    flip: bool = False,
+    tally: bool = False,
 ) -> Node:
     """The drawn program's nodes."""
 
@@ -451,21 +481,24 @@ def tape_graph(
             _last(body).goto = test
         return test
 
-    bit = len(kept) <= _BIT_INPUTS
+    bit = tally or len(kept) <= _BIT_INPUTS
     back = Node(">")
     if bit:
         test = chain("-", "o")
     else:
-        one = chain("+", "o")
-        test = Node("?", zero=one, nonzero=chain("<", "o"))
+        zero, ones, more = ("+o", "o", "<+o") if flip else ("o", "+o", "<o")
+        one = chain(*ones)
+        test = Node("?", zero=one, nonzero=chain(*more))
         test = Node("?", zero=one, nonzero=Node("-", next=test))
-        test = Node("-", next=Node("?", zero=Node("o"), nonzero=Node("-", next=test)))
+        test = Node(
+            "-", next=Node("?", zero=chain(*zero), nonzero=Node("-", next=test))
+        )
     for at in range(2 if bit else 4):
         test = Node("?", zero=back, nonzero=test)
         if at < (1 if bit else 3):
             test = Node("-", next=test)
     back.goto = test
-    cells = "".join(op * times for op, times in _table(core))
+    cells = "".join(op * times for op, times in _table(core, flip=flip))
     rest = follow("i" * (n - 1 - kept[-1]) + cells, test)
     home = Node("?", nonzero=rest)
     home.zero = Node(">", goto=home)
@@ -475,12 +508,35 @@ def tape_graph(
     high = reads[:_COUNTED] if counted else []
     reads = reads[len(high) :]
     for level, times in enumerate(reversed(reads)):
-        rest = follow("i" * times, loop(rest, "-" + "<" * (1 << level)))
+        rest = follow("i" * times, loop(rest, "-" + "<" * (1 if tally else 1 << level)))
     if high:
         rest = follow(">", loop(rest, "-", 1 << len(reads)))
     for level, times in enumerate(reversed(high)):
         rest = follow("i" * times, loop(rest, "->" + "+" * (1 << level) + "<"))
     return follow("+<<" if high else "+<", rest)
+
+
+def tally_plans(
+    projection: InputProjection, unit: int, *, square: bool = False
+) -> Iterator[tuple[CanvasPlan, str]]:
+    """Plan the tally of a table symmetric in its kept inputs, with its outputs.
+
+    The heights are the one-row-a-cell lookup's (:func:`tape_plans`).
+    """
+    n, kept, core = projection
+    if len(kept) < 2 or not (outputs := counted_outputs(core, len(kept))):
+        return
+    least = least_height(2, unit)
+    heights = (
+        (isqrt(least * least << half) for half in count())
+        if square
+        else (least + extra * unit for extra in range(5))
+    )
+    for height in heights:
+        plan = tape_plan(outputs, n, kept, height, unit, tally=True)
+        yield plan, outputs
+        if square and plan.height >= plan.width:
+            break
 
 
 def is_counted(kept: tuple[int, ...]) -> bool:
@@ -497,7 +553,7 @@ def _last(node: Node) -> Node:
 
 def tape_plans(
     projection: InputProjection, unit: int, *, square: bool = False
-) -> Iterator[CanvasPlan]:
+) -> Iterator[tuple[CanvasPlan, bool]]:
     """Plan the lookup at a few heights; ``square`` goes on until one is taller.
 
     Heights past the least trade shorter turns for more lean: at most 4 units
@@ -507,13 +563,22 @@ def tape_plans(
     if len(kept) < 2:
         return
     least = least_height(len(kept), unit)
+    flips = (False,) if len(kept) <= _BIT_INPUTS else (False, True)
     if not square:
         for extra in range(5 if len(kept) <= _BIT_INPUTS else 3):
             height = least + extra * unit
-            yield tape_plan(core, n, kept, height, unit, counted=is_counted(kept))
+            for flip in flips:
+                counted = is_counted(kept)
+                yield (
+                    tape_plan(core, n, kept, height, unit, counted=counted, flip=flip),
+                    flip,
+                )
         return
-    for half in count():
-        plan = tape_plan(core, n, kept, isqrt(least * least << half), unit)
-        yield plan
-        if plan.height >= plan.width:
-            return
+    for flip in flips:
+        for half in count():
+            plan = tape_plan(
+                core, n, kept, isqrt(least * least << half), unit, flip=flip
+            )
+            yield plan, flip
+            if plan.height >= plan.width:
+                break

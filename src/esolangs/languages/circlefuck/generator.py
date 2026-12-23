@@ -11,7 +11,9 @@ rows a character: the high digits delete whole blocks, and each unit of the
 low digit halves the front character, which is deleted when it is spent.  A
 constant half or quarter under the leading inputs is left out of the table,
 and a match with it skips the looked-up bit ([ablations.packed_entries]).  A
-symmetric table counts its set bits over m + 1 entries for m essential inputs.
+symmetric table counts its set bits over m + 1 entries for m essential inputs;
+inputs that interchange only within classes count by a weight a class
+(:func:`_classed`; two classes of six: 139 chars against 842).
 
 Size:
     T/6 chars plus a few per digit: n=10 random 1847: 315 chars, n=10 parity:
@@ -28,7 +30,12 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -82,6 +89,8 @@ def circlefuck(truth_table: str) -> str:
             symmetric = symmetric_outputs(table, len(places))
             if symmetric is not None:
                 choices.append(_short(n, places, symmetric, _COUNT))
+            elif (classed := _classed(truth_table, n, essential)) is not None:
+                choices.append(classed)
         if len(places) < 8:
             choices.append(_short(n, places, table, _HORNER))
         choices.extend(_plans(n, places, table))
@@ -144,6 +153,35 @@ def _short(n: int, essential: list[int], entries: str, body: str) -> str:
     """Delete one entry a unit of a single digit, then print the next."""
     code, counters = _reader(n, 0, [essential], body)
     return f"{code}<[-<}}]<.@{entries[::-1]}\\0{counters}"
+
+
+def _classed(truth_table: str, n: int, essential: list[int]) -> str | None:
+    """Count by a weight a class of interchangeable inputs, or None.
+
+    A run of adjacent inputs of one class has a counter, and its bit moves
+    into the digit as that class's weight in units.  The digit is a byte, so
+    the entries stop at 256.
+    """
+    classes = counted_lookup(input_weights(truth_table, n, essential=essential))
+    if classes is None or len(classes.table) > 256:
+        return None
+    weights = classes.weights
+    runs: list[tuple[int, int]] = []
+    for place in essential:
+        if runs and runs[-1][1] == place - 1 and weights[place - 1] == weights[place]:
+            runs[-1] = (runs[-1][0], place)
+        else:
+            runs.append((place, place))
+    code = _skip(runs[0][0]) + "<" * len(runs)
+    last = runs[0][0] - 1
+    for at, (first, end) in enumerate(runs):
+        # The spent counter takes the ignored bytes and is deleted.
+        code += "," * (first - last - 1) + "}" * bool(at)
+        code += f"[{_PARITY}<[-<{'+' * weights[first]}>]}}}}-]"
+        last = end
+    code += "," * (n - 1 - last)
+    counters = "".join(_byte(end - first + 1) for first, end in runs)
+    return f"{code}<[-<}}]<.@{classes.table[::-1]}\\0{counters}"
 
 
 class _Plan(NamedTuple):

@@ -179,9 +179,15 @@ def _balance_line(
             token.rjust(_span(len(token), cell) * (cell + 1) - 1) for token in tokens
         ]
         width = balanced_token_width(aligned, " ", rstrip_rows=True)
+        # wrap_grid floors a row to whole instructions; the next multiple of
+        # three cells can be the squarer fit.
+        wider = width + 2 * (cell + 1)
         return min(
             program,
-            wrap_program(program, language_id, width, catalog=catalog),
+            *(
+                wrap_program(program, language_id, each, catalog=catalog)
+                for each in (width, wider)
+            ),
             key=balance_score,
         )
     return None

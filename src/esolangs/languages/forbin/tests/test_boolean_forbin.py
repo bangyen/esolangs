@@ -88,8 +88,9 @@ class TestForbinBoolean:
 
     def test_the_block_is_painted_as_a_literal_argument_list(self) -> None:
         """A table inside one block is emitted verbatim, two characters an entry."""
-        program = boolean.forbin("01101001")
-        assert "0,1,1,0,1,0,0,1)" in program
+        # Not symmetric: a symmetric table passes its answers by count.
+        program = boolean.forbin("01001011")
+        assert "0,1,0,0,1,0,1,1)" in program
 
     def test_compact_variables_skip_keywords_without_duplicates(self) -> None:
         """Filtering a reserved word does not reuse its successor's name."""
@@ -119,11 +120,17 @@ class TestForbinBoolean:
         monkeypatch.setattr(
             boolean, "constant_span_test", lambda _table: lambda _left, _right: True
         )
-        assert evaluate_generated("Forbin", "0011") == "0000"
+        assert evaluate_generated("Forbin", "0010") == "0000"
 
     def test_block_width_is_raced_and_never_grows(self) -> None:
-        """The suffix lookup beats all five literal widths on eight-input parity."""
-        parity = "".join(str(i.bit_count() & 1) for i in range(256))
+        """The suffix lookup beats all five literal widths on an eight-input table.
+
+        Parity of the high six inputs, XOR the AND of the low two: parity
+        itself is symmetric and counts.
+        """
+        parity = "".join(
+            str((i >> 2).bit_count() & 1 ^ (i >> 1) & i & 1) for i in range(256)
+        )
         program = boolean.forbin(parity)
         sizes = {b: len(_build(parity, None, b)) for b in _BLOCK_WIDTHS}
         assert len(program) == 585 < min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
@@ -163,7 +170,7 @@ class TestForbinBoolean:
         assert evaluate_generated("Forbin", table) != table
 
     @pytest.mark.parametrize(
-        ("layout", "size"), [("XXXYXYXY", 1932), ("XXXYXXYX", 1978)]
+        ("layout", "size"), [("XXXYXYXY", 1928), ("XXXYXXYX", 1974)]
     )
     def test_nested_repeats_share_once(self, layout: str, size: int) -> None:
         """A repeated subtree costs one function; its insides are not repeats."""
@@ -259,7 +266,7 @@ def test_host_recursion_fits_the_claimed_scaling_range() -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "side"), [(7, 39), (8, 48)])
+@pytest.mark.parametrize(("n", "side"), [(7, 38), (8, 48)])
 def test_balanced_spaces_only_separate_word_tokens(n: int, side: int) -> None:
     """A space survives only between two word characters (seed n)."""
     table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
@@ -300,7 +307,7 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
             assert io.getvalue() == bit
             assert steps == (3 if options else 2)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 46690
+    assert three_input_corpus_size("Forbin") == 44962
 
     from esolangs.languages.forbin.tests.forbin_support import (
         check_constructor_error_observations,

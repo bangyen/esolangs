@@ -14,7 +14,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks, number
+from tests.support.two_stacks import check_stacks, extra_steps, number
 
 
 def _name(state: int) -> str:
@@ -112,3 +112,11 @@ def test_one_argument_is_enough() -> None:
         return "1" * powers[0] + "0" + "1" * powers[1]
 
     check_compiler(compile_number, shown)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(
+        compile_machine, "Algebraic Programming Language", final=True
+    )
+    assert second == 2 * first

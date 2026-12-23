@@ -2,6 +2,8 @@
 
 import random
 
+import pytest
+
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.languages.vertical_bar import generator
@@ -66,7 +68,11 @@ def test_larger_tables_on_sampled_rows() -> None:
             assert _answer(table, row) == table[row]
 
 
-def test_size_is_four_t_plus_sixteen_n_plus_fourteen() -> None:
+def test_size_is_four_t_plus_sixteen_n_plus_fourteen(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Parity's inputs interchange; this pins the table read at binary weights.
+    monkeypatch.setattr(generator, "counted_lookup", lambda _lookup: None)
     for n in (1, 4, 7):
         assert len(generator.vertical_bar(parity(n))) == 4 * (1 << n) + 16 * n + 14
     # An ignored input costs four characters, two after the last read one.

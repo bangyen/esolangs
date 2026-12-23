@@ -11,19 +11,22 @@ withdraw consecutive unchanged rows in one visit, returning home to test
 the withdrawn units.  Each change adjusts the answer in depot 2 by
 ``t[j] - t[j-1]`` on the next guard's trip; depot 1 is then drained
 (unless the chain reached the last index) and the answer moved there.
+Inputs the table cannot tell apart share a weight: a group of g is one
+digit of g + 1 values, so a symmetric table's index is its count of ones
+(n=8 parity 2,770 to 320 chars).
 
 Size:
     O(n^2) prefix plus at most 12 chars per row below e = 11, or chunks
     of 16 to 64 rows from e = 11, raced from e = 9, at most 4 a row: a
-    chunk is digits of four rows, each a depot's Gray level; n=4 parity: 251
-    chars; n=10 random 1847: 4,868 chars; n=12 random 1847: 12,880 chars.
+    chunk is digits of four rows, each a depot's Gray level; n=4 parity: 132
+    chars; n=10 random 1847: 4,866 chars; n=12 random 1847: 12,878 chars.
     Steps: O(T), about 16 a row for the index trips once the scratch is
     depot 2; the chunks' decoder takes up to 200,000.
 
 Decisions:
     The index split is the closed-form cheapest: all-unary weights cost
     2^(n+1) chars but no loop, each Horner stage 12d+35+4k for scratch d,
-    so unary wins through n = 7. At n = 8 random 1847: 2,310 chars.  Depot
+    so unary wins through n = 7. At n = 8 random 1847: 2,308 chars.  Depot
     n+1 as the only scratch costs 4n steps an index unit (T log T).  A
     decision tree refuelling at a staged hub was about 20 times larger.
 """
@@ -31,7 +34,11 @@ Decisions:
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -214,7 +221,58 @@ def lorry(truth_table: str) -> str:
         candidates.append(head + _body(table, n, essential))
     if 0 < len(essential) < 11:
         candidates.append(_body(truth_table, n, essential, reverse=True))
-    return min(candidates, key=len)
+    counted = _counted(_project(truth_table, n, essential), n, essential)
+    if counted is not None:
+        candidates.append(counted)
+    return min(map(_last_move, candidates), key=len)
+
+
+#: A final one-unit move to depot 1 need not come home: nothing runs after
+#: it, so it takes fuel for ``>`` and ``+`` only, and ``]`` finds the tank
+#: empty and leaves (``[->+]`` lacks fuel for ``+``).
+_LAST, _LAST_SHORT = "[" + _INC1 + "]", "[-->+]"
+
+
+def _last_move(program: str) -> str:
+    """Shorten a program-ending single move to depot 1."""
+    if program.endswith(_LAST):
+        return program[: -len(_LAST)] + _LAST_SHORT
+    return program
+
+
+def _project(truth_table: str, n: int, essential: list[int]) -> list[int]:
+    """Return the table over the essential inputs, the first most significant."""
+    t = []
+    for index in range(1 << len(essential)):
+        row = 0
+        for i, k in enumerate(essential):
+            if index >> (len(essential) - 1 - i) & 1:
+                row |= 1 << (n - k)
+        t.append(int(truth_table[row]))
+    return t
+
+
+def _counted(t: list[int], n: int, essential: list[int]) -> str | None:
+    """Index the table by how many of each interchangeable group are 1.
+
+    Inputs the table cannot tell apart share one unary weight, so a group
+    of g is a digit of g + 1 values, not 2^g rows: a symmetric table has
+    e + 1.  None when no two inputs interchange.
+    """
+    counted = counted_lookup(
+        WeightedLookup((1,) * len(essential), "".join(map(str, t)))
+    )
+    if counted is None:
+        return None
+    weights = counted.weights
+    table = list(map(int, counted.table))
+    prefix = "".join(_test(k) + "[]" for k in (1, 2) if k <= n and k not in essential)
+    prefix += "".join(
+        _add(k, weights[i])
+        for i, k in enumerate(essential)
+        if (k, weights[i]) != (1, 1)
+    )
+    return _chain(table, n, prefix)
 
 
 def _guard(count: int, delta: int | None = None) -> str:
@@ -407,14 +465,7 @@ def _body(
     ``reverse`` builds the index read inverted and chains the table backwards,
     so AND's one change is row 0, not the last ([ablations.reversed_index]).
     """
-    # The table over the essential inputs, first essential most significant.
-    t = []
-    for index in range(1 << len(essential)):
-        row = 0
-        for i, k in enumerate(essential):
-            if index >> (len(essential) - 1 - i) & 1:
-                row |= 1 << (n - k)
-        t.append(int(truth_table[row]))
+    t = _project(truth_table, n, essential)
     if reverse:
         t.reverse()
         prefix = min(

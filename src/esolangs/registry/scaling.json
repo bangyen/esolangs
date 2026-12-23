@@ -48,6 +48,7 @@
   "inject": "linear in characters",
   "intercal": "linear in characters",
   "irc_trench": "linear in cells",
+  "jumpless_language": "linear in characters",
   "kiss": "linear in characters",
   "kxgxyo": "linear in characters",
   "laserfuck": "linear in cells",

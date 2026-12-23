@@ -1,0 +1,55 @@
+"""Very logical esolang generator tests."""
+
+import dataclasses
+
+import esolangs
+from esolangs.languages.very_logical_esolang.generator import counted
+from tests.support.evaluation import _evaluate
+
+LANGUAGE = "Very logical esolang"
+
+
+def _table(outputs: str, n: int, run: range) -> str:
+    """Index ``outputs`` by the ones among the inputs in ``run``, MSB first."""
+    return "".join(
+        outputs[sum(row >> (n - 1 - i) & 1 for i in run)] for row in range(1 << n)
+    )
+
+
+def _answers(table: str, source: str) -> str:
+    program = dataclasses.replace(esolangs.generate(LANGUAGE, table), source=source)
+    return _evaluate(LANGUAGE, program, None, inputs=len(table).bit_length() - 1)
+
+
+def test_the_counted_window_prints_the_output_at_the_one_count() -> None:
+    """The tree undercuts the window below nine inputs, so its text runs here."""
+    for outputs, n, run in (
+        ("01", 2, range(1, 2)),
+        ("011", 2, range(2)),
+        ("0110", 3, range(3)),
+        ("00101", 4, range(4)),
+        ("010011", 5, range(5)),
+        # Ignored inputs before and after the run.
+        ("0100", 6, range(1, 4)),
+        ("101", 5, range(3, 5)),
+    ):
+        table = _table(outputs, n, run)
+        source = counted(table)
+        if len(run) < 2:
+            assert source is None
+            continue
+        assert source is not None
+        assert _answers(table, source) == table, (outputs, n)
+        assert source.count("?II") == n - len(run)
+
+
+def test_the_counted_window_needs_one_run_of_symmetric_inputs() -> None:
+    assert counted(_table("011", 4, range(0, 4, 3))) is None  # a gap
+    assert counted("00010111" + "11101000") is None  # not symmetric
+    assert counted("0000") is None
+
+
+def test_a_symmetric_table_ships_the_window_from_nine_inputs() -> None:
+    majority = "".join(str(int(row.bit_count() > 4)) for row in range(1 << 9))
+    assert esolangs.generate(LANGUAGE, majority).source == counted(majority)
+    assert len(counted(majority) or "") == 621

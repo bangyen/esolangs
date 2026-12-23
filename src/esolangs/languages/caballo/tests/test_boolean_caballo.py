@@ -48,7 +48,7 @@ def _check_constants() -> None:
 
     assert (
         sum(len(esolangs.generate("Caballo", f"{v:08b}").source) for v in range(256))
-        == 10012  # 10,066 before the paired lookup
+        == 9988  # 10,066 before the paired lookup, 10,012 before the counted one
     )
 
 
@@ -82,12 +82,13 @@ def _check_shared_route() -> None:
     from tests.proofs.measurement import measure
     from tests.support.witness_tables import mod3_narrow, parity
 
-    for table in (mod3_narrow(7), parity(7)):
-        assert esolangs.generate("Caballo", table).source == shared_caballo(table)
-        assert_every_row("Caballo", table)
-    program = shared_caballo(parity(7))
+    # Parity ships the counted fold since 2026-12-22.
+    table = mod3_narrow(7)
+    assert esolangs.generate("Caballo", table).source == shared_caballo(table)
+    assert_every_row("Caballo", table)
+    program = shared_caballo(table)
     assert program is not None
-    assert shared_bounds(program, 7) == measure("Caballo", parity(7), written=True)
+    assert shared_bounds(program, 7) == measure("Caballo", table, written=True)
     program = shared_caballo(parity(6))
     assert program is not None
     assert len(esolangs.generate("Caballo", mod3_narrow(16)).source) == 1131
@@ -311,3 +312,29 @@ def _check_eight_input_size_ceiling() -> None:
                     for depth, (width, targets) in enumerate(pairwise(widths))
                 )
                 assert ceiling <= 2050, (loss, net, defects, widths, chosen)
+
+
+def test_blocks_of_interchangeable_inputs_fold_into_their_counts() -> None:
+    """Majority of 12 is 182 chars; classes that interleave have no fold."""
+    from esolangs.languages.caballo.generator import counted_lookup_program
+
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(esolangs.generate("Caballo", majority).source) == 182
+    # x0 = x2 and x1 = x3 interchange, but the weights rise at x2.
+    mixed = "".join(
+        str(int((r >> 3 & 1) + (r >> 1 & 1) > (r >> 2 & 1) + (r & 1)))
+        for r in range(16)
+    )
+    assert counted_lookup_program(mixed) is None
+    # Two blocks: (x0 + x1) * 3 + (x2 + x3), every row.
+    blocks = "".join(
+        "001011010"[((r >> 3 & 1) + (r >> 2 & 1)) * 3 + (r >> 1 & 1) + (r & 1)]
+        for r in range(16)
+    )
+    program = counted_lookup_program(blocks)
+    assert program is not None
+    assert "[d2iii2]" in program
+    artifact = esolangs.generate("Caballo", blocks)
+    for r in range(16):
+        bits = [r >> (3 - j) & 1 for j in range(4)]
+        assert artifact.evaluate(bits).answer == blocks[r]

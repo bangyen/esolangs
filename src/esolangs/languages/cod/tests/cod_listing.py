@@ -47,12 +47,13 @@ class TooSmallError(Exception):
     """The rows kept for offsets and delays do not suffice."""
 
 
-def graph(machine: Machine) -> tuple[int, list[Edge]]:
+def graph(machine: Machine, *, endless: bool = False) -> tuple[int, list[Edge]]:
     """Return the sites and edges of a machine without output.
 
-    Sites are added so that no edge is a loop and no two have the same ends.
+    Sites are added so that no edge is a loop and no two have the same ends, and if
+    ``endless`` one before the first state, to which nothing leads.
     """
-    sites, edges = len(machine) + 1, list[Edge]()
+    sites, edges = len(machine) + 1 + endless, list[Edge]()
 
     def add(edge: Edge) -> None:
         nonlocal sites
@@ -63,8 +64,11 @@ def graph(machine: Machine) -> tuple[int, list[Edge]]:
             sites += 1
         edges.append(edge)
 
-    for site, (kind, counter, *to) in enumerate(machine):
+    if endless:
+        add(Edge(0, 1, 1, 1, 1, multiple=True))
+    for site, (kind, counter, *goes) in enumerate(machine, int(endless)):
         prime = PRIMES[counter]
+        to = [target + endless for target in goes]
         if kind == "inc":
             add(Edge(site, to[0], prime, 1, 1, multiple=True))
         else:
@@ -118,8 +122,15 @@ class Layout:
     """The program for one tuning, and the cells where its signals are timed."""
 
     def __init__(
-        self, sites: int, edges: list[Edge], tuning: Tuning, rows: tuple[int, int]
+        self,
+        sites: int,
+        edges: list[Edge],
+        tuning: Tuning,
+        rows: tuple[int, int],
+        *,
+        endless: bool,
     ) -> None:
+        self.endless = endless
         self.sites, self.edges, self.tuning = sites, edges, tuning
         self.before, self.slow = rows
         self.fast = 75
@@ -179,7 +190,9 @@ class Layout:
         self._leave(self.col, 2, self._tag("site", site))
         down(self.cells, 0, read, "...")
         self.marks["read", site, 0] = 2, read
-        arms: list[Callable[[], int]] = [self._pond]
+        arms: list[Callable[[], int]] = [self._crash if self.endless else self._pond]
+        if self.endless and site == 0:
+            arms += [partial(self._crash, step=")", shift=n) for n in range(2)]
         for i, edge in enumerate(self.edges):
             low, high = ("low", i, 0), ("high", i, 0)
             if edge.source == site:
@@ -190,7 +203,9 @@ class Layout:
                 ]
                 rate = WAIT + edge.below * UNIT
                 arms.append(partial(self._send, low, rate, 1, self._tag("low", i)))
-                arms.append(partial(self._block, high, rate))
+                # With this no send has to take from a number, which may be small.
+                more = self.before if self.endless else 0
+                arms.append(partial(self._block, high, rate, more))
             if edge.target == site:
                 rate = edge.above * UNIT
                 arms.append(partial(self._send, high, rate, 1, self._tag("high", i)))
@@ -213,10 +228,29 @@ class Layout:
         self.col += 8
         return col
 
-    def _block(self, key: Key, rate: int) -> int:
-        """Hold an odd number for ``rate`` ticks a unit in the way of a signal."""
+    def _crash(self, step: str = "(", shift: int = 1) -> int:
+        """Raise for an even number from 0 up, by two copies that meet.
+
+        If ``step`` adds, raise for a negative one, odd if ``shift`` is 0 and else even,
+        and keep a positive one forever.
+        """
+        col = self.col + 4
+        down(self.cells, 3, col, ")" * shift or " ")
+        if step == ")":
+            self.marks["kept", shift, 0] = 3, col
+        shuttle(self.cells, 4, col, "<" + step, 1)
+        right(self.cells, 4, col + 3, "   ")
+        self.cells[5, col + 5] = " "
+        for row, text in enumerate(("   ", " ~ ", "   "), 6):
+            right(self.cells, row, col + 4, text)
+        self.cells[6, col + 5] = "+"
+        self.col += 9
+        return col
+
+    def _block(self, key: Key, rate: int, more: int = 0) -> int:
+        """Hold an odd number plus ``more`` ``rate`` ticks a unit, in a signal's way."""
         col, top, depth = self.col + 4, 3 + self.before, rate // 2 - 1
-        down(self.cells, 3, col, " " * self.before)
+        down(self.cells, 3, col, (")" * more).ljust(self.before))
         code = ("<(").ljust(2 * depth) + "<"
         shuttle(self.cells, top, col, code, depth)
         right(self.cells, top, col + 3, "  ")
@@ -263,6 +297,8 @@ def _times(layout: Layout, image: _Image, site: int, number: int) -> dict[Key, i
         if key[0] == "read":
             times[key] = tick + 1
             continue
+        if key[0] == "kept":
+            continue
         after, _ = _advance((cod,), image, ())
         if (key[0][:3] == "in " and heading == "W") or (
             key[0][:4] == "end " and heading == "N" and not after
@@ -281,14 +317,16 @@ def _rounds(ticks: int, rows: tuple[int, int]) -> tuple[int, int] | None:
     return None
 
 
-def _tune(sites: int, edges: list[Edge], rows: tuple[int, int]) -> Layout:
+def _tune(
+    sites: int, edges: list[Edge], rows: tuple[int, int], *, endless: bool
+) -> Layout:
     """Time a first layout, and return the one whose signals come when they should."""
     draft: Tuning = {
         ("go", i, r): (edge.modulus - r, 1, 1)
         for i, edge in enumerate(edges)
         for r in edge.residues()
     }
-    layout = Layout(sites, edges, draft, rows)
+    layout = Layout(sites, edges, draft, rows, endless=endless)
     image = _parse(layout.text)
     delays = layout.slow, layout.fast
     # What is left of each time once the number's own part is taken off.
@@ -328,6 +366,8 @@ def _tune(sites: int, edges: list[Edge], rows: tuple[int, int]) -> Layout:
         m = edge.modulus
         for r in edge.residues():
             adds = range(m - r - 2 * m * ((layout.before - m) // (2 * m)), 1, 2 * m)
+            if endless:
+                adds = range(m - r, layout.before, 2 * m)
             read, tuning["go", i, r] = solve(goals, rest["go", i, r], WAIT, adds)
             goals = [read]
         _, tuning["high", i, 0] = solve(
@@ -340,21 +380,26 @@ def _tune(sites: int, edges: list[Edge], rows: tuple[int, int]) -> Layout:
             [read + rest["end low", i, 0] + late for late in window],
             rest["in low", i, 0],
             WAIT + edge.below * UNIT,
-            range(-layout.before + layout.before % 2, 1, 2),
+            range(0, layout.before, 2)
+            if endless
+            else range(-layout.before + layout.before % 2, 1, 2),
         )
-    return Layout(sites, edges, tuning, rows)
+    return Layout(sites, edges, tuning, rows, endless=endless)
 
 
-def checker(machine: Machine) -> Layout:
+def checker(machine: Machine, *, endless: bool = False) -> Layout:
     """Return a program that halts iff its input lists a halting run of ``machine``.
+
+    If ``endless`` it never halts, and runs forever on those inputs alone, which then
+    have the first number twice.
 
     The counters ``a`` and ``b`` are listed as ``c * 3^a * 5^b``, for any one ``c``
     prime to 30 that is large enough.
     """
-    sites, edges = graph(machine)
+    sites, edges = graph(machine, endless=endless)
     before = 100
     while True:
         try:
-            return _tune(sites, edges, (before, before - 39))
+            return _tune(sites, edges, (before, before - 39), endless=endless)
         except TooSmallError:
             before += 40

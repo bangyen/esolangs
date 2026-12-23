@@ -33,13 +33,14 @@ def test_every_three_input_table_runs_every_row() -> None:
 
 
 @pytest.mark.medium  # constants through n=12 plus terminal witnesses: 1.02s alone
-def test_sharing_totals() -> None:
+def test_sharing_totals(monkeypatch: pytest.MonkeyPatch) -> None:
     """A macro is kept only where it is shorter; the totals pin the rule."""
+    monkeypatch.setattr(tools, "_counted", lambda *_: None)
     _check_constants()
     _check_terminal_leaves()
     three = [format(value, "08b") for value in range(256)]
-    assert sum(len(tools.smu(table)) for table in three) == 45116
-    assert sum(len(tools.smu(table)) for table in five_input_sample()) == 47646
+    assert sum(len(tools.smu(table)) for table in three) == 40590
+    assert sum(len(tools.smu(table)) for table in five_input_sample()) == 47142
     # Past 44 macros names take a digit, so which ones earn the short names
     # and whether a long name still pays both show in the length.
     wide = format(random.Random(3).getrandbits(1 << 11), f"0{1 << 11}b")
@@ -84,8 +85,10 @@ def test_four_row_dictionary_executes_every_gap() -> None:
                 assert execute(source, row, n) == (table[row], n)
 
 
-def test_an_ignored_input_is_one_pad() -> None:
+def test_an_ignored_input_is_one_pad(monkeypatch: pytest.MonkeyPatch) -> None:
     """Equal halves are ``(X)m``, three characters, not ``(X)(X)n``."""
+    # Parity would take the counted route, which pins its own sizes.
+    monkeypatch.setattr(tools, "_counted", lambda *_: None)
     inner = "0110100110010110"
     for at in (0, 2):
         low = 4 - at
@@ -95,7 +98,8 @@ def test_an_ignored_input_is_one_pad() -> None:
         program = tools.smu(table)
         for row in range(32):
             assert execute(program, row, 5) == (table[row], 5), (at, row)
-    assert len(tools.smu(inner + inner)) - len(tools.smu(inner)) == 3
+    # The first pad also defines ``m``; each further one costs three.
+    assert len(tools.smu(inner * 4)) - len(tools.smu(inner * 2)) == 3
 
 
 def _check_terminal_leaves() -> None:

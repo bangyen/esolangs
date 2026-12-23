@@ -29,10 +29,12 @@ From six it also races the folded scan (folded.py), which spreads the index
 over rows and columns and spends a letter only on one answer's rows.  That
 ships balanced tables from seven, and no corridor over about 6 sqrt T cells
 beats it.  Generated templates can reverse setters to move a contrasting
-prefix block next to the start of the corridor.
+prefix block next to the start of the corridor.  Interchangeable inputs
+share a weight in a second set of corridors, so a symmetric table walks its
+answers by count.
 
 Size:
-    O(T) characters. n=10 parity: 2,195 chars. n=10 and: 1,063 chars.
+    O(T) characters. n=10 parity: 98 chars. n=10 and: 58 chars.
 
 Decisions:
     Interior runs stay: the ant counts through every row, so no subtree
@@ -44,7 +46,12 @@ from itertools import chain
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, near_unanimity
-from esolangs.generation.projection import background_prefixes, input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    background_prefixes,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -95,6 +102,14 @@ def _program(truth_table: str, *, reindex: bool = False) -> TemplateLayout:
             candidates = chain(
                 candidates, _prefix_corridors(table, weights, paint_limit)
             )
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values: majority at n=12 6,917 -> 82 chars.
+    if counted := counted_lookup(WeightedLookup(weights, table)):
+        candidates = chain(
+            candidates,
+            _corridors(counted.table, counted.weights, westward=False),
+            (_coordinate(counted.table, counted.weights),),
+        )
     parts = min(candidates, key=_size)
     return layout_fragments(parts)
 

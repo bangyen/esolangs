@@ -94,8 +94,9 @@ class TestParameterizedBack:
             assert read_answer("Back", machine.output) == expected
             commands = max(commands, steps)
             bits = max(bits, written.bits)
-        # The chunk route ships it: 108 steps, against the comb's 52.
-        assert (commands, bits) == (108, 28)
+        # The counted route ships it: 46 steps, against the chunk route's 108
+        # and the comb's 52.
+        assert (commands, bits) == (46, 22)
         _check_preload_witnesses()
 
     def test_a_falling_beam_reuses_the_next_zero_subtree(self) -> None:
@@ -222,7 +223,7 @@ class TestParameterizedBack:
                         written.bits
                         == n + 3 + (3 * n + int(bit)).bit_length() + n.bit_length()
                     )
-        assert three_input_corpus_size("Back") == 34380
+        assert three_input_corpus_size("Back") == 30772
 
     def test_tree_uses_tape_decision_nodes(self) -> None:
         """The reflected decision tree retains its skip and both mirrors."""
@@ -244,10 +245,14 @@ class TestParameterizedBack:
         assert scattered < parity
         assert aligned < parity
 
-    def test_symmetric_tables_reverse_the_loader(self) -> None:
+    def test_symmetric_tables_reverse_the_loader(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Symmetric tables keep their tree and shorten the loader walk."""
         from esolangs.languages.back import generator as generators
 
+        # The comb under test; the counted route would ship these.
+        monkeypatch.setattr(generators, "_counted", lambda *_: None)
         # One answer per popcount, the comb still shipping.
         for n, counts in ((2, 1), (3, 2), (3, 9), (6, 3), (7, 5)):
             table = "".join(str(counts >> r.bit_count() & 1) for r in range(1 << n))
@@ -270,11 +275,15 @@ class TestParameterizedBack:
         # a build with no leftward step is not reordering anything.
         assert walked > 0
 
-    def test_placeholders_run_in_name_order_while_still_reordering(self) -> None:
+    def test_placeholders_run_in_name_order_while_still_reordering(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Back reorders through the *walk*, not through its input order."""
 
         from esolangs.languages.back import generator as generators
 
+        # The comb under test; the counted route would ship three of these.
+        monkeypatch.setattr(generators, "_counted", lambda *_: None)
         walked = 0
         for table in ("11110000", "10101010", "01101001", "00111100"):
             template = generators.back(table)

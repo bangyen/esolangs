@@ -83,8 +83,10 @@ def monotonic_boolfuck(truth_table: str) -> str:
 
     # Opposite adjacent moves touch no cell on the infinite zero tape.
     built = ("1>" + tree(0, 0, 0)).replace("><", "")
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        built = min(built, _counted(outputs), key=len)
+    counted = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, counted, n), len(counted))
+    if outputs is not None:
+        built = min(built, _counted(outputs, n, counted), key=len)
     # Stride-2 flat tape beats tree/shared on dense tables
     # ([ablations.flat_tape]); at n=5 random 219 chars to 664.
     built = min(
@@ -176,14 +178,16 @@ def _words(truth_table: str, total: int, used: list[int]) -> str:
     return built.replace("><", "")
 
 
-def _counted(outputs: str) -> str:
+def _counted(outputs: str, inputs: int, used: list[int]) -> str:
     """Lay out one block per set count; each set input moves one block right.
 
     Block k holds output k at offset 0, a 0 and a 1 at offsets 1 and 2, and
     per input i a read cell (0) at 3 + 2i and a set consume cell beside it.
     Input i reads in the current block; on a 1, ``[`` walks a block right
     to the next block's unread cell, where ``]`` falls through.  After n
-    inputs the pointer is in block[set count], which prints its byte.
+    inputs the pointer is in block[set count], which prints its byte.  Blocks
+    hold the ``used`` inputs only: an ignored byte is read onto the set cell
+    beside the pointer, which no bit can change.
     """
     n = len(outputs) - 1
     width = 3 + 2 * n
@@ -198,8 +202,13 @@ def _counted(outputs: str) -> str:
         "1" * (cell in ones) + "<" * (cell > 0) for cell in range(max(ones), -1, -1)
     ]
     code.append(">>>")
-    code += [",>,,,,,,,<[" + ">" * width + "]>>"] * (n - 1)
-    code.append(",>,,,,,,,<[" + ">" * width + "]")
+    for i in range(inputs):
+        if i not in used:
+            # Before the first read the set cell is left (offset 2), after it
+            # the read's consume cell is right.
+            code.append("<,,,,,,,,>" if i < used[0] else ">,,,,,,,,<")
+        else:
+            code.append(">>" * (i > used[0]) + ",>,,,,,,,<[" + ">" * width + "]")
     code.append("<" * (3 + 2 * (n - 1)) + _PRINT_BLOCK)
     return "".join(code)
 

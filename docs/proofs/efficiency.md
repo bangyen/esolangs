@@ -7,23 +7,23 @@ A language is *efficient* here if for each Turing machine there is a compiler th
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
 
-Of the 89 Turing complete languages 76 are efficient, and 13 are not unless two complexity classes
+Of the 92 Turing complete languages 79 are efficient, and 13 are not unless two complexity classes
 are equal.
 
 ## Efficient
 
-**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 66 has a
+**Two stacks of bits are enough**, since they are a tape with a head between them. Each of these 69 has a
 compiler for them, whose programs take polynomially many steps for each one of the machine:
 
 `///`, !dragon!eater!67!loves!eating!children!, 1 + i, 1-866-025-4037, 2D-Reverse, 3x, 6-5,
 `_@/"`, A Painter Ant, Algebraic Programming Language, B-tapemark, Back, Bitdeque, bit~, Bleh, Blindfolded Arithmetic, Boolfuck, brainfuck, BrainIf, Bruijndejx,
 Chicken, Circlefuck, Collatz Multiverse, Combientièm, Dimensional, Eval, FALSE, Fargo, Fish,
-Forbin, Hot, Inject, INTERCAL, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
+Forbin, Hot, Inject, INTERCAL, Jumpless Language, Kiss, LaserFuck, moar cheese :3, Nandypants, Nybbleist,
 oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck, S*bleq, Shakespeare,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
-Underload, Unlambda, Very logical esolang, Whitespace, Yayimhere-like esolang II.
+Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II, ZTOALC L.
 
-Of these, 48 are tested with two stacks. The other 18 only spell the steps of a program that one of the 48
+Of these, 51 are tested with two stacks. The other 18 only spell the steps of a program that one of the 51
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
@@ -52,7 +52,39 @@ pushes the other bit.
 - *Unary*'s source is a count of zeros, exponential in what it spells. So its program is fixed
   and reads the input.
 
-The other ten:
+### At a constant cost
+
+**Claim.** In 29 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+the machine and not on `t` or the stacks.
+
+A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
+whole number or string at once, so this does not count bits.
+
+**Proof.** Each compiler gives a state a fixed piece of code. It has no loop that goes round more often on a higher
+stack, for the reason in the table. Where a round goes past the code of all states, that is as long for each. ∎
+
+| Why | Languages |
+| --- | --- |
+| A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Algebraic Programming Language, Bleh, Fargo, Piet, Q-BAL, Quassaunt, Shakespeare, Smu, Whitespace |
+| A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
+| A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
+| A cell holds the place of the top | Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
+| One stack is the calls that are open, and a pop returns from one | FALSE |
+
+Five have a cost that falls due later, but only once for each step:
+
+- Algebraic Programming Language, FALSE and Fargo end the open calls after the halt, each in a fixed number of steps.
+- Bleh works out a pushed stack when it is first looked at, and keeps the result.
+- `///` moves the halting state past one stack, a bit at a time.
+
+[Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
+In all 29 the last 4 bits cost exactly twice what the 2 before them do. The control is brainfuck, whose compiler moves
+along the tape to the top. There they cost 2.6 times as much.
+
+This says nothing against the other 22 that are tested, as another compiler may do better.
+
+### The other ten
+
 
 - **Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** are cyclic tag systems, and these run Turing machines in
   polynomial time, [as below](#cyclic-tag-systems). **Monotonic Boolfuck** runs them too: [the word](turing-completeness.md#monotonic-boolfuck) only

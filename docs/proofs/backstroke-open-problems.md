@@ -88,7 +88,10 @@ takes 1,478,707,200 of them instead of 3 × 10^13 programs. A written entry that
 add errors, so leaving it out loses no run. For 1 to 4 it gives the page's numbers.
 
 **6 to 8.** The same search for 6 has about 3.5 × 10^15 choices, by the estimate of Knuth (1975), which gives 1.5 × 10^9 for 5. That is some 400
-CPU-days, so it was not run. The numbers here come from simulated annealing, which also finds 33 for `N = 5`, and each is run
+CPU-days, so it was not run. Two shortcuts fail on small `N`: no branch point's state repeats, even with the
+instructions not yet run relabelled (1,964 of 1,964 distinct at 4), and a longest run
+takes most of its steps after its last choice (up to 11 of 15 at 4), so a bound on the
+rest prunes nothing. The numbers here come from simulated annealing, which also finds 33 for `N = 5`, and each is run
 by a test. Nothing shows that they are the longest. They do show that the page's family, with `2^N - 1` steps, is
 not the best for 6 to 8 either. For 5 the page has a better one itself.
 

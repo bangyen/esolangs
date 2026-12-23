@@ -24,8 +24,11 @@ Size:
     3T + 2n + 1 chars at most through n = 4.  Blocks take
     T + D(D + 1)/2 + 3D + 3B + 2n + 5, about T + T^(2/3), in
     n + 3 + D + 2B steps in the worst case.
-    Symmetric tables count set bits from two inputs: n=8 parity: 41 chars,
+    Symmetric tables, also on their essential inputs alone, count set bits
+    from two inputs: n=8 parity: 41 chars,
     n=8 and: 40 chars, n=16 and: 72 chars.
+    Inputs the table cannot tell apart otherwise share a weight, the
+    productions by a count a class ([ablations.class_weights]).
     The shared diagram takes 3P(m-1) + (2P-1)N' + 2N'' + 3m + 2 + 2N with
     P = 3m + 2 + 2N, N' inner and N'' last-level nodes over m essential
     inputs: about P^2, under the blocks on narrow tables from n=14, in
@@ -34,7 +37,12 @@ Size:
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, input_weights, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
 from esolangs.generation.tag_diagram import TagDiagram
@@ -57,21 +65,33 @@ def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return layout_fragments((",", *(_INPUT,) * n, bit))
-    if (outputs := counted_outputs(truth_table, n)) is not None:
-        return _padded([1] * n, outputs, n)
-    direct = _direct(truth_table, n)
     used = essential_inputs(truth_table, n)
+    counted = counted_outputs(read_at(truth_table, used, n), len(used))
+    if counted is not None:
+        # Symmetric on the inputs it reads: an ignored one weighs nothing.
+        return _padded([int(i in used) for i in range(n)], counted, n)
+    direct = _direct(truth_table, n)
     if len(used) < 2:
         return direct
+    classed = counted_lookup(input_weights(truth_table, n))
+    if classed is not None:
+        # Interchangeable inputs share a weight: the answers by a count a class.
+        direct = min(
+            direct, _padded(classed.weights, classed.table, n), key=_source_length
+        )
     projected = read_at(truth_table, used, n)
     rules, queue = tag_blocks(n, used, projected, _INPUT)
     blocks = layout_fragments([";".join(rules) + ",", *queue])
-    best = min(direct, blocks, key=lambda layout: len(layout.source))
+    best = min(direct, blocks, key=_source_length)
     plan = TagDiagram(n, used, projected, _INPUT)
     # Productions, one separator fewer, the comma and the queue.
     if plan.rule_bits() + plan.period + plan.queue_bits() < len(best.source):
         return layout_fragments((";".join(plan.productions()) + ",", *plan.queue()))
     return best
+
+
+def _source_length(layout: TemplateLayout) -> int:
+    return len(layout.source)
 
 
 def _direct(truth_table: str, n: int) -> TemplateLayout:

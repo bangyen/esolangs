@@ -1,0 +1,11 @@
+Set 4 *48
+Set 5 *48
+Set 6 *49
+Input 0
+Toggle 0
+Input 1
+Toggle 1
+Set 0 |1
+Set 0 -92
+Output |0
+Halt

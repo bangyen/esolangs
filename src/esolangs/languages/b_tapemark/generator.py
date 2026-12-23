@@ -5,7 +5,8 @@ one or two inputs, and moves the program grid's marker over it from a program th
 write on the second grid (:mod:`.in_place`).  Constant roots read all inputs
 into disposable marks and print a literal answer without that walk.  A
 symmetric table also races a counted layout: unit-weight stages address one of
-n + 1 copied answers.
+n + 1 copied answers.  Inputs the table cannot tell apart otherwise share a
+stage weight, the answers by a count a class ([ablations.class_weights]).
 
 The ``swap_marker="old"`` dialect copies the table onto the blank grid, one
 cell per row, rebuilds each stage around its own round-trip landing (see
@@ -35,8 +36,10 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     essential_inputs,
     input_weights,
+    read_at,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -146,10 +149,23 @@ def _program(
             if depth > 1
             else []
         )
-    if (outputs := counted_outputs(truth_table, depth)) is not None:
+    used = essential_inputs(truth_table, depth)
+    outputs = counted_outputs(read_at(truth_table, used, depth), len(used))
+    if outputs is not None:
         # Unit-weight stages address the answer by count of ones, so a
-        # symmetric table copies depth + 1 answers instead of 2**depth.
-        candidates.append(_b_tapemark_narrow(outputs, depth, (1,) * depth, swap_marker))
+        # symmetric table copies depth + 1 answers instead of 2**depth.  An
+        # ignored input's stage weighs nothing; the climb needs depth + 1
+        # cells, padded before the answers as the projected walk does.
+        weights = tuple(int(i in used) for i in range(depth))
+        painted = "0" * (depth + 1 - len(outputs)) + outputs
+        candidates.append(_b_tapemark_narrow(painted, depth, weights, swap_marker))
+    elif (classed := counted_lookup(input_weights(truth_table, depth))) is not None:
+        # Interchangeable inputs share a stage weight; the answers are by a
+        # count a class, padded for the climb alike.
+        painted = "0" * (depth + 1 - len(classed.table)) + classed.table
+        candidates.append(
+            _b_tapemark_narrow(painted, depth, classed.weights, swap_marker)
+        )
     # See [ablations.area_default].
     default = min(candidates, key=grid_rank)
     return min(default, *candidates, key=balance_score) if balance else default

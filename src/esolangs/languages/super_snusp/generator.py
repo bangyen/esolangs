@@ -9,13 +9,17 @@ opcode is never used.  At n=2 four nonconstant tables use a fixed short form.
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
+Inputs that interchange only within classes count by a weight a class
+(:func:`_class_reads`; two classes of six: 141 chars against 1,334).
+
 Size:
     The table's decimal digits, at most ceil(0.30103(T-1)), plus 8n + 19
     chars; constants use n + 4 cells (read each byte, then overwrite with 48/49).
-    n=2 parity: 16 chars, n=16 and: 136 chars, n=16 parity: 136 chars.
+    n=2 parity: 16 chars, n=16 and: 133 chars, n=16 parity: 133 chars.
     At n=16 a zero half takes 10,035 chars against 19,875 random.
-    Symmetric tables count set bits: n=8 parity: 78 chars,
-    n=8 and: 78 chars.
+    Symmetric tables, also on their essential inputs alone, count set
+    bits: n=8 parity: 75 chars,
+    n=8 and: 75 chars.
 
 Decisions:
     A packed integer has no subtrees to share.  A bounded ANF
@@ -32,7 +36,13 @@ from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import background_prefixes, input_weights
+from esolangs.generation.projection import (
+    background_prefixes,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
@@ -119,14 +129,21 @@ def _folded(value: int, rows: int) -> str | None:
 
 def _lookup_plan(truth_table: str, n: int) -> _Lookup:
     """Prepare the row reader and the shorter decimal polarity."""
-    outputs = counted_outputs(truth_table, n)
+    used = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
     if outputs is None:
         weights, projected = input_weights(truth_table, n)
         read = "*>,%{<+$"
     else:
-        weights, projected = (1,) * n, outputs
+        # An ignored input weighs nothing: it is read into scratch.
+        weights, projected = tuple(int(i in used) for i in range(n)), outputs
         read = ">,%{<+$"
     lookup = _indexed_lookup(projected, weights, read, 0)
+    if outputs is None:
+        classes = counted_lookup(input_weights(truth_table, n, essential=used))
+        if classes is not None:
+            classed = _packed(classes.table, _class_reads(classes.weights))
+            lookup = min(lookup, classed, key=lambda plan: len(_emit_lookup(plan)))
     if outputs is None and len(projected) >= 256:
         for mask, _ in background_prefixes(projected):
             shifted = "".join(projected[row ^ mask] for row in range(len(projected)))
@@ -138,11 +155,6 @@ def _lookup_plan(truth_table: str, n: int) -> _Lookup:
 def _indexed_lookup(
     projected: str, weights: tuple[int, ...], read: str, mask: int
 ) -> _Lookup:
-    # The projected source is reversed so bit i is row i.
-    value = int(projected[::-1], 2)
-    opposite = (1 << len(projected)) - 1 - value
-    plain, other = _decimal(value), _decimal(opposite)
-    flip = len(other) < len(plain)
     # Keep the persistent 2 above the ASCII offset. Ignored inputs use
     # scratch cell 1, which the next read or literal overwrites.
     # See [ablations.stacked_two_horner] and [ablations.stacked_ascii_zero].
@@ -151,8 +163,62 @@ def _indexed_lookup(
         inverted_read if weight & mask else read if weight else ">,<"
         for weight in weights
     )
+    head = "0" + reads
+    if head.startswith("0" + read):
+        # The first read's accumulator is still 0, so it need not be cleared,
+        # doubled or added to: the read cell becomes the accumulator, and the
+        # relative run continues one cell right.
+        head = ">,%{$" + head[1 + len(read) :]
+    return _packed(projected, head)
+
+
+def _class_reads(weights: tuple[int, ...]) -> str:
+    """Leave in cell 0 a count a class of interchangeable inputs, each weighted.
+
+    Cell 1 takes every read.  A weight-1 bit is added to cell 0.  A heavier
+    class either adds its bit w times, or counts in a cell of its own (2,
+    -1, 3, ...) that is multiplied by w and added once the reads are done:
+    whichever is shorter for it.
+    """
+    heavy = sorted({weight for weight in weights if weight > 1})
+    cells: dict[int, int] = {}
+    for weight in heavy:
+        # The k-th own cell is 2, -1, 3, -2, ...: out and back from cell 1.
+        k = len(cells)
+        cell = k // 2 + 2 if k % 2 == 0 else -(k // 2 + 1)
+        out = (">" if cell > 1 else "<") * abs(cell - 1)
+        back = ("<" if cell > 0 else ">") * abs(cell)
+        own = weights.count(weight) * len(out + back) + len(
+            f">{weight}{{{out}*${{{back}+$"
+        )
+        if own < weights.count(weight) * weight:
+            cells[weight] = cell
+    parts = ["0"]
+    for weight in weights:
+        if weight in cells:
+            cell = cells[weight]
+            out = (">" if cell > 1 else "<") * abs(cell - 1)
+            back = ("<" if cell > 0 else ">") * abs(cell)
+            parts.append(f">,%{{{out}+${back}")
+        elif weight:
+            parts.append(">,%{<" + "+" * weight + "$")
+        else:
+            parts.append(">,<")
+    for weight, cell in cells.items():
+        out = (">" if cell > 1 else "<") * abs(cell - 1)
+        back = ("<" if cell > 0 else ">") * abs(cell)
+        parts.append(f">{weight}{{{out}*${{{back}+$")
+    return "".join(parts)
+
+
+def _packed(projected: str, head: str) -> _Lookup:
+    """Return the lookup of ``projected`` behind ``head``, in its shorter polarity."""
+    value = int(projected[::-1], 2)
+    opposite = (1 << len(projected)) - 1 - value
+    plain, other = _decimal(value), _decimal(opposite)
+    flip = len(other) < len(plain)
     return _Lookup(
-        f'"{49 if flip else 48}{{2{{0{reads}',
+        f'"{49 if flip else 48}{{2{{{head}',
         other if flip else plain,
         opposite if flip else value,
         flip,

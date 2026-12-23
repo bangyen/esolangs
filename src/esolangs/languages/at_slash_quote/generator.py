@@ -15,7 +15,10 @@ to the table in row 1.  The first starts in row 0, so it moves 2.  For 0110:
 From six inputs or so the last three pick one of eight cells instead, so two
 rows hold the table in half the columns (:func:`_blocks`).
 
-A symmetric table moves 4 for each 1 and holds m + 1 outputs, each twice.  An
+Inputs the table cannot tell apart share a weight: a 1 moves 4 a unit of
+it, over the answers by a count a class, each held twice; a symmetric table
+holds m + 1.  The even inputs' count above the odd ones' at n=10 is 660
+chars against the generic walk's 2,283, a table no named witness reaches.  An
 ignored input is read into a cell the next read overwrites, or after the
 last test.  A constant half of the first essential input is steered to an odd
 column, where no read test fires, so every walk from it ends on one cell.
@@ -35,8 +38,13 @@ from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at, reflected_table
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    read_at,
+    reflected_table,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -61,7 +69,7 @@ def at_slash_quote(truth_table: str) -> str:
         tail = "," * (n - 1 - kept[0])
         return _one_input(truth_table[0], "," * kept[0], tail)
     table = read_at(truth_table, kept, n)
-    walks = [_walk(table, kept, n)]
+    walks = [_walk(table, kept, n), _walk(table, kept, n, classed=True)]
     if len(kept) > 3:
         walks.append(_blocks(table, kept, n))
     half = len(table) // 2
@@ -74,16 +82,27 @@ def at_slash_quote(truth_table: str) -> str:
             used = essential_inputs(live, len(kept) - 1)
             live = read_at(live, used, len(kept) - 1)
             inputs = [kept[0], *(kept[i + 1] for i in used)]
-            walks.append(_walk(live, inputs, n, (str(side), table[side * half])))
-    return min(walks, key=grid_rank)
+            steer = (str(side), table[side * half])
+            walks += [
+                _walk(live, inputs, n, steer),
+                _walk(live, inputs, n, steer, classed=True),
+            ]
+    return min(filter(None, walks), key=grid_rank)
 
 
 def _walk(
-    table: str, inputs: list[int], n: int, steer: tuple[str, str] | None = None
-) -> str:
+    table: str,
+    inputs: list[int],
+    n: int,
+    steer: tuple[str, str] | None = None,
+    *,
+    classed: bool = False,
+) -> str | None:
     """Walk ``table`` over the last of ``inputs``, which are read in order.
 
-    ``steer`` is the first input's constant side and its output.
+    ``steer`` is the first input's constant side and its output.  ``classed``
+    moves 4 a unit of a 1's weight, interchangeable inputs sharing one, over
+    the answers by a count a class: None when no two interchange.
     """
     reads = ["," * (b - a) + "|" for a, b in pairwise([-1, *inputs])]
     head, left, last = "~", 0, 3
@@ -94,11 +113,15 @@ def _walk(
         head = f"{head[:4]}0{head[4:]}"
         left, last = 4, 7
     count = len(reads)
-    # At four inputs both walks are 52 columns wide.
-    outputs = symmetric_outputs(table, count) if count > 4 else None
-    if outputs is not None:
-        start, spacing, offsets = left + 2, 4, [4] * (count - 1)
-        zeros, ones = outputs[:-1], outputs[1:]
+    if classed:
+        lookup = counted_lookup(WeightedLookup((1,) * count, table))
+        if lookup is None:
+            return None
+        *weights, final = lookup.weights
+        start, spacing, offsets = left + 2, 4, [4 * weight for weight in weights]
+        # The last read steps 3 onto its own copy of the table, its weight on.
+        zeros = lookup.table[: len(lookup.table) - final]
+        ones = lookup.table[final:]
     else:
         start, spacing, offsets = left, 2, [2 << i for i in range(count - 1)]
         # The first input moves least, so it is the column's lowest bit.

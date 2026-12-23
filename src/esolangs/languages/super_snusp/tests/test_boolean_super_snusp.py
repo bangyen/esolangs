@@ -107,9 +107,10 @@ def test_super_snusp_arithmetic_literals_preserve_stack_and_floor(
 
 def test_large_packed_literal_under_low_decimal_limit() -> None:
     language = esolangs.Language("Super SNUSP")
-    # Dense at 14 inputs: the literal passes 12,000 bits and is split.
+    # Dense at 14 inputs: the literal passes 12,000 bits and is split.  No two
+    # inputs interchange, so the row is not counted by class.
     n = 14
-    table = "".join(str((row ^ row // 9).bit_count() % 2) for row in range(1 << n))
+    table = "".join(str((row * 5 // 3).bit_count() % 2) for row in range(1 << n))
     expected = language.generate(table).source
     assert len(expected) > 4900
     cap = sys.get_int_max_str_digits()
@@ -200,14 +201,14 @@ class TestSuperSNUSP:
     @pytest.mark.parametrize(
         ("table", "length"),
         [
-            ("1010", 31),  # one dependency at two inputs
+            ("1010", 30),  # one dependency at two inputs, counted
             ("1111", 6),  # constant at two
             ("00000000", 7),  # constant at three
-            ("00000011", 39),  # depends on the last two of three
+            ("00000011", 34),  # AND of the last two of three, counted
         ],
     )
     def test_the_lookup_length_is_pinned(self, table: str, length: int) -> None:
-        """Ignored inputs are read but not dropped: the lookup is the whole table."""
+        """Ignored inputs are read into scratch and weigh nothing."""
         assert len(super_snusp(table)) == length
 
 
@@ -261,7 +262,7 @@ class TestSuperSNUSPSweepPins:
 
     @pytest.mark.parametrize(
         ("table", "shape"),
-        [("1100", (43, 5, 8)), ("1111", (11, 2, 5))],
+        [("1100", (39, 4, 9)), ("1111", (11, 2, 5))],
     )
     def test_balanced_shapes_are_pinned(self, table: str, shape: tuple) -> None:
         program = str(esolangs.generate("Super SNUSP", table, balance=True).source)
@@ -304,8 +305,8 @@ def _check_stacked_operands() -> None:
                             + n.bit_length()
                         )
                         assert written.bits <= bound
-    assert three_input_corpus_size("Super SNUSP") == 11174
+    assert three_input_corpus_size("Super SNUSP") == 10200
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Super SNUSP", 140)
+    assert_interior_prefix_lookup("Super SNUSP", 136)

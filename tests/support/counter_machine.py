@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
+from math import isqrt
 from typing import Any
 
 from esolangs import ExecutionBudgetError, ExecutionLimits, Language
@@ -156,3 +157,128 @@ def check_endless(
     assert isinstance(result.error, ExecutionBudgetError), result
     if output is not None:
         assert result.observation.output == output
+
+
+def prime_rules(
+    machine: Machine, start: tuple[int, int]
+) -> tuple[list[tuple[int, int]], int, int]:
+    """Return rules on one number, the prime of the halt, and the first number.
+
+    The number is ``3^x 5^y`` times a prime for the state.  A rule ``(q, p)`` makes
+    it ``n p / q`` where ``q`` divides it.  They run in order, over and over.
+    ``machine`` is what ``reporting`` returned, and what that added is left out.
+    """
+    machine = machine[:-REPORTING]
+    size = len(machine)
+    # State ``s`` has a second prime, for a decrement that stays in it.
+    primes = [
+        n
+        for n in range(7, 40 * size + 40)
+        if all(n % d for d in range(2, isqrt(n) + 1))
+    ]
+    again = primes[size + 1 :]
+    rules = []
+    for state, (op, arg, *to) in enumerate(machine):
+        here, counter = primes[state], 3 + 2 * arg
+        first, *other = (primes[min(j, size)] for j in to)
+        if op == "inc":
+            rules.append((here, first * counter))
+            continue
+        stays = first == here
+        rules.append((here * counter, again[state] if stays else first))
+        rules.append((here, other[0]))
+        if stays:
+            rules.append((again[state], here))
+    rules = [(old, new) for old, new in rules if old != new]
+    return rules, primes[size], 3 ** start[0] * 5 ** start[1] * primes[0]
+
+
+def prime_counters(value: int) -> str:
+    """Return the counters of ``2^k 3^x 5^y`` as ``reporting`` prints them."""
+    counts = []
+    for prime in (2, 3, 5):
+        counts.append(0)
+        while value % prime == 0:
+            value //= prime
+            counts[-1] += 1
+    assert value == 1
+    return "1" * counts[1] + "0" + "1" * counts[2]
+
+
+def _two_numbers(values: list[int], bound: int, constants: set[int]) -> bool:
+    """Return whether each value is near ``a x + b y`` for two of them.
+
+    Values in ``constants``, those the program starts with, are left out.
+    """
+    large = sorted({abs(n) for n in values if abs(n) > bound} - constants)
+    if len(large) <= 2:
+        return True
+    near = range(-2, 3)
+    return any(
+        all(
+            any(abs(n - a * x - b * y) <= bound for a in near for b in near)
+            for n in large
+        )
+        for x in large
+        for y in large
+    )
+
+
+def grown(machine: Machine, doublings: int = 12) -> Machine:
+    """Return the machine after one that doubles counter 0 ``doublings`` times."""
+    size = 3 * doublings
+    out: Machine = []
+    for step in range(doublings):
+        here, there = step % 2, 1 - step % 2
+        at = 3 * step
+        out += [
+            ("dec", here, at + 1, at + 3),
+            ("inc", there, at + 2),
+            ("inc", there, at),
+        ]
+    if doublings % 2:
+        # Move the doubled counter back.
+        out += [("dec", 1, size + 1, size + 2), ("inc", 0, size)]
+        size += 2
+    return out + [
+        (op, arg, *(target + size for target in to))  # type: ignore[misc]
+        for op, arg, *to in machine
+    ]
+
+
+def check_two_numbers(
+    compiler: Compiler,
+    load: Callable[[Any], Any],
+    *,
+    count: int = 8,
+    machines: list[Machine] | None = None,
+    steps: int = 60_000,
+    bound: int = 100,
+    starts: tuple[int, int] = (16, 64),
+    doublings: int = 7,
+) -> None:
+    """Require every value but two to stay near a sum of small multiples of those.
+
+    ``load`` gives a machine whose ``memory`` lists its values.  The machines
+    first double counter 0 ``doublings`` times, from each of ``starts``.  Values
+    that the program starts with are left out, and a value may be off by
+    ``bound``.  There are about as many values either way: they are read every
+    64 steps, so the most can be a few off.
+    """
+    rng = random.Random(3)
+    for plain in machines or [_random(rng)[0] for _ in range(count)]:
+        sizes = []
+        for first in starts:
+            program = load(compiler(grown(plain, doublings), (first, 0)))
+            constants = {abs(n) for n in program.memory}
+            size = 0
+            for at in range(steps):
+                if program.halted:
+                    break
+                program.step()
+                if at % 64 == 0:
+                    values = list(program.memory)
+                    size = max(size, len(values))
+                    assert _two_numbers(values, bound, constants), (plain, values)
+            sizes.append(size)
+        assert sizes[1] <= sizes[0] + 16, f"{plain}: {sizes} values"

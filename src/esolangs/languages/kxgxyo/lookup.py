@@ -14,6 +14,9 @@ left, on a zero, by position ``j``, which then falls out through the shallower
 rungs and meets the first answer written after one.  An answer is therefore
 written once a run of equal bits, at the run's first position.
 
+A table symmetric in its essential inputs adds them up instead and hands the
+countdown its answers by count.
+
 Every ``x`` after a zero test adds the zero the test left, so this route needs
 the interpreter's peeking ``z``.
 
@@ -26,7 +29,11 @@ Size:
 from __future__ import annotations
 
 from esolangs.generation.lookup import de_bruijn
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    input_weights,
+    symmetric_lookup,
+)
 
 #: Entries of 2^4 rows would need a 65,551-rung countdown.
 _WIDEST = 3
@@ -108,4 +115,10 @@ def lookup_kxgxyo(truth_table: str) -> str | None:
             _program(entries, answer, tuple(weights), q, m)
             for q in range(max(0, middle - 1), min(u - m, middle + 1) + 1)
         ]
+    # Interchangeable inputs add up, and the countdown reads the answers by
+    # count: majority at n=12 1,779 -> 185 chars.
+    if counted := symmetric_lookup(WeightedLookup(weights, table)):
+        reads = iter(["a"] + ["a x"] * u)
+        sums = [next(reads) if weight else "a o" for weight in weights]
+        programs.append(" ".join([*sums, _countdown(counted.table)]))
     return min(programs, key=len, default=None)

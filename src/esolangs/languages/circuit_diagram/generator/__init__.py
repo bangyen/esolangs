@@ -2,7 +2,9 @@
 
 Most tables ship as a lookup built from functions (:mod:`.folded_table`): one
 wire carries the table and each input halves it. A structured table's fold,
-below, replaces it where its rectangle is smaller.
+below, replaces it where its rectangle is smaller. A table that cannot tell
+some essential inputs apart counts each such class instead (:mod:`.counted`)
+and looks the counts up.
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -47,12 +49,16 @@ Size:
     One pass over the table. A lookup approaches 0.41 cells per entry beside
     O(n) rows of definitions; n=8 and: 113 chars, n=10 parity: 211 chars,
     n=10 random 1847: 1,708 chars, n=12 random 1847: 3,729 chars.
-    Constants use 3(n+1) cells and 2n+3 chars; n=8 zero: 19 chars.
+    Constants use 3(n+1) cells and 2n+3 chars, 4n below three inputs; n=8
+    zero: 19 chars.
 
 Decisions:
     Sharing repeated subtrees, area vs the unshared build, mean of 20 seeded
     tables at n=5 / 6 / 7: random 0.93 / 0.91 / 0.92; two random 8-row blocks
     tiled at random 0.83 / 0.48 / 0.35, four 0.84 / 0.62 / 0.47.
+    The counter wins from nine inputs: majority 1,905 -> 1,533 cells at n=9
+    and 4,794 -> 1,596 at n=12 ([ablations.counted_table]). Two classes of
+    six count in two fields: 4,862 -> 2,318 ([ablations.counted_classes]).
 """
 
 from functools import cache
@@ -62,9 +68,18 @@ from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.grid import grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    InputProjection,
+    counted_lookup,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.circuit_diagram.generator.columns import _FreeColumns
+from esolangs.languages.circuit_diagram.generator.counted import (
+    CountedTable,
+    address_bits,
+)
 from esolangs.languages.circuit_diagram.generator.folded_table import (
     FoldedTable,
     folded_tables,
@@ -761,7 +776,16 @@ def _smallest_circuit(
     """Return the least-area drawing: a fold, balanced AND/OR or a lookup."""
     project = _essential_table if analysis is None else analysis.essential
     used, projected = project(truth_table, inputs)
-    lookups = folded_tables(projected, used, inputs)
+    lookups: list[FoldedTable | CountedTable] = [
+        *folded_tables(projected, used, inputs)
+    ]
+    counted = counted_lookup(
+        InputProjection(len(used), tuple(range(len(used))), projected).weighted()
+    )
+    # A counter is O(n) rows where the lookup grows with the table; its own
+    # table must at least halve to pay for them.
+    if counted is not None and address_bits(counted.weights) < len(used):
+        lookups.append(CountedTable(counted.table, counted.weights, used, inputs))
     models: list[_Layout] = []
     _linear_shared_layout(
         truth_table,
@@ -772,9 +796,9 @@ def _smallest_circuit(
     )
     # One literal per input: a fold chains n - 1 gates, the tree is
     # ceil(log2 n) levels (n=8 AND 345 -> 165 cells, n=7 260 -> 143).
-    if (tree := balanced_and_or(truth_table, inputs)) is not None:
+    if (tree := balanced_and_or(projected, inputs, used)) is not None:
         models.append(tree)
-    candidates: list[_Layout | FoldedTable] = [*models, *lookups]
+    candidates: list[_Layout | FoldedTable | CountedTable] = [*models, *lookups]
     least = min(map(_layout_area, candidates))
     ties = (drawing for drawing in candidates if _layout_area(drawing) == least)
     return min((drawing.render() for drawing in ties), key=len)
@@ -800,6 +824,10 @@ def _generate_circuit(
     if (constant := constant_output(truth_table)) is not None:
         # Input ports are loaded before sources; each isolated dash still reads.
         source = "(" if constant == "0" else ")"
+        # The source can end the last port's row: 4n cells against 3(n+1),
+        # smaller below three inputs.  A row needs its port, so no narrower.
+        if inputs < 3 and (width is None or width >= 4):
+            return "-\n" * (inputs - 1) + "-" + source + "-:"
         return "-\n" * inputs + source + "-:"
     # A (negated) projection is one direct wire, not the whole port grid;
     # below the wire's own width the fitted builds below decide as before.

@@ -2,6 +2,7 @@
 
 import itertools
 from fractions import Fraction
+from unittest.mock import patch
 
 import pytest
 
@@ -81,9 +82,12 @@ class TestThreeX:
             assert evaluate_generated("3x", table) == table
 
     def test_race_keeps_shorter_conjunction_tree(self) -> None:
+        """AND's tree beats both binary lookups, and its answers by count beat it."""
         table = "0" * 1023 + "1"
-        assert boolean.three_x(table) == _tree(table)
-        assert len(boolean.three_x(table)) == 472
+        assert len(_tree(table)) == 472
+        assert len(boolean.three_x(table)) == 123
+        with patch.object(boolean, "counted_lookup", return_value=None):
+            assert boolean.three_x(table) == _tree(table)
 
     def test_every_input_order_computes_the_table(self) -> None:
         """The permuted build computes the original table on the original stream."""

@@ -33,7 +33,9 @@ merges at the first address both trampolines reach in time
 (:func:`_earliest_merge`), each trampoline's length computed, not built.
 Through eight inputs a Horner arm races them all: array 0's sum doubles
 per read and ACCEPT adds the bit, so the sum is the slot with no read
-levels (:mod:`._horner`).
+levels (:mod:`._horner`).  Neighbouring inputs the table cannot tell apart
+add their bits undoubled, so that arm reaches any n where the counts fit
+(n=12 parity 49,776 -> 3,277 chars).
 A constant leading or trailing half races a one-bit guard: its constant
 arm drains and prints, and the other arm enters a half-size table.  At
 cell modulus 255 a two-bit guard banks offsets into the live quarters.
@@ -41,8 +43,8 @@ cell modulus 255 a two-bit guard banks offsets into the live quarters.
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 48,865 chars, n=12 random 1847: 84,664 chars.
-    n=8 parity: 6,372 chars, n=8 and: 6,372 chars (any table at n=2..8 is the
-    same length: 3,220 at n=2).
+    n=8 parity: 3,249 chars, n=8 and: 3,249 chars (a table with no
+    interchangeable neighbours at n=2..8 depends on n alone: 6,372 at n=8).
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
 
@@ -55,7 +57,7 @@ from collections.abc import Sequence
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import essential_inputs, interchangeable_runs
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.slow_acv_mammalian._banking import (
     _COUNT_POOL,
@@ -812,17 +814,35 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
     """Return the table, its tail, then the Horner loop behind an opening jump.
 
     ``None`` when the all-ones row's doublings wrap the I/O modulus: from
-    nine inputs (:mod:`._horner`), or with one, whose only read is at acc 48.
+    nine inputs none of which interchange (:mod:`._horner`), or with one,
+    whose only read is at acc 48.
     """
     if n < 2:
         return None
-    rows = len(truth_table)
+    # Neighbouring inputs the table cannot tell apart add their bits undoubled,
+    # so a slot is a count per run: n + 1 slots when symmetric, at any n.
+    runs = interchangeable_runs(truth_table)[::-1]
+    rows = 0
+    for length in runs:
+        rows = (rows << length.bit_length()) + length
+    rows += 1
+    # The dispatch sum starts above 48: more slots than this wrap it.
+    if rows > _IO_MODULUS:
+        return None
+    entries = ["0"] * rows
+    for row, answer in enumerate(truth_table):
+        at, slot = n, 0
+        for length in runs:
+            at -= length
+            count = (row >> at & ((1 << length) - 1)).bit_count()
+            slot = (slot << length.bit_length()) + count
+        entries[slot] = answer
     model: dict[int, int] = {}
     for bit in (0, 1):
         st = _Sums(io_modulus=io_modulus)
         _replay(st, ["SEED"])
         st.ptr = _Z
-        loop = _loop(n, _LAUNCH[0])
+        loop = _loop(n, _LAUNCH[0], runs)
         # The launch array's cells never reach array 0, so no sum depends on it.
         _replay(st, loop[loop.index("DIGEST") :], bit)
         model[bit] = st.n0
@@ -831,8 +851,8 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
         return None
     # Each read appends at most two cells to array 0; the dispatch sum
     # ``A >= base`` must index past them so SPRINT ignores it.
-    if base <= 2 * n + 1:  # pragma: no cover - base is at least 49
-        raise AssertionError("the dispatch sum indexes array 0")
+    if base <= 2 * n + 1:
+        return None
     end = base + rows
     # The first doubling past the table and a full tail.
     target, array, doublings = min(
@@ -853,7 +873,7 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
     st = _Sums(io_modulus=io_modulus)
     _replay(st, jump[:-1])
     st.ptr = array
-    code = _loop(n, array)
+    code = _loop(n, array, runs)
     _replay(st, code)
     if st.n0 != base:  # pragma: no cover - the model above is the same loop
         raise AssertionError(f"the dispatch sum is {st.n0}, not {base}")
@@ -866,7 +886,7 @@ def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | Non
     shift = resume == "at"
     odd = False
     for row in range(rows - 1, -1, -1):
-        flip = odd != (truth_table[row] == "0")
+        flip = odd != (entries[row] == "0")
         tokens[base + row - shift] = "DIGEST" if flip else "SPRINT"
         odd ^= flip
     tokens[base - 1 if not shift else end - 1] = "SPRINT"

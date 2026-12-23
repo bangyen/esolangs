@@ -10,7 +10,12 @@ node of two constants reads both bits, drops the last and prints that.
 Two-input tails use products, zero-on-true comparisons, or (-1) to the
 input sum. Projected parity uses that sum directly; integer powers stay exact.
 A symmetric table races the sum against its profile's changes
-(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8.  Every
+(:func:`_counted`), shorter on 508 of 510 symmetric tables at n=8; so does
+one symmetric on its essential inputs, dropping the others' reads.  Inputs
+the table cannot tell apart otherwise share a weight, and their weighted sum
+steps to the answer by a count a class: the even inputs' count above the odd
+ones' at n=10 is 337 chars against 1,011, a table no named witness reaches.
+Every
 table also races :func:`_shared`, a straight line that keeps the index of
 the current distinct subtable on the stack and steps it once a level.
 From seven essential inputs it also races
@@ -21,9 +26,9 @@ Size:
     O(T); at most 4n + 4 steps as a tree, L on a straight line, O(n) with
     words; n=10 and: 36 chars, n=10 random 1847: 2,424 chars.
     Root constants: n + 5/3 chars and commands for zero/one.  The shared
-    route pays per distinct subtable: on a narrow mod-3 counter 482 chars
-    at n=8 (978 as a tree), 790 at n=12 (15,694) and 1,089 at n=16
-    (251,214).
+    route pays per distinct subtable: on a narrow mod-3 counter 790 chars
+    at n=12 (15,694 as a tree) and 1,089 at n=16 (251,214); at n=8 its
+    two classes of inputs sum to 413.
 
 Decisions:
     The tree shares no other repeat: a deeper function needs a whole-stack
@@ -35,6 +40,7 @@ Decisions:
     not size).
 """
 
+import re
 from itertools import pairwise
 
 from esolangs.generation.algebraic import parity_bias
@@ -44,7 +50,12 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.one_i.words import suffix_bits, word_lookup
 from esolangs.runtime._program import Program
@@ -56,7 +67,20 @@ def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
     best = min([_unshared(truth_table, n), *_words(truth_table, n)], key=len)
-    return _shared(truth_table, len(best)) or best
+    return _keep_leading_reads(_shared(truth_table, len(best)) or best)
+
+
+def _keep_leading_reads(program: str) -> str:
+    """Leave ignored reads that open the program or a ``[ ]`` body undropped.
+
+    Their values sit below everything the rest of that body pushes and
+    pops, so ``B$`` -> ``B`` there; one after a live read would land on top
+    (``BB$p`` -> ``BBp`` prints it).  ``%``, ``(`` and ``)`` reach the
+    bottom, so a program using them keeps every ``$``.
+    """
+    if {"%", "(", ")"} & set(program):
+        return program
+    return re.sub(r"(?:^|(?<=\[))(?:B\$)+", lambda m: "B" * (len(m[0]) // 2), program)
 
 
 def _words(truth_table: str, n: int) -> list[str]:
@@ -72,9 +96,35 @@ def _words(truth_table: str, n: int) -> list[str]:
 def _unshared(truth_table: str, n: int) -> str:
     """Return the tree, or the count when shorter."""
     tree = _tree(truth_table, n)
-    if (outputs := counted_outputs(truth_table, n)) is None:
-        return tree
-    return min(tree, _counted(outputs), key=len)
+    used = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
+    if outputs is None:
+        # The tree may yet lose leading drops the stepped sum must keep.
+        classed = _classed(truth_table, n) or tree
+        return min(tree, classed, key=lambda code: len(_keep_leading_reads(code)))
+    # Symmetric on the inputs it reads: an ignored one is read and dropped.
+    reads = "".join("B" if i in used else "B$" for i in range(n))
+    return min(tree, _counted(outputs, reads), key=len)
+
+
+def _classed(truth_table: str, n: int) -> str | None:
+    """Sum each bit times its class's weight and step the sum to its answer.
+
+    Inputs the table cannot tell apart share a weight, so the sum indexes
+    the answers by a count a class and :func:`_step` maps it; None when no
+    two inputs interchange.
+    """
+    lookup = counted_lookup(input_weights(truth_table, n))
+    if lookup is None:
+        return None
+    code, live = "", False
+    for weight in lookup.weights:
+        if not weight:
+            code += "B$"
+            continue
+        code += "B" + (_number(weight) + "*" if weight > 1 else "") + "+" * live
+        live = True
+    return code + _step([int(answer) for answer in lookup.table]) + "p"
 
 
 def _signed(k: int) -> str:
@@ -146,17 +196,18 @@ def _number(k: int) -> str:
     return code
 
 
-def _counted(outputs: str) -> str:
+def _counted(outputs: str, reads: str) -> str:
     """Sum the bits and answer by which profile changes the sum has passed.
 
     One change at k is ``[S >= k]`` (``<`` against k) or its complement
     (``>`` against k - 1).  Otherwise each change leaves ``[S >= k]`` at the
     bottom, and the parity of their sum flips ``outputs[0]`` as
-    :func:`_parity_reader` does.
+    :func:`_parity_reader` does.  ``reads`` reads every input, dropping the
+    ignored ones.
     """
     n = len(outputs) - 1
     changes = [k for k in range(1, n + 1) if outputs[k] != outputs[k - 1]]
-    code = "B" * n + "+" * (n - 1)
+    code = reads + "+" * (n - 1)
     if len(changes) == 1:
         if outputs[0] == "0":
             return code + _number(changes[0]) + "<p"

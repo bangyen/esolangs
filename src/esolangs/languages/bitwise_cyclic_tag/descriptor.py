@@ -15,7 +15,7 @@ PAIR = ("0", "1")
 def _backend() -> BackendDefinition:
     from esolangs.generation.requests import GenerationRequest
     from esolangs.generation.template import TemplateLayout
-    from esolangs.generation.wrap import wrap_chars
+    from esolangs.generation.wrap import TokenWrapper
     from esolangs.registry._backend import (
         BooleanBackend,
         Shape,
@@ -30,7 +30,9 @@ def _backend() -> BackendDefinition:
             "bitwise_cyclic_tag_request",
         ),
         layout=SourceLayout(
-            wrap=wrap_chars,
+            # Whitespace is ignored; a ``1x`` pair, parsed from the left, stays
+            # on one line.
+            wrap=TokenWrapper(r"1[\s\S]|[\s\S]"),
         ),
         # A positional walk, not a tree of callable residuals.
         shape=Shape.LOOKUP,

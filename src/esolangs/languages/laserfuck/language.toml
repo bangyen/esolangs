@@ -5,7 +5,7 @@
 four_column_fallback_cutoff = { tables = [{ arity = 2, rule = "parity" }, { arity = 3, rule = "parity" }], benchmark = false, test = "test_boolean_laserfuck.py::TestLaserFuck::test_a_narrow_width_beats_the_old_floor" }
 tree_to_weighted_lookup = { tables = [{ arity = 6, rule = "dense" }, { arity = 7, rule = "dense" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_weighted_table_executes_every_row" }
 
-sparse_tree_race = { tables = [{ arity = 7, rule = "and" }, { arity = 8, rule = "and" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_sparse_tables_race_the_tree" }
+sparse_tree_race = { tables = [{ arity = 5, rule = "and" }, { arity = 6, rule = "and" }], benchmark = true, test = "test_boolean_laserfuck.py::TestLaserFuck::test_sparse_tables_race_the_tree" }
 
 [deep_arities]
 # The lookup route starts at n = 8 (291 -> 115 bits on a dense table), so the
@@ -22,17 +22,17 @@ labels = ["finite lookup"]
 qualification = "above six inputs the pruned tree races a weighted lookup; from eight a lookup rewriting one chunk of cells a grid row races both"
 
 [generator_sizes]
-"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 3020, "1" = 3020, "128" = 3025, "255" = 3059 }, source_units = 1096 }
-"00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 2728, "1" = 2728, "64" = 2733, "127" = 2762 }, source_units = 886 }
+"0000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 2436, "1" = 2436, "32" = 2441, "63" = 2465 }, source_units = 698 }
+"00000000000000000000000000000001" = { commands_by_row = { "0" = 2144, "1" = 2144, "16" = 2149, "31" = 2168 }, source_units = 532 }
 "00000001" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1565, "5" = 1565, "6" = 1570, "7" = 1574 }, source_units = 266 }
 "00001100" = { commands_by_row = { "0" = 1560, "1" = 1560, "2" = 1560, "3" = 1560, "4" = 1566, "5" = 1566, "6" = 1568, "7" = 1568 }, source_units = 196 }
 "00110110" = { commands_by_row = { "0" = 302, "1" = 298, "2" = 298, "3" = 294, "4" = 298, "5" = 294, "6" = 294, "7" = 290 }, source_units = 368 }
 "0011110011110111100001000000010001110110010000001111000111000111" = { commands_by_row = { "0" = 641, "1" = 645, "32" = 617, "63" = 609 }, source_units = 782 }
 "0110" = { commands_by_row = { "0" = 1270, "1" = 1274, "2" = 1275, "3" = 1277 }, source_units = 225 }
-"01101001" = { commands_by_row = { "0" = 302, "1" = 298, "2" = 298, "3" = 294, "4" = 298, "5" = 294, "6" = 294, "7" = 290 }, source_units = 368 }
-"0110100110010110" = { commands_by_row = { "0" = 386, "1" = 382, "2" = 382, "3" = 378, "4" = 382, "5" = 378, "6" = 378, "7" = 374, "8" = 358, "9" = 354, "10" = 354, "11" = 350, "12" = 354, "13" = 350, "14" = 350, "15" = 346 }, source_units = 464 }
+"01101001" = { commands_by_row = { "0" = 282, "1" = 278, "2" = 278, "3" = 274, "4" = 278, "5" = 274, "6" = 274, "7" = 270 }, source_units = 346 }
+"0110100110010110" = { commands_by_row = { "0" = 371, "1" = 367, "2" = 367, "3" = 363, "4" = 367, "5" = 363, "6" = 363, "7" = 359, "8" = 367, "9" = 363, "10" = 363, "11" = 359, "12" = 363, "13" = 359, "14" = 359, "15" = 355 }, source_units = 450 }
 "11000101000111100100010111000111010101100101010101011000101010010010111101001111110100111111000000000010110001100001011100100101" = { commands_by_row = { "0" = 911, "1" = 912, "64" = 842, "127" = 807 }, source_units = 1060 }
-"1101001101101101" = { commands_by_row = { "0" = 386, "1" = 382, "2" = 382, "3" = 378, "4" = 382, "5" = 378, "6" = 378, "7" = 374, "8" = 358, "9" = 354, "10" = 354, "11" = 350, "12" = 354, "13" = 350, "14" = 350, "15" = 346 }, source_units = 464 }
+"1101001101101101" = { commands_by_row = { "0" = 360, "1" = 356, "2" = 356, "3" = 352, "4" = 356, "5" = 352, "6" = 352, "7" = 348, "8" = 356, "9" = 352, "10" = 352, "11" = 348, "12" = 352, "13" = 348, "14" = 348, "15" = 344 }, source_units = 440 }
 "11111110" = { commands_by_row = { "0" = 1561, "1" = 1561, "2" = 1561, "3" = 1561, "4" = 1566, "5" = 1566, "6" = 1571, "7" = 1573 }, source_units = 268 }
 
 [ablations]
@@ -57,17 +57,30 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-18" }
 
+[ablations.counted_weights]
+kind = "replay"
+baseline_revision = "047f84779b6d1ebdebdcf1be1604dd113d64fca0"
+witness = { arity = 10, rule = "majority" }
+source = { before = 2888, after = 1164, unit = "cells" }
+seed = 2
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-22
+construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
+notes = "The weighted lookup walks right by an input's weight on a 0 and lands on the answer, for any weights whose sum is the table length less one. Interchangeable inputs now share a weight (generation.projection.counted_lookup, lifted from Lorry, whose 10,749-program corpus is byte-identical): a class of g is a digit of g + 1 values, so a symmetric table presets n + 1 cells and keeps only the 51-cell bias an input. The flat and one-answer snaked lookups race it always; two answers a cell only when the last essential input is the lowest digit alone (paired on a shared digit, 01001001 reads row 0 as 1). cells/chars at n=4 / 8 / 10 / 12: parity 507/464 -> 492/450, 1680/1494 -> 948/888, 3306/3008 -> 1164/1096, 5085/3370 -> 1404/1326; majority 518/460 -> 492/450, 1400/1203 -> 948/888, 2888/2641 -> 1164/1096, 8364/7735 -> 1404/1326; majority of the first n-1 468/466 -> 456/412, 1232/1138 -> 912/850, 2070/1870 -> 1128/1058, 5096/4718 -> 1368/1288; first half's count above the second's 518/460 -> 516/472, 1400/1195 -> 975/916, 3040/2803 -> 1235/1166, 8364/7723 -> 1469/1392. The race is by area: corpus (notes/laserfuck-count/changed_check.py, step 7) 10,749 tables, 3,072 programs changed, their 102,504 rows right, 3,070 smaller by area (best 65.9%), none larger; by characters 2,895 shorter, 177 longer (worst +2.6%). Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right."
+
 [ablations.tree_race_20261203]
 kind = "measurement"
-witness = { arity = 8, rule = "and" }
-source = { value = 1152, unit = "cells" }
+witness = { arity = 6, rule = "and" }
+source = { value = 728, unit = "cells" }
 seed = 2
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-03
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-notes = "From n=7 race the existing tree against the weighted lookup by area, building it only when rows*(2n+1) is below the lookup area, so generation stays O(T). No added runtime state. AND at n=8 falls from 9705 to 1152 cells and 3095 to 90 bits; n=16 AND from 984713 to 3568 chars. The tree takes up to T+296n+682 steps (2762 for AND at n=7 against the lookup 1802), so execution, workspace and area are upper bounds from n=7."
+notes = "From n=7 race the existing tree against the weighted lookup by area, building it only when rows*(2n+1) is below the lookup area, so generation stays O(T). No added runtime state. AND at n=8 falls from 9705 to 1152 cells and 3095 to 90 bits; n=16 AND from 984713 to 3568 chars. The tree takes up to T+296n+682 steps (2762 for AND at n=7 against the lookup 1802), so execution, workspace and area are upper bounds from n=7. Since [ablations.counted_weights] the counted lookup takes AND from n=7 (n=8: 948 cells); the tree keeps it through n=6, 728 cells against the lookup 732."
 
 [ablations.chunk_rows_20261220]
 kind = "replay"
@@ -153,7 +166,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 16
 rule = "and"
-size = 3568
+size = 1764
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
@@ -161,7 +174,7 @@ construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 1096
+size = 888
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"

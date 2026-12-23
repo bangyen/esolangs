@@ -41,7 +41,7 @@ construction = "esolangs.languages.trml.generator:trml_request"
 [[evidence.anchors]]
 arity = 10
 rule = "majority"
-size = 212
+size = 64
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.trml.generator:trml_request"

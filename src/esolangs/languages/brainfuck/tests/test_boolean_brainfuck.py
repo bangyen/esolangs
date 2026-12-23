@@ -118,7 +118,7 @@ def test_constants() -> None:
             assert io.getvalue() == bit
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("brainfuck") == 29368
+    assert three_input_corpus_size("brainfuck") == 24309
 
 
 def test_level_moves_stay_under_their_price() -> None:

@@ -117,9 +117,10 @@ growth = "linear"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Live state is the call stack: a frame holds its definition's tokens and a
+# call path meets each definition once (acyclic): <= 8|program| = O(T).
 growth = "linear"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

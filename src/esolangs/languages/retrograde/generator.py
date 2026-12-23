@@ -5,8 +5,10 @@ and one a toggle. The tree preserves these bits, toggles answer cell n for
 one, then ends there. A single turn can select the forward/backward
 functions of one child; constant half-toggles seed input literals. Each
 conditional restores its input bit, pointer and entry direction. Source
-is emitted into chunks. Rank preprocessing uses expected constant-time
-lookups on O(log T)-bit words; construction and source are O(T).
+is emitted into chunks.  Rank preprocessing uses expected constant-time
+lookups on O(log T)-bit words; construction and source are O(T).  The
+answer cell left of the inputs races cell n: a test walks to it and back
+(first input alone: 51 to 30 characters at n=8).
 
 A dense table instead stores its entries once and walks to the indexed
 one (:func:`lookup_layout`).
@@ -16,18 +18,29 @@ Size:
     3T/2+13*2^b+2^(m+1)+11m+4b-16 (b = max(1, (n-2)//2), m = n-b);
     n=10 random 1847: 1,938 chars.
     Where shorter, a shared route (:mod:`.shared`) replaces the tree:
-    mod3_narrow n=16 1,352 chars against 480,648.
+    narrow_automaton(16, 4, 1) 1,443 chars against 69,549.
+
+    A table symmetric in its essential inputs walks to one of its outputs
+    by one-count (:func:`counted_layout`): n=12 majority 200 chars.
+    Inputs it cannot tell apart otherwise share a weight, a count a class
+    ([ablations.class_weights]).
 
 Decisions:
-    A symmetric table keeps the tree: nesting the literal idiom ``*{ }*``
-    computes the XNOR of its controls, not their AND, so a counter's
-    carries need the branch idiom, a tree per counter bit.
+    A symmetric table counts in unary, by position: nesting the literal
+    idiom ``*{ }*`` computes the XNOR of its controls, not their AND, so a
+    binary counter's carries need the branch idiom, a tree per counter bit.
 """
 
 from esolangs.generation.helpers import (
     subtree_ids,
 )
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import counted_outputs
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.retrograde.descriptor import PAIR
@@ -54,11 +67,26 @@ def retrograde(truth_table: str) -> str:
 
 
 def _layout(truth_table: str) -> TemplateLayout:
+    # The answer cell right of the inputs suits late tests, left of them
+    # early ones: a test walks from its input to the answer and back.
+    return min(
+        (_tree(truth_table, left=left) for left in (False, True)),
+        key=lambda layout: len(layout.source),
+    )
+
+
+def _tree(truth_table: str, *, left: bool) -> TemplateLayout:
     ids = subtree_ids(truth_table)
     n = len(ids) - 1
     prefix = (*(_INPUT, ">") * (n - 1), _INPUT)
     if ids[0][0] < 2:
         return layout_fragments((*prefix, ">*" if ids[0][0] else ">"))
+
+    def go(depth: int) -> tuple[str, str]:
+        if left:
+            return "<" * (depth + 1), ">" * (depth + 1)
+        return ">" * (n - depth), "<" * (n - depth)
+
     backs = [list(level) for level in ids]
     kinds = [[""] * len(level) for level in ids]
     fresh = max(map(max, ids)) + 1
@@ -110,17 +138,13 @@ def _layout(truth_table: str) -> TemplateLayout:
         parts: list[str | tuple[int, int]]
         if node < 2:
             # Branch tasks omit zero children; skip/one tasks cannot select zero.
-            parts = [">" * (n - depth), "*", "<" * (n - depth)]
+            there, back = go(depth)
+            parts = [there, "*", back]
         elif kind == "skip":
             parts = [">", (depth + 1, z), "<"]
         elif kind == "literal":
-            parts = [
-                "*{",
-                ">" * (n - depth),
-                "/" if ids[depth + 1][o] else "\\",
-                "<" * (n - depth),
-                "}*",
-            ]
+            there, back = go(depth)
+            parts = ["*{", there, "/" if ids[depth + 1][o] else "\\", back, "}*"]
         elif kind == "one":
             parts = ["*{", ">", (depth + 1, o), "<", "}*"]
         else:
@@ -132,7 +156,7 @@ def _layout(truth_table: str) -> TemplateLayout:
                 parts += [">", (depth + 1, z), "<"]
             parts += ["}}"]
         stack.extend(reversed(parts))
-    chunks.append(">" * n)
+    chunks.append("<" if left else ">" * n)
     return layout_fragments((*prefix, _moves("".join(chunks))))
 
 
@@ -217,6 +241,39 @@ def lookup_layout(truth_table: str) -> TemplateLayout:
     return layout_fragments(parts)
 
 
+def counted_layout(truth_table: str) -> TemplateLayout | None:
+    """Walk to the output for the one-count, or None with no inputs to count.
+
+    The outputs by count of the m essential inputs sit in cells 0..m.  Each
+    slot then sets a fresh cell and :data:`_MOVE` steps one cell on a 1; a
+    further step leaves its mark, so the next slot is fresh too and the
+    pointer ends ``n`` cells plus the count past cell m + 1.  An ignored
+    input's slot only steps on.  13 chars an essential input, 2 an ignored
+    one, at most 2m + 2 for the outputs and n + m + 1 to step back.
+
+    Inputs an unsymmetric table cannot tell apart share a weight: a 1 steps
+    that many cells, every one ahead still fresh, over the outputs by a
+    count a class.
+    """
+    n = len(truth_table).bit_length() - 1
+    kept = essential_inputs(truth_table, n)
+    outputs = counted_outputs(read_at(truth_table, kept, n), len(kept))
+    weights: tuple[int, ...] = tuple(int(i in kept) for i in range(n))
+    if not outputs:
+        classed = counted_lookup(input_weights(truth_table, n))
+        if classed is None:
+            return None
+        weights, outputs = classed
+    parts: list[str | InputSlot] = [
+        ">".join("*" * (bit == "1") for bit in outputs) + ">"
+    ]
+    for weight in weights:
+        step = _MOVE[0] + ">" * weight + _MOVE[1] + ">"
+        parts += [_INPUT, step if weight else ">"]
+    parts.append("<" * (n + len(outputs)))
+    return layout_fragments(parts)
+
+
 def retrograde_request(request: GenerationRequest) -> TemplateLayout:
     """Emit the shortest route for the table or, toggled at the end, its complement.
 
@@ -233,11 +290,13 @@ def retrograde_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def _routes(table: str) -> TemplateLayout:
-    """Return the shortest of the tree, the shared route and the lookup."""
+    """Return the shortest of the tree, the shared, counted and lookup routes."""
     candidates = [_layout(table)]
     shared = shared_retrograde(table)
     if shared is not None:
         candidates.append(shared)
     if len(set(table)) > 1:
         candidates.append(lookup_layout(table))
+    if (counted := counted_layout(table)) is not None:
+        candidates.append(counted)
     return min(candidates, key=lambda layout: len(layout.source))

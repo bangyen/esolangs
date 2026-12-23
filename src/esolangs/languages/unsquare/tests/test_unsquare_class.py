@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from esolangs.languages.unsquare.interpreter import run
+import pytest
+
+from esolangs.languages.unsquare.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
+    check_two_numbers,
 )
 
 #: Put the two values under the top one the other way round.
@@ -55,3 +59,19 @@ def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
     check_endless("Unsquare", compile_machine)
+
+
+class _Values(_Machine):
+    @property
+    def memory(self) -> list[int]:
+        """The accumulator and the stack."""
+        return [self.acc, *self.stack]
+
+
+def _load(code: str) -> _Values:
+    return _Values(code, ScriptedIO(""))
+
+
+@pytest.mark.medium
+def test_two_numbers_grow_and_no_other() -> None:
+    check_two_numbers(compile_machine, _load)

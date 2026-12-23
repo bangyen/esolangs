@@ -12,6 +12,12 @@ with the drops appended removes ``r`` entries from under the dummy, and
 
 and prints 1.
 
+Counted list.  A table symmetric in its essential inputs appends their
+selectors undoubled, so the drops count the ones, and the entries are its
+``n + 1`` outputs by count.  Threshold-2 on four inputs is the selectors and
+
+    ~*~*~*((1)::(0):())~*^!S
+
 Coded entries ([ablations.coded_entries]).  From three essential inputs an
 entry may instead hold a program of at most three commands; between
 ``_PREPARE`` and ``_UNPACK`` it leaves four answers on the stack.  The
@@ -48,7 +54,9 @@ Size:
     Coded entries are at most 5T/4+n^2+2n+56 chars, the worst case from
     n=6.  Tree carries are priced before terminal drops are erased; halves
     are copied into enclosing nodes, O(T * n) construction work.
-    n=10 parity: 859 chars, n=10 and: 197 chars, n=10 random 1847:
+    A counted list over n essential inputs is 7n+10 chars and 2 a change of
+    output by count.
+    n=10 parity: 100 chars, n=10 and: 82 chars, n=10 random 1847:
     1,138 chars.
     Constants push/drop each selector: 5n+4 chars, 2n+2 commands;
     written workspace 16n+bl(5n+4) bits.
@@ -65,7 +73,7 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
     constant_span_test,
 )
-from esolangs.generation.lookup import constant_output
+from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at, reflected_table
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -165,7 +173,7 @@ def _shared(truth_table: str) -> str:
     return "(" + body + ")^S"
 
 
-def _drop_list(truth_table: str, n: int) -> str:
+def _drop_list(truth_table: str, n: int, outputs: str | None = None) -> str:
     """Return the body after the selectors: drop ``r`` entries, print the top.
 
     Selector ``i`` sits ``n - 1 - i`` strings deep.  Over the essential
@@ -175,10 +183,14 @@ def _drop_list(truth_table: str, n: int) -> str:
     dropped.  The entries are pushed last-first, a repeat as ``:``, then a
     dummy ``()``; running them with the drops appended leaves entry ``r``
     under the dummy, and ``!S`` prints it.
+
+    Given the ``outputs`` by one-count of a table symmetric in its essential
+    inputs, no selector is doubled: the drops count the ones and the entries
+    are those outputs.
     """
     kept = essential_inputs(truth_table, n)
-    table = read_at(truth_table, kept, n)
-    place = {i: len(kept) - 1 - k for k, i in enumerate(kept)}
+    table = outputs or read_at(truth_table, kept, n)
+    place = {i: 0 if outputs else len(kept) - 1 - k for k, i in enumerate(kept)}
     steps, started = [], False
     for i in reversed(range(n)):
         if i not in place:
@@ -275,8 +287,12 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         # The tree before the coded list: on a size tie it runs fewer steps
         # (n=6 NOR: 126 chars both, 81 against 135 steps).
         bodies = [_drop_list(truth_table, n), _list_tree(truth_table, n)]
-        if len(essential_inputs(truth_table, n)) >= 3:
+        kept = essential_inputs(truth_table, n)
+        if len(kept) >= 3:
             bodies.append(_coded_list(truth_table, n))
+        if outputs := counted_outputs(read_at(truth_table, kept, n), len(kept)):
+            # First: on a size tie it drops at most n entries, not 2^n - 1.
+            bodies.insert(0, _drop_list(truth_table, n, outputs))
         layout = min(
             (layout_fragments((*slots, body)) for body in bodies),
             key=lambda candidate: len(candidate.source),

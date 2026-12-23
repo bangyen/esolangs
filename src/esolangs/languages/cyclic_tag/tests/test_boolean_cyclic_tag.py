@@ -101,7 +101,7 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
         )
         for n in (2, 3)
     ]
-    assert totals == [197, 6588]
+    assert totals == [197, 5946]
     from esolangs.languages.cyclic_tag import generator
 
     assert not hasattr(generator, "_program")
@@ -113,9 +113,10 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
 
     with monkeypatch.context() as patch:
         patch.setattr(generator, "input_weights", wrong_weights)
-        mutant = esolangs.generate("Cyclic tag", "0011")
+        # Asymmetric: a projection such as 0011 now counts its one input.
+        mutant = esolangs.generate("Cyclic tag", "0010")
         with pytest.raises(AssertionError):
-            assert _evaluate("Cyclic tag", mutant, inputs=2) == "0011"
+            assert _evaluate("Cyclic tag", mutant, inputs=2) == "0010"
 
 
 @pytest.mark.medium
@@ -167,10 +168,11 @@ def _check_diagram_at_n14() -> None:
     from esolangs.generation.tag_diagram import TagDiagram
     from esolangs.languages.cyclic_tag import generator
     from esolangs.languages.cyclic_tag.interpreter import run
-    from tests.support.witness_tables import mod3_narrow
+    from tests.support.witness_tables import narrow_automaton
 
+    # No two of its inputs interchange; mod3_narrow's fall in two classes.
     n = 14
-    table = mod3_narrow(n)
+    table = narrow_automaton(n, 4, 1)
     plan = TagDiagram(n, list(range(n)), table, generator._INPUT)
     last = sum(depth == n - 1 for depth, _, _ in plan.halves)
     inner, period = len(plan.halves) - last, plan.period

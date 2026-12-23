@@ -13,12 +13,14 @@ the last read.
 Both that shared form and the all-inline tree are priced arithmetically and
 only the shorter is built.  Dense tables instead ship a flat list of residual
 names indexed by the inputs above them (:func:`_list`); generation stays O(T).
+Interchangeable inputs drop answers from a list of leaves instead
+(:func:`_counted`): majority at n=12 375 -> 84 chars.
 
 Size:
     O(T): at most T + 2n + 106 chars at n=6..8, T/2 + 2n + 240 at n=9..14 and
     359T/1024 + 2n + 3260 beyond, from the list (docs/proofs/bruijndejx-size.md).
     A fold saves at least a 3-char leaf and the ``I`` header costs 13.
-    n=4 parity: 69 chars, n=10 random 1847: 772 chars.  Constant
+    n=4 parity: 44 chars, n=10 random 1847: 744 chars.  Constant
     tables: 2n + 16.
 
 Decisions:
@@ -28,10 +30,17 @@ Decisions:
     named 1,218 ([ablations.named_sharing_20261117]).
 """
 
+import re
 from collections import Counter
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import ResidualDiagram, _residual_ids
+from esolangs.generation.projection import (
+    ResidualDiagram,
+    WeightedLookup,
+    _residual_ids,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -53,15 +62,6 @@ def _name(k: int) -> str:
         text += _REST[k % len(_REST)]
         k //= len(_REST)
     return text
-
-
-def _name_length(k: int) -> int:
-    length, block = 1, len(_FIRST)
-    while k >= block:
-        k -= block
-        block *= len(_REST)
-        length += 1
-    return length
 
 
 #: ``STEP k d s = k (W d) (? s (d s) s)`` with ``W d f = d (d f)``: reads a bit
@@ -139,64 +139,146 @@ def _lists(diagram: ResidualDiagram, n: int) -> list[str]:
     return made
 
 
+def _counted(truth_table: str, n: int) -> str | None:
+    """Drop answers from a list for each set input of a class, or None.
+
+    The entries are :func:`counted_lookup`'s answers as leaves, sum 0
+    nearest the selector.  ``STEP k s = k (? s (D s) s)`` reads a bit and on
+    1 drops its input's weight in entries (``D s`` is ``s`` under that many
+    lambdas); an ignored input's step is ``k (? s s s)``.  The steps are
+    applied inside out to the identity, first input innermost, so its read
+    is the head.  A step used once stands inline.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None:
+        return None
+    uses = Counter(counted.weights)
+    head, steps = "", {}
+    for weight in sorted(uses):
+        drop = f"{'[' * weight}{weight}{']' * weight}" if weight else " 0 "
+        text = f"[[0{drop}0?:.1.]]"
+        if uses[weight] > 1:
+            steps[weight] = _name(head.count(";"))
+            head += f"{steps[weight]}={text};"
+        else:
+            steps[weight] = text
+    entries = "".join(_LEAF[int(bit)] for bit in reversed(counted.table))
+    levels = "".join(steps[weight] + "." for weight in counted.weights)
+    return f"{head}{entries}[0][0]{levels}."
+
+
 def bruijndejx(truth_table: str) -> str:
     """Build a program printing ``truth_table[row]`` after reading every input."""
     n = _validate_truth_table(truth_table)
     diagram = _residual_ids(truth_table, n)
+    root = diagram.levels[0][0]
+    shared = min(
+        (_implicit_dots(_shared(diagram, n, echo=echo)) for echo in (False, True)),
+        key=len,
+    )
+    if root >= 2 and (counted := _counted(truth_table, n)) is not None:
+        shared = min(shared, _implicit_dots(counted), key=len)
+    if root >= 2 and diagram.constants[root] is None:
+        listed = min(map(_implicit_dots, _lists(diagram, n)), key=len, default="")
+        if listed and len(listed) < len(shared):
+            return listed
+    return shared
+
+
+#: The page adds "sufficient trailing ``.``" to an expression short of them,
+#: so the applications closing a body, a declaration or the root are implicit.
+_TRAILING_DOTS = re.compile(r"[.:]+(?=[\];]|$)")
+
+
+def _implicit_dots(program: str) -> str:
+    """Drop the applications that end an expression."""
+    return _TRAILING_DOTS.sub("", program)
+
+
+def _echoes(diagram: ResidualDiagram, n: int) -> dict[int, tuple[int, int]]:
+    """Map each node over two constants of height h >= 1 to (one's bit, h)."""
+    constants = diagram.constants
+    found = {}
+    for level, nodes in enumerate(diagram.levels[: n - 1]):
+        for node in nodes:
+            zero, one = diagram.children[node]
+            low, high = constants.get(zero), constants.get(one)
+            if low is not None and high is not None and low != high:
+                found[node] = (high, n - 1 - level)
+    return found
+
+
+def _shared(diagram: ResidualDiagram, n: int, *, echo: bool) -> str:
+    """Return the tree, multi-parent residuals named where that is shorter.
+
+    With ``echo`` a node over two constants of height h prints whichever
+    leaf its read picks after a named drain of h ``I`` reads, so both
+    constants' reads stand once (x1 at n=12: 80 -> 69 chars).
+    """
     children = diagram.children
     root = diagram.levels[0][0]
+    echoes = _echoes(diagram, n) if echo else {}
     order = [node for level in reversed(diagram.levels[:n]) for node in level]
     parents = dict.fromkeys(order, 0)
     for node in order:
-        for child in set(children[node]):
-            if child >= 2:
-                parents[child] += 1
+        if node not in echoes:
+            for child in set(children[node]):
+                if child >= 2:
+                    parents[child] += 1
+    reached = {root}
+    for node in reversed(order):
+        if node in reached and node not in echoes:
+            reached.update(children[node])
+    order = [node for node in order if node in reached]
     # Names in node order: ranking by parent count saved 0% at n = 7, 8 and
     # 0.46% at n = 11 (retired 2026-11-27); names stay one letter to n = 10.
     rank = {node: k for k, node in enumerate(n for n in order if parents[n] >= 2)}
+    heights = sorted({h for node, (_, h) in echoes.items() if node in reached})
+    drains = {h: _name(len(rank) + k) for k, h in enumerate(heights)}
+    return min(
+        (_emit(diagram, order, named, echoes, drains) for named in ({}, rank)), key=len
+    )
 
-    def price(named: dict[int, int]) -> tuple[int, bool, bool]:
-        """Return total chars and whether ``Q`` and ``I`` are used."""
-        size = {0: 3, 1: 3}
-        branch = ignore = False
-        total = 0
-        for node in order:
-            zero, one = children[node]
-            cost = [
-                _name_length(named[c]) + 1 if c in named else size[c]
-                for c in (zero, one)
-            ]
-            if zero == one:
-                size[node] = cost[0] + 2
-                ignore = True
-            else:
-                size[node] = cost[0] + cost[1] + 2
-                branch = True
-            if node in named:
-                total += _name_length(named[node]) + 2 + size[node]
-        total += size[root] + len(_BRANCH) * branch + len(_IGNORE) * ignore
-        return total, branch, ignore
 
-    named = min(({}, rank), key=lambda names: price(names)[0])
-    shared, branch, ignore = price(named)
-    if root >= 2 and diagram.constants[root] is None:
-        listed = min(_lists(diagram, n), key=len, default="")
-        if listed and len(listed) < shared:
-            return listed
+def _emit(
+    diagram: ResidualDiagram,
+    order: list[int],
+    named: dict[int, int],
+    echoes: dict[int, tuple[int, int]],
+    drains: dict[int, str],
+) -> str:
+    """Spell the residuals in ``order``, declaring the ``named`` ones."""
+    children = diagram.children
     texts = {0: _LEAF[0], 1: _LEAF[1]}
+    branch = bool(echoes) or any(
+        children[node][0] != children[node][1] for node in order if node >= 2
+    )
+    ignore = bool(drains) or any(
+        children[node][0] == children[node][1] for node in order if node >= 2
+    )
     declarations = [_BRANCH * branch, _IGNORE * ignore]
+    declarations += [f"{name}=[0 {'I.' * h}];" for h, name in drains.items()]
 
     def ref(child: int) -> str:
         return _name(named[child]) + " " if child in named else texts[child]
 
     for node in order:
+        if node < 2:
+            continue
         zero, one = children[node]
-        text = ref(zero) + "I." if zero == one else ref(one) + ref(zero) + "Q:"
+        if node in echoes:
+            bit, height = echoes[node]
+            drain = drains[height]
+            text = f"{_LEAF[bit]}{drain}.{_LEAF[1 - bit]}{drain}.Q:"
+        elif zero == one:
+            text = ref(zero) + "I."
+        else:
+            text = ref(one) + ref(zero) + "Q:"
         if node in named:
             declarations.append(f"{_name(named[node])}={text};")
         else:
             texts[node] = text
-    return "".join(declarations) + texts[root]
+    return "".join(declarations) + texts[diagram.levels[0][0]]
 
 
 def bruijndejx_request(request: GenerationRequest) -> Program:

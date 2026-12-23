@@ -49,7 +49,7 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("Bleh", format(v, "08b")).source) for v in range(256))
-        == 27424
+        == 27226
     )
 
     from esolangs.languages.bleh.tests.oracle_checks import check_accounting_bleh
@@ -73,3 +73,21 @@ def test_node_names_avoid_the_entrypoint_and_the_selectors() -> None:
     names = [_name(i) for i in range(5000)]
     assert len(set(names)) == len(names)
     assert not {"o", "q", "s", "u", "z"} & set(names)
+
+
+def test_interchangeable_inputs_drop_answers_from_a_literal() -> None:
+    """Majority of 12 is 121 chars; a class of weight 5 matches off five bits."""
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(esolangs.generate("Bleh", majority).source) == 121
+    # Inputs 0, 2, 4, 6 and 1, 3, 5, 7 of 9, input 8 ignored: every row.
+    answers = "0010110100111010001101011"
+    table = "".join(
+        answers[(r >> 1 & 0xAA).bit_count() * 5 + (r >> 1 & 0x55).bit_count()]
+        for r in range(512)
+    )
+    artifact = esolangs.generate("Bleh", table)
+    assert "[_,_,_,_,_,r..]=r;" in artifact.source
+    assert "o:x={z::next();x};" in artifact.source
+    for r in range(512):
+        bits = [r >> (8 - j) & 1 for j in range(9)]
+        assert artifact.evaluate(bits).answer == table[r]

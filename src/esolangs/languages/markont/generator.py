@@ -20,9 +20,14 @@ passes' parity, bit r.  O below 2 crosses two MARKET orders, which halts.
 
 The first active block runs, so blocks stand in reverse order of use.
 
+A table symmetric in its essential inputs races a counted book
+(:func:`_counted`): each input is a bid's count, and the bids buy up through
+one SELL a run of equal outputs by one-count.
+
 Size:
-    n=4 parity: 483 chars; n=10 random 1847: 2,575 chars,
-    n=12 random 1847: 7,054 chars.
+    n=4 parity: 373 chars; n=10 random 1847: 2,575 chars,
+    n=12 random 1847: 7,054 chars.  A counted book is at most 17 chars an
+    essential input and 80 a run of equal outputs.
 """
 
 import re
@@ -30,6 +35,7 @@ from collections.abc import Iterator
 from itertools import groupby
 from math import isqrt
 
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -121,7 +127,7 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
         answer = _order("BUY", "O", 1) + _order("SELL", "O", 1)
         body = answer if truth_table[0] == "1" else _HALT
         return _spell(["when(O<1){", *_unread(range(n)), body + "}"])
-    return min(
+    best = min(
         (
             _parts(truth_table, n, *spans)
             for row in range(1, _most_rows(n) + 1)
@@ -130,6 +136,41 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
         ),
         key=_length,
     )
+    if outputs := counted_outputs(read_at(truth_table, used, n), len(used)):
+        best = min(best, _counted(outputs, n, used), key=_length)
+    return best
+
+
+#: Trade O at 1, then halt: the second BUY rests for the SELL to cross.
+_ONE = _order("SELL", "O", 1) + "BUY2O MARKET SELL1O MARKET"
+
+
+def _counted(outputs: str, n: int, used: list[int]) -> list[str | InputSlot]:
+    """Sell A up through the runs of equal ``outputs``, a bid an input.
+
+    Init rests one SELL a run, run j at price ``j + 1`` with the run's
+    length as its count.  A constant BUY and one per essential input, the
+    digit its count, each cross the lowest SELL left, so A's last trade
+    price is one more than the index of the run holding the one-count.
+    ``when(A>j)``, highest first, answers run j and halts; the lowest run
+    needs no block when it answers 0, O's starting price.
+    """
+    runs = [(bit, len(list(same))) for bit, same in groupby(outputs)]
+    top = 10 ** len(str(len(runs))) - 1
+    parts: list[str | InputSlot] = ["when(A<1){"]
+    parts += [_order("SELL", "A", j + 1, size) for j, (_, size) in enumerate(runs)]
+    parts.append(_order("BUY", "A", top))
+    for i in range(n):
+        if i in used:
+            parts += ["BUY", _INPUT, f"A LIMIT{top}"]
+        else:
+            parts += _unread(range(1))
+    parts.append("}")
+    for j in reversed(range(len(runs))):
+        if j or runs[j][0] == "1":
+            body = _ONE if runs[j][0] == "1" else _HALT
+            parts.append(f"when(A>{j}){{{body}}}")
+    return _spell(parts)
 
 
 def _most_rows(n: int) -> int:

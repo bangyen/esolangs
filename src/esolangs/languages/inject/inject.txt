@@ -3,10 +3,10 @@ readto c
 inject c=(.+)/inject t=^.{\1}/
 c;
 c;
-inject t=(.).?/\1
 skipif c
 L;
+inject t=(.).*/\1
 send t
 t;
-0001
+001
 t;

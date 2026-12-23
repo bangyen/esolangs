@@ -1,24 +1,25 @@
 Stack 1
 -------
 
-Initial contents: `h` `!`
+Initial contents: `h` `e` `0` `1`
 
 Rules:
 
 * `h`: halt
-* `0`: push `0` on 6; pop 5
-* `!`: push `0` on 1; push `"` on 2; pop 4
+* `e`: pop 3
+* `0`: pop 1
+* `1`: pop 2
 
 Stack 2
 -------
 
-Initial contents: `h`
+Initial contents: `h` `1` `0`
 
 Rules:
 
 * `h`: halt
-* `1`: push `1` on 6; pop 5
-* `"`: push `0` on 1; push `1` on 2; pop 3
+* `0`: push `0` on 3; pop 1
+* `1`: push `1` on 3; pop 1
 
 Stack 3
 -------
@@ -28,30 +29,10 @@ Initial contents: `h` `0`
 Rules:
 
 * `h`: halt
-* `0`: pop 1
-* `1`: pop 2
+* `0`: push `0` on 4; pop 1
+* `1`: push `1` on 4; pop 1
 
 Stack 4
--------
-
-Initial contents: `h` `1`
-
-Rules:
-
-* `h`: halt
-* `0`: pop 1
-* `1`: pop 2
-
-Stack 5
--------
-
-Initial contents: `h`
-
-Rules:
-
-* `h`: halt
-
-Stack 6
 -------
 
 Initial contents: `0`

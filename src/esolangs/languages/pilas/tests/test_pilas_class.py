@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-from esolangs.languages.pilas.interpreter import run
+import pytest
+
+from esolangs.languages.pilas.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
     Machine,
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 
 def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
@@ -103,8 +106,19 @@ def compile_machine(machine: Machine, start: tuple[int, int]) -> str:
 _run = native_runner(run)
 
 
+def _run_low(code: str) -> str:
+    """Return the output, having checked the heights of the stacks."""
+    machine = _Machine(code, ScriptedIO(""))
+    while not machine.halted:
+        machine.step()
+        first, second = machine.state.stks
+        assert len(first) <= 4
+        assert len(second) <= 3
+    return _run(code)
+
+
 def test_compiled_two_counter_machines_agree_with_a_simulator() -> None:
-    check_compiler(compile_machine, _run)
+    check_compiler(compile_machine, _run_low)
 
 
 def test_a_machine_that_never_halts_runs_forever() -> None:
@@ -113,3 +127,9 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Pilas")
+    assert second == 2 * first

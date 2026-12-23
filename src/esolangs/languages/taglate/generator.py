@@ -7,9 +7,12 @@ leaves it keeps the even ones, and without it the odd ones; either way the
 level ends on the same cell.  Each trip around the queue also folds constants:
 an input becomes ``2**weight`` if it is 1, and their product shifts the leaf.
 
+Interchangeable inputs with at most 16 sums are one leaf, doubled a set
+input's weight in times (:func:`_counted`): majority at n=12 919 -> 85 chars.
+
 Size:
     T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
-    430 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
+    75 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
     The shared route takes mod3_narrow (n=16: 2,808 chars against 8,807).
 """
 
@@ -19,7 +22,13 @@ from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -82,16 +91,22 @@ def _one_input(used: int, n: int, *, inverted: bool) -> str:
 
 
 def _tail_cells(
-    used: list[int], first: int, n: int, *, wide: bool
+    used: list[int],
+    first: int,
+    n: int,
+    *,
+    wide: bool,
+    weights: dict[int, int] | None = None,
 ) -> tuple[list[tuple[str, int]], str]:
     """The factors' cells, as kind and seed value, and the reads among them.
 
     ``used`` are the leaf's inputs, most significant first; inputs from
     ``first`` on are read here, an ignored one into a cell the next trip drops.
+    ``weights`` replace the binary ones.
     """
     cells: list[tuple[str, int]] = []
     reads = []
-    weights = {stream: 1 << k for k, stream in enumerate(reversed(used))}
+    weights = weights or {stream: 1 << k for k, stream in enumerate(reversed(used))}
     for stream in range(first, n):
         constants: list[tuple[str, int]] = []
         if weight := weights.get(stream):
@@ -172,6 +187,32 @@ def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
     return seed + "\n" + "".join(parts) + finish
 
 
+def _counted(truth_table: str, n: int) -> str | None:
+    """Shift one leaf of answers by the sum of weights, or None.
+
+    :func:`counted_lookup`'s table is the leaf, at most 16 answers in a
+    cell; each set input doubles it its weight in times, and the top bit is
+    the answer.
+    """
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is None or len(counted.table) > 16:
+        return None
+    weights = {i: weight for i, weight in enumerate(counted.weights) if weight}
+    factors, reads = _tail_cells([], 0, n, wide=True, weights=weights)
+    cells = [("k", 1 << 15), ("k", 48), *factors]
+    leaf = int(counted.table, 2) << 16 - len(counted.table)
+    seed = "".join(
+        chr(value if value == 48 else _ASTRAL + value)
+        for value in (*(value for kind, value in cells if kind not in "xj"), leaf)
+    )
+    parts = ["ee" + reads + "e"]
+    tail = "".join(kind for kind, _ in cells) + "v"
+    while tail != "kkv":
+        commands, tail = _trip(tail)
+        parts.append(commands)
+    return seed + "\n" + "".join(parts) + "eedai"
+
+
 def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     """Build a Taglate program computing the given truth table.
 
@@ -188,6 +229,8 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     if len(used) == 1:
         return _one_input(used[0], n, inverted=truth_table[0] == "1")
     halving = _halving(used, read_at(truth_table, used, n), n, wide=wide)
+    if wide and (counted := _counted(truth_table, n)) is not None:
+        halving = min(halving, counted, key=len)
     shared = shared_taglate(truth_table, len(halving))
     return shared if shared is not None and len(shared) < len(halving) else halving
 

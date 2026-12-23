@@ -16,7 +16,7 @@ the same, with the names exchanged.
 Size:
     a level line counts to its largest point, ``4m - 1`` for ``m``
     subtables, and its handlers to ``4m'``; poly n on narrow tables
-    (mod3_narrow n=16: 1,402 chars) and quadratic in a level's width.
+    (narrow_automaton(16, 4, 1): 1,579 chars) and quadratic in a level's width.
 """
 
 from __future__ import annotations

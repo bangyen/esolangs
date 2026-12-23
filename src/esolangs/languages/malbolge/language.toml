@@ -120,9 +120,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# The 59,049-word memory is written (self-modifying) and counts whole: a fixed
+# 59,049 x 16 bits, independent of n, which stops at 17.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

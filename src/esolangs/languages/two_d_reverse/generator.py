@@ -1,4 +1,4 @@
-"""2D-Reverse template: a table lookup or a decision diagram, the shortest.
+r"""2D-Reverse template: a table lookup or a decision diagram, the shortest.
 
 Lookup: row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
 ``.`` for 0, a ``1`` after each, leaving memory pointer 1 on a zero cell.
@@ -36,26 +36,43 @@ Edges into a constant halt where they branch.  The mirrored diagram
 ([ablations.mirrored_diagram]) tests with ``x``, 1 north: AND's live path
 then stays on one row, as OR's does, instead of stepping south a level.
 
+Count: a table symmetric in its essential inputs embeds them on one cell,
+with no ``1`` between, so the cell's horizontal value is their count; an
+ignored input is added to memory 2's cell between two swaps.  A staircase
+heading west then tests the cell with ``X`` and takes one off it a step:
+zero leaves south to ``@`` or to ``\+@`` on a row of its own, and the last
+step's nonzero cell is a 1 (:func:`_counted`).  A table symmetric within
+two classes of its inputs, none ignored, counts the second class on memory
+2's cell and runs a staircase for it off each exit (:func:`_classed`).
+
 Size:
     A paired lookup costs at most 1.5 chars per row of the table read, a ``2``
     and on average at most two commands per cell; one row a cell, a ``2`` and
     a ``+s`` per 1.
-    n=4 parity: 133 chars; n=10 random 1847: 2,086 chars (both lookups).
+    n=4 parity: 65 chars; n=10 random 1847: 2,086 chars (both lookups).
     n=14 random 1847: 26,284 chars.
     A diagram costs a few columns a level and three rows a node.
 
 Decisions:
-    The three race on characters, a lookup winning ties.  The diagram
-    wins on narrow tables: parity at n=8 is 401 chars against 549, at
-    n=10 507 against 1,497 (it loses at n=6, 295 against 273), and it
-    loses on random ones.
+    The four race on characters, a lookup winning ties.  The diagram
+    wins on narrow tables (mod3_narrow n=8: 503 chars) and loses on
+    random ones; the count takes every symmetric table tried.
+    Two classes win from eight inputs (two equal classes at n=6: 331
+    chars against the diagram's 267) and are not built with an ignored
+    input, whose count has no cell left.
 """
 
 from collections import Counter
 from itertools import pairwise, product
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.two_d_reverse.descriptor import PAIR, TEMPLATE_CHAR
@@ -238,7 +255,135 @@ def _layout(truth_table: str) -> TemplateLayout:
             diagram = _diagram(truth_table, n, pitch, mirror=mirror)
             if diagram is not None and _chars(diagram) < size:
                 best, size = diagram, _chars(diagram)
+    counts = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if counts is not None:
+        counted = _counted(counts, n, used)
+        if _chars(counted) < size:
+            best = counted
+    elif len(used) == n:
+        for classed in _classed(truth_table, n):
+            if _chars(classed) < size:
+                best, size = classed, _chars(classed)
     return _render(best)
+
+
+def _counted(counts: str, n: int, used: list[int]) -> _Canvas:
+    r"""The staircase answering ``counts[ones]`` for the inputs ``used``.
+
+    Step k's ``X`` sits two columns west and a row north of the last: a
+    nonzero cell turns north onto ``\`` and west over the ``+`` that takes
+    one off it, a zero one turns south down a column nothing else uses
+    (middle band at n=12: 3,833 -> 319 chars).
+    """
+    m = len(used)
+    canvas: _Canvas = {}
+    _put(canvas, 0, 0, "$")
+    x = 1
+    for i in range(n):
+        if i in used:
+            canvas[(x, 0)] = _INPUT
+            x += 1
+        else:
+            # Memory 2's cell collects the ignored inputs and is not read.
+            canvas[(x, 0)], canvas[(x + 1, 0)], canvas[(x + 2, 0)] = "s", _INPUT, "s"
+            x += 3
+    # The top step needs two columns west of its test.
+    east = max(x, 2 * m + 1)
+    bottom = m + 1
+    canvas[(east, 0)] = "\\"
+    canvas[(east, bottom)] = "/"
+    exits = bottom + 1
+    for k in range(m):
+        a, r = east - 1 - 2 * k, bottom - k
+        canvas[(a, r)] = "X"
+        if counts[k] == "0":
+            canvas[(a, r + 1)] = "@"
+        else:
+            _put(canvas, a, exits, "\\+@")
+            exits += 1
+        if k < m - 1:
+            _put(canvas, a - 1, r - 1, "+\\")
+        elif counts[m] == "1":
+            canvas[(a, r - 1)] = "@"
+        else:
+            _put(canvas, a - 2, r - 1, "@+\\")
+    return canvas
+
+
+def _classed(truth_table: str, n: int) -> list[_Canvas]:
+    r"""The staircases of a table symmetric within two classes of its inputs.
+
+    None ignored: one class counts on memory 1's cell and the other, between
+    swaps, on memory 2's.  :func:`_counted`'s staircase takes the first to
+    zero, and exit k swaps the second in and runs a staircase of its own for
+    the answers at k: ``x`` sends zero north to ``@`` or to ``\+CC@``, read
+    west, and nonzero south and west over a ``+``.  Each class leads once
+    (two inputs against ten at n=12: 4,453 -> 990 chars).
+    """
+    classes = counted_lookup(input_weights(truth_table, n))
+    if classes is None or len(set(classes.weights)) != 2:
+        return []
+    weights, answers = classes
+    high = max(weights)
+    sizes = {weight: weights.count(weight) for weight in set(weights)}
+    canvases = []
+    for first in sizes:
+        m, later = sizes[first], sizes[high + 1 - first]
+        step, other = (high, 1) if first == high else (1, high)
+        canvas: _Canvas = {}
+        _put(canvas, 0, 0, "$")
+        x = 1
+        for weight in weights:
+            if weight == first:
+                canvas[(x, 0)] = _INPUT
+                x += 1
+            else:
+                canvas[(x, 0)], canvas[(x + 1, 0)], canvas[(x + 2, 0)] = (
+                    "s",
+                    _INPUT,
+                    "s",
+                )
+                x += 3
+        # The top exit's staircase needs its columns west of it.
+        east = max(x, 2 * (m + later) + 7)
+        bottom = m + 1
+        canvas[(east, 0)] = "\\"
+        canvas[(east, bottom)] = "/"
+        for k in range(m):
+            a, r = east - 1 - 2 * k, bottom - k
+            canvas[(a, r)] = "X"
+            _put(canvas, a - 1, r - 1, "+\\")
+        row = bottom + 2
+        for k in range(m, -1, -1):
+            a = east - 1 - 2 * k
+            by = answers[k * step :: other][: later + 1]
+            if "1" not in by:
+                canvas[(a, 1 if k == m else bottom - k + 1)] = "@"
+                continue
+            if k == m:
+                canvas[(a, 1)] = "/"
+            if "0" not in by:
+                _put(canvas, a - 4, row, "@CC+/")
+                row += 1
+                continue
+            canvas[(a, row)] = "s"
+            canvas[(a, row + 1)] = "/"
+            for j in range(later):
+                b, q = a - 1 - 2 * j, row + 1 + j
+                canvas[(b, q)] = "x"
+                if by[j] == "0":
+                    canvas[(b, q - 1)] = "@"
+                else:
+                    _put(canvas, b - 4, q - 1, "@CC+\\")
+                _put(canvas, b - 1, q + 1, "+/")
+            end = a - 1 - 2 * later
+            if by[later] == "0":
+                canvas[(end, row + 1 + later)] = "@"
+            else:
+                _put(canvas, end - 3, row + 1 + later, "@CC+")
+            row += later + 3
+        canvases.append(canvas)
+    return canvases
 
 
 def _lookup(

@@ -1,9 +1,12 @@
 """Subleq generator tests."""
 
+from unittest.mock import patch
+
 import pytest
 
 import esolangs
 from esolangs.generation.branch_decoder import hoisted_tree
+from esolangs.languages.subleq import generator as subleq_module
 from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -50,6 +53,12 @@ def test_public_candidate_computes_every_small_table(n) -> None:
 
 @pytest.mark.medium
 def test_shared_parity_uses_direct_jumps_at_sixteen_inputs() -> None:
+    """Parity ships the summed read; this pins the tree beneath it."""
+    with patch.object(subleq_module, "subleq_summed", return_value=None):
+        _shared_parity_tree()
+
+
+def _shared_parity_tree() -> None:
     from tests.generators.generator_sections import named_table
 
     for query, rule in (
@@ -62,7 +71,7 @@ def test_shared_parity_uses_direct_jumps_at_sixteen_inputs() -> None:
     n = 16
     table = "".join(str(row.bit_count() & 1) for row in range(1 << n))
     program = subleq(table)
-    assert len(program) == 863
+    assert len(program) == 576
     for row in (0, 1, 16, 255, 65535):
         output, reads, steps = _execute_count(program, f"{row:0{n}b}")
         assert (output, reads) == (table[row], n)

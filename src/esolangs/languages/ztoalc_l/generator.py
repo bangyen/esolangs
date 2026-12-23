@@ -28,8 +28,12 @@ backward from that corridor).  ``choose_m`` keeps stage 2's worst table
 2^(2^m + m) under 2^(n - m - 4) rows, so a row literal of (n - m) log10 2
 digits is shared by 2^m entries and size is O(T): 2^m grows like n.
 
+Where the first n - m inputs interchange, loop 1 sums them instead of
+doubling and sweeps n - m + 1 rows, one a sum (majority at n=12: 92,888 ->
+35,786 chars, the floor K = 2^10 and its ladder).
+
 Size:
-    O(T), falling in steps as m grows: n=4 parity: 18,535 chars, mostly
+    O(T), falling in steps as m grows: n=4 parity: 18,308 chars, mostly
     blank lines below the floor K = 2^9; n=12 random 1847:
     92,773 chars; n=16 random 1847: 1,457,933 chars (22.2 an entry;
     11.3 at n = 20, m = 3).
@@ -244,9 +248,12 @@ def _climb(
     return None
 
 
-def plan(n: int, m: int, n2: int) -> dict[str, object]:
-    """Return every position, from the arity, split and stage-2 width alone."""
-    e2, r = 1 << n2, 1 << (n - m)
+def plan(n: int, m: int, n2: int, rows: int | None = None) -> dict[str, object]:
+    """Return every position, from the arity, split and stage-2 width alone.
+
+    ``rows`` is stage 1's row count where it is not ``2^(n - m)``.
+    """
+    e2, r = 1 << n2, rows or 1 << (n - m)
     b2 = max(n2 + 4, _B0_LOW if n <= _LOW_MAX_N else _B0)
     k = 1 << b2
     l2 = _loop_at(2 * k - 2 * e2)
@@ -346,19 +353,32 @@ def ztoalc_l(truth_table: str) -> str:
         tab2[j * width : (j + 1) * width] = s
     mm = "1" if tab2.count("1") <= tab2.count("0") else "0"
     tests = [b == mm for b in tab2]
-    return _emit(n, m, n2, [ids[s] for s in subs], tests, mm)
+    row_ids = [ids[s] for s in subs]
+    # Interchangeable prefix inputs: a row a count of them, not a prefix.
+    by_count = [row_ids[(1 << c) - 1] for c in range(n - m + 1)]
+    if all(by_count[i.bit_count()] == ident for i, ident in enumerate(row_ids)):
+        return _emit(n, m, n2, by_count, tests, mm, counted=True)
+    return _emit(n, m, n2, row_ids, tests, mm)
 
 
 def _emit(
-    n: int, m: int, n2: int, row_ids: list[int], tests: list[bool], mm: str
+    n: int,
+    m: int,
+    n2: int,
+    row_ids: list[int],
+    tests: list[bool],
+    mm: str,
+    *,
+    counted: bool = False,
 ) -> str:
     """Place every line of the program.
 
     ``row_ids`` names each prefix row's subfunction and ``tests[i]`` says
-    stage-2 row i exits (its bit is the minority ``mm``).
+    stage-2 row i exits (its bit is the minority ``mm``).  With ``counted``
+    loop 1 sums the prefix bits instead of doubling, and a row is a sum.
     """
-    width, r = 1 << m, 1 << (n - m)
-    p = plan(n, m, n2)
+    width, r = 1 << m, len(row_ids)
+    p = plan(n, m, n2, r)
     e2, k = p["E2"], p["K"]
     assert isinstance(e2, int)
     assert isinstance(k, int)
@@ -421,9 +441,9 @@ def _emit(
         put(u // 4, "jump if 1")
     loop(
         l1,
-        ("x += x", "x += input", "k -= 1"),
+        ("" if counted else "x += x", "x += input", "k -= 1"),
         "k",
-        (f"x -= {48 * (r - 1)}", "u[x] = 0"),
+        (f"x -= {48 * (n - m if counted else r - 1)}", "u[x] = 0"),
     )
     size = max(r, e2)
     fill, start = p["fill"], p["start"]

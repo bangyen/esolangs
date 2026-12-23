@@ -1,18 +1,19 @@
 """6-5 Boolean program generator: a decision tree of ``7V`` tests.
 
-:func:`six_five` emits AND with one shared zero exit; other tables use a
-decision tree that folds constant subtrees,
+:func:`six_five` emits AND and NAND with one shared zero exit; other tables
+use a decision tree that folds constant subtrees,
 jumps to its repeated subtrees where that is shorter and shares duplicates
 past the label budget (35).  From six inputs the tree races a walk storing
 two rows a cell, whose first inputs run to a block's mark
 (:func:`_six_five_packed`).  Where its labels overflow, past 29 inputs, a
 plain walk (:func:`_six_five_walk`) takes over, and past 35 one with
 conditional strides (:func:`_six_five_guarded`), so it is total.
-Every route ends at an explicit halt.
+Every route ends at an explicit halt.  A table symmetric in its essential
+inputs races a pointer that counts their ones (:func:`_six_five_counted`).
 
 Size:
-    O(T) worst case, small for structured tables; n=10 parity: 207 chars,
-    n=10 and: 119 chars, n=10 random 1847: 1,140 chars.
+    O(T) worst case, small for structured tables; n=10 parity: 113 chars,
+    n=10 and: 105 chars (NAND 114), n=10 random 1847: 1,139 chars.
     About 7T/8 chars at most from six inputs.
     Constants: n + 11/12 chars and commands.
 
@@ -35,7 +36,8 @@ from esolangs.generation.helpers import (
     subtree_ids,
     subtree_slot,
 )
-from esolangs.generation.projection import input_weights
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import essential_inputs, input_weights, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -90,6 +92,51 @@ def six_five(truth_table: str) -> str:
 
     Node and leaf shapes: ``_NodeEmitter.emit``, :func:`_six_five_leaf`.
     """
+    return _drop_final_halt(_six_five(truth_table))
+
+
+def _drop_final_halt(program: str) -> str:
+    """Drop a closing ``0`` instruction: running off the end also halts."""
+    i = last = 0
+    while i < len(program):
+        last = i
+        i += 2 if program[i] in "78" else 1  # ``7n`` and ``8n`` take an operand
+    return program[:-1] if program[last:] == "0" else program
+
+
+def _six_five(truth_table: str) -> str:
+    plain = _six_five_plain(truth_table)
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    counts = symmetric_outputs(read_at(truth_table, essential, n), len(essential))
+    if counts is None or len(essential) < 2:
+        return plain
+    return min(plain, _six_five_counted(counts, essential, n), key=len)
+
+
+def _six_five_counted(counts: str, essential: Sequence[int], n: int) -> str:
+    """Return the program whose pointer counts the essential inputs' ones.
+
+    The answers by count stand in every other cell left of the origin, the
+    count of all ones nearest it; a read in the cells between steps right
+    on a 1, and the last step lands one cell right, on the count's answer.
+    Majority at n=12: 3,431 -> 125 chars.
+    """
+    # Ones as 1 over blank zeros, or every answer as 5 or 6: the shorter.
+    marks, lift = min(
+        (["62" if bit == "1" else "" for bit in counts], 48),
+        (["6" if bit == "1" else "5" for bit in counts], 43),
+        key=lambda pair: sum(map(len, pair[0])),
+    )
+    paint = "3" + "33".join(reversed(marks)) + "3"
+    reads = "".join(
+        "B" + _SIX_FIVE_TREE_NORMALIZE + "7V1" if k in essential else "B"
+        for k in range(n)
+    )
+    return paint + reads + "13" + _six_five_const(lift) + "A0"
+
+
+def _six_five_plain(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     ones = truth_table.count("1")
     if ones in (0, len(truth_table)):
@@ -99,8 +146,14 @@ def six_five(truth_table: str) -> str:
             + ("66666666" if truth_table[0] == "0" else "666655555")
             + "A0"
         )
-    if ones == 1 and truth_table[-1] == "1":
-        return _six_five_and(n)
+    if truth_table.count(truth_table[-1]) == 1:
+        return _six_five_and(n, negate=truth_table[-1] == "0")
+    used = essential_inputs(truth_table, n)
+    # On its essential inputs alone; one essential input with the last
+    # ignored ties at n=2 (22 chars) and takes more steps.
+    projected = read_at(truth_table, used, n)
+    if (used[-1] == n - 1 or len(used) > 1) and projected.count(projected[-1]) == 1:
+        return _six_five_and(n, negate=projected[-1] == "0", used=used)
     # Identity and reverse: random n=7 10.8% (200 tables), parity/and/or 12-14%;
     # n >= 8 random exceeds the label budget either way, so 0%.
     best = _six_five_chosen(truth_table, _six_five_orders(truth_table))
@@ -112,18 +165,32 @@ def six_five(truth_table: str) -> str:
     return best or _six_five_walk(truth_table)
 
 
-def _six_five_and(n: int) -> str:
+def _six_five_and(
+    n: int, *, negate: bool = False, used: list[int] | None = None
+) -> str:
     """Read all inputs, then test backward through one shared zero leaf.
+
+    A leaf prints the held bit, 31 or 32, plus 17; ``negate`` prints the
+    31 plus 18 and the 32 plus 16 (NAND n=8 118 -> 97 chars).
 
     [ablations.fallthrough_one_arm]: AND alone clears the fixed-window bar.
     The fresh one arm falls through under ``7W``; two labels suffice at
     every arity. No table-dependent search or generic layout flag is needed.
+
+    An ignored input is a bare ``B`` into the cell the next read overwrites;
+    those after the last essential one go to a blank cell two right, ``1B..33``
+    (n=8, last ignored: 106 -> 89 chars).
     """
+    used = list(range(n)) if used is None else used
+    m = len(used)
     # Jump operand 2, then the shared zero marker; n=1 needs only label 1.
-    root = "24" if n > 1 else "1"
-    return (
-        "B13" * (n - 1) + "B9927V8" + root + "665A04" + "39927W81" * (n - 1) + "665A0"
-    )
+    root = "24" if m > 1 else "1"
+    zero, one = ("666A0", "655A0") if negate else ("665A0", "665A0")
+    reads = "".join("B13" if i in used else "B" for i in range(used[-1]))
+    late = n - 1 - used[-1]
+    drop = "1" + "B" * late + "33" if late else ""
+    head = reads + "B992" + drop + "7V8" + root + zero
+    return head + "4" + "39927W81" * (m - 1) + one
 
 
 def _six_five_orders(truth_table: str) -> dict[tuple[int, ...], None]:

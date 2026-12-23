@@ -13,10 +13,19 @@ one stands once, east of it, and the arms above send its code; ``deep``
 shares their own subtables in turn.  Every cut of at most ``_SHARED`` blocks
 races the plain tree ([ablations.shared_blocks]).
 
+A wire-fed block kills its own code just east of its tap, so a label lives
+only from its join to its target's tap.  With every subtable under the root
+shared, :meth:`_Tree.windowed` gives a block the least code no tap in that
+stretch holds: a table symmetric in its inputs has about n^2/2 blocks and
+codes of at most n + 3 (n=12 middle band: 74 -> 12, 42,983 -> 17,030 chars).
+
 An input a node ignores needs no split: its cod swims over the read dot and
 on to the next, which overwrites the bit.  A constant subtable of height h
 splits before its h reads: one copy lands on the dots and dies on ``-``, and
-the other, its value still known, takes the one arm.
+the other, its value still known, takes the one arm.  A node whose halves
+are the two constants echoes instead: it copies its read, one copy drains the
+h reads below on row 2 and the other swims row 4 to the node's split, so the
+h dots stand once, not once a half (x1 at n=7: 332 -> 280 chars).
 
 A wire cod carries a label plus the wire's offset there, the sum of the ops
 west of it.  A label is its target's code or an answer plus 1.  A tap has to
@@ -61,6 +70,7 @@ Decisions:
 
 from collections import Counter
 from functools import cache
+from itertools import count
 from typing import Literal, NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -81,6 +91,9 @@ _TAP = -1
 #: Columns from a trap's first to a join: the trap, a wall, the join.  Its
 #: cells from the exit corner to the wire hold ``_ARM + 3 + rise`` ops.
 _ARM = 4
+#: Columns an echo adds past its drain: the copy, ``-``, a wall, the riser
+#: and a gap, since the riser's corner must not touch the split's arm.
+_ECHO = 5
 
 #: How a node's cod arrives: the start, its parent's row 2, or the wire.
 type _Feed = Literal["start", "row", "wire"]
@@ -98,6 +111,8 @@ class _Block(NamedTuple):
     #: Folded ancestors, read on the way in.
     ignored: int = 0
     reads: int = 0
+    #: Reads a copy drains between the node's read and its split.
+    drain: int = 0
     #: The wire's offset at the origin and at the next block's tap.
     enter: int = _TAP
     leave: int = _TAP
@@ -179,6 +194,8 @@ def _layout(block: _Block, rise: int) -> _Layout:
         split = 3
         ops = _ops(guard, [guard], rest)
     split += block.ignored
+    if block.drain:
+        split += block.drain + _ECHO
     join = _span(ops, split + max(_ARM, label + rest - 3 - rise), rise)
     if other is None and not block.reads:
         return _Layout(split, join, ops, None, "", join)
@@ -210,13 +227,20 @@ class _Tree:
         return below[2 * index], below[2 * index + 1]
 
     def blocks(
-        self, cut: int, *, deep: bool = False, answers: bool = False
+        self,
+        cut: int,
+        *,
+        deep: bool = False,
+        answers: bool = False,
+        echo: bool = False,
+        capped: bool = True,
     ) -> list[_Block] | None:
         """Return the drawing west to east, or ``None`` past ``_SHARED``.
 
         Subtables of ``cut`` inputs are shared, and with ``deep`` every one
         they reach.  With ``answers`` the tree's constants send their answer,
-        as a whole tree's leaves do.
+        as a whole tree's leaves do.  With ``echo`` a node over the two
+        constants echoes its read.
         """
         answers = answers or not cut
         drawn: list[_Block] = []
@@ -250,8 +274,17 @@ class _Tree:
             while halves[0] == halves[1] and not (tree and height == cut + 1):
                 height, index, ignored = height - 1, 2 * index, ignored + 1
                 halves = self.halves(height, index)
-            if height == 1:
-                drawn.append(_Block(code, feed, halves[1] + 1, halves[0] + 1, ignored))
+            if height == 1 or (echo and max(halves) < 2 and (answers or not tree)):
+                drawn.append(
+                    _Block(
+                        code,
+                        feed,
+                        halves[1] + 1,
+                        halves[0] + 1,
+                        ignored,
+                        drain=height - 1,
+                    )
+                )
             elif height == cut + 1 if tree else deep:
                 # The labels are named once every use is counted.
                 share(height, index)
@@ -268,7 +301,7 @@ class _Tree:
         code = top = max(self.n + 1 - cut, cut + 1)
         tree_blocks = len(drawn)
         for height in range(cut, 0, -1):
-            if len(codes) + len(uses[height]) > _SHARED:
+            if capped and len(codes) + len(uses[height]) > _SHARED:
                 return None
             for name, _ in uses[height].most_common():
                 code += 1
@@ -282,6 +315,54 @@ class _Tree:
         if answers:
             return _chain(drawn)
         return self.number(drawn[:tree_blocks], drawn[tree_blocks:], cut, top)
+
+    def windowed(self, *, echo: bool = False) -> list[_Block] | None:
+        """Share every subtable under the root, coded by its label's stretch.
+
+        A label passes the taps between its join and its target's, so a
+        block takes the least code none of the taps east of its westmost
+        emitter holds, and a tap kills the smaller labels that pass it and
+        the answers.  ``None`` if a stretch holds more than ``_SHARED`` taps,
+        which keeps every code, and so a trap's laps, at most ``_SHARED + 3``.
+        """
+        drawn = self.blocks(
+            self.n - 1, deep=True, answers=True, echo=echo, capped=False
+        )
+        if not drawn or any(block.feed != "wire" for block in drawn[1:]):
+            return None
+        at = {block.code: i for i, block in enumerate(drawn) if i}
+        sends = [
+            [at[label] for label in (block.south, block.east) if label in at]
+            for block in drawn
+        ]
+        west = list(range(len(drawn)))
+        for i, targets in enumerate(sends):
+            for j in targets:
+                west[j] = min(west[j], i)
+        if any(j - i - 1 > _SHARED for j, i in enumerate(west)):
+            return None
+        code = [0] * len(drawn)
+        for j in range(1, len(drawn)):
+            held = {code[k] for k in range(west[j] + 1, j)}
+            code[j] = next(c for c in count(3) if c not in held)
+        passing: list[set[int]] = [set() for _ in drawn]
+        for i, targets in enumerate(sends):
+            for j in targets:
+                for k in range(i + 1, j):
+                    passing[k].add(code[j])
+
+        def local(label: int) -> int:
+            return code[at[label]] if label in at else label
+
+        out = []
+        for k, block in enumerate(drawn):
+            east = None if block.east is None else local(block.east)
+            sent = block._replace(south=local(block.south), east=east)
+            if k:
+                kills = {1, 2} | {label for label in passing[k] if label < code[k]}
+                sent = sent._replace(code=code[k], kills=tuple(sorted(kills)))
+            out.append(sent)
+        return _chain(out)
 
     def number(
         self, tree: list[_Block], shared: list[_Block], cut: int, top: int
@@ -420,7 +501,10 @@ class _Canvas:
             self.constant(split, join, block, south)
             self.run(join, x + at.width, at.tap_ops)
             return x + at.width
-        self.reads(range(split - 1 - block.ignored, split))
+        head = split - (block.drain + _ECHO if block.drain else 0)
+        self.reads(range(head - 1 - block.ignored, head))
+        if block.drain:
+            self.echo(head, block.drain, split)
         self.cells[2, split] = "+"
         self.arm(split, south, join)
         # Bit 0 runs along row 2, into the first child's read dot or an arm.
@@ -433,6 +517,18 @@ class _Canvas:
             self.arm(drop, block.east + block.rest(block.east), x + at.east)
             self.run(x + at.east, x + at.width, at.tap_ops)
         return x + at.width
+
+    def echo(self, head: int, drain: int, split: int) -> None:
+        """Copy the read at ``head`` into a drain and a copy rising to the split.
+
+        The drain reads ``drain`` dots and dies; the other swims row 4.
+        """
+        self.cells[2, head] = "+"
+        self.reads(range(head + 1, head + 1 + drain))
+        self.cells[2, head + 1 + drain] = "-"
+        riser = split - 2
+        path = [(3, head), *((4, c) for c in range(head, riser + 1))]
+        self.lay([*path, (3, riser), (2, riser), (2, split - 1)], "")
 
     def constant(self, split: int, join: int, block: _Block, ops: int) -> None:
         """Draw a constant subtable's reads and its one arm."""
@@ -495,18 +591,24 @@ def cod(truth_table: str) -> str:
             for deep in (False, True)
             for answers in (True, False)
         ]
-    raced = [
-        drawn
-        for cut, deep, answers in options
-        if (drawn := tree.blocks(cut, deep=deep, answers=answers))
-    ]
-    counts = [Counter(drawn) for drawn in raced]
-    _, rise, best = min(
-        (_area(count, rise), rise, i)
-        for i, count in enumerate(counts)
-        for rise in _RISES
-    )
-    return _draw(raced[best], rise)
+    # Area ranks the options; the echo's row 4 trims fewer trailing spaces,
+    # so the best of each kind is drawn and the shorter text kept.
+    drawings = []
+    for echo in (False, True):
+        raced = [
+            drawn
+            for cut, deep, answers in options
+            if (drawn := tree.blocks(cut, deep=deep, answers=answers, echo=echo))
+        ]
+        if n > 2 and len(options) > 1 and (drawn := tree.windowed(echo=echo)):
+            raced.append(drawn)
+        _, rise, best = min(
+            (_area(Counter(drawn), rise), rise, i)
+            for i, drawn in enumerate(raced)
+            for rise in _RISES
+        )
+        drawings.append(_draw(raced[best], rise))
+    return min(drawings, key=len)
 
 
 def cod_request(request: GenerationRequest) -> Program:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from esolangs.languages.q_bal.interpreter import run
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import (
@@ -9,7 +11,7 @@ from tests.support.counter_machine import (
     check_compiler,
     check_endless,
 )
-from tests.support.two_stacks import check_stacks
+from tests.support.two_stacks import check_stacks, extra_steps
 
 
 def compile_number(machine: Machine, start: tuple[int, int]) -> str:
@@ -82,3 +84,9 @@ def test_two_stacks_agree_with_a_simulator() -> None:
 
 def test_one_variable_is_enough() -> None:
     check_compiler(compile_number, _run)
+
+
+@pytest.mark.medium
+def test_a_bit_costs_the_same_on_a_higher_stack() -> None:
+    first, second = extra_steps(compile_machine, "Q-BAL")
+    assert second == 2 * first

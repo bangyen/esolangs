@@ -18,14 +18,17 @@ the tape's unstated starting value.
 Balanced, a decision tree folded square (:func:`_tree`) replaces it once
 squarer: the detours are straight runs of up to T/2 cells.
 
+Interchangeable inputs share a weight, so a symmetric table writes its
+answers by count.
+
 Size:
     O(T) characters: 4*2^k+12k+4n+14 for k >= 1 inputs of nonzero weight,
     2 less for each ignored input after the last read one (2n+18 for
-    none); at most 4T+16n+14.  n=4 parity: 142 chars.
+    none); at most 4T+16n+14.  n=4 parity: 106 chars.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import counted_lookup, input_weights
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -42,7 +45,10 @@ _COMPLEMENT = str.maketrans("01", "10")
 
 def _layout(truth_table: str) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
-    weights, table = input_weights(truth_table, n)
+    lookup = input_weights(truth_table, n)
+    # Interchangeable inputs share a weight, a class of g a digit of g + 1
+    # values: majority at n=12 16,590 -> 282 chars.
+    weights, table = counted_lookup(lookup) or lookup
     # Index i's complement sits i + 1 cells below where the inputs start.
     writes = ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
     top: list[TemplateToken] = []

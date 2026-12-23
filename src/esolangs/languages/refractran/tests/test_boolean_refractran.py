@@ -48,7 +48,7 @@ def test_tables_and_reference() -> None:
             table.translate(str.maketrans("01", "10")), n
         ),
     ) as corrupted:
-        assert evaluate_generated("REFRACTRAN", "0001") == "1110"
+        assert evaluate_generated("REFRACTRAN", "0100") == "1011"
         assert corrupted.called
     parity = "01101001"
     compact = esolangs.generate("REFRACTRAN", parity).source

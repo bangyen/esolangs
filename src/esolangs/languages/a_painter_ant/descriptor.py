@@ -57,5 +57,5 @@ LANGUAGE = LanguageDeclaration(
         "is the colour of the cell the ant rests on, "
         "shown by 'o' (on black, a zero) or '@' (on white, a one)",
     ),
-    example=Example(expected="....\n####\n.o.#"),
+    example=Example(expected="...\n###\n.o#"),
 )

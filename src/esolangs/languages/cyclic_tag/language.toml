@@ -14,11 +14,11 @@ qualification = "the high essential inputs pick a block of the table and the low
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 7, "5" = 8, "6" = 8, "7" = 8 }, source_units = 19 }
 "00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 9, "7" = 9 }, source_units = 19 }
-"00110110" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 7, "3" = 8, "4" = 10, "5" = 10, "6" = 11, "7" = 13 }, source_units = 28 }
+"00110110" = { commands_by_row = { "0" = 6, "1" = 8, "2" = 6, "3" = 8, "4" = 8, "5" = 9, "6" = 8, "7" = 11 }, source_units = 23 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 7 }, source_units = 14 }
 "01101001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 8, "4" = 6, "5" = 8, "6" = 8, "7" = 8 }, source_units = 18 }
 "0110100110010110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 9, "4" = 7, "5" = 9, "6" = 9, "7" = 9, "8" = 7, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 11 }, source_units = 23 }
-"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 9, "3" = 9, "4" = 11, "5" = 12, "6" = 12, "7" = 13, "8" = 15, "9" = 15, "10" = 16, "11" = 18, "12" = 18, "13" = 19, "14" = 21, "15" = 21 }, source_units = 48 }
+"1101001101101101" = { commands_by_row = { "0" = 6, "1" = 7, "2" = 11, "3" = 11, "4" = 9, "5" = 10, "6" = 12, "7" = 13, "8" = 11, "9" = 11, "10" = 14, "11" = 16, "12" = 12, "13" = 13, "14" = 17, "15" = 17 }, source_units = 39 }
 "11111110" = { commands_by_row = { "0" = 5, "1" = 6, "2" = 6, "3" = 7, "4" = 6, "5" = 7, "6" = 7, "7" = 9 }, source_units = 17 }
 
 [schemes]
@@ -37,6 +37,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-29" }
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "984b5553b2bc8199362f29fc9ac1955e878fcf01"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 47, after = 29, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.cyclic_tag.generator:cyclic_tag_request"
+notes = "The direct walk took binary place values, or weight 1 each on a table symmetric in its essential inputs. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup), the productions by a count a class; the shorter of the two walks races the blocks and the diagram. Chars at n=6, 8, 10, 12: the first half's count above the second's and the even inputs' above the odd ones' 151 -> 56, 433 -> 83, 1,425 -> 115, 5,077 -> 152; row divisible by 3 151 -> 56, 433 -> 84, 1,425 -> 118, 5,077 -> 156; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,388 programs changed, their 78,048 rows right, every one shorter (best 94.6%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 3 wrong."
 
 [audits]
 trick_prototype = 2026-11-02

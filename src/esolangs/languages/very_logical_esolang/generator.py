@@ -8,15 +8,19 @@ dominator, as ``([x] body) X``.  The basis has no K, so ``[x]`` uses only
 ``B``, ``C``, ``I`` and ``W (G a b)`` for both sides; ``x`` occurs in its
 body, and the ``?`` that drops a branch drops its copy.
 
+An ignored input is ``?II X``, which reads a bit and continues as X: 3
+atoms against ``W ? X``'s 8 (n=8 x1 179 -> 87 chars).
 An ignored last input is read after the leaf instead, by a trailing
 ``? I I`` that every leaf ``O b`` runs before printing.
 
-A dense table instead stores its entries once (:func:`lookup`).
+A dense table instead stores its entries once (:func:`lookup`), and a
+symmetric one its outputs by one-count (:func:`counted`).
 
 Size:
     Linear in T = 2^n: the plain tree is 4T - 1 chars and races every
     binding depth; the lookup's T + 283 plus its numeral wins from n=8.
-    n=8 parity: 391 chars; n=16 parity: 1,095 chars.
+    A counted window over m inputs is m + 507 plus its numeral, from m=9.
+    n=8 parity: 391 chars; n=16 parity: 724 chars.
 
 Decisions:
     Unlambda syntax, 2 chars an atom less one; CC syntax's parentheses cost
@@ -29,6 +33,7 @@ from __future__ import annotations
 from functools import cache
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
+from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -220,10 +225,10 @@ def _build(
                 continue
             zero, one = children[v]
             term = ab.join(ab.join("?", ref(one)), ref(zero))
-            # W ? X is 8 + |X| atoms against 1 + 2|X|.
-            if zero == one and ab.atoms(ref(one)) > 7:
-                # An ignored input: W ? X = ? X X reads and keeps one X.
-                term = ab.join((_W, "?"), ref(one))
+            # ?II X is 3 + |X| atoms against 1 + 2|X|.
+            if zero == one and ab.atoms(ref(one)) > 2:
+                # An ignored input: ?II X = ? X X reads and keeps one X.
+                term = ab.join(_SKIP, ref(one))
             for u in sorted(lets.get(v, ()), key=lambda u: u[0]):
                 term = ab.join(ab.abstract(bound[u], term), made[u])
                 # A let chain at one dominator costs its length per binding.
@@ -255,6 +260,8 @@ def very_logical_esolang(truth_table: str) -> str:
             best = built
     if len(set(truth_table)) > 1:
         best = min(best, lookup(truth_table), key=len)
+        if (window := counted(truth_table)) is not None:
+            best = min(best, window, key=len)
     return best
 
 
@@ -348,6 +355,48 @@ def lookup(truth_table: str) -> str:
         _app(_app(_numeral(n), _STEP), _FINAL) if len(kept) == n else _app(chain, _STEP)
     )
     return f"{'?II' * first}{head}({_CC_B})I{entries}{'(?II)' * (n - 1 - last)}"
+
+
+#: The counted window's selector, by the bracket abstraction above:
+#: ``SEL d s e = d FIN s (s e)`` with ``FIN b a e = ? (b e) a``.  Here
+#: ``d = D_j``, ``D_j k g f x_1..x_j = k (g x_1..x_j) (f x_1..x_j)`` and
+#: ``D_0 = I``, so a selector s of j + 1 entries gives one of j + 2:
+#: ``? (s e_1..e_j+1) (s e_0..e_j)``.
+_WINDOW = (
+    "C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI)"
+    ")(C(G(CC)(GI))))(CI(C(G(CC)(GI))C(C(G(CC)(GI))?)))))I)"
+)
+#: ``STEP k d s = k (NEXT d) (SEL d s)``, ``NEXT d k g f x = d k (g x) (f x)``.
+_WINDOW_STEP = (
+    "C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI)"
+    ")(C(G(CC)(GI))))(C(C(G(CC)(GI)))(C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI)"
+    ")(C(G(CC)(GI))(C(G(C(LI))(CC))))))(C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(G"
+    "I))G))(C(G(CC)(GI))(C(G(CC)(GI)))))))))(C(G(CC)(GI))(C(G(C(LI))(CC)))("
+    "C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI))(C(G(CC)(GI))))(CI(C(G(CC)(GI"
+    "))C(C(G(CC)(GI))?)))))I)))"
+)
+
+
+def counted(truth_table: str) -> str | None:
+    """Keep a window of the outputs by one-count, a read dropping one end.
+
+    For a table symmetric in a run of adjacent essential inputs: CC syntax
+    ``N STEP SEL I I`` then the m + 1 outputs, ``1``/``0`` a char each.  The
+    basis erases only by ``?``, so a 1 read drops the lowest output left
+    and a 0 the highest; the last one prints.  N = m - 1 iterates
+    :data:`_WINDOW_STEP` from ``D_0`` and the one-entry selector, both
+    ``I``, and :data:`_WINDOW` ends it.  Ignored inputs before and after
+    the run are read as in :func:`lookup`.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    if len(kept) < 2 or kept[-1] - kept[0] != len(kept) - 1:
+        return None
+    outputs = counted_outputs(read_at(truth_table, kept, n), len(kept))
+    if outputs is None:
+        return None
+    head = _app(_app(_numeral(len(kept) - 1), _WINDOW_STEP), _WINDOW)
+    return f"{'?II' * kept[0]}{head}II{outputs}{'(?II)' * (n - 1 - kept[-1])}"
 
 
 def very_logical_esolang_request(request: GenerationRequest) -> Program:

@@ -1,7 +1,9 @@
 """Hot Boolean program generator.
 
 AA0 uses the input marker to select the next bit, which chooses between
-two subtrees. Equal halves use A0 twice and keep one subtree. Symmetric
+two subtrees. Equal halves use A0 twice and keep one subtree. A bit over
+two constants may instead pass itself through one drain (:func:`_split`;
+first input alone: 101 to 81 chars at n=12). Symmetric
 tables can instead store one output per set-bit count and take the tail
 on input one. Every table also races :func:`_shared`, which spells each
 distinct subtable once, and :func:`lookup`, which stores every entry.
@@ -48,6 +50,8 @@ def _tree(table: str) -> str:
         if ids[level][lo] == ids[level][hi]:
             pieces.append("A0A0")
             pending.append((level, lo))
+        elif level < n and {ids[level][lo], ids[level][hi]} == {0, 1}:
+            pieces.append(_split(n - level, ids[level][hi]))
         else:
             # AA0 hi lo -> A 1 0 hi lo -> 1 bit 0 hi lo -> bit hi lo.
             pieces.append("AA0(")
@@ -55,14 +59,40 @@ def _tree(table: str) -> str:
     return "".join(pieces)
 
 
-def _profile_list(outputs: str) -> str:
-    """Read into a list cursor, then frame and print its selected head."""
+def _split(count: int, one: int) -> str:
+    """Read a bit, drain ``count`` inputs, print the constant the bit chose.
+
+    ``A0A T`` drops the marker and gives T the bit b; ``T = S (K E) (S (S I
+    (K P)) (K Q))`` is ``E (b P Q)``, the drain E written once, not per branch.
+    """
+    drain = "A0A0" * count
+    high, low = _LEAVES[str(one)], _LEAVES[str(1 - one)]
+    written = f"AA0({drain}{high})({drain}{low})"
+    shared = f"A0A(S(K({drain}))(S(S(0K)(K({high})))(K({low}))))"
+    return min(written, shared, key=len)
+
+
+def _profile_list(
+    outputs: str, used: list[int] | None = None, total: int | None = None
+) -> str:
+    """Read into a list cursor, then frame and print its selected head.
+
+    Each level of the reader reads one input; an ignored one before the last
+    counted input is a level ``S(K(A0A0))``, which reads and drops a bit.
+    One after it is an ``A0A0`` before each printed answer, of which one runs.
+    """
     n = len(outputs) - 1
+    used = list(range(n)) if used is None else used
+    drop = "A0A0" * ((total or used[-1] + 1) - 1 - used[-1])
     # pair b d = S (S I (K b)) (K d); the final cell only needs a head.
     cells = "".join(f"S(S(0K)(K{bit}))(K(" for bit in outputs[:-1])
     data = cells + "K" + outputs[-1] + "))" * n
     # H1 f = f data; H(i+1) f = f (Hi f). AA0 selects tail or identity.
-    reader = "S(0K)(" * (n - 1) + f"S(0K)(K({data}))" + ")" * (n - 1)
+    reader = f"S(0K)(K({data}))"
+    for i in reversed(range(used[-1])):
+        reader = f"S(0K)({reader})" if i in used else f"S(K(A0A0))({reader})"
+    if drop:
+        return reader + f"(AA0(S(0K)(K0))(0K))K({drop}(DDC))({drop}(DCC))"
     return reader + "(AA0(S(0K)(K0))(0K))K(DDC)(DCC)"
 
 
@@ -158,10 +188,14 @@ def _unshared(truth_table: str, n: int) -> str:
     """Return the constant, the tree or the profile list."""
     if (bit := constant_output(truth_table)) is not None:
         return "A0A0" * n + _LEAVES[bit]
-    if n >= 4 and (outputs := counted_outputs(truth_table, n)) is not None:
-        listed = _profile_list(outputs)
+    used = essential_inputs(truth_table, n) or [0]
+    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
+    if n >= 4 and outputs is not None:
+        listed = _profile_list(outputs, used, n)
         # Even an endpoint test needs a growing constant sibling per tree level.
-        if n >= 10:
+        # The tree stays in the race while an input is ignored: a few
+        # essential inputs make it small (49 chars against the list's 103).
+        if n >= 10 and len(used) == n:
             return listed
         return min(_tree(truth_table), listed, key=len)
     return _tree(truth_table)

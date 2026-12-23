@@ -88,9 +88,10 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
+# Flag trees use cells 0..2n; a lookup writes a word of at most 4n^2 rows
+# (n^2 cells of 4 answers): O(n^2) bits, the other inputs fork in code.
 growth = "poly n"
 unit = "bits"
-evidence = "measured"
 
 [resource_evidence.scaling]
 growth = "linear"

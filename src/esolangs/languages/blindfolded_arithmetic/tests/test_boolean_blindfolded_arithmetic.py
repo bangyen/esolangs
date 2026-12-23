@@ -102,7 +102,7 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Blindfolded Arithmetic", 953)
+    assert_interior_prefix_lookup("Blindfolded Arithmetic", 947)
 
 
 def test_the_table_takes_at_most_25_instructions_for_36_rows() -> None:
