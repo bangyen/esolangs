@@ -5,7 +5,10 @@ on a 1 bit it is negated first; the shorter tree ships. Equal residuals share
 one entry; constant subtrees and ignored tests disappear. O(T/n) distinct
 residuals have O(n)-digit addresses. A lookup stores a bit a row or a digit
 a row pair; large tables use packed chunks. A table symmetric in its
-essential inputs also races a summed read (:mod:`summed_reads`).
+essential inputs also races a summed read (:mod:`summed_reads`); one
+symmetric only within classes of inputs counts each class in its own cell
+and tests them class by class (n=12, first half's count above the
+second's: 661 -> 376 chars).
 Unused byte-I/O branch operands are zero; literal-bearing constant cells stay.
 
 Size:
@@ -22,7 +25,7 @@ from esolangs.generation.helpers import _validate_truth_table, in_input_order
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.packed_decoder import _packed_nonconstant, _sbleq_constant
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.summed_reads import subleq_summed
+from esolangs.generation.summed_reads import subleq_classed, subleq_summed
 from esolangs.runtime._program import Program
 
 
@@ -36,7 +39,7 @@ def subleq(truth_table: str) -> str:
         in_input_order(truth_table, partial(_subleq_shared, flip=flip))
         for flip in (False, True)
     )
-    summed = subleq_summed(truth_table, n)
+    summed = subleq_summed(truth_table, n) or subleq_classed(truth_table, n)
     return min(lookup, *trees, *([summed] if summed else []), key=len)
 
 

@@ -11,7 +11,7 @@ execution = 20
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "shared direct-jump residual DAG or projected bit or packed lookup; a table symmetric in its essential inputs sums its reads into one count cell"
+qualification = "shared direct-jump residual DAG or projected bit or packed lookup; a table symmetric in its essential inputs sums its reads into one count cell; one symmetric only within classes of inputs counts each class in its own cell and tests them class by class"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 8 }, source_units = 80 }

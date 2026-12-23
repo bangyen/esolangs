@@ -12,7 +12,15 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _ASCII_ONE, _ASCII_ZERO
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
+
+#: A count tree's node, its level and children; a child is a node or an answer.
+type _Node = tuple[int, tuple[_Node | str, ...]]
 
 
 def _counted(table: str, n: int) -> tuple[list[bool], str, list[int]] | None:
@@ -60,6 +68,96 @@ def subleq_summed(table: str, n: int) -> str | None:
     # The second block runs off the end, which halts.
     cells += [3 + low, -1, 0, 0, 0, -1, 4 - low, -1, 0]
     return " ".join(map(str, cells))
+
+
+def subleq_classed(table: str, n: int) -> str | None:
+    """The Subleq program counting each class of interchangeable inputs apart.
+
+    None where no two inputs interchange or all do.  A class has its own
+    count cell, and the answers by class counts (:func:`counted_lookup`) are
+    a tree with one level a class: a node tests its count against the
+    changes of its children, highest first, as :func:`subleq_summed` does,
+    and equal subtrees share one node.  A node whose children agree is
+    skipped; its lowest child follows it or is jumped to.
+    """
+    essential = essential_inputs(table, n)
+    classes = counted_lookup(input_weights(table, n, essential=essential))
+    if classes is None:
+        return None
+    weights, answers = classes
+    digits = sorted({weight for weight in weights if weight}, reverse=True)
+    if len(digits) < 2:
+        return None
+    sizes = [weights.count(digit) for digit in digits]
+    nodes: dict[_Node, list[int]] = {}
+
+    def resolve(level: int, part: str) -> _Node | str:
+        if level == len(digits):
+            return part
+        step = digits[level]
+        children = tuple(
+            resolve(level + 1, part[at : at + step]) for at in range(0, len(part), step)
+        )
+        if len(set(children)) == 1:
+            return children[0]
+        nodes[level, children] = [
+            c for c in range(sizes[level], 0, -1) if children[c] != children[c - 1]
+        ]
+        return level, children
+
+    def gaps(node: _Node) -> list[int]:
+        cuts = nodes[node]
+        return [top[node[0]] - cuts[0], *(h - low for h, low in pairwise(cuts))]
+
+    root = resolve(0, answers)
+    top = [0] * len(digits)
+    for (level, _), cuts in nodes.items():
+        top[level] = max(top[level], cuts[0])
+    constants = sorted({gap for node in nodes for gap in gaps(node) if gap})
+    counts = 6
+    held = counts + len(digits)
+    code = held + len(constants)
+    starts = [_ASCII_ZERO * size + cut for size, cut in zip(sizes, top, strict=True)]
+    cells: list[int | _Node | str] = [
+        0,
+        0,
+        code,
+        _ASCII_ZERO,
+        _ASCII_ONE,
+        0,
+        *starts,
+        *constants,
+    ]
+    for weight in weights:
+        cells += [-1, 5, 0]
+        if weight:
+            cells += [5, counts + digits.index(weight), len(cells) + 3]
+    placed: dict[_Node | str, int] = {}
+
+    def place(node: _Node) -> None:
+        placed[node] = len(cells)
+        level, children = node
+        for cut, gap in zip(nodes[node], gaps(node), strict=True):
+            constant = held + constants.index(gap) if gap else 0
+            cells.extend([constant, counts + level, children[cut]])
+        low = children[0]
+        if not isinstance(low, str) and low not in placed:
+            place(low)
+        else:
+            cells.extend([0, 0, low])
+        for child in children:
+            if not isinstance(child, str) and child not in placed:
+                place(child)
+
+    assert not isinstance(root, str)
+    place(root)
+    placed["0"] = len(cells)
+    placed["1"] = len(cells) + 6
+    # The second block runs off the end, which halts.
+    cells += [3, -1, 0, 0, 0, -1, 4, -1, 0]
+    return " ".join(
+        str(cell if isinstance(cell, int) else placed[cell]) for cell in cells
+    )
 
 
 def sbleq_summed(table: str, n: int) -> str | None:
