@@ -244,7 +244,7 @@ def test_requested_width_builds_the_exact_grid(
     ("table", "shape"),
     [
         ("1" * 16, (20, 3, 6)),
-        ("0010001010001001", (78, 7, 14)),  # the crossing's side + 2 wins
+        ("0010001010001001", (74, 7, 13)),  # the crossing's side + 2 wins
         (_seeded(6), (130, 8, 16)),
         (_seeded(7), (143, 8, 19)),
         (_seeded(11), (484, 15, 32)),
@@ -258,11 +258,16 @@ def test_balanced_grid_is_the_smallest_square(
 
 
 def test_the_plain_build_never_exceeds_the_torus_width() -> None:
-    # The _seeded(9) header is 81 cells: the fit check's cap at the
-    # torus width sends it to the folded build (592 cells) instead of
+    # The _seeded(10) header is 82 cells: the fit check's cap at the
+    # torus width sends it to the folded build (1,111 cells) instead of
     # emitting a row the 80-wide playfield would refuse.
-    program = _plain_befunge(_seeded(9), "&\\2*+" * 9, 81)
-    assert _shape(program) == (592, 8, 80)
+    program = _plain_befunge(_seeded(10), "&\\2*+" * 10, 81)
+    assert _shape(program) == (1111, 14, 80)
+
+
+def test_the_packed_grid_wins_wherever_it_fits_the_request() -> None:
+    # The plain grid is 17 rows of 77, so a width of 80 takes 4 packed rows of 80.
+    assert _shape(befunge(_seeded(9), 80))[1:] == (4, 80)
 
 
 def test_a_header_exactly_as_wide_as_the_request_stays_plain() -> None:
@@ -364,7 +369,7 @@ def _check_one_row_nibbles() -> None:
             assert io.past_end == 0
             assert io.input_num() == 7
             totals[2] += steps
-    assert totals == [21514, 9966, 41520]
+    assert totals == [19482, 7314, 34912]
     # A reversed selector exponent fails this asymmetric two-input function.
     program = befunge("0010")
     header, _data = program.split("\n")

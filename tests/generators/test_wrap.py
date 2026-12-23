@@ -368,6 +368,10 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                 assert set(expected.split()) <= {"0", "1"}
                 expected = esolangs.read_answer(language.name, expected)
                 assert expected == table[combo]
+            if name == "befunge":
+                # ``.`` prints a space after the digit and ``,`` a bare cell.
+                assert expected in (table[combo], table[combo] + " ")
+                expected = table[combo]
             for width in widths:
                 folded = _laid_out(example, emitted[width], bits, width)
                 relaid += folded != compact
@@ -377,6 +381,8 @@ def test_width_honouring_layout_computes_the_same_thing(name: str) -> None:
                     assert len(actual.split()) == arity + 1
                     assert set(actual.split()) <= {"0", "1"}
                     actual = esolangs.read_answer(language.name, actual)
+                if name == "befunge":
+                    actual = actual.removesuffix(" ")
                 assert actual == expected, (
                     f"{name}: laying {label} out to width {width} changed the "
                     f"answer for inputs {bits}"

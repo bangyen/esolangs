@@ -8,7 +8,8 @@ neither half constant, a constant quarter of the first two inputs is too.
 A table symmetric in its essential inputs adds them instead: the count is
 compared, masked for parity, or indexes the ``m + 1`` answers by count
 (:func:`_symmetric`).  Inputs that interchange only within classes share a
-weight, and the table is one answer a tuple of class counts.
+weight, and the table is one answer a tuple of class counts; up to 80 answers
+are one row, read at the weighted sum itself (two classes of six: 79 chars).
 
 Size:
     O(T) cells, O(n) executed commands, no branch or loop; n=4 parity: 11
@@ -40,6 +41,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -47,14 +49,14 @@ from esolangs.generation.wrap import balance_score
 from esolangs.languages.befunge.descriptor import check_arity as _check_cap
 from esolangs.runtime._program import Program
 
-#: ``6 * 8``: Befunge has no multi-digit literal, so 48 is built arithmetically.
-_ASCII_ZERO = "68*"
 _END = ".@"
+#: A table cell is its answer's character.
+_END_CELL = ",@"
 
 #: Header cells beyond the input reads: narrow (single-digit columns), wide
 #: (two-digit columns), packed (two-digit columns plus the six-bit decode).
-_BOUND_NARROW = 22
-_BOUND_WIDE = 34
+_BOUND_NARROW = 18
+_BOUND_WIDE = 30
 _BOUND_PACKED = 64
 
 #: Projected-count cap for the natural layout: a table whose projection
@@ -77,20 +79,7 @@ def _header_rows(bound: int, columns: int) -> int:
 
 def _header(reads: str, width: str, offset: str) -> str:
     """Return the lookup header: fold ``reads`` into an index, print ``g`` at it."""
-    return (
-        "0"
-        + reads
-        + ":"
-        + width
-        + "%\\"
-        + width
-        + "/"
-        + offset
-        + "+g"
-        + _ASCII_ZERO
-        + "-"
-        + _END
-    )
+    return "0" + reads + ":" + width + "%\\" + width + "/" + offset + "+g" + _END_CELL
 
 
 def _natural_befunge(table: str, reads: str) -> str:
@@ -130,8 +119,8 @@ def _symmetric(truth_table: str, n: int) -> list[str]:
 
     ``&&+&+`` leaves the count of ones (``&&*&*`` their AND).  A threshold
     compares it, parity masks it; any other profile is a row read by ``g``
-    at the count, or an integer divided by the product of ``1 + bit`` on
-    one row.  Majority at n=12: 853 -> 27 cells.
+    at the count (:func:`_summed_rows`), or an integer divided by the product
+    of ``1 + bit`` on one row.  Majority at n=12: 853 -> 27 cells.
     """
     weights, table = input_weights(truth_table, n)
     m = sum(map(bool, weights))
@@ -141,12 +130,15 @@ def _symmetric(truth_table: str, n: int) -> list[str]:
         if classes is None:
             return []
         # Interchangeable inputs share a weight: a class is one digit.
-        reads, seen = [], False
-        for weight in classes.weights:
-            scale = _literal(weight) + "*" if weight > 1 else ""
-            reads.append(f"&{scale}{'+' * seen}" if weight else "&$")
-            seen = seen or bool(weight)
-        return [_lookup_grid(classes.table, "".join(reads))]
+        reads = weighted_sum(
+            classes.weights,
+            lambda factor: _short(factor) + "*",
+            read="&",
+            skip="&$",
+            lead="&",
+        )
+        grids = _summed_rows(reads, classes.table)
+        return grids or [_lookup_grid(classes.table, reads)]
 
     def fold(first: str, later: str) -> str:
         reads, seen = [], False
@@ -166,7 +158,30 @@ def _symmetric(truth_table: str, n: int) -> list[str]:
     if profile == ((low + profile[1]) * m)[: m + 1]:
         return [total + "2%" + negate + _END]
     product = fold("&1+", "&1+*") + _literal(int(profile[::-1], 2)) + "\\/2%" + _END
-    return [total + "1g" + _ASCII_ZERO + "-" + _END + "\n" + profile, product]
+    return [*_summed_rows(total, profile), product]
+
+
+def _summed_rows(reads: str, table: str) -> list[str]:
+    """The grids whose ``table`` is one row of the torus: under ``reads``, or after."""
+    if len(table) > 80:
+        return []
+    grids = [reads + "1g" + _END_CELL + "\n" + table]
+    column = len(reads) + len("9+0g,@")
+    while len(code := f"{reads}{_short(column)}+0g{_END_CELL}") > column:
+        column += 1
+    if column + len(table) <= 80:
+        grids.append(code.ljust(column) + table)
+    return grids
+
+
+def _short(value: int) -> str:
+    """Push ``value`` as a digit, a product of two, one plus a digit, or in decimal."""
+    forms = [_literal(value)]
+    for a in range(2, 10):
+        q, r = divmod(value, a)
+        if q <= 9:
+            forms.append(f"{a}{q}*" + (f"{r}+" if r else ""))
+    return min(forms, key=len)
 
 
 def _constant_halves(truth_table: str, n: int) -> list[tuple[str, int, str]]:
@@ -289,7 +304,7 @@ class _Lookup:
         # The six-bit/plain race saved 40-50% by area at n=8/9 before
         # nibbles took the 8-input default ([ablations.six_bit_packing]).
         packed = _packed_befunge(self.table, self.reads, width, data=self.packed)
-        return packed if _wins(packed, plain) else plain
+        return packed if _wins(packed, plain, width or 0) else plain
 
 
 def _one_row_nibbles(table: str, weights: Sequence[int]) -> str:
@@ -344,11 +359,11 @@ def _area(program: str) -> tuple[int, int]:
     return len(rows) * widest, widest
 
 
-def _wins(candidate: str, incumbent: str) -> bool:
-    """Return whether ``candidate`` has strictly less area and is no wider."""
+def _wins(candidate: str, incumbent: str, width: int = 0) -> bool:
+    """Return whether ``candidate`` has less area and is no wider, or fits ``width``."""
     area, widest = _area(candidate)
     base_area, base_widest = _area(incumbent)
-    return area < base_area and widest <= base_widest
+    return area < base_area and widest <= max(base_widest, width)
 
 
 def _plain_befunge(table: str, reads: str, width: int | None) -> str:
