@@ -47,7 +47,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -112,26 +112,21 @@ def stisp(truth_table: str) -> str:
 
 def _layout(truth_table: str) -> TemplateLayout:
     plain = _plain_layout(truth_table)
-    counted = _counted(truth_table)
-    if counted is not None and len(counted.source) < len(plain.source):
-        return counted
-    return plain
+    if constant_output(truth_table) is not None:
+        return plain
+    lookup = input_weights(truth_table, _validate_truth_table(truth_table))
+    counted = filter(None, map(_counted, counted_lookups(lookup)))
+    return min([plain, *counted], key=lambda layout: len(layout.source))
 
 
-def _counted(truth_table: str) -> TemplateLayout | None:
-    """Drop one answer from a list for each set input of a class, or None.
+def _counted(counted: WeightedLookup) -> TemplateLayout | None:
+    """Drop its weight in answers from a list for each set input, or None.
 
-    The head is :func:`counted_lookup`'s table as a list.  A frame leaves
+    The head is one of :func:`counted_lookups`' tables as a list.  A frame leaves
     it on ``0`` and on ``1`` drops its input's weight in answers, one block
     a weight; an ignored input's block keeps the list either way.  A last
     frame takes the first answer left.
     """
-    n = _validate_truth_table(truth_table)
-    if constant_output(truth_table) is not None:
-        return None
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return None
     blocks = dict(
         zip(sorted(set(counted.weights)), "sbcdfghijkmnpqruvwz", strict=False)
     )

@@ -15,7 +15,7 @@ admitted = 2026-10-20T08:45:53-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "through four inputs minority-row equations may match the input list once; from six inputs the diagram races a fixed-size lookup, from eight one nested list of answer words a prefix; heads are named atoms or bounded literal pairs selected by native pattern equations; where two inputs interchange a list of answers by class count races them, one frame more"
+qualification = "through four inputs minority-row equations may match the input list once; from six inputs the diagram races a fixed-size lookup, from eight one nested list of answer words a prefix; heads are named atoms or bounded literal pairs selected by native pattern equations; where two inputs interchange, or few weighted sums decide the table, a list of answers by class count or sum races them, one frame more"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 1, "1" = 1, "2" = 1, "3" = 1, "4" = 1, "5" = 1, "6" = 1, "7" = 1 }, source_units = 36 }
