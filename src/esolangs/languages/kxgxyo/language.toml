@@ -12,19 +12,19 @@ archive_context = {}
 [ablations.last_level_answer_20261202]
 kind = "measurement"
 witness = { arity = 7, rule = "random", seed = 1847 }
-source = { value = 459, unit = "chars" }
+source = { value = 500, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-02
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
-notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired.  From 2026-12-04 the shared route takes n=10 random 1847 (7,667 chars), and from 2026-12-20 the stored lookup takes random tables from n=5, so the witness pins the shipped lookup (459 against the tree's 1,297)."
+notes = "a last-level node with halves 01 prints 48 plus the byte read and spins on it (a k 48 x g y z r, 17 chars with its separator against 32 for a node and two leaves): 11203 chars against 13093 without it (n=10 random 1847). Over 200 random tables a seed it saves 12.80%, 12.42%, 12.51% and 12.57% at n=7..10. The one-branch leaf that spun on the input byte (k 49 y z r) saved 3.45% and 3.38% at n=7, 8 and was retired.  From 2026-12-04 the shared route takes n=10 random 1847 (7,667 chars), and from 2026-12-20 the stored lookup takes random tables from n=5, so the witness pins the shipped lookup.  Since 2026-12-23 inputs are the characters 0 and 1, which adds 48 to each read: the node is a g y z r, and the lookup is 500 against the tree's 1,441; the figures before are on bytes 0 and 1."
 
 [ablations.stored_lookup]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 24327, after = 5079, unit = "chars" }
+source = { before = 24327, after = 5138, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
@@ -44,7 +44,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 122
+size = 131
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -53,7 +53,7 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 arity = 10
 rule = "random"
 seed = 1847
-size = 1652
+size = 1702
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -62,7 +62,7 @@ construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 5079
+size = 5138
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
@@ -79,7 +79,7 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "each input is a byte 0 or 1; a tree node `a z <one> r <zero>` never leaves its one-branch, since with no negative literal a nonzero top never returns to zero, and each leaf prints its digit and spins in `z r`; a stored lookup pushes the table first, in groups that sum to -1, so adding a group to the counter drops it and counts one down, then each further input drops half a group, and the last ones add to an entry that is a position in a de Bruijn string, read by a nested countdown; a shared route holds the subtable id on the stack and merges points with equal children by a loop adding w to every id but c"
+qualification = "a tree pushes a -48 for each test on its deepest path, so a node `a x z <one> r <zero>` tests its bit, and never leaves its one-branch, since each leaf prints its digit and spins in `z r` on a nonzero top; a stored lookup pushes the table first, in groups that sum to -1, so adding a group to the counter drops it and counts one down, then each further input drops half a group, and the last ones add to an entry that is a position in a de Bruijn string, read by a nested countdown; a shared route holds the subtable id on the stack and merges points with equal children by a loop adding w to every id but c"
 
 [resource_evidence]
 version = 3
@@ -102,11 +102,11 @@ growth = "linear"
 unit = "characters"
 
 [generator_sizes]
-"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 60 }
-"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 58 }
-"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 81 }
-"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 54 }
-"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 94 }
-"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 122 }
-"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 148 }
-"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 68 }
+"00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 67 }
+"00001100" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 72 }
+"00110110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 87 }
+"0110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3], source_units = 61 }
+"01101001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 103 }
+"0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 131 }
+"1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 173 }
+"11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 77 }

@@ -44,10 +44,8 @@ LANGUAGE = LanguageDeclaration(
     ).with_native_plan(),
     backend=DeferredBackend(_backend),
     contract=BooleanContract(
-        # A byte 0 is a zero a ``z`` test sees with no arithmetic.
-        alphabet=("\x00", "\x01"),
         input_shape="char_stream",
-        note="Bytes 0/1 encode inputs; the program prints its answer, "
+        note="The program prints its answer, "
         "then spins in a loop that only an exact repeat ends.",
     ),
 )

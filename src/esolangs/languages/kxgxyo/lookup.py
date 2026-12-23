@@ -5,7 +5,8 @@ lie in groups of ``2^q`` over one closing number that makes the group sum to
 -1, so a pass that adds a whole group to ``c`` (``z x x .. x r``) both discards
 the group and takes one off ``c``: no swap is needed to hold a counter above
 the entries it drops.  Each of the next ``q`` inputs ``b`` halves the group,
-dropping the upper half if 1 (``a z o .. o k 0 r x``).
+dropping the upper half if 1 (``a k -48 x z o .. o k 0 r x``).  A character
+is 48 plus its bit; where inputs add up, one constant takes off all their 48s.
 
 An entry answers the last ``m`` inputs: it is where its ``2^m`` bits start in
 a de Bruijn string, so those inputs add their own number to it and leave the
@@ -37,6 +38,13 @@ from esolangs.generation.projection import (
 
 #: Entries of 2^4 rows would need a 65,551-rung countdown.
 _WIDEST = 3
+
+#: An input character's code is this plus its bit.
+_ZERO = ord("0")
+
+
+def _shift(by: int) -> str:
+    return f"k {by} x"
 
 
 def _answer(bit: str) -> str:
@@ -90,14 +98,18 @@ def _program(
         if rank < p:
             out.append("a" if rank == 0 else "g x a x")
             if rank == p - 1:
+                # Each read added 48, doubled with the bits after it.
+                out.append(_shift(-_ZERO * ((1 << p) - 1)))
                 out.append("z" + " x" * (group + 1) + " r x")
         elif rank < p + q:
             # The bit itself goes with the half it drops.
             half = 1 << (p + q - 1 - rank)
-            out.append("a z" + " o" * (half + 1) + " k 0 r x")
+            out.append(f"a {_shift(-_ZERO)} z" + " o" * (half + 1) + " k 0 r x")
         else:
             out.append("a" + " g x" * (p + q + m - 1 - rank) + " x")
         rank += 1
+    if m:
+        out.append(_shift(-_ZERO * ((1 << m) - 1)))
     return " ".join([*out, answer])
 
 
@@ -120,5 +132,7 @@ def lookup_kxgxyo(truth_table: str) -> str | None:
     if counted := symmetric_lookup(WeightedLookup(weights, table)):
         reads = iter(["a"] + ["a x"] * u)
         sums = [next(reads) if weight else "a o" for weight in weights]
-        programs.append(" ".join([*sums, _countdown(counted.table)]))
+        programs.append(
+            " ".join([*sums, _shift(-_ZERO * u), _countdown(counted.table)])
+        )
     return min(programs, key=len, default=None)

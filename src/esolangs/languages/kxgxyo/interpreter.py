@@ -27,10 +27,9 @@ Decisions:
     * ``z`` peeks: the page's loop ``k 3 z k 1 x r`` "checks the top stack
       value before each iteration", and its ``k 1 x`` adds to the 3, so a
       nonzero test leaves the value.  The zero case is unstated; it peeks
-      too.  A generated tree never runs past a zero test whose value is
-      read again, and a generated shared program reads it only by an ``x``
-      onto a reservoir zero, so both answer under either reading.  A
-      generated lookup needs the peek.
+      too.  A generated shared program reads that zero only by an ``x``
+      onto a reservoir zero, so it answers under either reading.  A
+      generated tree or lookup needs the peek.
     * ``k`` takes an optional ``-``: the page says "integer"; decimal
       notation spells a negative one with a sign.
     * EOF pushes 0 (unstated; the registry's empty-input value).
