@@ -36,7 +36,8 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
-    counted_lookup,
+    WeightedLookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -258,19 +259,26 @@ def counted_layout(truth_table: str) -> TemplateLayout | None:
     n = len(truth_table).bit_length() - 1
     kept = essential_inputs(truth_table, n)
     outputs = counted_outputs(read_at(truth_table, kept, n), len(kept))
-    weights: tuple[int, ...] = tuple(int(i in kept) for i in range(n))
-    if not outputs:
-        classed = counted_lookup(input_weights(truth_table, n))
-        if classed is None:
-            return None
-        weights, outputs = classed
+    if outputs:
+        return _stepped(
+            WeightedLookup(tuple(int(i in kept) for i in range(n)), outputs)
+        )
+    lookups = counted_lookups(input_weights(truth_table, n))
+    return min(
+        map(_stepped, lookups), key=lambda layout: len(layout.source), default=None
+    )
+
+
+def _stepped(lookup: WeightedLookup) -> TemplateLayout:
+    """Step each set input's weight past the outputs by their sum."""
+    weights, outputs = lookup
     parts: list[str | InputSlot] = [
         ">".join("*" * (bit == "1") for bit in outputs) + ">"
     ]
     for weight in weights:
         step = _MOVE[0] + ">" * weight + _MOVE[1] + ">"
         parts += [_INPUT, step if weight else ">"]
-    parts.append("<" * (n + len(outputs)))
+    parts.append("<" * (len(weights) + len(outputs)))
     return layout_fragments(parts)
 
 

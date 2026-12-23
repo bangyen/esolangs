@@ -58,7 +58,7 @@ def check_boolean_tables() -> None:
                 n3_source += len(esolangs.generate("Retrograde", table).source)
     # 12,399 before the stored lookup, 11,943 before the complement route,
     # 11,599 before the left answer cell.
-    assert n3_source == 11534
+    assert n3_source == 11532
     from esolangs.languages.retrograde.descriptor import PAIR
     from esolangs.languages.retrograde.generator import _layout
 
