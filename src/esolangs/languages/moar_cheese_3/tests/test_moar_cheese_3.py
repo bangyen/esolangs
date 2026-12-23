@@ -11,6 +11,7 @@ from esolangs.languages.moar_cheese_3.generator import _lookup
 from esolangs.languages.moar_cheese_3.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import run_until_halt_or_cycle
+from tests.support.generator_support import assert_two_halves
 
 
 def _out(code: str) -> str:
@@ -178,3 +179,8 @@ def test_a_constant_quarter_ships_from_eleven_inputs() -> None:
         for row in [*range(0, 2048, 73), 2047]:
             inputs = [row >> k & 1 for k in reversed(range(11))]
             assert artifact.evaluate(inputs).answer == table[row]
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 2,145 chars as one lookup."""
+    assert_two_halves("moar cheese :3", 678)

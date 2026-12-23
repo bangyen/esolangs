@@ -13,7 +13,8 @@ adds them in X and jumps to the count's label: the labels of the ones sit
 before ``!31@`` and the rest before ``!30@``.  Inputs the table cannot tell
 apart otherwise add a weight a class, wherever some choice of them leaves
 each sum mod 16 one answer ([ablations.class_weights]).  So do signed weights,
-taken mod 16.
+taken mod 16.  Where the leading inputs leave only two tables, a bracketed
+lookup finds which, for a second to read first.
 
 Size:
     O(T) characters, n=4 parity: 32 chars, n=8 and: 81 chars,
@@ -34,6 +35,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -41,9 +43,37 @@ from esolangs.runtime._program import Program
 
 def nybbleist_request(request: GenerationRequest) -> Program:
     """Emit the shorter of the plain program and its constant-subtree split."""
-    shipped = _program(request.table)
-    folded = _folded(request.table)
-    return folded if folded is not None and len(folded) < len(shipped) else shipped
+    table = request.table
+    forms = [_program(table), _folded(table)]
+    n = len(table).bit_length() - 1
+    forms += [_split(bit, rest) for _, bit, rest in split_tables(table, n)]
+    return min(filter(None, forms), key=len)
+
+
+def _split(bit: str, rest: str) -> str | None:
+    """Let the table ``bit``'s lookup, in brackets, stand for ``rest``'s first read.
+
+    It leaves the answer in Y, which ``rest`` reads its first input into or
+    adds from there to a cleared X
+    (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    m, n = (len(table).bit_length() - 1 for table in (bit, rest))
+    kept = essential_inputs(rest, n)
+    first = _lookup(read_at(bit, used := essential_inputs(bit, m), m), used, m)
+    first = f"[{first.removesuffix(_PRINT)}]"
+    forms = [_counted(sums, weights) for weights, sums in _sums(rest, n)]
+    if len(kept) > 2:
+        forms.append(_lookup(read_at(rest, kept, n), kept, n))
+    return min(
+        (
+            first + "^XX" + form[4:]
+            if form.startswith("?Y?Y")
+            else first + form.replace("?X?X", "^XX+XY", 1)
+            for form in forms
+        ),
+        key=len,
+        default=None,
+    )
 
 
 def _folded(table: str) -> str | None:
@@ -108,13 +138,19 @@ def _program(table: str) -> str:
     reduced = read_at(table, essential, arity)
 
     lookup = _lookup(reduced, essential, arity)
+    counts = [_counted(sums, weights) for weights, sums in _sums(table, arity)]
+    return min([lookup, *counts], key=len)
+
+
+def _sums(table: str, arity: int) -> list[tuple[list[int], dict[int, str]]]:
+    """Return the weights whose sum mod 16 fixes the answer, and the answers."""
     weighted = input_weights(table, arity)
     # A lone essential input is its own count.
-    classed = weighted if len(essential) == 1 else counted_lookup(weighted)
+    lone = sum(map(bool, weighted.weights)) == 1
+    classed = weighted if lone else counted_lookup(weighted)
     indexes = [*_residues(classed)] if classed is not None else []
     indexes += filter(None, map(_wrapped, signed_lookups(weighted)))
-    counts = [_counted(sums, weights) for weights, sums in indexes if len(sums) > 1]
-    return min([lookup, *counts], key=len)
+    return [(weights, sums) for weights, sums in indexes if len(sums) > 1]
 
 
 def _residues(classed: WeightedLookup) -> Iterator[tuple[list[int], dict[int, str]]]:
@@ -266,4 +302,8 @@ def _lookup(table: str, essential: Sequence[int], arity: int) -> str:
         else:
             parts.append(f"~X{last}~Y{last}:{last}")
     # NAND with 1 followed by inversion isolates the low bit.
-    return "".join(parts) + "&Y1^YF!3Y@"
+    return "".join(parts) + "&Y1^YF" + _PRINT
+
+
+#: Print the answer in Y and halt.
+_PRINT = "!3Y@"

@@ -9,7 +9,8 @@ shared lookup answers (:func:`_bfstack_coded`).  Wider tables branch on the
 leading inputs into blocks, which rejoin before the last inputs are read.
 Inputs the table cannot tell apart may share a weight, one byte then indexing
 the answers by a count a class ([ablations.class_weights]).  A negative weight
-is taken off an index that starts at their sum.
+is taken off an index that starts at their sum.  Where the leading inputs leave
+only two tables, one build finds which and a second reads that bit first.
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 664 chars,
@@ -35,6 +36,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     input_weights,
     signed_lookups,
+    split_tables,
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -232,6 +234,29 @@ def bfstack(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _constant_leaf(n, bit)[:-1]
+    split = [_split(bit, rest) for _, bit, rest in split_tables(truth_table, n)]
+    return min([_indexed(truth_table), *split], key=len)
+
+
+def _split(bit: str, rest: str) -> str:
+    """Push the table ``bit``'s answer where ``rest`` reads its first input.
+
+    Both print the cell on top, so the first drops its ``.`` and its ASCII
+    zero (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    opening = ">" + "+" * _ASCII_ZERO
+    first, second = _indexed(bit), _indexed(rest)
+    assert first.startswith(opening)
+    pushed = ">" + first[len(opening) : -1]
+    if _READ not in second[: second.index(",") + len(_READ)]:
+        # A raw block takes the character itself.
+        return second.replace(",", pushed + "+" * _ASCII_ZERO, 1)
+    return second.replace(_READ, pushed, 1)
+
+
+def _indexed(truth_table: str) -> str:
+    """Return the shortest build that indexes the whole table."""
+    n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
     symmetric = symmetric_lookup(projected)
     if symmetric is not None and len(symmetric.table) <= (1 << _BLOCK_INPUTS):

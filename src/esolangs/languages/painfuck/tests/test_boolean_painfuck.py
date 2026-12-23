@@ -20,6 +20,7 @@ from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
     assert_shared_program,
+    assert_two_halves,
     constant_programs,
     measure_run,
     multiple_tables,
@@ -257,3 +258,8 @@ def _check_zero_fold_and_chain() -> None:
         machine.step()
         steps += 1
     assert machine.io.getvalue() == "1"
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 3,358 chars as one lookup."""
+    assert_two_halves("Painfuck", 285)

@@ -8,7 +8,8 @@ A table symmetric in its essential inputs races the sweep over its outputs by
 one-count (:func:`_counted`), ``m + 1`` rounds.  Inputs the table cannot tell
 apart otherwise share a sum cell, read its weight over, for a round a count a
 class ([ablations.class_weights]).  A negative weight's bit is turned over
-before it is added.
+before it is added.  Where the leading inputs leave only two tables, a first
+sweep finds which, a bit in the second's sums.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
@@ -31,11 +32,14 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SplitLookup,
+    WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
+    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
@@ -138,7 +142,14 @@ def suffolk(truth_table: str) -> str:
         best = min(best, _counted(counted.table, counted.weights), key=len)
     for signed in signed_lookups(weighted):
         best = min(best, _counted(signed.table, signed.weights), key=len)
+    for split in split_lookups(weighted, _sweep_length):
+        best = min(best, _split(split), key=len)
     return best
+
+
+def _sweep_length(lookup: WeightedLookup) -> int:
+    """Price an index by the sweep that reads it."""
+    return len(_sweep(lookup.table, _sum_cells(lookup.weights)[0]))
 
 
 #: The counted sweep's step counters and first sum, after cells 0 and 1.
@@ -150,21 +161,56 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
 
     Each essential byte becomes its negated bit in cell 0, and one read of
     it into its weight's sum cell, which starts at one, adds the bit, or its
-    negation where the weight is negative.  Cell 0
-    then counts down from the outputs left past the index, each sum read its
-    weight over, and the sweep is :func:`_lookup`'s with no top bit: the
-    counted steps telescope to the output at the index.
+    negation where the weight is negative.
     """
-    rounds, n = len(outputs), len(weights)
-    # The heaviest sum sits lowest, its reads being the most.
-    sums = {
-        weight: _SUM + k
-        for k, weight in enumerate(sorted({*map(abs, weights)} - {0}, reverse=True))
-    }
-    flag = _SUM + len(sums)
+    sums, flag = _sum_cells(weights)
     out = [_write(_DOWN), *map(_one, sums.values())]
+    out += _add_inputs(weights, sums, flag)
+    out.append(_sweep(outputs, sums))
+    out.append(_write(_TWO) * (_ASCII_ZERO - 2))
+    return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
+
+
+def _split(split: SplitLookup) -> str:
+    """Sweep for the leading inputs' bit, then with it among the later inputs.
+
+    The first sweep leaves the bit plus one in the falling count, whose
+    clamped negation joins the second's sums as an input's would
+    (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    first, state, (weights, outputs) = split
+    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+    sums, _ = _sum_cells(first.weights)
+    later, flag = _sum_cells([state, *weights])
+    out = [_write(_DOWN), *map(_one, sums.values())]
+    out += _add_inputs(first.weights[:lead], sums, None)
+    out.append(_sweep(first.table, sums))
+    # A write adds one: 1 + 1 - (bit + 1).
+    out.append(_one(_DOWN) + _read(_FALLS) + _write(_DOWN))
+    out += map(_one, later.values())
+    if state < 0:
+        out.append(_nor(_DOWN, _DOWN))
+    out.append(_read(_DOWN) + _write(later[abs(state)]))
+    out += _add_inputs(weights[lead:], later, flag)
+    out.append(_sweep(outputs, later))
+    out.append(_write(_TWO) * (_ASCII_ZERO - 2))
+    return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
+
+
+def _sum_cells(weights: Sequence[int]) -> tuple[dict[int, int], int]:
+    """Return each weight's sum cell and the cell after them."""
+    # The heaviest sum sits lowest, its reads being the most.
+    sizes = sorted({*map(abs, weights)} - {0}, reverse=True)
+    return {size: _SUM + k for k, size in enumerate(sizes)}, _SUM + len(sizes)
+
+
+def _add_inputs(
+    weights: Sequence[int], sums: dict[int, int], flag: int | None
+) -> list[str]:
+    """Read an input a weight into the sums, the last checked at ``flag``."""
+    out = []
     for i, weight in enumerate(weights):
-        check = flag if i == n - 1 else None
+        check = flag if i == len(weights) - 1 else None
         if not weight:
             out.append(_read_byte(_DOWN, check_at=check, used=False))
             continue
@@ -172,7 +218,18 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
         if weight < 0:
             out.append(_nor(_DOWN, _DOWN))
         out.append(_read(_DOWN) + _write(sums[abs(weight)]))
-    out.append(_one(_DOWN) + _write(_DOWN) * (rounds + sum(sums) - 2))
+    return out
+
+
+def _sweep(outputs: str, sums: dict[int, int]) -> str:
+    """Leave the output at the sums' index, plus one, in the falling count.
+
+    Cell 0 counts down from the outputs left past the index, each sum read its
+    weight over, and the sweep is :func:`_lookup`'s with no top bit: the
+    counted steps telescope to the output at the index.
+    """
+    rounds = len(outputs)
+    out = [_one(_DOWN) + _write(_DOWN) * (rounds + sum(sums) - 2)]
     out += (_read(cell) * weight for weight, cell in sums.items())
     out.append(_write(_DOWN))
     out.append(_one(_TWO) + _write(_TWO))
@@ -186,8 +243,7 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
     if outputs[0] == "1":
         out.append(_write(_FALLS))
     out.append(_read(_RISES) + _write(_FALLS))  # falls <- f(count) + 1
-    out.append(_write(_TWO) * (_ASCII_ZERO - 2))
-    return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
+    return "".join(out)
 
 
 def _load_countdown(

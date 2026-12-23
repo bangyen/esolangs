@@ -21,7 +21,9 @@ tell apart, a weight a class, sums them too and
 steps a preset answer through nested loops by count (:func:`_counted`),
 shorter on 503 of 510 symmetric tables at n=8.  A negative weight is taken off
 a sum that starts at all of them.  From five inputs
-:mod:`.lookup` packs four answers a cell ([ablations.word_lookup]).
+:mod:`.lookup` packs four answers a cell ([ablations.word_lookup]).  Where the
+leading inputs leave only two tables, one lookup finds which and a second
+reads that bit first (:func:`_split`).
 
 Size:
     Worst 7T/2 - 4 chars at n = 2..4, then at most T + 5n + 30.
@@ -44,6 +46,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import (
@@ -111,18 +114,48 @@ def painfuck(truth_table: str) -> str:
     candidates = [stream, tree]
     if (form := affine_form(truth_table, n)) is not None:
         candidates.append(_parity_sum(form.bias, form.coefficients))
+    candidates += map(_encode, _indexed(truth_table, n))
+    candidates += [
+        _encode(_split(bit, rest)) for _, bit, rest in split_tables(truth_table, n)
+    ]
+    return min(candidates, key=len)
+
+
+def _indexed(truth_table: str, n: int) -> list[str]:
+    """Return the programs that index stored answers, the packed words last."""
     used = essential_inputs(truth_table, n)
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
     counted = projected if len(used) == 1 else counted_lookup(projected)
-    if counted is not None:
-        candidates.append(_counted(counted.table, counted.weights))
-    candidates += [
-        _counted(signed.table, signed.weights) for signed in signed_lookups(projected)
-    ]
+    lookups = [counted, *signed_lookups(projected)]
+    forms = [_counted(found.table, found.weights) for found in lookups if found]
     if len(used) >= 2:
-        candidates.append(_encode(word_lookup(truth_table, n)))
-    return min(candidates, key=len)
+        forms.append(word_lookup(truth_table, n))
+    return forms
+
+
+def _split(bit: str, rest: str) -> str:
+    """Leave the table ``bit``'s answer in cell 0, which ``rest`` reads first.
+
+    The first index runs right of cell 0: ``r`` and its repeats step over its
+    word after each ``d``, and a loop carries its answer home from an unknown
+    cell (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    m, n = _validate_truth_table(bit), _validate_truth_table(rest)
+    over = "r"
+    # ``t`` runs repeat to 3^k - 1 cells; four answers fill a word's cell.
+    while 3 ** len(over) - 1 < len(bit) // 4 + _MARGIN:
+        over += "t"
+    first = min(_indexed(bit, m), key=len).removesuffix("o")
+    *counts, words = _indexed(rest, n)
+    # A count reads two right of its sum.
+    forms = ["ll" + form for form in counts] + [words]
+    second = min((form.replace("i", "", 1) for form in forms), key=len)
+    return over + first.replace("d", "d" + over) + "adpsrlbd" + second
+
+
+#: Cells :func:`_split` keeps clear of its first word, for its own frame.
+_MARGIN = 6
 
 
 def _last_pair(pair: str) -> str:
@@ -241,7 +274,7 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
         code.append("rlpsl")
     code += ("as" + _STEP[step] for step in steps[:depth])
     code += ["z", "b" * depth + "rlo"]
-    return _encode("".join(code))
+    return "".join(code)
 
 
 #: Add a profile step to the answer cell right of the sum, and return.

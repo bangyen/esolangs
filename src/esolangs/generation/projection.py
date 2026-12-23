@@ -523,6 +523,27 @@ class SplitLookup(NamedTuple):
         return table[clear : clear + reach], table[held : held + reach]
 
 
+def split_tables(table: str, n: int) -> Iterator[tuple[int, str, str]]:
+    """Yield ``m``, a bit's table over the first ``m`` inputs, and the rest's.
+
+    The second table reads the bit, then the inputs after ``m``.  Only an
+    ``m`` that leaves two tables, reads its last input and one more counts.
+    """
+    for m in range(2, n):
+        size = 1 << (n - m)
+        names: dict[str, str] = {}
+        outputs = []
+        for at in range(0, len(table), size):
+            outputs.append(names.setdefault(table[at : at + size], str(len(names))))
+            if len(names) > 2:
+                break
+        else:
+            bits = "".join(outputs)
+            alone = bits[::2] == bits[1::2] or bits == bits[:2] * (len(bits) // 2)
+            if len(names) == 2 and not alone:
+                yield m, bits, "".join(names)
+
+
 def split_lookups(
     projected: WeightedLookup, price: Callable[[WeightedLookup], int]
 ) -> Iterator[SplitLookup]:
@@ -543,19 +564,10 @@ def split_lookups(
         found = dict(zip(inputs, weights, strict=True))
         return tuple(found.get(i, 0) for i in range(len(projected.weights)))
 
-    for m in range(2, u):
-        size = 1 << (u - m)
-        names: dict[str, str] = {}
-        outputs = []
-        for at in range(0, len(table), size):
-            outputs.append(names.setdefault(table[at : at + size], str(len(names))))
-            if len(names) > 2:
-                break
-        else:
-            first = cheapest("".join(outputs))
-            second = cheapest("".join(names))
-            yield SplitLookup(
-                WeightedLookup(placed(kept[:m], first.weights), first.table),
-                second.weights[0],
-                WeightedLookup(placed(kept[m:], second.weights[1:]), second.table),
-            )
+    for m, outputs, joined in split_tables(table, u):
+        first, second = cheapest(outputs), cheapest(joined)
+        yield SplitLookup(
+            WeightedLookup(placed(kept[:m], first.weights), first.table),
+            second.weights[0],
+            WeightedLookup(placed(kept[m:], second.weights[1:]), second.table),
+        )

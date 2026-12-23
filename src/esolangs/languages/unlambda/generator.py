@@ -22,7 +22,8 @@ the essential inputs.  A table symmetric in them races a counted list
 the ones drop that many of its ``n + 1`` outputs by count.  Inputs the table
 cannot tell apart otherwise share a weight, each read repeated that often by
 a numeral over the outputs by a count a class ([ablations.class_weights]).  A
-negative weight's read drops on a 0.
+negative weight's read drops on a 0.  Where the leading inputs leave only two
+tables, ``c`` escapes a first list with the ``k`` or ``i`` a second drops by.
 
 Size:
     At most T+35n-2 from n=3, the list's length; a counted list over m
@@ -47,11 +48,14 @@ from esolangs.generation.helpers import (
     _validate_truth_table,
 )
 from esolangs.generation.projection import (
+    SplitLookup,
+    WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
+    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -108,19 +112,22 @@ _PAIR_SELECT = "``s`k`kv``s`k.0``s``s``si`k`?1s`?0i`s``s`ke.1"
 _PAIR_ELEMENT = {"00": "k", "01": "i", "10": "c", "11": "s"}
 
 
-def _pair_list(rows: str, n: int, essential: Sequence[int]) -> str:
+def _pair_list(
+    rows: str, n: int, essential: Sequence[int], first: str = _READ_K
+) -> str:
     """Apply ``K^j`` of a pair selector to one element per row pair.
 
     j is the row with its last input dropped, doubled at each earlier bit:
     ``j -> 2j + b`` is ``f -> f . f . K^b``.  ``K x y = x``, so each element
     peels one K until the selector meets element j.  Every element runs:
     O(T) steps.  ``rows`` indexes the ``essential`` inputs; every other one
-    is read past, a trailing one in front of the first element.
+    is read past, a trailing one in front of the first element.  ``first``
+    reads the first input.
     """
     gaps = [b - a - 1 for a, b in zip([-1, *essential], [*essential, n], strict=True)]
     index = ""
-    for gap in gaps[:-2]:
-        step = _READ_PAST * gap + _READ_K
+    for rank, gap in enumerate(gaps[:-2]):
+        step = _READ_PAST * gap + (_READ_K if rank else first)
         index = f"``s`k`{_TWICE}{index}{step}" if index else step
     select = _READ_PAST * (gaps[-2] + 1) + _PAIR_SELECT
     elements = [_PAIR_ELEMENT[rows[r : r + 2]] for r in range(0, len(rows), 2)]
@@ -161,17 +168,60 @@ def _counted_list(outputs: str, weights: Sequence[int]) -> str:
     the printer meets ``outputs`` at the sum; ``v`` absorbs the elements after
     it.
     """
-    numerals = _numerals(max(map(abs, weights)))
-    reads = "".join(
-        _READ_PAST
-        if not weight
-        else ("`" if abs(weight) == 1 else "``" + numerals[abs(weight)])
-        # A negative weight drops at a 0.
-        + (_READ_K.replace("?1", "?0") if weight < 0 else _READ_K)
-        for weight in weights
-    )
+    return _dropping(outputs, _readers(weights))
+
+
+def _dropping(outputs: str, readers: Sequence[str]) -> str:
+    """Return :func:`_counted_list` from its reads, ``""`` an ignored one."""
+    reads = "".join("`" + read if read else _READ_PAST for read in readers)
     elements = "".join("." + bit for bit in outputs)
     return "`" * len(outputs) + reads + _PRINT + elements
+
+
+def _readers(weights: Sequence[int]) -> list[str]:
+    """Return a read that is ``K`` its weight over where the input counts."""
+    numerals = _numerals(max(map(abs, weights)))
+
+    def weighed(weight: int) -> str:
+        # A negative weight drops at a 0.
+        read = _READ_K.replace("?1", "?0") if weight < 0 else _READ_K
+        return read if abs(weight) == 1 else "`" + numerals[abs(weight)] + read
+
+    return [weighed(weight) if weight else "" for weight in weights]
+
+
+def _chosen(first: WeightedLookup, *, clear: bool) -> str:
+    """Read the leading inputs and return ``k`` where their bit counts, else ``i``.
+
+    ``c`` applied to ``x -> K^sum x e_0 e_1 ..``: the continuation meets the
+    entry and leaves the rest behind.  ``clear`` counts a 0.
+    """
+    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+    readers = _readers(first.weights[:lead])
+    composed = readers.pop()
+    for read in reversed(readers):
+        composed = f"``s`k{read}{composed}" if read else _READ_PAST + composed
+    entries = "".join("`k" + "ik"[(bit == "1") != clear] for bit in first.table)
+    return "`c" + "``s" * len(first.table) + composed + entries
+
+
+def _split_lists(split: SplitLookup) -> list[str]:
+    """Drop the second list's entries by the leading inputs' bit, then the rest.
+
+    :func:`~esolangs.generation.projection.split_lookups`' two indexes.
+    """
+    first, state, (weights, outputs) = split
+    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
+    numeral = _numerals(abs(state))[abs(state)]
+    chosen = _chosen(first, clear=state < 0)
+    weighed = chosen if abs(state) == 1 else "`" + numeral + chosen
+    routes = [_dropping(outputs, [weighed, *_readers(weights[lead:])])]
+    later = [i - lead + 1 for i in range(lead, len(weights)) if weights[i]]
+    if len(outputs) == 2 << len(later) and state == 1 << len(later):
+        # A row index: two rows an element.
+        total = len(weights) - lead + 1
+        routes.append(_pair_list(outputs, total, [0, *later], chosen))
+    return routes
 
 
 def _pair_tree(diagram: SubtreeDiagram, n: int) -> str:
@@ -278,7 +328,15 @@ def unlambda(truth_table: str) -> str:
     for signed in signed_lookups(projected):
         if 3 * len(signed.table) < min(map(len, routes)):
             routes.append(_counted_list(signed.table, signed.weights))
+    for split in split_lookups(projected, _entries_length):
+        routes += _split_lists(split)
     return min(routes, key=len)
+
+
+def _entries_length(lookup: WeightedLookup) -> int:
+    """Price an index by its entries; one a row pairs them."""
+    kept = sum(map(bool, lookup.weights))
+    return len(lookup.table) * (2 if len(lookup.table) == 1 << kept else 3)
 
 
 def unlambda_request(request: GenerationRequest) -> Program:

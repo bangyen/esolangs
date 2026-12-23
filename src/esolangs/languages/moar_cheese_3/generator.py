@@ -21,6 +21,8 @@ the table and reaches the front when that pass ends.
   cannot tell apart may share a weight there, a 1 dropping that many
   entries of a count a class.  A negative weight drops on a 0, the two bodies
   trading places.
+- Two tables: where the leading inputs leave only two, one program's answer
+  becomes the byte of a second's first input.
 
 Ignored input instructions run before dispatch and can redefine the byte
 rules. The queued bit sets the rules again before any table byte runs.
@@ -48,6 +50,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     input_weights,
     signed_lookups,
+    split_tables,
     symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -275,9 +278,31 @@ def _layout(truth_table: str) -> TemplateLayout:
     return min(candidates, key=lambda layout: len(layout.source))
 
 
+def _split(bit: str, rest: str) -> TemplateLayout:
+    """Queue the table ``bit``'s answer as ``rest``'s first input.
+
+    An answer is the sole byte left, so one more call turns it into the
+    input's byte (:func:`~esolangs.generation.projection.split_tables`).
+    """
+    first, second = _layout(bit), _layout(rest)
+    zero, one = PAIR
+    turned = f" 0(({zero})) 1(({one})) () "
+    # ``rest`` opens on its first slot, in parentheses.
+    (_, end), *spans = second.spans
+    opening = end + 2
+    offset = len(first.source) + len(turned) - opening
+    return TemplateLayout(
+        first.source + turned + second.source[opening:],
+        (*first.spans, *((a + offset, b + offset) for a, b in spans)),
+        (*first.setters, *second.setters[1:]),
+    )
+
+
 def moar_cheese_3_request(request: GenerationRequest) -> TemplateLayout:
     """Emit the template through the declared generation request interface."""
-    return _layout(request.table)
+    n = _validate_truth_table(request.table)
+    split = [_split(bit, rest) for _, bit, rest in split_tables(request.table, n)]
+    return min([_layout(request.table), *split], key=lambda form: len(form.source))
 
 
 def _fold(source: str, breaks: list[int], width: int) -> str:

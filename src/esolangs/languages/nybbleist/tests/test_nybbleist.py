@@ -4,6 +4,7 @@ import esolangs
 from esolangs.languages.nybbleist.interpreter import run
 from esolangs.languages.nybbleist.tests.oracle_checks import check_raw_nybbleist
 from esolangs.runtime.io import ScriptedIO
+from tests.support.generator_support import assert_two_halves
 from tests.support.witness_tables import SMALL_TABLES, row_bits, witnesses
 
 
@@ -34,3 +35,8 @@ def test_nybbleist_execution() -> None:
 
 def test_nybbleist_model() -> None:
     check_raw_nybbleist()
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 1,345 chars as one lookup."""
+    assert_two_halves("Nybbleist", 248)

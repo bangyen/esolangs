@@ -12,7 +12,11 @@ from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.cli_support import call_main
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_native_rows, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_native_rows,
+    assert_two_halves,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -171,3 +175,8 @@ def test_word_tree_ships_from_five_inputs() -> None:
         source = esolangs.generate("Monotonic Boolfuck", table[: 1 << n]).source
         assert isinstance(source, str)
         assert source.endswith(_WORD_PRINT) == words
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 9,837 chars as one lookup."""
+    assert_two_halves("Monotonic Boolfuck", 1311)

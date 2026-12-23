@@ -18,6 +18,7 @@ from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_a_heavy_class,
+    assert_two_halves,
     constant_programs,
     verify_generated,
 )
@@ -158,9 +159,9 @@ def test_the_list_reads_past_ignored_inputs() -> None:
 
 
 @pytest.mark.medium
-def test_the_pair_tree_still_ships_for_two_rows() -> None:
-    n = 8
-    table = "".join(str(int(row in (6, 33))) for row in range(1 << n))
+def test_the_pair_tree_still_ships_for_three_rows() -> None:
+    n = 6
+    table = "".join(str(int(row in (12, 20, 21))) for row in range(1 << n))
     program = unlambda(table)
     assert program == boolean._pair_tree(boolean.SubtreeDiagram(table), n)
     assert _evaluate("Unlambda", program, inputs=n) == table
@@ -169,3 +170,8 @@ def test_the_pair_tree_still_ships_for_two_rows() -> None:
 def test_a_weight_can_be_a_large_part_of_the_table() -> None:
     """The numeral once recursed a unit at a time."""
     assert_a_heavy_class("Unlambda")
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 4,514 chars as one lookup."""
+    assert_two_halves("Unlambda", 1092)

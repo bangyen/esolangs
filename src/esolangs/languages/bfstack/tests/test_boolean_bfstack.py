@@ -18,6 +18,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_an_ignored_input_costs,
     assert_saved_rows,
+    assert_two_halves,
     constant_programs,
 )
 
@@ -216,7 +217,7 @@ def test_small_tables_execute_with_the_specialized_route() -> None:
                 total += len(program)
             for row, expected in enumerate(table):
                 assert run_bfstack(program, list(format(row, f"0{n}b"))) == expected
-    assert total == 57_599
+    assert total == 57_586
 
 
 def _check_identities() -> None:
@@ -301,3 +302,8 @@ def _check_constants() -> None:
                 peak = max(peak, written.bits)
         if not options:
             assert peak == 6 + 6 * n + len(program).bit_length() + n.bit_length()
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 10,892 chars as one lookup."""
+    assert_two_halves("BFStack", 1389)

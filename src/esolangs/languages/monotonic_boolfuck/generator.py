@@ -20,7 +20,9 @@ From five essential inputs such a tree over the first of them instead writes
 one word of rows, which one shared reader indexes ([ablations.word_tree]).
 Inputs the table cannot tell apart may share a jump over a flat tape of the
 outputs by a count a class ([ablations.class_weights]).  A negative weight
-jumps on a 0, each such input ``_SHIFT`` entries further on both.
+jumps on a 0, each such input ``_SHIFT`` entries further on both.  Where the
+leading inputs leave only two tables, a flat tape finds which and stands for the
+first read of a tree over two words.
 
 Size:
     Ceiling in T = 2^n: 5T + 13n + 10 - Z chars at n=2..4 (stride-2 tape
@@ -42,11 +44,13 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -111,6 +115,8 @@ def monotonic_boolfuck(truth_table: str) -> str:
     )
     if len(used := essential_inputs(truth_table, n)) >= 5:
         built = min(built, _words(truth_table, n, used), key=len)
+    split = [_split(bit, rest) for _, bit, rest in split_tables(truth_table, n)]
+    built = min([built, *split], key=len)
     levels, answers = subtable_levels(truth_table)
     return _shared(levels, answers, len(built)) or built
 
@@ -126,6 +132,34 @@ _WORD_PRINT = "<;>;;;>1;;<;;"
 
 #: Blocks a negative weight's read moves at a 1.
 _SHIFT = 3
+
+
+def _split(bit: str, rest: str) -> str:
+    """Let the table ``bit``'s flat tape stand for the first read of ``rest``'s words.
+
+    The found bit, a cell right of an unknown block, sets a 1 past the tape
+    and steps back a cell; a 0 stays, so the same moves end on the 1 or on
+    the 0 right of it (:func:`~esolangs.generation.projection.split_tables`).
+    """
+
+    def found(lookup: WeightedLookup) -> str:
+        weights, entries = lookup
+        blocks = _SHIFT * sum(weight < 0 for weight in weights) + len(entries)
+        over = 2 * blocks + 2
+        return (
+            _flat_tape(weights, entries).removesuffix(_FLAT_PRINT)
+            + f">[{'>' * over}1{'<' * (over + 1)}]{'>' * (over + 1)}>1<"
+        )
+
+    projected = input_weights(bit, _validate_truth_table(bit))
+    lookups = projected, counted_lookup(projected), *signed_lookups(projected)
+    n = _validate_truth_table(rest)
+    return _words(
+        rest,
+        n,
+        essential_inputs(rest, n),
+        min((found(lookup) for lookup in lookups if lookup is not None), key=len),
+    )
 
 
 def _flat_tape(weights: Sequence[int], indexed: str) -> str:
@@ -165,18 +199,21 @@ def suffix_bits(inputs: int) -> int:
     return (inputs + 4) // 2
 
 
-def _words(truth_table: str, total: int, used: list[int]) -> str:
+def _words(
+    truth_table: str, total: int, used: list[int], found: str | None = None
+) -> str:
     """Let a tree over the first inputs write one word of rows, read once.
 
     A word runs left to right, its last row first, as (bit, 0) pairs; the
     pointer stops on row 0's zero.  Either arm of a node stops one cell
     right of its child, so h levels on every path is h past row 0 and one
-    reader, jumping left by powers of two, serves all words.
+    reader, jumping left by powers of two, serves all words.  ``found`` replaces
+    the first input's read, the only one the tree then tests.
     """
     indexed = read_at(truth_table, used, total)
     gaps = [b - a - 1 for a, b in pairwise([-1, *used, total])]
     ids = subtree_ids(indexed)
-    k = suffix_bits(len(used))
+    k = suffix_bits(len(used)) if found is None else len(used) - 1
     high = len(used) - k
 
     def arm(depth: int, index: int, pending: int) -> str:
@@ -191,7 +228,7 @@ def _words(truth_table: str, total: int, used: list[int]) -> str:
         if ids[depth + 1][zero] == ids[depth + 1][one]:
             return arm(depth + 1, zero, pending + 1) + ">"
         return (
-            f"{_consume(pending)}{_READ}[>>{arm(depth + 1, one, 0)}]"
+            f"{_consume(pending)}{found or _READ}[>>{arm(depth + 1, one, 0)}]"
             f">[>{arm(depth + 1, zero, 0)}>]"
         )
 
