@@ -7,8 +7,8 @@ SendStuff, Shakespeare, SLOW ACV MAMMALIAN, Vertical bar and Very logical esolan
 later name, as unknown. Combientièm is "probably Turing-complete or something",
 and whether 2D-Reverse is, is disputed on its talk page. Qrain is known to
 be Turing complete, and its page asks how few cells that takes. kxgxyo's
-page says its instructions are "not established to be Turing-complete". cheeseburger's page has its
-class as unknown too (revision 208150).
+page says its instructions are "not established to be Turing-complete". The page for
+cheeseburger has its class as unknown too (revision 208150).
 
 [The other languages](#the-other-languages) are the rest of the registry, apart from
 Globe and Lorry, whose own proofs ([1](globe-turing.md), [2](lorry-turing.md)) run Turing machines, and the

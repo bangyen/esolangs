@@ -6,7 +6,7 @@ is one number there. So [Turing completeness](turing-completeness.md) says nothi
 A language is *efficient* here if for each Turing machine there is a compiler that takes an
 input `w`, in time polynomial in its length, to a program that halts iff the machine does, and
 within a polynomial in `t` steps if the machine halts after `t`. The program may read `w` instead.
-Where a program cannot halt, as in A Painter Ant and cheeseburger, it shows the halt [another way](turing-completeness.md#one-endless-pass).
+The compilers for A Painter Ant and cheeseburger write programs that never halt, and show the halt [another way](turing-completeness.md#one-endless-pass).
 
 Of the 93 Turing complete languages 80 are efficient, and 13 are not unless two complexity classes
 are equal.
