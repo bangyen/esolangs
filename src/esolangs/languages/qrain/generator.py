@@ -46,7 +46,7 @@ from esolangs.generation.helpers import (
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     input_weights,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -174,8 +174,8 @@ def qrain(truth_table: str) -> str:
     best = (shorter_lookup(truth_table, n, tree) if n >= 2 else tree).lstrip("<>")
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
-    counted = projected if len(projected.table) == 2 else counted_lookup(projected)
-    if counted is not None:
+    lone = len(projected.table) == 2
+    for counted in [projected] if lone else counted_lookups(projected):
         best = min(best, _counted(counted), key=len)
     return best
 
