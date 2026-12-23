@@ -2,7 +2,8 @@
 
 Let a truth table have length $T=2^n$, indexed most significant input first.
 The default generator minimizes rectangle cells, then characters. It races
-a lookup built from functions against two complete shared folds. This page
+a lookup built from functions against two complete shared folds, and a
+counter where the table is symmetric in its essential inputs. This page
 concerns unconstrained generation; an explicit width below the winner's
 keeps the fold's banding rules.
 
@@ -54,6 +55,34 @@ $$
 A row of width $w$ holds $\lfloor(w-3)/2\rfloor$ letters and one leading bit.
 The number of single-bit letters is the remainder of $M-r$ modulo $k$, below
 five. Hence the area is $2M/k+O(w(2^k+n))$ and the lookup is linear in $T$.
+
+## The counter
+
+Let the projected table depend only on the number $c$ of ones among its
+$m$ essential inputs, with answers $a_0,\dots,a_m$. A gate reads every bit
+of its two wires at once, so AND of a bit $s$ and a wire is $s$ times the
+wire's bits all being one.
+
+Counter $I_{2k}$ takes a count of $2k$ bits, most significant first, and a
+bit $s$. It splits the count into a high and a low half, joins
+$I_k(\text{high}, s\land\text{low})$ to $I_k(\text{low}, s)$, and $I_1$
+is XOR. The carry into the high half is one AND, so $I_{2k}$ adds $s$
+modulo $2^{2k}$ by induction on $k$. Each definition is five rows; the low
+half crosses the bit's row to reach the AND and the carry crosses the low
+call's output.
+
+Let $b=\lfloor\log_2 m\rfloor+1$ and let $w\ge b$ be the least power of
+two. A zero wire of $w$ bits passes each essential port's call of $I_w$
+down the lookup's staircase and ends as $c<2^b$. The answer function splits
+it into bits on alternate rows and applies the lookup's halvings
+$h_b,\dots,h_1$ to the table $a_0,\dots,a_m$ padded with zeros to $2^b$
+entries, the count's bit of weight $2^{b-i}$ at step $i$; bits above $b$
+are left unread. The result is $a_c$.
+
+The drawing has $O(\log m)$ definitions of $O(\log m)$ columns, one row per
+port and $O(m)$ table rows, so its area is $O(n\log n)$ cells. A row
+runs $m$ counter calls, the splits and $b$ halvings: $O(n)$ commands. Wires
+hold the count and at most $2^{b+1}\le4m$ table bits.
 
 ## Construction and admission
 

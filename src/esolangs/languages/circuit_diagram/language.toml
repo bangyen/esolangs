@@ -12,7 +12,7 @@ admitted = 2026-08-24T18:35:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared residual folds and a lookup halved once per input"
+qualification = "shared residual folds and a lookup halved once per input; a table symmetric in its essential inputs counts them in binary and looks the count up"
 evidence = "docs/proofs/circuit-diagram-sharing.md"
 
 [construction_boundaries]
@@ -74,6 +74,18 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 notes = "One-letter functions append 1..5 table bits to a wire; a six-row function a level halves it. Replaces the one-hot address matrix, H pools and class banks, none of which it loses to. Random tables save 72.6% at n=3, 80.4% n=4, 89.5% n=6, 93.2% n=8, 95.9% n=10, 97.4% n=12; the three-input corpus falls from 307,634 cells to 93,318 and balanced sides fall 43% at n=6 to 81% at n=12. No table of ten families at n=2..12 grew in either mode."
+
+[ablations.counted_table]
+kind = "measurement"
+audited = 2026-12-23
+witness = { arity = 12, rule = "majority" }
+source = { unit = "cells", value = 1596 }
+scale = 1
+rows = [0, 1365, 2730, 4095]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+notes = "A gate answers for every bit of its wires, so a carry is one AND of the bit and the count's low half. A five-row function a doubling splits the count, increments the low half, carries into the high half and joins them; one bit is an XOR. Each essential port calls it down the lookup's staircase and a last function splits the count into bits to halve a table of n + 1 answers. Old to new cells (characters): majority 1905 to 1533 (1199 to 726) at n=9, 2512 to 1554 at n=10, 3383 to 1575 at n=11, 4794 to 1596 (3425 to 762) at n=12, 10773 to 1638 (9458 to 796) at n=14; band at n=12 4862 to 1596 (3729 to 762); mod-3 ignoring one input at n=12 3600 to 1596. Through eight inputs the lookup stays (1500 against 1512 cells at n=8) and random tables are unchanged. Every row right on the 27 changed cases of 41 (800 sampled rows at n=13, 14) and on the 1014 counter programs among all symmetric tables at n=2..9 (26 rows each from n=7); every table at n=2..5 through the drawing alone, and 16 inputs in eight count bits. Turning the carry's AND into OR breaks 386 of 1024 rows of 10-input majority."
 
 [interpreter_ablations]
 archive_refs = [

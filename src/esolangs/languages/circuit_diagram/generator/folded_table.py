@@ -171,6 +171,17 @@ class FoldedTable:
 
     def render(self) -> str:
         """Draw the definitions, then the selection."""
+        feed, *rest = self.frame[1]
+        # The body's one input is the first row's leading bit.
+        return "\n".join([*self.definitions(), self.source + feed, *rest])
+
+    @property
+    def source(self) -> str:
+        """The constant feeding the table function's first row."""
+        return "(-" if self.rows[0][0] == "0" else ")-"
+
+    def definitions(self) -> list[str]:
+        """Draw the letters, the table function and the halvings."""
         names = _names()
         letter = {bit: next(names) for bit in "01"}
         letter |= {bits: next(names) for bits in self.blocks}
@@ -190,9 +201,7 @@ class FoldedTable:
             next(names),
             *(seed + run(row) for seed, (_, row) in zip(seeds, self.rows, strict=True)),
         )
-        feed, *rest = self.frame[1]
-        # The body's one input is the first row's leading bit.
-        return "\n".join([*out, *self.frame[0], source[self.rows[0][0]] + feed, *rest])
+        return [*out, *self.frame[0]]
 
 
 type _Frame = tuple[tuple[str, ...], tuple[str, ...]]
