@@ -1,13 +1,13 @@
 """Build a lazy decision tree using positive Church numerals.
 
-The input digit compares against Church 1 by swapping two continuations.
+The input digit, Church 49 or 50, swaps two continuations that many times.
 The selected continuation carries its sibling and the preceding unused
 arguments forward. Each leaf emits one digit and places those arguments
 and the remaining input beyond Church 257. The leaf numerals are
 spelled closed-form: a numeral m applied to n is n^m, so 257 is
 succ(16^2), 49 is 7^2 and 50 is 2*5^2. Every node emits fixed-size
 syntax, so both construction time and output size are linear in T.
-A run of four or more ignored inputs is one skip stacked by a Church count,
+A run of two or more ignored inputs is one skip stacked by a Church count,
 and a node whose arms open with the same skips picks its arm first and skips
 once.  From three inputs an asymmetric tree also prices a shared output emitter
 ([ablations.shared_output_numerals]). A nonconstant symmetric table from
@@ -22,16 +22,16 @@ one or two inputs decode (:data:`_CODES`); a skip reads each run of ignored inpu
 that is shorter. The shortest ships.
 
 Size:
-    69 chars per node, 34 per skip, 497 per crossed pair, 331 or 289 per
-    unshared leaf. A run of k >= 4 skips is 26bl(k)+50bit_count(k >> 1)-22,
-    plus 34 for odd k; an echo is 76 and one stack of its k skips. A shared
+    67 chars per node, 34 per skip, 467 per crossed pair, 331 or 289 per
+    unshared leaf. A run of k >= 2 skips is 26bl(k)+50bit_count(k >> 1)-36,
+    plus 34 for odd k; an echo is 74 and one stack of its k skips. A shared
     leaf costs 27 chars with a 668-char wrapper.
-    The pair tree is 6T+26bl(n)+50bit_count(n)+1003 chars, 3T+26bl(m)+
-    50bit_count(m)+1165 for m = n-1 on two-row codes, and at most 2T+26bl(m)+
-    50bit_count(m)+1475 for m = n-2 on four-row ones.
-    n=4 parity: 1,009 chars; n=8 random 1847: 2,121 chars;
-    n=12 random 1847: 9,199 chars; n=8 first input: 903 chars (from 1,167).
-    First half's count above the second's, twelve inputs: 9,451 -> 1,693 chars.
+    The pair tree is 6T+26bl(n)+50bit_count(n)+987 chars, 3T+26bl(m)+
+    50bit_count(m)+1117 for m = n-1 on two-row codes, and at most 2T+26bl(m)+
+    50bit_count(m)+1381 for m = n-2 on four-row ones.
+    n=4 parity: 1,007 chars; n=8 random 1847: 2,041 chars;
+    n=12 random 1847: 9,119 chars; n=8 first input: 887 chars.
+    First half's count above the second's, twelve inputs: 9,451 -> 1,689 chars.
 """
 
 import re
@@ -137,13 +137,21 @@ _DIGITS = (
 )
 
 
+def _choose(zero: _Term, one: _Term, *rest: _Term) -> _Term:
+    """Put the arm digit ``ch`` picks first and its sibling second.
+
+    C undoes itself, so numeral 49 leaves one swap and 50 none.
+    """
+    return _app("ch", _C, "i", one, zero, *rest)
+
+
 def _branch(child: _Term) -> _Term:
     return _lambda(_app(child, _app("unused", "prior")), "unused", "prior")
 
 
 def _node(left: _Term, right: _Term) -> _Term:
     callback = _lambda(
-        _app("ch", _T, _branch(left), _app(_T, _branch(right)), "junk", "tail"),
+        _choose(_branch(left), _branch(right), "junk", "tail"),
         "ch",
         "tail",
     )
@@ -155,6 +163,7 @@ def _leaf(bit: int) -> _Term:
     return _lambda(output, "junk", "stream")
 
 
+# The one arm is spelled first.
 _BEFORE, _BETWEEN, _AFTER = (
     "".join(_tokens(_node("L", "R"))).replace("L", " ").replace("R", " ").split(" ")
 )
@@ -221,11 +230,11 @@ def _list_step(weight: int = 1) -> _Term:
         inner = "".join(_tokens(take))
         take = before * (size - 1) + inner + after * (size - 1)
     one = _lambda(_app("data", take, "unused", "f"), "unused", "f", "data")
-    # Church 1 and 2 use T to put zero or one first. The selected arm
-    # receives its sibling, continuation, cursor, junk, and input tail.
+    # The selected arm receives its sibling, continuation, cursor, junk, and
+    # input tail.
     if weight < 0:
         zero, one = one, zero
-    callback = _lambda(_app("ch", _T, zero, _app(_T, one), "f", "data", "junk"), "ch")
+    callback = _lambda(_choose(zero, one, "f", "data", "junk"), "ch")
     return _lambda(_app("stream", callback), "f", "data", "junk", "stream")
 
 
@@ -298,9 +307,7 @@ def _pick() -> _Term:
         for keep, drop in (("a", "b"), ("b", "a"))
     )
     zero, one = arms
-    callback = _lambda(
-        _app("ch", _T, zero, _app(_T, one), "next", "data", "junk"), "ch"
-    )
+    callback = _lambda(_choose(zero, one, "next", "data", "junk"), "ch")
     return _lambda(_app("stream", callback), "next", "data", "junk", "stream")
 
 
@@ -324,16 +331,16 @@ def _coded_done(arguments: tuple[_Term, ...], reads: Sequence[str]) -> str:
     """Read ``reads`` and apply the leaf's code to ``arguments``.
 
     There ``s x y`` is ``x y`` where the input s is 0 and ``y x`` where it
-    is 1.  An input read as "" is ignored: its digit joins the junk.
+    is 1: s is C applied to T 49 or 50 times.  An input read as "" is
+    ignored: its digit joins the junk.
     """
-    select = _lambda(_app("ch", _T, "x", _app(_T, "y")), "ch", "x", "y")
     used = [name for name in reads if name]
     junk: _Term = "junk"
     for i, name in enumerate(reads):
         if not name:
             junk = _app(f"ch{i}", junk)
     done = _lambda(_app("code", *arguments), *used)
-    done = _app(done, *(_app(select, f"ch{reads.index(x)}") for x in used))
+    done = _app(done, *(_app(f"ch{reads.index(x)}", _C, _T) for x in used))
     done = _app(done, junk, "stream")
     for i in reversed(range(len(reads))):
         done = _app("stream", _lambda(done, f"ch{i}", "stream"))
@@ -378,9 +385,11 @@ _CODES: dict[int, tuple[tuple[_Term, ...], tuple[str, ...]]] = {
 
 
 def _church(k: int) -> _Term:
-    """Church k from i, doubling per bit and adding its ones."""
-    count: _Term = "i"
-    for bit in bin(k)[3:]:
+    """Church k from its top two bits, doubling per later bit and adding its ones."""
+    if k == 1:
+        return "i"
+    count = _app(_SUCC, _TWO) if bin(k)[3] == "1" else _TWO
+    for bit in bin(k)[4:]:
         count = _app(_DOUBLE, count)
         if bit == "1":
             count = _app(_SUCC, count)
@@ -395,7 +404,7 @@ def _skip_wrap() -> _Term:
 
 def _echo(chain: _Term, left: _Term, right: _Term) -> _Term:
     """A node whose arms both open with the same skips: pick, then skip once."""
-    pick = _app("ch", _T, _branch(left), _app(_T, _branch(right)))
+    pick = _choose(_branch(left), _branch(right))
     callback = _lambda(_app(chain, pick, "junk", "tail"), "ch", "tail")
     return _lambda(_app("stream", callback), "junk", "stream")
 
@@ -414,11 +423,11 @@ def _stack(count: int) -> str:
 def _run(count: int) -> tuple[str, int]:
     """The read of ``count`` ignored inputs: a prefix and how many plain skips.
 
-    From four, Church ``count`` less its low bit stacks the skips: dropping a
+    From two, Church ``count`` less its low bit stacks the skips: dropping a
     one costs 50 characters of numeral, an odd plain skip 34, a higher bit
-    68 or more.  Two or three stacked (80, 130) lose to plain ones (68, 102).
+    more.
     """
-    if count < 4:
+    if count < 2:
         return "", count
     return "^" + _stack(count & ~1), count & 1
 
@@ -446,7 +455,8 @@ def _pairs(truth_table: str, n: int, kept: tuple[int, ...], held: int = 0) -> st
         # Bind the picker once: abstracting it costs less than a second copy.
         chain: _Term = "done"
         for used, run in reversed(runs):
-            chain = _app(_church(run), "pick" if used else _SKIP_TERM, chain)
+            step: _Term = "pick" if used else _SKIP_TERM
+            chain = _app(step if run == 1 else _app(_church(run), step), chain)
         text = "".join(_tokens(_app(_lambda(chain, "pick"), _PICK_TERM)))
         tokens = ["^^", text.replace("done", done)]
     else:
@@ -533,7 +543,7 @@ def _tree(truth_table: str, *, share_output: bool = False) -> str:
             fragments.append(_CROSSED)
             pending.extend(((depth + 2, child * 2 + 1), (depth + 2, child * 2)))
         elif shared := min(ignored(depth + 1, child), ignored(depth + 1, child + 1)):
-            # 76 + a stack of k against 69 + two runs of k: shorter from k = 1.
+            # 74 + a stack of k against 67 + two runs of k: shorter from k = 1.
             below = depth + 1 + shared
             parts: dict[str, str | tuple[int, int]] = {
                 "K": _stack(shared),
@@ -544,7 +554,7 @@ def _tree(truth_table: str, *, share_output: bool = False) -> str:
         else:
             fragments.append(_BEFORE)
             pending.extend(
-                (_AFTER, (depth + 1, child + 1), _BETWEEN, (depth + 1, child))
+                (_AFTER, (depth + 1, child), _BETWEEN, (depth + 1, child + 1))
             )
     fragments.append("i")
     if share_output and saving > len(_SHARED_PREFIX) + len(_SHARED_OUTPUT):

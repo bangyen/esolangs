@@ -123,7 +123,7 @@ don't edit by hand.
 | `very_logical_esolang/very-logical-esolang.txt` | Very logical esolang | `0001` | `01` | 01 | '0' |
 | `vines/vines.txt` | Vines | `0001` | `01` | embedded 01 | '000F00' |
 | `whitespace/whitespace.txt` | Whitespace | `0001` | `01` | 0 1 | '0' |
-| `yayimhere_like_esolang_ii/yayimhere-like-esolang-ii.txt` | Yayimhere-like esolang II | `0001` | `01` | '\x00\x01' | '0' |
+| `yayimhere_like_esolang_ii/yayimhere-like-esolang-ii.txt` | Yayimhere-like esolang II | `0001` | `01` | 01 | '0' |
 | `ztoalc_l/ztoalc-l.txt` | ZTOALC L | `0001` | `01` | 01 | '0' |
 
 ## Notes
