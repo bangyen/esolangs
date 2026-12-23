@@ -33,8 +33,9 @@ def test_every_three_input_table_runs_every_row() -> None:
 
 
 @pytest.mark.medium  # constants through n=12 plus terminal witnesses: 1.02s alone
-def test_sharing_totals() -> None:
+def test_sharing_totals(monkeypatch: pytest.MonkeyPatch) -> None:
     """A macro is kept only where it is shorter; the totals pin the rule."""
+    monkeypatch.setattr(tools, "_counted", lambda *_: None)
     _check_constants()
     _check_terminal_leaves()
     three = [format(value, "08b") for value in range(256)]
@@ -84,8 +85,10 @@ def test_four_row_dictionary_executes_every_gap() -> None:
                 assert execute(source, row, n) == (table[row], n)
 
 
-def test_an_ignored_input_is_one_pad() -> None:
+def test_an_ignored_input_is_one_pad(monkeypatch: pytest.MonkeyPatch) -> None:
     """Equal halves are ``(X)m``, three characters, not ``(X)(X)n``."""
+    # Parity would take the counted route, which pins its own sizes.
+    monkeypatch.setattr(tools, "_counted", lambda *_: None)
     inner = "0110100110010110"
     for at in (0, 2):
         low = 4 - at
