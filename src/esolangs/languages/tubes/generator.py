@@ -10,7 +10,10 @@ which takes the merging ``┬`` left. A weight-0 input is a bare ``◇``.
 ``╚`` lifts the pointer onto the indexed entry, and ``◆`` prints it.
 
 The weights are the essential inputs' binary place values, or 1 each with
-the table by popcount for a symmetric table, whichever draws shorter.
+the table by popcount for a symmetric table, whichever draws shorter.  Inputs
+the table cannot tell apart otherwise share a weight, the table by a count a
+class: the even inputs' count above the odd ones' at n=10 is 210 chars
+against 1,805 ([ablations.class_weights]).
 
 Plane: from 64 entries the table can instead fill a block of memory R
 rows by C columns, written by a snake of R code rows; high inputs move the
@@ -46,6 +49,7 @@ from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
     symmetric_lookup,
 )
@@ -425,6 +429,8 @@ def tubes(truth_table: str) -> str:
     symmetric = symmetric_lookup(projected)
     if symmetric is not None:
         candidates.append(symmetric)
+    elif (classed := counted_lookup(projected)) is not None:
+        candidates.append(classed)
     diagram = _diagram(truth_table)
     lookup = min(map(_draw, candidates), key=len)
     planes = (
