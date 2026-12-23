@@ -169,7 +169,12 @@ def _check_balance(language, table) -> None:
         )
     )
     # Contract relaxed by the user (2026-10-16): balance may be 5% worse in side.
-    assert balance_score(balanced.source)[0] <= 1.05 * optimum[0]
+    # Filled: Bitdeque's balanced runs may carry a newline the template hides.
+    shape = balanced.source
+    if isinstance(balanced, esolangs.TemplateArtifact):
+        zeros = [0] * balanced.bindings.inputs
+        shape = esolangs.Language(language).instantiate(balanced, zeros).source
+    assert balance_score(shape)[0] <= 1.05 * optimum[0]
     assert _evaluate(language, balanced, inputs=len(table).bit_length() - 1) == table
 
 

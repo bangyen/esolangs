@@ -109,6 +109,9 @@ character is build work. The input text must have:
 - one embed with no padded spaces;
 - one uniform `(zero, one)` pair.
 
+A balanced layout may break the last two with whitespace alone: Bitdeque splits
+a pair over a row end so that every row holds equal commands.
+
 The template constructor enforces the shape. `tests/proofs/test_conventions.py`
 checks filled programs at n=2, 3, 5.
 

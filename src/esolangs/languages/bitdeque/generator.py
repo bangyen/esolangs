@@ -30,8 +30,9 @@ Decisions:
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from math import isqrt
 
 from esolangs._bindings import TEMPLATE_CHAR, runs
 from esolangs.generation.decision import DecisionLayers, decision_layers
@@ -43,9 +44,10 @@ from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
     TemplateToken,
+    layout_fragments,
     layout_tokens,
 )
-from esolangs.generation.token_balance import balanced_token_width
+from esolangs.generation.token_balance import CELL_ASPECT, rendered_side
 from esolangs.languages.bitdeque._banks import bank_bits, bank_tokens
 
 __all__ = ["BITDEQUE_PAIR", "bitdeque", "bitdeque_setters"]
@@ -59,12 +61,15 @@ _PRELUDE_LEN = 5
 _SETTER = InputSlot(len(BITDEQUE_PAIR[0]), BITDEQUE_PAIR)
 _SHORT_SETTER = InputSlot(5, _BITDEQUE_SHORT_PAIR)
 _SHORT_BLOCK = 15
+#: ``INVERT``, a newline and ``PUSH`` padded to ``INVERT``'s six.
+_SPLIT_PAIR = 13
 
 
 def bitdeque(truth_table: str, width: int | None = None) -> str:
     """Build a Bitdeque template for ``truth_table`` (length ``2**n``, MSB first).
 
-    ``width`` wraps the program; below 11 with n <= 4 it uses the short load.
+    ``width`` wraps the program on a grid; below 11 with n <= 4 it uses the
+    short load.
     """
     return _layout(truth_table, width).source
 
@@ -72,10 +77,17 @@ def bitdeque(truth_table: str, width: int | None = None) -> str:
 def _layout(truth_table: str, width: int | None) -> TemplateLayout:
     small = len(truth_table) <= 16
     short = small and width is not None and width < len(BITDEQUE_PAIR[0])
-    tree = layout_tokens(_bitdeque_ordered(truth_table, short=short), width)
+    # Raced unwrapped, so padding never changes the tokens.
+    best = _raced(truth_table, short=short)
+    return best if width is None else _wrapped(_bitdeque_tokens(best.tokens()), width)
+
+
+def _raced(truth_table: str, *, short: bool) -> TemplateLayout:
+    """Return the shortest route's one-line layout."""
+    tree = layout_tokens(_bitdeque_ordered(truth_table, short=short))
     n = len(truth_table).bit_length() - 1
     if not short and (tokens := _counted(truth_table, n)) is not None:
-        counted = layout_tokens(tokens, width)
+        counted = layout_tokens(tokens)
         if len(counted.source) < len(tree.source):
             tree = counted
     if n < 6 or truth_table.count(truth_table[0]) == len(truth_table):
@@ -91,7 +103,7 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         if len(best.source) <= 11 * (1 << (len(inputs) - suffix)):
             continue
         projected = read_at(truth_table, inputs, n)
-        bank = layout_tokens(bank_tokens(projected, inputs, n, _SETTER), width)
+        bank = layout_tokens(bank_tokens(projected, inputs, n, _SETTER))
         if len(bank.source) < len(best.source):
             best = bank
     return best
@@ -130,8 +142,21 @@ def _bitdeque_short_load(n: int) -> list[TemplateToken]:
     return tokens
 
 
+def _cell_pair(size: int) -> tuple[str, str]:
+    """Return the balanced grid's pair of ``size`` characters.
+
+    Thirteen spells a pair split over a row end; the grid's cells are at
+    least seven wide, so a pair inside a row takes fourteen or more.
+    """
+    gap = "\n" if size == _SPLIT_PAIR else " " * (size - 12)
+    return f"PUSH  {gap}INVERT", f"INVERT{gap}PUSH  "
+
+
 def bitdeque_setters(template: str, n: int) -> tuple[tuple[str, str], ...]:
-    """Resolve the five-character load only from its exact fixed prefix."""
+    """Resolve each run's pair by its length, or the short load by its prefix."""
+    sizes = [len(run) for run in re.findall(re.escape(TEMPLATE_CHAR) + "+", template)]
+    if len(sizes) == n and all(size >= _SPLIT_PAIR for size in sizes):
+        return tuple(map(_cell_pair, sizes))
     normalized = " ".join(template.split())
     header = re.match(r"GOTO 4 INVERT GOTO 5 GOTO [0-9]+ INVERT ", normalized)
     short_count = template.count(TEMPLATE_CHAR) // 5
@@ -342,8 +367,68 @@ def _counted(truth_table: str, n: int) -> list[TemplateToken] | None:
 
 
 def _bitdeque(program: str, width: int) -> str:
-    """Wrap Bitdeque, keeping each ``GOTO`` with its target operand."""
-    return layout_tokens(_bitdeque_tokens(program.split()), width).source
+    """Wrap Bitdeque on a grid, keeping each ``GOTO`` with its target operand."""
+    return _wrapped(_bitdeque_tokens(program.split()), width).source
+
+
+def _is_pair(token: TemplateToken) -> bool:
+    """Whether ``token`` is an unfilled load pair: two commands in one run."""
+    return len(token) == len(BITDEQUE_PAIR[0]) and (
+        isinstance(token, InputSlot) or token == TEMPLATE_CHAR * len(token)
+    )
+
+
+def _cell(tokens: Sequence[TemplateToken]) -> int:
+    """Return the longest command's width, at least seven for :func:`_cell_pair`."""
+    return max([7, *(len(token) for token in tokens if not _is_pair(token))])
+
+
+def _wrapped(tokens: Sequence[TemplateToken], width: int) -> TemplateLayout:
+    """Lay out as many command columns as ``width`` holds.
+
+    A pair takes two cells but keeps the default single-spaced fill, so one
+    that meets the row end moves down whole and leaves its row short.
+    """
+    cell = _cell(tokens)
+    per_row = max(1, (width + 1) // (cell + 1))
+    parts: list[TemplateToken] = []
+    used = pad = 0
+    for token in tokens:
+        span = 2 if _is_pair(token) else 1
+        if used and used + span > per_row:
+            parts.append("\n")
+            used = 0
+        elif used:
+            parts.append(" " * pad)
+        parts.append(token)
+        used += span
+        pad = span * (cell + 1) - len(token)
+    return layout_fragments(parts)
+
+
+def _full_grid(tokens: Sequence[TemplateToken], columns: int) -> TemplateLayout:
+    """Lay out ``columns`` commands on every row but the last.
+
+    ``GOTO N`` is then row ``(N - 1) // columns``, column ``(N - 1) %
+    columns``.  A pair at the row end carries the newline in its fill.
+    """
+    cell = _cell(tokens)
+    parts: list[TemplateToken] = []
+    at = pad = 0
+    for token in tokens:
+        if at:
+            parts.append(" " * pad if at % columns else "\n")
+        if _is_pair(token):
+            split = at % columns == columns - 1
+            size = _SPLIT_PAIR if split else cell + 7
+            parts.append(InputSlot(size, _cell_pair(size)))
+            at += 2
+            pad = cell - 5
+        else:
+            parts.append(token)
+            at += 1
+            pad = cell + 1 - len(token)
+    return layout_fragments(parts)
 
 
 def _bitdeque_tokens(program: Iterable[TemplateToken]) -> list[TemplateToken]:
@@ -363,7 +448,15 @@ def bitdeque_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def bitdeque_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """Balance the default eleven-cell endpoint loads."""
+    """Return the squarest grid whose rows hold equal commands."""
     tokens = _bitdeque_tokens(request.template_source().tokens())
-    widths = [token if isinstance(token, str) else "x" * len(token) for token in tokens]
-    return layout_tokens(tokens, balanced_token_width(widths, " ", minimum=11))
+    stride = _cell(tokens) + 1
+    size = len(tokens) + sum(map(_is_pair, tokens))
+    root = isqrt(CELL_ASPECT * size // stride)
+
+    def rank(columns: int) -> tuple[int, int]:
+        rows = -(-size // columns)
+        return rendered_side(columns * stride - 1, rows), columns
+
+    # Width grows and height falls with the columns; they cross at the root.
+    return _full_grid(tokens, min(range(max(1, root - 1), root + 3), key=rank))
