@@ -609,16 +609,16 @@ def test_deadline_includes_output_from_an_exited_leaders_worker(
 ) -> None:
     verify = load_script()
     verify.ROOT = tmp_path
-    # Under load (load average 19) two interpreter startups outran a 0.2 s
-    # deadline and the worker was killed before its first write.  The leader
+    # Two interpreter startups outran 0.2 s at load 19 and 1 s at load 80, so
+    # the worker was killed before its first write.  The leader
     # now waits for that write, so the worker is provably live.
-    monkeypatch.setattr(verify, "STEP_DEADLINES", {"pytest": 1.0})
+    monkeypatch.setattr(verify, "STEP_DEADLINES", {"pytest": 3})
     marker = tmp_path / "worker"
     worker = f"""
 import time
 from pathlib import Path
 marker = Path({str(marker)!r})
-deadline = time.monotonic() + 4
+deadline = time.monotonic() + 8
 while time.monotonic() < deadline:
     marker.write_text(str(time.monotonic()))
     time.sleep(0.01)
@@ -636,10 +636,10 @@ print('leader exited', flush=True)
         [("pytest", [sys.executable, "-c", parent], dict(os.environ))], stream=stream
     )
     assert len(failures) == 1
-    assert time.monotonic() - start < 3.5
+    assert time.monotonic() - start < 7
     output = capsys.readouterr().out
     assert "leader exited" in output
-    assert "deadline exceeded (1s)" in output
+    assert "deadline exceeded (3s)" in output
     assert "late worker output" not in output
     value = marker.read_text()
     time.sleep(0.1)
@@ -653,7 +653,8 @@ def test_exited_leaders_worker_can_finish_within_the_deadline(
 ) -> None:
     verify = load_script()
     verify.ROOT = tmp_path
-    monkeypatch.setattr(verify, "STEP_DEADLINES", {"pytest": 1})
+    # Two interpreter starts: under load they overran 1 s.
+    monkeypatch.setattr(verify, "STEP_DEADLINES", {"pytest": 5})
     worker = "import time; time.sleep(0.1); print('worker finished', flush=True)"
     parent = (
         f"import subprocess, sys; subprocess.Popen([sys.executable, '-c', {worker!r}])"
