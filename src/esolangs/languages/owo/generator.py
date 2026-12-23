@@ -20,6 +20,10 @@ into ``c0`` is 48 of it already, and more is added by laps that keep the
 answers; or every cell is raised past ``M``, the answers by 256 at a time,
 which ``.`` ignores.  Each other index input skips a run of ``-``.
 
+Interchangeable inputs share a weight instead: every one is an index input,
+the index their sum, and a chunk one answer (majority at n=12: 23,665 ->
+1,340 chars).
+
 Size:
     Linear in ``T = 2^n``, worst ``11T/2 + 63n + 381`` characters from n=10,
     attained with every input essential.
@@ -30,7 +34,13 @@ Size:
 from __future__ import annotations
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -64,18 +74,25 @@ def _chain(chunks: list[str]) -> tuple[str, list[int]]:
     return "/" + "/".join(laps) + "/" + _KEEP + ">>>/", added
 
 
-def _build(reads: list[str], chunks: list[str], *, digit_index: bool) -> str:
+def _build(
+    reads: list[str],
+    chunks: list[str],
+    *,
+    digit_index: bool,
+    weights: list[int] | None = None,
+) -> str:
     """Emit the program up to the answer's ``.``.
 
     ``digit_index`` starts the index from the first input's character.
-    ``chunks`` are in input order.
+    ``chunks`` are in input order.  With ``weights`` every read is an index
+    read of that weight and a chunk is the answer at its sum.
     """
     count = len(chunks)
-    bits = count.bit_length() - 1
+    bits = len(reads) if weights else count.bit_length() - 1
     index_reads, select = reads[:bits], reads[bits:]
     kept = index_reads[1:] if digit_index else index_reads
     # Every input but a leading digit takes its weight off the index.
-    weights = [1 << j for j in reversed(range(digit_index, bits))]
+    weights = weights or [1 << j for j in reversed(range(digit_index, bits))]
     order = [""] * count
     for at, chunk in enumerate(chunks):
         rest = at % (count >> 1) if digit_index else at
@@ -135,6 +152,13 @@ def owo(truth_table: str) -> str:
     body = _build(reads, chunks, digit_index=False)
     if len(chunks) > 1:
         body = min(body, _build(reads, chunks, digit_index=True), key=len)
+    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
+    if counted is not None:
+        # Interchangeable inputs share a weight: the index is their sum and
+        # each chunk one answer, which the first answer cell holds.
+        steps = [weight for weight in counted.weights if weight]
+        sums = [bit * _CELLS for bit in counted.table]
+        body = min(body, _build(reads, sums, digit_index=False, weights=steps), key=len)
     return body + "," * (n - 1 - used[-1]) + ">.!"
 
 
