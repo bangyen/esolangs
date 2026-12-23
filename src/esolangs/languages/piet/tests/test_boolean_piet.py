@@ -84,7 +84,7 @@ def test_every_three_input_function_executes_through_png() -> None:
         for row in range(8):
             stdin = "".join(f"{bit}\n" for bit in f"{row:03b}")
             assert run("Piet", program, stdin=stdin).unwrap().output == truth_table[row]
-    assert total == 9_626
+    assert total == 9_380
 
 
 @pytest.mark.slow
@@ -178,7 +178,7 @@ def _codels(program: Raster) -> int:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "maximum"), [(1, 10), (2, 26), (3, 46)])
+@pytest.mark.parametrize(("n", "maximum"), [(1, 10), (2, 16), (3, 46)])
 def test_small_area_maxima(n: int, maximum: int) -> None:
     rows = 1 << n
     assert (
@@ -323,7 +323,7 @@ def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
             )
             if inputs == 3:
                 total += score(image)[1]
-    assert total == 31_888
+    assert total == 30_306
 
 
 @pytest.mark.parametrize("width", [13, 19, 30])
@@ -335,7 +335,40 @@ def test_compact_turns_and_halt_execute(width: int) -> None:
 
 def test_compact_majority_is_smaller() -> None:
     image = esolangs.generate("Piet", "00010111", balance=True).source
-    assert (len(image.rows[0]), len(image.rows)) == (12, 2)
+    assert (len(image.rows[0]), len(image.rows)) == (9, 2)
+
+
+@pytest.mark.parametrize("literal", [None, 4])
+def test_every_count_answers_every_profile(literal: int | None) -> None:
+    """Each form offered, not only the one that ships, past an ignored read."""
+    from esolangs.languages.piet.generator.operations import _counts, strip
+
+    forms = set()
+    for m in (2, 3, 4):
+        essential = [cell for cell in range(m + 1) if cell != 1]
+        for encoded in range(1, 2 ** (m + 1) - 1):
+            profile = f"{encoded:0{m + 1}b}"
+            table = "".join(profile[row.bit_count()] for row in range(1 << m))
+            offered = list(_counts(table, essential, m + 1, literal))
+            forms.add(len(offered))
+            for commands in offered:
+                image = strip(commands)
+                for ones in range(m + 1):
+                    bits = ["1"] * ones + ["0"] * (m - ones)
+                    bits.insert(1, "1")
+                    result = run("Piet", image, stdin="\n".join(bits) + "\n").unwrap()
+                    assert result.output == profile[ones], (profile, ones)
+    assert min(forms) >= 1
+    assert max(forms) >= 3
+
+
+def test_balance_folds_the_lookup_where_the_count_is_less_square() -> None:
+    from esolangs.languages.piet.generator.balance import _bounded_families
+
+    count, lookup = _bounded_families("1001011001101000")
+    assert len(count) < len(lookup)
+    image = esolangs.generate("Piet", "1001011001101000", balance=True).source
+    assert max(len(image.rows[0]), len(image.rows)) == 17
 
 
 def _check_majority() -> None:

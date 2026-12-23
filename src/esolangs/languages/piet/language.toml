@@ -9,15 +9,15 @@ backlinks = 65
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "two-row strips of packed pairs; literal products, majority counts"
+qualification = "two-row strips of packed pairs; literal products; counts for tables symmetric in their essential inputs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 14 }
 "00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
 "00110110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 44 }
-"0110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13 }, source_units = 26 }
-"01101001" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 40 }
-"0110100110010110" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27, "8" = 27, "9" = 27, "10" = 27, "11" = 27, "12" = 27, "13" = 27, "14" = 27, "15" = 27 }, source_units = 60 }
+"0110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7 }, source_units = 14 }
+"01101001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 18 }
+"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 22 }
 "1101001101101101" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27, "8" = 27, "9" = 27, "10" = 27, "11" = 27, "12" = 27, "13" = 27, "14" = 27, "15" = 27 }, source_units = 68 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
 
@@ -78,7 +78,7 @@ construction = "esolangs.languages.piet.generator:piet_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 412
+size = 46
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"
@@ -94,7 +94,7 @@ construction = "esolangs.languages.piet.generator:piet_request"
 [[evidence.anchors]]
 arity = 8
 rule = "majority"
-size = 56
+size = 40
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"

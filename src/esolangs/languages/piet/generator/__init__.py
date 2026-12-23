@@ -2,14 +2,14 @@
 
 The pairs go down last first, the row number rolls one up, and the last input
 picks its bit (:func:`~.operations._lookup`).  One-hot and one-cold tables use
-literal products; majority and its complement count their essential inputs.
+literal products; a table symmetric in its essential inputs counts them.
 
 Size:
-    O(T) codels; n=10 random 1847: 1,492 codels, n=10 parity: 412 codels
-    (shared), n=10 and: 42 codels.
+    O(T) codels; n=10 random 1847: 1,492 codels, n=10 parity: 46 codels,
+    n=10 and: 42 codels.
     Where its area is smaller, a shared route (:mod:`..shared`) holds the
     subtable index on the stack: mod3_narrow n=16 792 codels.
-    n=8 majority: 56 codels (scale 1), counting its essential inputs.
+    n=8 majority: 40 codels (scale 1), counting its essential inputs.
     Constants use 4n+6-2b codels (scale 1), 2n+3-b steps and
     4+bl(2n+2-b)+bl(2n-1)+bl(n) written bits.
 """

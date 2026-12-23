@@ -42,7 +42,7 @@ def test_piet_invalid_plans_abort() -> None:
 
 @pytest.mark.parametrize("width", [14, 19, 30])
 def test_dense_bends_and_final_halt_execute(width: int) -> None:
-    table = "01101001"
+    table = "01101011"
     operations = _bounded_operations(table)
     plan = _plan(operations, width, width + 1, compact=True, dense=True)
     assert all(

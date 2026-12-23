@@ -5,12 +5,13 @@ A constant half is not folded ([ablations.halved_lookup]).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
+from itertools import chain
 from math import isqrt
 
-from esolangs.generation.lookup import exceptional_row, majority_bias
+from esolangs.generation.lookup import counted_outputs, exceptional_row
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.raster import Raster
 from esolangs.runtime.codels import BLACK, COLOURS
@@ -111,51 +112,78 @@ def _literal_product(
     return operations
 
 
-def _majority_count(
-    table: str, essential: list[int], inputs: int
-) -> list[_Operation] | None:
-    """Count essential bits for majority or its complement, draining other reads."""
-    invert = majority_bias(table, len(essential))
-    if invert is None:
-        return None
-    operations = []
-    seeded = False
+def _period(outputs: str) -> int:
+    """Return the least shift that keeps ``outputs``, or their length."""
+    return next(
+        p for p in range(1, len(outputs) + 1) if outputs.startswith(outputs[p:])
+    )
+
+
+def _counts(
+    table: str, essential: list[int], inputs: int, literal: int | None
+) -> Iterator[list[_Operation]]:
+    """Yield counts of the essential bits for a table symmetric in them.
+
+    The count c is taken as it is and, where the outputs by count repeat,
+    modulo their period.  Then a threshold, one count told from the rest, a
+    residue that is the answer, or the outputs themselves: pushed last first,
+    a column each, 0 as 2, and rolled up by c as :func:`_lookup`'s pairs.
+    """
+    outputs = counted_outputs(table, len(essential))
+    if outputs is None:
+        return
+    reads: list[_Operation] = []
     for cell in range(inputs):
-        operations.append(_Operation(_IN_NUMBER))
+        reads.append(_Operation(_IN_NUMBER))
         if cell not in essential:
-            operations.append(_Operation(_POP))
-        elif seeded:
-            operations.append(_Operation(_ADD))
-        else:
-            seeded = True
-    for _ in range(len(essential) // 2):
-        operations.extend((_push(1), _Operation(_SUBTRACT)))
-    operations.extend((_push(1), _Operation(_NOT), _Operation(_GREATER)))
-    if invert:
-        operations.append(_Operation(_NOT))
-    operations.append(_Operation(_OUT_NUMBER))
-    return operations
+            reads.append(_Operation(_POP))
+        elif cell != essential[0]:
+            reads.append(_Operation(_ADD))
+    for size in sorted({_period(outputs), len(outputs)}):
+        count, kept = reads, outputs[:size]
+        if size < len(outputs):
+            count = [*reads, *_number(size, literal), _Operation(_MODULO)]
+        yield [
+            *(_push(1 if bit == "1" else 2) for bit in reversed(kept)),
+            *_number(size, literal),
+            *count,
+            _Operation(_ROLL),
+            _push(2),
+            _Operation(_MODULO),
+            _Operation(_OUT_NUMBER),
+        ]
+        for one in "10":
+            at = kept.index(one)
+            if kept == "01" and one == "1":
+                test = []
+            elif at and kept.count(one) == size - at:
+                test = [*_number(at - 1, literal), _Operation(_GREATER)]
+            elif kept.count(one) == 1:
+                test = [*_number(at, literal), _Operation(_SUBTRACT)] if at else []
+                test.append(_Operation(_NOT))
+            else:
+                continue
+            if one == "0":
+                test.append(_Operation(_NOT))
+            yield [*count, *test, _Operation(_OUT_NUMBER)]
 
 
 def _linear_candidates(
-    table: str, essential: list[int], inputs: int
+    table: str, essential: list[int], inputs: int, literal: int | None
 ) -> list[list[_Operation]]:
-    """Prefer literal products over a majority count, when either applies."""
+    """Return the literal products and counts that apply."""
     direct = [
         found
         for summed in (False, True)
         if (found := _literal_product(table, essential, inputs, summed=summed))
     ]
-    if direct:
-        return direct
-    majority = _majority_count(table, essential, inputs)
-    return [] if majority is None else [majority]
+    return [*direct, *_counts(table, essential, inputs, literal)]
 
 
-def _candidates(
+def _families(
     truth_table: str, inputs: int, *, literal: int | None = None
-) -> list[list[_Operation]]:
-    """Return a constant's commands, or every family that computes the table.
+) -> list[list[list[_Operation]]]:
+    """Return a constant's commands, or the products and counts, then the lookups.
 
     Every input is read, but only the essential ones index the table: an
     ignored input is popped, and the stored table is projected onto the rest.
@@ -170,21 +198,21 @@ def _candidates(
             else [_push(1)]
         )
         operations.append(_Operation(_OUT_NUMBER))
-        return [operations]
+        return [[operations]]
     essential = essential_inputs(truth_table, inputs)
     table = read_at(truth_table, essential, inputs)
-    found = _linear_candidates(table, essential, inputs)
-    if len(essential) > 1:
-        found += [
-            _lookup(table, essential, inputs, flipped=flipped, literal=literal)
-            for flipped in (False, True)
-        ]
-    return found
+    linear = _linear_candidates(table, essential, inputs, literal)
+    lookups = [
+        _lookup(table, essential, inputs, flipped=flipped, literal=literal)
+        for flipped in (False, True)
+        if len(essential) > 1
+    ]
+    return [family for family in (linear, lookups) if family]
 
 
 def _operations(truth_table: str, inputs: int) -> list[_Operation]:
     """Return the narrowest strip of commands for the table."""
-    return min(_candidates(truth_table, inputs), key=_price)
+    return min(chain.from_iterable(_families(truth_table, inputs)), key=_price)
 
 
 def _reads(cells: range, essential: list[int]) -> list[_Operation]:
