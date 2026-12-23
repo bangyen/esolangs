@@ -51,7 +51,8 @@ from esolangs.generation.lookup import (
     symmetric_outputs,
 )
 from esolangs.generation.projection import (
-    counted_lookup,
+    WeightedLookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -420,7 +421,7 @@ def _cm_affine_program(table: str, n: int) -> str | None:
     return "\n".join(lines)
 
 
-def _cm_counted(table: str, n: int, essential: list[int]) -> str | None:
+def _cm_counted(lookup: WeightedLookup, n: int, essential: list[int]) -> str:
     """Return the program indexing ``A`` by the essential inputs' sum, if symmetric.
 
     Each essential input has its own register, 0 or 1, so ``w = k1 x + v``
@@ -430,18 +431,11 @@ def _cm_counted(table: str, n: int, essential: list[int]) -> str | None:
     line turns the cell into its character (middle band at n=12:
     7,366 -> 1,050 chars).  Inputs that interchange only within classes
     share a weight ``k``, so ``w = k x + v`` adds it and ``count`` is one
-    digit a class (:func:`counted_lookup`).
+    digit a class (:func:`counted_lookups`).
     """
-    counts = symmetric_outputs(read_at(table, essential, n), len(essential))
-    weight = dict.fromkeys(essential, 1)
-    if counts is None:
-        classes = counted_lookup(input_weights(table, n, essential=essential))
-        if classes is None:
-            return None
-        counts = classes.table
-        weight = {k: w for k, w in enumerate(classes.weights) if w}
+    weight, counts = lookup
     low = counts[0]
-    heavy = {w for w in weight.values() if w > 1}
+    heavy = {w for w in weight if w > 1}
     lines = _cm_constants({_ASCII_ZERO + int(low), *heavy})
     lines.append("b=z x+lineNumber,NOT PRINT.")
     reads = [
@@ -487,8 +481,14 @@ class _CandidatePlan:
 
     @cached_property
     def counted(self) -> list[str]:
-        program = _cm_counted(self.table, self.n, self.essential)
-        return [] if program is None else [program]
+        lookup = input_weights(self.table, self.n, essential=self.essential)
+        symmetric = symmetric_outputs(lookup.table, len(self.essential))
+        lookups = (
+            counted_lookups(lookup)
+            if symmetric is None
+            else [WeightedLookup(tuple(min(w, 1) for w in lookup.weights), symmetric)]
+        )
+        return [_cm_counted(lookup, self.n, self.essential) for lookup in lookups]
 
     @cached_property
     def chunk(self) -> int:

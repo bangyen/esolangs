@@ -90,7 +90,7 @@ class TestCollatzMultiverse:
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
-        assert (plain, built) == (360799, 160510)
+        assert (plain, built) == (360799, 150472)
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
@@ -354,7 +354,7 @@ def test_balance_improves_the_supplied_default() -> None:
         (
             "0100001010101000011000010000010010111100100010000000101100100001",
             30,
-            2200,
+            2033,
         ),
         # A width request tries a rotated selector order from three inputs.
         ("01001010", 30, 707),
@@ -441,7 +441,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Collatz Multiverse") == 161124
+    assert three_input_corpus_size("Collatz Multiverse") == 151086
 
 
 def _check_affine_stream() -> None:
