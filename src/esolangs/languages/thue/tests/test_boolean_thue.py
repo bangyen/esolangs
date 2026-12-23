@@ -25,7 +25,11 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.reader_support import _TABLES
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_saved_rows, constant_programs
+from tests.support.generator_support import (
+    assert_saved_rows,
+    assert_two_halves,
+    constant_programs,
+)
 from tests.support.witness_tables import asymmetric, dense, parity, witnesses
 from tests.support.witness_tables import row_bits as _bits
 
@@ -534,3 +538,8 @@ def test_constant_analysis_reaches_native_answers() -> None:
         io = ScriptedIO("\n".join(f"{row:0{n}b}"))
         run_thue(program, io, Seeded(row))
         assert (io.getvalue(), io.reads) == (str(1 - int(table[row])), n)
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 665 chars as one lookup."""
+    assert_two_halves("Thue", 429)

@@ -54,6 +54,8 @@ from esolangs.languages.line.generator.shared import CanvasPlan
 from esolangs.languages.line.generator.small_tree import small_tree_plan
 from esolangs.languages.line.generator.tape import (
     is_counted,
+    split_graph,
+    split_plans,
     tally_plans,
     tape_graph,
     tape_plans,
@@ -302,6 +304,9 @@ def _generate(table: TruthTable, unit: int = _BOOLEAN_UNIT) -> Raster:
     for lookup, classed in tally_plans(projection, unit):
         if lookup.area < best.area:
             tree, best = _tally_graph(projection, classed), lookup
+    for lookup, split in split_plans(projection, unit):
+        if lookup.area < best.area:
+            tree, best = split_graph(split, *projection[:2]), lookup
     return _raster(tree, best)
 
 
@@ -417,6 +422,10 @@ def _balanced(table: TruthTable, unit: int, *, merge: bool) -> _Choice:
         score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
         if score[:2] < choice.score[:2]:
             choice = _Choice(score, _tally_graph(projection, classed), lookup)
+    for lookup, split in split_plans(projection, unit, square=True):
+        score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
+        if score[:2] < choice.score[:2]:
+            choice = _Choice(score, split_graph(split, *projection[:2]), lookup)
     return choice
 
 

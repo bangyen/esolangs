@@ -20,7 +20,8 @@ such inputs share a weight, so the pointer ends at a count a class and the
 strand holds only the outputs by it, a cell each ([ablations.class_weights]).
 A negative weight moves back right, from a start that many cells left.
 One symmetric in them weighs every input 1 (n=12 majority 5,519,400 -> 193,120
-pixels).
+pixels).  Where the leading inputs leave only two tables, one lookup finds which
+and a second starts from its marked cell (:func:`split_plan`).
 
 The drawing is one path folded into vertical strands between two lines.  A
 ``<`` ends on a sideways leg and a ``+`` run on a diagonal, so table cells
@@ -33,15 +34,18 @@ Size:
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
+from functools import partial
 from itertools import count, pairwise
 from math import isqrt
 
 from esolangs.generation.projection import (
     InputProjection,
+    SplitLookup,
     WeightedLookup,
     counted_lookup,
     signed_lookups,
+    split_lookups,
 )
 
 from .layout import Node, _op_segments, _rotate, chain
@@ -309,8 +313,11 @@ class _Band:
             self.ink([(0, column), (0, shift)])
         self.end = height, foot[1] + shift
 
-    def scan(self, *, bit: bool, flip: bool = False) -> None:
-        """Draw the scan and what prints: a rising staircase of tests."""
+    def scan(self, *, bit: bool, flip: bool = False, found: bool = False) -> None:
+        """Draw the scan and what prints: a rising staircase of tests.
+
+        With ``found`` the path leaves on the answer in its cell instead.
+        """
         unit, straight, height = self.unit, self.straight, self.height
         rise = straight + unit
         step = rise + straight
@@ -352,7 +359,7 @@ class _Band:
 
         if bit:
             join()
-            last = [("-", 1), ("o", 1)]
+            last = [("-", 1)] if found else [("-", 1), ("o", 1)]
             rows = sum(_rows(token, unit) + straight for token in last) + straight
             finish(last, min(row - straight, height - rows))
         else:
@@ -375,6 +382,10 @@ class _Band:
         column = self.column
         shift = self.place(strokes, column)
         self.ink([(height, column), (height, shift)])
+        if found:
+            y, x = strokes[-1][-1]
+            self.ink([(y, x + shift), (height, x + shift)])
+            self.end = height, x + shift
 
     def plan(self) -> CanvasPlan:
         """Plan the canvas: the strokes and the arrowhead inside ``_MARGIN``."""
@@ -461,6 +472,139 @@ def tape_plan(
     return band.plan()
 
 
+def split_plan(
+    split: SplitLookup, n: int, kept: tuple[int, ...], height: int, unit: int
+) -> CanvasPlan:
+    """Plan two one-row-a-cell lookups, the second from the cell the first marked.
+
+    That cell holds the bit and those left of it are run out.  The cell on its
+    right, an entry or cell 0, gains one and is where the second returns to.
+    """
+    first, state, second = split
+    band = _Band(height, unit)
+    reads = [[("i", 1)] * times for times in _reads(kept)]
+    lead = _lead(split)
+    tokens: list[Token] = [("+", 1), _LEFT, *[_LEFT] * _taken(first.weights)]
+    for weight, read in zip(first.weights[:lead], reads, strict=False):
+        band.flow([*tokens, *read], down=True, end_down=True)
+        band.move(weight)
+        tokens = []
+    band.mark([("+", 2), _RIGHT])
+    band.flow(_table(first.table), down=False, end_down=True)
+    band.scan(bit=True, found=True)
+    band.flow([_RIGHT, ("+", 1), _LEFT], down=False, end_down=True)
+    band.move(state)
+    tokens = [_LEFT] * _taken(second.weights)
+    for weight, read in zip(second.weights[lead:], reads[lead:], strict=True):
+        band.flow([*tokens, *read], down=True, end_down=True)
+        band.move(weight)
+        tokens = []
+    band.mark([("+", 2), _RIGHT])
+    trailing = [("i", 1)] * (n - 1 - kept[-1])
+    band.flow([*trailing, *_table(second.table)], down=False, end_down=True)
+    band.scan(bit=True)
+    return band.plan()
+
+
+def split_graph(split: SplitLookup, n: int, kept: tuple[int, ...]) -> Node:
+    """:func:`split_plan`'s nodes."""
+    first, state, second = split
+    reads, lead = list(_reads(kept)), _lead(split)
+
+    def lookup(
+        weights: Sequence[int], reads: Sequence[int], cells: str, last: Node
+    ) -> Node:
+        rest = _follow("++>", _home(_follow(cells, _scan(last, 2))))
+        for weight, times in zip(reversed(weights), reversed(reads), strict=True):
+            rest = _follow("i" * times, _loop(rest, _moves(weight)))
+        return rest
+
+    cells = "i" * (n - 1 - kept[-1]) + _text(_table(second.table))
+    rest = lookup(second.weights[lead:], reads[lead:], cells, chain("-", "o"))
+    rest = _loop(_follow("<" * _taken(second.weights), rest), _moves(state))
+    rest = _follow("->+<", rest)
+    rest = lookup(first.weights[:lead], reads[:lead], _text(_table(first.table)), rest)
+    return _follow("+<" + "<" * _taken(first.weights), rest)
+
+
+def _lead(split: SplitLookup) -> int:
+    """How many inputs the first lookup reads."""
+    return max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+
+
+def split_plans(
+    projection: InputProjection, unit: int, *, square: bool = False
+) -> Iterator[tuple[CanvasPlan, SplitLookup]]:
+    """Plan each split of the table into two one-row-a-cell lookups."""
+    n, kept, core = projection
+    places = tuple(1 << k for k in reversed(range(len(kept))))
+    for found, state, second in split_lookups(WeightedLookup(places, core), _cells):
+        if max(len(found.table), len(second.table)) > 1 << _BIT_INPUTS:
+            continue
+        first = found
+        if state < 0:
+            # The complement's bit moves left where this one moved back.
+            first = found._replace(table=found.table.translate(_FLIPPED))
+        split = SplitLookup(first, abs(state), second)
+        for plan in _heights(
+            partial(split_plan, split, n, kept, unit=unit), unit, square=square
+        ):
+            yield plan, split
+
+
+def _cells(lookup: WeightedLookup) -> int:
+    """Price an index by its cells, their ``+`` and its moves."""
+    return len(lookup.table) + lookup.table.count("1") + sum(map(abs, lookup.weights))
+
+
+def _follow(ops: str, rest: Node) -> Node:
+    """Run ``ops``, then ``rest``."""
+    if not ops:
+        return rest
+    head = chain(*ops)
+    _last(head).next = rest
+    return head
+
+
+def _loop(rest: Node, ops: str, carry: int = 0) -> Node:
+    """Run ``ops``, then carry the cell ``carry`` left, while nonzero."""
+    test = Node("?", zero=rest)
+    test.nonzero = body = chain(*ops)
+    if carry:
+        moved = chain(*"<" * carry)
+        _last(moved).goto = test
+        _last(body).next = _loop(moved, "-" + "<" * carry + "+" + ">" * carry)
+    else:
+        _last(body).goto = test
+    return test
+
+
+def _moves(weight: int) -> str:
+    return "-" + "<" * weight + ">" * -weight
+
+
+def _home(rest: Node) -> Node:
+    """Move right to the first cell that is not zero."""
+    test = Node("?", nonzero=rest)
+    test.zero = Node(">", goto=test)
+    return test
+
+
+def _scan(last: Node, tests: int) -> Node:
+    """Move right past each cell that ``tests`` decrements run out."""
+    back = Node(">")
+    for at in range(tests):
+        last = Node("?", zero=back, nonzero=last)
+        if at < tests - 1:
+            last = Node("-", next=last)
+    back.goto = last
+    return last
+
+
+def _text(tokens: Iterable[Token]) -> str:
+    return "".join(op * times for op, times in tokens)
+
+
 def tape_graph(
     core: str,
     n: int,
@@ -471,26 +615,7 @@ def tape_graph(
     tally: Sequence[int] = (),
 ) -> Node:
     """The drawn program's nodes."""
-
-    def follow(ops: str, rest: Node) -> Node:
-        head = chain(*ops)
-        _last(head).next = rest
-        return head
-
-    def loop(rest: Node, ops: str, carry: int = 0) -> Node:
-        """Run ``ops``, then carry the cell ``carry`` left, while nonzero."""
-        test = Node("?", zero=rest)
-        test.nonzero = body = chain(*ops)
-        if carry:
-            moved = chain(*"<" * carry)
-            _last(moved).goto = test
-            _last(body).next = loop(moved, "-" + "<" * carry + "+" + ">" * carry)
-        else:
-            _last(body).goto = test
-        return test
-
     bit = bool(tally) or len(kept) <= _BIT_INPUTS
-    back = Node(">")
     if bit:
         test = chain("-", "o")
     else:
@@ -501,28 +626,22 @@ def tape_graph(
         test = Node(
             "-", next=Node("?", zero=chain(*zero), nonzero=Node("-", next=test))
         )
-    for at in range(2 if bit else 4):
-        test = Node("?", zero=back, nonzero=test)
-        if at < (1 if bit else 3):
-            test = Node("-", next=test)
-    back.goto = test
-    cells = "".join(op * times for op, times in _table(core, flip=flip))
-    rest = follow("i" * (n - 1 - kept[-1]) + cells, test)
-    home = Node("?", nonzero=rest)
-    home.zero = Node(">", goto=home)
+    test = _scan(test, 2 if bit else 4)
+    cells = _text(_table(core, flip=flip))
+    home = _home(_follow("i" * (n - 1 - kept[-1]) + cells, test))
     reads = list(_reads(kept))
     last = 0 if bit else reads.pop()
-    rest = follow("i" * last + "+" * (2 if bit else 4) + ">", home)
+    rest = _follow("i" * last + "+" * (2 if bit else 4) + ">", home)
     high = reads[:_COUNTED] if counted else []
     reads = reads[len(high) :]
     weights = tally or [1 << level for level in reversed(range(len(reads)))]
     for weight, times in zip(reversed(weights), reversed(reads), strict=True):
-        rest = follow("i" * times, loop(rest, "-" + "<" * weight + ">" * -weight))
+        rest = _follow("i" * times, _loop(rest, _moves(weight)))
     if high:
-        rest = follow(">", loop(rest, "-", 1 << len(reads)))
+        rest = _follow(">", _loop(rest, "-", 1 << len(reads)))
     for level, times in enumerate(reversed(high)):
-        rest = follow("i" * times, loop(rest, "->" + "+" * (1 << level) + "<"))
-    return follow("+<<" if high else "+<" + "<" * _taken(tally), rest)
+        rest = _follow("i" * times, _loop(rest, "->" + "+" * (1 << level) + "<"))
+    return _follow("+<<" if high else "+<" + "<" * _taken(tally), rest)
 
 
 def _taken(tally: Sequence[int]) -> int:
@@ -548,18 +667,28 @@ def tally_plans(
         for lookup in [*lookups, *signed_lookups(projected)]
         if len(lookup.table) <= 1 << _BIT_INPUTS
     ]
-    least = least_height(2, unit)
     for lookup in lookups:
-        heights = (
-            (isqrt(least * least << half) for half in count())
-            if square
-            else (least + extra * unit for extra in range(5))
-        )
-        for height in heights:
-            plan = tape_plan(lookup.table, n, kept, height, unit, tally=lookup.weights)
+        for plan in _heights(
+            partial(tape_plan, lookup.table, n, kept, unit=unit, tally=lookup.weights),
+            unit,
+            square=square,
+        ):
             yield plan, lookup
-            if square and plan.height >= plan.width:
-                break
+
+
+def _heights(
+    plan_at: Callable[[int], CanvasPlan], unit: int, *, square: bool
+) -> Iterator[CanvasPlan]:
+    """Plan a one-row-a-cell lookup at a few heights, or until one is taller."""
+    least = least_height(2, unit)
+    if not square:
+        yield from (plan_at(least + extra * unit) for extra in range(5))
+        return
+    for half in count():
+        plan = plan_at(isqrt(least * least << half))
+        yield plan
+        if plan.height >= plan.width:
+            return
 
 
 def is_counted(kept: tuple[int, ...]) -> bool:

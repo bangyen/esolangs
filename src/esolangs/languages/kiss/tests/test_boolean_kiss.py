@@ -4,7 +4,11 @@ import pytest
 
 import esolangs
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_every_row, constant_programs
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_two_halves,
+    constant_programs,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -115,3 +119,8 @@ def _check_shared_at_n16() -> None:
         strict=True,
     ):
         assert answer == table[row]
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 4,403 chars as one lookup."""
+    assert_two_halves("Kiss", 777)

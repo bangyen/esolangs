@@ -18,7 +18,8 @@ apart take a weight a class in tails (:func:`_classed_list`).  A negative
 weight takes them on a zero.  Every table also races
 :func:`_shared`: one term a level over the level's distinct subtables,
 whose state is a selector, so a narrow table pays per level, not per row.
-A dense table instead stores its entries once (:func:`lookup`).
+A dense table instead stores its entries once (:func:`lookup`), and where the
+leading inputs leave only two tables, two such lists (:func:`_halves`).
 
 Size:
     Worst 7T-5 chars through n=5 (no equal halves), 359 and 429 at n=6, 7
@@ -35,7 +36,7 @@ Size:
 
 from collections.abc import Sequence
 from functools import cache
-from itertools import pairwise
+from itertools import groupby, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
@@ -45,6 +46,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -70,6 +72,8 @@ def kiss(truth_table: str) -> str:
             best = min(best, _classed_list(classed.table, classed.weights), key=len)
         for signed in signed_lookups(projected):
             best = min(best, _classed_list(signed.table, signed.weights), key=len)
+        for _, bit, rest in split_tables(truth_table, n):
+            best = min(best, _halves(bit, rest), key=len)
     return _shared(truth_table, n, len(best)) or best
 
 
@@ -86,6 +90,7 @@ _STEP = (
 _IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(S(SKK)(K(SS(SKK)))))"
 #: Church zero ``K I`` and successor ``S B``.
 _ZERO = "K(SKK)"
+_B = "S(KS)K"
 _SUCC = "S(S(KS)K)"
 
 
@@ -129,6 +134,41 @@ def lookup(truth_table: str) -> str:
         while i < n and i not in kept:
             chain, i = f"S(K({_IGNORE}))({chain})", i + 1
     return f"{chain}({_STEP}){rest}"
+
+
+def _levels(kept: Sequence[int], inputs: range, tail: _Term) -> _Term:
+    """Return ``inputs``' levels over ``tail``, with STEP the variable ``t``."""
+    for wanted, run in groupby(inputs, lambda i: i in kept):
+        count = len(list(run))
+        if wanted:
+            tail = (_numeral(count), "t"), tail
+            continue
+        for _ in range(count):
+            tail = _IGNORE, tail
+    return tail
+
+
+def _halves(bit: str, rest: str) -> str:
+    """Absorb ``rest``, whose first read is the entry of ``bit`` chosen.
+
+    ``K`` and ``S`` as ``x`` make ``x (K K) (S K) K u v`` one of ``u`` and ``v``.
+    That stands for ``S u v`` in the first input's STEP, and nothing reads
+    before ``bit``'s entries, last in the program, are absorbed as well.
+    """
+    ahead, later = (len(table).bit_length() - 1 for table in (bit, rest))
+    found: _Term = "x"
+    for arg in (("K", "K"), ("S", "K"), "K", "u", "v"):
+        found = found, arg
+    found_at, kept = essential_inputs(bit, ahead), essential_inputs(rest, later)
+    first = _levels(found_at, range(ahead), _ZERO)
+    pick: _Term = _abstract("v", ((first, _B), _abstract("x", found)))
+    inner = _abstract("u", (("p", pick), "s"))
+    tail = _abstract("p", _abstract("s", (("p", inner), "s")))
+    chain = _levels(kept, range(1, later), tail)
+    leaf = _abstract("x", ("x", "K"))
+    stored = read_at(rest, kept, later) + read_at(bit, found_at, ahead)
+    stored = stored.translate(str.maketrans("01", "KS"))
+    return _render((_abstract("t", ((chain, _B), leaf)), _STEP)) + stored
 
 
 @cache

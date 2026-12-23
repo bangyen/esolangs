@@ -7,8 +7,11 @@ from itertools import pairwise
 import pytest
 
 import esolangs
+from esolangs.generation.projection import InputProjection
 from esolangs.languages.line.generator.tape import (
     least_height,
+    split_graph,
+    split_plans,
     tape_graph,
     tape_plan,
 )
@@ -111,6 +114,38 @@ def test_a_tally_answers_by_count_past_ignored_inputs(
         expected = outputs[sum(bits[i] == "1" for i in kept)]
         for frames in programs:
             assert _answer(frames, bits) == expected, (kept, bits)
+
+
+@pytest.mark.parametrize("unit", [8, 20])
+@pytest.mark.parametrize("seed", range(4))
+def test_two_lookups_answer_past_ignored_inputs(seed: int, unit: int) -> None:
+    """The second starts from the cell the first marked, whichever sign it takes."""
+    rng, n, kept = random.Random(seed), 7, (0, 2, 3, 4, 5)
+    first = format(rng.randrange(1, 255), "08b")
+    halves = [format(half, "04b") for half in rng.sample(range(1, 15), 2)]
+    core = "".join(halves[int(bit)] for bit in first)
+    plans = list(split_plans(InputProjection(n, kept, core), unit))
+    assert plans
+    plan, split = plans[0]
+    mask = from_grey(plan().pixels)
+    programs = (
+        _freeze_program(compile_program(extract_mask(mask, scale=1, unit=unit))),
+        _freeze_node(split_graph(split, n, kept)),
+    )
+    for row in range(1 << n):
+        bits = f"{row:07b}"
+        expected = core[int("".join(bits[i] for i in kept), 2)]
+        for frames in programs:
+            assert _answer(frames, bits) == expected, bits
+
+
+def test_a_table_of_two_halves_ships_two_lookups() -> None:
+    """Five inputs xor five others: 6,210 by 300 pixels as one lookup."""
+    draw = random.Random(3)
+    first, second = ([draw.randrange(2) for _ in range(32)] for _ in range(2))
+    table = "".join(str(a ^ b) for a in first for b in second)
+    image = esolangs.generate("Line", table).source
+    assert image.dimensions == (3864, 122)
 
 
 @pytest.mark.parametrize(

@@ -5,7 +5,11 @@ import pytest
 import esolangs
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_every_row, three_input_corpus_size
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_two_halves,
+    three_input_corpus_size,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -157,3 +161,8 @@ def test_the_lookup_reads_every_entry_code() -> None:
         )
         program = _listed(wide, kept, 4)
         assert _evaluate("Hot", program, inputs=4) == wide, kept
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 2,278 chars as one lookup."""
+    assert_two_halves("Hot", 545)

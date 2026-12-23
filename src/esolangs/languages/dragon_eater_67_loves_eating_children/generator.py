@@ -19,7 +19,9 @@ outputs by a count a class.  A negative weight swaps the ends.
 
 From four inputs the first pick a chunk, a queue of items holding two answers
 each as a count, rewritten in place from chunk to chunk; the next drop half the
-items each, and the last adds to the one left (:mod:`.chunks`).
+items each, and the last adds to the one left (:mod:`.chunks`).  Where the
+leading inputs leave only two tables, one such lookup leaves the marker that a
+second reads first.
 
 Size:
     11T + 19n - 18 chars at most for n=2, 3, 25 at n=1, about 1.8T on random
@@ -43,6 +45,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import TemplateLayout, layout_fragments
@@ -50,6 +53,7 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.chunks import (
     cancel,
     chunk_dragon,
     load_chain,
+    split_dragon,
 )
 from esolangs.languages.dragon_eater_67_loves_eating_children.shared import (
     shared_dragon,
@@ -81,6 +85,11 @@ def _layout(truth_table: str) -> TemplateLayout:
     used = essential_inputs(truth_table, n)
     if used and n >= CHUNKED_FROM:  # [ablations.rewritten_chunks]
         layouts.append(chunk_dragon(truth_table, n))
+        layouts += [
+            layout
+            for _, bit, rest in split_tables(truth_table, n)
+            if (layout := split_dragon(bit, rest)) is not None
+        ]
     if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
         layouts.append(_counted(classed.weights, classed.table))
     beat = min(len(layout.source) for layout in layouts)
