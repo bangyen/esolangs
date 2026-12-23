@@ -54,7 +54,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert written.bits == 8 * n + 5 + 4 * int(bit)
                     assert io.past_end == 0
-    assert three_input_corpus_size("Chicken") == 291110
+    assert three_input_corpus_size("Chicken") == 284989
 
 
 def _check_quarters() -> None:
@@ -79,3 +79,29 @@ def _check_quarters() -> None:
     table = "".join(rng.choice("01") for _ in range(3 << 14)) + "0" * (1 << 14)
     assert chicken(table) == _folded(table, 16, quarter=True).removesuffix("\n")
     assert len(chicken(table)) == 261747
+
+
+@pytest.mark.medium
+def test_weighted_sums_answer_every_row() -> None:
+    """Weights of both signs, one that skips a multiplier, and one input ignored."""
+    from esolangs.languages.chicken.generator import _program, _summed
+
+    pairs = [(a, b) for a in range(8) for b in range(8)]
+    for answers in (
+        [a < b for a, b in pairs],
+        [a == b for a, b in pairs],
+        [(8 * a + b) % 7 == 0 for a, b in pairs],
+        [a + b >= 8 for a, b in pairs],
+    ):
+        table = "".join(str(int(answer)) for answer in answers)
+        for program in _summed(table, list(range(6))):
+            assert_every_row("Chicken", table, program=program)
+        assert_every_row("Chicken", table + table)
+    weights, low = (-3, 6, 3, -2), -5
+    outputs = "011010011101001"
+    table = "".join(
+        outputs[sum(w for i, w in enumerate(weights) if row >> (3 - i) & 1) - low]
+        for row in range(16)
+    )
+    program = _program(outputs, [0, 1, 2, 3], weights=weights, low=low)
+    assert_every_row("Chicken", table, program=program)
