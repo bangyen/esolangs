@@ -833,7 +833,8 @@ def test_unreadable_log_fails_with_a_diagnostic(
         return original_open(path, mode, *args, **kwargs)
 
     monkeypatch.setattr(Path, "open", open_log)
-    monkeypatch.setattr(verify, "STEP_DEADLINES", {"probe": 0.2})
+    # Under load a subprocess start alone overran 0.2 s.
+    monkeypatch.setattr(verify, "STEP_DEADLINES", {"probe": 0.2 if timeout else 5})
     script = "import time; print('output', flush=True)"
     if timeout:
         script += "; time.sleep(2)"
