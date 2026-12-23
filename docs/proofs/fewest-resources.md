@@ -16,6 +16,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | 3x | [two numbers](#3x) under fixed keys | halting is decidable |
 | 1 + i | [one complex number](#1--i-and-chicken), at a fixed height of the stack | one stack |
 | Chicken | [one cell](#1--i-and-chicken) that holds a number | one stack |
+| Fish | [one number](#fish), at a fixed height of the stack | one stack |
 | REFRACTRAN | its one number | finite-state |
 | SendStuff | its one number, with two sends waiting | one stack |
 | Algebraic Programming Language | functions of one argument | no data |
@@ -78,6 +79,15 @@ bounded, only the array's end grows.
 
 The tests of [1 + i](../../src/esolangs/languages/one_i/tests/test_one_i_class.py) and
 [Chicken](../../src/esolangs/languages/chicken/tests/test_chicken_class.py) run the 162 machines this way.
+
+### Fish
+
+The number is `n = 3^x 5^y`, and the state is the place in the box. `*` and `%` are exact, but `,` gives a float, which is
+wrong for `3^40 / 3`. So `n / p` is `n^2 % (p n - 1)`: for `n = p m` that is `p^2 m^2` mod `p^2 m - 1`, where `p^2 m`
+is 1. The stack never holds more than four values. If its height is fixed and the numbers are bounded, only the
+stacks that `[` opens grow. If it is not, `{` and `}` make it a queue, and no number has to grow.
+
+[The test](../../src/esolangs/languages/fish/tests/test_fish_class.py) runs the 162 machines this way.
 
 ### 3x
 
