@@ -53,7 +53,7 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     input_weights,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -405,8 +405,9 @@ def fargo(truth_table: str, width: int | None = None) -> str:
             table = lookup(truth_table, n, bits)
             if len(table) < len(packed):
                 packed = table
-        counted = _counted_program(truth_table, n)
-        return counted if counted is not None and len(counted) < len(packed) else packed
+        lookups = counted_lookups(input_weights(truth_table, n))
+        counted = filter(None, map(_counted_program, lookups))
+        return min([packed, *counted], key=len)
     shared = _definition_program(expression)
     fitting = [
         program
@@ -416,16 +417,13 @@ def fargo(truth_table: str, width: int | None = None) -> str:
     return min(fitting, key=len) if fitting else shared
 
 
-def _counted_program(truth_table: str, n: int) -> str | None:
-    """Halve a word of answers once for each set input of a class, or None.
+def _counted_program(counted: WeightedLookup) -> str | None:
+    """Halve a word of answers its weight in times for each set input, or None.
 
-    The word is :func:`counted_lookup`'s table, count 0 in bit 0.  ``<``
+    The word is one of :func:`counted_lookups`' tables, count 0 in bit 0.  ``<``
     halves, and ``v ^ (bit ? v ^ halved : 0)`` keeps ``v`` on a 0, so one
     definition a weight folds its inputs' bits in; ``%`` writes the low bit.
     """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return None
     names = dict(zip(sorted(set(counted.weights) - {0}), ascii_lowercase, strict=False))
     if len(names) < len(set(counted.weights) - {0}):
         return None
@@ -436,7 +434,7 @@ def _counted_program(truth_table: str, n: int) -> str | None:
     for i, weight in enumerate(counted.weights):
         if weight:
             calls = f"{names[weight]} {calls}"
-            bits += f" {n - 1 - i:b}"
+            bits += f" {len(counted.weights) - 1 - i:b}"
     word = int(counted.table[::-1], 2)
     return "\n".join([*lines, f"% 0 {calls}{word:b}{bits}", "$"])
 
