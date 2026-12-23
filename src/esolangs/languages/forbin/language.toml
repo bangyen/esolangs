@@ -10,12 +10,12 @@ admitted = 2026-08-14T11:00:53-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the last inputs compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input"
+qualification = "the last inputs compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input; inputs that interchange only within classes share a weight, each class one digit of the index"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 170 }
 "00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 145 }
-"00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 188 }
+"00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 184 }
 "0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 125 }
 "01101001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 170 }
 "0110100110010110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 215 }

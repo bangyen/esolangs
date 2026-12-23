@@ -307,7 +307,7 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
             assert io.getvalue() == bit
             assert steps == (3 if options else 2)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 45894
+    assert three_input_corpus_size("Forbin") == 44962
 
     from esolangs.languages.forbin.tests.forbin_support import (
         check_constructor_error_observations,

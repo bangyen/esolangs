@@ -5,7 +5,8 @@ branch selects a block and each middle bit halves the register window.
 From six inputs the last bits can first compute each distinct suffix mask
 once, so one argument supplies several rows.  A table symmetric in its
 essential inputs passes its answers by count to a register that slides
-one place per set input (:func:`_counted`).
+one place per set input (:func:`_counted`); inputs that interchange only
+within classes slide by a shared weight.
 
 Size:
     O(T) characters;
@@ -41,7 +42,11 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    input_weights,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, wrap_space_delimited
@@ -130,7 +135,10 @@ def forbin(truth_table: str, width: int | None = None) -> str:
     )
     counts = symmetric_outputs(table, retained)
     if counts is not None:
-        literal = min(literal, _counted(weights, counts, width), key=len)
+        unit = [int(weight > 0) for weight in weights]
+        literal = min(literal, _counted(unit, counts, width), key=len)
+    elif classes := counted_lookup(WeightedLookup(tuple(weights), table)):
+        literal = min(literal, _counted(*classes, width), key=len)
     suffix = mask_inputs(n)
     # Each mask argument needs a token and a delimiter even when every name fits
     # in one letter. Sparse, shared trees can already beat that minimum.
@@ -179,17 +187,22 @@ def _counted(weights: Sequence[int], counts: str, width: int | None) -> str:
 
     With r inputs left the answer lies in the first r + 1 cells, so each
     loop moves one cell fewer (middle band at n=12: 2,007 -> 729 chars).
+    Inputs that interchange only within classes slide by a shared weight
+    (:func:`counted_lookup`), and r is the weight still to come.
     """
-    m = len(counts) - 1
+    kept = [weight for weight in weights if weight]
     names = _forbin_names()
     junk = next(names)
-    bits = list(islice(names, m))
+    bits = list(islice(names, len(kept)))
     table = next(names)
-    cells = list(islice(names, m + 1))
-    body = [
-        f"for _:1..{bit}{{{','.join(cells[:live])}={','.join(cells[1 : live + 1])}}}"
-        for bit, live in zip(bits, range(m, 0, -1), strict=True)
-    ]
+    cells = list(islice(names, len(counts)))
+    body = []
+    left = len(counts) - 1
+    for bit, weight in zip(bits, kept, strict=True):
+        left -= weight
+        targets = ",".join(cells[: left + 1])
+        sources = ",".join(cells[weight : weight + left + 1])
+        body.append(f"for _:1..{bit}{{{targets}={sources}}}")
     body.append(f"out 0,0,1,1,0,0,0,{cells[0]};")
     head = [
         "main{",
