@@ -14,9 +14,11 @@ from math import gcd, isqrt
 from esolangs.generation.lookup import exceptional_row
 from esolangs.generation.projection import (
     InputProjection,
+    SignedSum,
     counted_lookup,
     essential_inputs,
     read_at,
+    signed_sum,
 )
 from esolangs.raster import Raster
 from esolangs.runtime.codels import BLACK, COLOURS
@@ -124,11 +126,12 @@ def _period(outputs: str) -> int:
     )
 
 
-def _weighted_reads(weights: tuple[int, ...], literal: int | None) -> list[_Operation]:
+def _weighted_reads(weights: list[int], literal: int | None) -> list[_Operation]:
     """Read every input and leave the sum of the weights of the set ones.
 
-    The sum is held divided by the gcd of the weights read so far, so classes
-    side by side cost one multiplication between them, not one an input.
+    The first weight that is not 0 is positive.  The sum is held divided by
+    the gcd of the weights read so far, so inputs of one weight side by side
+    cost one multiplication between them, not one an input.
     """
     operations: list[_Operation] = []
     scale = 0
@@ -140,57 +143,97 @@ def _weighted_reads(weights: tuple[int, ...], literal: int | None) -> list[_Oper
         if not weight:
             operations.append(_Operation(_POP))
         elif scale:
-            if weight > common:
-                factor = _number(weight // common, literal)
+            if abs(weight) > common:
+                factor = _number(abs(weight) // common, literal)
                 operations += [*factor, _Operation(_MULTIPLY)]
-            operations.append(_Operation(_ADD))
+            operations.append(_Operation(_ADD if weight > 0 else _SUBTRACT))
         scale = common
     return operations
+
+
+def _tests(outputs: str, low: int, literal: int | None) -> Iterator[list[_Operation]]:
+    """Yield commands turning a number from ``low`` up into its output.
+
+    A threshold, one number told from the rest, or a bit that is the answer.
+    """
+    for one in "10":
+        invert = [_Operation(_NOT)] if one == "0" else []
+        first = outputs.index(one)
+        at = first + low
+        if outputs == "01" and one == "1" and not low:
+            yield []
+        elif first and outputs.count(one) == len(outputs) - first:
+            if at > 0:
+                yield [*_number(at - 1, literal), _Operation(_GREATER), *invert]
+            else:
+                shift = [*_number(2 - at, literal), _Operation(_ADD), _push(1)]
+                yield [*shift, _Operation(_GREATER), *invert]
+        elif outputs.count(one) == 1:
+            move = _Operation(_SUBTRACT if at > 0 else _ADD)
+            shift = [*_number(abs(at), literal), move] if at else []
+            yield [*shift, _Operation(_NOT), *invert]
 
 
 def _counts(
     table: str, essential: list[int], inputs: int, literal: int | None
 ) -> Iterator[list[_Operation]]:
-    """Yield counts of the set inputs in each class the table cannot tell apart.
+    """Yield the counts of both weighings: least signed weights, a digit a class.
 
-    One number c holds them, a digit a class (:func:`counted_lookup`).  It is
-    taken as it is and, where the outputs by c repeat, modulo their period.
-    Then a threshold, one count told from the rest, a residue that is the
-    answer, or the outputs themselves: pushed last first, a column each, 0 as
-    2, and rolled up by c as :func:`_lookup`'s pairs.
+    The least weight is not always the cheapest: 0101011001101000 counts in
+    25 columns by the first (-2, -2, -2, 1) and 24 by the second (2, 2, 2, 1).
     """
-    found = counted_lookup(InputProjection(inputs, tuple(essential), table).weighted())
-    if found is None:
-        return
-    weights, outputs = found
-    reads = _weighted_reads(weights, literal)
-    for size in sorted({_period(outputs), len(outputs)}):
-        count, kept = reads, outputs[:size]
-        if size < len(outputs):
-            count = [*reads, *_number(size, literal), _Operation(_MODULO)]
+    m = len(essential)
+    if signed := signed_sum(table, m):
+        yield from _count(signed, essential, inputs, literal)
+    if classed := counted_lookup(InputProjection(m, tuple(range(m)), table).weighted()):
+        weights, outputs = classed
+        yield from _count(SignedSum(weights, 0, outputs), essential, inputs, literal)
+
+
+def _count(
+    found: SignedSum, essential: list[int], inputs: int, literal: int | None
+) -> Iterator[list[_Operation]]:
+    """Yield a weighted sum of the inputs and what reads its output.
+
+    The outputs by sum are pushed last first, a column each, 0 as 2, and
+    rolled up by it as :func:`_lookup`'s pairs; ``roll`` reduces it modulo
+    their number, below 0 too, so a period needs no command.  Or the sum is
+    tested, as it is and modulo the period.
+    """
+    weights, low, outputs = found
+    if weights[0] < 0:
+        weights = tuple(-weight for weight in weights)
+        low, outputs = 1 - low - len(outputs), outputs[::-1]
+    placed = dict(zip(essential, weights, strict=True))
+    reads = _weighted_reads([placed.get(cell, 0) for cell in range(inputs)], literal)
+    size = _period(outputs)
+    # The whole table too: 48 is fewer commands than its period 47.
+    for depth in sorted({size, len(outputs)}):
+        residues = "".join(outputs[(value - low) % depth] for value in range(depth))
         yield [
-            *(_push(1 if bit == "1" else 2) for bit in reversed(kept)),
-            *_number(size, literal),
-            *count,
+            *(_push(1 if bit == "1" else 2) for bit in reversed(residues)),
+            *_number(depth, literal),
+            *reads,
             _Operation(_ROLL),
             _push(2),
             _Operation(_MODULO),
             _Operation(_OUT_NUMBER),
         ]
-        for one in "10":
-            at = kept.index(one)
-            if kept == "01" and one == "1":
-                test = []
-            elif at and kept.count(one) == size - at:
-                test = [*_number(at - 1, literal), _Operation(_GREATER)]
-            elif kept.count(one) == 1:
-                test = [*_number(at, literal), _Operation(_SUBTRACT)] if at else []
-                test.append(_Operation(_NOT))
-            else:
-                continue
-            if one == "0":
-                test.append(_Operation(_NOT))
-            yield [*count, *test, _Operation(_OUT_NUMBER)]
+    for test in _tests(outputs, low, literal):
+        yield [*reads, *test, _Operation(_OUT_NUMBER)]
+    if size < len(outputs):
+        # Raised to 0 or more first: a remainder's sign is not relied on.
+        raised = [*_number(-(low // size) * size, literal), _Operation(_ADD)]
+        residue = [*(raised if low else []), *_number(size, literal)]
+        residues = "".join(outputs[(value - low) % size] for value in range(size))
+        for test in _tests(residues, 0, literal):
+            yield [
+                *reads,
+                *residue,
+                _Operation(_MODULO),
+                *test,
+                _Operation(_OUT_NUMBER),
+            ]
 
 
 def _linear_candidates(

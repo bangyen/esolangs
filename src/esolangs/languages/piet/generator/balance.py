@@ -1,5 +1,6 @@
 """Raster row-fit regimes with stack-neutral turns and bounded push blocks."""
 
+from itertools import chain
 from math import isqrt
 from typing import NamedTuple
 
@@ -51,22 +52,22 @@ def _improves(candidate: tuple[int, int, int], ceiling: tuple[int, int, int]) ->
 
 
 def _bounded_families(table: str) -> list[list[_Operation]]:
-    """Return each family's fewest codels, its blocks at most three, least first.
+    """Return each product and count and the best lookup, fewest codels first.
 
-    A left lane of the narrowest fold has room for three, so a pushed 4 is
-    ``2 dup add``, the same four codels.
+    Blocks take at most three: a left lane of the narrowest fold has room for
+    no more, so a pushed 4 is ``2 dup add``, the same four codels.
     """
     four = [_push(2), _Operation(_DUPLICATE), _Operation(_ADD)]
-    families = _families(table, _validate_truth_table(table), literal=4)
+    *linear, lookups = _families(table, _validate_truth_table(table), literal=4)
     bounded = [
         [
             piece
-            for operation in min(options, key=_area)
+            for operation in option
             for piece in (four if operation.size == 4 else [operation])
         ]
         # Keep the halt block away from the preceding vertical turn.
         + [_push(2), _Operation(_POP)]
-        for options in families
+        for option in [*chain.from_iterable(linear), min(lookups, key=_area)]
     ]
     return sorted(bounded, key=_area)
 

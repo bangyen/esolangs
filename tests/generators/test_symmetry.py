@@ -13,7 +13,7 @@ from esolangs.generation.lookup import (
     prefix_counts,
     symmetric_outputs,
 )
-from esolangs.generation.projection import weighted_sum
+from esolangs.generation.projection import essential_inputs, signed_sum, weighted_sum
 from tests.support.witness_tables import parity
 
 
@@ -158,3 +158,36 @@ def test_weighted_sum_multiplies_a_run_once() -> None:
     """Two neighbours at 7 share it; the light run after them is only added."""
     code = weighted_sum((7, 7, 1, 1), lambda f: f"{f}*", read="i", skip="i~")
     assert code == "ii+7*i+i+"
+
+
+def test_signed_sums_answer_every_row_and_find_named_weights():
+    """The sum decides the row, and known relations get their least weights."""
+
+    def table(answer, n):
+        return "".join(str(int(answer(row))) for row in range(1 << n))
+
+    for n, total in ((2, 10), (3, 218)):
+        reading = found = 0
+        for encoded in range(1 << (1 << n)):
+            rows = f"{encoded:0{1 << n}b}"
+            if len(essential_inputs(rows, n)) < n:
+                continue
+            reading += 1
+            if (sums := signed_sum(rows, n)) is None:
+                continue
+            found += 1
+            assert len(sums.outputs) == 1 + sum(map(abs, sums.weights)) < len(rows)
+            for row in range(1 << n):
+                bits = [row >> (n - 1 - i) & 1 for i in range(n)]
+                at = sum(w * bit for w, bit in zip(sums.weights, bits, strict=True))
+                assert sums.outputs[at - sums.low] == rows[row]
+        assert reading == total
+        assert found > total // 2
+
+    less = signed_sum(table(lambda row: row >> 4 < row & 15, 8), 8)
+    assert less is not None
+    assert [abs(w) for w in less.weights] == [8, 4, 2, 1] * 2
+    assert all(a == -b for a, b in pairwise(less.weights[::4]))
+    fifth = signed_sum(table(lambda row: row % 5 == 0, 8), 8)
+    assert fifth is not None
+    assert {abs(w) for w in fifth.weights} == {1, 2}

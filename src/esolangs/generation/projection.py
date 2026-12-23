@@ -273,6 +273,34 @@ def interchangeable_runs(table: str) -> tuple[int, ...]:
     return tuple(runs)
 
 
+def _input_classes(table: str, u: int, *, negated: bool = False) -> list[int]:
+    """Name each input's class by its first member, from the first input.
+
+    Members interchange: swapping two moves a row with bits (1, 0) onto
+    (0, 1).  ``negated`` also joins an input that interchanges with another's
+    negation, which moves (0, 0) onto (1, 1).
+    """
+    full = (1 << (1 << u)) - 1
+    packed = int(table[::-1], 2)
+
+    def zero(p: int) -> int:
+        """Return the rows whose index bit ``p`` is 0."""
+        return ((1 << (1 << p)) - 1) * (full // ((1 << (2 << p)) - 1))
+
+    group = list(range(u))
+    for i in range(u):
+        for j in range(i):
+            p, q = u - 1 - j, u - 1 - i
+            high, low = zero(p), zero(q)
+            swap = ((packed >> ((1 << p) - (1 << q))) ^ packed) & high & ~low
+            if swap and negated:
+                swap = ((packed >> ((1 << p) + (1 << q))) ^ packed) & high & low
+            if not swap:
+                group[i] = group[j]
+                break
+    return group
+
+
 def counted_lookup(projected: WeightedLookup) -> WeightedLookup | None:
     """Index a projected lookup by how many of each interchangeable class are 1.
 
@@ -283,22 +311,7 @@ def counted_lookup(projected: WeightedLookup) -> WeightedLookup | None:
     """
     kept = [i for i, weight in enumerate(projected.weights) if weight]
     u = len(kept)
-    full = (1 << (1 << u)) - 1
-    packed = int(projected.table[::-1], 2)
-
-    def zero(p: int) -> int:
-        """Return the rows whose index bit ``p`` is 0."""
-        return ((1 << (1 << p)) - 1) * (full // ((1 << (2 << p)) - 1))
-
-    # Swapping two inputs moves a row with bits (1, 0) onto (0, 1).
-    group = list(range(u))
-    for i in range(u):
-        for j in range(i):
-            p, q = u - 1 - j, u - 1 - i
-            rows = zero(p) & ~zero(q)
-            if not ((packed >> ((1 << p) - (1 << q))) ^ packed) & rows:
-                group[i] = group[j]
-                break
+    group = _input_classes(projected.table, u)
     sizes = [group.count(g) for g in range(u)]
     if max(sizes, default=1) < 2:
         return None
@@ -368,3 +381,68 @@ def weighted_sum(
 
     kept = min((rest(0, f) for f in factors if runs[0][0] % f == 0), key=len)
     return (skip if lead is None else lead) * first + kept + ignored
+
+
+class SignedSum(NamedTuple):
+    """Answer ``outputs[sum - low]``, the sum over the weights of the set inputs."""
+
+    weights: tuple[int, ...]
+    low: int
+    outputs: str
+
+
+def signed_sum(table: str, n: int) -> SignedSum | None:
+    """Weigh the inputs so that few sums decide a table that reads them all.
+
+    From the last input back, a class of interchangeable inputs at a time,
+    each takes the least weight for which the sum and the inputs still
+    unweighed fix the answer; of two, the sign the last did not have, which
+    puts the pairs of an equality at 0.  So a class weighs the same, an input whose
+    negation belongs to it the opposite, and the bits of a residue their own
+    residues.  The span of the sums so far always serves, as in a row number,
+    and bounds the weight, so the sums leave no gap.  None where they are no
+    fewer than the rows.
+    """
+    group = _input_classes(table, n, negated=True)
+    last = {name: i for i, name in enumerate(group)}
+    order = sorted(range(n), key=lambda i: (last[group[i]], i))
+    if order != sorted(order):
+        rows = [0]
+        for i in order:
+            bit = 1 << (n - 1 - i)
+            rows = [row | at for row in rows for at in (0, bit)]
+        table = "".join(table[row] for row in rows)
+    columns, low = [table], 0
+    weights = [0] * n
+    sign = 1
+    for i in reversed(order):
+        names: dict[str, int] = {}
+        clear, marked = (
+            "".join(chr(names.setdefault(c[bit::2], len(names))) for c in columns)
+            for bit in (0, 1)
+        )
+        span = len(columns)
+        weight = next(
+            weight
+            for size in range(1, span + 1)
+            for weight in (sign * size, -sign * size)
+            if size == span
+            or (
+                clear.startswith(marked[: span - size], size)
+                if weight > 0
+                else marked.startswith(clear[: span - size], size)
+            )
+        )
+        size = abs(weight)
+        if span + size >= len(table):
+            return None
+        if weight > 0:
+            joined = clear + marked[span - size :]
+        else:
+            joined = marked[:size] + clear
+            low -= size
+        halves = list(names)
+        columns = [halves[ord(name)] for name in joined]
+        weights[i] = weight
+        sign = -1 if weight > 0 else 1
+    return SignedSum(tuple(weights), low, "".join(columns))

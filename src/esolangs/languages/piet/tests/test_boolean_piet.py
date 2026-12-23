@@ -84,7 +84,7 @@ def test_every_three_input_function_executes_through_png() -> None:
         for row in range(8):
             stdin = "".join(f"{bit}\n" for bit in f"{row:03b}")
             assert run("Piet", program, stdin=stdin).unwrap().output == truth_table[row]
-    assert total == 8_622
+    assert total == 7_386
 
 
 @pytest.mark.slow
@@ -181,7 +181,7 @@ def _codels(program: Raster) -> int:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(("n", "maximum"), [(1, 10), (2, 16), (3, 46)])
+@pytest.mark.parametrize(("n", "maximum"), [(1, 10), (2, 14), (3, 44)])
 def test_small_area_maxima(n: int, maximum: int) -> None:
     rows = 1 << n
     assert (
@@ -326,7 +326,7 @@ def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
             )
             if inputs == 3:
                 total += score(image)[1]
-    assert total == 24_721
+    assert total == 17_866
 
 
 @pytest.mark.parametrize("width", [13, 19, 30])
@@ -368,7 +368,7 @@ def test_every_count_answers_every_profile(literal: int | None) -> None:
 @pytest.mark.parametrize(
     ("classes", "codels"),
     # Side by side, interleaved, around an ignored input, and three classes.
-    [("000111", 78), ("010101", 90), ("00-111", 72), ("001122", 116)],
+    [("000111", 32), ("010101", 32), ("00-111", 32), ("001122", 66)],
 )
 def test_interchangeable_inputs_are_counted_by_class(classes: str, codels: int) -> None:
     n = len(classes)
@@ -386,13 +386,37 @@ def test_interchangeable_inputs_are_counted_by_class(classes: str, codels: int) 
         assert _evaluate("Piet", image, inputs=n) == table
 
 
-def test_balance_folds_the_lookup_where_the_count_is_less_square() -> None:
-    from esolangs.languages.piet.generator.balance import _bounded_families
+@pytest.mark.parametrize(
+    ("name", "codels"),
+    # Bits of b weigh against those of a; residues of 2^i modulo 5 are 1, 2, -1, -2.
+    [("less", 54), ("equal", 46), ("divisible", 52), ("negated majority", 32)],
+)
+def test_inputs_weigh_against_each_other(name: str, codels: int) -> None:
+    answer = {
+        "less": lambda row: row >> 3 < row & 7,
+        "equal": lambda row: row >> 3 == row & 7,
+        "divisible": lambda row: row % 5 == 0,
+        "negated majority": lambda row: (row ^ 0b010101).bit_count() > 3,
+    }[name]
+    table = "".join(str(int(answer(row))) for row in range(64))
+    image = esolangs.generate("Piet", table).source
+    assert sum(map(len, image.rows)) == codels
+    for options in ({}, {"width": 13}, {"balance": True}):
+        image = esolangs.generate("Piet", table, **options).source
+        assert _evaluate("Piet", image, inputs=6) == table
 
-    count, lookup = _bounded_families("1001011001101000")
-    assert len(count) < len(lookup)
-    image = esolangs.generate("Piet", "1001011001101000", balance=True).source
-    assert max(len(image.rows[0]), len(image.rows)) == 17
+
+def test_balance_folds_the_lookup_where_the_count_is_less_square() -> None:
+    from esolangs.languages.piet.generator.balance import _bounded_families, balance
+
+    table = "0001011001100111"
+    *counts, lookup = _bounded_families(table)
+    assert all(len(count) < len(lookup) for count in counts)
+    default = esolangs.generate("Piet", table).source
+    folds = [balance(table, default, operations=count) for count in counts]
+    image = esolangs.generate("Piet", table, balance=True).source
+    sides = [max(len(fold.rows[0]), len(fold.rows)) for fold in folds]
+    assert max(len(image.rows[0]), len(image.rows)) == 18 < min(sides)
 
 
 def _check_majority() -> None:
