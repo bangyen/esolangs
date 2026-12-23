@@ -553,6 +553,10 @@ state's row `R`, relative, and counter `c` at value `v` puts its head, in cell
 
 Until the halt `Argument` adds 0, so every copy keeps the length 11. ∎
 
+For [two stacks](efficiency.md) the same step reads a code at the top, 0, 7 or 14 for
+a 1, a 0 or none, so a row has three halves, and `Set ||+5 |+6` writes a push's bit at
+the new top, or a pop's into a scratch cell. A step is a fixed 12 instructions.
+
 [The test](../../src/esolangs/languages/jumpless_language/tests/test_jumpless_language_class.py)
 reads the counters off the heads for DOUBLE and the random machines that halt within
 300 steps. A machine that never halts uses up its budget.

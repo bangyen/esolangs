@@ -1,4 +1,4 @@
-"""Jumpless Language runs two-counter machines: docs/proofs/turing-completeness.md."""
+"""Jumpless Language runs two-counter machines and two stacks: docs/proofs/."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from esolangs import ExecutionBudgetError, ExecutionLimits, Language
 from esolangs.languages.jumpless_language.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 from tests.support.counter_machine import DOUBLE, SPIN, Machine, _random
+from tests.support.two_stacks import check_stacks
 
 #: One step of the machine, then a copy of itself, its Halt too, over its Halt.
 #: Cell 1 is the state's row R, relative; cells 2 and 3 are the heads; cell 4
@@ -124,3 +125,88 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
         compile_machine(SPIN, (2, 0)), limits=ExecutionLimits(max_steps=200_000)
     )
     assert isinstance(result.error, ExecutionBudgetError), result
+
+
+#: The step for stacks of bits: as ``_STEP``, and it writes a code at the head.
+#: The pointer's cell holds what a pop sees: 0, 7 or 14 for a 1, a 0 or none, so
+#: a row has three halves, 7 cells apart.
+_STACK_STEP = [
+    *_STEP[:7],
+    "Set ||+5 |+6",
+    "Set *1 |+3",
+    "Argument +1 *3 |+4",
+    "Copy +1 -10 12",
+    "Halt",
+]
+_CODES = {1: 0, 0: 7, None: 14}
+_STACK_ROW = 21
+
+
+def compile_stacks(machine: Machine, start: tuple[int, int]) -> str:
+    """Return a program that runs a machine on two stacks of bits and halts.
+
+    Stack c's top is where cell 2 + c points, among cells ``_BASE + c + 2i``;
+    ``_BASE + c`` holds the code for none.  A row's last two cells say where to
+    write and what: a push writes its bit at the new top, a pop the scratch cell 7.
+    """
+    assert start == (0, 0)
+
+    def row(state: int) -> int:
+        return -_STACK_ROW * (state + 1)
+
+    lines = [
+        "Toggle *1",
+        f"Set *1 {row(0)}",
+        "Set *2 *10",
+        "Set *3 *11",
+        f"Set *{_BASE} *{_CODES[None]}",
+        f"Set *{_BASE + 1} *{_CODES[None]}",
+        "Set *6 *7",
+    ]
+
+    def half(at: int, fields: tuple) -> None:
+        for offset, value in enumerate(fields, 1):
+            cell = at + offset
+            if isinstance(value, int):
+                lines.extend((f"Toggle *{cell}", f"Set *{cell} {value:+d}"))
+            else:
+                lines.append(f"Set *{cell} {value}")
+
+    # Reporting states print, so this compiler halts at the first of them.
+    end = next((k for k, (op, *_) in enumerate(machine) if op == "out"), len(machine))
+    for state, (op, stack, *to) in [*enumerate(machine[:end]), (end, ("halt", 0))]:
+        r, head = row(state), f"*{2 + stack}"
+        lines.append(f"Set *{r} {head}")
+        go = [row(min(j, end)) - r for j in to]
+        for seen, offset in _CODES.items():
+            if op == "halt":
+                fields = (head, 0, 0, -len(_STACK_STEP), "*6", "*0")
+            elif op == "push":
+                fields = (head, 2, go[0], 0, head, f"*{_CODES[to[1]]}")
+            else:
+                pick = go[2] if seen is None else go[1 - seen]
+                fields = (head, 0 if seen is None else -2, pick, 0, "*6", "*0")
+            half(r + offset, fields)
+    return "\n".join([*lines, *_STACK_STEP])
+
+
+def _stacks(program: str) -> str:
+    """Run to the halt; return both stacks, top first, as the simulator's check does."""
+    run = _Machine(program, ScriptedIO(""))
+    for _ in range(10**7):
+        if run.halted:
+            bits = {code: str(bit) for bit, code in _CODES.items() if bit is not None}
+            shown = ""
+            for c in (0, 1):
+                top = run.memory[2 + c][0]
+                cells = range(top, _BASE + c, -2)
+                # A 1 is code 0, which the machine stores as an unwritten cell.
+                shown += "".join(bits[run.memory.get(k, (0, True))[0]] for k in cells)
+            return shown
+        run.step()
+    raise AssertionError("still running")
+
+
+@pytest.mark.medium
+def test_two_stacks_agree_with_a_simulator() -> None:
+    check_stacks(compile_stacks, _stacks, final=lambda a, b: a[::-1] + b[::-1])
