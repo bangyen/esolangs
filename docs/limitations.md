@@ -487,7 +487,7 @@ program/tape/grid state or string/term/queue rewriting (`///`, `1-866-025-4037`,
 
 <!-- COLLECTION-SIZE:START -->
 
-The collection has 109 languages.
+The collection has 110 languages.
 
 <!-- COLLECTION-SIZE:END -->
 

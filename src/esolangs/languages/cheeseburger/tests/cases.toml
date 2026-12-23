@@ -1,0 +1,82 @@
+language = "cheeseburger"
+oldid = 208150
+
+[[examples]]
+id = "xkcd-random-number"
+note = "the page names the task, whose answer is 4"
+source = """
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
++0
+~1 -1
+~-1 -1
+"""
+expected = "4"
+
+[[spec_triggers]]
+program = "+-1"
+stdin = ""
+expect = "ProgramError"
+claim = "memory addresses are nonnegative; only ~ takes a negative one"
+
+[[spec_triggers]]
+program = "~-1 0"
+stdin = ""
+expect = "InputExhaustedError"
+claim = "a read past the end of input"
+
+[[spec_triggers]]
+program = "~-1 0\n~1 -1\n~-1 -1"
+stdin = "A"
+expect = "output"
+output = "A"
+claim = "input is stored in the cell whose address is in cell b; output is the cell whose address is in cell a"

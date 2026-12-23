@@ -1,0 +1,45 @@
+"""Runtime and compiler capabilities for cheeseburger."""
+
+from esolangs.languages.cheeseburger.lifecycle import CAPABILITIES
+from esolangs.registry._contracts import BooleanContract
+from esolangs.registry._language import (
+    BackendDefinition,
+    DeferredBackend,
+    LanguageDeclaration,
+)
+from esolangs.runtime._definition import RuntimeSpec
+
+
+def _backend() -> BackendDefinition:
+    from esolangs.generation.requests import GenerationRequest
+    from esolangs.registry._backend import BooleanBackend, Shape
+    from esolangs.registry._operations import OperationRef
+    from esolangs.runtime._program import Program
+
+    return BooleanBackend(
+        entrypoint=OperationRef[GenerationRequest, Program](
+            "esolangs.languages.cheeseburger.generator",
+            "cheeseburger_request",
+        ),
+        layout_width=False,
+        no_wrap="a line is an instruction",
+        # No branch: the table is cells, reached by adding and by pointers.
+        shape=Shape.LOOKUP,
+    )
+
+
+LANGUAGE = LanguageDeclaration(
+    "cheeseburger",
+    RuntimeSpec(
+        "cheeseburger",
+        category="register_based",
+        machine_preparation="prepare_machine",
+        completion_entrypoint="_execute",
+        capabilities=CAPABILITIES,
+    ).with_native_plan(),
+    backend=DeferredBackend(_backend),
+    contract=BooleanContract(
+        input_shape="char_stream",
+        note="Characters 0/1 encode inputs; a copy from a negative address reads one.",
+    ),
+)

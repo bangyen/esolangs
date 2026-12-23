@@ -396,6 +396,7 @@ alone.
 | BrainIf | tree | equal cofactors share a layered DAG; from eight inputs it competes with a selector cell and shared suffix words; width requests retain tree/spatial readers | linear in characters | proved | poly n in commands | poly n in bits |
 | Bruijndejx | tree | decision tree of ? reads through a two-way read combinator Q and an ignoring read I; multi-parent residuals are named once, raced arithmetically against the inline tree; dense tables instead index a [flat list of residual names](bruijndejx-size.md), each level dropping half the entries left on input 1 | linear in characters | proved | linear in commands | T log T in bits |
 | Caballo | tree | the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; a lookup folds the inputs into the row r by Horner's rule and forks a +1 or -1 empty stack at each run boundary of the table, d-stepping between them, or leaves the last input under r and steps two rows at a time; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested | linear in characters | proved | linear in commands | linear in bits |
+| cheeseburger | linear lookup | a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 1, 2 or 4 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; inputs the table cannot tell apart add equal weights over the answers by count | linear in characters | proved | linear in steps | T log T in bits |
 | Chicken | finite lookup | the essential input bits fold into a row number from a pushed base, and a load reads that row's chicken count back out of the program's own lines; a table symmetric in its essential inputs adds the bits and loads the count's row | linear in characters | proved | poly n in commands | linear in bits |
 | Circlefuck | linear lookup | the tape is the program, so the table is its tail past the `@` that stops the run, entry 0 abutting the index digits; `}` deletes the cell under the pointer and slides the digits down into it; from seven inputs a character holds six rows, halved out one a unit of the low digit, while the high digits delete whole blocks | linear in characters | proved | linear in commands | linear in bits |
 | Circuit Diagram | tree | shared residual folds and a lookup halved once per input; a table of interchangeable inputs counts each class in binary and looks the counts up | linear in cells | proved | poly n in commands | linear in bits |
@@ -534,7 +535,7 @@ The remaining `cap` rows do have a uniform lift argument.
 
 <!-- PROOF-TOTALS:START -->
 
-Accordingly, this ledger records 104 theoretical totality arguments and
+Accordingly, this ledger records 105 theoretical totality arguments and
 two exceptions under the source-embedded contract.
 
 <!-- PROOF-TOTALS:END -->
@@ -629,7 +630,7 @@ the minority answer only, then default to the other, through n = 4.
 
 ## Computational class
 
-Every language has a proof of its class: 92 are
+Every language but cheeseburger, whose page has its class as unknown, has a proof of it: 92 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines, EXP-complete for Circuit Diagram with functions and PSPACE-complete for
