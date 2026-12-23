@@ -15,7 +15,9 @@ between two read ones under the next read input's stack.  A leaf halts by
 popping an added stack holding only a halt symbol.
 
 From six read inputs, where shorter, the table is the contents of one stack,
-popped down to the row by a Horner counter (``stored.py``).
+popped down to the row by a Horner counter (``stored.py``).  A table
+symmetric in its read inputs pops one answer a set input instead
+(:func:`.stored.counted_table`): majority at n=12 4,129 -> 509 chars.
 
 ``balance=True`` races that list of 45-char rules against a grid: the diagram
 stops at subtables of C entries, whose one rule pushes an entry on each of C
@@ -26,7 +28,7 @@ Size:
     chars each, and one stack definition per read input; raced from
     n=6 against 4 chars per 2, 4 or 8 rows and a rule a kind, and from
     n=9 against m-input chunk packing onto 2^c column stacks.
-    n=4 parity: 1,207 chars; n=10 random 1847: 3,407 chars.
+    n=4 parity: 445 chars; n=10 random 1847: 3,407 chars.
 """
 
 from collections import Counter
@@ -44,7 +46,7 @@ from esolangs.languages.stackflow._text import (
     input_runs,
     symbols,
 )
-from esolangs.languages.stackflow.stored import stored_table
+from esolangs.languages.stackflow.stored import counted_table, stored_table
 
 
 def _diagram(table: str) -> tuple[list[str], dict[str, tuple[str, str]]]:
@@ -424,9 +426,11 @@ def stackflow_request(request: GenerationRequest) -> TemplateLayout:
     default = _layout(request.table)
     n = len(request.table).bit_length() - 1
     used = essential_inputs(request.table, n)
-    if len(used) < 6:
-        return default
     candidates = [default]
+    if used and (counted := counted_table(request.table, n, used)):
+        candidates.append(counted)
+    if len(used) < 6:
+        return min(candidates, key=lambda layout: len(layout.source))
     candidates += (stored_table(request.table, n, used, low) for low in (1, 2, 3))
     if len(used) >= 9:
         candidates += (

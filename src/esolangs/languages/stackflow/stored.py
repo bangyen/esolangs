@@ -20,6 +20,7 @@ block of 2, 4 or 8 rows is one symbol of the table stack and a rule a kind.
 
 from collections import Counter
 
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.stackflow._text import (
@@ -140,4 +141,59 @@ def stored_table(truth_table: str, n: int, used: list[int], low: int) -> Templat
         add(number, ["h"], ["`h`: halt", *halves[number].values()])
     trail = n - used[-1] - 1
     add(out, [INPUT] * trail or ["0"], ["`0`: halt", "`1`: halt"])
+    return layout_fragments(tuple(parts))
+
+
+def counted_table(truth_table: str, n: int, used: list[int]) -> TemplateLayout | None:
+    """Pop one answer a set input: a table symmetric in ``used``, or None.
+
+    The answers for counts 1 up sit on one stack, the first on top.  A ``1``
+    pops one, whose rule pushes it on the next stack and reads on, so that
+    stack's top is the answer for the count so far, count 0's from the
+    start.  Under the inputs ``e`` pops that answer, which prints itself
+    and pops stack 1 down to its ``h``: no pop there reaches the output.
+    Each run of read inputs is a stack of its own, linked by ``e``, with the
+    ignored inputs before it parked under the link, where nothing pops
+    them; the trailing ones sit on the output stack.  A later run's ``1``
+    leaves stack 1 the symbol that returns to it.
+    """
+    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if answers is None:
+        return None
+    runs: list[list[int]] = []
+    for i in used:
+        if runs and runs[-1][-1] == i - 1:
+            runs[-1].append(i)
+        else:
+            runs.append([i])
+    store = len(runs) + 1
+    back = dict(zip(range(2, store), symbols(), strict=False))
+    parts: list[str | InputSlot] = []
+    before = 0
+    for number, run in enumerate(runs, 1):
+        reads = [
+            "`h`: halt",
+            f"`e`: pop {number + 1 if number < len(runs) else store + 1}",
+        ]
+        reads.append(f"`0`: pop {number}")
+        if number == 1:
+            reads.append(f"`1`: pop {store}")
+            reads += [f"`{name}`: pop {at}" for at, name in back.items()]
+        else:
+            reads.append(f"`1`: push `{back[number]}` on 1; pop {store}")
+        parked = [INPUT] * (run[0] - before)
+        parts += define(number, ["h", *parked, "e", *[INPUT] * len(run)], reads)
+        parts.append("\n\n")
+        before = run[-1] + 1
+    later = answers[:0:-1]
+    kinds = [
+        f"`{bit}`: push `{bit}` on {store + 1}; pop 1" for bit in sorted(set(later))
+    ]
+    parts += [*define(store, ["h", *later], ["`h`: halt", *kinds]), "\n\n"]
+    prints = [
+        f"`{bit}`: push `{bit}` on {store + 2}; pop 1" for bit in sorted(set(answers))
+    ]
+    parts += define(store + 1, ["h", answers[0]], ["`h`: halt", *prints])
+    trail: list[str | InputSlot] = [INPUT] * (n - before)
+    parts += ["\n\n", *define(store + 2, trail or ["0"], ["`0`: halt", "`1`: halt"])]
     return layout_fragments(tuple(parts))
