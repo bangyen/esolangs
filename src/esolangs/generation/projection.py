@@ -501,3 +501,61 @@ def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
         WeightedLookup(tuple(weights), summed.outputs),
         WeightedLookup(tuple(-weight for weight in weights), summed.outputs[::-1]),
     ]
+
+
+class SplitLookup(NamedTuple):
+    """Two indexes: ``first`` finds a bit, ``second`` weighs it with the later inputs.
+
+    ``first`` weighs only leading inputs and ``second.weights`` only later
+    ones, after ``state``, the bit's own weight.  Its signs read as
+    :func:`signed_lookups`'.
+    """
+
+    first: WeightedLookup
+    state: int
+    second: WeightedLookup
+
+    def blocks(self) -> tuple[str, str]:
+        """Return the entries the later inputs index at the bit's 0 and its 1."""
+        reach = sum(map(abs, self.second.weights)) + 1
+        clear, held = max(0, -self.state), max(0, self.state)
+        table = self.second.table
+        return table[clear : clear + reach], table[held : held + reach]
+
+
+def split_lookups(
+    projected: WeightedLookup, price: Callable[[WeightedLookup], int]
+) -> Iterator[SplitLookup]:
+    """Yield a split after each two or more leading inputs that leave two tables.
+
+    ``g(x) ^ h(y)`` or ``g(x) and h(y)`` over halves is 2^(n/2) entries and
+    twice that, not 2^n.  A stage takes the cheapest by ``price`` of its row
+    index, its class counts and its signed sums.
+    """
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    table, u = projected.table, len(kept)
+
+    def cheapest(outputs: str) -> WeightedLookup:
+        plain = input_weights(outputs, len(outputs).bit_length() - 1)
+        return min((plain, *counted_lookups(plain), *signed_lookups(plain)), key=price)
+
+    def placed(inputs: Sequence[int], weights: Sequence[int]) -> tuple[int, ...]:
+        found = dict(zip(inputs, weights, strict=True))
+        return tuple(found.get(i, 0) for i in range(len(projected.weights)))
+
+    for m in range(2, u):
+        size = 1 << (u - m)
+        names: dict[str, str] = {}
+        outputs = []
+        for at in range(0, len(table), size):
+            outputs.append(names.setdefault(table[at : at + size], str(len(names))))
+            if len(names) > 2:
+                break
+        else:
+            first = cheapest("".join(outputs))
+            second = cheapest("".join(names))
+            yield SplitLookup(
+                WeightedLookup(placed(kept[:m], first.weights), first.table),
+                second.weights[0],
+                WeightedLookup(placed(kept[m:], second.weights[1:]), second.table),
+            )

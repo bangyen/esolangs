@@ -20,6 +20,7 @@ from esolangs.generation.projection import (
     input_weights,
     signed_lookups,
     signed_sum,
+    split_lookups,
     weighted_sum,
 )
 from tests.support.witness_tables import parity
@@ -253,3 +254,29 @@ def test_signed_lookups_index_by_a_set_or_a_clear_input() -> None:
             )
             assert outputs[at] == bit
     assert signed_lookups(input_weights("01", 1)) == []
+
+
+def test_split_lookups_answer_through_a_bit_of_the_leading_inputs() -> None:
+    """A split answers whichever sign the bit's own weight has."""
+    rows = [f"{row:07b}" for row in range(128)]
+    # Input 1 is ignored; inputs 4 to 6 are read by how many are 1.
+    leading = {"001", "110", "111"}
+    table = "".join(
+        str(int((r[4:].count("1") > 1) ^ (r[0] + r[2:4] in leading))) for r in rows
+    )
+
+    def total(weights: tuple[int, ...], row: str) -> int:
+        pairs = zip(weights, row, strict=True)
+        return sum(abs(w) for w, x in pairs if (x == "1") == (w > 0))
+
+    for sign in (1, -1):
+        (split,) = split_lookups(
+            input_weights(table, 7),
+            lambda lookup, sign=sign: -sign * lookup.weights[0],
+        )
+        assert split.state * sign > 0
+        for row, bit in zip(rows, table, strict=True):
+            found = int(split.first.table[total(split.first.weights, row)])
+            assert split.blocks()[found][total(split.second.weights, row)] == bit
+    # Three tables are left after two inputs, and after three.
+    assert not list(split_lookups(input_weights("0001011001111011", 4), len))

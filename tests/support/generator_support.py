@@ -441,3 +441,14 @@ def constant_artifacts(language, arities):
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate(language, bit * (1 << n), **options)
                 yield n, bit, options, program
+
+
+def assert_two_halves(language: str, size: int) -> None:
+    """A random table of six inputs xor another has the size and answers."""
+    draw = random.Random(3)
+    first, second = ([draw.randrange(2) for _ in range(64)] for _ in range(2))
+    table = "".join(str(a ^ b) for a in first for b in second)
+    artifact = esolangs.generate(language, table)
+    assert len(str(artifact.source)) == size
+    for row in (0, 4095, *draw.sample(range(4096), 30)):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row]

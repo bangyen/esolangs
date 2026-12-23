@@ -26,7 +26,12 @@ from esolangs.runtime.io import ScriptedIO
 from esolangs.vm import make_vm
 from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
-from tests.support.generator_support import measure_run, run_filled, verify_generated
+from tests.support.generator_support import (
+    assert_two_halves,
+    measure_run,
+    run_filled,
+    verify_generated,
+)
 from tests.support.witness_tables import witnesses
 
 
@@ -328,3 +333,8 @@ def test_each_entry_code_leaves_its_four_answers() -> None:
             for k in range(4)
         )
         assert printed == f"{value:04b}", value
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 4,128 chars as one lookup."""
+    assert_two_halves("Underload", 537)

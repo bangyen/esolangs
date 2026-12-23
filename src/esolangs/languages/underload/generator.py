@@ -17,7 +17,8 @@ undoubled, so the drops count the ones, and the entries are its ``n + 1`` output
 count.  Inputs the table cannot tell apart otherwise share a weight, their selectors
 repeated that often, over the outputs by a count a class
 ([ablations.class_weights]).  A negative weight's selector is turned over
-first.
+first.  Where the leading inputs leave only two tables, a first list's entry
+is a drop for a second list over the later ones.
 Threshold-2 on four inputs is the selectors and
 
     ~*~*~*((1)::(0):())~*^!S
@@ -70,6 +71,7 @@ Decisions:
 """
 
 import re
+from collections.abc import Sequence
 from functools import cache
 
 from esolangs.generation.helpers import (
@@ -80,6 +82,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SplitLookup,
     WeightedLookup,
     counted_lookup,
     essential_inputs,
@@ -87,6 +90,7 @@ from esolangs.generation.projection import (
     read_at,
     reflected_table,
     signed_lookups,
+    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -215,16 +219,51 @@ def _drop_list(truth_table: str, n: int, build: WeightedLookup | None = None) ->
         if i not in place:
             steps.append("~!" if started else "!")
         else:
-            copies = copy_chain(abs(place[i]), "*")
-            if place[i] < 0:
-                copies = _DROP_CLEAR + copies
+            copies = _weighed(place[i])
             steps.append(f"~{copies}*" if started else copies)
         started |= i in place
+    return "".join(steps) + _entries(table, "01") + "~*^!S"
+
+
+def _weighed(weight: int) -> str:
+    """Repeat the selector on top its weight over, turned over if negative."""
+    return _DROP_CLEAR * (weight < 0) + copy_chain(abs(weight), "*")
+
+
+def _entries(table: str, texts: Sequence[str]) -> str:
+    """Return the string pushing the entries last-first, then the dummy."""
     entries, previous = [], ""
     for bit in reversed(table):
-        entries.append(":" if bit == previous else f"({bit})")
+        entries.append(":" if bit == previous else f"({texts[int(bit)]})")
         previous = bit
-    return "".join(steps) + "(" + "".join(entries) + "())~*^!S"
+    return "(" + "".join(entries) + "())"
+
+
+def _split_list(split: SplitLookup) -> str:
+    """Drop to an entry by the leading inputs, itself a drop for a second list.
+
+    The later inputs' drops ``D``, on top, become ``!(D)`` and the second
+    list's code; each leading selector goes in front, so running the first
+    list with that string leaves its entry under ``D``
+    (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    lead = max(i for i, weight in enumerate(split.first.weights) if weight)
+    steps, started = [], False
+    for weight in reversed(split.second.weights[lead + 1 :]):
+        if weight:
+            steps.append(f"~{_weighed(weight)}*" if started else _weighed(weight))
+            started = True
+        else:
+            steps.append("~!" if started else "!")
+    # An entry holds a drop where the bit counts.
+    texts = ("", "~!") if split.state > 0 else ("~!", "")
+    second = f"~{_weighed(abs(split.state))}*{_entries(split.second.table, '01')}~*^!S"
+    steps.append(f"a(!)~*({second})*")
+    steps += [
+        f"~{_weighed(weight)}~*" if weight else "~!"
+        for weight in reversed(split.first.weights[: lead + 1])
+    ]
+    return "".join(steps) + _entries(split.first.table, texts) + "~*^"
 
 
 def _coded_list(truth_table: str, n: int) -> str:
@@ -318,6 +357,13 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         bodies += [
             _drop_list(truth_table, n, signed)
             for signed in signed_lookups(input_weights(truth_table, n))
+        ]
+        bodies += [
+            _split_list(split)
+            for split in split_lookups(
+                input_weights(truth_table, n),
+                lambda lookup: len(_drop_list(truth_table, n, lookup)),
+            )
         ]
         layout = min(
             (layout_fragments((*slots, body)) for body in bodies),

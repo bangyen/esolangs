@@ -20,6 +20,8 @@ block of the table one cell per entry, and the rest walk ``2^place``
 cells per set input over a zero region one block past the entries.  Inputs
 the table cannot tell apart may walk one shared weight instead, over an entry
 a count a class ([ablations.class_weights]).  A negative weight walks on a 0.
+Where the leading inputs leave only two tables, a first walk finds which, and
+a branch stores that one for the later inputs to walk.
 Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.
@@ -48,12 +50,14 @@ from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    SplitLookup,
     WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
+    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import ContinuationCost as _Cost
@@ -411,14 +415,62 @@ def _walked(lookup: WeightedLookup) -> str:
     flip = entries.count("1") * 2 > len(entries)
     if flip:
         entries = entries.translate(str.maketrans("01", "10"))
-    reads = "".join(
+    back = "<" * (len(entries) + 1)
+    reads = _walk(lookup.weights)
+    return f"{_leaf(entries)}{reads}{back}{'+' * flip};[+];;;+;;+;;"
+
+
+def _walk(weights: Sequence[int]) -> str:
+    """Read an input a weight, moving right by it where the input counts."""
+    return "".join(
         "," + "+" * (weight < 0) + "[+" + ">" * abs(weight) + "],,,,,,,"
         if weight
         else _SKIP
-        for weight in lookup.weights
+        for weight in weights
     )
-    back = "<" * (len(entries) + 1)
-    return f"{_leaf(entries)}{reads}{back}{'+' * flip};[+];;;+;;+;;"
+
+
+def split_streams(table: str) -> list[str]:
+    """Walk to a bit by the leading inputs, then store the block it picks.
+
+    The bit moves past the first entries, whose offset the head has lost, and
+    a branch on it writes one block for the later inputs to walk
+    (:func:`~esolangs.generation.projection.split_lookups`).
+    """
+    projected = input_weights(table, _validate_truth_table(table))
+    return [
+        _split(split)
+        for split in split_lookups(projected, lambda lookup: len(_walked(lookup)))
+    ]
+
+
+def _split(split: SplitLookup) -> str:
+    """Return :func:`split_streams`' program for one split."""
+
+    def block(entries: str) -> str:
+        # Every entry's cell lies right of the first table's.
+        first = entries.find("1")
+        return ">" * (first if first >= 0 else len(entries) + 1) + _leaf(entries)
+
+    swap = str.maketrans("01", "10")
+    entries, (clear, held) = split.first.table, split.blocks()
+    if entries.count("1") * 2 > len(entries):
+        entries, clear, held = entries.translate(swap), held, clear
+    flip = (clear + held).count("1") > len(clear)
+    if flip:
+        clear, held = clear.translate(swap), held.translate(swap)
+    # The last leading input read; ignored ones after it wait for the second walk.
+    lead = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+    over = len(entries) + 1
+    return "".join(
+        (
+            _leaf(entries) + _walk(split.first.weights[:lead]) + "<" * over,
+            "[+" + ">" * over + "+" + "<" * over + "]" + ">" * over,
+            "<+>[+<+" + block(held) + "]<[+" + block(clear) + "<]>",
+            _walk(split.second.weights[lead:]) + "<" * (len(clear) + 1),
+            "+" * flip + ";[+];;;+;;+;;",
+        )
+    )
 
 
 def boolfuck(truth_table: str) -> str:
@@ -430,7 +482,11 @@ def boolfuck(truth_table: str) -> str:
         flip = "+" if bit == "1" else ""
         return reads + flip + ";" + flip + ";;;+;;+;;"
     # An opening move only relabels cells on a uniform two-way tape.
-    stored = lookup_stream(truth_table), *classed_streams(truth_table)
+    stored = (
+        lookup_stream(truth_table),
+        *classed_streams(truth_table),
+        *split_streams(truth_table),
+    )
     return min(_unstored(truth_table), *stored, key=len).lstrip("<>")
 
 
