@@ -4,7 +4,7 @@ admitted = 2026-11-01T17:12:11-05:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a single turn chooses one emitted child in either direction when its two functions match the siblings; backward ids are interned bottom-up; input bits and entry direction are restored, ordered setters precede the tree and the final cell carries the answer"
+qualification = "a single turn chooses one emitted child in either direction when its two functions match the siblings; backward ids are interned bottom-up; input bits and entry direction are restored, ordered setters precede the tree and the final cell carries the answer; a table symmetric in its essential inputs walks one cell a set input to its output by one-count"
 
 [ablations]
 archive_refs = [
