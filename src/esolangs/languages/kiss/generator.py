@@ -14,7 +14,8 @@ alone: 131 to 107 chars at n=8, 203 to 129 at n=12; about 10 steps a bit
 against 4). Symmetric tables race
 shared levels at small arities. From eight inputs a list stores the outputs
 by set count and each input one takes its tail; inputs the table cannot tell
-apart take a weight a class in tails (:func:`_classed_list`).  Every table also races
+apart take a weight a class in tails (:func:`_classed_list`).  A negative
+weight takes them on a zero.  Every table also races
 :func:`_shared`: one term a level over the level's distinct subtables,
 whose state is a selector, so a narrow table pays per level, not per row.
 A dense table instead stores its entries once (:func:`lookup`).
@@ -29,7 +30,7 @@ Size:
     tree), 1,630 at n=12 (28,667) and 2,202 at n=16 (458,747).  Their
     state thunks are forced only at the leaves, so workspace charged per
     shared reference can reach T**2: workspace is traded for size.
-    First half's count above the second's, twelve inputs: 3,206 -> 1,189 chars.
+    First half's count above the second's, twelve inputs: 3,206 -> 468 chars.
 """
 
 from collections.abc import Sequence
@@ -43,6 +44,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -66,6 +68,8 @@ def kiss(truth_table: str) -> str:
         projected = input_weights(truth_table, n)
         if (classed := counted_lookup(projected)) is not None:
             best = min(best, _classed_list(classed.table, classed.weights), key=len)
+        for signed in signed_lookups(projected):
+            best = min(best, _classed_list(signed.table, signed.weights), key=len)
     return _shared(truth_table, n, len(best)) or best
 
 
@@ -424,7 +428,8 @@ def _classed_list(outputs: str, weights: Sequence[int]) -> str:
     """Read an input at a time, a one taking its weight in tails.
 
     A step a distinct weight, ``f x -> S (f x) (f (tail^w x))``, bound once and
-    named once an input; an ignored input's takes no tail on either bit.
+    named once an input; an ignored input's takes no tail on either bit and a
+    negative weight's takes them on a zero.
     """
     body: _Term = _abstract("x", (("x", "K"), "K"))
     for weight in reversed(weights):
@@ -433,9 +438,10 @@ def _classed_list(outputs: str, weights: Sequence[int]) -> str:
     for weight in sorted({*weights}):
         body = _abstract(f"<{weight}>", body)
         rest: _Term = "x"
-        for _ in range(weight):
+        for _ in range(abs(weight)):
             rest = rest, ("K", _I)
-        step = _abstract("x", (("S", ("f", "x")), ("f", rest)))
+        zero, one = (rest, "x") if weight < 0 else ("x", rest)
+        step = _abstract("x", (("S", ("f", zero)), ("f", one)))
         steps.append(_abstract("f", step))
     for step in reversed(steps):
         body = body, step

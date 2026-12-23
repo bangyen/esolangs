@@ -12,7 +12,8 @@ and fixed thresholds 3..6 give each shared node a fall-through parent
 A table symmetric in its essential inputs also races a count: every set
 input decrements one cell, which picks the output (:class:`_CountedBuilder`).
 Inputs the table cannot tell apart otherwise decrement a cell a class, tested
-in turn (:class:`_ClassedBuilder`).
+in turn (:class:`_ClassedBuilder`).  Or they weigh a signed sum, counted down
+in one cell (:class:`_SignedBuilder`).
 
 Size:
     O(T) characters and O(n) steps. A packed lookup of four-row words races
@@ -22,6 +23,8 @@ Size:
     A random table by count over two interleaved classes of six:
     2,397 -> 1,041 chars.
 """
+
+from itertools import pairwise
 
 from esolangs.generation.helpers import (
     _ASCII_ONE,
@@ -40,6 +43,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.decleq.lookup import Lookup, word_bits
@@ -89,6 +93,8 @@ def decleq(truth_table: str) -> str:
     elif (classed := counted_lookup(input_weights(truth_table, n))) is not None:
         counted = _ClassedBuilder(reduced, n, essential, classed).build()
         tree = min(tree, counted, key=len)
+    for signed in signed_lookups(input_weights(truth_table, n)):
+        tree = min(tree, _SignedBuilder(reduced, n, essential, signed).build(), key=len)
     # Four-row words race from three essential inputs: their 19-cell cycle,
     # tiled to reach cell 49, costs 90 chars against 530 for eight-row words.
     widths = [4] if len(essential) >= 3 else []
@@ -295,6 +301,62 @@ class _CountedBuilder(_CodeBuilder):
         for at in decrements:
             self.mem[at] = self.mem[at + 1] = counter
         self.mem.append(low)  # never run: every path above jumps away
+
+
+class _SignedBuilder(_CodeBuilder):
+    """:class:`_CountedBuilder` over a sum of signed weights.
+
+    A weight, and a run of equal outputs, is counted down in its own cell:
+    three instructions whatever its size, unrolled where that is no longer.
+    """
+
+    def __init__(
+        self, truth_table: str, n: int, routes: list[int], signed: WeightedLookup
+    ):
+        super().__init__(truth_table, n, routes)
+        self.signed = signed
+        self.cells: list[tuple[list[int], int]] = []
+        self.sums: list[int] = []
+
+    def lower(self, times: int, hit: int) -> None:
+        """Decrement the sum ``times`` times, jumping to ``hit`` at zero."""
+        if times <= 3:
+            for _ in range(times):
+                self.sums.append(self.pc())
+                self.emit(0, 0, hit)
+            return
+        top = self.pc()
+        self.sums.append(top)
+        self.emit(0, 0, hit)
+        self.cells.append(([self.pc()], times))
+        self.emit(0, 0, top + 9)
+        self.emit(0, 0, top)
+
+    def node(self, level: int, row: int) -> None:
+        """Emit the sum, the countdown and the counter cells."""
+        assert (level, row) == (0, 0)
+        weights, table = self.signed
+        starts = [k for k, bit in enumerate(table) if not k or bit != table[k - 1]]
+        gadgets = [_OUT_ONE if table[k] == "1" else _OUT_ZERO for k in starts]
+        for i in self.routes:
+            rc, weight = self.read_cells[i], weights[i]
+            test = self.pc()
+            self.emit(rc, rc, 0)
+            if weight < 0:
+                self.mem[test + 2] = self.pc() + 3
+                self.emit(0, 0, 0)
+            self.lower(abs(weight), gadgets[-1])
+            # Past the decrements: a clear bit, or a set one of a negative weight.
+            self.mem[test + (5 if weight < 0 else 2)] = self.pc()
+        for (low, high), gadget in reversed(
+            [*zip(pairwise(starts), gadgets, strict=False)][1:]
+        ):
+            self.lower(high - low, gadget)
+        self.emit(0, 0, gadgets[0])
+        for uses, start in [*self.cells, (self.sums, starts[-1])]:
+            for at in uses:
+                self.mem[at] = self.mem[at + 1] = self.pc()
+            self.mem.append(start)  # never run: every path above jumps away
 
 
 class _ClassedBuilder(_CodeBuilder):

@@ -140,14 +140,18 @@ def test_short_tree_executes_one_and_two_input_tables() -> None:
 def test_thue_counts_the_emitted_rules() -> None:
     """The plain layout emits 19 rules, 23 with pairs."""
     for table, count in (("0010" * 4, 19), (dense(7), 23)):
-        lines = boolean.thue(table).splitlines()
+        with patch.object(boolean, "signed_lookups", return_value=[]):
+            lines = boolean.thue(table).splitlines()
         assert len(lines[: lines.index("::=")]) == count, table
 
 
 def test_thue_spells_the_table_once_and_its_rules_are_fixed() -> None:
     """From four inputs, the table plus a constant: ``T + 187`` characters."""
     # Row 1 flipped leaves two classes; without their count, the lookup.
-    with patch.object(boolean, "counted_lookup", return_value=None):
+    with (
+        patch.object(boolean, "counted_lookup", return_value=None),
+        patch.object(boolean, "signed_lookups", return_value=[]),
+    ):
         sizes = [len(boolean.thue(asymmetric(n)[0])) for n in (4, 5, 6)]
     assert sizes == [2**n + 187 for n in (4, 5, 6)]
 
@@ -168,12 +172,15 @@ def test_one_rule_a_row_through_three_inputs() -> None:
             plain = (
                 n == 1 or counted_outputs(read_at(table, used, n), len(used)) is None
             )
-            with patch.object(boolean, "counted_lookup", return_value=None):
+            with (
+                patch.object(boolean, "counted_lookup", return_value=None),
+                patch.object(boolean, "signed_lookups", return_value=[]),
+            ):
                 (rows if plain else counted).add(len(boolean.thue(table)))
         assert rows == {(n + 7) * width + 18 * n - 4}
         assert all(size <= (n + 7) * width + 18 * n - 4 for size in counted)
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 30162
+    assert total == 29982
 
 
 @pytest.mark.parametrize("table", _TABLES)
@@ -198,7 +205,10 @@ def test_an_ignored_input_reads_without_halving() -> None:
     inner = "".join(str((row * 73 + row // 3) & 1) for row in range(64))
     # Seven inputs, the third ignored: 64 entries, not 128.
     table = "".join(inner[row >> 5 << 4 | row & 15] for row in range(128))
-    with patch.object(boolean, "counted_lookup", return_value=None):
+    with (
+        patch.object(boolean, "counted_lookup", return_value=None),
+        patch.object(boolean, "signed_lookups", return_value=[]),
+    ):
         program = boolean.thue(table)
         assert "SR::=MR" in program
         assert len(program) < len(boolean.thue(inner)) + 50

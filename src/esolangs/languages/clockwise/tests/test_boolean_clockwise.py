@@ -146,6 +146,7 @@ class TestClockwise:
         with (
             patch.object(boolean, "_diagram", return_value=None),
             patch.object(boolean, "counted_lookup", return_value=None),
+            patch.object(boolean, "signed_lookups", return_value=[]),
         ):
             sizes = [len(boolean.clockwise(_skewed(parity(n)))) for n in (8, 10, 12)]
         rise = (sizes[2] - sizes[1]) / (sizes[1] - sizes[0])
@@ -178,7 +179,7 @@ def test_four_lane_cutoff() -> None:
         artifact = language.generate(table)
         assert isinstance(artifact.source, str)
         assert len(artifact.source.splitlines()) == (5 if n == 3 else 11)
-        assert _area(artifact.source) == (200 if n == 3 else 484)
+        assert _area(artifact.source) == (330 if n == 3 else 484)
         assert_saved_rows(language, artifact, table, range(len(table)))
     # Four-lane layout skips ignored middle (input 3) and trailing (input 6) inputs.
     base = format(random.Random(1847).getrandbits(32), "032b")

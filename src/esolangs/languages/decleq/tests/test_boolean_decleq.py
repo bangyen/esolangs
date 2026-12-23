@@ -56,7 +56,8 @@ class TestDecleq:
         _check_gadgets_and_owner_families()
         assert outputs(halves) == 2
         assert outputs(parity) == 2
-        assert len(boolean.decleq(halves)) < len(boolean.decleq(parity))
+        with patch.object(boolean, "signed_lookups", return_value=[]):
+            assert len(boolean.decleq(halves)) < len(boolean.decleq(parity))
 
     def test_size_is_linear_in_the_table(self) -> None:
         per_entry = [len(boolean.decleq(_parity(n))) / 2**n for n in (8, 10, 12)]
@@ -158,7 +159,10 @@ def _check_gadgets_and_owner_families() -> None:
 
     table = "".join(str(int(row.bit_count() >= 4)) for row in range(128))
     original = boolean.decleq(table)
-    with patch.object(boolean, "symmetric_outputs", return_value=None) as disabled:
+    with (
+        patch.object(boolean, "signed_lookups", return_value=[]),
+        patch.object(boolean, "symmetric_outputs", return_value=None) as disabled,
+    ):
         fallback = boolean.decleq(table)
         assert disabled.called
     assert len(fallback) > len(original)

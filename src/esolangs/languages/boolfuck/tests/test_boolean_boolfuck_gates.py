@@ -140,7 +140,7 @@ def test_and_executes_the_guarded_tree_at_exact_cost(n: int) -> None:
 def test_interchangeable_inputs_walk_to_an_entry_a_count(n: int) -> None:
     table = "0" * ((1 << n) - 1) + "1"
     program = generator.boolfuck(table)
-    assert program == generator.classed_stream(table)
+    assert program in generator.classed_streams(table)
     for row in (0, 1, (1 << n) - 2, (1 << n) - 1):
         io = ScriptedIO(f"{row:0{n}b}")
         machine = _Machine(program, io)

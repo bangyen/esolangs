@@ -106,8 +106,8 @@ def _check_shared_at_n16() -> None:
     source = _shared(table, n, 1 << 30)
     assert source is not None
     assert len(source) == 2202
-    # Its inputs fall in two classes, so the list by count ships.
-    assert len(esolangs.generate("Kiss", table).source) == 1873
+    # Its inputs' signed sum decides it, so the list by sum ships.
+    assert len(esolangs.generate("Kiss", table).source) == 620
     assert len(_unshared(table, n)) == 458_747
     for row, (answer, _steps, _bits) in zip(
         (0, 21_845, 43_690, 65_535),

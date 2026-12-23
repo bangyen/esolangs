@@ -118,8 +118,9 @@ class TestBfstack:
         assert_analysis_complement("BFStack", "symmetric_lookup", "01101001")
         assert_analysis_complement("BFStack", "input_weights", "00010011")
         """Program shape and the payload used by workspace proofs."""
-        program = boolean.bfstack("1101")  # asymmetric: the weighted encoder
-        assert program.startswith(">" + "+" * 49 + ">,")
+        # Asymmetric: the index starts at the 1 its second input takes off.
+        program = boolean.bfstack("1101")
+        assert program.startswith(">" + "+" * 48 + ">+,")
         assert program.count(",") == 2  # one read per input
         assert program.endswith("<.")
         for table in ("10", "0110", "0001", "11111110"):
@@ -215,7 +216,7 @@ def test_small_tables_execute_with_the_specialized_route() -> None:
                 total += len(program)
             for row, expected in enumerate(table):
                 assert run_bfstack(program, list(format(row, f"0{n}b"))) == expected
-    assert total == 59_426
+    assert total == 57_599
 
 
 def _check_identities() -> None:

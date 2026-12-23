@@ -5,6 +5,7 @@ essential bits; the last essential input stays at 0/2 in the other register.
 A ``~`` cascade routes row pairs to four fixed leaves. Symmetric tables keep
 their popcount reader ([ablations.symmetric_count]), and inputs the table
 cannot tell apart may share a stage weight, one ``~`` a count a class; a
+negative weight's stage adds on a 0; a
 narrow ``width`` switches to RMSN, one command per line.
 
 The last two or three inputs can stay in the other register instead, so a
@@ -40,6 +41,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    signed_lookups,
     symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -93,6 +95,7 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             # Interchangeable inputs share a weight.
             if (classed := counted_lookup(projected)) is not None:
                 routes.append(_cascade(*classed))
+            routes += [_cascade(*signed) for signed in signed_lookups(projected)]
         routes.append(_diagram(truth_table))
         last = essential_inputs(truth_table, n)[-1]
         routes += [_held_cascade(truth_table, n, k) for k in (2, 3) if k <= last]
@@ -143,6 +146,15 @@ def _cascade(
             skip = pos + len(run) + 2 + 1
             tokens += [run, "~", "~"]
             targets += [skip, skip]
+            pos = skip - 1
+            continue
+        if weight < 0:
+            # A zero jumps to the + block; a one falls to a third ``~``, which
+            # finds zero and jumps past it.
+            add = pos + len(run) + 3 + 1
+            skip = add + 2 - weight
+            tokens += [run, "~", "~", "~", "*", "+" * -weight, "*"]
+            targets += [add, add, skip]
             pos = skip - 1
             continue
         # run, 2 tildes, 2 stars, the + block, then +1 for the 1-based line

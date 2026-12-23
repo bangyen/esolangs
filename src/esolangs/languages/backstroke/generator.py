@@ -27,7 +27,8 @@ Halving (:func:`_routed`): the table's 2^n entries follow the routers, 0 as
 half behind itself, and after n routers the first entry left is the
 answer.  A symmetric table keeps its outputs by set count instead, and inputs
 the table cannot tell apart share a weight, the entries a 1 drops from the
-outputs by a count a class ([ablations.class_weights]).
+outputs by a count a class ([ablations.class_weights]).  A negative weight's
+router has its arms swapped.
 
 Shared subtables (:func:`_shared`): each subtable of the quasi-reduced
 diagram keeps one router pair in its depth's block, and the router running
@@ -57,6 +58,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -123,6 +125,7 @@ def _units(truth_table: str) -> list[_Unit]:
     counted = projected if len(used) == 1 else counted_lookup(projected)
     if counted is not None:
         routes.append(_routed(truth_table, n, counted))
+    routes += [_routed(truth_table, n, signed) for signed in signed_lookups(projected)]
     routes += _blocks(truth_table, n)
     return min(routes, key=_text_length)
 
@@ -142,7 +145,8 @@ def _routed(truth_table: str, n: int, counted: WeightedLookup | None) -> list[_U
 
     A counted router B moves only the first entries behind itself, its
     input's weight of them, so after n inputs the first entry left is the
-    count's; an ignored input is followed by two nops.
+    count's; an ignored input is followed by two nops.  A negative weight
+    drops at a 0, its routers swapped.
     """
     used = essential_inputs(truth_table, n)
     if counted is not None:
@@ -157,8 +161,11 @@ def _routed(truth_table: str, n: int, counted: WeightedLookup | None) -> list[_U
             continue
         left -= 1
         deeper = 3 * (n - 1 - i)
-        drop = counted.weights[i] if counted is not None else 1 << left
-        units += [_SLOT, ("[1 (0)]",), (_Perm(2 + deeper + drop, _drop(deeper, drop)),)]
+        weight = counted.weights[i] if counted is not None else 1 << left
+        drop = abs(weight)
+        stay: _Unit = ("[1 (0)]",)
+        move: _Unit = (_Perm(2 + deeper + drop, _drop(deeper, drop)),)
+        units += [_SLOT, stay, move] if weight > 0 else [_SLOT, move, stay]
     units += [(ONE if bit == "1" else ZERO,) for bit in table]
     return units
 

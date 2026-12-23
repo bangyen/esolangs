@@ -20,7 +20,9 @@ Size:
     Linear in T = 2^n: the plain tree is 4T - 1 chars and races every
     binding depth; the lookup's T + 283 plus its numeral wins from n=8.
     A counted window over m inputs is m + 507 plus its numeral, from m=9;
-    a window by two runs of six 1,236 chars against 4,415 (:func:`classed`).
+    a window by two runs of six 1,236 chars against 4,415 (:func:`classed`).  A
+    read of any signed weight costs about 100 chars and two numerals over 522
+    (:func:`signed`).
     n=8 parity: 391 chars; n=16 parity: 724 chars.
 
 Decisions:
@@ -37,8 +39,10 @@ from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
     essential_inputs,
+    input_weights,
     interchangeable_runs,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -269,6 +273,7 @@ def very_logical_esolang(truth_table: str) -> str:
             best = min(best, window, key=len)
         if (window := classed(truth_table)) is not None:
             best = min(best, window, key=len)
+        best = min([best, *signed(truth_table)], key=len)
     return best
 
 
@@ -296,9 +301,8 @@ _IGNORE = (
     "C(G(CC)(GI))(C(G(C(LI))(CC)))(C(C(G(CC)(GI))G(C(G(CC)(GI))(C(G(CC)(GI)))))"
     "(CI(?II)))"
 )
-#: Church successor ``λm f x. f (m f x)``; ``2 = W B``.
+#: Church successor ``λm f x. f (m f x)``.
 _SUCC = "C(G(CC)(GI))(C(G(C(LI))(CC)))(G(C(G(CC)(GI))))"
-_TWO = f"{_CC_W}({_CC_B})"
 
 
 def _app(fun: str, arg: str) -> str:
@@ -307,26 +311,45 @@ def _app(fun: str, arg: str) -> str:
 
 
 @cache
-def _numeral(count: int) -> str:
-    """The shortest Church numeral ``count`` >= 1 from ``I`` and ``2 = W B``.
+def _numerals(limit: int) -> list[str]:
+    """The shortest Church numerals from ``I`` and ``2 = W B``, through ``limit``.
 
     By successor, product ``B a b`` and power ``a b = b^a``, bottom up: no
     step shrinks a value, so each value draws on smaller ones only (n=8:
-    105 chars as ``B 2 (2 2)``, against 284 by successors and doubling).
+    105 chars as ``B 2 (2 2)``, against 284 by successors and doubling).  Each
+    value is tried in its multiples and powers, not each value's factors.
     """
-    best = ["", "I"]
-    for value in range(2, count + 1):
-        found = [_app(_SUCC, best[value - 1])] + [_TWO] * (value == 2)
-        for a in range(2, value):
-            if value % a == 0 and value // a > 1:
-                found.append(_app(_app(_CC_B, best[a]), best[value // a]))
-            b = 2
-            while b**a < value:
-                b += 1
-            if b**a == value:
-                found.append(_app(best[a], best[b]))
-        best.append(min(found, key=len))
-    return best[count]
+    best = ["", "I", *[""] * (limit - 1)]
+    # The shortest so far, then the first by rule and by left numeral.
+    found: list[tuple[int, int, int]] = [(1 << 30, 0, 0)] * (limit + 2)
+    parts: list[tuple[str, str]] = [("", "")] * (limit + 2)
+
+    def offer(value: int, rank: tuple[int, int], fun: str, arg: str) -> None:
+        size = len(fun) + len(arg) + 2 * (len(arg) > 1)
+        if (size, *rank) < found[value]:
+            found[value], parts[value] = (size, *rank), (fun, arg)
+
+    for value in range(1, limit + 1):
+        if value > 1:
+            best[value] = _app(*parts[value])
+        offer(value + 1, (0, 0), _SUCC, best[value])
+        if value == 1:
+            offer(2, (0, 1), _CC_W, _CC_B)
+            continue
+        times = _app(_CC_B, best[value])
+        for other in range(2, min(value, limit // value) + 1):
+            offer(value * other, (2 * value, 1), times, best[other])
+            offer(value * other, (2 * other, 1), _app(_CC_B, best[other]), best[value])
+            if value**other <= limit:
+                offer(value**other, (2 * other, 2), best[other], best[value])
+            if other**value <= limit:
+                offer(other**value, (2 * value, 2), best[value], best[other])
+    return best
+
+
+def _numeral(count: int) -> str:
+    """The shortest Church numeral ``count`` >= 1 (:func:`_numerals`)."""
+    return _numerals(1 << max(count - 1, 1).bit_length())[count]
 
 
 def lookup(truth_table: str) -> str:
@@ -457,6 +480,92 @@ def classed(truth_table: str) -> str | None:
         shift += run
     outputs = "".join(table[row] for row in rows)
     return f"{'?II' * kept[0]}{chain}({_RUN}){outputs}{'(?II)' * (n - 1 - kept[-1])}"
+
+
+def _cc(term: _Term) -> str:
+    """Return a closed ``term`` in CC syntax; an atom may be CC text itself."""
+    if isinstance(term, tuple):
+        return _app(_cc(term[0]), _cc(term[1]))
+    assert isinstance(term, str)
+    return term
+
+
+@cache
+def _signed_terms() -> tuple[str, str]:
+    """``READ q w d s = P (d (λb a. P (q a) b) s) s``, ``P = w B``, and ``NEXT``.
+
+    :data:`_RUN`'s step over any weight: ``s`` takes ``j + w`` entries and
+    ``d`` is ``D_j``, whose successor is ``NEXT d k g f x = d k (g x) (f x)``.
+    ``q`` is ``C ?`` to drop the ``w`` lowest entries for a 1 and ``?`` to drop
+    them for a 0.
+    """
+    ab = _Abstraction()
+
+    def app(*terms: _Term) -> _Term:
+        term = terms[0]
+        for arg in terms[1:]:
+            term = ab.join(term, arg)
+        return term
+
+    def close(term: _Term, *names: int) -> str:
+        for name in reversed(names):
+            term = ab.abstract(name, term)
+        return _cc(term)
+
+    q, w, d, s, a, b, k, g, f, x = range(10)
+    pick: _Term = app(w, _B, app(q, a), b)
+    for name in (a, b):
+        pick = ab.abstract(name, pick)
+    read = close(app(w, _B, app(d, pick, s), s), q, w, d, s)
+    return read, close(app(d, k, app(g, x), app(f, x)), d, k, g, f, x)
+
+
+def signed(truth_table: str) -> list[str]:
+    """Keep a window of the outputs by a signed sum, a read dropping one end.
+
+    :func:`classed` over any weights: none may pass the window left after it,
+    so that no read erases the middle, and the last is 1 or -1.
+    """
+    n = _validate_truth_table(truth_table)
+    kept = essential_inputs(truth_table, n)
+    if len(kept) < 2 or kept[-1] - kept[0] != len(kept) - 1:
+        return []
+    projected = input_weights(truth_table, n)
+    built = []
+    for weights, outputs in signed_lookups(projected):
+        *others, last = weights[kept[0] : kept[-1] + 1]
+        if abs(last) != 1:
+            continue
+        ab = _Abstraction()
+        read, following = 0, 1
+        chain: _Term = "C?" if last > 0 else "?"
+        window, spaced = 2, False
+        for weight in reversed(others):
+            shared = window - abs(weight)
+            if shared < 0:
+                break
+            deep: _Term = (
+                ab.join(ab.join(_numeral(shared), following), "I") if shared else "I"
+            )
+            spaced = spaced or shared > 0
+            step: _Term = read
+            for arg in (
+                "C?" if weight > 0 else "?",
+                _numeral(abs(weight)),
+                deep,
+                chain,
+            ):
+                step = ab.join(step, arg)
+            chain, window = step, window + abs(weight)
+        else:
+            terms = _signed_terms()
+            chain = ab.abstract(read, chain)
+            head = _cc(ab.abstract(following, chain)) if spaced else _cc(chain)
+            args = f"({terms[1]})({terms[0]})" if spaced else f"({terms[0]})"
+            built.append(
+                f"{'?II' * kept[0]}{head}{args}{outputs}{'(?II)' * (n - 1 - kept[-1])}"
+            )
+    return built
 
 
 def very_logical_esolang_request(request: GenerationRequest) -> Program:

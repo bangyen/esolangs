@@ -24,7 +24,8 @@ A table symmetric in its essential inputs races a counted book
 (:func:`_counted`), as does one with inputs it cannot tell apart, a decimal
 place a class ([ablations.class_weights]): each input is a bid's count, and
 the bids buy up through
-one SELL a run of equal outputs by one-count.
+one SELL a run of equal outputs by one-count.  Where some count down, bids and
+sales cancel first (:func:`_netted`).
 
 Size:
     n=4 parity: 373 chars; n=10 random 1847: 2,575 chars,
@@ -43,6 +44,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -148,6 +150,10 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
     classed = projected if len(used) == 1 else counted_lookup(projected)
     if classed is not None and (book := _placed(classed)) is not None:
         best = min(best, _counted(*book), key=_length)
+    for signed in signed_lookups(projected):
+        # One with nothing sold is a counted book.
+        if min(signed.weights) < 0 and (sides := _sided(signed)) is not None:
+            best = min(best, _netted(*sides), key=_length)
     return best
 
 
@@ -184,7 +190,50 @@ def _placed(classed: WeightedLookup) -> tuple[list[tuple[str, int]], list[int]] 
 _ONE = _order("SELL", "O", 1) + "BUY2O MARKET SELL1O MARKET"
 
 
-def _counted(runs: list[tuple[str, int]], zeros: list[int]) -> list[str | InputSlot]:
+def _sided(
+    signed: WeightedLookup,
+) -> tuple[list[tuple[str, int]], list[int], list[bool], int] | None:
+    """:func:`_placed` with ``k`` zeros for the ``k``-th least size of weight.
+
+    Also each input's side, a negative weight selling, and what the sales take
+    off the count.  None where two rows of unlike answers share a count.
+    """
+    sizes = sorted({abs(weight) for weight in signed.weights if weight})
+    places = {size: at for at, size in enumerate(sizes)}
+    zeros = [places.get(abs(weight), -1) for weight in signed.weights]
+    sold = [weight < 0 for weight in signed.weights]
+    span = sum(10**k for k in zeros if k >= 0)
+    if span >> (len(zeros) + 7):
+        return None
+    # A row's place among the answers, where a clear input may count.
+    rows = {(0, 0)}
+    for weight, k in zip(signed.weights, zeros, strict=True):
+        if weight:
+            zero = (0, abs(weight) * (weight < 0))
+            one = (10**k * (-1 if weight < 0 else 1), weight * (weight > 0))
+            rows = {
+                (count + move, at + step)
+                for count, at in rows
+                for move, step in (zero, one)
+            }
+    answers: dict[int, str] = {}
+    for count, at in sorted(rows):
+        if answers.setdefault(count, signed.table[at]) != signed.table[at]:
+            return None
+    taken = -min(answers)
+    starts: list[int] = []
+    for count, bit in answers.items():
+        if not starts or bit != answers[starts[-1]]:
+            starts.append(count)
+    edges = [*starts, max(answers) + 1]
+    runs = [(answers[a], b - a) for a, b in pairwise(edges)]
+    return runs, zeros, sold, taken
+
+
+def _counted(
+    runs: list[tuple[str, int]],
+    zeros: list[int],
+) -> list[str | InputSlot]:
     """Sell A up through the ``runs`` of equal answers, a bid an input.
 
     Init rests one SELL a run, run j at price ``j + 1`` with the run's
@@ -205,11 +254,41 @@ def _counted(runs: list[tuple[str, int]], zeros: list[int]) -> list[str | InputS
         else:
             parts += _unread(range(1))
     parts.append("}")
+    return _spell(parts + _answers(runs))
+
+
+def _netted(
+    runs: list[tuple[str, int]], zeros: list[int], sold: list[bool], taken: int
+) -> list[str | InputSlot]:
+    """:func:`_counted` where the inputs ``sold`` count down.
+
+    All at the top price, the inputs' bids and sales cancel in any order over
+    ``taken`` bids, the most sold.  Then the runs rest as bids below, run j at
+    ``j + 1``, and a SELL one longer than the most the inputs leave ends in
+    the count's run: the more bids left on top, the higher.
+    """
+    top = 10 ** len(str(len(runs))) - 1
+    parts: list[str | InputSlot] = ["when(A<1){"]
+    parts.append(_order("BUY", "A", top, taken))
+    for places, sells in zip(zeros, sold, strict=True):
+        if places >= 0:
+            side = "SELL" if sells else "BUY"
+            parts += [side, _INPUT, f"{'0' * places}A LIMIT{top}"]
+        else:
+            parts += _unread(range(1))
+    parts += [_order("BUY", "A", j + 1, size) for j, (_, size) in enumerate(runs)]
+    parts.append(_order("SELL", "A", 1, sum(size for _, size in runs)) + "}")
+    return _spell(parts + _answers(runs))
+
+
+def _answers(runs: list[tuple[str, int]]) -> list[str | InputSlot]:
+    """The blocks answering A's last price, one past its run's index."""
+    parts: list[str | InputSlot] = []
     for j in reversed(range(len(runs))):
         if j or runs[j][0] == "1":
             body = _ONE if runs[j][0] == "1" else _HALT
             parts.append(f"when(A>{j}){{{body}}}")
-    return _spell(parts)
+    return parts
 
 
 def _most_rows(n: int) -> int:

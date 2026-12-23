@@ -14,7 +14,7 @@ once.  From three inputs an asymmetric tree also prices a shared output emitter
 two inputs walks an R-pair list in
 set-count order, carrying discarded arguments unevaluated; inputs the table
 cannot tell apart take a weight a class in tails over the outputs by a count
-a class (:func:`_classed_list`).
+a class (:func:`_classed_list`).  A negative weight takes them on a 0.
 Either races a pair tree, the table as pairs ``r L (r R)`` over leaves
 i and r, which one picker applied Church-n times halves per input
 ([ablations.pair_tree]); a leaf may be a code for 2 or 4 rows, which the last
@@ -31,7 +31,7 @@ Size:
     50bit_count(m)+1475 for m = n-2 on four-row ones.
     n=4 parity: 1,009 chars; n=8 random 1847: 2,121 chars;
     n=12 random 1847: 9,199 chars; n=8 first input: 903 chars (from 1,167).
-    First half's count above the second's, twelve inputs: 9,451 -> 2,329 chars.
+    First half's count above the second's, twelve inputs: 9,451 -> 1,693 chars.
 """
 
 import re
@@ -46,6 +46,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -189,7 +190,11 @@ _SKIP_BEFORE, _SKIP_AFTER = "".join(_tokens(_skip("L"))).split("L")
 
 
 def _list_step(weight: int = 1) -> _Term:
-    """Read a digit, taking ``weight`` tails on one, the unused branch kept."""
+    """Read a digit, taking ``weight`` tails on one, the unused branch kept.
+
+    A negative weight takes them on zero.
+    """
+    size = abs(weight)
     zero = _lambda(
         _app("f", "data", _app("unused", "junk")), "unused", "f", "data", "junk"
     )
@@ -201,7 +206,7 @@ def _list_step(weight: int = 1) -> _Term:
         "f",
         "junk",
     )
-    if weight > 1:
+    if size > 1:
         # Spelled once around its inner step: a weight can be a quarter of the
         # table, and abstracting each level rescans the ones inside it.
         level = _lambda(
@@ -214,10 +219,12 @@ def _list_step(weight: int = 1) -> _Term:
         )
         before, after = "".join(_tokens(level)).split("take")
         inner = "".join(_tokens(take))
-        take = before * (weight - 1) + inner + after * (weight - 1)
+        take = before * (size - 1) + inner + after * (size - 1)
     one = _lambda(_app("data", take, "unused", "f"), "unused", "f", "data")
     # Church 1 and 2 use T to put zero or one first. The selected arm
     # receives its sibling, continuation, cursor, junk, and input tail.
+    if weight < 0:
+        zero, one = one, zero
     callback = _lambda(_app("ch", _T, zero, _app(_T, one), "f", "data", "junk"), "ch")
     return _lambda(_app("stream", callback), "f", "data", "junk", "stream")
 
@@ -479,6 +486,8 @@ def yayimhere_like_esolang_ii(truth_table: str) -> str:
     classed = counted_lookup(input_weights(truth_table, n))
     if classed is not None and len({*classed.weights}) > 1:
         selector = min(selector, _classed_list(*classed), key=len)
+    for signed in signed_lookups(input_weights(truth_table, n)):
+        selector = min(selector, _classed_list(*signed), key=len)
     pairs = (
         _pairs(truth_table, n, kept, held)
         for kept in (tuple(range(n)), tuple(essential_inputs(truth_table, n)))

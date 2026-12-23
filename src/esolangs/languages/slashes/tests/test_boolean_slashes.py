@@ -285,6 +285,8 @@ def test_balanced_side_is_square_at_n8(monkeypatch) -> None:
     assert balanced.source.startswith("/\n//")
     small = format(random.Random(8).getrandbits(64), "064b")
     assert boolean._shared(small)[0]
+    # The signed sums' marks take these symbols too.
+    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     monkeypatch.setattr(boolean, "_SYMBOLS", "c")
     monkeypatch.setattr(boolean, "_IDEOGRAPHS", range(0))
     rules, grown = boolean._shared(small)

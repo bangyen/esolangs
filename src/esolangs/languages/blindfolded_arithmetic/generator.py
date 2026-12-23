@@ -14,7 +14,7 @@ Neighbouring inputs the table cannot tell apart share one Q, so a run of g
 is a digit of g + 1 rows and a symmetric table has n + 1 (n=10 parity 3,257
 -> 407 chars).  Such inputs apart, or in small runs, instead divide by
 ``1 + bit`` squared up to their weight, a count a class
-([ablations.class_weights]).
+([ablations.class_weights]).  A negative weight divides on a 0.
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
@@ -63,6 +63,7 @@ from esolangs.generation.projection import (
     input_weights,
     interchangeable_runs,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import wrap_tokens
@@ -380,7 +381,8 @@ def _weighted(
 
     A bit's divisor starts at ``1 + bit`` and squares to ``1`` or ``2^(2^j)``,
     so a weight costs a square a place and a division a set place, whatever
-    order the classes come in.  ``flip`` shifts by the clear inputs instead.
+    order the classes come in.  A negative weight's bit counts
+    clear; ``flip`` turns every bit over.
     """
     low = next(k for k, weight in enumerate(reversed(weights)) if weight)
     code = ["i=i-a", *_drop(low, powers)]
@@ -390,13 +392,14 @@ def _weighted(
         if not weight:
             code.append(f"{counter}={counter}/c")
             continue
+        clear = flip != (weight < 0)
         code += [
             f"{scratch}={counter}/c",
             f"{counter}={counter}-{scratch}",
             f"{counter}={counter}-{scratch}",
-            f"{counter}=c-{counter}" if flip else f"{counter}={counter}+a",
+            f"{counter}=c-{counter}" if clear else f"{counter}={counter}+a",
         ]
-        for place, bit in enumerate(f"{weight:b}"[::-1]):
+        for place, bit in enumerate(f"{abs(weight):b}"[::-1]):
             if place:
                 code.append(f"{counter}={counter}*{counter}")
             if bit == "1":
@@ -465,13 +468,17 @@ def blindfolded_arithmetic(truth_table: str) -> str:
                     if flip:
                         code.insert(-2, "i=a-i")
                     candidates.append(code)
-    if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
-        for read, mirror in ((classed.table, False), (classed.table[::-1], True)):
+    weighted = input_weights(truth_table, n)
+    lookups = signed_lookups(weighted)
+    if (classed := counted_lookup(weighted)) is not None:
+        lookups.append(classed)
+    for summed in lookups:
+        for read, mirror in ((summed.table, False), (summed.table[::-1], True)):
             for flip in (False, True):
                 bits = read.translate(str.maketrans("01", "10")) if flip else read
                 for name in names:
                     code = _table_integer(bits, name) + _weighted(
-                        classed.weights, flip=mirror, powers=_POWERS[name]
+                        summed.weights, flip=mirror, powers=_POWERS[name]
                     )
                     if flip:
                         code.insert(-2, "i=a-i")

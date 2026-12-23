@@ -15,7 +15,9 @@ and prints 1.
 Counted list.  A table symmetric in its essential inputs appends their selectors
 undoubled, so the drops count the ones, and the entries are its ``n + 1`` outputs by
 count.  Inputs the table cannot tell apart otherwise share a weight, their selectors
-repeated that often, over the outputs by a count a class ([ablations.class_weights]).
+repeated that often, over the outputs by a count a class
+([ablations.class_weights]).  A negative weight's selector is turned over
+first.
 Threshold-2 on four inputs is the selectors and
 
     ~*~*~*((1)::(0):())~*^!S
@@ -84,6 +86,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     reflected_table,
+    signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -183,6 +186,11 @@ def _shared(truth_table: str) -> str:
     return "(" + body + ")^S"
 
 
+#: From a selector, the string that drops an entry where its bit is 0: ``()``
+#: joined to the top dummy on 1, ``!!`` on 0, run, and a new dummy pushed.
+_DROP_CLEAR = "((!!)())~*(*^())*"
+
+
 def _drop_list(truth_table: str, n: int, build: WeightedLookup | None = None) -> str:
     """Return the body after the selectors: drop ``r`` entries, print the top.
 
@@ -197,7 +205,8 @@ def _drop_list(truth_table: str, n: int, build: WeightedLookup | None = None) ->
     Given a ``build`` whose weights a table's interchangeable inputs share,
     each selector is repeated its weight over instead (``copy_chain``) and
     the entries are the outputs by a count a class; on a table symmetric in
-    its essential inputs every weight is 1.
+    its essential inputs every weight is 1.  A negative weight's selector is
+    turned over first (:data:`_DROP_CLEAR`).
     """
     weights, table = build or input_weights(truth_table, n)
     place = {i: weight for i, weight in enumerate(weights) if weight}
@@ -206,7 +215,9 @@ def _drop_list(truth_table: str, n: int, build: WeightedLookup | None = None) ->
         if i not in place:
             steps.append("~!" if started else "!")
         else:
-            copies = copy_chain(place[i], "*")
+            copies = copy_chain(abs(place[i]), "*")
+            if place[i] < 0:
+                copies = _DROP_CLEAR + copies
             steps.append(f"~{copies}*" if started else copies)
         started |= i in place
     entries, previous = [], ""
@@ -304,6 +315,10 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         if (counted := counted_lookup(input_weights(truth_table, n))) is not None:
             # First: on a size tie it drops at most n entries, not 2^n - 1.
             bodies.insert(0, _drop_list(truth_table, n, counted))
+        bodies += [
+            _drop_list(truth_table, n, signed)
+            for signed in signed_lookups(input_weights(truth_table, n))
+        ]
         layout = min(
             (layout_fragments((*slots, body)) for body in bodies),
             key=lambda candidate: len(candidate.source),

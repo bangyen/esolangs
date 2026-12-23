@@ -18,6 +18,7 @@ from esolangs.generation.projection import (
     counted_lookups,
     essential_inputs,
     input_weights,
+    signed_lookups,
     signed_sum,
     weighted_sum,
 )
@@ -230,3 +231,25 @@ def test_counted_lookups_add_the_least_positive_weights():
     assert sums == ((8, 4, 2, 1) * 2, "0" * 16 + "1" * 15)
     # Symmetric: the two agree, and one is listed.
     assert len(counted_lookups(input_weights("00010111", 3))) == 1
+
+
+def test_signed_lookups_index_by_a_set_or_a_clear_input() -> None:
+    """Both turns answer, and every index is 0 or more before a sum starts."""
+    rows = [f"{row:06b}" for row in range(64)]
+    # Input 2 is ignored.
+    table = "".join(str(int(2 * int(r[0]) + int(r[1]) < int(r[3:], 2))) for r in rows)
+    lookups = signed_lookups(input_weights(table, 6))
+    assert len(lookups) == 2
+    assert lookups[0].weights == tuple(-w for w in lookups[1].weights)
+    for weights, outputs in lookups:
+        assert weights[2] == 0
+        assert min(weights) < 0 < max(weights)
+        assert len(outputs) == 1 + sum(map(abs, weights)) < 64
+        for row, bit in zip(rows, table, strict=True):
+            at = sum(
+                abs(w)
+                for w, x in zip(weights, row, strict=True)
+                if (x == "1") == (w > 0)
+            )
+            assert outputs[at] == bit
+    assert signed_lookups(input_weights("01", 1)) == []

@@ -48,6 +48,7 @@ def _witness_rows(n):
 def test_changed_scaling_controls_execute_witness_rows(n, monkeypatch) -> None:
     # The table is parity of all but the last input; these are its rivals.
     monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
+    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     table = "".join(str((i * 73 + i.bit_count()) & 1) for i in range(1 << n))
     sweep, shared = _suffolk_lookup(table), boolean.shared_dag(table, n)
     assert shared is not None
@@ -74,6 +75,7 @@ def test_shared_parity_executes_both_ignored_input_fills(start) -> None:
 
 def test_workspace_refusal_preserves_lookup(monkeypatch) -> None:
     monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
+    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     assert boolean.shared_dag(table, 8) is None
     quarter = boolean.quarter_sweep(table, 8, list(range(8)))
@@ -106,6 +108,7 @@ def test_repeated_passes_overwrite_every_shared_value() -> None:
 def test_dag_at_the_pointer_bit_boundary_stays_shared(monkeypatch) -> None:
     """10 essential inputs and 17 muxes sit exactly on the tape cap."""
     monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
+    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     table = "".join(
         str(int((row >> 2).bit_count() % 2 == 1 and row & 3 == 3))
         for row in range(1 << 10)
@@ -148,8 +151,8 @@ def test_level_paths_stay_under_their_price() -> None:
     assert max(excess.values()) == 9
 
 
-def test_expensive_table_ships_the_shorter_route() -> None:
-
+def test_expensive_table_ships_the_shorter_route(monkeypatch) -> None:
+    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     table = "".join(column * 16 for column in ("0011", "1001", "0101", "0101"))
     program = boolean.quarter_sweep(table, 8, list(range(8)))
     assert boolean.suffolk(table) == min(_suffolk_lookup(table), program, key=len)

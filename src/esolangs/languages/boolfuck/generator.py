@@ -19,7 +19,7 @@ A dense table is stored once instead (``lookup_stream``): the top
 block of the table one cell per entry, and the rest walk ``2^place``
 cells per set input over a zero region one block past the entries.  Inputs
 the table cannot tell apart may walk one shared weight instead, over an entry
-a count a class ([ablations.class_weights]).
+a count a class ([ablations.class_weights]).  A negative weight walks on a 0.
 Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.
@@ -48,10 +48,12 @@ from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
+    WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import ContinuationCost as _Cost
@@ -392,21 +394,27 @@ def lookup_stream(table: str) -> str:
     return "".join(parts)
 
 
-def classed_stream(table: str) -> str | None:
-    """Store one entry a count a class and walk there by the class weights.
+def classed_streams(table: str) -> list[str]:
+    """Store one entry a sum and walk there by the shared or signed weights.
 
     :func:`lookup_stream` with no branch: interchangeable inputs move one
-    shared weight a set bit.  None when no two inputs interchange.
+    shared weight a set bit, a negative weight moves at a 0.
     """
-    lookup = counted_lookup(input_weights(table, _validate_truth_table(table)))
-    if lookup is None:
-        return None
+    projected = input_weights(table, _validate_truth_table(table))
+    lookups = [counted_lookup(projected), *signed_lookups(projected)]
+    return [_walked(lookup) for lookup in lookups if lookup is not None]
+
+
+def _walked(lookup: WeightedLookup) -> str:
+    """Return :func:`classed_streams`' program for one index."""
     entries = lookup.table
     flip = entries.count("1") * 2 > len(entries)
     if flip:
         entries = entries.translate(str.maketrans("01", "10"))
     reads = "".join(
-        ",[+" + ">" * weight + "],,,,,,," if weight else _SKIP
+        "," + "+" * (weight < 0) + "[+" + ">" * abs(weight) + "],,,,,,,"
+        if weight
+        else _SKIP
         for weight in lookup.weights
     )
     back = "<" * (len(entries) + 1)
@@ -422,8 +430,8 @@ def boolfuck(truth_table: str) -> str:
         flip = "+" if bit == "1" else ""
         return reads + flip + ";" + flip + ";;;+;;+;;"
     # An opening move only relabels cells on a uniform two-way tape.
-    stored = lookup_stream(truth_table), classed_stream(truth_table)
-    return min(_unstored(truth_table), *filter(None, stored), key=len).lstrip("<>")
+    stored = lookup_stream(truth_table), *classed_streams(truth_table)
+    return min(_unstored(truth_table), *stored, key=len).lstrip("<>")
 
 
 def _unstored(truth_table: str) -> str:

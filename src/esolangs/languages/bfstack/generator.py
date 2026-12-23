@@ -8,7 +8,8 @@ every such pattern, so those inputs add their own place to it and one
 shared lookup answers (:func:`_bfstack_coded`).  Wider tables branch on the
 leading inputs into blocks, which rejoin before the last inputs are read.
 Inputs the table cannot tell apart may share a weight, one byte then indexing
-the answers by a count a class ([ablations.class_weights]).
+the answers by a count a class ([ablations.class_weights]).  A negative weight
+is taken off an index that starts at their sum.
 
 Size:
     O(T) chars; parity and and are linear in n. n=10 parity: 664 chars,
@@ -33,6 +34,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    signed_lookups,
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -45,7 +47,8 @@ _READ = "," + "-" * _ASCII_ZERO
 def _bfstack_index(weights: Sequence[int]) -> str:
     """Add each input's weight to the cell on top; a weight of 0 only reads."""
     return "".join(
-        f"{_READ}[<{'+' * weight}>]<" if weight else ",<" for weight in weights
+        f"{_READ}[<{('-' if weight < 0 else '+') * abs(weight)}>]<" if weight else ",<"
+        for weight in weights
     )
 
 
@@ -86,8 +89,10 @@ def _bfstack_small(
         # ones push/pop above it.  Printing after the drain preserves order.
         selected = weights.index(1)
         return "," * (selected + 1) + ",<" * (n - selected - 1) + "."
+    # The most the negative weights take off the index.
+    taken = -sum(weight for weight in weights if weight < 0)
     return (
-        f">{'+' * (_ASCII_ZERO + int(projected[0]))}>"
+        f">{'+' * (_ASCII_ZERO + int(projected[0]))}>{'+' * taken}"
         f"{_bfstack_index(weights)}{_bfstack_decoder([*map(int, projected)])}<."
     )
 
@@ -233,10 +238,13 @@ def bfstack(truth_table: str) -> str:
         return _bfstack_small(truth_table, n, symmetric)
     plain = _bfstack_plain(truth_table, projected=projected)
     classed = counted_lookup(projected)
-    if classed is None or len(classed.table) > (1 << _BLOCK_INPUTS):
-        return plain
     # Interchangeable inputs share a weight ([ablations.class_weights]).
-    return min(plain, _bfstack_small(truth_table, n, classed), key=len)
+    small = [
+        _bfstack_small(truth_table, n, lookup)
+        for lookup in (classed, *signed_lookups(projected))
+        if lookup is not None and len(lookup.table) <= (1 << _BLOCK_INPUTS)
+    ]
+    return min([plain, *small], key=len)
 
 
 def _bfstack_plain(truth_table: str, *, projected: WeightedLookup | None = None) -> str:

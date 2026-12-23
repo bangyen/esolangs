@@ -7,7 +7,8 @@ inputs one over a quarter of the rows (:func:`quarter_sweep`).
 A table symmetric in its essential inputs races the sweep over its outputs by
 one-count (:func:`_counted`), ``m + 1`` rounds.  Inputs the table cannot tell
 apart otherwise share a sum cell, read its weight over, for a round a count a
-class ([ablations.class_weights]).
+class ([ablations.class_weights]).  A negative weight's bit is turned over
+before it is added.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
@@ -34,6 +35,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
@@ -134,6 +136,8 @@ def suffolk(truth_table: str) -> str:
     counted = weighted if len(used) == 1 else counted_lookup(weighted)
     if counted is not None:
         best = min(best, _counted(counted.table, counted.weights), key=len)
+    for signed in signed_lookups(weighted):
+        best = min(best, _counted(signed.table, signed.weights), key=len)
     return best
 
 
@@ -145,7 +149,8 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
     """Sweep the outputs by a count a weight instead of the rows.
 
     Each essential byte becomes its negated bit in cell 0, and one read of
-    it into its weight's sum cell, which starts at one, adds the bit.  Cell 0
+    it into its weight's sum cell, which starts at one, adds the bit, or its
+    negation where the weight is negative.  Cell 0
     then counts down from the outputs left past the index, each sum read its
     weight over, and the sweep is :func:`_lookup`'s with no top bit: the
     counted steps telescope to the output at the index.
@@ -154,7 +159,7 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
     # The heaviest sum sits lowest, its reads being the most.
     sums = {
         weight: _SUM + k
-        for k, weight in enumerate(sorted({*weights} - {0}, reverse=True))
+        for k, weight in enumerate(sorted({*map(abs, weights)} - {0}, reverse=True))
     }
     flag = _SUM + len(sums)
     out = [_write(_DOWN), *map(_one, sums.values())]
@@ -164,7 +169,9 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
             out.append(_read_byte(_DOWN, check_at=check, used=False))
             continue
         out.append(_set(_DOWN, _ASCII_ZERO) + _read_byte(_DOWN, check_at=check))
-        out.append(_read(_DOWN) + _write(sums[weight]))
+        if weight < 0:
+            out.append(_nor(_DOWN, _DOWN))
+        out.append(_read(_DOWN) + _write(sums[abs(weight)]))
     out.append(_one(_DOWN) + _write(_DOWN) * (rounds + sum(sums) - 2))
     out += (_read(cell) * weight for weight, cell in sums.items())
     out.append(_write(_DOWN))

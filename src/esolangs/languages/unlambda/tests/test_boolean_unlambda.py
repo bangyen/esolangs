@@ -132,6 +132,7 @@ def test_parity_attains_the_pair_list_ceiling(monkeypatch) -> None:
     Interchangeable inputs ship a list by count, so that is withdrawn.
     """
     monkeypatch.setattr(boolean, "counted_lookup", lambda _: None)
+    monkeypatch.setattr(boolean, "signed_lookups", lambda _: [])
     for n in range(3, 8):
         table = "".join(str(row.bit_count() & 1 ^ (row == 1)) for row in range(1 << n))
         program = esolangs.generate("Unlambda", table)
@@ -159,7 +160,7 @@ def test_the_list_reads_past_ignored_inputs() -> None:
 @pytest.mark.medium
 def test_the_pair_tree_still_ships_for_two_rows() -> None:
     n = 8
-    table = "".join(str(int(row in (51, 85))) for row in range(1 << n))
+    table = "".join(str(int(row in (6, 33))) for row in range(1 << n))
     program = unlambda(table)
     assert program == boolean._pair_tree(boolean.SubtreeDiagram(table), n)
     assert _evaluate("Unlambda", program, inputs=n) == table

@@ -17,7 +17,9 @@ print head above 48 makes its final LEAPFROG halt (:class:`_ToggleTail`).
 DIGEST and SPRINT are both six letters, so the size depends on the
 essential set alone.  Slots sit where a landing under the given
 ``leapfrog_resume`` starts; a packed table of one-token slots races the
-guarded one (:func:`_toggles`).  Symmetric tables race counted
+guarded one (:func:`_toggles`).  Inputs may share a weight
+over a count a class, or a signed one that banks on a 0
+(:func:`_classed_toggles`).  Symmetric tables race counted
 leaves: a leaf SPRINTs to a print array and jumps to a shared tail that
 prints its middle cell.
 
@@ -65,6 +67,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     interchangeable_runs,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.slow_acv_mammalian._banking import (
@@ -327,21 +330,25 @@ def _fit(st: _Sums, weight: int, pool: int | None, pos: int) -> _Fit | None:
     zero, one = st.clone(), st.clone()
     _replay(zero, [*node_toks, *_ZERO_LEAD], bit=0)
     _replay(one, [*node_toks, *_ARM_OPEN], bit=1)
-    core = [*_ARM_OPEN, *_arm_core(one, weight, pool)]
+    # A negative weight banks on a 0; the state returned is the unbanked one.
+    banked, plain = (zero, one) if weight < 0 else (one, zero)
+    bank = _arm_core(banked, abs(weight), pool)
+    lead = [*_ZERO_LEAD, *(bank if weight < 0 else [])]
+    core = [*_ARM_OPEN, *(bank if weight >= 0 else [])]
     if (zero.n0, zero.acc, one.acc) != (one.n0, 0, 0):  # pragma: no cover
         raise AssertionError("the branch leads left different sums")
-    room = landing - pos - len(node_toks) - len(_ZERO_LEAD) - 1
+    room = landing - pos - len(node_toks) - len(lead) - 1
     cont = _earliest_merge(zero, one, room, landing + len(core) + 1)
     if cont is None:
         return None
-    t0 = [*_ZERO_LEAD, *_jump(zero, cont)]
+    t0 = [*lead, *_jump(zero, cont)]
     arm = [*core, *_jump(one, cont)]
-    _check_merge(one, zero, weight)
+    _check_merge(banked, plain, abs(weight))
     slack = landing - pos - len(node_toks) - len(t0)
     pad = cont - landing - len(arm) - 1
     if slack <= 0 or pad < 0:  # pragma: no cover - _earliest_merge fits both
         raise AssertionError(f"the merge at {cont} does not fit")
-    return node_toks, t0, [*arm, *["SEED"] * pad, "SPRINT"], zero, cont, slack
+    return node_toks, t0, [*arm, *["SEED"] * pad, "SPRINT"], plain, cont, slack
 
 
 def _earliest_merge(zero: _Sums, one: _Sums, room: int, arm_end: int) -> int | None:
@@ -582,9 +589,10 @@ def _toggle_or_counted(truth_table: str, n: int, io_modulus: int, resume: str) -
     # slots it would split coincide, holding equal entries.
     essential = essential_inputs(truth_table, n) or list(range(n))
     best = _toggles(truth_table, n, io_modulus, essential, resume)
-    classed = counted_lookup(input_weights(truth_table, n))
-    if classed is not None and (table := _classed_toggles(classed, io_modulus, resume)):
-        best = min(best, table, key=len)
+    projected = input_weights(truth_table, n)
+    for lookup in (counted_lookup(projected), *signed_lookups(projected)):
+        if lookup and (table := _classed_toggles(lookup, io_modulus, resume)):
+            best = min(best, table, key=len)
     if (fold := _constant_half(truth_table, n)) is not None:
         table, half = fold
         rest = list(range(n - 1))
@@ -772,12 +780,13 @@ def _classed_toggles(
     order.  The commonest weight takes the count pool, the heaviest on ties;
     its slots must pass the hop the pool holds, which its sum counts in.
     """
-    weights = classed.weights
+    weights = [abs(weight) for weight in classed.weights]
     hop = (_W - _COUNT_POOL) % _ARRAYS
-    sharable = {weight for weight in weights if _TOGGLE_UNIT * weight >= hop}
-    if not sharable:
-        return None
+    least = -(-hop // _TOGGLE_UNIT)
+    sharable = {weight for weight in weights if weight >= least} or {*weights} - {0}
     shared = max(sharable, key=lambda weight: (weights.count(weight), weight))
+    # Where every weight is under the hop, the slots are spread instead.
+    unit = _TOGGLE_UNIT * -(-least // shared)
     alone = [i for i, weight in enumerate(weights) if weight not in (0, shared)]
     if len(alone) > len(_TOGGLE_POOLS):
         return None
@@ -788,13 +797,13 @@ def _classed_toggles(
         pools[i] = pool
     toggle = _ToggleTail()
     tokens, base = _emit(
-        [_TOGGLE_UNIT * weight for weight in weights],
+        [unit * weight for weight in classed.weights],
         pools,
         io_modulus=io_modulus,
-        unit=_TOGGLE_UNIT,
+        unit=unit,
         toggle=toggle,
     )
-    slots = {base + _TOGGLE_UNIT * at: entry for at, entry in enumerate(classed.table)}
+    slots = {base + unit * at: entry for at, entry in enumerate(classed.table)}
     return _toggled(tokens, slots, base, max(slots) + 1, toggle, resume)
 
 
@@ -1064,17 +1073,18 @@ def _emit(
     no length to wait for.
     """
     st = _Sums(io_modulus=io_modulus, thrifty=thrifty)
-    table = sum(weights) + unit
+    sizes = [abs(weight) for weight in weights]
+    table = sum(sizes) + unit
     if toggle is not None:
-        # The last slot's token sits at ``sum(weights)``; the tail follows it.
-        table = sum(weights) + 1 + toggle.room
+        # The last slot's token sits at ``sum(sizes)``; the tail follows it.
+        table = sum(sizes) + 1 + toggle.room
     cont = _merge_address(st.h0, st.n0, table, io_modulus)
     base = cont - table
     tokens = _jump(st, cont)
     if len(tokens) >= base:  # pragma: no cover - _merge_address reserves it
         raise AssertionError("the table jump leaves no guard before the table")
     tokens += ["SEED"] * (cont - len(tokens))
-    pairs = [(w, p) for w, p in zip(weights, pools, strict=True) if p is not None]
+    pairs = [(w, p) for w, p in zip(sizes, pools, strict=True) if p is not None]
     if constant_half is not None:
         guard, st = _half_guard(st, len(tokens), len(weights), *constant_half)
         tokens += guard

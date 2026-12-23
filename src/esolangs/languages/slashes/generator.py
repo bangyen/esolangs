@@ -21,7 +21,7 @@ set input, and the same sweeps index its n+1 outputs by set count
 (:func:`_counted`); it ships for every symmetric table from n=5, and counts
 only the essential inputs of one symmetric on those alone.  Inputs the table
 cannot tell apart otherwise share a weight, the stars a set one leaves, over
-the outputs by a count a class.
+the outputs by a count a class.  A negative weight's stars are a clear one's.
 
 Size:
     Through n = 4, (n + 5)k + n + 9 chars for the k <= T/2 minority rows.
@@ -33,7 +33,7 @@ Size:
     3,773 chars.  Counted: n=10
     parity, 111 chars.
     Constants: n + 4 chars and three commands.
-    First half's count above the second's, twelve inputs: 324 -> 213 chars.
+    First half's count above the second's, twelve inputs: 324 -> 117 chars.
 
 Decisions:
     ``balance=True`` prefixes a rule deleting every later newline, and
@@ -50,6 +50,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -177,11 +178,15 @@ def _layout(truth_table: str) -> TemplateLayout:
         tree = layout_fragments(_row_rules(truth_table, n))
     else:
         tree = _rows(truth_table, n)
-    return (
-        tree
-        if counted is None
-        else min(tree, counted, key=lambda layout: len(layout.source))
-    )
+    layouts = [tree] if counted is None else [tree, counted]
+    layouts += map(_counted, signed_lookups(projected))
+    return min(layouts, key=lambda layout: len(layout.source))
+
+
+def _stars(mark: str, weight: int) -> str:
+    """Rules leaving a marked input's weight, on a 0 for a negative one."""
+    gone, kept = "ab" if weight > 0 else "ba"
+    return f"/{mark}{kept}/{'*' * abs(weight)}//{mark}{gone}//"
 
 
 def _counted(classed: WeightedLookup) -> TemplateLayout:
@@ -195,10 +200,8 @@ def _counted(classed: WeightedLookup) -> TemplateLayout:
     ignore = _IGNORE if 0 in weights else ""
     plain, *marked = sorted({*weights} - {0}, key=weights.count, reverse=True)
     marks = {0: "X", plain: "", **dict(zip(marked, _SYMBOLS, strict=False))}
-    classes = "".join(
-        f"/{marks[weight]}a///{marks[weight]}b/{'*' * weight}/" for weight in marked
-    )
-    count = f"/b/{'*' * plain}//a//"
+    classes = "".join(_stars(marks[weight], weight) for weight in marked)
+    count = _stars("", plain)
     rules = ignore + classes + count + _sweep_rules(outputs) + _DECODE
     slots: list[TemplateToken] = []
     for weight in weights:

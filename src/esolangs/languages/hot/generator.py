@@ -5,7 +5,8 @@ Equal halves use A0 twice and keep one subtree. A bit over two constants may ins
 pass itself through one drain (:func:`_split`; first input alone: 101 to 81 chars at
 n=12). Inputs the table cannot tell apart share a weight instead, each 0
 dropping that many entries of a flat list, an atom an output by a count a class
-(:func:`_counted`, [ablations.class_weights]). Every table also races :func:`_shared`,
+(:func:`_counted`, [ablations.class_weights]).  A negative weight drops on a
+1.  Every table also races :func:`_shared`,
 which spells each distinct subtable once, and :func:`lookup`, which stores every entry.
 All routes emit the framed output after the last read.
 
@@ -31,6 +32,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -98,7 +100,9 @@ def _counted(classed: WeightedLookup) -> str:
         if not weight:
             parts.append("A0A0" * count)
             continue
-        step = f"S(AA0){_group(_dropper(weight))}"
+        dropper = _group(_dropper(abs(weight)))
+        # λs. AA0 (d s) s drops at a 1 instead.
+        step = f"S(S(K(AA0)){dropper})(0K)" if weight < 0 else f"S(AA0){dropper}"
         parts.append(min(f"{step}(" * count, f"{_numeral(count)}({step})(", key=len))
     text = "".join(parts) + _PAIR_HIGH
     stored = "".join(_PAIRS[bit * 2] for bit in reversed(classed.table))
@@ -194,6 +198,8 @@ def hot(truth_table: str) -> str:
     best = min(_tree(truth_table), lookup(truth_table), key=len)
     if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
         best = min(best, _counted(classed), key=len)
+    signed = map(_counted, signed_lookups(input_weights(truth_table, n)))
+    best = min([best, *signed], key=len)
     return _shared(truth_table, len(best)) or best
 
 

@@ -12,7 +12,8 @@ answer a function of their sum mod 16,
 adds them in X and jumps to the count's label: the labels of the ones sit
 before ``!31@`` and the rest before ``!30@``.  Inputs the table cannot tell
 apart otherwise add a weight a class, wherever some choice of them leaves
-each sum mod 16 one answer ([ablations.class_weights]).
+each sum mod 16 one answer ([ablations.class_weights]).  So do signed weights,
+taken mod 16.
 
 Size:
     O(T) characters, n=4 parity: 32 chars, n=8 and: 81 chars,
@@ -32,6 +33,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -109,11 +111,9 @@ def _program(table: str) -> str:
     weighted = input_weights(table, arity)
     # A lone essential input is its own count.
     classed = weighted if len(essential) == 1 else counted_lookup(weighted)
-    if classed is None:
-        return lookup
-    counts = [
-        _counted(sums, weights) for weights, sums in _residues(classed) if len(sums) > 1
-    ]
+    indexes = [*_residues(classed)] if classed is not None else []
+    indexes += filter(None, map(_wrapped, signed_lookups(weighted)))
+    counts = [_counted(sums, weights) for weights, sums in indexes if len(sums) > 1]
     return min([lookup, *counts], key=len)
 
 
@@ -141,6 +141,16 @@ def _residues(classed: WeightedLookup) -> Iterator[tuple[list[int], dict[int, st
         else:
             weight = dict(zip(spans, steps, strict=True))
             yield [weight.get(old, 0) for old in classed.weights], sums
+
+
+def _wrapped(signed: WeightedLookup) -> tuple[list[int], dict[int, str]] | None:
+    """Return the weights and answers mod 16, or None where sums 16 apart differ."""
+    low = sum(weight for weight in signed.weights if weight < 0)
+    sums: dict[int, str] = {}
+    for total, answer in enumerate(signed.table, start=low):
+        if sums.setdefault(total % 16, answer) != answer:
+            return None
+    return [weight % 16 for weight in signed.weights], sums
 
 
 def _add(weight: int) -> str:

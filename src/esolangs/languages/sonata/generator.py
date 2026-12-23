@@ -9,7 +9,8 @@ and ``@#^x_T->=^x`` leaves the answer.  For a AND NOT b the setup rule is
 ``%^a^b->^a^b@#0010``.  A symmetric table counts its ones instead, one ``u`` a 1, over
 m + 1 entries: AND's is ``%^a^b->^a^b@#001`` ([ablations.symmetric_count]).  Inputs the
 table cannot tell apart may count the same way over an entry a count a class, the setup
-copying each kept bit its class's weight over.  From m = 7
+copying each kept bit its class's weight over.  A negative weight's copies
+follow a ``c``, whose rules count a 0.  From m = 7
 essential bits an asymmetric table stores one char per row pair: ``0``/``1`` for 00/11,
 ``a`` for 01 (the answer is the last bit), ``b`` for 10 (its negation); the last
 essential bit rides after the table and only the other m - 1 double
@@ -30,13 +31,14 @@ Size:
     against 12,961 random. Constants: 2n+5 chars (16 at n=2),
     two commands and 8max(n,2)+2 written bits below the name limit.
     At 55,041 inputs the setup uses a mask with a fixed set of variable names.
-    First half's count above the second's, twelve inputs: 747 -> 245 chars.
+    First half's count above the second's, twelve inputs: 747 -> 186 chars.
 
 Decisions:
     Halving the table pairwise by a walking cursor (T + 101 chars) was not
     shipped: it transfers a collected rewriting generator step for step.
 """
 
+from collections.abc import Sequence
 from string import ascii_letters, digits
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
@@ -46,6 +48,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -66,6 +69,8 @@ _ROW_RULES_TO = 4
 #: Doubling the index a bit, or counting its ones.
 _DOUBLE = "0_R@_U#_T->_R@_U_U#_T\n1_R@_U#_T->_R@_U_Uu#_T\n"
 _COUNT = "0_R@_U#_T->_R@_U#_T\n1_R@_U#_T->_R@_Uu#_T\n"
+#: Counting a bit behind ``c`` where it is 0.
+_COUNT_CLEAR = "c1_R@_U#_T->_R@_U#_T\nc0_R@_U#_T->_R@_Uu#_T\n"
 #: Final rules for the pair symbols ``a`` (01) and ``b`` (10); ``z`` is the
 #: last essential bit, which follows the table.
 _PAIR_A = "@#a_T^z->=^z\n"
@@ -118,6 +123,8 @@ def sonata(truth_table: str) -> str:
         copies = [k for k, weight in enumerate(classed.weights) for _ in range(weight)]
         counted = _program(n, copies, classed.table, _COUNT)
         shipped = min(shipped, counted, key=len)
+    for weights, outputs in signed_lookups(input_weights(truth_table, n)):
+        shipped = min(shipped, _signed_program(n, weights, outputs), key=len)
     # A distinct block's rule is at least 14 characters, so 128 rows never pay.
     if len(table) >= _BLOCK_FROM:
         leaf = ("", list(range(n)), essential, table)
@@ -304,6 +311,18 @@ def _folded(truth_table: str, n: int) -> str | None:
     if sum(len(table) for *_, table in leaves) < _BLOCK_FROM:
         return program
     return min(program, *_blocked(leaves, constants), key=len)
+
+
+def _signed_program(n: int, weights: Sequence[int], outputs: str) -> str:
+    """Count each bit its weight over, ``c`` before a negated one."""
+    bits = "".join("^" + _name(k) for k in range(n))
+    kept = "".join(
+        ("c^" if weight < 0 else "^") + _name(k)
+        for k, weight in enumerate(weights)
+        for _ in range(abs(weight))
+    )
+    index = _COUNT + (_COUNT_CLEAR if min(weights) < 0 else "")
+    return _RULES.format(index=index, setup=f"{bits}->{kept}@#{outputs}")
 
 
 def _program(n: int, essential: list[int], table: str, index: str) -> str:

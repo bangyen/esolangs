@@ -29,7 +29,7 @@ Size:
     n=10 random 1847: 10,982 chars, n=12 random 1847: 43,270 chars.
     Symmetric tables from two inputs count set bits in 10n² + 55n + 45 cells,
     and interchangeable inputs count by class (:func:`_count_rails`,
-    [ablations.class_weights]).
+    [ablations.class_weights]) or by signed weight (:func:`_sum_rails`).
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
     n=8 parity: 793 chars, n=8 and: 795 chars.
@@ -51,6 +51,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -89,11 +90,15 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
         # A projection's ring beats counting; every one-input table is symmetric.
         return _coordinate_ring(total, used[0], truth_table[0])
     best = None
-    if (classed := counted_lookup(input_weights(truth_table, total))) is not None:
-        # Counted over the essential inputs; the others read as the lookup's do.
-        indexed, rails = _count_rails(classed)
-        trailing = total - 1 - used[-1]
-        reads = _head_widths(total, used)
+    weighted = input_weights(truth_table, total)
+    indexes = [_sum_rails(signed) for signed in signed_lookups(weighted)]
+    if (classed := counted_lookup(weighted)) is not None:
+        indexes.append(_count_rails(classed))
+    # Counted over the essential inputs; the others read as the lookup's do.
+    trailing = total - 1 - used[-1]
+    reads = _head_widths(total, used)
+    # The least span of rails: a sheet costs its area to draw.
+    for indexed, rails in sorted(indexes, key=_span)[:1]:
         counted = _clockwise_flat(indexed, reads, trailing, rails)
         if width is None or grid_width(counted) <= width:
             best = counted
@@ -240,6 +245,27 @@ class _Lookup:
         return min(candidates, key=lambda p: (grid_area(p), len(p)))
 
 
+def _span(indexed: tuple[str, list[list[int]]]) -> int:
+    """The entries' count and the rails' span."""
+    entries, rails = indexed
+    return len(entries) + sum(map(_rail_span, rails))
+
+
+def _sum_rails(signed: WeightedLookup) -> tuple[str, list[list[int]]]:
+    """:func:`_count_rails` with a state a partial sum of signed weights."""
+    states, rails, entries = [0], [], [0]
+    for weight in filter(None, signed.weights):
+        moves = (0, weight) if weight > 0 else (-weight, 0)
+        entries = [state + move for state in states for move in moves]
+        states = sorted({*entries})
+        number = {state: at for at, state in enumerate(states)}
+        rails.append(
+            [2 * number[entry] + 1 - at % 2 for at, entry in enumerate(entries)]
+        )
+    del rails[-1]
+    return "".join(signed.table[at] for at in entries), rails
+
+
 def _count_rails(classed: WeightedLookup) -> tuple[str, list[list[int]]]:
     """Return the entries by last state and input, and each gadget's rail values.
 
@@ -285,7 +311,8 @@ def _count_rails(classed: WeightedLookup) -> tuple[str, list[list[int]]]:
 
 def _rail_span(values: Sequence[int]) -> int:
     """Columns of a gadget's entries and the steps between their rail values."""
-    return len(values) + sum(max(1, abs(b - a)) for a, b in pairwise(values))
+    steps = sum(max(1, abs(b - a)) for a, b in pairwise(values))
+    return len(values) + steps + max(0, values[0] - 1)
 
 
 def _place_gadget(
@@ -307,7 +334,11 @@ def _place_gadget(
     the last group, instead of on a row of its own below the gadget.
     """
     grid.lay_head(corner, top, count)
-    base = east = corner + count + 3
+    base = corner + count + 3
+    # The first value past 1 is added under the entry's approach.
+    for x in range(1, values[0]):
+        grid.place(base + x - 1, top + 1, "+")
+    east = base + max(0, values[0] - 1)
     grid.place(base - 1, top + 1, "R")
     for at, value in enumerate(values):
         if at:

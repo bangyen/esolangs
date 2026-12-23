@@ -37,8 +37,11 @@ def _without_diagram() -> Iterator[None]:
 
 @contextlib.contextmanager
 def _without_counts() -> Iterator[None]:
-    """Withdraw the count a class, which one row off parity still ships."""
-    with patch.object(boolean, "counted_lookup", side_effect=symmetric_lookup):
+    """Withdraw the shared weights, which one row off parity still ships."""
+    with (
+        patch.object(boolean, "counted_lookup", side_effect=symmetric_lookup),
+        patch.object(boolean, "signed_lookups", return_value=[]),
+    ):
         yield
 
 

@@ -15,7 +15,7 @@ A symmetric table races a count: ``S = [W_1, P]`` holds output k as
 ``P``'s k-th entry, and each input drops ``P``'s front on 1 or its back
 on 0, leaving the count's entry.  It ships from n=5, O(n^2) chars.  Inputs the
 table cannot tell apart share a weight, the entries each drops from the
-outputs by a count a class.
+outputs by a count a class.  A negative weight swaps the ends.
 
 From four inputs the first pick a chunk, a queue of items holding two answers
 each as a count, rewritten in place from chunk to chunk; the next drop half the
@@ -42,6 +42,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import TemplateLayout, layout_fragments
@@ -83,6 +84,13 @@ def _layout(truth_table: str) -> TemplateLayout:
     if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
         layouts.append(_counted(classed.weights, classed.table))
     beat = min(len(layout.source) for layout in layouts)
+    # Entry k is built past k others: quadratic text, not worth drawing.
+    layouts += [
+        _counted(signed.weights, signed.table)
+        for signed in signed_lookups(input_weights(truth_table, n))
+        if sum(k for k, bit in enumerate(signed.table) if bit == "0") < beat
+    ]
+    beat = min(len(layout.source) for layout in layouts)
     if (shared := shared_dragon(truth_table, beat)) is not None:
         layouts.append(shared)
     # min keeps the first of equals: ties keep the tree.
@@ -94,7 +102,8 @@ def _counted(weights: Sequence[int], outputs: str) -> TemplateLayout:
 
     ``S = [W_1, P]`` with ``P = [Q_0 .. Q_m]``, ``Q_k`` empty iff output k is 1.
     Input i climbs to S, rotates P ahead, and drops its weight from P's front
-    on a 1 or, after rotating the other entries past, from its back on a 0,
+    on a 1 or, after rotating the other entries past, from its back on a 0
+    (a negative weight the other way round),
     then descends again.  An ignored one drops its M and F.
     The last entry decides the dump: ``[[]]`` when empty, else ``[[[]]]``.
     """
@@ -107,10 +116,11 @@ def _counted(weights: Sequence[int], outputs: str) -> TemplateLayout:
         if not weight:
             build.append(",," + "v" * (i < n))
             continue
-        left -= weight
+        left -= abs(weight)
         climb, descend = "^" * (i + 1) + ".v", "^." + "v" * (i + 1)
-        one = climb + "," * weight + descend
-        zero = climb + "." * left + "," * weight + descend
+        front = climb + "," * abs(weight) + descend
+        back = climb + "." * left + "," * abs(weight) + descend
+        one, zero = (front, back) if weight > 0 else (back, front)
         build.append("[,,v" + one + "^!!.],[,v" + zero + "^!.]," + "v" * (i < n))
     build.append("^" * n + ",v[,!!],")
     return layout_fragments((*load_chain(n), "".join(build)))

@@ -77,7 +77,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 19011
+    assert three_input_corpus_size("Monotonic Boolfuck") == 18939
 
 
 def _check_shared_non_symmetric_subtable() -> None:
@@ -89,7 +89,10 @@ def _check_shared_non_symmetric_subtable() -> None:
     # Small tables never take the shared route; check every row where it wins.
     # Its inputs fall in two classes, whose count tape is withdrawn here.
     small = mod3_narrow(10)
-    with patch.object(generator, "counted_lookup", return_value=None):
+    with (
+        patch.object(generator, "counted_lookup", return_value=None),
+        patch.object(generator, "signed_lookups", return_value=[]),
+    ):
         shared = esolangs.generate("Monotonic Boolfuck", small).source
     assert isinstance(shared, str)
     assert shared.endswith("]]>" + _PRINT_BLOCK)
@@ -97,7 +100,10 @@ def _check_shared_non_symmetric_subtable() -> None:
 
     n = 16
     table = mod3_narrow(n)
-    with patch.object(generator, "counted_lookup", return_value=None):
+    with (
+        patch.object(generator, "counted_lookup", return_value=None),
+        patch.object(generator, "signed_lookups", return_value=[]),
+    ):
         source = esolangs.generate("Monotonic Boolfuck", table).source
     assert isinstance(source, str)
     assert len(source) == 3212

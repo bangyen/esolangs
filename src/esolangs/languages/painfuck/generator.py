@@ -19,7 +19,8 @@ shorter kept.  An affine table sums its bits and prints the sum mod 2
 ([ablations.parity_sum]); a symmetric table, or one with inputs it cannot
 tell apart, a weight a class, sums them too and
 steps a preset answer through nested loops by count (:func:`_counted`),
-shorter on 503 of 510 symmetric tables at n=8.  From five inputs
+shorter on 503 of 510 symmetric tables at n=8.  A negative weight is taken off
+a sum that starts at all of them.  From five inputs
 :mod:`.lookup` packs four answers a cell ([ablations.word_lookup]).
 
 Size:
@@ -28,7 +29,7 @@ Size:
     The OR/NOR chain costs 13n+4 / 13n chars from n=2 (unary: 2 / 4)
     ([ablations.zero_guarded_single_branch_trick]).
     Constants: sum(d[k]*(k+1)) + 2 + 2b chars, d the base-seven digits of n.
-    First half's count above the second's, twelve inputs: 2,111 -> 331 chars.
+    First half's count above the second's, twelve inputs: 2,111 -> 138 chars.
 """
 
 from collections.abc import Sequence
@@ -42,6 +43,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import (
@@ -115,6 +117,9 @@ def painfuck(truth_table: str) -> str:
     counted = projected if len(used) == 1 else counted_lookup(projected)
     if counted is not None:
         candidates.append(_counted(counted.table, counted.weights))
+    candidates += [
+        _counted(signed.table, signed.weights) for signed in signed_lookups(projected)
+    ]
     if len(used) >= 2:
         candidates.append(_encode(word_lookup(truth_table, n)))
     return min(candidates, key=len)
@@ -223,12 +228,14 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
     n = len(outputs) - 1
     steps = [int(outputs[k]) - int(outputs[k - 1]) for k in range(1, n + 1)]
     depth = max(k for k in range(1, n + 1) if steps[k - 1])
+
     # ``p`` adds two and ``s`` takes one off.
-    code = ["r"]
-    code += (
-        "i" + (f"asll{'p' * (-(-weight // 2))}{'s' * (weight % 2)}rb" if weight else "")
-        for weight in weights
-    )
+    def add(amount: int) -> str:
+        return "p" * -(-amount // 2) + "s" * (amount % 2 if amount > 0 else -amount)
+
+    # A negative weight is taken off a sum that starts at all of them.
+    code = [add(-sum(weight for weight in weights if weight < 0)), "r"]
+    code += ("i" + (f"asll{add(weight)}rb" if weight else "") for weight in weights)
     code.append("ll")
     if outputs[0] == "1":
         code.append("rlpsl")

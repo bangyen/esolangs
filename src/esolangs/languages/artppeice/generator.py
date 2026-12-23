@@ -20,7 +20,8 @@ for small tables, two queues naming ``P`` at the 0s and at the 1s.
 The weights are the essential inputs' binary place values, or 1 each with
 the table by popcount for a symmetric table, or a weight a class of inputs
 the table cannot tell apart, over a count a class ([ablations.class_weights]);
-the shortest program ships.
+the shortest program ships.  A negative weight's words go to the counter on a
+0: queues ``0`` and ``1`` trade names around those inputs.
 When the leading essential input's half is constant, that input instead
 prints the constant and halts, weighing 0: the half costs one block.  From
 four essential inputs the k = floor((m-2)/2) lowest instead offset the table
@@ -45,6 +46,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -82,6 +84,14 @@ def _lead(name: str, side: int, digit: str) -> list[str]:
     ]
 
 
+#: Queues ``0`` and ``1`` trade names.
+_TRADE = [
+    "-!- 0 has changed nick to Y.",
+    "-!- 1 has changed nick to 0.",
+    "-!- Y has changed nick to 1.",
+]
+
+
 def _log(
     lookup: WeightedLookup,
     *,
@@ -98,19 +108,33 @@ def _log(
     # steps O(T).
     copies = max(1, -(-n // 4))
     led = lead[0] if lead else -1
-    weighted = [_name(i) for i, w in enumerate(lookup.weights) if w or i == led]
+    order = [i for i, w in enumerate(lookup.weights) if w >= 0]
+    negative = [i for i, w in enumerate(lookup.weights) if w < 0]
+    weighted = [_name(i) for i in [*order, *negative] if lookup.weights[i] or i == led]
     defaults = [] if split else ["D"] * copies
     lines = [
         "-!- 0 has joined. ()",
         "-!- 1 has joined. ()",
         f"-!- E has joined. ({' '.join([*weighted, '1', *defaults])} E)",
     ]
-    for i, weight in enumerate(lookup.weights):
-        lines.append(f"-!- {_name(i)} has joined.")
+    if negative:
+        lines += [f"-!- {_name(i)} has joined." for i in range(n)]
+    for i in order:
+        weight = lookup.weights[i]
+        if not negative:
+            lines.append(f"-!- {_name(i)} has joined.")
         if weight:
             lines += [f"<{_name(i)}> " + " ".join("0" * weight), "<E> 0"]
         if lead and i == led:
             lines += _lead(_name(i), lead[1], lead[2])
+    if negative:
+        # The sink and the counter trade names, so a 0 counts; later passes
+        # find the sink's name here, a 1.
+        lines += _TRADE
+        for i in negative:
+            count = " ".join("0" * -lookup.weights[i])
+            lines += [f"<{_name(i)}> {count}", "<E> 1"]
+        lines += _TRADE
     lines.append("<E> P")
     if split:
         zeros = " ".join("P" if bit == "0" else "0" for bit in lookup.table)
@@ -322,6 +346,7 @@ def artppeice(truth_table: str) -> str:
     for lookup, lead in candidates[:]:
         if (classed := counted_lookup(lookup)) is not None:
             candidates.append((classed, lead))
+        candidates += [(signed, lead) for signed in signed_lookups(lookup)]
     logs = [
         _log(lookup, split=split, lead=lead)
         for lookup, lead in candidates

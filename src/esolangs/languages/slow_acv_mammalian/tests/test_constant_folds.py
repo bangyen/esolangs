@@ -37,7 +37,7 @@ def test_constant_halves_race_the_toggle_table() -> None:
                         constant_half=(side, digit),
                     )
                     raced = boolean._toggle_or_counted(table, 4, io, resume)
-                    assert raced == min(whole, folded, key=len)
+                    assert len(raced) <= min(len(whole), len(folded))
                     _check_table(folded, table, io_modulus=io, leapfrog_resume=resume)
                     _check_table(
                         compact,

@@ -20,10 +20,11 @@ Size:
     Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
     Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
     ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen; n=4
-    random 1847: 203 chars, n=10 random 1847: 623 chars, n=10 and: 104 chars.
+    random 1847: 171 chars, n=10 random 1847: 623 chars, n=10 and: 104 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
-    Inputs the table cannot tell apart strip a weight a class from the outputs
+    Inputs the table cannot tell apart strip a weight a class, a
+    negative one on a 0, from the outputs
     by a count a class ([ablations.class_weights]): n=8 parity: 100 chars,
     n=8 and: 100 chars. A small symmetric table instead matches a rule a count.
 
@@ -50,6 +51,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -250,6 +252,11 @@ def _count_ones(outputs: str, n: int, used: list[int]) -> str:
     return "\n".join([*rules, "::=", f"L{queue}RE"])
 
 
+#: The characters :func:`_strip`'s rules leave free, two a weight.
+_LETTERS = "STUVWYZCDFGHIJKNOPABcdefghijklmnopqrstuvwxyz23456789"
+_NAMED = len(_LETTERS) // 2
+
+
 def _strip(weights: Sequence[int], outputs: str) -> str:
     """Strip each set input's weight in entries, then print the first one left.
 
@@ -258,12 +265,16 @@ def _strip(weights: Sequence[int], outputs: str) -> str:
     ``X`` a unit.  Each ``X`` beside the table deletes an entry, and ``Q``
     beside it is ``R`` again, so every state has one rule at one position.
     """
-    letters = zip(*[iter("STUVWYZCDFGHIJKNOP")] * 2, strict=False)
+    letters = zip(
+        *[iter(_LETTERS)] * 2,
+        strict=False,
+    )
     names = dict(zip(sorted({*weights}), letters, strict=False))
     rules = ["M::=:::"]
     for weight, (letter, mark) in names.items():
-        drop = f"Q{'X' * weight}" if weight else "R"
-        rules += [f"{letter}R::=M{mark}", f"0{mark}::=R", f"1{mark}::={drop}"]
+        drop = f"Q{'X' * abs(weight)}" if weight else "R"
+        clear, marked = (drop, "R") if weight < 0 else ("R", drop)
+        rules += [f"{letter}R::=M{mark}", f"0{mark}::={clear}", f"1{mark}::={marked}"]
     rules += ["Xa::=", "Xb::=", "Qa::=Ra", "Qb::=Rb", "LRa::=~0", "LRb::=~1"]
     queue = "".join(names[weight][0] for weight in reversed(weights))
     table = outputs.translate(str.maketrans("01", "ab"))
@@ -293,9 +304,13 @@ def _render(
     layouts = [_thue_layout(*layout, width) for layout in tables]
     if counted is not None:
         layouts.append(counted)
-    # Nine weights have names; more would mean 256 entries or more.
-    if classed is not None and len({*classed.weights}) <= 9:
-        layouts.append(_strip(*classed))
+    weighted = [classed, *signed_lookups(input_weights(truth_table, n))]
+    # So many weights have names; more would mean 2^12 entries or more.
+    layouts += [
+        _strip(*lookup)
+        for lookup in weighted
+        if lookup is not None and len({*lookup.weights}) <= _NAMED
+    ]
     layouts.extend(
         shared
         for layout in tables

@@ -21,7 +21,8 @@ the essential inputs.  A table symmetric in them races a counted list
 (:func:`_counted_list`): each read is ``k`` or ``i`` applied to the rest, so
 the ones drop that many of its ``n + 1`` outputs by count.  Inputs the table
 cannot tell apart otherwise share a weight, each read repeated that often by
-a numeral over the outputs by a count a class ([ablations.class_weights]).
+a numeral over the outputs by a count a class ([ablations.class_weights]).  A
+negative weight's read drops on a 0.
 
 Size:
     At most T+35n-2 from n=3, the list's length; a counted list over m
@@ -50,6 +51,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -159,13 +161,13 @@ def _counted_list(outputs: str, weights: Sequence[int]) -> str:
     the printer meets ``outputs`` at the sum; ``v`` absorbs the elements after
     it.
     """
-    numerals = _numerals(max(weights))
+    numerals = _numerals(max(map(abs, weights)))
     reads = "".join(
         _READ_PAST
         if not weight
-        else "`" + _READ_K
-        if weight == 1
-        else "``" + numerals[weight] + _READ_K
+        else ("`" if abs(weight) == 1 else "``" + numerals[abs(weight)])
+        # A negative weight drops at a 0.
+        + (_READ_K.replace("?1", "?0") if weight < 0 else _READ_K)
         for weight in weights
     )
     elements = "".join("." + bit for bit in outputs)
@@ -273,6 +275,9 @@ def unlambda(truth_table: str) -> str:
     # An output costs three characters.
     if counted and 3 * len(counted.table) < min(map(len, routes)):
         routes.append(_counted_list(counted.table, counted.weights))
+    for signed in signed_lookups(projected):
+        if 3 * len(signed.table) < min(map(len, routes)):
+            routes.append(_counted_list(signed.table, signed.weights))
     return min(routes, key=len)
 
 

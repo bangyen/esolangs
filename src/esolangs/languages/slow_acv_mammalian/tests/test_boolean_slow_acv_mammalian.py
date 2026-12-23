@@ -53,8 +53,17 @@ def _check_table(source: str, table: str, **settings: object) -> None:
 @pytest.mark.parametrize("resume", ["at", "after"])
 def test_classes_share_the_count_pool(io_modulus: int, resume: str) -> None:
     """The chain by class wins from about nine inputs, so its text runs here."""
-    for weights in ((3, 1, 3, 1), (1, 3, 0, 1, 3), (4, 4, 1, 4)):
-        size = sum(weights) + 1
+    # Weights of one are spread past the hop the count pool holds, three slots.
+    for weights in (
+        (3, 1, 3, 1),
+        (1, 3, 0, 1, 3),
+        (4, 4, 1, 4),
+        (1, 1),
+        (3, -1, -3, 1),
+        (-1, 1, -1, 1),
+    ):
+        size = sum(map(abs, weights)) + 1
+        low = sum(weight for weight in weights if weight < 0)
         outputs = f"{random.Random(size).getrandbits(size):0{size}b}"
         source = boolean._classed_toggles(
             WeightedLookup(weights, outputs), io_modulus, resume
@@ -62,13 +71,10 @@ def test_classes_share_the_count_pool(io_modulus: int, resume: str) -> None:
         assert source is not None
         n = len(weights)
         table = "".join(
-            outputs[sum(w * bit for w, bit in zip(weights, bits, strict=True))]
+            outputs[sum(w * bit for w, bit in zip(weights, bits, strict=True)) - low]
             for bits in (row_bits(row, n) for row in range(1 << n))
         )
         _check_table(source, table, io_modulus=io_modulus, leapfrog_resume=resume)
-    # The hop the count pool holds is worth three slots.
-    ones = WeightedLookup((1, 1), "010")
-    assert boolean._classed_toggles(ones, io_modulus, resume) is None
 
 
 @pytest.mark.medium
@@ -283,7 +289,7 @@ class TestSlowAcvMammalian:
         )
 
         table = "00101001"
-        program = boolean._toggle_or_counted(table, 3, 255, "after")
+        program = boolean._toggles(table, 3, 255, [0, 1, 2], "after")
         # The packed table wins at n=3: one-token slots, weights 1, 2, 4.
         weights = _weights(3, stride=3 * 255, unit=1, free=3)
         # The table leads, behind the jump from the empty machine.

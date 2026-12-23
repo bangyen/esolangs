@@ -190,6 +190,7 @@ def _check_shared_route() -> None:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(generator, "CHUNKED_FROM", 99)
         patch.setattr(generator, "counted_lookup", lambda _: None)
+        patch.setattr(generator, "signed_lookups", lambda _: [])
         for table in (mod3_narrow(6), mod3_narrow(7)):
             template = language.generate(table)
             layout = shared_dragon(table)
@@ -200,7 +201,7 @@ def _check_shared_route() -> None:
                 output = esolangs.run(NAME, language.instantiate(template, bits))
                 assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
         assert shared_bounds(template.source) == measure(NAME, table, written=True)
-    assert len(language.generate(mod3_narrow(16)).source) == 2041
+    assert len(language.generate(mod3_narrow(16)).source) == 1653
     # Positive control: the last level's 1 bodies build a zero's queue instead.
     cut = template.source[: template.source.rindex("!.v")]
     tail = template.source[len(cut) :].replace("[,!^!..v]", "[,!^!.v!v!^^.v]")

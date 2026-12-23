@@ -19,7 +19,8 @@ loop pair) and the shared ``0 0 0 1 1 0 0`` once.
 From five essential inputs such a tree over the first of them instead writes
 one word of rows, which one shared reader indexes ([ablations.word_tree]).
 Inputs the table cannot tell apart may share a jump over a flat tape of the
-outputs by a count a class ([ablations.class_weights]).
+outputs by a count a class ([ablations.class_weights]).  A negative weight
+jumps on a 0, each such input ``_SHIFT`` entries further on both.
 
 Size:
     Ceiling in T = 2^n: 5T + 13n + 10 - Z chars at n=2..4 (stride-2 tape
@@ -45,6 +46,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -98,7 +100,11 @@ def monotonic_boolfuck(truth_table: str) -> str:
         built,
         *(
             _flat_tape(*lookup)
-            for lookup in (projected, counted_lookup(projected))
+            for lookup in (
+                projected,
+                counted_lookup(projected),
+                *signed_lookups(projected),
+            )
             if lookup is not None
         ),
         key=len,
@@ -118,9 +124,19 @@ _FLAT_PRINT = ">;<;;;<1;;>;;"
 _WORD_PRINT = "<;>;;;>1;;<;;"
 
 
+#: Blocks a negative weight's read moves at a 1.
+_SHIFT = 3
+
+
 def _flat_tape(weights: Sequence[int], indexed: str) -> str:
-    """Lay out stride-2 blocks (0, bit) and jump each set input's weight in blocks."""
+    """Lay out stride-2 blocks (0, bit) and jump each set input's weight in blocks.
+
+    A negative weight jumps at a 0.  No bit clears, so the next block's zero is
+    set first: a 1 steps over it onto zeros and a 0 meets it and jumps.  Either
+    way the read goes three blocks further, which as many blank ones precede.
+    """
     total = len(weights)
+    indexed = "0" * (_SHIFT * sum(weight < 0 for weight in weights)) + indexed
     used = [i for i, weight in enumerate(weights) if weight]
     top = 2 * indexed.rfind("1") + 1
     setup = "".join(
@@ -132,7 +148,11 @@ def _flat_tape(weights: Sequence[int], indexed: str) -> str:
     for pos in used:
         if gap := pos - prev - 1:
             parts.append("<1" + "," * (8 * gap) + ">")
-        parts.append(",<1,,,,,,,>[" + ">" * (2 * weights[pos]) + "]")
+        if (weight := weights[pos]) > 0:
+            parts.append(",<1,,,,,,,>[" + ">" * (2 * weight) + "]")
+        else:
+            jump = ">>" * (_SHIFT - 1 - weight)
+            parts.append(f">>1<<,<1,,,,,,,>[>>]>>[{jump}]")
         prev = pos
     if trailing := total - used[-1] - 1:
         parts.append("<1" + "," * (8 * trailing) + ">")

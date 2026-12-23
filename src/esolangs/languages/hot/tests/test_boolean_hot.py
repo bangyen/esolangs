@@ -80,7 +80,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 def test_three_input_corpus_size() -> None:
     _check_majority_sizes()
-    assert three_input_corpus_size("Hot") == 12680
+    assert three_input_corpus_size("Hot") == 12384
 
 
 def _check_majority_sizes() -> None:

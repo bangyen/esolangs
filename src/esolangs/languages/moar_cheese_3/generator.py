@@ -19,7 +19,8 @@ the table and reaches the front when that pass ends.
 - Symmetric tables: each 1 drops one popcount entry. A marker ends each
   pass, and the last pass keeps only the front byte.  Inputs the table
   cannot tell apart may share a weight there, a 1 dropping that many
-  entries of a count a class.
+  entries of a count a class.  A negative weight drops on a 0, the two bodies
+  trading places.
 
 Ignored input instructions run before dispatch and can redefine the byte
 rules. The queued bit sets the rules again before any table byte runs.
@@ -29,7 +30,7 @@ Size:
     through n=9: O(T); n=4 parity: 163 chars, n=10 random 1847: 1,084
     chars; n=16 constant first quarter: 17,536 chars against 22,850
     unfolded
-    First half's count above the second's, twelve inputs: 1,858 -> 501 chars.
+    First half's count above the second's, twelve inputs: 1,858 -> 299 chars.
 
 Decisions:
     The screening probe's tree, which redefines the dispatch at each node,
@@ -46,6 +47,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
     input_weights,
+    signed_lookups,
     symmetric_lookup,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -188,7 +190,9 @@ def _symmetric(lookup: WeightedLookup) -> TemplateLayout:
 
     A weight past 1 is spent by that many dispatches before the pass, which
     drop the bytes on a 1 and re-enqueue them on a 0, so an ignored input
-    still only redefines.  A repeated weight's dispatches get a name.
+    still only redefines.  A repeated weight's dispatches get a name.  A
+    negative weight drops on a 0: ``n`` and ``y`` trade bodies where the sign
+    turns.
     """
     weights = lookup.weights
     essential = [weight for weight in weights if weight]
@@ -197,18 +201,30 @@ def _symmetric(lookup: WeightedLookup) -> TemplateLayout:
         " K(0((0) ()) 1((1) ())) M((M)) ",
     ]
     tail = " Z(0(()) 1(()) M()) 0((0) Z ()) 1((1) Z ()) ()"
-    if max(weights) == 1:
-        head.append("n(K) y(0(K ()) 1(K ()))")
-        return _passes(weights, head, lambda _: "()", tail)
-    head.append("n(0((0)) 1((1))) y(0() 1())")
+    sizes = [abs(weight) for weight in essential]
+    unit = max(sizes) == 1
+    keep, drop = ("K", "0(K ()) 1(K ())") if unit else ("0((0)) 1((1))", "0() 1()")
+    signs = [weight < 0 for weight in essential]
+
+    def bodies(k: int) -> str:
+        return f"n({drop}) y({keep})" if signs[k] else f"n({keep}) y({drop})"
+
+    def turned(k: int) -> str:
+        """The next input's bodies, where its sign differs."""
+        turns = k + 1 < len(signs) and signs[k] != signs[k + 1]
+        return " " + bodies(k + 1) if turns else ""
+
+    head.append(bodies(0))
+    if unit:
+        return _passes(weights, head, lambda k: "()" + turned(k), tail)
     spent = {}
-    for name, weight in zip(_POOL, sorted({*essential}), strict=False):
+    for name, weight in zip(_POOL, sorted({*sizes}), strict=False):
         spent[weight] = " ".join(["()"] * weight)
-        uses = essential.count(weight)
+        uses = sizes.count(weight)
         if (uses - 1) * len(spent[weight]) > uses + 3:
             head.append(f" {name}({spent[weight]})")
             spent[weight] = name
-    return _passes(weights, head, lambda k: f"{spent[essential[k]]} K ()", tail)
+    return _passes(weights, head, lambda k: f"{spent[sizes[k]]} K ()" + turned(k), tail)
 
 
 def _layout(truth_table: str) -> TemplateLayout:
@@ -251,6 +267,11 @@ def _layout(truth_table: str) -> TemplateLayout:
     # Interchangeable inputs share a weight.
     if (classed := counted_lookup(weighted)) is not None:
         candidates.append(_symmetric(classed))
+    candidates += [
+        _symmetric(signed)
+        for signed in signed_lookups(weighted)
+        if len({*map(abs, signed.weights)}) <= len(_POOL)
+    ]
     return min(candidates, key=lambda layout: len(layout.source))
 
 

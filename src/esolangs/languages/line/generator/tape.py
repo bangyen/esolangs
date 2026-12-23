@@ -18,6 +18,7 @@ each answer's NOT: AND's ``00`` pairs cost three ``+`` against ``11``'s one
 A table with kept inputs it cannot tell apart also draws a tally (``tally``):
 such inputs share a weight, so the pointer ends at a count a class and the
 strand holds only the outputs by it, a cell each ([ablations.class_weights]).
+A negative weight moves back right, from a start that many cells left.
 One symmetric in them weighs every input 1 (n=12 majority 5,519,400 -> 193,120
 pixels).
 
@@ -40,6 +41,7 @@ from esolangs.generation.projection import (
     InputProjection,
     WeightedLookup,
     counted_lookup,
+    signed_lookups,
 )
 
 from .layout import Node, _op_segments, _rotate, chain
@@ -245,8 +247,9 @@ class _Band:
             down = not down
 
     def move(self, weight: int) -> None:
-        """Loop ``-`` and ``weight`` moves while the cell is nonzero."""
-        self.loop([("-", 1), *[_LEFT] * weight], 0, self.height)
+        """Loop ``-`` and ``weight`` moves left while the cell is nonzero."""
+        step = _LEFT if weight > 0 else _RIGHT
+        self.loop([("-", 1), *[step] * abs(weight)], 0, self.height)
 
     def hop(self, stride: int) -> None:
         """Loop ``-`` and carry what is left of the cell ``stride`` cells left."""
@@ -433,7 +436,8 @@ def tape_plan(
     bit = bool(tally) or len(kept) <= _BIT_INPUTS
     reads = [[("i", 1)] * times for times in _reads(kept)]
     last = [] if bit else reads.pop()
-    tokens: list[Token] = [("+", 1), _LEFT]
+    # Every negative weight's inputs count from here back right.
+    tokens: list[Token] = [("+", 1), _LEFT, *[_LEFT] * _taken(tally)]
     if counted:
         # The counter is the first address cell; its bits land left of it.
         high, reads = reads[:_COUNTED], reads[_COUNTED:]
@@ -513,12 +517,17 @@ def tape_graph(
     reads = reads[len(high) :]
     weights = tally or [1 << level for level in reversed(range(len(reads)))]
     for weight, times in zip(reversed(weights), reversed(reads), strict=True):
-        rest = follow("i" * times, loop(rest, "-" + "<" * weight))
+        rest = follow("i" * times, loop(rest, "-" + "<" * weight + ">" * -weight))
     if high:
         rest = follow(">", loop(rest, "-", 1 << len(reads)))
     for level, times in enumerate(reversed(high)):
         rest = follow("i" * times, loop(rest, "->" + "+" * (1 << level) + "<"))
-    return follow("+<<" if high else "+<", rest)
+    return follow("+<<" if high else "+<" + "<" * _taken(tally), rest)
+
+
+def _taken(tally: Sequence[int]) -> int:
+    """The most a tally's negative weights take off its count."""
+    return -sum(weight for weight in tally if weight < 0)
 
 
 def tally_plans(
@@ -530,21 +539,27 @@ def tally_plans(
     """
     n, kept, core = projection
     places = tuple(1 << k for k in reversed(range(len(kept))))
-    classed = counted_lookup(WeightedLookup(places, core))
+    projected = WeightedLookup(places, core)
+    classed = counted_lookup(projected)
+    lookups = [classed] if classed is not None else []
     # A cell holds one output, as :func:`_table` spells them through 2^7.
-    if classed is None or len(classed.table) > 1 << _BIT_INPUTS:
-        return
+    lookups = [
+        lookup
+        for lookup in [*lookups, *signed_lookups(projected)]
+        if len(lookup.table) <= 1 << _BIT_INPUTS
+    ]
     least = least_height(2, unit)
-    heights = (
-        (isqrt(least * least << half) for half in count())
-        if square
-        else (least + extra * unit for extra in range(5))
-    )
-    for height in heights:
-        plan = tape_plan(classed.table, n, kept, height, unit, tally=classed.weights)
-        yield plan, classed
-        if square and plan.height >= plan.width:
-            break
+    for lookup in lookups:
+        heights = (
+            (isqrt(least * least << half) for half in count())
+            if square
+            else (least + extra * unit for extra in range(5))
+        )
+        for height in heights:
+            plan = tape_plan(lookup.table, n, kept, height, unit, tally=lookup.weights)
+            yield plan, lookup
+            if square and plan.height >= plan.width:
+                break
 
 
 def is_counted(kept: tuple[int, ...]) -> bool:

@@ -482,3 +482,22 @@ def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None
         weights[i] = weight
         sign = -1 if weight > 0 else 1
     return SignedSum(tuple(weights), low, "".join(columns))
+
+
+def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
+    """Return :func:`signed_sum`'s index over a projected lookup, both ways round.
+
+    The index is the sum of ``abs(weight)`` over the inputs that are 1 at a
+    positive weight and 0 at a negative one, so it starts at 0 and a reader
+    only ever moves forward.  Negating every weight reverses the table.
+    """
+    kept = [i for i, weight in enumerate(projected.weights) if weight]
+    if len(kept) < 2 or (summed := signed_sum(projected.table, len(kept))) is None:
+        return []
+    weights = [0] * len(projected.weights)
+    for i, weight in zip(kept, summed.weights, strict=True):
+        weights[i] = weight
+    return [
+        WeightedLookup(tuple(weights), summed.outputs),
+        WeightedLookup(tuple(-weight for weight in weights), summed.outputs[::-1]),
+    ]

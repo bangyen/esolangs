@@ -8,10 +8,11 @@ shortening, each nested subtree pushes one 0; ``+`` folds it into the flag and
 each node, like each leaf, leaves one 0 for its parent.  A span whose
 halves are opposite constants reads the rest, then prints its first input's
 byte, or 97 minus it. Adjacent zero-push/add identities are omitted.
-A symmetric table races a sum of its bits, then one equality test per
-count that prints that count's output (:func:`_counted`); it is shorter
-than the tree for every symmetric table from n=4.  Inputs the table cannot
-tell apart otherwise share a weight in the sum, one test a count a class.
+A symmetric table races a sum of its bits, then a zero test per count, the
+sum 1 less at each, that prints that count's output (:func:`_counted`); it is
+shorter than the tree for every symmetric table from n=4.  Inputs the table
+cannot tell apart otherwise share a weight in the sum, one test a count a
+class.  A negative weight is subtracted.
 The shared route (shared.py) holds the subtable id on line one's stack and merges points
 with equal children.  The lookup (lookup.py) stores the table as digits on
 line one's stack and counts on line two; it ships random tables from n=5.
@@ -49,6 +50,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.pilas.lookup import lookup_pilas
@@ -79,6 +81,12 @@ def pilas(truth_table: str) -> str:
     counted = projected if len(used) == 1 else counted_lookup(projected)
     if counted is not None:
         candidates.append(_counted(counted.table, counted.weights))
+    # The way round whose first weight is positive starts the sum.
+    candidates += [
+        _counted(signed.table, signed.weights)
+        for signed in signed_lookups(projected)
+        if next(filter(None, signed.weights)) > 0
+    ]
     shared = shared_pilas(truth_table)
     assert shared is not None  # None only for a constant table
     candidates.append(shared)
@@ -110,20 +118,23 @@ def _number(k: int) -> str:
 def _counted(outputs: str, weights: Sequence[int]) -> str:
     """Sum the weighted bits, then let each count's test print its output.
 
-    ``:k-{`` enters only when the sum is k; the body prints that output's
-    byte and pushes 1, which the reentered ``{`` pops to leave.  Exactly one
-    test prints, and the sum stays below each test.
+    ``:{`` enters only when the sum is 0 and ``1-`` follows each test, so the
+    k-th enters when it began at k; the body prints that output's byte and
+    pushes 1, which the reentered ``{`` pops to leave.  Exactly one test prints.
+    A negative weight is subtracted, the most they take away added after the
+    last read.
     """
     # ``,:-`` leaves a zero: past the first counted read it is added in.
     first = next(i for i, weight in enumerate(weights) if weight)
     code = [
-        (_READ + copy_chain(weight, "+") if weight else _DROP)
-        + ("+" if i > first else "")
+        (_READ + copy_chain(abs(weight), "+") if weight else _DROP)
+        + (("-" if weight < 0 else "+") if i > first else "")
         for i, weight in enumerate(weights)
     ]
-    for k, bit in enumerate(outputs):
-        test = ":" if k == 0 else ":" + _number(k) + "-"
-        code.append(test + "{" + _ZERO_BYTE + ("1+" if bit == "1" else "") + ".1}")
+    if low := -sum(weight for weight in weights if weight < 0):
+        code.append(_number(low) + "+")
+    tests = ":{" + _ZERO_BYTE + ".1}", ":{" + _ZERO_BYTE + "1+.1}"
+    code.append("1-".join(tests[bit == "1"] for bit in outputs))
     return "".join(code) + "\n0{0}"
 
 

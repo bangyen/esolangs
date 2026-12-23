@@ -14,7 +14,8 @@ A table symmetric on its essential inputs races their outputs by set count
 instead: each input drops one end, and a staged copy of its bit undoes the
 reversal, so the last entry is the count's (:func:`_counted`); it ships
 from n=5.  Inputs the table cannot tell apart otherwise share a weight, each
-dropping that many of the outputs by a count a class.
+dropping that many of the outputs by a count a class.  A negative weight drops
+them on a 0.
 
 Shared subtables race too (:func:`_diagram`): the quasi-reduced diagram
 (:func:`subtree_ids`), read in groups of levels.  A group pushes a list
@@ -45,10 +46,12 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.projection import (
+    WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
@@ -91,14 +94,20 @@ def _layout(truth_table: str) -> TemplateLayout:
     projected = input_weights(table, n)
     # A lone essential input is its own count.
     lookup = projected if len(used) == 1 else counted_lookup(projected)
-    if lookup is None:
-        return built
-    counted = _counted(lookup.table, lookup.weights)
-    return min(built, counted, key=lambda layout: len(layout.source))
+    weighted = [lookup] if lookup is not None else []
+    # Weighed in input order: a comparison's place values start at its last bits.
+    weighted += [
+        WeightedLookup(signed.weights[::-1], signed.table)
+        for signed in signed_lookups(input_weights(truth_table, n))
+    ]
+    counted = (_counted(lookup.table, lookup.weights) for lookup in weighted)
+    return min([built, *counted], key=lambda layout: len(layout.source))
 
 
 #: Copy the input bit, reverse on 1, drop the top, reverse back on the copy.
 _COUNT_STEP = "~^=~?*{}~=~?*"
+#: The same with a reversal on 0: a second one follows each.
+_CLEAR_STEP = "~^=~?**{}~=~?**"
 
 
 def _counted(outputs: str, weights: Sequence[int]) -> TemplateLayout:
@@ -106,11 +115,13 @@ def _counted(outputs: str, weights: Sequence[int]) -> TemplateLayout:
 
     The copy staged by ``^`` restores the orientation, so whatever the order
     the last entry left is ``outputs[sum of set weights]``.  An ignored input is
-    drained.
+    drained; a negative weight's bottom drop is on 0.
     """
     values = "".join("`" if bit == "1" else "0" for bit in outputs)
     steps = "".join(
-        _COUNT_STEP.format(drop_plan(weight).text) if weight else "~;~"
+        (_CLEAR_STEP if weight < 0 else _COUNT_STEP).format(drop_plan(abs(weight)).text)
+        if weight
+        else "~;~"
         for weight in weights
     )
     return layout_fragments(

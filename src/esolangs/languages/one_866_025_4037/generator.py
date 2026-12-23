@@ -14,7 +14,7 @@ A nonconstant table symmetric on its essential inputs races a list of its
 outputs in set-count order: each one read takes the tail, an ignored input
 is a skip, then the selected head prints.  Inputs the table cannot tell apart
 otherwise share a weight, each one read taking that many tails over the
-outputs by a count a class.
+outputs by a count a class.  A negative weight takes them on a 0.
 Every table also races :func:`_shared`, which spells each distinct
 subtable once.
 
@@ -39,6 +39,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -70,7 +71,8 @@ def _profile_list(outputs: str, weights: Sequence[int]) -> str:
         while i >= 0 and weights[i] == weight:
             run, i = run + 1, i - 1
         # tail x = x k, k b d = d, and r k t x = t x k repeats it.
-        step = f"``?{'``rk' * weight}{_I}{_I}"
+        taken = "``rk" * abs(weight) + _I
+        step = f"``?{_I}{taken}" if weight < 0 else f"``?{taken}{_I}"
         term = "`" + "`o" * (run - 1) + f"``r{term}{_I}{step}"
     return f"`{term}{_FIRST}"
 
@@ -143,6 +145,10 @@ def _unshared(truth_table: str, n: int) -> str:
     counted = projected if len(used) == 1 else counted_lookup(projected)
     if counted is not None:
         trees.append(_profile_list(counted.table, counted.weights))
+    trees += [
+        _profile_list(signed.table, signed.weights)
+        for signed in signed_lookups(projected)
+    ]
     return min(trees, key=len)
 
 
