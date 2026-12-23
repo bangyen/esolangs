@@ -10,7 +10,11 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_area, grid_width
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+)
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.b_tapemark import generator as tools
 from esolangs.languages.b_tapemark.builder import Builder
@@ -38,7 +42,7 @@ from tests.support.generator_support import (
     assert_constant_roots,
     assert_saved_rows,
 )
-from tests.support.witness_tables import asymmetric, witnesses
+from tests.support.witness_tables import witnesses
 
 
 def execute(program: str, bits: str, swap_marker: str = "new") -> tuple[str, int]:
@@ -128,6 +132,10 @@ def test_dense_scaling_is_linear() -> None:
     assert sizes[1] < 2.1 * sizes[0]
 
 
+#: Random 0's five-input table: no two inputs interchange, so it is positional.
+_RIGID5 = format(random.Random(0).getrandbits(32), "032b")
+
+
 @pytest.mark.medium
 def test_size_does_not_depend_on_the_table() -> None:
     """Below four inputs the table stays whole: one cell an entry.
@@ -139,6 +147,8 @@ def test_size_does_not_depend_on_the_table() -> None:
         table = "".join(bits)
         if counted_outputs(table, 3) is not None:
             continue  # symmetric tables race the counted layout
+        if counted_lookup(input_weights(table, 3)) is not None:
+            continue  # and so do interchangeable inputs
         count = len(essential_inputs(table, 3))
         sizes.setdefault(count, set()).add(grid_area(tools.b_tapemark(table)))
     assert sizes == {0: {8}, 1: {270, 280}, 2: {270, 280}, 3: {370}}
@@ -288,8 +298,7 @@ def test_narrow_weighted_arms_and_fitting_layouts() -> None:
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """A read and a step: at most two rows more at every position."""
-    # Exactly one set input with row 1 cleared: asymmetric, so positional.
-    inner = "".join(str(int(row.bit_count() == 1 and row != 1)) for row in range(32))
+    inner = _RIGID5
     for at in (0, 2, 5):
         low = 5 - at
         table = "".join(
@@ -477,7 +486,7 @@ def test_fold_widths_match_the_swept_optimum(depth: int) -> None:
 
 
 def test_five_input_grid_executes_every_row() -> None:
-    table = asymmetric(5)[0]
+    table = _RIGID5
     program = tools.b_tapemark(table)
     assert grid_area(program) == 682
     for row in range(32):

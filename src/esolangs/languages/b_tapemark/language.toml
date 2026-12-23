@@ -26,7 +26,7 @@ qualification = "the table stays on the program grid, a cell for two rows or, fr
 "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" = { commands_by_row = { "0" = 424, "1" = 419, "128" = 419, "255" = 384 }, source_units = 604 }
 "00000001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
 "00001100" = { commands_by_row = { "0" = 156, "1" = 156, "2" = 152, "3" = 152, "4" = 124, "5" = 124, "6" = 120, "7" = 120 }, source_units = 245 }
-"00110110" = { commands_by_row = { "0" = 222, "1" = 218, "2" = 190, "3" = 186, "4" = 184, "5" = 180, "6" = 152, "7" = 148 }, source_units = 344 }
+"00110110" = { commands_by_row = { "0" = 200, "1" = 195, "2" = 195, "3" = 190, "4" = 195, "5" = 190, "6" = 190, "7" = 185 }, source_units = 272 }
 "0110" = { commands_by_row = { "0" = 124, "1" = 119, "2" = 119, "3" = 114 }, source_units = 172 }
 "01101001" = { commands_by_row = { "0" = 174, "1" = 169, "2" = 169, "3" = 164, "4" = 169, "5" = 164, "6" = 164, "7" = 159 }, source_units = 244 }
 "0110100110010110" = { commands_by_row = { "0" = 224, "1" = 219, "2" = 219, "3" = 214, "4" = 219, "5" = 214, "6" = 214, "7" = 209, "8" = 219, "9" = 214, "10" = 214, "11" = 209, "12" = 214, "13" = 209, "14" = 209, "15" = 204 }, source_units = 316 }
@@ -52,6 +52,18 @@ archive_refs = [
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
+
+[ablations.class_weights]
+kind = "replay"
+baseline_revision = "0ccceb325f7e16f4f353aa36e1b6ebde9f9dd8d8"
+witness = { arity = 4, rule = "random", seed = 1853 }
+source = { before = 517, after = 423, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
+notes = "The counted layout raced only on a table symmetric in its essential inputs. Inputs the table cannot tell apart now share a stage weight (generation.projection.counted_lookup), the copied answers by a count a class; the witness is 432 -> 358 chars. Chars at n=6, 8, 10, 12: the even inputs' count above the odd ones' 851 -> 598, 1,292 -> 852, 1,959 -> 1,138, 3,586 -> 1,456; the first half's count above the second's 716 -> 598, 1,198 -> 1,198, 1,964 -> 1,138, 3,600 -> 1,456; majority and random 1847+n unchanged. Of 10,749 corpus tables 901 programs changed, their 32,112 rows right: all shorter (best 54.7%), 850 smaller by area and none larger. 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 1 wrong."
 
 [ablations.counted_layout_20261203]
 kind = "measurement"
