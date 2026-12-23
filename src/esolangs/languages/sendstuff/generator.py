@@ -21,6 +21,10 @@ alone: 277 to 73 characters at n=8).
 From seven inputs, where shorter, one ``InputNumber`` reads them all and
 the table is one constant (``_constant.py``).
 
+From seven inputs too, a table symmetric in a run of essential inputs,
+alike at counts nine apart, is the digit sum of ``InputNumber`` looked up by remainders
+(:func:`_counted`): majority at n=8 428 -> 111 chars.
+
 Size:
     O(T) size and build time: at most T - 1 diagram nodes and 2n chain nodes,
     or 5 digits per 16 rows;
@@ -29,9 +33,11 @@ Size:
 """
 
 from collections import Counter
+from math import lcm
 
 from esolangs.generation.decision import decision_layers
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
@@ -67,7 +73,44 @@ def sendstuff(truth_table: str) -> str:
         if 7 <= len(used) < n:
             inner = read_at(truth_table, used, n)
             candidates.append(constant_table(inner, n, used))
+        if (counted := _counted(truth_table, n)) is not None:
+            candidates.append(counted)
     return min(candidates, key=len)
+
+
+def _counted(truth_table: str, n: int) -> str | None:
+    """Look the digit sum of ``InputNumber`` up by remainders, or None.
+
+    A table symmetric in a run of essential inputs.  The number modulo 9 is
+    its count of ones c modulo 9, so counts nine apart must answer alike.
+    The moduli (c + 1) L + 1, L the least common multiple of their gaps,
+    are pairwise coprime: a common factor divides a gap, hence L, hence 1.
+    The constant is the one below their product that leaves each count's
+    answer.
+    """
+    used = essential_inputs(truth_table, n)
+    # One input stays a chain of reads, which leaves what follows unread.
+    if len(used) < 2 or used[-1] - used[0] + 1 != len(used):
+        return None
+    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if answers is None or any(
+        a != b for a, b in zip(answers, answers[9:], strict=False)
+    ):
+        return None
+    counts = min(len(answers), 9)
+    step = lcm(*range(1, counts))
+    constant, product = 0, 1
+    for count in range(counts):
+        modulus = (count + 1) * step + 1
+        # Raise the constant by multiples of the moduli already met.
+        lift = (int(answers[count]) - constant) * pow(product, -1, modulus)
+        constant += product * (lift % modulus)
+        product *= modulus
+    low = n - 1 - used[-1]
+    strip = f"(DivideBy {10**low}>" if low else ""
+    strip += f"(ModuloBy {10 ** len(used)}>" if used[0] else ""
+    body = f"{strip}(ModuloBy 9>(Multiply {step}>(Add {step + 1}>(Modulo {constant}>"
+    return f">(InputNumber>{body}(Add 48>(Output" + ")" * body.count("(") + "))"
 
 
 def _diagram(truth_table: str, n: int, *, fan: bool) -> str:
@@ -168,7 +211,8 @@ def sendstuff_request(request: GenerationRequest) -> Program:
 def sendstuff_balance_request(request: BalanceRequest) -> Program:
     """Fold between words, a long constant first spelled in macros."""
     default = request.text_source()
-    source = split_constant(default) if "InputNumber" in default else default
+    # The digit sum's constant is short; only the table's is spelled in macros.
+    source = split_constant(default) if "|_(Divide " in default else default
     tokens = _tokens(source, WORDS)
     folded = _join_tokens(tokens, balanced_token_width(tokens), "")
     return min(default, folded, key=balance_score)
