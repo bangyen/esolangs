@@ -32,7 +32,12 @@ from itertools import islice, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.projection import (
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
 
@@ -189,23 +194,33 @@ def _counted(truth_table: str, n: int) -> str | None:
     """Return the program dividing the answers by count by two to the count.
 
     Math runs left to right, so ``D*X+D`` is ``D(X+1)``.  The answers are one
-    exact integer up to 52 essential inputs (middle band at n=12:
-    1,596 -> 330 chars).
+    exact integer up to 53 of them (middle band at n=12: 1,596 -> 330
+    chars).  Inputs that interchange only within classes share a weight w
+    (:func:`counted_lookup`) and multiply by ``1 + (2**w - 1) X``.
     """
     kept = essential_inputs(truth_table, n)
-    if not 0 < len(kept) <= 52:
+    if not kept:
         return None
+    weights = tuple(int(position in kept) for position in range(n))
     counts = symmetric_outputs(read_at(truth_table, kept, n), len(kept))
     if counts is None:
+        classes = counted_lookup(input_weights(truth_table, n, essential=kept))
+        if classes is None:
+            return None
+        weights, counts = classes
+    if len(counts) > 53:
         return None
     lines = ["start(0)"]
-    for position in range(n):
-        if position == kept[0]:
-            lines += ["num D=input", "num D=D+1"]
-        elif position in kept:
-            lines += ["num X=input", "num D=D*X+D"]
-        else:
+    first = True
+    for weight in weights:
+        scale = "" if weight < 2 else f"*{(1 << weight) - 1}"
+        if not weight:
             lines.append("num X=input")
+        elif first:
+            lines += ["num D=input", f"num D=D{scale}+1"]
+            first = False
+        else:
+            lines += ["num X=input", f"num D=D*X{scale}+D"]
     lines += [f"num W={int(counts[::-1], 2)}/D", "num X=W%1", "output(W-X%2)"]
     return "\n".join(lines)
 
