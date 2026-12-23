@@ -110,7 +110,7 @@ def _check_store_loop() -> None:
                 assert steps == baseline_steps[row] + 2 * program.split().count(
                     "%%Concatenate"
                 )
-    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 90735
+    assert sum(len(generator.quassaunt(f"{v:08b}")) for v in range(256)) == 90031
 
 
 @pytest.mark.medium

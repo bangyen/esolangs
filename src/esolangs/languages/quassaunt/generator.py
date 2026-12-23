@@ -38,7 +38,7 @@ from esolangs.generation.helpers import _validate_truth_table, short_name, subtr
 from esolangs.generation.lookup import de_bruijn
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -507,10 +507,10 @@ def _quassaunt(truth_table: str) -> str:
             candidates.append(_packed_hex(rows, u, essential, n))
         candidates.append(_packed_hex(rows, u, essential, n, named=True))
     lookup = input_weights(truth_table, n, essential=essential)
-    lookup = counted_lookup(lookup) or lookup
-    # A weight is seven characters a unit at least.
-    if 7 * sum(lookup.weights) < min(map(len, candidates)):
-        candidates.append(_tailed(lookup))
+    for counted in counted_lookups(lookup) or [lookup]:
+        # A weight is seven characters a unit at least.
+        if 7 * sum(counted.weights) < min(map(len, candidates)):
+            candidates.append(_tailed(counted))
     return min(candidates, key=len)
 
 
