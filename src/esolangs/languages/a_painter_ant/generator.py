@@ -28,10 +28,8 @@ it races the corridors (from six, those with at most 2T/n paint commands).
 From six it also races the folded scan (folded.py), which spreads the index
 over rows and columns and spends a letter only on one answer's rows.  That
 ships balanced tables from seven, and no corridor over about 6 sqrt T cells
-beats it.  Generated templates can reverse setters to move a contrasting
-prefix block next to the start of the corridor.  Interchangeable inputs
-share a weight in a second set of corridors, so a symmetric table walks its
-answers by count.
+beats it.  Interchangeable inputs share a weight in a second set of
+corridors, so a symmetric table walks its answers by count.
 
 Size:
     O(T) characters. n=10 parity: 98 chars. n=10 and: 58 chars.
@@ -48,7 +46,6 @@ from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, near_unanimity
 from esolangs.generation.projection import (
     WeightedLookup,
-    background_prefixes,
     counted_lookups,
     input_weights,
 )
@@ -65,7 +62,6 @@ from esolangs.languages.a_painter_ant.folded import folded
 __all__ = ["a_painter_ant"]
 
 _INPUT = InputSlot(1, PAIR)
-_FLIPPED_INPUT = InputSlot(1, (PAIR[1], PAIR[0]))
 
 
 def a_painter_ant(truth_table: str) -> str:
@@ -73,7 +69,7 @@ def a_painter_ant(truth_table: str) -> str:
     return _program(truth_table).source
 
 
-def _program(truth_table: str, *, reindex: bool = False) -> TemplateLayout:
+def _program(truth_table: str) -> TemplateLayout:
     """Build the indexed corridor or a constant origin with input resets."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
@@ -98,10 +94,6 @@ def _program(truth_table: str, *, reindex: bool = False) -> TemplateLayout:
         if sum(map(bool, weights)) >= 3:
             scans = (folded(table, weights, _INPUT, marked=bit) for bit in "01")
             candidates = chain(candidates, scans)
-        if reindex:
-            candidates = chain(
-                candidates, _prefix_corridors(table, weights, paint_limit)
-            )
     # Interchangeable inputs share a weight, a class of g a digit of g + 1
     # values: majority at n=12 6,917 -> 82 chars.
     for counted in counted_lookups(WeightedLookup(weights, table)):
@@ -126,26 +118,6 @@ def _corridors(
     for build in (_east, mirror):
         for invert in (False, True):
             yield build(table, weights, invert=invert)
-
-
-def _prefix_corridors(
-    table: str, weights: Sequence[int], paint_limit: int
-) -> Iterator[list[TemplateToken]]:
-    """Move a contrasting prefix block to index zero by reversing setters."""
-    for mask, last in background_prefixes(table):
-        if last + 2 > paint_limit:
-            continue
-        shifted = "".join(table[row ^ mask] for row in range(len(table)))
-        for invert in (False, True):
-            parts = _east(shifted, weights, invert=invert)
-            if (
-                sum(part.count("P") for part in parts if isinstance(part, str))
-                <= paint_limit
-            ):
-                setters = iter(
-                    _FLIPPED_INPUT if mask & weight else _INPUT for weight in weights
-                )
-                yield [next(setters) if part is _INPUT else part for part in parts]
 
 
 def _coordinate(table: str, weights: Sequence[int]) -> list[TemplateToken]:
@@ -245,4 +217,4 @@ def _westward_flipped(
 
 def a_painter_ant_request(request: GenerationRequest) -> TemplateLayout:
     """Emit source through the declared generation request interface."""
-    return _program(request.table, reindex=True)
+    return _program(request.table)

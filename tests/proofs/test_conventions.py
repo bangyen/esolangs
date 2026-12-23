@@ -82,10 +82,12 @@ def test_the_structural_conventions_hold_where_the_template_is_made() -> None:
 
 
 def _pair_tables(n: int) -> tuple[str, ...]:
-    """Tables whose routes differ most: constants, AND/OR and duals, random."""
+    """Tables whose routes differ most: constants, AND/OR, a block, random."""
     size = 1 << n
     rng = random.Random(n)
+    block = f"{rng.getrandbits(size):0{size}b}"[: size // 8]
     return (
+        block.rjust(size // 2, "0").ljust(size, "0"),
         "0" * size,
         "1" * size,
         "0" * (size - 1) + "1",
@@ -101,13 +103,15 @@ def test_one_pair_a_mode_whatever_the_table() -> None:
     """At one width and arity the (zero, one) pair never depends on the table.
 
     Emblema and 2D-Reverse once swapped the pair to read inputs inverted, so
-    the filler did the NOT (reverted 2026-12-22); Eval's constants and
-    Underload's routes each used their own pair.  A pair may follow the
+    the filler did the NOT (reverted 2026-12-22); A Painter Ant did on some
+    inputs, from six up, for a block between constant runs (removed
+    2026-12-23).  Eval's constants and Underload's routes each used their own
+    pair.  A pair may follow the
     width or n (Bitdeque's short load through n = 3), which the filler knows.
     """
     for name in _embedding():
         for options in ({}, {"width": 1}):
-            for n in (1, 2, 3, 5):
+            for n in (1, 2, 3, 5, 8):
                 pairs = {
                     pair
                     for table in _pair_tables(n)

@@ -10,7 +10,7 @@ admitted = 2026-08-13T22:20:56-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "embedded inputs walk by weight; long lookups scan answers in source, folded over rows and columns, and short corridors clamp constant runs, including prefix blocks moved to the corridor entrance by reversed setters"
+qualification = "embedded inputs walk by weight; long lookups scan answers in source, folded over rows and columns, and short corridors clamp constant runs"
 
 [generator_sizes]
 "00000001" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 30 }

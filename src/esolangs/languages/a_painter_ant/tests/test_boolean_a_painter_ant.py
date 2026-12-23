@@ -26,19 +26,6 @@ from tests.support.generator_support import assert_saved_rows
 from tests.support.witness_tables import parity as _parity
 
 
-@pytest.mark.medium
-def test_short_corridor_rebinds_a_prefix_block() -> None:
-    rng = Random(1847)
-    middle = "".join(rng.choice("01") for _ in range(256))[96:128]
-    table = "0" * 96 + middle + "0" * 128
-    language = esolangs.Language("A Painter Ant")
-    artifact = language.generate(table)
-    assert isinstance(artifact, esolangs.TemplateArtifact)
-    assert artifact.bindings.setters[:3] == (PAIR, PAIR[::-1], PAIR[::-1])
-    assert len(artifact.source) == 429 < len(a_painter_ant(table))
-    assert_saved_rows(language, artifact, table, range(len(table)))
-
-
 def _instantiate_apa(template: str, bits: list[int]) -> str:
     """Bind native source with explicitly declared setters."""
     bindings = esolangs.TemplateBindings(setters=(PAIR,) * len(bits))
