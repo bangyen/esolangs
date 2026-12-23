@@ -1,5 +1,8 @@
 """Tests for the IEBEL Boolean generator."""
 
+import random
+import re
+
 import pytest
 
 import esolangs
@@ -129,3 +132,17 @@ def test_a_symmetric_table_counts_then_scans_down() -> None:
     for r in range(512):
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
+
+
+@pytest.mark.parametrize("n", [2, 4, 6])
+def test_balanced_lines_share_columns(n: int) -> None:
+    """Every field ends in one column; the default is the same fields unpadded."""
+    table = format(random.Random(n).getrandbits(1 << n), f"0{1 << n}b")
+    plain = esolangs.generate("IEBEL", table).source
+    source = esolangs.generate("IEBEL", table, balance=True).source
+    assert "\n".join(" ".join(x.split()) for x in source.split("\n")) == plain
+    ends = {
+        tuple(match.end() for match in re.finditer(r"\S+", line))
+        for line in source.split("\n")
+    }
+    assert len(ends) == 1

@@ -184,6 +184,17 @@ def _graph(
     return by_level, kids
 
 
+def _aligned(program: str) -> str:
+    """Right-align the three fields of every line."""
+    rows = [line.split() for line in program.split("\n")]
+    widths = [max(map(len, column)) for column in zip(*rows, strict=True)]
+    return "\n".join(
+        " ".join(field.rjust(width) for field, width in zip(row, widths, strict=True))
+        for row in rows
+    )
+
+
 def iebel_request(request: GenerationRequest) -> Program:
-    """Emit source through the declared generation request interface."""
-    return iebel(request.table)
+    """Emit source; balanced output lines its fields up in columns."""
+    text = iebel(request.table)
+    return _aligned(text) if request.balance else text

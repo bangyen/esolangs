@@ -83,6 +83,9 @@ construction = "esolangs.languages.iebel.generator:iebel_request"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 notes = "A load line holds eight rows as a byte, where a word bank spends a dispatch line and the decoder of its 256 words. The chosen register is copied by counting it down, then halved once a step of the last three inputs. Random tables: 15.2% n=6, 35.2% n=7, 39.8% n=8, 45.0% n=10, 50.8% n=12, 26.4% n=14, 9.9% n=16. It runs about 6,200 commands at most where 3n+2 sufficed. The word banks stay: they win at n=13 on four to eight kinds of nibble and from n=23, where their words reach 16 rows; their 32 selectors and the decoder's even addresses are archived under selector_banks."
 
+[balance_growth]
+wall = "a line is one instruction a b c with a, b in 0-255 (interpreter.py) and any c past the last line only halting, so it carries O(log L) bits; T table bits need L >= c*T/log T lines, so the side 2*L gives area >= c*T**2/log**2 T (measured T**1.53 from n=10 to 12, 2026-12-23)"
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.iebel.generator:iebel_request"
