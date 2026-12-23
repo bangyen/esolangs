@@ -116,13 +116,14 @@ class TestTaglate:
 
     def test_tables_ignoring_inputs_shrink(self) -> None:
         """A table that ignores inputs is emitted as the smaller table."""
-        full = len(boolean.taglate("10010110"))  # depends on all three
+        full = len(boolean.taglate("00101101"))  # depends on all three
         for table in ("11110000", "11001100", "10101010", "00000000"):
             assert 4 * len(boolean.taglate(table)) < full, table
 
     def test_gapped_dependencies_reduce_without_reordering_inputs(self) -> None:
         """Every n=3 function of inputs 0 and 2 uses the small program."""
-        assert_analysis_complement("Taglate", "read_at", "0110")
+        # Not symmetric: XOR would take the counted leaf, which reads no rows.
+        assert_analysis_complement("Taglate", "read_at", "0100")
         tables = (
             "00000101",
             "00001010",
@@ -135,7 +136,8 @@ class TestTaglate:
             "11110101",
             "11111010",
         )
-        full = len(boolean.taglate("10010110"))
+        # All three inputs, no two interchangeable: the halving's 45 chars.
+        full = len(boolean.taglate("00101101"))
         for table in tables:
             program = boolean.taglate(table)
             assert len(program) < full, table
@@ -148,7 +150,7 @@ class TestTaglate:
         """A dependency set of three in n=5 is built over three inputs."""
         table = "".join(bit * 4 for bit in "01101001")
         program = boolean.taglate(table)
-        assert len(program) == 49
+        assert len(program) == 38
         for combo in range(32):
             bits = [str((combo >> shift) & 1) for shift in (4, 3, 2, 1, 0)]
             assert run_taglate(program, bits) == table[combo], bits
@@ -277,7 +279,7 @@ def _check_three_input_bounds() -> None:
             assert io.getvalue() == table[row]
             assert io.reads == 3
             assert io.past_end == 0
-    assert total == 10916
+    assert total == 10588
     # Reversing a leaf's bit order must fail this asymmetric table.
     seed, commands = _taglate_raw("0001").split("\n")
     mutant = seed[:-1] + chr(0x10000 + (0b1000 << 12)) + "\n" + commands
