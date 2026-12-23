@@ -49,7 +49,7 @@ from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import (
     WeightedLookup,
-    counted_lookup,
+    counted_lookups,
     input_weights,
     symmetric_lookup,
 )
@@ -429,8 +429,8 @@ def tubes(truth_table: str) -> str:
     symmetric = symmetric_lookup(projected)
     if symmetric is not None:
         candidates.append(symmetric)
-    elif (classed := counted_lookup(projected)) is not None:
-        candidates.append(classed)
+    else:
+        candidates += counted_lookups(projected)
     diagram = _diagram(truth_table)
     lookup = min(map(_draw, candidates), key=len)
     planes = (
