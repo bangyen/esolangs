@@ -495,7 +495,9 @@ def _tree(truth_table: str, *, share_output: bool = False) -> str:
     def ignored(depth: int, index: int) -> int:
         """How many inputs in a row the subtree here ignores."""
         count = 0
-        while depth + 1 < len(ids) and len({*ids[depth + 1][index * 2 :][:2]}) == 1:
+        while depth + 1 < len(ids) and (
+            ids[depth + 1][index * 2] == ids[depth + 1][index * 2 + 1]
+        ):
             depth, index, count = depth + 1, index * 2, count + 1
         return count
 

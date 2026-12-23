@@ -361,7 +361,7 @@ def _dag_source(
     order = _chains(name(top, diagram.root), kids, terminals)
     for at, (label, follows) in enumerate(order):
         lines.extend(blocks[label])
-        lines.extend(_joins(label, order[at + 1 :], terminals))
+        lines.extend(_joins(label, order[at + 1 : at + 2], terminals))
         if label in kids:
             exits = guards.get(label, (_ASCII_ZERO, _ASCII_ONE))
             for char, child in zip(exits, kids[label], strict=True):
@@ -372,12 +372,16 @@ def _dag_source(
 
 
 def _joins(
-    label: str, rest: list[tuple[str, str]], terminals: tuple[str, ...]
+    label: str, after: list[tuple[str, str]], terminals: tuple[str, ...]
 ) -> list[str]:
-    """Return the jumps ``out_1`` and ``out_read`` need where not adjacent."""
+    """Return the jumps ``out_1`` and ``out_read`` need where not adjacent.
+
+    ``after`` is the next block alone, if any: a copy of all the later ones
+    a block was quadratic.
+    """
     if label == "out_1" and "out_read" in terminals:
-        return [] if rest and rest[0][0] == "out_read" else ["if 49 goto @out_read"]
-    if label == "out_read" and rest:
+        return [] if after and after[0][0] == "out_read" else ["if 49 goto @out_read"]
+    if label == "out_read" and after:
         return ["if 48 goto @done", "if 49 goto @done"]
     return []
 

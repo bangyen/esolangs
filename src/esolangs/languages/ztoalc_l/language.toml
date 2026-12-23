@@ -68,7 +68,6 @@ notes = "Through n = 10 stage 2's floor is 2^9, not 2^10: the fixed fill block (
 [catalogue]
 folding_constant = "a constant table folds to a read chain and one print (146 chars at n=8); a constant span inside a table is one subfunction id that every prefix row in it names, so its rows keep their four lines each in the prefix sweep, whose positions are fixed by n"
 folding_ignored = "inputs arrive as one character stream that loop 1 reads n - m at a time into x by doubling, then loop 2 m at a time; an ignored input still takes its read, and dropping it from the table would need a loop body that reads without doubling, with a corridor of its own, which this construction does not build"
-sharing_exempt = "stage 2 already shares subfunctions: the D distinct ones set its width.  The prefix sweep's R rows and the blank lines up to P1 + 4R are fixed by n, so a repeated table emits the size of a distinct one"
 
 [audits]
 # Clean-room interpreter from page rev. 195222 alone (notes/blind/ztoalc_l):
