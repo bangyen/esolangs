@@ -1,5 +1,7 @@
 """bitwise_cyclic_tag generator tests."""
 
+import random
+
 import pytest
 
 import esolangs
@@ -15,7 +17,6 @@ from esolangs.runtime.io import ScriptedIO
 from tests.generators.reader_support import _TABLES
 from tests.proofs._locality import worst_commands
 from tests.support.evaluation import _evaluate
-from tests.support.witness_tables import parity as _parity
 from tests.support.witness_tables import row_bits as _bits
 
 
@@ -57,6 +58,16 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
 
 
 @pytest.mark.medium
+def _rigid(n: int) -> str:
+    """Random 0's table: at n = 2, 3, 4, 6, 8 no two inputs interchange.
+
+    A walk that counts ships any table with a class of them.
+    """
+    if n == 1:
+        return "01"
+    return format(random.Random(0).getrandbits(1 << n), f"0{1 << n}b")
+
+
 def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
     """Size is the blocks' from three inputs, the walk's below.
 
@@ -70,8 +81,7 @@ def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
         size = 2 * rows + d * d + 6 * d + 4 * b + 2 * n + 6
         if n < 3:
             size = 13 * rows // 2 + 2 * n + 3
-        # A zero second-last row leaves the table asymmetric from two inputs.
-        table = "1" * (rows - 2) + "01"
+        table = _rigid(n)
         assert len(boolean.bitwise_cyclic_tag(table)) == size
         assert len(boolean.bitwise_cyclic_tag("0" * rows)) < size
 
@@ -82,10 +92,7 @@ def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
     Below three inputs a run ends on its row; the blocks end a delay after it.
     """
     for n in (1, 2, 3, 6):
-        # Flipping row 1 keeps the positional lookup from two inputs.
-        table = _parity(n)
-        if n > 1:
-            table = table[0] + str(1 - int(table[1])) + table[2:]
+        table = _rigid(n)
         rows, counts = 2**n, []
         for row in range(rows):
             machine = BctMachine(_bct_program(table, row), ScriptedIO(""))
@@ -167,10 +174,11 @@ def test_worst_sampled_table_meets_the_locality_floor(n: int) -> None:
 def _check_diagram_at_n14() -> None:
     """Twice the tag productions plus one ``0`` each beats the blocks."""
     from esolangs.generation.tag_diagram import TagDiagram
-    from tests.support.witness_tables import mod3_narrow
+    from tests.support.witness_tables import narrow_automaton
 
+    # No two of its inputs interchange; mod3_narrow's fall in two classes.
     n = 14
-    table = mod3_narrow(n)
+    table = narrow_automaton(n, 4, 1)
     plan = TagDiagram(n, list(range(n)), table, boolean._INPUT)
     template = esolangs.generate("Bitwise Cyclic Tag", table)
     assert template.source == boolean._compiled(plan.productions(), plan.queue()).source

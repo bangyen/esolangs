@@ -12,7 +12,9 @@ the next ``1`` when 1), so the walk arrives at cell ``index // 2``; the sentinel
 fires ``a`` or, two zeros later, ``b``, and the trailing ``00`` eats a 1 answer
 so no indexed row cascades; a 0 answer is inert and the next delete eats it.
 Symmetric tables, also on their essential inputs alone, walk to their count
-of set bits.
+of set bits; inputs the table cannot tell apart otherwise share a weight, and
+the walk arrives at a count a class: the even inputs' count above the odd
+ones' at n=10 is 487 chars against 2,682, a table no named witness reaches.
 Constants delete the embedded inputs and a literal answer with a cyclic ``0``.
 Emission is ``program,data``.
 
@@ -34,7 +36,13 @@ from collections.abc import Iterable
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.projection import essential_inputs, input_weights, read_at
+from esolangs.generation.projection import (
+    WeightedLookup,
+    counted_lookup,
+    essential_inputs,
+    input_weights,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
 from esolangs.generation.tag_diagram import TagDiagram
@@ -69,15 +77,19 @@ def _layout(truth_table: str) -> TemplateLayout:
         return layout_fragments(("0,", *(_INPUT,) * n, bit))
     counted = None
     used = essential_inputs(truth_table, n)
-    outputs = counted_outputs(read_at(truth_table, used, n), len(used))
+    weights, table = lookup = input_weights(truth_table, n)
+    outputs = counted_outputs(table, len(used))
+    classed = counted_lookup(lookup) if outputs is None else None
     if outputs is not None:
-        # A set bit advances one complete two-row cell; use its first entry.
+        classed = WeightedLookup(tuple(map(bool, weights)), outputs)
+    if classed is not None:
+        # A set bit advances a complete two-row cell a unit of its weight,
+        # interchangeable inputs sharing one; use each cell's first entry.
         # An ignored input appends nothing: its command is a bare ``0``.
-        reads = "".join(_read(2) if i in used else _read(0) for i in range(n))
-        rows = "".join("1" + answer + "00100" for answer in outputs)
+        reads = "".join(_read(2 * weight) for weight in classed.weights)
+        rows = "".join("1" + answer + "00100" for answer in classed.table)
         counted = layout_fragments((f"{reads}110{rows},", *(_INPUT,) * n, _SENTINEL))
     # An ignored input appends nothing either way: its command is a bare ``0``.
-    weights, table = input_weights(truth_table, n)
     reads = "".join(_read(weight) for weight in weights)
     rows = "".join(
         "1" + table[i] + "0" + table[i + 1] + "100" for i in range(0, len(table), 2)
