@@ -35,7 +35,8 @@ def _check_shared_terms() -> None:
     from tests.support.witness_tables import mod3_narrow, narrow_automaton
 
     for table, rows in (
-        (mod3_narrow(7), None),
+        # Below n=12 its two classes of inputs ship the stepped sum instead.
+        (mod3_narrow(12), (0, 1_365, 2_730, 4_095)),
         (narrow_automaton(8, 4, 1), None),
         (mod3_narrow(16), (0, 21_845, 43_690, 65_535)),
     ):
@@ -47,7 +48,7 @@ def _check_shared_terms() -> None:
         )
         assert steps == len(source)
         if rows is not None:
-            assert len(generator._unshared(table, n)) == 251_214
+            assert len(generator._tree(table, n)) == {12: 15_694, 16: 251_214}[n]
 
 
 def _check_constants() -> None:
