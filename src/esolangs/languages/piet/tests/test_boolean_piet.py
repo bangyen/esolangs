@@ -84,7 +84,7 @@ def test_every_three_input_function_executes_through_png() -> None:
         for row in range(8):
             stdin = "".join(f"{bit}\n" for bit in f"{row:03b}")
             assert run("Piet", program, stdin=stdin).unwrap().output == truth_table[row]
-    assert total == 9_380
+    assert total == 8_622
 
 
 @pytest.mark.slow
@@ -108,15 +108,18 @@ def _check_shared_route() -> None:
     """The shared route answers through PNG and its bounds are exact."""
     from esolangs.languages.piet.shared import shared_bounds, shared_piet
     from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow
 
-    table = mod3_narrow(9)
+    def adjacent_ones(n: int) -> str:
+        """Three subtables a level, and no two inputs interchange."""
+        return "".join(str(int("11" in f"{row:0{n}b}")) for row in range(1 << n))
+
+    table = adjacent_ones(9)
     image = shared_piet(table)
     assert image is not None
     assert generate(table) == image
     assert shared_bounds(image, 9) == measure("Piet", table, written=True)
     assert _evaluate("Piet", Raster.from_png(image.to_png()), inputs=9) == table
-    assert _codels(generate(mod3_narrow(16))) == 792
+    assert _codels(generate(adjacent_ones(16))) == 790
     # Positive control: the complement's route answers the complement.
     other = shared_piet(table.translate(str.maketrans("01", "10")))
     assert other is not None
@@ -323,7 +326,7 @@ def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
             )
             if inputs == 3:
                 total += score(image)[1]
-    assert total == 30_306
+    assert total == 24_721
 
 
 @pytest.mark.parametrize("width", [13, 19, 30])
@@ -360,6 +363,27 @@ def test_every_count_answers_every_profile(literal: int | None) -> None:
                     assert result.output == profile[ones], (profile, ones)
     assert min(forms) >= 1
     assert max(forms) >= 3
+
+
+@pytest.mark.parametrize(
+    ("classes", "codels"),
+    # Side by side, interleaved, around an ignored input, and three classes.
+    [("000111", 78), ("010101", 90), ("00-111", 72), ("001122", 116)],
+)
+def test_interchangeable_inputs_are_counted_by_class(classes: str, codels: int) -> None:
+    n = len(classes)
+    table = ""
+    for row in range(1 << n):
+        ones = [0, 0, 0]
+        for bit, name in zip(f"{row:0{n}b}", classes, strict=True):
+            if name != "-":
+                ones[int(name)] += int(bit)
+        table += str(int(ones[0] > ones[1] or ones[2] == 1))
+    image = esolangs.generate("Piet", table).source
+    assert sum(map(len, image.rows)) == codels
+    for options in ({}, {"width": 13}, {"balance": True}):
+        image = esolangs.generate("Piet", table, **options).source
+        assert _evaluate("Piet", image, inputs=n) == table
 
 
 def test_balance_folds_the_lookup_where_the_count_is_less_square() -> None:

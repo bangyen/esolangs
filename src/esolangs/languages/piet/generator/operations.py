@@ -9,10 +9,15 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from functools import cache
 from itertools import chain
-from math import isqrt
+from math import gcd, isqrt
 
-from esolangs.generation.lookup import counted_outputs, exceptional_row
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import exceptional_row
+from esolangs.generation.projection import (
+    InputProjection,
+    counted_lookup,
+    essential_inputs,
+    read_at,
+)
 from esolangs.raster import Raster
 from esolangs.runtime.codels import BLACK, COLOURS
 
@@ -119,26 +124,46 @@ def _period(outputs: str) -> int:
     )
 
 
+def _weighted_reads(weights: tuple[int, ...], literal: int | None) -> list[_Operation]:
+    """Read every input and leave the sum of the weights of the set ones.
+
+    The sum is held divided by the gcd of the weights read so far, so classes
+    side by side cost one multiplication between them, not one an input.
+    """
+    operations: list[_Operation] = []
+    scale = 0
+    for weight in weights:
+        common = gcd(scale, weight)
+        if scale > common:
+            operations += [*_number(scale // common, literal), _Operation(_MULTIPLY)]
+        operations.append(_Operation(_IN_NUMBER))
+        if not weight:
+            operations.append(_Operation(_POP))
+        elif scale:
+            if weight > common:
+                factor = _number(weight // common, literal)
+                operations += [*factor, _Operation(_MULTIPLY)]
+            operations.append(_Operation(_ADD))
+        scale = common
+    return operations
+
+
 def _counts(
     table: str, essential: list[int], inputs: int, literal: int | None
 ) -> Iterator[list[_Operation]]:
-    """Yield counts of the essential bits for a table symmetric in them.
+    """Yield counts of the set inputs in each class the table cannot tell apart.
 
-    The count c is taken as it is and, where the outputs by count repeat,
-    modulo their period.  Then a threshold, one count told from the rest, a
-    residue that is the answer, or the outputs themselves: pushed last first,
-    a column each, 0 as 2, and rolled up by c as :func:`_lookup`'s pairs.
+    One number c holds them, a digit a class (:func:`counted_lookup`).  It is
+    taken as it is and, where the outputs by c repeat, modulo their period.
+    Then a threshold, one count told from the rest, a residue that is the
+    answer, or the outputs themselves: pushed last first, a column each, 0 as
+    2, and rolled up by c as :func:`_lookup`'s pairs.
     """
-    outputs = counted_outputs(table, len(essential))
-    if outputs is None:
+    found = counted_lookup(InputProjection(inputs, tuple(essential), table).weighted())
+    if found is None:
         return
-    reads: list[_Operation] = []
-    for cell in range(inputs):
-        reads.append(_Operation(_IN_NUMBER))
-        if cell not in essential:
-            reads.append(_Operation(_POP))
-        elif cell != essential[0]:
-            reads.append(_Operation(_ADD))
+    weights, outputs = found
+    reads = _weighted_reads(weights, literal)
     for size in sorted({_period(outputs), len(outputs)}):
         count, kept = reads, outputs[:size]
         if size < len(outputs):
