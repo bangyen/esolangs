@@ -45,7 +45,7 @@ prints an eventually periodic sequence.
 
 ## With functions
 
-Halting is PSPACE-hard and in EXP. A diagram either is no program or halts within `W + 1` generations or never, but
+Halting is EXP-complete. A diagram either is no program or halts within `W + 1` generations or never, but
 which takes widths that nested calls compute.
 
 **A diagram that parses never raises.** To give each wiring its width, parsing runs each call on zeros of
@@ -53,17 +53,33 @@ its input widths (`_check_widths`). What a call can raise depends only on widths
 width, a split of one wire, a `%` that removes every wire, a body that does not settle or prints no bits. Its real
 bits change none of these. So once a diagram parses, the bound above holds.
 
-**Hard.** A width can be computed: `>` adds, `<` halves, the upper half rounded down and the lower up, and `%` takes one
-from another, failing below 1. Take a formula with quantifiers over `x_1, ..., x_n` and clauses. The width
-`2^n + Σ b_i 2^(i - 1)` holds an assignment.
+**Hard.** A width can be computed: `>` adds, `<` halves, rounded down on its upper side, and `%` takes one from another, failing
+below 1. Two widths cannot be chosen between by a third, as all three are linear but for the rounding. So the machine is one that
+does the same to its long widths at each step.
 
-- A function for `x_i` calls the next at its width and at that plus `2^(i - 1)`, and halves the sum of the two answers:
-  rounded down for `∀`, up for `∃`.
-- The last finds each bit plus 2 as `x + 2 - 2 ⌊x / 2⌋`, then halves `x`. On values 2 and 3, half the sum rounded up
-  is OR, rounded down is AND, and `5 - v` is NOT.
+A *sweeper* goes along a tape of `2^l` cells and back, a cell a step, `2^k` times in all. Each step takes the symbol and the state to a
+symbol to write and a state. It does what a Turing machine does on as many cells. A cell can hold the head and its state, and the
+ends of the tape are marked, so the sweeper's state knows its direction. Of a move against it, it leaves a note in the cell, and makes it on
+the way back. So each step of the Turing machine takes at most two sweeps. Once that accepts, the sweeper stays in its last state.
 
-The diagram takes 2 off the answer, which fails iff the formula is false, and holds a loop that runs forever. Its size is
-polynomial in the formula's.
+With `2^c` symbols, three widths hold it:
+
+- `x` has the cells ahead, `c` bits for each, with the next one lowest and a 1 above all. `y` has those behind in the same way.
+- `s` is the state and 1.
+
+*A step.* The next cell is `x - 2^c ⌊x / 2^c⌋`, with 1 added first, as no width is 0. Then `x` becomes `⌊x / 2^c⌋` and `y` becomes `2^c y` and the symbol that
+is written. That and the state come from a table, at the place `v` that is `2^c` times the state plus the cell. It is a sum of steps, one for each entry `a`, as
+`⌊(v - a) / 2^h⌋ + 4` is 4 if `v >= a` and else 3, for `2^h` above the size of the table.
+
+*Many steps.* Three functions of `x`, `y` and `s` give the three widths after a step. Three more call them and then
+one of them on the results, which is two steps. So `3 l` more make a sweep. That leaves 1 for `x`, so the next goes back
+if `x` and `y` change places, and `3 k` more make `2^k` sweeps. The first `x` is `2^(c 2^l)`, by `l + 1` functions of one width, plus
+the input and the mark at the far end.
+
+The diagram takes the number of the last state off `s`, which fails iff the sweeper is in another, and holds a loop that runs forever. So it is
+a program iff the machine accepts, and then never halts. Its size is polynomial in `l`, `k` and the input's length. ∎
+
+Since EXP is larger than P, no method decides this in polynomial time.
 
 **In EXP.** Calls do not recurse, so with `F` functions they nest at most `F` deep, and a body of `s` gates makes at most `s^F`
 calls in all. A gate's width is at most the sum of its inputs', and a body prints at most `W + 1` generations of its wirings.
@@ -74,5 +90,5 @@ bits. Run every call with its widths as numbers, each for `W + 2` generations. �
 mutates the page's circuits and runs each on all its inputs. A wider run of
 6,487 valid ones found no presence that moved with the input, while values did in
 6,307; 2,451 never halt. The bound held for all valid ones of another 40,000
-mutants, and the test compiles 150 circuits and 40 formulas of up to three
-variables, 13 false and 27 true, of which a control with the quantifiers swapped answers 21 wrong.
+mutants, and the test compiles 150 circuits. It also compiles 26 random sweepers with 2 or 3 states, 2 or 4 symbols and up to 8 cells and 8 sweeps, and
+compares each with a simulator. The control is the same sweeper unable to write, which gives 6 of them the other answer.

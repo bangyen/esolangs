@@ -11,7 +11,7 @@ widely: some finite-state ones are the hardest.
 | Flipscript, Smallfuck | PSPACE-complete | the same | a bounded amount of memory for each character |
 | BFStack, Bifunge | P-complete | the same | one stack |
 | Circuit Diagram, without functions | P-complete | the same | [a value that lasts `W` generations lasts forever](circuit-diagram-halting.md) |
-| Circuit Diagram, with functions | PSPACE-hard, in EXP | the same | [nested calls compute widths](circuit-diagram-halting.md#with-functions), which parsing checks |
+| Circuit Diagram, with functions | EXP-complete | the same | [nested calls compute widths](circuit-diagram-halting.md#with-functions) as long as a tape, which parsing checks |
 | Minsky Swap | L-complete | the same | one large counter |
 | Clockwise | L-complete | NL-complete | one counter; `?` joins two ways |
 | IEBEL | L-complete | NL-complete | 256 registers of a byte; jumps follow a path |
@@ -23,7 +23,8 @@ widely: some finite-state ones are the hardest.
 PSPACE is what a polynomial amount of memory decides, EXPSPACE an exponential one, and L
 a logarithmic one. LOGDCFL is L with a stack, in polynomial time. It lies between L and P. EXPSPACE is strictly larger than PSPACE, and PSPACE than L. So no
 method decides Decleq or Vines in polynomial memory, and for Flipscript or Smallfuck a
-polynomial-time one would mean P = PSPACE.
+polynomial-time one would mean P = PSPACE. EXP is what exponential time decides. It is strictly larger than P, so for
+Circuit Diagram with functions there is none.
 
 ## The hard machine
 
@@ -257,7 +258,7 @@ read once, which a machine with one counter can guess.
 | Flipscript | rings of 1 and 7 cells, 20 machines each |
 | Decleq | rings of 4 and 300 cells, 20 machines each |
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
-| Circuit Diagram | 150 circuits; 40 formulas with functions |
+| Circuit Diagram | 150 circuits; 26 sweepers with functions |
 | BFStack, Bifunge | 60 circuits each |
 | Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs |
 | IEBEL | 200 graphs of 3 to 9 nodes with two ways out of each |

@@ -632,7 +632,7 @@ the minority answer only, then default to the other, through n = 4.
 Every language has a proof of its class: 92 are
 [Turing complete](turing-completeness.md), each with a compiler that runs, and 17 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
-exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
+exponential memory: it is EXPSPACE-complete for Decleq and Vines, EXP-complete for Circuit Diagram with functions and PSPACE-complete for
 Flipscript and Smallfuck. [79 of the 92](efficiency.md) run Turing machines with a polynomial slowdown, and
 [some need only one number](fewest-resources.md).
 
@@ -670,7 +670,7 @@ Where that contradicts the wiki or answers a question it leaves open:
   input](circuit-diagram-halting.md) under this package's reading, in which
   functions do not recurse. Without functions a run halts within one generation more than it has
   wirings, or never. With them that still holds once a diagram parses, but whether it does is
-  [PSPACE-hard](circuit-diagram-halting.md#with-functions): nested calls compute widths.
+  [EXP-complete](circuit-diagram-halting.md#with-functions): nested calls compute widths.
 - COD's halting problem is [decidable](cod-halting-decidable.md) under this
   package's reading, in which cods that meet raise: each cod is a one-counter
   machine. [Its class](weaker-classes.md#cod) depends on the input: exactly

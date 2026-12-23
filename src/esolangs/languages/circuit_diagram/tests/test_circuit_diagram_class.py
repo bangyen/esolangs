@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import random
 from itertools import product
-from typing import Literal
+from typing import NamedTuple
+
+import pytest
 
 from esolangs.languages.circuit_diagram.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
@@ -141,134 +143,230 @@ def test_it_evaluates_circuits() -> None:
 
 #: An operation on widths, by the values before it: ``("in", name)``,
 #: ``("const", w)``, ``("add", i, j)``, ``("sub", i, j)`` for the ith less the jth,
-#: ``("lo", i)`` and ``("hi", i)`` for half of it, rounded down or up,
-#: ``("call", name, i)`` and ``("out", i)``.
-type _Op = tuple[str] | tuple[str, int | str] | tuple[str, int | str, int]
+#: ``("half", i)`` for half of it, rounded down, ``("call", name, i, ...)`` with up to
+#: three and ``("out", i)``.
+type _Op = tuple[str | int, ...]
 
 
 def _lay(ops: list[_Op]) -> list[str]:
     """Return rows that compute ``ops`` on widths and print the last.
 
     Each value has a row, and gates lie below them, as in ``compile_circuit``.  A
-    call puts the input's width in place of its name, which moves the rest of
-    the line, so an input has a line of its own that ends in dots over its row.
+    call puts an input's width in place of its name, which moves the rest of the
+    line, so the name is the last thing on it.
     """
     values = [k for k, op in enumerate(ops) if op[0] != "out"]
-    top = int(ops[0][0] == "in")
-    row = {k: 2 * n + top for n, k in enumerate(values)}
+    row = {k: 2 * n for n, k in enumerate(values)}
     gates = [k for k, op in enumerate(ops) if op[0] not in ("in", "const")]
-    bottom = 2 * len(values) + 2 + top
+    bottom = 2 * len(values) + 2
     cells: dict[tuple[int, int], str] = {}
     taps: dict[int, list[int]] = {k: [] for k in values}
 
-    def wire(k: object, col: int, end: int) -> None:
+    def wire(k: str | int, col: int, end: int) -> None:
         assert isinstance(k, int)
         taps[k].append(col)
         cells.update({(r, col): "|" for r in range(row[k] + 1, end)})
 
     for n, k in enumerate(gates):
         kind, *args = ops[k]
-        g = 10 * n + 14
+        g = 12 * n + 16
+        name: str | int
         if kind == "call":
             name, *args = args
+            # From the top, a gate's inputs are the second, first and third here.
+            args[:2] = reversed(args[:2])
         else:
-            name = {"add": ">", "sub": "%", "lo": "<", "hi": "<", "out": ":"}[kind]
+            assert isinstance(kind, str)
+            name = {"add": ">", "sub": "%", "half": "<", "out": ":"}[kind]
         wire(args[0], g - 4, bottom)
         cells |= {(bottom, g - 4): ".", (bottom, g): str(name)}
         cells |= {(bottom, g - back): "-" for back in (3, 2, 1)}
-        if len(args) == 2:
+        if len(args) > 1:
             wire(args[1], g - 2, bottom - 2)
             cells |= {(bottom - 2, g - 2): ".", (bottom - 1, g - 1): "\\"}
-        if kind in ("lo", "hi"):
-            # Both halves come out on the diagonals.
+        if len(args) > 2:
+            wire(args[2], g - 6, bottom + 2)
+            cells |= {(bottom + 2, g - 6 + c): char for c, char in enumerate(".---.")}
+            cells[bottom + 1, g - 1] = "/"
+        if kind == "half":
+            # Both halves come out on the diagonals, and the upper is the smaller.
             cells |= {(bottom - 1, g + 1): ".", (bottom + 1, g + 1): "."}
-            if kind == "lo":
-                wire(k, g + 1, bottom - 1)
-            else:
-                cells |= {(bottom + 1, g + 2): "-", (bottom + 1, g + 3): "."}
-                wire(k, g + 3, bottom + 1)
+            wire(k, g + 1, bottom - 1)
         elif kind != "out":
             cells |= {(bottom, g + 1): "-", (bottom, g + 2): "."}
             wire(k, g + 2, bottom)
+    right = 12 * len(gates) + 16
     for k in values:
-        if not taps[k]:
-            continue
-        start = min(taps[k])
+        start, end = min(taps[k], default=0), max(taps[k], default=-1)
         if ops[k][0] == "in":
-            cells |= {(0, c): char for c, char in enumerate(f"-{ops[k][-1]}-......")}
-            cells[row[k], 6] = "."
-            start = 7
+            label = f"-{ops[k][1]}-"
+            cells |= {(row[k], right + c): char for c, char in enumerate(label)}
+            start, end = 0, right - 1
         elif ops[k][0] == "const":
-            head = f"(-{ops[k][-1]}-"
+            head = f"(-{ops[k][1]}-"
             cells |= {(row[k], c): char for c, char in enumerate(head)}
             start = len(head)
-        for col in range(start, max(taps[k]) + 1):
+        for col in range(start, end + 1):
             place = row[k], col
             cells[place] = "." if col in taps[k] else "=" if place in cells else "-"
     return [
-        "".join(cells.get((r, c), " ") for c in range(10 * len(gates) + 15)).rstrip()
-        for r in range(bottom + 2)
+        "".join(cells.get((r, c), " ") for c in range(right + 3)).rstrip()
+        for r in range(bottom + 3)
     ]
 
 
-type _Clause = list[tuple[int, bool]]
+class _Sweeper(NamedTuple):
+    """A machine whose head goes along a tape and back, a cell a step.
 
-
-def compile_qbf(quantifiers: str, clauses: list[_Clause]) -> list[str]:
-    """Return a diagram that is a program iff the formula is true, and then runs
-    forever.
-
-    ``quantifiers`` has ``A`` or ``E`` for each variable, and each clause is of
-    literals, a variable and whether it is positive.  A function for each
-    variable calls the next one at two widths, for it 0 and 1.  The last
-    takes the bits of the width and returns the formula, 3 for true and 2 for
-    false, as ``(u + v) / 2`` rounded down is AND and rounded up is OR.
+    ``table`` gives what to write and the next state, by the state and the symbol.
     """
-    count = len(quantifiers)
-    names = "bcdefghjkm"
-    ops: list[_Op] = [("in", "n"), ("const", 2), ("const", 5)]
 
-    def put(op: _Op) -> int:
-        ops.append(op)
-        return len(ops) - 1
-
-    bits, rest = [], 0
-    for _ in range(count):
-        half = put(("lo", rest))
-        bits.append(put(("sub", put(("add", rest, 1)), put(("add", half, half)))))
-        rest = half
-
-    def fold(values: list[int], kind: Literal["lo", "hi"]) -> int:
-        out = values[0]
-        for other in values[1:]:
-            out = put((kind, put(("add", out, other))))
-        return out
-
-    literals = [
-        [bits[var] if positive else put(("sub", 2, bits[var])) for var, positive in c]
-        for c in clauses
-    ]
-    ops.append(("out", fold([fold(c, "hi") for c in literals], "lo")))
-    rows = ["{" + names[count], *_lay(ops), "}"]
-    for var in reversed(range(count)):
-        then = names[var + 1]
-        kind = "lo" if quantifiers[var] == "A" else "hi"
-        ops = [("in", "n"), ("const", 2**var), ("call", then, 0), ("add", 0, 1)]
-        ops += [("call", then, 3), ("add", 2, 4), (kind, 5), ("out", 6)]
-        rows += ["{" + names[var], *_lay(ops), "}"]
-    # The width is 2^count with the bits below, and the end takes 2 off.  A
-    # flip-flop below runs forever.
-    ops = [("const", 2**count), ("const", 2), ("call", names[0], 0), ("sub", 2, 1)]
-    return rows + _lay([*ops, ("out", 3)]) + grid("circuit_diagram", "flip_flop.txt")
+    states: int
+    symbols: int
+    table: dict[tuple[int, int], tuple[int, int]]
 
 
-def _true(
-    quantifiers: str, clauses: list[_Clause], bits: tuple[bool, ...] = ()
-) -> bool:
-    if len(bits) == len(quantifiers):
-        return all(any(bits[var] == positive for var, positive in c) for c in clauses)
-    both = [_true(quantifiers, clauses, (*bits, bit)) for bit in (False, True)]
-    return all(both) if quantifiers[len(bits)] == "A" else any(both)
+def _sweep(machine: _Sweeper, tape: list[int], sweeps: int) -> int:
+    """Return the state after that many sweeps from state 0."""
+    state, tape = 0, list(tape)
+    for _ in range(sweeps):
+        for place, symbol in enumerate(tape):
+            tape[place], state = machine.table[state, symbol]
+        tape.reverse()
+    return state
+
+
+class _Body:
+    """A function's operations on widths."""
+
+    def __init__(self, *labels: str) -> None:
+        self.ops: list[_Op] = [("in", label) for label in labels]
+
+    def put(self, *op: str | int) -> int:
+        self.ops.append(op)
+        return len(self.ops) - 1
+
+    def times(self, k: int, factor: int) -> int:
+        """Return a value times at least 1, by doubling."""
+        total = None
+        while factor:
+            if factor % 2:
+                total = k if total is None else self.put("add", total, k)
+            factor //= 2
+            if factor:
+                k = self.put("add", k, k)
+        assert total is not None
+        return total
+
+    def halve(self, k: int, times: int) -> int:
+        for _ in range(times):
+            k = self.put("half", k)
+        return k
+
+    def look(self, place: int, offset: int, results: list[int]) -> int:
+        """Return 1 more than ``results[place - offset]``.
+
+        It is a sum of steps: ``(place - offset - at) / 2^h + 4``, rounded down, is 4
+        from ``at`` on and 3 before.
+        """
+        high = len(results).bit_length()
+        assert offset <= 2**high + 1
+        rises: list[int] = []
+        falls: list[int] = []
+        for at in range(1, len(results)):
+            change = results[at] - results[at - 1]
+            if change:
+                shift = self.put("const", 4 * 2**high - offset - at)
+                step = self.halve(self.put("add", place, shift), high)
+                (rises if change > 0 else falls).append(self.times(step, abs(change)))
+        # The 3s add up to three times the last result less the first.
+        spare = 3 * results[-1] + 1
+        total = self.put("const", 1 + 4 * results[0] + 1)
+        for step in rises:
+            total = self.put("add", total, step)
+        for step in falls:
+            total = self.put("sub", total, step)
+        return self.put("sub", total, self.put("const", spare))
+
+
+def compile_sweeper(
+    machine: _Sweeper, tape: list[int], end: int, length: int, sweeps: int
+) -> list[str]:
+    """Return a diagram that is a program iff ``machine`` ends in its last state, and
+    then runs forever.
+
+    It makes ``2^sweeps`` sweeps of ``2^length`` cells, the first of which are
+    ``tape`` and the last ``end``.  Two widths hold a part of the tape each, with the
+    nearest cell in the low bits and a 1 above all: the head takes a cell off one and
+    puts it on the other.  The third is the state and 1.  Any number of steps is three
+    functions of these, one for each.
+    """
+    names = iter("bcdefghjkmruvwyzBCDEFGHJKLMRSUVWYZ")
+    bits = (machine.symbols - 1).bit_length()
+    base = 2**bits
+    rows: list[str] = []
+
+    def define(body: _Body) -> str:
+        name = next(names)
+        result = len(body.ops) - 1
+        rows.extend(["{" + name, *_lay([*body.ops, ("out", result)]), "}"])
+        return name
+
+    def look(which: int) -> _Body:
+        """Return a body whose last value is 1 more than what the table gives."""
+        body = _Body("n", "p", "q")
+        taken = body.times(body.halve(0, bits), base)
+        cell = body.put("sub", body.put("add", 0, body.put("const", 1)), taken)
+        place = body.put("add", body.times(2, base), cell)
+        results = [
+            machine.table[state, symbol][which]
+            for state, symbol in product(range(machine.states), range(base))
+        ]
+        body.look(place, base + 1, results)
+        return body
+
+    def twice(before: list[str]) -> list[str]:
+        """Return the functions that do three functions two times."""
+        after = []
+        for last in before:
+            body = _Body("n", "p", "q")
+            middle = [body.put("call", name, 0, 1, 2) for name in before]
+            body.put("call", last, *middle)
+            after.append(define(body))
+        return after
+
+    take, put, turn = _Body("n", "p", "q"), look(0), look(1)
+    take.halve(0, bits)
+    # The symbol that is put has 1 too much.
+    more = put.put("add", len(put.ops) - 1, put.times(1, base))
+    put.put("sub", more, put.put("const", 1))
+    step = [define(body) for body in (take, put, turn)]
+    grow = _Body("n")
+    grow.times(0, base)
+    blank = define(grow)
+    for _ in range(length):
+        step = twice(step)
+        grow = _Body("n")
+        grow.put("call", blank, grow.put("call", blank, 0))
+        blank = define(grow)
+    # A sweep empties one part, and the next takes from the other.
+    step[:2] = reversed(step[:2])
+    for _ in range(sweeps):
+        step = twice(step)
+
+    main = _Body()
+    one = main.put("const", 1)
+    word = sum(symbol * base**place for place, symbol in enumerate(tape))
+    first = main.put("call", blank, one)
+    if end:
+        far = main.times(main.halve(first, bits), end)
+        first = main.put("add", first, far)
+    first = main.put("add", first, main.put("const", word + 1))
+    first = main.put("sub", first, one)
+    state = main.put("call", step[2], first, one, one)
+    state = main.put("sub", state, main.put("const", machine.states - 1))
+    main.put("out", state)
+    return [*rows, *_lay(main.ops), *grid("circuit_diagram", "flip_flop.txt")]
 
 
 def _is_program(rows: list[str]) -> bool:
@@ -279,23 +377,28 @@ def _is_program(rows: list[str]) -> bool:
     return True
 
 
-def test_whether_it_is_a_program_is_a_formula() -> None:
-    """The control is the formula with each quantifier the other way."""
+@pytest.mark.medium
+def test_whether_it_is_a_program_is_how_a_sweeper_ends() -> None:
+    """The control is the same machine with a tape that it cannot change."""
     rng = random.Random(1)
     count = [0, 0]
     caught = 0
-    for _ in range(40):
-        quantifiers = "".join(rng.choice("AE") for _ in range(rng.randint(1, 3)))
-        clauses = [
-            [(rng.randrange(len(quantifiers)), rng.random() < 0.5) for _ in range(3)]
-            for _ in range(rng.randint(1, 3))
-        ]
-        rows = compile_qbf(quantifiers, clauses)
-        true = _true(quantifiers, clauses)
-        assert _is_program(rows) == true, (quantifiers, clauses)
-        assert not true or not _halts(rows)
-        other = quantifiers.translate(str.maketrans("AE", "EA"))
-        caught += _true(other, clauses) != true
-        count[true] += 1
-    assert min(count) > 10, count
-    assert caught > 5, caught
+    # States, symbols, and the logarithms of the cells and the sweeps.
+    sizes = [(2, 2, 2, 1), (2, 2, 1, 2), (2, 2, 1, 1), (3, 2, 1, 1)]
+    for states, symbols, length, sweeps in [*sizes * 6, (2, 4, 1, 1), (2, 2, 3, 3)]:
+        reads = product(range(states), range(symbols))
+        table = {at: (rng.randrange(symbols), rng.randrange(states)) for at in reads}
+        machine = _Sweeper(states, symbols, table)
+        *tape, end = [rng.randrange(symbols) for _ in range(rng.randint(1, 2**length))]
+        rows = compile_sweeper(machine, tape, end, length, sweeps)
+        full = [*tape, *[0] * (2**length - 1 - len(tape)), end]
+        last = _sweep(machine, full, 2**sweeps) == states - 1
+        assert _is_program(rows) == last, (machine, tape, end, length, sweeps)
+        if last and length == 1 and not count[True]:
+            assert not _halts(rows)
+        stuck = {at: (at[1], to) for at, (_, to) in table.items()}
+        other = _sweep(machine._replace(table=stuck), full, 2**sweeps)
+        caught += (other == states - 1) != last
+        count[last] += 1
+    assert min(count) > 6, count
+    assert caught > 3, caught
