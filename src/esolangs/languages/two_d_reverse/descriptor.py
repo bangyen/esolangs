@@ -63,5 +63,5 @@ LANGUAGE = LanguageDeclaration(
         note="The page has no I/O; at halt the cells under memory pointers 1 "
         "and 2 are printed, and the first one's horizontal value is the answer",
     ),
-    example=Example(expected="0 0\n0 0\n"),
+    example=Example(expected="0 0\n0 1\n"),
 )

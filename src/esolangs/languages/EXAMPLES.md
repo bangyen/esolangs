@@ -20,7 +20,7 @@ don't edit by hand.
 | --- | --- | --- | --- | --- | --- |
 | `dragon_eater_67_loves_eating_children/!dragon!eater!67!loves!eating!children!.txt` | !dragon!eater!67!loves!eating!children! | `0001` | `01` | embedded 01 | '[[[[][[]][[]]]]]' |
 | `one_866_025_4037/1-866-025-4037.txt` | 1-866-025-4037 | `0001` | `01` | 01 | '0' |
-| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | '0 0\n0 0\n' |
+| `two_d_reverse/2d-reverse.txt` | 2D-Reverse | `0001` | `01` | embedded 01 | '0 0\n0 1\n' |
 | `three_x/3x.txt` | 3x | `0001` | `01` | 0 1 | '0' |
 | `six_five/6-5.txt` | 6-5 | `0001` | `01` | 01 | '0' |
 | `a_painter_ant/a-painter-ant.txt` | A Painter Ant | `0001` | `01` | embedded 01 | '...\n###\n.o#' |

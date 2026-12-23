@@ -1,12 +1,15 @@
 """Tests for the 2D-Reverse interpreter: the page's examples and commands."""
 
+import random
 from itertools import permutations
 
 import pytest
 
+import esolangs
 from esolangs.exceptions import ProgramError
 from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
 from esolangs.languages.two_d_reverse.interpreter import _Machine, run
+from esolangs.limits import ExecutionLimits
 from esolangs.runtime.io import ScriptedIO
 
 _SWITCH = "  /+X+\\\n $X \\..@\n  \\.../"
@@ -107,3 +110,51 @@ def test_every_choice_of_cheap_pairs_decodes(commonest: tuple[str, str]) -> None
             for ch in str(template.source)
         )
         assert _out(code).startswith(f"{table[row]} 0\n")
+
+
+@pytest.mark.parametrize(
+    ("name", "chars"),
+    # Both signs; an ignored input between; two weights by turns; one weight;
+    # the one input itself.
+    [
+        ("less", 164),
+        ("ones", 42),
+        ("ignored", 45),
+        ("fifth", 77),
+        ("majority", 39),
+        ("one", 16),
+    ],
+)
+def test_a_signed_sum_picks_the_answer(name: str, chars: int) -> None:
+    answer = {
+        "less": lambda row: row >> 3 < row & 7,
+        "ones": lambda row: (row >> 3).bit_count() > (row & 7).bit_count(),
+        "ignored": lambda row: (row >> 4).bit_count() > (row & 1) + (row >> 2 & 1),
+        "fifth": lambda row: row % 5 == 0,
+        "majority": lambda row: row.bit_count() > 3,
+        "one": lambda row: not row >> 2 & 1,
+    }[name]
+    table = "".join(str(int(answer(row))) for row in range(64))
+    artifact = esolangs.generate("2D-Reverse", table)
+    assert len(artifact.source) == chars
+    for row, bit in enumerate(table):
+        bits = [row >> (5 - i) & 1 for i in range(6)]
+        assert artifact.evaluate(bits).answer == bit
+
+
+def test_wide_sums_keep_their_steps_linear() -> None:
+    """Each ring crosses the padded width: the answers fold onto short rows."""
+    weights = [512, 256, 128, 64, 32, 16, 8, 4, 2, 1, 1]
+    rng = random.Random(3)
+    answers = [rng.randint(0, 1) for _ in range(sum(weights) + 1)]
+    table = "".join(
+        str(answers[sum(w for i, w in enumerate(weights) if row >> (10 - i) & 1)])
+        for row in range(1 << 11)
+    )
+    artifact = esolangs.generate("2D-Reverse", table)
+    assert "+C+x" in artifact.source
+    assert max(map(len, artifact.source.split("\n"))) < 300
+    for row in (0, 1, 1023, 1024, 2047):
+        bits = [row >> (10 - i) & 1 for i in range(11)]
+        limits = ExecutionLimits(max_steps=20 << 11)
+        assert artifact.evaluate(bits, limits=limits).answer == table[row]
