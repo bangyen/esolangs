@@ -1,4 +1,4 @@
-oldid = 208032
+oldid = 208246
 
 [[spec_triggers]]
 program = "Jump 1"
@@ -30,3 +30,9 @@ stdin = ""
 expect = "output"
 output = "I"
 claim = "Set writes an absolute value and adds a relative one"
+
+[[spec_triggers]]
+program = "Toggle 0\nSet 0 *65\nOutput 0"
+stdin = ""
+expect = "HaltError"
+claim = "Set: In either case, it does not change the relativeness of the value in Cell p"

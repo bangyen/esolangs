@@ -658,9 +658,7 @@ Where that contradicts the wiki or answers a question it leaves open:
 - kxgxyo is [Turing complete](turing-completeness.md#kxgxyo), which its page says is not
   established.
 - Jumpless Language is [Turing complete](turing-completeness.md#jumpless-language), as
-  its page says, but the page's program fails: `Argument` writes an absolute `*8` into
-  `Copy`'s length, which must be relative, and an unwritten tape cell, an absolute 0,
-  sends `Move ||*0` to cell 0.
+  its page says; the page's own Turing machine step also runs (revision 208246).
 - Qrain needs [one cell](turing-completeness.md#qrain) for that, which answers its
   page's question.
 - Globe runs Turing machines [with a logarithmic slowdown](globe-turing.md), which

@@ -124,7 +124,7 @@ class _Run:
         a = self.cellof(p)
         xn, xrel = self.ev(x)
         cn, crel = self.cell(a)
-        self.mem[a] = (cn + xn, crel) if xrel else (xn, False)
+        self.mem[a] = (cn + xn if xrel else xn, crel)
 
     def do_toggle(self, p):
         a = self.cellof(p)

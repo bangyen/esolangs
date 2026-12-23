@@ -21,7 +21,10 @@ def test_set_overwrites_on_absolute_and_adds_on_relative() -> None:
     # "If x is absolute, then set ... Otherwise, add"; a sum keeps the
     # relativeness of its first term, here the absolute cell.
     assert _out("Set *5 *72\nOutput *5\nSet *5 33\nOutput *5\nHalt") == "Hi"
-    assert _out("Toggle *1\nSet *1 *65\nOutput *1\nHalt") == "A"
+    # "In either case, it does not change the relativeness" (revision 208246).
+    with pytest.raises(HaltError):
+        _out("Toggle *1\nSet *1 *65\nOutput *1\nHalt")
+    assert _out("Toggle *1\nSet *1 *65\nToggle *1\nOutput *1\nHalt") == "A"
 
 
 def test_input_echoes_and_output_needs_an_absolute_value() -> None:
@@ -70,6 +73,88 @@ def test_running_past_the_last_instruction_repeats_its_state() -> None:
     before = machine.snapshot()
     machine.step()
     assert machine.snapshot() == before
+
+
+#: The page's Turing machine step (revision 208246), after its set-up.
+_PAGE_STEP = """\
+Set *2 *0
+Set *2 ||*0
+Move |*1
+Move |*2
+Set |*0 |0
+Set *0 |+1
+Set *1 |+2
+Argument +1 *3 |+3
+Copy +1 -8 +10
+Halt"""
+#: (state, symbol) -> (written symbol, head move, next state, or None to halt).
+type _Rules = dict[tuple[int, int], tuple[int, int, int | None]]
+
+
+def _page_machine(rules: _Rules, symbols: int, tape: list[int]) -> str:
+    """Lay the machine out as the page says, state s's row at -4 * symbols * (s + 1)."""
+
+    def row(state: int) -> int:
+        return -4 * symbols * (state + 1)
+
+    lines = ["Set *0 *10", f"Set *1 *{row(0)}", "Toggle *2"]
+    lines += [f"Set *{10 + k} *{4 * symbol}" for k, symbol in enumerate(tape)]
+    for (state, symbol), (write, move, then) in rules.items():
+        at = row(state) + 4 * symbol
+        for cell, value in (
+            (at, 4 * (write - symbol)),
+            (at + 1, move),
+            (at + 3, -10 if then is None else 0),
+        ):
+            lines += [f"Toggle *{cell}", f"Set *{cell} {value:+d}"]
+        lines.append(f"Set *{at + 2} *{row(then or 0)}")
+    return "\n".join([*lines, _PAGE_STEP])
+
+
+def _simulate(rules: _Rules, tape: list[int], cap: int) -> dict[int, int] | None:
+    """Return the tape's nonzero cells at the halt; None if it runs on or off."""
+    cells, head, state = dict(enumerate(tape)), 0, 0
+    for _ in range(cap):
+        write, move, then = rules[state, cells.get(head, 0)]
+        cells[head] = write
+        head += move
+        if then is None:
+            return {k: v for k, v in cells.items() if v}
+        if head < 0:
+            return None
+        state = then
+    return None
+
+
+def test_the_pages_turing_machine_runs() -> None:
+    rng = random.Random(0)
+    # Binary increment, low bit first, then random two-state machines.
+    increment: _Rules = {(0, 0): (0, 1, None), (0, 1): (2, 1, None), (0, 2): (1, 1, 0)}
+    cases = [(increment, [2, 2, 1])]
+    for _ in range(300):
+        rules: _Rules = {
+            (s, k): (rng.randrange(3), rng.choice((-1, 1, 1)), rng.choice((0, 1, None)))
+            for s in range(2)
+            for k in range(3)
+        }
+        cases.append((rules, [rng.randrange(3) for _ in range(4)]))
+    halted = 0
+    for rules, tape in cases:
+        expected = _simulate(rules, tape, 60)
+        if expected is None:
+            continue
+        halted += 1
+        machine = _Machine(_page_machine(rules, 3, tape), ScriptedIO(""))
+        for _ in range(5000):
+            if machine.halted:
+                break
+            machine.step()
+        assert machine.halted
+        found = {
+            k - 10: v // 4 for k, (v, _) in machine.memory.items() if k >= 10 and v
+        }
+        assert found == expected, (rules, tape)
+    assert halted > 100
 
 
 def _value(rng: random.Random) -> str:

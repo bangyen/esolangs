@@ -16,7 +16,8 @@ Commands:
     ``Input p``        read a character into Cell p as an absolute code point
     ``Output p``       print Cell p's value, which must be absolute
     ``Move p``         move the pointer to Cell p
-    ``Set p x``        Cell p = x if x is absolute, else Cell p += x
+    ``Set p x``        Cell p's number = x if x is absolute, else += x; its
+                       relativeness stays
     ``Toggle p``       flip Cell p's relativeness
     ``Copy i j l``     copy instructions j.. onto i.., l of them at once
     ``Argument i p x`` set argument p of instruction i to x (absolute), to
@@ -41,25 +42,16 @@ Errors:
         a relative value or of a number that is no character.
 
 Decisions:
-    * An input character is stored absolute: the page leaves it open, and
-      absolute lets ``Input p`` then ``Output p`` echo.  Generated programs
-      copy it onto an absolute 0 with ``Set`` first, which gives absolute
-      48 or 49 under either reading.
     * A relative value used as an address adds the pointer, at every ``|``
       as for Cell p: the page states it only for one level.  Generated
       programs never move the pointer, so both readings agree.
     * A relative ``Argument`` adds to an argument written as a plain number;
-      one holding ``|`` or ``r`` is a notation, and adding to it is the
-      page's "addition involving raws", a Runtime Error.
+      one holding ``|`` or ``r`` is a notation, which the page bars from
+      the addition ("no raws or memory accesses").
     * An instruction is checked only when it runs: the page lets an
       instruction that is not executed hold invalid arguments, so ``None 1``
       fails only when it runs.  An unknown name is a parse error; a blank
       line, or an empty program, is ``None``s.
-    * ``Copy``'s length must be relative: revision 208032 changed "l can be
-      relative or absolute" to "l must be relative ... Otherwise, Runtime
-      Error", and its Turing-machine runner, which loads an absolute ``*8``,
-      was not updated.  The edit is the author's last word; generated
-      programs pass a relative 1, so both readings agree.
     * Past the last instruction that is not ``None`` nothing can change, so
       the snapshot collapses those numbers into one and a run there is a
       repeated state, a proved hang.
@@ -239,10 +231,10 @@ def _advance(
         return after, (), (), chr(code)
     if name == "Toggle":
         return after, ((cell, (held[0], not held[1])),), (), None
-    value = _evaluate(args[1], pointer, read)
-    if not value[1]:
-        value = held[0] + value[0], held[1]
-    return after, ((cell, value),), (), None
+    number, absolute = _evaluate(args[1], pointer, read)
+    if not absolute:
+        number += held[0]
+    return after, ((cell, (number, held[1])),), (), None
 
 
 _WORKSPACE_MODEL = WorkspaceModel(
