@@ -5,8 +5,9 @@ cells, each written by a copy, and the inputs then move a pointer S onto the
 answer's cell.  A character read is 48 or 49, itself the address of cell W0 or
 W1, so an input of weight w puts S in W0 and S + w in W1 and copies back the
 one its character names (:func:`_index`): 21 characters and w increments.
+For a weight of -w the cells swap, so a 0 adds w.
 
-Three things shorten that.
+Four things shorten that.
 
 - *Words* (``b`` of 1 or 2): a table cell holds a pointer into a de Bruijn
   string that has every ``2^b``-bit block as a window, so one cell answers
@@ -17,10 +18,13 @@ Three things shorten that.
   equal chunks are stored once.
 - *Counts*: inputs the table cannot tell apart add equal weights
   (``counted_lookup``), over the answers by count.
+- *Signs*: weights of either sign, the least whose sum decides the answer
+  (``signed_sum``).  S starts at the least sum, where every negative weight's
+  input is 1, so the offset costs nothing.
 
 Size:
     O(T): 8 chars a row, or 9 a cell of 4 rows, and O(sqrt(T)) around them;
-    n=4 parity: 346 chars, n=12 random 1847: 10,467 chars.
+    n=4 parity: 346 chars, n=12 a < b: 1,856, n=12 random 1847: 10,467 chars.
 """
 
 from collections import Counter
@@ -32,6 +36,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     read_at,
+    signed_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -64,6 +69,9 @@ def cheeseburger(truth_table: str) -> str:
     counted = counted_lookup(WeightedLookup((1,) * k, entries))
     if counted is not None:
         programs.append(_lookup(counted.table, n, kept, counted.weights, 0, 0))
+    signed = signed_sum(entries, k)
+    if signed is not None:
+        programs.append(_lookup(signed.outputs, n, kept, signed.weights, 0, 0))
     return min(programs, key=len)
 
 
@@ -73,7 +81,8 @@ def _lookup(
     """Store ``entries`` as chunks of windows; index chunk, window and bit.
 
     ``high`` inputs name a chunk, the last ``b`` a bit of a window; 0 is no
-    array of chunks and no windows.
+    array of chunks and no windows.  Without either, ``weights`` index
+    ``entries`` from the sum of the negative ones.
     """
     lines = ["+0"] * 48 + [f"+{_TO_ONE}", f"~{_ZERO} {_TO_ONE}", "+1"]
     for cell, value in ((_TO_S, _S), (_TO_X, _X), (_TO_D, _D)):
@@ -130,11 +139,12 @@ def _lookup(
 
 
 def _index(weight: int) -> list[str]:
-    """Add ``weight`` to S if the character in X is ``1``."""
+    """Add ``weight`` to S if the character in X is ``1``, or -weight if ``0``."""
+    first, second = (0, 1) if weight > 0 else (1, 0)
     return [
-        f"~{_TO_S} 0",
-        *[f"+{_S}"] * weight,
-        f"~{_TO_S} 1",
+        f"~{_TO_S} {first}",
+        *[f"+{_S}"] * abs(weight),
+        f"~{_TO_S} {second}",
         f"~{_X} {_TO_S}",
     ]
 

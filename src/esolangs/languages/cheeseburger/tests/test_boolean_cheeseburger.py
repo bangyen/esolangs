@@ -36,3 +36,16 @@ def test_equal_chunks_are_stored_once() -> None:
     chunks = ["".join(rng.choice("01") for _ in range(256)) for _ in range(8)]
     shared = cheeseburger("".join(chunks[:4] * 2))
     assert len(shared) < 0.7 * len(cheeseburger("".join(chunks)))
+
+
+def test_signed_weights_answer_every_row() -> None:
+    """A comparison, an equality and a residue, with an ignored input before."""
+    pairs = [(a, b) for a in range(4) for b in range(4)]
+    for answers in (
+        [a < b for a, b in pairs],
+        [a == b for a, b in pairs],
+        [(4 * a + b) % 5 == 0 for a, b in pairs],
+    ):
+        table = "".join(str(int(answer)) for answer in answers)
+        assert_every_row("cheeseburger", table * 2)
+        assert len(cheeseburger(table)) == 368  # 0s add for the negative weights

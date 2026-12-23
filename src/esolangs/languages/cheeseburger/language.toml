@@ -10,7 +10,7 @@ folding_constant_local = "_lookup"  # equal chunks are stored once: a constant h
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 1, 2 or 4 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; inputs the table cannot tell apart add equal weights over the answers by count"
+qualification = "a pointer walks the table's cells and writes one copy a cell; each input, a character 48 or 49 that is itself the address of a cell just set to S or S + w, moves the index S by its weight w; a cell holds a pointer to a window of a de Bruijn string of 1, 2 or 4 answers; the first inputs name a chunk of the table in an array of pointers, so the weights add up to O(sqrt(T)) and equal chunks are stored once; inputs the table cannot tell apart add equal weights over the answers by count, or weights of either sign over the answers by their sum"
 
 [ablations]
 version = 1
@@ -25,7 +25,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.cheeseburger.generator:cheeseburger_request"
-notes = "Up to six layouts race: b = 0, 1, 2 (a cell answers 2^b rows) with and without an array of chunks. Mean chars on random tables, 200 at n=6, 8 and 20 at n=10, 12. No chunks: b=0 1037 / 3191 / 11681 / 45515; b=1 836 / 2030 / 6680 / 25154; b=2 894 / 1512 / 3858 / 13116. Chunks named by (n - b - 1) // 2 inputs: b=0 956 / 2638 / 9032 / 34066; b=1 827 / 1813 / 5471 / 19657; b=2 905 / 1431 / 3305 / 10467. At n=4 plain b=0 is least, 467. Chunks save 20.2% at n=12 because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. b=3 needs 256 windows of its own, about 4,900 chars, against about 1 char a row saved: past n=12, by price. The counted table takes n=12 parity from 2,444 to 602."
+notes = "Up to six layouts race: b = 0, 1, 2 (a cell answers 2^b rows) with and without an array of chunks. Mean chars on random tables, 200 at n=6, 8 and 20 at n=10, 12. No chunks: b=0 1037 / 3191 / 11681 / 45515; b=1 836 / 2030 / 6680 / 25154; b=2 894 / 1512 / 3858 / 13116. Chunks named by (n - b - 1) // 2 inputs: b=0 956 / 2638 / 9032 / 34066; b=1 827 / 1813 / 5471 / 19657; b=2 905 / 1431 / 3305 / 10467. At n=4 plain b=0 is least, 467. Chunks save 20.2% at n=12 because the index adds a weight an increment at a time: T of them in one table, about 2 sqrt(T) in two. b=3 needs 256 windows of its own, about 4,900 chars, against about 1 char a row saved: past n=12, by price. The counted table takes n=12 parity from 2,444 to 602. Signed weights race last, over a plain table of answers by sum: a < b 1,431 to 716 at n=8, 3,305 to 1,110 at n=10 and 10,467 to 1,856 at n=12; first half's count above the second's 650 to 474, 813 to 538, 998 to 602; random tables keep their size. They add no state: a negative weight swaps two cells."
 
 [audits]
 blind_reimplementation = 2026-12-23
@@ -78,10 +78,10 @@ tests = [
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 89, "1" = 89, "2" = 89, "3" = 89, "4" = 89, "5" = 89, "6" = 89, "7" = 89 }, source_units = 314 }
-"00001100" = { commands_by_row = { "0" = 86, "1" = 86, "2" = 86, "3" = 86, "4" = 86, "5" = 86, "6" = 86, "7" = 86 }, source_units = 299 }
-"00110110" = { commands_by_row = { "0" = 95, "1" = 95, "2" = 95, "3" = 95, "4" = 95, "5" = 95, "6" = 95, "7" = 95 }, source_units = 336 }
+"00001100" = { commands_by_row = { "0" = 83, "1" = 83, "2" = 83, "3" = 83, "4" = 83, "5" = 83, "6" = 83, "7" = 83 }, source_units = 288 }
+"00110110" = { commands_by_row = { "0" = 92, "1" = 92, "2" = 92, "3" = 92, "4" = 92, "5" = 92, "6" = 92, "7" = 92 }, source_units = 325 }
 "0110" = { commands_by_row = { "0" = 82, "1" = 82, "2" = 82, "3" = 82 }, source_units = 282 }
 "01101001" = { commands_by_row = { "0" = 89, "1" = 89, "2" = 89, "3" = 89, "4" = 89, "5" = 89, "6" = 89, "7" = 89 }, source_units = 314 }
 "0110100110010110" = { commands_by_row = { "0" = 96, "1" = 96, "2" = 96, "3" = 96, "4" = 96, "5" = 96, "6" = 96, "7" = 96, "8" = 96, "9" = 96, "10" = 96, "11" = 96, "12" = 96, "13" = 96, "14" = 96, "15" = 96 }, source_units = 346 }
-"1101001101101101" = { commands_by_row = { "0" = 117, "1" = 117, "2" = 117, "3" = 117, "4" = 117, "5" = 117, "6" = 117, "7" = 117, "8" = 117, "9" = 117, "10" = 117, "11" = 117, "12" = 117, "13" = 117, "14" = 117, "15" = 117 }, source_units = 423 }
+"1101001101101101" = { commands_by_row = { "0" = 105, "1" = 105, "2" = 105, "3" = 105, "4" = 105, "5" = 105, "6" = 105, "7" = 105, "8" = 105, "9" = 105, "10" = 105, "11" = 105, "12" = 105, "13" = 105, "14" = 105, "15" = 105 }, source_units = 379 }
 "11111110" = { commands_by_row = { "0" = 89, "1" = 89, "2" = 89, "3" = 89, "4" = 89, "5" = 89, "6" = 89, "7" = 89 }, source_units = 314 }
