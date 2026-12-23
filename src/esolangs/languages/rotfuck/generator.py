@@ -58,7 +58,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.projection import (
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -486,18 +486,19 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         and (symmetric := symmetric_outputs(table, len(used))) is not None
     ):
         lookups.append((symmetric, _count(n, used, raw=raw), plain))
-    elif (classed := counted_lookup(input_weights(truth_table, n))) is not None and len(
-        classed.table
-    ) <= 256:
-        # Interchangeable inputs share a weight; the index must fit a byte.
-        weights = [weight for weight in classed.weights if weight]
-        lookups.append(
-            (
-                classed.table,
-                _count(n, used, raw=raw, weights=weights),
-                _unbias(sum(weights), raw=raw),
+    else:
+        for classed in counted_lookups(input_weights(truth_table, n)):
+            if len(classed.table) > 256:
+                continue
+            # Interchangeable inputs share a weight; the index must fit a byte.
+            weights = [weight for weight in classed.weights if weight]
+            lookups.append(
+                (
+                    classed.table,
+                    _count(n, used, raw=raw, weights=weights),
+                    _unbias(sum(weights), raw=raw),
+                )
             )
-        )
     texts = []
     for entries, select, bias in lookups:
         out = _Builder(cycle)
