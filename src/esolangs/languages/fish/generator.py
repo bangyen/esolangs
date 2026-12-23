@@ -10,7 +10,9 @@ For table 0010 at n=2 and width=80:
 
 Narrow widths fold the table into a block of columns, which the fish reaches
 by snaking down.  A parity table needs no table at all, and another symmetric
-one adds its bits over m + 1 entries ([ablations.symmetric_count]).  From n=3 the
+one adds its bits over m + 1 entries ([ablations.symmetric_count]); inputs that
+interchange only within classes add theirs times a weight a class (two
+classes of six: 147 cells against 794).  From n=3 the
 generic default is one row while coordinates are exact: the code, six powers of
 two, and six entries a cell ([ablations.packed_row]).  A constant half of the
 first input is raced as the live half plus one cell its rows are steered to;
@@ -40,6 +42,7 @@ from esolangs.generation.helpers import _validate_truth_table, constant_span_tes
 from esolangs.generation.lookup import constant_output, packed_cells
 from esolangs.generation.projection import (
     WeightedLookup,
+    counted_lookup,
     input_weights,
     symmetric_lookup,
 )
@@ -143,11 +146,16 @@ def _default_lookup(projected: WeightedLookup, plain: str, packed: str) -> str:
     weights, table = projected
     # Through four inputs one line wins: n=3 random area -28%.
     plain = min(plain, _inline(_lookup_reads(weights), table), key=grid_rank)
-    symmetric = symmetric_lookup(projected)
+    # Symmetric within classes of inputs: each bit is scaled by its class's
+    # weight, and the entries are a count a class.
+    symmetric = symmetric_lookup(projected) or counted_lookup(projected)
     if symmetric is not None:
         # A symmetric table adds its bits and indexes m + 1 entries
         # ([ablations.symmetric_count]).
-        counts = "".join("i68*-+" if weight else "i~" for weight in symmetric.weights)
+        counts = "".join(
+            "i68*-" + (_small(weight) + "*+" if weight > 1 else "+") if weight else "i~"
+            for weight in symmetric.weights
+        )
         plain = min(
             plain,
             "0" + counts + "1g68*-n;\n" + symmetric.table,

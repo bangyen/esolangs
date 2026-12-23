@@ -270,6 +270,7 @@ def test_quarter_folds_steer_every_constant_quarter() -> None:
                 ((rest, at, bit),) = _constant_quarters(table, n)
                 program = _folded_quarter(rest, at, bit, n)
                 assert _evaluate("Fish", program, inputs=n) == table
-    # The race picks it at n=10: 654 cells against a 794-cell default.
-    parity = "".join(str(i.bit_count() & 1) for i in range(768))
-    assert fish("1" * 256 + parity).startswith("i68*-2*i")
+    # The race picks it at n=10: 255 cells against a 267-cell default.  No two
+    # inputs of this table interchange, so it is not counted by class.
+    live = "".join(str((i * 5 // 3).bit_count() & 1) for i in range(768))
+    assert fish("1" * 256 + live).startswith("i68*-2*i")
