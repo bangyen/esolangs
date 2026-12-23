@@ -3,7 +3,7 @@
 Let a truth table have length $T=2^n$, indexed most significant input first.
 The default generator minimizes rectangle cells, then characters. It races
 a lookup built from functions against two complete shared folds, and a
-counter where the table is symmetric in its essential inputs. This page
+counter where the table cannot tell some essential inputs apart. This page
 concerns unconstrained generation; an explicit width below the winner's
 keeps the fold's banding rules.
 
@@ -58,31 +58,42 @@ five. Hence the area is $2M/k+O(w(2^k+n))$ and the lookup is linear in $T$.
 
 ## The counter
 
-Let the projected table depend only on the number $c$ of ones among its
-$m$ essential inputs, with answers $a_0,\dots,a_m$. A gate reads every bit
-of its two wires at once, so AND of a bit $s$ and a wire is $s$ times the
-wire's bits all being one.
+Let the essential inputs fall into classes $1,\dots,q$ of sizes
+$g_1,\dots,g_q$ that the projected table cannot tell apart, so that it
+depends only on the counts $c_j\le g_j$ of ones in each. A gate reads every
+bit of its two wires at once, so AND of a bit $s$ and a wire is $s$ times
+the wire's bits all being one.
 
-Counter $I_{2k}$ takes a count of $2k$ bits, most significant first, and a
-bit $s$. It splits the count into a high and a low half, joins
-$I_k(\text{high}, s\land\text{low})$ to $I_k(\text{low}, s)$, and $I_1$
-is XOR. The carry into the high half is one AND, so $I_{2k}$ adds $s$
-modulo $2^{2k}$ by induction on $k$. Each definition is five rows; the low
-half crosses the bit's row to reach the AND and the carry crosses the low
-call's output.
+Counter $I_k$ takes a count of $k$ bits, most significant first, and a bit
+$s$. It splits the count into a high half of $\lfloor k/2\rfloor$ bits and
+a low half, joins $I(\text{high}, s\land\text{low})$ to
+$I(\text{low}, s)$, and $I_1$ is XOR. The carry into the high half is one
+AND, so $I_k$ adds $s$ modulo $2^k$ by induction on $k$. Each definition is
+five rows; the low half crosses the bit's row to reach the AND and the carry
+crosses the low call's output.
 
-Let $b=\lfloor\log_2 m\rfloor+1$ and let $w\ge b$ be the least power of
-two. A zero wire of $w$ bits passes each essential port's call of $I_w$
-down the lookup's staircase and ends as $c<2^b$. The answer function splits
-it into bits on alternate rows and applies the lookup's halvings
-$h_b,\dots,h_1$ to the table $a_0,\dots,a_m$ padded with zeros to $2^b$
-entries, the count's bit of weight $2^{b-i}$ at step $i$; bits above $b$
-are left unread. The result is $a_c$.
+Let $b_j=\lfloor\log_2 g_j\rfloor+1$, $B=\max_j b_j$ and $Q\ge q$ the
+least power of two. One wire holds $Q$ fields of $B$ bits, class $j$'s the
+$j$th. A steering function splits a wire in half, applies a function to one
+half and joins the halves; $\log_2 Q$ of them around $I_B$ add a bit to one
+field and leave the rest. A zero wire passes each essential port's call of
+its class's function down the lookup's staircase, so field $j$ ends as
+$c_j<2^{b_j}$.
 
-The drawing has $O(\log m)$ definitions of $O(\log m)$ columns, one row per
-port and $O(m)$ table rows, so its area is $O(n\log n)$ cells. A row
-runs $m$ counter calls, the splits and $b$ halvings: $O(n)$ commands. Wires
-hold the count and at most $2^{b+1}\le4m$ table bits.
+The table has $2^{\sum_j b_j}$ entries, indexed by the counts' bits in
+class order and zero where some $c_j>g_j$. The answer function splits the
+wire into fields and passes the table down one function a class, which
+splits its field into bits on alternate rows and applies the lookup's next
+$b_j$ halvings, most significant bit first; a field's bits above $b_j$ are
+left unread. The result is the table's entry at $(c_1,\dots,c_q)$. The
+counter is drawn only where $\sum_j b_j<m$ for $m$ essential inputs.
+
+A symmetric table is one class: $O(\log m)$ definitions of $O(\log m)$
+columns, one row per port and $O(m)$ table rows, so $O(n\log n)$ cells. In
+general the table adds at most the lookup's $O(2^{m-1})$ cells. A row runs
+$m$ calls of depth $O(\log Q+\log B)$, the splits and $\sum_j b_j<m$
+halvings: $O(n)$ commands at the main grid. Wires hold $QB\le 2m\log_2 2m$
+count bits and fewer than $2^m$ table bits.
 
 ## Construction and admission
 

@@ -2,8 +2,9 @@
 
 Most tables ship as a lookup built from functions (:mod:`.folded_table`): one
 wire carries the table and each input halves it. A structured table's fold,
-below, replaces it where its rectangle is smaller. A table symmetric in its
-essential inputs counts them instead (:mod:`.counted`) and looks the count up.
+below, replaces it where its rectangle is smaller. A table that cannot tell
+some essential inputs apart counts each such class instead (:mod:`.counted`)
+and looks the counts up.
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -56,7 +57,8 @@ Decisions:
     tables at n=5 / 6 / 7: random 0.93 / 0.91 / 0.92; two random 8-row blocks
     tiled at random 0.83 / 0.48 / 0.35, four 0.84 / 0.62 / 0.47.
     The counter wins from nine inputs: majority 1,905 -> 1,533 cells at n=9
-    and 4,794 -> 1,596 at n=12 ([ablations.counted_table]).
+    and 4,794 -> 1,596 at n=12 ([ablations.counted_table]). Two classes of
+    six count in two fields: 4,862 -> 2,318 ([ablations.counted_classes]).
 """
 
 from functools import cache
@@ -65,11 +67,19 @@ from typing import Any, Literal, NamedTuple, Protocol
 from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.grid import grid_width, narrowest_grid
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output, symmetric_outputs
-from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import (
+    InputProjection,
+    counted_lookup,
+    essential_inputs,
+    read_at,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.circuit_diagram.generator.columns import _FreeColumns
-from esolangs.languages.circuit_diagram.generator.counted import CountedTable
+from esolangs.languages.circuit_diagram.generator.counted import (
+    CountedTable,
+    address_bits,
+)
 from esolangs.languages.circuit_diagram.generator.folded_table import (
     FoldedTable,
     folded_tables,
@@ -769,10 +779,13 @@ def _smallest_circuit(
     lookups: list[FoldedTable | CountedTable] = [
         *folded_tables(projected, used, inputs)
     ]
-    outputs = symmetric_outputs(projected, len(used))
-    if outputs is not None:
-        # A counter is O(n) rows where the lookup grows with the table.
-        lookups.append(CountedTable(outputs, used, inputs))
+    counted = counted_lookup(
+        InputProjection(len(used), tuple(range(len(used))), projected).weighted()
+    )
+    # A counter is O(n) rows where the lookup grows with the table; its own
+    # table must at least halve to pay for them.
+    if counted is not None and address_bits(counted.weights) < len(used):
+        lookups.append(CountedTable(counted.table, counted.weights, used, inputs))
     models: list[_Layout] = []
     _linear_shared_layout(
         truth_table,

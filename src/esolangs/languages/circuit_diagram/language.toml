@@ -12,7 +12,7 @@ admitted = 2026-08-24T18:35:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared residual folds and a lookup halved once per input; a table symmetric in its essential inputs counts them in binary and looks the count up"
+qualification = "shared residual folds and a lookup halved once per input; a table of interchangeable inputs counts each class in binary and looks the counts up"
 evidence = "docs/proofs/circuit-diagram-sharing.md"
 
 [construction_boundaries]
@@ -86,6 +86,18 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 notes = "A gate answers for every bit of its wires, so a carry is one AND of the bit and the count's low half. A five-row function a doubling splits the count, increments the low half, carries into the high half and joins them; one bit is an XOR. Each essential port calls it down the lookup's staircase and a last function splits the count into bits to halve a table of n + 1 answers. Old to new cells (characters): majority 1905 to 1533 (1199 to 726) at n=9, 2512 to 1554 at n=10, 3383 to 1575 at n=11, 4794 to 1596 (3425 to 762) at n=12, 10773 to 1638 (9458 to 796) at n=14; band at n=12 4862 to 1596 (3729 to 762); mod-3 ignoring one input at n=12 3600 to 1596. Through eight inputs the lookup stays (1500 against 1512 cells at n=8) and random tables are unchanged. Every row right on the 27 changed cases of 41 (800 sampled rows at n=13, 14) and on the 1014 counter programs among all symmetric tables at n=2..9 (26 rows each from n=7); every table at n=2..5 through the drawing alone, and 16 inputs in eight count bits. Turning the carry's AND into OR breaks 386 of 1024 rows of 10-input majority."
+
+[ablations.counted_classes]
+kind = "measurement"
+audited = 2026-12-23
+witness = { arity = 16, rule = "majority" }
+source = { unit = "cells", value = 2842 }
+scale = 1
+rows = [0, 21845, 43690, 65535]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+notes = "Each class of interchangeable inputs counts in its own field of one wire: fields are as wide as the largest count and a power of two in number, a six-row steering function a level splits the wire, increments one half and joins it, and each class's function then halves the table by its field's bits. Counters take any width (a high half of floor(k/2) bits), so a count is exactly as wide as it needs: majority at n=16 fell from 3468 to 2842 cells. Random functions of each class's count, old to new cells (characters): 5+5 at n=10 2560 to 2280 (1708 to 1189); at n=12 6+6 4862 to 2318 (3729 to 1219), 8+4 to 2982, 10+1+1 to 3611, 3+3+3+3 to 4464; 7+7 at n=14 11419 to 2375, 5+5+4 to 4922; 8+8 at n=16 34440 to 3444 (33241 to 1729); 6+5 ignoring two inputs at n=13 3553 to 2337. Interleaved classes cost the same. The lookup stays where the counts' bits are no fewer than the inputs, on 4+4+4 at n=12 (4862 against 4876) and through nine inputs. Every row right at n=10 and 600 to 800 sampled rows above on the 22 changed cases of 37; drawings of two and three classes at 5 and 7 inputs run every row in the tests. Controls on 6+6 interleaved: the two classes' calls swapped break 89 of 300 rows, the carry's AND turned to OR 137."
 
 [interpreter_ablations]
 archive_refs = [

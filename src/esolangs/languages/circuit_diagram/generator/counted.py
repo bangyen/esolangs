@@ -1,20 +1,23 @@
-"""A symmetric table drawn as a counter: the inputs count, the count looks up.
+"""A table of interchangeable inputs drawn as counters: counts look the answer up.
 
 A gate takes wires of any width and answers for all their bits at once, so a
-carry is one AND over the bit and the low half of the count.  The counter of
-``2k`` bits splits its count, increments the low half, carries into the high
-half's increment and joins the two; one bit is an XOR.  Each essential port
-calls it down the lookup's staircase.  A last function splits the count into
-bits and halves a table of ``n + 1`` answers, padded to a power of two, with
-the lookup's own functions.
+carry is one AND over the bit and the low half of the count.  A counter
+splits its count, increments the low half, carries into the high half's
+increment and joins the two; one bit is an XOR.  Each class of
+interchangeable inputs counts in its own field of one wire, the fields
+equally wide and a power of two in number: a class's ports call a function
+that splits the wire down to its field and joins it back.  Each essential
+port calls its class's function down the lookup's staircase.  The answer
+then splits the wire into fields and each field into bits, which halve a
+table indexed by the counts with the lookup's own functions.
 
-The count runs most significant bit first: a call takes the wire from its
+Counts run most significant bit first: a call takes the wire from its
 upper left and the port from its left, in the body's row order.
 """
 
 from __future__ import annotations
 
-from itertools import islice
+from itertools import islice, product
 from typing import TYPE_CHECKING
 
 from esolangs.languages.circuit_diagram.generator.folded_table import (
@@ -26,7 +29,7 @@ from esolangs.languages.circuit_diagram.generator.folded_table import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
 
 class _Canvas:
@@ -53,90 +56,181 @@ class _Canvas:
         ]
 
 
-def _increment(name: str, inner: str, half: int) -> list[str]:
-    """Define the counter of ``2 * half`` bits from the one of ``half``.
+def _upper(size: int) -> str:
+    """Label a split's upper half: the interpreter needs it before the split."""
+    return f".-{size}-" if size > 1 else "."
+
+
+def _increment(name: str, high: str, low: str, size: int) -> list[str]:
+    """Define the counter of ``size`` bits from its halves' counters.
 
     The low half meets the bit twice, at its own call and at the carry's
     AND below, so it crosses the bit's row; the carry crosses the low
     call's output on its way up to the high call.
     """
-    feed = f"-{2 * half}-<"
+    feed = f"-{size}-<"
     left = len(feed)
     call = left + 6
+    carry = call + len(low) + 1
+    join = carry + 1 + len(high)
     canvas = _Canvas()
     canvas.put(1, 0, feed)
-    canvas.put(0, left, f".-{half}-" if half > 1 else ".")
-    canvas.put(0, call + 3, inner + ".")
-    canvas.put(1, call + 2, ".  >-:")
+    canvas.put(0, left, _upper(size // 2))
+    canvas.put(0, carry + 1, high)
+    canvas.put(0, join, ".")
+    canvas.put(1, carry, ".")
+    canvas.put(1, join + 1, ">-:")
     canvas.put(2, left, ".")
-    canvas.put(2, call, inner + "-=-.")
+    canvas.put(2, call, low)
+    canvas.put(2, carry, "=")
+    canvas.put(2, join, ".")
     canvas.put(3, left, "=-.")
-    canvas.put(3, call - 1, ".  |")
+    canvas.put(3, call - 1, ".")
+    canvas.put(3, carry, "|")
     canvas.put(4, left, ".--a")
-    canvas.put(4, call + 2, ".")
-    canvas.run(0, left, call + 3)
-    canvas.run(2, left, call)
+    canvas.put(4, carry, ".")
+    canvas.run(0, left, carry + 1)
+    canvas.run(2, left, join)
     canvas.run(3, 0, call)
-    canvas.run(4, left, call + 2)
+    canvas.run(4, left, carry)
     return _define(name, *canvas.lines())
 
 
-def _answer(name: str, source: str, halvings: Sequence[str], width: int) -> list[str]:
-    """Define the count's answer: its low bits halve the table in turn.
+def _steer(name: str, inner: str, size: int, *, upper: bool) -> list[str]:
+    """Define ``inner`` applied to one half of a wire of ``size`` bits."""
+    feed = f"-{size}-<"
+    left = len(feed)
+    label = _upper(size // 2)
+    call = left + max(3, len(label) + 1)
+    join = call + len(inner)
+    canvas = _Canvas()
+    canvas.put(1, 0, feed)
+    canvas.put(0, left, label)
+    canvas.put(0, join, ".")
+    canvas.put(2, left, ".")
+    canvas.put(2, join, ".")
+    canvas.put(1, join + 1, ">-:")
+    if upper:
+        # The bit rises through the lower half's row, as in a halving.
+        canvas.put(0, call, inner)
+        canvas.put(1, call - 1, "/")
+        canvas.put(2, call - 2, "=")
+        canvas.put(3, call - 3, ".")
+        canvas.run(3, 0, call - 3)
+    else:
+        canvas.put(2, call, inner)
+        canvas.put(3, call - 1, ".")
+        canvas.run(3, 0, call - 1)
+    canvas.run(0, left, join)
+    canvas.run(2, left, join)
+    return _define(name, *canvas.lines())
 
-    A split tree puts bit ``i`` on row ``2 * i``, and the table steps down
-    them two columns a bit.
+
+def _answer(
+    name: str, feed: str, gates: Sequence[str], size: int, unit: int, first: int
+) -> list[str]:
+    """Define the table passed down ``gates``, one per leaf from ``first``.
+
+    A split tree cuts a wire of ``size`` into leaves of ``unit``, leaf ``i``
+    on row ``2 * i``.  ``feed`` is the table's source, or its input row above
+    the wire's.
     """
     canvas = _Canvas()
-    leaves: dict[int, int] = {}
+    leaves: list[int] = []
 
-    def split(size: int, first: int, row: int, col: int) -> None:
-        if size == 1:
-            canvas.put(row, col, ".")
-            leaves[first] = col
+    def row_of(count: int, top: int) -> int:
+        """The row a node of ``count`` leaves from row ``top`` splits on."""
+        return top + 2 * (count // 2) - 1 if count > 1 else top
+
+    def split(count: int, top: int, col: int) -> None:
+        row = row_of(count, top)
+        if count == 1:
+            canvas.put(row, col, _upper(unit))
+            leaves.append(col + len(_upper(unit)) - 1)
             return
-        feed = f"-{size}-<" if col == 0 else f".-{size}-<"
+        feed = f"-{count * unit}-<" if col == 0 else f".-{count * unit}-<"
         canvas.put(row, col, feed)
-        half = size // 2
-        for sign, start in ((-1, first), (1, first + half)):
+        half = count // 2
+        for sign, part, start in ((-1, half, top), (1, count - half, top + 2 * half)):
             at = col + len(feed)
-            for step in range(1, half):
-                canvas.put(row + sign * step, at, "/" if sign < 0 else "\\")
+            child = row_of(part, start)
+            for step in range(row + sign, child, sign):
+                canvas.put(step, at, "/" if sign < 0 else "\\")
                 at += 1
-            split(half, start, row + sign * half, at)
+            split(part, start, at)
 
-    split(width, 0, width - 1, 0)
-    first = width - len(halvings)
-    leaf = max(leaves.values())
+    split(size // unit, 0, 0)
+    leaf = max(leaves)
     if first:
-        # Past the leaves: one under the table's call would be a second input.
-        gate = leaf + len(source) + 2
-        canvas.put(2 * first - 1, gate - len(source) - 1, source + ".")
+        # Down a column two past the leaves: a corner beside one joins it.
+        corner = max(leaf + 2, len(feed))
+        gate = corner + 1
+        canvas.put(-1, 0, feed)
+        canvas.run(-1, 0, corner)
+        for row in range(-1, 2 * first):
+            canvas.put(row, corner, "|")
+        canvas.put(-1, corner, ".")
+        canvas.put(2 * first - 1, corner, ".")
     else:
-        # Two free rows above the tree, and a diagonal a corner would join
-        # to the leaf: three columns narrower.
-        gate = leaf + 2
-        canvas.put(-2, leaf - len(source), source + ".")
-        canvas.put(-1, leaf + 1, "\\")
-    for bit, halving in enumerate(halvings, first):
-        canvas.run(2 * bit, leaves[bit], gate)
+        # Two free rows above the tree and a diagonal: a column narrower.
+        corner = max(leaf, len(feed))
+        gate = corner + 2
+        canvas.put(-2, 0, feed)
+        canvas.run(-2, 0, corner)
+        canvas.put(-2, corner, ".")
+        canvas.put(-1, corner + 1, "\\")
+    for at, call in enumerate(gates, first):
+        last = at - first + 1 == len(gates)
+        canvas.run(2 * at, leaves[at], gate)
         # A call drives the corner below it, up and left of the next call.
-        canvas.put(2 * bit, gate, halving + ("" if bit + 1 < width else "-:"))
-        canvas.put(2 * bit + 1, gate + 1, "." if bit + 1 < width else "")
-        gate += 2
+        canvas.put(2 * at, gate, call + ("-:" if last else ""))
+        canvas.put(2 * at + 1, gate + len(call), "" if last else ".")
+        gate += len(call) + 1
     return _define(name, *canvas.lines())
+
+
+def _counter(
+    size: int, made: dict[int, str], spare: Iterator[str], lines: list[str]
+) -> str:
+    """Name the counter of ``size`` bits, defining its halves' first."""
+    if size not in made:
+        high = _counter(size // 2, made, spare, lines)
+        low = _counter(size - size // 2, made, spare, lines)
+        made[size] = next(spare)
+        lines += _increment(made[size], high, low, size)
+    return made[size]
+
+
+def address_bits(weights: Sequence[int]) -> int:
+    """Return the bits that hold every class's count."""
+    return sum(list(weights).count(weight).bit_length() for weight in set(weights))
 
 
 class CountedTable:
-    """One counter drawing of a table symmetric in its ``used`` ports."""
+    """One counter drawing of a table that reads only its classes' counts."""
 
     prefix = ""
 
-    def __init__(self, outputs: str, used: Sequence[int], ports: int) -> None:
-        """Draw ``outputs`` by the count of ones among ``used``."""
-        address = len(used).bit_length()
-        width = 1 << (address - 1).bit_length()
-        table = outputs.ljust(1 << address, "0")
+    def __init__(
+        self, outputs: str, weights: Sequence[int], used: Sequence[int], ports: int
+    ) -> None:
+        """Draw ``outputs`` by the sum of the set ``used`` ports' ``weights``.
+
+        Ports of one weight are a class; a weight is the product of the
+        lighter classes' sizes plus one.
+        """
+        classes = sorted(set(weights), reverse=True)
+        sizes = [list(weights).count(weight) for weight in classes]
+        bits = [size.bit_length() for size in sizes]
+        field = max(bits)
+        fields = 1 << (len(classes) - 1).bit_length()
+        address = sum(bits)
+        table = "".join(
+            outputs[sum(map(int.__mul__, counts, classes))]
+            if all(map(int.__le__, counts, sizes))
+            else "0"
+            for counts in product(*(range(1 << width) for width in bits))
+        )
         self.text: list[str] = []
         best: tuple[int, int] | None = None
         for block in range(1, min(MAX_BLOCK, address) + 1):
@@ -145,25 +239,70 @@ class CountedTable:
             function, *halvings = islice(_names(), taken - address - 1, taken)
             spare = islice(_names(), taken, None)
             lines = lookup.definitions()
-            counter = "x"
-            for level in range(width.bit_length() - 1):
-                inner, counter = counter, next(spare)
-                lines += _increment(counter, inner, 1 << level)
-            final = next(spare)
+            counters = {1: "x"}
+            steered: dict[tuple[str, int, bool], str] = {}
+            calls = {}
+            for index, weight in enumerate(classes):
+                calls[weight] = self._steered(
+                    lines,
+                    spare,
+                    steered,
+                    _counter(field, counters, spare, lines),
+                    field,
+                    fields,
+                    index,
+                )
+            halvings.reverse()
             source = lookup.source + function
-            lines += _answer(final, source, halvings[::-1], width)
-            feed = f"{width}-" + ("." if used[0] == 0 else "-.")
+            if fields == 1:
+                final = next(spare)
+                lines += _answer(final, source, halvings, field, 1, 0)
+            else:
+                steps = []
+                left = address
+                for width in bits:
+                    steps.append(next(spare))
+                    gates, halvings = halvings[:width], halvings[width:]
+                    lines += _answer(
+                        steps[-1], f"-{1 << left}-", gates, field, 1, field - width
+                    )
+                    left -= width
+                final = next(spare)
+                lines += _answer(final, source, steps, fields * field, field, 0)
+            feed = f"{fields * field}-" + ("." if used[0] == 0 else "-.")
+            names = [calls[weight] for weight in weights]
             least = max(map(len, lines))
             for room in range(least, least + 2 * len(used) + 8):
-                rows = _selection(
-                    [counter] * len(used), used, ports, 1 + len(feed), room
-                )
-                # The selection ends at an output; the answer goes before it.
-                rows[-1] = rows[-1][:-1] + final + "-:"
+                rows = _selection(names, used, ports, 1 + len(feed), room)
+                # The last used port's row ends at an output; the answer goes
+                # before it.  Ignored ports below it keep their bare rows.
+                last = max(at for at, row in enumerate(rows) if row.endswith(":"))
+                rows[last] = rows[last][:-1] + final + "-:"
                 drawn = [*lines, "(-" + feed, *rows]
                 size = (len(drawn) * max(map(len, drawn)), sum(map(len, drawn)))
                 if best is None or size < best:
                     best, self.text = size, drawn
+
+    @staticmethod
+    def _steered(
+        lines: list[str],
+        spare: Iterator[str],
+        made: dict[tuple[str, int, bool], str],
+        counter: str,
+        field: int,
+        fields: int,
+        index: int,
+    ) -> str:
+        """Name field ``index``'s increment, defining the halves it steers by."""
+        call, size = counter, field
+        while size < fields * field:
+            size *= 2
+            key = (call, size, index % 2 == 0)
+            if key not in made:
+                made[key] = next(spare)
+                lines += _steer(made[key], call, size, upper=key[2])
+            call, index = made[key], index // 2
+        return call
 
     def bounds(self) -> tuple[int, int]:
         """Return the drawing's height and width."""
