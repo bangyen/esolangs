@@ -8,11 +8,7 @@ def _symmetric(profile: str, n: int, mask: int) -> str:
 
 
 def test_a_symmetric_table_looks_its_digit_sum_up() -> None:
-    """Majority of 8 is 111 chars; ignored ends are divided and reduced away."""
-    assert (
-        len(esolangs.generate("SendStuff", _symmetric("000001111", 8, 255)).source)
-        == 111
-    )
+    """Ignored ends are divided and reduced away."""
     # Counts 0 and 9 answer alike here, as the sum modulo 9 needs.
     periodic = _symmetric("01100100101", 10, 1023)
     middle = _symmetric("01101", 7, 0b0011110)

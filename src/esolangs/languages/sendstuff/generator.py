@@ -23,7 +23,12 @@ the table is one constant (``_constant.py``).
 
 From seven inputs too, a table symmetric in a run of essential inputs,
 alike at counts nine apart, is the digit sum of ``InputNumber`` looked up by remainders
-(:func:`_counted`): majority at n=8 428 -> 111 chars.
+(:func:`_counted`).
+
+From seven inputs too, where the rows that answer 1 are a range of one
+remainder of ``InputNumber``, a division tests it (``_threshold.py``): two
+halves' order, equality or carry, a range of rows, a threshold of up to eight
+inputs' count.  a < b at n=12: 2,246 -> 82 chars.
 
 Size:
     O(T) size and build time: at most T - 1 diagram nodes and 2n chain nodes,
@@ -43,6 +48,7 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, _tokens, balance_score
 from esolangs.languages.sendstuff._constant import constant_table, split_constant
+from esolangs.languages.sendstuff._threshold import threshold
 from esolangs.languages.sendstuff.descriptor import WORDS
 from esolangs.runtime._program import Program
 
@@ -75,6 +81,8 @@ def sendstuff(truth_table: str) -> str:
             candidates.append(constant_table(inner, n, used))
         if (counted := _counted(truth_table, n)) is not None:
             candidates.append(counted)
+        if (compared := threshold(truth_table, n)) is not None:
+            candidates.append(compared)
     return min(candidates, key=len)
 
 
