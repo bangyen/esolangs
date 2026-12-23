@@ -130,7 +130,7 @@ kind = "replay"
 baseline_revision = "e5932ef60e78a8a86d6c1928512607ffe24bd760"
 audited = 2026-11-27
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", before = 22, after = 20 }
+source = { unit = "chars", before = 22, after = 19 }
 scale = 1
 budget = 10
 band = "fast"

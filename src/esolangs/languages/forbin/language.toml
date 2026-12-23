@@ -119,7 +119,7 @@ tests = [
 kind = "measurement"
 audited = 2026-11-05
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 147 }
+source = { unit = "chars", value = 145 }
 scale = 1
 budget = 10
 band = "fast"
@@ -130,7 +130,7 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1332 }
+source = { unit = "chars", value = 1330 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10

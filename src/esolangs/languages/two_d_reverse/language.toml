@@ -12,7 +12,7 @@ archive_context = {}
 [ablations.memory_table_20261202]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 817, unit = "chars" }
+source = { value = 727, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -23,7 +23,7 @@ notes = "the table written into memory 2 and indexed by blocks that join their t
 [ablations.wrapped_serpentine_20261217]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 817, unit = "chars" }
+source = { value = 727, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -60,6 +60,7 @@ kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 9191, after = 7121, unit = "chars" }
+rows = [0, 1365, 2730, 4095]
 budget = 30
 band = "fast"
 scale = 1
