@@ -3,7 +3,9 @@
 Each three-row block holds reads, counters and painted table cells; each input's
 ``(-...)`` guard runs once when the bit is 1 and walks right by its low weight
 or down three rows per high block, with no branch per level; a symmetric
-table walks one cell a 1 over m + 1 entries ([ablations.symmetric_count]).
+table walks one cell a 1 over m + 1 entries ([ablations.symmetric_count]),
+and inputs the table cannot tell apart otherwise walk a shared weight over a
+count a class ([ablations.class_weights]).
 A constant reads into a scratch cell and prints a literal cell; a constant
 half of the first input is raced as a guard over the other half's grid.  A
 constant quarter's own fold stopped winning once cells held two rows.
@@ -28,7 +30,11 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.projection import input_weights, symmetric_lookup
+from esolangs.generation.projection import (
+    counted_lookup,
+    input_weights,
+    symmetric_lookup,
+)
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.wrap import balance_score, balance_width
 from esolangs.runtime._program import Program
@@ -43,9 +49,11 @@ def egl(truth_table: str, width: int | None = None) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _wrap("2,1:" + "x" * n + ">" + "+" * int(bit) + "=", width)
     projected = input_weights(truth_table, n)
-    builds = (projected, symmetric_lookup(projected))
+    symmetric = symmetric_lookup(projected)
     # A symmetric table walks one cell a 1 over m + 1 entries
-    # ([ablations.symmetric_count]).
+    # ([ablations.symmetric_count]); interchangeable inputs otherwise walk
+    # their class's weight over a count a class, in one block alike.
+    builds = (projected, symmetric or counted_lookup(projected))
     programs = [
         _grid(*build, width, folded=k == 0)
         for k, build in enumerate(builds)

@@ -57,9 +57,10 @@ def test_size_is_table_content_only() -> None:
     """Two asymmetric tables of one arity and one popcount render alike in length.
 
     Both read every input: an ignored one is a bare ``x`` and drops the table
-    to the rest's.  A symmetric table (parity) takes the count route instead.
+    to the rest's.  A symmetric table (parity) takes the count route instead,
+    and so does one with two interchangeable inputs (01110001).
     """
-    assert len(tools.egl("01011001")) == len(tools.egl("01110001"))
+    assert len(tools.egl("01011001")) == len(tools.egl("00101101"))
 
 
 def test_wrapped_programs_still_compute_the_table() -> None:
