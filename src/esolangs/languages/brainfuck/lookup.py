@@ -6,6 +6,8 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _ASCII_ZERO
 from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import counted_lookup as class_counts
+from esolangs.generation.projection import input_weights
 from esolangs.generation.raw_index import PRINT, add, raw_bias, read, sum_inputs
 
 #: A pair of rows as a level modulo four: level ``h`` answers input ``b`` as
@@ -186,31 +188,71 @@ def counted_lookup(
     )
 
 
-def match_offset(matches: list[bool]) -> int:
+def classed_lookup(
+    truth_table: str,
+    n: int,
+    spell: Callable[[str, list[bool], list[int], int, str, list[int]], str],
+) -> str | None:
+    """Walk one answer for each count of set inputs a class.
+
+    Inputs the table cannot tell apart share a weight, and the weighted sum
+    of the set ones indexes the answers; ``spell`` takes those weights last.
+    None when no two inputs interchange, or the index outgrows a byte.
+    """
+    lookup = class_counts(input_weights(truth_table, n))
+    if lookup is None or len(lookup.table) > 255:
+        return None
+    places = [i for i, weight in enumerate(lookup.weights) if weight]
+    weights = [weight for weight in lookup.weights if weight]
+    flipped = lookup.table.translate(str.maketrans("01", "10"))
+    return min(
+        (
+            spell(answers, [True] * len(places), places, n, tail, weights)
+            for answers, tail in ((lookup.table, PRINT), (flipped, FLIPPED_PRINT))
+        ),
+        key=len,
+    )
+
+
+def match_offset(matches: list[bool], weights: list[int] | None = None) -> int:
     """Return what turns the signed sum of raw inputs into how many match."""
-    return sum(-_ASCII_ZERO if match else _ASCII_ZERO + 1 for match in matches)
+    return sum(
+        weight * (-_ASCII_ZERO if match else _ASCII_ZERO + 1)
+        for match, weight in zip(matches, weights or [1] * len(matches), strict=True)
+    )
 
 
-def add_each(places: list[int], matches: list[bool]) -> str:
-    """Add each raw input to the cell, or take it off, one flat loop each."""
+def add_each(
+    places: list[int], matches: list[bool], weights: list[int] | None = None
+) -> str:
+    """Add each raw input to the cell its weight over, or take it off."""
     code, at = ">", 0
-    for match, place in zip(matches, places, strict=True):
-        code += "," * (place - at + 1) + ("[-<+>]" if match else "[-<->]")
+    for match, place, weight in zip(
+        matches, places, weights or [1] * len(places), strict=True
+    ):
+        code += "," * (place - at + 1) + f"[-<{'+-'[not match] * weight}>]"
         at = place + 1
     return code + "<"
 
 
 def counted(
-    outputs: str, matches: list[bool], places: list[int], n: int, tail: str
+    outputs: str,
+    matches: list[bool],
+    places: list[int],
+    n: int,
+    tail: str,
+    weights: list[int] | None = None,
 ) -> str:
     """Walk to the answer for how many inputs equal their bit of ``matches``."""
-    if len(set(matches)) == 1:
+    if weights is not None:
+        total = add_each(places, matches, weights)
+    elif len(set(matches)) == 1:
         total = sum_inputs(places, double=False, flip=not matches[0])
     else:
         total = add_each(places, matches)
     # Empty cells at the far end are on the tape anyway.
     code = "".join("+" * int(bit) + ">>" for bit in reversed(outputs)).lstrip(">")
-    code = code[:-1] + add(match_offset(matches)) + total
+    code = code[:-1] + add(match_offset(matches, weights)) + total
     return f"{code}{rest(places, n)}{_walk(2)}<{tail}"
 
 
