@@ -259,3 +259,17 @@ def test_pointer_witness_attains_command_count(n: int) -> None:
         machine.step()
     assert machine.ind == machine.size
     assert machine.deq == (int(table[0]),)
+
+
+def test_a_symmetric_table_pops_one_answer_a_set_input() -> None:
+    """Majority of 12 is 679 chars; ignored inputs are ejected or drained."""
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(esolangs.generate("Bitdeque", majority).source) == 679
+    # One, two or five of inputs 0, 1, 3, 4, 5 and 6 of 9: every row.
+    table = "".join("0110010"[(r & 0b110111100).bit_count()] for r in range(512))
+    artifact = esolangs.generate("Bitdeque", table)
+    # Six answers and two trailing inputs may be left, and one pop more.
+    assert "POP " * 9 + "PUSH INVERT GOTO 1" in artifact.source
+    for r in range(512):
+        bits = [r >> (8 - j) & 1 for j in range(9)]
+        assert artifact.evaluate(bits).answer == table[r]
