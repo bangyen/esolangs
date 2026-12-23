@@ -101,7 +101,7 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
         )
         for n in (2, 3)
     ]
-    assert totals == [197, 5946]
+    assert totals == [197, 5726]
     from esolangs.languages.cyclic_tag import generator
 
     assert not hasattr(generator, "_program")

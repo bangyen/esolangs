@@ -38,7 +38,7 @@ Size:
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
 from esolangs.generation.projection import (
-    counted_lookup,
+    counted_lookups,
     essential_inputs,
     input_weights,
     read_at,
@@ -73,8 +73,7 @@ def _layout(truth_table: str) -> TemplateLayout:
     direct = _direct(truth_table, n)
     if len(used) < 2:
         return direct
-    classed = counted_lookup(input_weights(truth_table, n))
-    if classed is not None:
+    for classed in counted_lookups(input_weights(truth_table, n)):
         # Interchangeable inputs share a weight: the answers by a count a class.
         direct = min(
             direct, _padded(classed.weights, classed.table, n), key=_source_length
