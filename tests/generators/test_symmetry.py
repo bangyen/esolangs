@@ -1,5 +1,6 @@
 """Popcount classification agrees with invariance under input permutations."""
 
+import random
 from bisect import bisect_right
 from itertools import pairwise, permutations, product
 
@@ -12,6 +13,7 @@ from esolangs.generation.lookup import (
     prefix_counts,
     symmetric_outputs,
 )
+from esolangs.generation.projection import weighted_sum
 from tests.support.witness_tables import parity
 
 
@@ -127,3 +129,32 @@ def _check_permutations(n):
             assert all(
                 outputs[sum(values)] == table[row] for row, values in enumerate(rows)
             )
+
+
+def test_weighted_sum_reads_every_input_once_at_its_weight() -> None:
+    """Random weights, zeros included, evaluated on a stack of random inputs."""
+    rng = random.Random(3)
+    for _ in range(400):
+        weights = [rng.choice((0, 1, 1, 3, 5, 7, 35, 40)) for _ in range(9)]
+        if not any(weights):
+            continue
+        code = weighted_sum(weights, lambda f: f" {f} *", read=" i", skip=" i ~")
+        inputs = [rng.randrange(100) for _ in weights]
+        stack: list[int] = []
+        waiting = iter(inputs)
+        for token in code.replace("+", " + ").split():
+            if token in "+*":
+                b, a = stack.pop(), stack.pop()
+                stack.append(a + b if token == "+" else a * b)
+            elif token == "~":
+                stack.pop()
+            else:
+                stack.append(next(waiting) if token == "i" else int(token))
+        assert next(waiting, None) is None
+        assert stack == [sum(w * x for w, x in zip(weights, inputs, strict=True))]
+
+
+def test_weighted_sum_multiplies_a_run_once() -> None:
+    """Two neighbours at 7 share it; the light run after them is only added."""
+    code = weighted_sum((7, 7, 1, 1), lambda f: f"{f}*", read="i", skip="i~")
+    assert code == "ii+7*i+i+"

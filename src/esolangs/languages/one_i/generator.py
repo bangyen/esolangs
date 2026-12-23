@@ -55,6 +55,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     read_at,
+    weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.one_i.words import suffix_bits, word_lookup
@@ -112,18 +113,15 @@ def _classed(truth_table: str, n: int) -> str | None:
 
     Inputs the table cannot tell apart share a weight, so the sum indexes
     the answers by a count a class and :func:`_step` maps it; None when no
-    two inputs interchange.
+    two inputs interchange.  Neighbours of one weight share a multiplication
+    (:func:`~esolangs.generation.projection.weighted_sum`).
     """
     lookup = counted_lookup(input_weights(truth_table, n))
     if lookup is None:
         return None
-    code, live = "", False
-    for weight in lookup.weights:
-        if not weight:
-            code += "B$"
-            continue
-        code += "B" + (_number(weight) + "*" if weight > 1 else "") + "+" * live
-        live = True
+    code = weighted_sum(
+        lookup.weights, lambda factor: _number(factor) + "*", read="B", skip="B$"
+    )
     return code + _step([int(answer) for answer in lookup.table]) + "p"
 
 

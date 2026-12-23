@@ -1,6 +1,7 @@
 """Essential inputs and row lookups for Boolean generators."""
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from functools import cache
 from itertools import pairwise
 from types import MappingProxyType
 from typing import NamedTuple
@@ -315,3 +316,55 @@ def counted_lookup(projected: WeightedLookup) -> WeightedLookup | None:
     for rank, i in enumerate(kept):
         weights[i] = digit[group[rank]]
     return WeightedLookup(tuple(weights), "".join(table))
+
+
+def weighted_sum(
+    weights: Sequence[int],
+    scale: Callable[[int], str],
+    *,
+    read: str,
+    skip: str,
+    lead: str | None = None,
+) -> str:
+    """Return the shortest postfix reads leaving the inputs' weighted sum.
+
+    ``read`` pushes an input, ``skip`` reads an ignored one (``lead``, if
+    given, before the first kept one), ``scale(f)`` multiplies the top by f
+    and ``+`` adds.  Adjacent inputs of one weight are summed before one
+    multiplication.  The sum so far may itself be multiplied between runs,
+    so a run with a factor f still to come needs only its weight over f.
+    """
+    # A weight and its reads, each behind the ignored ones before it.
+    runs: list[tuple[int, list[str]]] = []
+    first = next(i for i, weight in enumerate(weights) if weight)
+    ignored = ""
+    for weight in weights[first:]:
+        if not weight:
+            ignored += skip
+            continue
+        if not runs or runs[-1][0] != weight:
+            runs.append((weight, []))
+        runs[-1][1].append(ignored + read)
+        ignored = ""
+    factors = sorted({weight for weight, _ in runs} | {1})
+
+    @cache
+    def rest(at: int, pending: int) -> str:
+        if at == len(runs):
+            return scale(pending) if pending > 1 else ""
+        weight, reads = runs[at]
+        options = []
+        for after in factors:
+            if pending % after or weight % after or (at == 0 and after < pending):
+                continue
+            text = scale(pending // after) if after < pending else ""
+            own = weight // after
+            text += reads[0] + "+" * (at > 0 and own == 1)
+            text += "".join(read + "+" for read in reads[1:])
+            if own > 1:
+                text += scale(own) + "+" * bool(at)
+            options.append(text + rest(at + 1, after))
+        return min(options, key=len)
+
+    kept = min((rest(0, f) for f in factors if runs[0][0] % f == 0), key=len)
+    return (skip if lead is None else lead) * first + kept + ignored

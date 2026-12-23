@@ -47,6 +47,7 @@ from esolangs.generation.projection import (
     counted_lookup,
     input_weights,
     symmetric_lookup,
+    weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import balance_score
@@ -165,7 +166,10 @@ def _summed(weights: tuple[int, ...], table: str) -> str:
     Every byte is 48 over its bit, so one subtraction of 48 times the weights'
     sum, less the table's column, replaces a ``68*-`` a read.
     """
-    reads = _weighted_reads(weights)
+    # Bytes ignored before the first one kept stay under the sum.
+    reads = weighted_sum(
+        weights, lambda factor: f"{_literal(factor)}*", read="i", skip="i~", lead="i"
+    )
     offset = 48 * sum(weights)
     column = len(reads) + len("-0go;")
     while True:
@@ -176,52 +180,6 @@ def _summed(weights: tuple[int, ...], table: str) -> str:
         if len(code) <= column:
             return code.ljust(column) + table
         column += 1
-
-
-def _weighted_reads(weights: tuple[int, ...]) -> str:
-    """Return the shortest reads leaving the raw bytes' weighted sum.
-
-    Adjacent inputs of one weight are summed before one multiplication.  The
-    sum so far may itself be multiplied between runs, so a run after which
-    ``scale`` is still to come needs only its weight over ``scale``.
-    """
-    # A weight and its reads, each behind the ignored ones before it.
-    runs: list[tuple[int, list[str]]] = []
-    # Bytes ignored before the first one kept stay under the sum.
-    lead = next(i for i, weight in enumerate(weights) if weight)
-    ignored = ""
-    for weight in weights[lead:]:
-        if not weight:
-            ignored += "i~"
-            continue
-        if not runs or runs[-1][0] != weight:
-            runs.append((weight, []))
-        runs[-1][1].append(ignored + "i")
-        ignored = ""
-    scales = sorted({weight for weight, _ in runs} | {1})
-
-    @cache
-    def rest(at: int, scale: int) -> str:
-        if at == len(runs):
-            return f"{_literal(scale)}*" if scale > 1 else ""
-        weight, bytes_read = runs[at]
-        options = []
-        for after in scales:
-            if scale % after or weight % after or (at == 0 and after < scale):
-                continue
-            text = f"{_literal(scale // after)}*" if after < scale else ""
-            factor = weight // after
-            text += bytes_read[0] + "+" * (at > 0 and factor == 1)
-            text += "".join(read + "+" for read in bytes_read[1:])
-            if factor > 1:
-                text += f"{_literal(factor)}*" + "+" * bool(at)
-            options.append(text + rest(at + 1, after))
-        return min(options, key=len)
-
-    first = min(
-        (rest(0, scale) for scale in scales if runs[0][0] % scale == 0), key=len
-    )
-    return "i" * lead + first + ignored
 
 
 def _literal(value: int) -> str:
