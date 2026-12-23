@@ -87,8 +87,12 @@ def test_setters_are_equal_width_and_embedded_once() -> None:
         assert template.count(TEMPLATE_CHAR) == 2 * n
 
 
-def test_levels_select_inputs_in_the_shorter_order() -> None:
+def test_levels_select_inputs_in_the_shorter_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Assignments stay in name order; only the selectors move."""
+    # One input alone ships the counted select since 2026-12-22.
+    monkeypatch.setattr(generator, "_counted", lambda *_: None)
     template = intercal("10101010")
     assert template.index(".3 <- @@") < template.index(".1 <- @@")
     expression = template.split(".4 <- ", 1)[1].split("\n", 1)[0]
@@ -107,7 +111,11 @@ def _unshared(table: str) -> str:
     return intercal_plain(table, tuple(range(len(table).bit_length() - 1)))
 
 
-def test_repeated_subexpressions_are_assigned_once() -> None:
+def test_repeated_subexpressions_are_assigned_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The witness is one input alone, which ships the counted select.
+    monkeypatch.setattr(generator, "_counted", lambda *_: None)
     assert_analysis_complement("INTERCAL", "reduced_diagram")
     parity = "01101001100101101001011001101001"
     template = _shared(parity)
@@ -231,7 +239,7 @@ def test_constants_reuse_one_variable_and_print_the_literal() -> None:
             assert machine.halted
             assert steps == n + 2
             assert esolangs.read_answer("INTERCAL", stream.getvalue()) == bit
-    assert three_input_corpus_size("INTERCAL") == 24577
+    assert three_input_corpus_size("INTERCAL") == 23572
 
 
 def _check_emitted_resource_routes() -> None:
@@ -291,3 +299,17 @@ def _check_select_bits() -> None:
                 else:
                     wrong += output != answer
     assert wrong == 8
+
+
+def test_a_symmetric_table_packs_its_ones_with_a_select() -> None:
+    """Majority of 12 is 110 chars; a mask drops ignored inputs."""
+    majority = "".join(str(int(2 * r.bit_count() > 12)) for r in range(1 << 12))
+    assert len(esolangs.generate("INTERCAL", majority).source) == 110
+    # Zero, three or four of inputs 0, 1, 3, 4, 5, 6 and 8 of 9: every row.
+    table = "".join("10011000"[(r & 0b110111101).bit_count()] for r in range(512))
+    artifact = esolangs.generate("INTERCAL", table)
+    assert "$#1" in artifact.source
+    assert "~#" in artifact.source.split("\n")[0]
+    for r in range(512):
+        bits = [r >> (8 - j) & 1 for j in range(9)]
+        assert artifact.evaluate(bits).answer == table[r]

@@ -21,7 +21,7 @@ from tests.support.evaluation import _evaluate
 
 def test_intercal_token_floor_and_wrapped_corpus_size() -> None:
     assert max(map(len, intercal("0110", 1).splitlines())) == 6
-    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 35064
+    assert sum(len(intercal(format(value, "08b"), 1)) for value in range(256)) == 33678
 
 
 @pytest.mark.parametrize("width", [1, 6, 40])

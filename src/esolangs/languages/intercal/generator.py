@@ -6,9 +6,13 @@ names profitable repeated expressions. Both use the same ordered input slots.
 The complement's diagram under one NOT of the result races the table's:
 NAND 310 to 233 characters at n=8.
 
+A table symmetric in its essential inputs, through 15 of them, instead
+packs the set ones with a select and reads its answer off their count
+(:func:`_counted`): majority at n=12 1,287 -> 110 chars.
+
 Size:
     O(T) for dense tables;
-    n=8 zero: 129 chars; n=10 parity: 810 chars,
+    n=8 zero: 129 chars; n=10 parity: 99 chars,
     n=10 random 1847: 1,240 chars.
 
 Decisions:
@@ -28,6 +32,8 @@ from esolangs.generation.decision import reduced_diagram
 from esolangs.generation.helpers import (
     _validate_truth_table,
 )
+from esolangs.generation.lookup import symmetric_outputs
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -129,7 +135,60 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             natural = shortest_words(truth_table, n, _VARIABLE_MAX)
             if shared is not None and len(shared.source) <= len(natural.source):
                 natural = shared
+        counted = _counted(truth_table, n)
+        if counted is not None and len(counted.source) < len(natural.source):
+            natural = counted
     return natural if width is None else _wrap_layout(natural, width)
+
+
+def _counted(truth_table: str, n: int) -> TemplateLayout | None:
+    """Pack the set inputs with a select and read the answer off their count.
+
+    A table symmetric in its essential inputs, or None.  The inputs mingle
+    into one 16-bit word, in a tree so no operand passes 16 bits; a select
+    by a mask drops the ignored ones.  ``w~w`` packs the c ones low, and the
+    unary XOR of that, each bit against its neighbour, keeps bit c - 1 and
+    bit 15, so selecting a constant by it reads the bit at c - 1.  When
+    count 0 answers 1 a constant ``#1`` joins the inputs, moving every
+    count up one.  Bit 15 must stay clear: at most 15 leaves count.
+    """
+    used = essential_inputs(truth_table, n)
+    answers = symmetric_outputs(read_at(truth_table, used, n), len(used))
+    if answers is None:
+        return None
+    lift = answers[0] == "1"
+    leaves: list[TemplateToken] = [_INPUT] * n + ["#1"] * lift
+    if len(leaves) > 16 or len(used) + lift > 15:
+        return None
+    # A node: its tokens, each leaf's bit in its value, and its height.
+    nodes: list[tuple[list[TemplateToken], list[int], int]] = [
+        ([leaf], [0], 0) for leaf in leaves
+    ]
+
+    def group(node: tuple[list[TemplateToken], list[int], int]) -> list[TemplateToken]:
+        tokens, _, height = node
+        quote = "'" if height % 2 else '"'
+        return [quote, *tokens, quote] if height else tokens
+
+    while len(nodes) > 1:
+        paired = []
+        for left, right in zip(nodes[::2], nodes[1::2], strict=False):
+            bits = [2 * bit + 1 for bit in left[1]] + [2 * bit for bit in right[1]]
+            height = max(left[2], right[2]) + 1
+            paired.append(([*group(left), "$", *group(right)], bits, height))
+        nodes = paired + nodes[len(nodes) & ~1 :]
+    word, bits, _ = nodes[0]
+    kept = [bits[slot] for slot in used] + bits[n:]
+    if kept != bits:
+        word = [*group(nodes[0]), f"~#{sum(1 << bit for bit in kept)}"]
+    constant = int(answers[::-1], 2) if lift else int(answers[:0:-1], 2)
+    return _polite(
+        [
+            (".1 <- ", *word),
+            f'READ OUT "#{constant}~\'?".1~.1"\'"',
+            "GIVE UP",
+        ]
+    )
 
 
 _TOKEN = re.compile(r"[A-Z]+|[.,;#][0-9]+|<-|@+|[0-9]+|[^\s]")
