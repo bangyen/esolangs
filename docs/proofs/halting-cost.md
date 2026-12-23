@@ -142,6 +142,21 @@ logarithmic number of bits, so halting is in L.
   jumps past the end: the run halts iff the path reaches the goal, and each line needs one successor. On 3,000 random graphs of up to 30 nodes the interpreter
   halts exactly when it does; with one node's line pointed past the end instead, 531 are wrong.
 
+### Some input
+
+**Whether some input makes a Clockwise program halt is NL-complete.** NL is what a logarithmic amount of memory decides if it may guess.
+The input starts again at its end, so it looks like something a program could check a run on, as [COD](cod-emptiness-undecidable.md) does.
+But a run that halts has read finitely many bits. Give it those as its input, with any bits up to a whole
+character. It reads each at most once and goes the same way. So it is enough to ask for bits that are
+read once, which a machine with one counter can guess.
+
+- **In NL.** Let that machine have `K` keys, with the sign and the last bit in them. Take a shortest run that halts, and a visit to its peak.
+  For each height from 1 to the peak take the key at the last visit before it, and at the first one after it or that there is
+  none. If the peak is above `K (K + 1)`, two heights have the same pair. Leave out what is between them on both sides, and lower what is left above
+  them. That is a shorter run. So the peak is polynomial, and so is the run, as nothing in it repeats. Guess it one step at a time.
+- **NL-hard.** Whether a graph has a path from one node to another is NL-complete. In the program above a node with two ways out
+  reads a bit and turns at a `?`, so the input picks the path.
+
 ## COD
 
 **Halting is in P.** Let the program have `n` open cells and `S = 4n` states (cell and
@@ -222,7 +237,7 @@ The control gives each race's 3 to the second reader.
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
 | Circuit Diagram | 150 circuits |
 | BFStack, Bifunge | 60 circuits each |
-| Clockwise | 300 graphs of 2 to 9 nodes |
+| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs |
 | Befunge-93 | 80 one-stack machines, all on one program |
 | COD | 8 monotone circuits of 2 to 5 gates, every input; `decide` on 145 programs |
 

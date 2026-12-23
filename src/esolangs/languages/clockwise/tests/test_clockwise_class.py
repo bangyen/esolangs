@@ -6,6 +6,7 @@ Its halting is L-hard: docs/proofs/halting-cost.md#one-counter.
 from __future__ import annotations
 
 import random
+from collections import deque
 
 from esolangs.languages.clockwise.interpreter import _Machine, move
 from esolangs.runtime.io import ScriptedIO
@@ -99,22 +100,29 @@ def test_the_bound_needs_characters_of_seven_bits() -> None:
         assert _peak(char, 100) == _peak(char, 20) <= 5
 
 
-def compile_path(to: list[int], goal: int) -> list[str]:
+def compile_path(to: list[list[int]], goal: int) -> list[str]:
     """Return a program that halts iff the path from node 0 comes to ``goal``.
 
-    ``to`` has the one way out of each node.  A node is a row that runs left.  An edge
-    comes down on it with a 1, so ``?`` turns it there, and one that came in further
-    right goes straight on with a 0.
+    ``to`` has one way out of each node, or two that a bit of the input picks from, and
+    then the program halts iff the input picks a path that does.  A node is a row that
+    runs left.  An edge comes down on it with a number that is not 0, so ``?`` turns it
+    there, and one that came in further right goes straight on with a 0.
     """
-    edges = [(None, 0), *((node, to[node]) for node in range(len(to)) if node != goal)]
-    first, left = 2 * len(to) + 3, len(to) + 2
+    edges: list[tuple[int | None, int]] = [(None, 0)]
+    first, left = 2 * sum(map(len, to)) + 3, 3 * len(to) + 2
     cells = {(first + goal, 0): "R"}
-    for at, (node, into) in enumerate(edges):
-        col, row = left + 2 * at, 0 if node is None else 2 * node + 2
+    for node, ways in enumerate(to):
+        if node != goal:
+            # The left end is the way for a 0, and the ``?`` the one for a 1.
+            edges += [(3 * node + 1 + bit, into) for bit, into in enumerate(ways)]
+            for at, char in enumerate("R?."[: 2 * len(ways) - 1]):
+                cells[first + node, 3 * node + 1 + at] = char
+    for at, (out, into) in enumerate(edges):
+        col, row = left + 2 * at, 2 * at
         cells |= {(row, col): "R", (row + 1, col): "+"}
         cells |= {(first + into, col): "?", (first + into, col - 1): "S"}
-        if node is not None:
-            cells |= {(first + node, node + 1): "R", (row, node + 1): "R"}
+        if out is not None:
+            cells[row, out] = "R"
     width = left + 2 * len(edges)
     return [
         "".join(cells.get((row, col), " ") for col in range(width))
@@ -131,7 +139,7 @@ def test_a_path_in_a_graph_compiles() -> None:
         goal, at = rng.randrange(size), 0
         for _ in range(size):
             at = at if at == goal else to[at]
-        machine = _Machine(compile_path(to, goal), ScriptedIO())
+        machine = _Machine(compile_path([[node] for node in to], goal), ScriptedIO())
         seen = set()
         while not machine.halted and machine.state not in seen:
             seen.add(machine.state)
@@ -139,6 +147,89 @@ def test_a_path_in_a_graph_compiles() -> None:
         assert machine.halted == (at == goal), (to, goal)
         count[at == goal] += 1
     assert min(count) > 100, count
+
+
+def _bits_that_halt(rows: list[str], cap: int = 40) -> str | None:
+    """Return bits, each read once, on which a program halts, if there are any.
+
+    The accumulator goes to ``cap`` at most.
+    """
+    start = 0, 0, 0, 0
+    seen = {start}
+    queue = deque([(start, "")])
+    while queue:
+        (row, col, heading, value), bits = queue.popleft()
+        if row == col == 0 and heading:
+            return bits
+        try:
+            row, col, heading, char = move(row, col, heading, rows, value)
+        except ValueError:
+            continue
+        ways = [(value, bits)]
+        if char == ".":
+            ways = [((value | 1) - 1 + bit, f"{bits}{bit}") for bit in (0, 1)]
+        elif char in "+-S":
+            ways = [({"+": value + 1, "-": value - 1, "S": 0}[char], bits)]
+        for number, read in ways:
+            state = row, col, heading, number
+            if abs(number) <= cap and state not in seen:
+                seen.add(state)
+                queue.append((state, read))
+    return None
+
+
+def _text(bits: str) -> str:
+    """Return the characters of ``bits``, filled up with 0s."""
+    bits += "0" * (-len(bits) % 7)
+    return "".join(chr(int(bits[at : at + 7], 2)) for at in range(0, len(bits), 7))
+
+
+def _ends(rows: list[str], text: str) -> bool:
+    try:
+        return run_machine(_Machine(rows, ScriptedIO(text)), 300) == "halt"
+    except ValueError:
+        return False
+
+
+def test_an_input_that_halts_need_be_read_only_once() -> None:
+    rng = random.Random(0)
+    texts = [chr(code) for code in range(128)] + ["*U*", "U*", "\x7f\x00"]
+    count = [0, 0]
+    for _ in range(1500):
+        size = rng.randint(4, 6)
+        rows = [rng.choices("+-R?!. S", (3, 1, 3, 3, 2, 4, 1, 6), k=size)]
+        rows += [rng.choices("+-R?!.  ", k=size) for _ in range(size - 1)]
+        for row, col in ((0, -1), (-1, -1), (-1, 0)):
+            rows[row][col] = "R"
+        lines = ["".join(row) for row in rows]
+        bits = _bits_that_halt(lines)
+        # Those that halt without a read do so on every input.
+        if bits:
+            assert _ends(lines, _text(bits)), (lines, bits)
+        elif bits is None:
+            assert not any(_ends(lines, text) for text in texts), lines
+        count[bool(bits)] += 1
+    assert min(count) > 50, count
+
+
+def test_the_input_picks_a_path_in_a_graph() -> None:
+    rng = random.Random(0)
+    count = [0, 0]
+    for _ in range(100):
+        size = rng.randint(3, 9)
+        # Sparse enough that some goals are out of reach.
+        to = [[rng.randrange(size) for _ in range(2)] for _ in range(size)]
+        goal, reached = rng.randrange(1, size), {0}
+        for _ in range(size):
+            reached |= {into for node in reached if node != goal for into in to[node]}
+        rows = compile_path(to, goal)
+        bits = _bits_that_halt(rows)
+        assert (bits is not None) == (goal in reached), (to, goal)
+        if bits:
+            machine = _Machine(rows, ScriptedIO(_text(bits)))
+            assert run_machine(machine, 50_000) == "halt"
+        count[bits is not None] += 1
+    assert min(count) > 10, count
 
 
 #: Eight reads a round.  It goes on round the ring on the left while the accumulator

@@ -634,7 +634,7 @@ Every language has a proof of its class: 92 are
 [weaker](weaker-classes.md). For those [halting costs](halting-cost.md) from logarithmic to
 exponential memory: it is EXPSPACE-complete for Decleq and Vines and PSPACE-complete for
 Flipscript and Smallfuck. [79 of the 92](efficiency.md) run Turing machines with a polynomial slowdown, and
-[six need only one number](fewest-resources.md).
+[some need only one number](fewest-resources.md).
 
 Where that contradicts the wiki or answers a question it leaves open:
 
@@ -678,7 +678,8 @@ Where that contradicts the wiki or answers a question it leaves open:
   boundaries, for each residue of the first, fit one of three families: not `z = x + y` or `z = |x - y|`.
   Whether some input makes a program halt is [undecidable](cod-emptiness-undecidable.md).
 - Clockwise is [weaker than a one-counter machine](weaker-classes.md#clockwise), which
-  its page calls it. BFStack, Bifunge and Minsky Swap are as strong as their pages
+  its page calls it. Whether some input makes a program halt is
+  [decidable](halting-cost.md#some-input), though the input is read again and again. BFStack, Bifunge and Minsky Swap are as strong as their pages
   say.
 - Backstroke has a [finite set of instructions](backstroke-open-problems.md) that is
   Turing complete, which its page asks for. Its other open problem, the longest run in
