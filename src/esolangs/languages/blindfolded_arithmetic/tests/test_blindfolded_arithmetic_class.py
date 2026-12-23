@@ -97,3 +97,69 @@ def test_two_stacks_agree_with_a_simulator() -> None:
         lambda code: native_runner(run)(code, "1"),
         final=lambda first, second: str(_shown(number(first), number(second))),
     )
+
+
+def compile_number(machine: Machine, start: tuple[int, int]) -> str:
+    """Return the program with one number, ``a = 2^x 3^y``; ``e`` is the state.
+
+    ``b``, ``c`` and ``d`` are set before they are read in each state's lines, so
+    no value but ``a`` and the bounded ``e`` lasts from one pass to the next.
+    """
+    machine = machine[:-REPORTING]
+    halt, code = len(machine), []
+
+    def here(state: int) -> None:
+        code.append("d = i - i")
+        code.extend(["d = d + i"] * state)
+        code.extend(["c = e - d", "c = c * c", "c = c + i", "c = i / c"])
+
+    def move(old: int, new: int, when: str) -> None:
+        code.extend([f"e = e {'+' if new > old else '-'} {when}"] * abs(new - old))
+
+    def times(prime: int) -> None:
+        """Multiply ``a`` by ``prime`` where ``c`` is 1."""
+        code.append("d = a * c")
+        code.extend(["a = a + d"] * (prime - 1))
+
+    here(0)
+    code.append("a = a + c")
+    for prime, value in zip((2, 3), start, strict=True):
+        for _ in range(value):
+            times(prime)
+    move(0, 1, "c")
+    for state, (op, arg, *to) in enumerate(machine, 1):
+        prime = 2 + arg
+        here(state)
+        if op == "inc":
+            times(prime)
+            move(state, to[0] + 1, "c")
+            continue
+        # ``d`` is 1 if ``prime`` divides ``a`` and this is the state.
+        code += ["b = i + i", *["b = b + i"] * (prime - 2)]
+        code += ["d = a / b", "d = d * b", "d = a - d", "d = d * d", "d = d + i"]
+        code += ["d = i / d", "d = d * c", "b = a / b", "b = b * d"]
+        code += ["a = a - b"] * (prime - 1)
+        move(to[1], to[0], "d")
+        move(state, to[1] + 1, "c")
+    # Print 1 + a, by dividing by 0.
+    here(halt + 1)
+    code += ["d = a * c", "c = i - c", "i = i + d", "d = d / c"]
+    return "\n".join(code)
+
+
+def _run_number(code: str) -> str:
+    """Return the counters from the printed ``1 + 2^x 3^y``."""
+    value = int(native_runner(run)(code, "1")) - 1
+    counts = []
+    for prime in (2, 3):
+        count = 0
+        while value % prime == 0:
+            value //= prime
+            count += 1
+        counts.append(count)
+    assert value == 1
+    return "1" * counts[0] + "0" + "1" * counts[1]
+
+
+def test_one_number_is_enough() -> None:
+    check_compiler(compile_number, _run_number)

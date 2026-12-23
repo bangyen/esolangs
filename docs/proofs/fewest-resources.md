@@ -14,6 +14,7 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 | FALSE | the stack, with calls that nest without a limit | one stack |
 | Container, EGL, Emblema, Markont, OwO | two numbers that grow | one counter |
 | Algebraic Programming Language | functions of one argument | no data |
+| Blindfolded Arithmetic | one register, and the state in another | finite-state |
 | Q-BAL | one variable | finite-state, but for the line number |
 | Shakespeare | one character with a value | no data |
 | Whitespace | one number on the stack and one item above it, without the heap | [no data](#whitespace) |
@@ -28,16 +29,19 @@ finitely many values, it is then a machine with one counter or stack, whose halt
 
 ## One number
 
-The last four multiply and find remainders. So one number `2^a 3^b` holds both counters: an
+The last five multiply and find remainders. So one number `2^a 3^b` holds both counters: an
 increment multiplies it by 2 or 3, and a test is whether it divides. No other value is kept from one step to the
 next.
 
 Each has a second compiler in its class test that does this. They run the 162 machines of
 [the others](turing-completeness.md) that halt within 300 steps, and print or return the same counters.
 
-**Nothing bounded is needed besides,** but in Whitespace.
+**Nothing bounded is needed besides,** but in Blindfolded Arithmetic and Whitespace.
 
 - **Algebraic Programming Language.** Each function has the number as its one argument.
+- **Blindfolded Arithmetic.** The number is `a`. The program runs over and over with no jumps,
+  so the state is a number too, in `e`, which picks the lines that act; it stays below the count
+  of states. `b`, `c` and `d` are set before they are read on each pass, and `i` is the input, 1.
 - **Q-BAL.** The number is the one variable. The remainder is added to the line number at once.
 - **Shakespeare.** Two characters, and only Juliet's value matters. Romeo speaks, and his value is only set to be
   printed. With one character nothing has a value but 0, since a sentence sets the other one on stage.
