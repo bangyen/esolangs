@@ -28,6 +28,17 @@ audited = 2026-12-01
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
 notes = "a last-level node picks W_n's front from M, F and L (01: nothing, 11: `,`, 00: `..`, 10: `[,,!],`): 8965 chars against 12404 for full nodes whose one-leaf marks L (n=10 random 1847); 653 against 860 at n=6"
 
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 12, rule = "majority" }
+source = { value = 540, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
+notes = "One loop feeds the inputs to a state machine (walk.py), raced. Chars at n=8 / 12 / 14: two adjacent ones 588 -> 225 / 1,505 -> 253 / 1,783 -> 267, contains 101 646 -> 273 / 1,879 -> 301 / 2,253 -> 315, runs of 1s by threes 584 -> 271 / 1,861 -> 299 / 2,231 -> 313, contains 0110 700 -> 321 / 2,217 -> 349 / 2,691 -> 363, divisible by 7 677 -> 451 / 1,472 -> 479 / 1,798 -> 493, parity 452 -> 183 / 708 -> 211 / 856 -> 225, majority 576 -> 370 / 1,075 -> 540 / 1,325 -> 631. 667 corpus tables: 174 changed, none grew, 290,001 -> 182,787, 2,088 of their rows right; 286 tables forced onto the walk, 2,412 rows right. Random tables from n=4 keep their programs."
+
 [ablations.rewritten_chunks]
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
@@ -51,7 +62,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 196
+size = 155
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.dragon_eater_67_loves_eating_children.generator:dragon_eater_67_loves_eating_children_request"
@@ -87,7 +98,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue; from four inputs a chunk's items turn into the next's while a count at the queue's front lasts"
+qualification = "input setters leave each W_i = [M_i, F_i, W_i+1] with M_i empty iff the input is 0 and F_i = [E]; a node tests M, then F, runs one child inside W_i+1 and leaves W_i = [W_i+1]; a last-level node leaves W_n's front empty iff the answer is 0; the tail walks to W_n and leaves the start queue holding one empty queue iff its front is non-empty; a symmetric table instead drops one end of its outputs by count per input; no program emits : or ;, moves above the start queue or dequeues an empty queue; where shorter, a shared route keeps a one-hot queue a level, the input rotating it, and the hot position builds its child's queue; from four inputs a chunk's items turn into the next's while a count at the queue's front lasts; a table few states answer is one loop over the inputs, held as one queue beside the one-hot state, each pass rotating the state by its input and building the next"
 
 [resource_evidence]
 version = 3
@@ -114,6 +125,6 @@ unit = "characters"
 "00110110" = { commands_by_row = { "0" = 76, "1" = 76, "2" = 84, "3" = 84, "4" = 74, "5" = 81, "6" = 87, "7" = 85 }, source_units = 118 }
 "0110" = { commands_by_row = { "0" = 43, "1" = 49, "2" = 55, "3" = 54 }, source_units = 60 }
 "01101001" = { commands_by_row = { "0" = 72, "1" = 79, "2" = 85, "3" = 83, "4" = 85, "5" = 83, "6" = 76, "7" = 83 }, source_units = 119 }
-"0110100110010110" = { commands_by_row = { "0" = 111, "1" = 129, "2" = 127, "3" = 129, "4" = 128, "5" = 130, "6" = 128, "7" = 146, "8" = 155, "9" = 157, "10" = 155, "11" = 173, "12" = 156, "13" = 174, "14" = 172, "15" = 174 }, source_units = 196 }
+"0110100110010110" = { commands_by_row = { "0" = 199, "1" = 216, "2" = 214, "3" = 217, "4" = 212, "5" = 215, "6" = 217, "7" = 234, "8" = 210, "9" = 213, "10" = 215, "11" = 232, "12" = 217, "13" = 234, "14" = 232, "15" = 235 }, source_units = 155 }
 "1101001101101101" = { commands_by_row = { "0" = 114, "1" = 124, "2" = 114, "3" = 132, "4" = 115, "5" = 125, "6" = 131, "7" = 141, "8" = 140, "9" = 158, "10" = 156, "11" = 158, "12" = 157, "13" = 167, "14" = 157, "15" = 175 }, source_units = 189 }
 "11111110" = { commands_by_row = { "0" = 75, "1" = 75, "2" = 75, "3" = 75, "4" = 84, "5" = 84, "6" = 87, "7" = 85 }, source_units = 105 }

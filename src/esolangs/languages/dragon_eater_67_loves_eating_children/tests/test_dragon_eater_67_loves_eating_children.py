@@ -1,6 +1,7 @@
 """Tests for the !dragon!eater!67!loves!eating!children! interpreter and generator."""
 
 import random
+from collections.abc import Callable
 from itertools import product
 
 import pytest
@@ -13,6 +14,7 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import
     _Machine,
     run,
 )
+from esolangs.languages.dragon_eater_67_loves_eating_children.walk import walk_dragon
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import assert_three_parts, assert_two_halves
 
@@ -192,6 +194,7 @@ def _check_shared_route() -> None:
         patch.setattr(generator, "CHUNKED_FROM", 99)
         patch.setattr(generator, "counted_lookup", lambda _: None)
         patch.setattr(generator, "signed_lookups", lambda _: [])
+        patch.setattr(generator, "walk_dragon", lambda _: None)
         for table in (mod3_narrow(6), mod3_narrow(7)):
             template = language.generate(table)
             layout = shared_dragon(table)
@@ -202,7 +205,7 @@ def _check_shared_route() -> None:
                 output = esolangs.run(NAME, language.instantiate(template, bits))
                 assert esolangs.read_answer(NAME, output.unwrap().output) == table[row]
         assert shared_bounds(template.source) == measure(NAME, table, written=True)
-    assert len(language.generate(mod3_narrow(16)).source) == 1653
+    assert len(language.generate(mod3_narrow(16)).source) == 285
     # Positive control: the last level's 1 bodies build a zero's queue instead.
     cut = template.source[: template.source.rindex("!.v")]
     tail = template.source[len(cut) :].replace("[,!^!..v]", "[,!^!.v!v!^^.v]")
@@ -220,3 +223,30 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("!dragon!eater!67!loves!eating!children!", 817)
     # Three tables of four inputs xored: 1,113 chars as two lookups.
     assert_three_parts("!dragon!eater!67!loves!eating!children!", 686)
+
+
+@pytest.mark.medium
+def test_walks_answer_every_row() -> None:
+    """Every table of three inputs, and longer ones; the control forgets a move."""
+    rules: list[Callable[[int], object]] = [
+        lambda row: row & row >> 1,
+        lambda row: row % 5 == 0,
+        lambda row: "0110" in f"{row:06b}",
+    ]
+    tables = [f"{value:08b}" for value in range(1, 255)]
+    tables += ["".join(str(int(bool(f(row)))) for row in range(64)) for f in rules]
+    caught = 0
+    for table in tables:
+        layout = walk_dragon(table)
+        assert layout is not None
+        n = len(table).bit_length() - 1
+        for row, bits in enumerate(product((0, 1), repeat=n)):
+            fill = iter(",."[bit] for bit in bits)
+            source = "".join(next(fill) if c == "$" else c for c in layout.source)
+            assert esolangs.read_answer(NAME, _dump(source)) == table[row], (table, row)
+            broken = source.replace("^[v[,^.v.^.v],", "^[v[,^.v^.v],", 1)
+            assert broken != source
+            caught += esolangs.read_answer(NAME, _dump(broken)) != table[row]
+    assert caught > 500
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert len(esolangs.generate(NAME, adjacent).source) == 253

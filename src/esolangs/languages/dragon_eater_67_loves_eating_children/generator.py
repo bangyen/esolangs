@@ -24,12 +24,14 @@ leading inputs leave only two tables, one such lookup leaves the marker that a
 second reads first.
 A rest that splits again takes another.
 
+A table few states answer races one loop over the inputs (:mod:`.walk`): n=12
+two adjacent ones 253 chars against 1,505, and seven more an input.
+
 Size:
     11T + 19n - 18 chars at most for n=2, 3, 25 at n=1, about 1.8T on random
-    tables from n=5 (the chunk lookup); n=4 parity: 196 chars.
+    tables from n=5 (the chunk lookup); n=4 parity: 155 chars.
     n=10 random 1847: 2,283 chars; n=12 random 1847: 8,018 chars.
-    Where shorter, a shared route (:mod:`.shared`) replaces both:
-    mod3_narrow n=16 2,041 chars against 655,650.
+    Where shorter, a shared route (:mod:`.shared`) replaces both.
     A random table by count over two interleaved classes of six:
     8,793 -> 2,038 chars.
 
@@ -59,6 +61,7 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.chunks import (
 from esolangs.languages.dragon_eater_67_loves_eating_children.shared import (
     shared_dragon,
 )
+from esolangs.languages.dragon_eater_67_loves_eating_children.walk import walk_dragon
 
 #: A last-level node in ``W_n = [M, F, L]`` by its (zero, one) rows: the tail
 #: reads ``W_n``'s front, and M, F and L are the input, non-empty and empty.
@@ -80,7 +83,7 @@ CHUNKED_FROM = 4
 
 
 def _layout(truth_table: str) -> TemplateLayout:
-    """The shortest of the tree, chunk lookup, counted template and shared route."""
+    """The shortest of the tree, chunk lookup, count, shared route and walk."""
     layouts = [_tree(truth_table)]
     n = len(truth_table).bit_length() - 1
     used = essential_inputs(truth_table, n)
@@ -103,6 +106,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     beat = min(len(layout.source) for layout in layouts)
     if (shared := shared_dragon(truth_table, beat)) is not None:
         layouts.append(shared)
+    if used and (walked := walk_dragon(truth_table)) is not None:
+        layouts.append(walked)
     # min keeps the first of equals: ties keep the tree.
     return min(layouts, key=lambda layout: len(layout.source))
 
