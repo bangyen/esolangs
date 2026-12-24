@@ -3,10 +3,13 @@
 from collections import Counter
 from functools import cache
 from itertools import combinations, pairwise, permutations, product
+from unittest.mock import patch
 
 import pytest
 
 import esolangs
+from esolangs.languages.caballo import generator as boolean
+from esolangs.languages.caballo.walk import stepped, walked
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
@@ -15,6 +18,7 @@ from tests.support.generator_support import (
     assert_two_halves,
     constant_programs,
 )
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 from tests.support.witness_tables import row_bits
 
@@ -340,7 +344,9 @@ def test_inputs_fold_into_a_signed_sum(name: str, chars: int) -> None:
 def test_a_fold_multiplies_a_large_unit() -> None:
     """``a < b`` on six bits each: twos beat 32 ``i`` an input."""
     table = "".join(str(int(r >> 6 < (r & 63))) for r in range(1 << 12))
-    artifact = esolangs.generate("Caballo", table)
+    assert len(esolangs.generate("Caballo", table).source) == 114
+    with patch.object(boolean, "stepped", return_value=None):  # the walk is shorter
+        artifact = esolangs.generate("Caballo", table)
     assert "q2[d2" in artifact.source
     assert len(artifact.source) == 332
     for row in (0, 1, 63, 64, 65, 2015, 2016, 4032, 4095):
@@ -354,12 +360,12 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     # Three tables of four inputs xored: 558 chars as two lookups.
     assert_three_parts("Caballo", 303)
     _check_walks()
+    check_walks("Caballo", lambda table, n: [stepped(table, n)], 1)
+    assert stepped("0110" * (1 << 11), 13) is None
 
 
 def _check_walks() -> None:
     """Walks answer every row, ignored inputs among them."""
-    from esolangs.languages.caballo.walk import walked
-
     for rule, size in (
         (lambda row: row & row >> 1 > 0, 83),
         (lambda row: row & 5 == 5, None),

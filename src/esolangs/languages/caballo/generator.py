@@ -23,7 +23,8 @@ inputs, and a second program runs on that stack.
 A rest that splits again takes another.
 
 A table few states answer may be walked, one loop round an input
-(:mod:`.walk`, [ablations.state_machine]).
+(:mod:`.walk`, [ablations.state_machine]), or one of each half up to n=12:
+``a < b`` on six bits each 332 -> 114 chars.
 
 Size:
     31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
@@ -55,7 +56,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.caballo.shared import shared_caballo
-from esolangs.languages.caballo.walk import walked
+from esolangs.languages.caballo.walk import stepped, walked
 from esolangs.runtime._program import Program
 
 
@@ -296,8 +297,8 @@ def caballo_request(request: GenerationRequest) -> Program:
     best = _shortest(request.table)
     for tables in split_chains(request.table, n):
         best = min(best, _split(tables), key=len)
-    walk = walked(request.table, n)
-    return best if walk is None else min(best, walk, key=len)
+    walks = walked(request.table, n), stepped(request.table, n)
+    return min([best, *filter(None, walks)], key=len)
 
 
 def _split(tables: Sequence[str]) -> str:
