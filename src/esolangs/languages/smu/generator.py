@@ -24,11 +24,12 @@ A table symmetric in its essential inputs instead drops one stored answer
 a set input (:func:`_counted`): majority at n=12 465 -> 159 chars.
 
 Where shorter, a state machine walks the inputs, each state a program in a
-variable (walk.py): two adjacent ones at n=12: 325 -> 239 chars.
+variable (walk.py), a stage an input or looping to the input's end: two
+adjacent ones at n=12: 325 -> 169 chars.
 
 Size:
     O(T) worst case; from ten inputs a four-row dictionary caps the source.
-    O(n) steps, one run per input bit.  n=10 parity: 155 chars, n=10 and: 155 chars,
+    O(n) steps, one run per input bit.  n=10 parity: 146 chars, n=10 and: 146 chars,
     n=10 random 1847: 1,237 chars. Constants: n=8: 106 chars; 55n-1 commands.
 
 Decisions:
@@ -60,7 +61,7 @@ from esolangs.generation.projection import (
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.smu.walk import walked
+from esolangs.languages.smu.walk import looped, walked
 from esolangs.runtime._program import Program
 
 #: ``k`` drops a run's bit and outputs nothing; ``n`` is a node less its
@@ -178,7 +179,8 @@ def smu(truth_table: str) -> str:
     shared = min([shared, *([counted] if counted else []), *summed], key=len)
     packed = n >= 10 and packed_size(n) < len(shared)
     best = packed_size(n) if packed else len(shared)
-    stepped = walked(truth_table, n, best)
+    walks = (walked(truth_table, n, best), looped(truth_table, best))
+    stepped = min(filter(None, walks), key=len, default=None)
     if stepped is not None and len(stepped) < best:
         return stepped
     return _packed(truth_table, n) if packed else shared

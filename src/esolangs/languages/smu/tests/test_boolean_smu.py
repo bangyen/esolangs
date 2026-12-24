@@ -8,6 +8,7 @@ import pytest
 import esolangs
 from esolangs.languages.smu import generator as tools
 from esolangs.languages.smu.interpreter import _Machine, run
+from esolangs.languages.smu.walk import looped, walked
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -38,6 +39,7 @@ def test_sharing_totals(monkeypatch: pytest.MonkeyPatch) -> None:
     """A macro is kept only where it is shorter; the totals pin the rule."""
     monkeypatch.setattr(tools, "_counted", lambda *_: None)
     monkeypatch.setattr(tools, "walked", lambda *_: None)
+    monkeypatch.setattr(tools, "looped", lambda *_: None)
     _check_constants()
     _check_terminal_leaves()
     three = [format(value, "08b") for value in range(256)]
@@ -92,6 +94,7 @@ def test_an_ignored_input_is_one_pad(monkeypatch: pytest.MonkeyPatch) -> None:
     # Parity would take the counted route, which pins its own sizes.
     monkeypatch.setattr(tools, "_counted", lambda *_: None)
     monkeypatch.setattr(tools, "walked", lambda *_: None)
+    monkeypatch.setattr(tools, "looped", lambda *_: None)
     inner = "0110100110010110"
     for at in (0, 2):
         low = 4 - at
@@ -182,3 +185,29 @@ def test_only_a_literal_wider_than_its_line_breaks() -> None:
     # Every literal that fits a line stands whole on one.
     short = [x for x in re.findall(r"\([^()]*\)", plain) if len(x) <= 30]
     assert all(any(x in line for line in lines) for x in short)
+
+
+def test_a_loop_reads_once_past_the_input() -> None:
+    """Its answer is picked by the bit at the input's end, on every row."""
+    for n, size in ((4, 169), (9, 169)):
+        table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << n))
+        program = looped(table, 10**4)
+        assert program is not None
+        assert len(program) == size
+        for row in range(1 << n):
+            io = ScriptedIO(f"{row:0{n}b}")
+            run(program, io)
+            assert (io.getvalue(), io.past_end) == (table[row], 1), (n, row)
+
+
+def test_a_walk_prints_after_ignored_last_inputs() -> None:
+    """The answer is known at input 4, but two bytes are still to be read."""
+    table = "".join(str(int(row >> 2 & row >> 3 > 0)) for row in range(1 << 6))
+    program = walked(table, 6, 10**4)
+    assert program is not None
+    for row in range(1 << 6):
+        machine = _Machine(program, ScriptedIO(f"{row:06b}"))
+        while not machine.halted:
+            assert machine.io.position() == 6 or not machine.io.getvalue()
+            machine.step()
+        assert machine.io.getvalue() == table[row]

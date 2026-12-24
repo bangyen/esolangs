@@ -11,7 +11,7 @@ admitted = 2026-10-07T12:46:28-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a node stores its halves under the input bit's own names and pushes the one the bit names as the next run's program, above seven skip runs except at the final byte, where the leaf takes the last bit; a node with equal halves is a pad; macros carry the repeated text, and a subtree two parents reach is one more when that is shorter; a fixed four-row dictionary races the shared tree from ten inputs"
+qualification = "a node stores its halves under the input bit's own names and pushes the one the bit names as the next run's program, above seven skip runs except at the final byte, where the leaf takes the last bit; a node with equal halves is a pad; macros carry the repeated text, and a subtree two parents reach is one more when that is shorter; a fixed four-row dictionary races the shared tree from ten inputs; a small state machine is walked, a state a program, looping to one read at the input's end where every input matters"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 168, "1" = 176, "2" = 176, "3" = 184, "4" = 176, "5" = 184, "6" = 184, "7" = 192 }, source_units = 141 }
@@ -73,7 +73,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 155
+size = 146
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smu.generator:smu_request"
@@ -81,7 +81,7 @@ construction = "esolangs.languages.smu.generator:smu_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 155
+size = 146
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.smu.generator:smu_request"

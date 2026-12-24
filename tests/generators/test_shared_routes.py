@@ -68,7 +68,7 @@ _SIZES = {
     403; LaserFuck: 1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic
     Boolfuck: 306; Nandypants: 127; oBrainfuck: 831; OwO: 2605; Painfuck: 74; Qrain:
     217; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214; SendStuff: 328; SLOW ACV
-    MAMMALIAN: 5893; Smallfuck: 212; Smu: 239; Sonata: 130; StackFlow: 758; Stisp:
+    MAMMALIAN: 5893; Smallfuck: 212; Smu: 169; Sonata: 130; StackFlow: 758; Stisp:
     136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48; Tubes: 133; Unsquare:
     160; Vertical bar: 2512; Very logical esolang: 467; Would you rather read IRC
     logs while dying in a trench or die in a trench while reading IRC logs?: 99;
