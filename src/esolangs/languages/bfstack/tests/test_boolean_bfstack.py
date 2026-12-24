@@ -6,8 +6,10 @@ import pytest
 
 import esolangs
 from esolangs import run
+from esolangs.generation.machine import Machine, machine
 from esolangs.languages.bfstack import generator as boolean
 from esolangs.languages.bfstack.generator import _bfstack_small
+from esolangs.languages.bfstack.walk import walks
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
@@ -115,13 +117,17 @@ class TestBfstack:
                 assert io.getvalue() == table[row]
                 assert io.input_char() == ord("Q")
 
-    def test_generated_structure_and_written_payload(self) -> None:
+    def test_generated_structure_and_written_payload(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Program shape and the payload used by workspace proofs."""
-        assert_analysis_complement("BFStack", "symmetric_lookup", "01101001")
-        assert_analysis_complement("BFStack", "input_weights", "00010011")
-        """Program shape and the payload used by workspace proofs."""
+        with monkeypatch.context() as patch:
+            # A walk would answer these without the lookups' analysis.
+            patch.setattr(boolean, "machine", lambda _: None)
+            assert_analysis_complement("BFStack", "symmetric_lookup", "01101001")
+            assert_analysis_complement("BFStack", "input_weights", "00010011")
         # Asymmetric: the index starts at the 1 its second input takes off.
-        program = boolean.bfstack("1101")
+        program = boolean._indexed("1101")
         assert program.startswith(">" + "+" * 48 + ">+,")
         assert program.count(",") == 2  # one read per input
         assert program.endswith("<.")
@@ -185,8 +191,39 @@ def test_a_raw_first_character_indexes_a_full_block() -> None:
 
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
-    """``,<``."""
-    assert_an_ignored_input_costs("BFStack", 6, 2)
+    """``,<``, in a table that no walk answers shorter."""
+    noise = f"{random.Random(8).getrandbits(256):0256b}"
+    assert_an_ignored_input_costs("BFStack", 8, 2, inner=noise)
+
+
+@pytest.mark.medium
+def test_one_loop_walks_every_input() -> None:
+    """Every order of the states, with inputs ignored anywhere."""
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert len(boolean.bfstack(adjacent)) == 179
+    rules = (
+        lambda row: row & row >> 1 > 0,
+        lambda row: row % 5 == 0,
+        lambda row: row % 5 > 0,
+        lambda row: row.bit_count() % 3 > 1,
+    )
+    for rule in rules:
+        rows = "".join(str(int(rule(row))) for row in range(16))
+        found = machine(rows)
+        assert found is not None
+        for kept in ([0, 1, 2, 3], [1, 3, 4, 5], [0, 3, 6, 7]):
+            n = kept[-1] + 1 + (kept[0] > 0)
+            for walk in walks(found, n, kept, boolean._bfstack_decoder):
+                assert walk.rindex(",") < walk.index(".")  # reads, then prints
+                for row in range(0, 1 << n, 1 if n < 5 else 5):
+                    bits = f"{row:0{n}b}"
+                    answer = rows[int("".join(bits[at] for at in kept), 2)]
+                    assert run_bfstack(walk, list(bits)) == answer, (kept, row)
+    # An index past a byte is not tried.
+    loop = (tuple(range(65)),) * 2
+    wide = Machine(loop, (True,) * 65, 0)
+    assert walks(wide, 2, [0, 1], boolean._bfstack_decoder)
+    assert not walks(wide, 3, [0, 2], boolean._bfstack_decoder)
 
 
 @pytest.mark.medium
@@ -224,7 +261,7 @@ def test_small_tables_execute_with_the_specialized_route() -> None:
                 total += len(program)
             for row, expected in enumerate(table):
                 assert run_bfstack(program, list(format(row, f"0{n}b"))) == expected
-    assert total == 57_586
+    assert total == 45_417
 
 
 def _check_identities() -> None:

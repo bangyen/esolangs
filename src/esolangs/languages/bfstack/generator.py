@@ -12,10 +12,12 @@ the answers by a count a class ([ablations.class_weights]).  A negative weight
 is taken off an index that starts at their sum.  Where the leading inputs leave
 only two tables, one build finds which and a second reads that bit first.
 A rest that splits again takes another.
+A table that few states answer races one loop that reads each input, the
+state in the cell on top (:mod:`.walk`; n=12 two adjacent ones 5,243 -> 179).
 
 Size:
-    O(T) chars; parity and and are linear in n. n=10 parity: 664 chars,
-    n=10 and: 637 chars, n=10 random 1847: 3,189 chars.
+    O(T) chars; parity and and are linear in n. n=10 parity: 163 chars,
+    n=10 and: 161 chars, n=10 random 1847: 3,189 chars.
     Constants use L=n+50+b chars/commands;
     written workspace 6+6n+bl(L)+bl(n) bits: the reads stay, 6 bits each.
     A projected identity of input k (from 0) retains its raw input byte
@@ -32,15 +34,19 @@ from itertools import pairwise
 
 from esolangs.generation.helpers import _ASCII_ZERO, _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import constant_output
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
+    essential_inputs,
     input_weights,
+    read_at,
     signed_lookups,
     split_chains,
     symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.bfstack.walk import walks
 from esolangs.runtime._program import Program
 
 #: Reads one input as the 0 or 1 on top.
@@ -236,7 +242,10 @@ def bfstack(truth_table: str) -> str:
     if (bit := constant_output(truth_table)) is not None:
         return _constant_leaf(n, bit)[:-1]
     split = map(_split, split_chains(truth_table, n))
-    return min([_indexed(truth_table), *split], key=len)
+    kept = essential_inputs(truth_table, n)
+    found = machine(read_at(truth_table, kept, n))
+    walked = walks(found, n, kept, _bfstack_decoder) if found else []
+    return min([_indexed(truth_table), *split, *walked], key=len)
 
 
 def _split(tables: Sequence[str]) -> str:
