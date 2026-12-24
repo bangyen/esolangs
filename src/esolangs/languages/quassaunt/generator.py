@@ -5,19 +5,19 @@ or supply both child IDs to a shared dispatcher. Globals use frequency-ranked
 base-89 names; ``[]`` holds ``{1}``. The generator uses the shorter spelling.
 
 A helper stores the queued name/body/key triples, then an empty dummy key
-selects the root. Constants read and print directly.
-The packed route also runs on the essential inputs alone, reading each
-ignored one into a dead local: 28 chars at n=8 against 198 for a real one.
-A projection is its one read left on the stack, every later read a dead
-local. Ignored reads that open any program stay on the stack instead:
-nothing pops below them.
-A table of few rows by weight is its answers as one string: each set input
-drops its weight in characters and ``%%Head`` answers. Inputs the table
-cannot tell apart share a weight, so a symmetric table is n + 1 answers.
-Where the leading inputs leave only two tables, one such string finds which
-and a second is dropped on that bit (:func:`_split`).  A table that at most
-127 states answer also runs them as records (:func:`_walked`; two adjacent
-ones at n=12: 2,005 -> 1,401 chars).
+selects the root. Constants read and print directly. The packed route also runs
+on the essential inputs alone, reading each ignored one into a dead local: 28
+chars at n=8 against 198 for a real one. A projection is its one read left on
+the stack, every later read a dead local. Ignored reads that open any program
+stay on the stack instead: nothing pops below them. A table of few rows by
+weight is its answers as one string: each set input drops its weight in
+characters and ``%%Head`` answers. Inputs the table cannot tell apart share a
+weight, so a symmetric table is n + 1 answers. Where the leading inputs leave
+only two tables, one such string finds which and a second is dropped on that
+bit (:func:`_split`), and so on down a chain (three random 5-input tables
+xored: 3,153 -> 1,888 chars).  A table that at most 127 states answer also runs
+them as records (:func:`_walked`; two adjacent ones at n=12: 2,005 -> 1,401
+chars).
 
 Size:
     O(T) size and construction: base-16 chunks from n=4, each a global
@@ -44,11 +44,11 @@ from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
     SplitLookup,
+    chained_lookups,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
-    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.tape_walk import walks
@@ -516,29 +516,35 @@ def _stage(weights: Sequence[int], answers: str, stored: set[int]) -> tuple[str,
     return " ".join([*items, f"@@{answers}"]), _call_words(names[0][1:-1])
 
 
-def _split(split: SplitLookup) -> str:
-    """Drop to a bit, then drop on it from a second string of answers.
+def _split(splits: Sequence[SplitLookup]) -> str:
+    """Drop to a bit, then drop on it from the next string of answers, in turn.
 
-    Both stages' strings are pushed first, the second's underneath
-    (:func:`~esolangs.generation.projection.split_lookups`).  An ignored
+    Every stage's strings are pushed first, the later ones underneath
+    (:func:`~esolangs.generation.projection.chained_lookups`).  An ignored
     input outside a stage is a dead local, leaving the stack as it is.
     """
-    first = [i for i, weight in enumerate(split.first.weights) if weight]
-    second = [i for i, weight in enumerate(split.second.weights) if weight]
+    lookups = [split.first for split in splits] + [splits[-1].second]
+    live = [[i for i, weight in enumerate(each.weights) if weight] for each in lookups]
     stored: set[int] = set()
-    low, call = _stage(
-        split.second.weights[second[0] : second[-1] + 1], split.second.table, stored
-    )
-    high, opening = _stage(
-        split.first.weights[first[0] : first[-1] + 1], split.first.table, stored
-    )
-    bit = "1" if split.state > 0 else "0"
-    # The set of the bit goes above an empty string, the code it runs else.
-    drop = _dropping(abs(split.state), stored)
-    test = (
-        f"%%Head %%Empty %%Makecontain @@ %%Swap @@{drop}"
-        f" @@{bit} %%Empty %%Makecontain %%Ifdisjoint"
-    )
+    pushes, calls = [], []
+    for lookup, read in reversed(list(zip(lookups, live, strict=True))):
+        weights = lookup.weights[read[0] : read[-1] + 1]
+        items, call = _stage(weights, lookup.table, stored)
+        pushes.append(items)
+        calls.append(call)
+    calls.reverse()
+    run = [calls[0]]
+    for split, before, after, call in zip(
+        splits, live[:-1], live[1:], calls[1:], strict=True
+    ):
+        bit = "1" if split.state > 0 else "0"
+        # The set of the bit goes above an empty string, the code it runs else.
+        drop = _dropping(abs(split.state), stored)
+        test = (
+            f"%%Head %%Empty %%Makecontain @@ %%Swap @@{drop}"
+            f" @@{bit} %%Empty %%Makecontain %%Ifdisjoint"
+        )
+        run += [*[_DISCARD] * (after[0] - before[-1] - 1), test, call]
     codes = [("[]", _step(None)), ("[0]", _step(None, "0"))]
     for k in sorted(stored):
         half = _dropping(1 << (k - 1), set())
@@ -550,15 +556,11 @@ def _split(split: SplitLookup) -> str:
     ]
     return " ".join(
         (
-            *[_DISCARD] * first[0],
+            *[_DISCARD] * live[0][0],
             *stores,
-            low,
-            high,
-            opening,
-            *[_DISCARD] * (second[0] - first[-1] - 1),
-            test,
-            call,
-            *[_DISCARD] * (len(split.second.weights) - 1 - second[-1]),
+            *pushes,
+            *run,
+            *[_DISCARD] * (len(lookups[-1].weights) - 1 - live[-1][-1]),
             "%%Head %%Printtoconsole",
         )
     )
@@ -624,7 +626,7 @@ def _quassaunt(truth_table: str) -> str:
         # A weight is seven characters a unit at least.
         if 7 * sum(map(abs, counted.weights)) < min(map(len, candidates)):
             candidates.append(_tailed(counted))
-    candidates += map(_split, split_lookups(lookup, lambda stage: len(stage.table)))
+    candidates += map(_split, chained_lookups(lookup, lambda stage: len(stage.table)))
     candidates += [_walked(*walk, n) for walk in walks(truth_table, n)]
     return min(candidates, key=len)
 

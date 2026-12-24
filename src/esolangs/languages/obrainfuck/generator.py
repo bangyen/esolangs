@@ -1,17 +1,18 @@
 """oBrainfuck Boolean program generator: walks over a laid-out table.
 
-The table is laid out two rows a cell, an empty cell after each, and raw
-digit bytes are summed into an index that walks to one.  Symmetric and
-one-row tables walk over counts of ones, or the complement's under a flipped
-print (NAND 119 to 104 at n=8), and affine ones test whether the
-inputs' sum is odd.  Inputs the table cannot tell apart otherwise share a
-weight, and the walk is over a count a class ([ablations.class_weights]).  From
-eight inputs one chunk of cells rewritten between two counters also races
-(:mod:`esolangs.generation.two_counters`), and wins most from ten.  Where
-the leading inputs leave only two tables, one lookup finds which and a
-second, left of it, reads that bit first.  A table that at most 127 states
-answer also races a block an input moving a state (:func:`_walked_machine`;
-two adjacent ones at n=12: 3,476 -> 840 chars).
+The table is laid out two rows a cell, an empty cell after each, and raw digit
+bytes are summed into an index that walks to one.  Symmetric and one-row tables
+walk over counts of ones, or the complement's under a flipped print (NAND 119
+to 104 at n=8), and affine ones test whether the inputs' sum is odd.  Inputs
+the table cannot tell apart otherwise share a weight, and the walk is over a
+count a class ([ablations.class_weights]).  From eight inputs one chunk of
+cells rewritten between two counters also races
+(:mod:`esolangs.generation.two_counters`), and wins most from ten.  Where the
+leading inputs leave only two tables, one lookup finds which and a second, left
+of it, reads that bit first, and so on down a chain (three random 5-input
+tables xored: 5,198 -> 1,128 chars).  A table that at most 127 states answer
+also races a block an input moving a state (:func:`_walked_machine`; two
+adjacent ones at n=12: 3,476 -> 840 chars).
 
 The k-th ``[`` pairs with the k-th ``]``, so in ``[A[B]C]`` a nonzero cell
 runs ``A`` and ``B`` in turn, a zero after ``B`` runs ``C``, and a nonzero
@@ -28,7 +29,7 @@ from esolangs.generation.algebraic import affine_form
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
-from esolangs.generation.projection import essential_inputs, read_at, split_tables
+from esolangs.generation.projection import essential_inputs, read_at, split_chains
 from esolangs.generation.raw_index import PRINT, add, chain_inputs, filled_gaps, read
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import walk_answer, walk_loop, walks
@@ -73,10 +74,7 @@ def obrainfuck(truth_table: str) -> str:
             programs += [walk_lookup(table, places, n, wrap=w) for w in (False, True)]
     if len(kept) >= 8:
         programs.append(two_counter_lookup(truth_table, n))
-    programs += [
-        split_lookup(bit, rest_table, m)
-        for m, bit, rest_table in split_tables(truth_table, n)
-    ]
+    programs += map(split_lookup, split_chains(truth_table, n))
     programs += [
         _walked_machine(found, used, n) for found, used in walks(truth_table, n)
     ]
@@ -143,25 +141,35 @@ def _walked(
     return start, reach, stride, f"{code}<{decoder}>{add(48, 2)}."
 
 
-def split_lookup(bit: str, rest_table: str, m: int) -> str:
-    """Look up a bit from the first ``m`` inputs, then ``rest_table`` by it.
+def split_lookup(tables: tuple[str, ...]) -> str:
+    """Look up a bit from the first inputs, then each later table by the last.
 
-    The second lookup is laid out left of all the first wrote, and the first's
-    answer, left as its digit, is moved to where the second would read its
-    first input (:func:`~esolangs.generation.projection.split_tables`).
+    Each lookup is laid out left of all the ones before wrote, and the one
+    before's answer, left as its digit, is moved to where it would read its
+    first input (:func:`~esolangs.generation.projection.split_chains`).
     """
+
+    def stages(table: str, *, carried: bool) -> list[tuple[int, int, int, str]]:
+        return _split_stage(table, len(table).bit_length() - 1, carried=carried)
+
     # A reach and a stride: all a lookup writes, temporaries in the margin.
-    _, reach, _, first = min(
-        _split_stage(bit, m, carried=False), key=lambda s: 3 * s[1] + len(s[3])
+    first, *later = tables
+    _, reach, _, code = min(
+        stages(first, carried=False), key=lambda s: 3 * s[1] + len(s[3])
     )
-    start, other, stride, second = min(
-        _split_stage(rest_table, len(rest_table).bit_length() - 1, carried=True),
-        key=lambda s: s[1] - s[0] + s[1] + len(s[3]),
-    )
-    away = reach + other + 2 * stride + 4
-    carry = away - start
-    move = "<" * carry + "+" + ">" * carry
-    return f"{first[:-1]}[-{move}]{'<' * away}{second}"
+    for at, table in enumerate(later, 1):
+        # A further table's carry crosses this one's reach three times.
+        onward = 3 * (at < len(later))
+        start, other, stride, text = min(
+            stages(table, carried=True),
+            key=lambda s: (2 + onward) * s[1] - s[0] + len(s[3]),
+        )
+        away = reach + other + 2 * stride + 4
+        carry = away - start
+        move = "<" * carry + "+" + ">" * carry
+        code = f"{code[:-1]}[-{move}]{'<' * away}{text}"
+        reach = other
+    return code
 
 
 def _split_stage(

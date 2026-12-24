@@ -30,7 +30,8 @@ far or a group's own (:func:`_reads`).  The base is also pushed as a product,
 by a factor near what the multipliers leave of its square root
 ([ablations.class_counts], [ablations.signed_weights]).
 Where the leading inputs leave only two tables, the program looks up which
-and indexes a second table with that bit first (:func:`_split`).
+and indexes a second table with that bit first, and so on down a chain
+(:func:`_split`; three random 5-input tables xored: 12,268 -> 7,737 chars).
 A table that at most 127 states answer races one loop moving the state
 through a table it jumps over (:func:`_walked`; two adjacent ones at n=12:
 12,932 -> 2,809 chars).
@@ -51,6 +52,7 @@ Decisions:
 
 from collections.abc import Sequence
 from functools import cache
+from itertools import product
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
@@ -61,7 +63,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     read_at,
     signed_sum,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -357,52 +359,70 @@ def _split(truth_table: str, n: int) -> list[str]:
     """Return the programs that look up a bit, then read it as an input.
 
     The bit is left on the stack, so a pushed table address added to it is
-    where the second read's Horner starts.  Its rows follow the bit's.
+    where the next read's Horner starts.  Its rows follow the bit's.
     """
     programs = []
-    for m, bits, rest in split_tables(truth_table, n):
-        # A complemented bit indexes the other half of the second table.
-        flipped = bits.translate(str.maketrans("01", "10"))
-        swapped = rest[len(rest) // 2 :] + rest[: len(rest) // 2]
-        programs.append(_chained(n, m, bits, rest))
-        programs.append(_chained(n, m, flipped, swapped))
+    swap = str.maketrans("01", "10")
+    for tables in split_chains(truth_table, n):
+        for flips in product((False, True), repeat=len(tables) - 1):
+            chain = list(tables)
+            for at, flip in enumerate(flips):
+                if flip:
+                    # A complemented bit indexes the other half of the next.
+                    chain[at] = chain[at].translate(swap)
+                    half = len(chain[at + 1]) // 2
+                    chain[at + 1] = chain[at + 1][half:] + chain[at + 1][:half]
+            programs.append(_chained(chain))
     return programs
 
 
-def _chained(n: int, m: int, bits: str, rest: str) -> str:
-    """Return the program looking up ``bits`` over ``m`` inputs, then ``rest``."""
+def _chained(tables: Sequence[str]) -> str:
+    """Return the program looking up the first of ``tables``, then each by it."""
+    bits, *later = tables
+    m = len(bits).bit_length() - 1
     first = essential_inputs(bits, m)
-    second = essential_inputs(rest, n - m + 1)
-    assert second[0] == 0
     found = read_at(bits, first, m)
-    rows = read_at(rest, second, n - m + 1)
-    half = len(rows) // 2
     high, _ = _reads(
         first, [1 << k for k in reversed(range(len(first)))], set(), len(found) // 2
     )
-    low, _ = _reads(
-        [m + e - 1 for e in second[1:]],
-        [1 << k for k in reversed(range(len(second) - 1))],
-        set(),
-        half,
-    )
-    invert = 2 * rows.count("1") - len(rows) > _INVERT_MARGIN
+    stages = []
+    for table in later:
+        width = len(table).bit_length() - 1
+        used = essential_inputs(table, width)
+        assert used[0] == 0
+        rows = read_at(table, used, width)
+        low, _ = _reads(
+            [m + e - 1 for e in used[1:]],
+            [1 << k for k in reversed(range(len(used) - 1))],
+            set(),
+            len(rows) // 2,
+        )
+        stages.append((rows, low))
+        m += width - 1
+    last = stages[-1][0]
+    invert = 2 * last.count("1") - len(last) > _INVERT_MARGIN
     cells = [_push(1)] if invert else []
     tail = [_line(_LOAD), "\n"] + ([_line(_SUB)] if invert else []) + ["\n"]
     load = [_line(_LOAD), "\n"]
     # Cells before the first rows: two registers and every line, the pushed
-    # base and address among them.
-    used = 2 + len(cells) + 1 + len(high) + len(load) + 2 + len(low) + len(tail)
-    base = -(-used // (len(found) // 2))
+    # base and addresses among them.
+    count = 2 + len(cells) + 1 + len(high) + len(tail)
+    count += sum(len(load) + 2 + len(low) for _, low in stages)
+    base = -(-count // (len(found) // 2))
     start = base * (len(found) // 2)
-    address = -(-(start + len(found)) // half)
-    program = [*cells, _push(base), *high, *load, _push(address), _line(_ADD)]
-    program += [*low, *tail, "\n" * (start - used)]
-    program += [_line(1) if row == "1" else "\n" for row in found]
-    program.append("\n" * (address * half - start - len(found)))
-    stored = "0" if invert else "1"
-    program += [_line(1) if row == stored else "\n" for row in rows]
-    return "".join(program)
+    reads = [*cells, _push(base), *high]
+    data = ["\n" * (start - count)]
+    data += [_line(1) if row == "1" else "\n" for row in found]
+    end = start + len(found)
+    for at, (rows, low) in enumerate(stages, 1):
+        half = len(rows) // 2
+        address = -(-end // half)
+        reads += [*load, _push(address), _line(_ADD), *low]
+        data.append("\n" * (address * half - end))
+        stored = "0" if invert and at == len(stages) else "1"
+        data += [_line(1) if row == stored else "\n" for row in rows]
+        end = address * half + len(rows)
+    return "".join([*reads, *tail, *data])
 
 
 #: The first line after the jump over a state machine's table.

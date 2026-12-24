@@ -7,15 +7,16 @@ preserve, complement, clear or set the held bit. The halt dumps cell ``n`` as
 the answer; earlier cells are input storage or scratch, not a preserved input
 copy. Fall-through sharing and the H-tree fold operate on this shorter tree.
 Width requests retain the descending layout or one-column full parity reader.
-From ten inputs a chunk route races them: a top tree writes each leaf's
-``2^m`` table bits into fresh cells left of the tape, and a mux over the
-last ``m`` inputs reads one back into cell ``n``.  A table symmetric in the
-inputs it reads counts its zeros in two rows (``_counted``): majority at
-n=12 is 100 cells against the comb's 2,009.  Classes of interchangeable
-inputs count by weight in four rows (``_weighed``).  Where the leading inputs
-leave only two tables, one comb finds which and a second tests that bit first
-(``_split``).  A table that at most 127 states answer races one lane a
-state (``_walked``; two adjacent ones at n=12: 5,847 -> 1,406 chars).
+From ten inputs a chunk route races them: a top tree writes each leaf's ``2^m``
+table bits into fresh cells left of the tape, and a mux over the last ``m``
+inputs reads one back into cell ``n``.  A table symmetric in the inputs it
+reads counts its zeros in two rows (``_counted``): majority at n=12 is 100
+cells against the comb's 2,009.  Classes of interchangeable inputs count by
+weight in four rows (``_weighed``).  Where the leading inputs leave only two
+tables, one comb finds which and a second tests that bit first (``_split``),
+and so on down a chain (three random 5-input tables xored: 4,009 -> 2,620
+chars).  A table that at most 127 states answer races one lane a state
+(``_walked``; two adjacent ones at n=12: 5,847 -> 1,406 chars).
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
@@ -61,7 +62,7 @@ from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import walks
@@ -578,26 +579,30 @@ def _summed(table: str, weights: Sequence[int]) -> list[TemplateLayout]:
 
 
 def _split(table: str, n: int) -> list[TemplateLayout]:
-    """Return the drawings that look two halves up in turn.
+    """Return the drawings that look each table up by the one before's answer.
 
-    Two combs, one under the other
-    (:func:`~esolangs.generation.projection.split_tables`).
+    Combs, one under the other
+    (:func:`~esolangs.generation.projection.split_chains`).
     """
-    return [_split_combs(bit, rest, m, n) for m, bit, rest in split_tables(table, n)]
+    return [_split_combs(tables, n) for tables in split_chains(table, n)]
 
 
-def _split_combs(bit: str, rest: str, m: int, n: int) -> TemplateLayout:
-    r"""Send one comb's leaves down a bus to a second comb's root.
+def _split_combs(tables: Sequence[str], n: int) -> TemplateLayout:
+    r"""Send each comb's leaves down a bus to the next comb's root.
 
-    The first leaves its answer in cell ``m``, its last input's, which the
-    second tests first; later inputs load a cell on, so cells ``m - 1`` and
-    ``n`` stay 0.  A first leaf steps back to ``m - 1`` and turns down one of
-    two columns, each mirror under a ``+`` that the zero skips, and the return
-    row steps out to ``m`` again.  The last input's cell ``n + 1`` is printed
-    last.
+    A comb leaves its answer in the cell of its last input, which the next
+    tests first; each comb's later inputs load a cell on, so the cell it
+    tests last and the one after its answer stay 0.  A leaf steps back a cell
+    and turns down one of two columns, each mirror under a ``+`` that the zero
+    skips, and the return row steps out to the answer again.  The last
+    input's cell is printed last.
     """
-    cells = [i if i < m - 1 else i + 1 for i in range(n - 1)] + [n + 1]
-    units = _back_load(list(range(n - 1, -1, -1)), cells, [1] * n, n, n + 1)
+    ends, used = [], 0
+    for at, table in enumerate(tables):
+        used += len(table).bit_length() - 1 - (at > 0)
+        ends.append(used - 1)
+    cells = [i + sum(end <= i for end in ends) for i in range(n)]
+    units = _back_load(list(range(n - 1, -1, -1)), cells, [1] * n, n, cells[-1] - 1)
 
     def comb(stage: str) -> _Grid:
         inputs = len(stage).bit_length() - 1
@@ -605,26 +610,31 @@ def _split_combs(bit: str, rest: str, m: int, n: int) -> TemplateLayout:
         context.plan()
         return context.draw()[0]
 
-    first = comb(bit)
-    rows, width = _extent(first)
-    grid = dict(first)
-    for (row, column), token in first.items():
-        if token != "*":
-            continue
-        grid[row, column] = "<"
-        lane = width + 2 * (row & 1)
-        grid[row, lane] = "\\"
-        # The top row has no beam from above to skip.
-        if row:
-            grid[row - 1, lane] = "+"
-    # The outer lane's ``+`` skips the inner's mirror.
-    grid[rows, width] = grid[rows, width + 2] = "/"
-    grid[rows, width + 1] = "+"
-    grid[rows, 2] = ">"
-    grid[rows, 1] = "/"
-    grid[rows + 1, 1] = "\\"
-    for (row, column), token in comb(rest).items():
-        grid[rows + 1 + row, column + 1] = token
+    grid: _Grid = {}
+    top = 0
+    for left, table in enumerate(tables):
+        part = comb(table)
+        grid.update({(top + r, left + c): token for (r, c), token in part.items()})
+        if left == len(tables) - 1:
+            break
+        rows, width = _extent(part)
+        for (row, column), token in part.items():
+            if token != "*":
+                continue
+            grid[top + row, left + column] = "<"
+            lane = left + width + 2 * (row & 1)
+            grid[top + row, lane] = "\\"
+            # The top row has no beam from above to skip.
+            if row:
+                grid[top + row - 1, lane] = "+"
+        top += rows
+        # The outer lane's ``+`` skips the inner's mirror.
+        grid[top, left + width] = grid[top, left + width + 2] = "/"
+        grid[top, left + width + 1] = "+"
+        grid[top, left + 2] = ">"
+        grid[top, left + 1] = "/"
+        grid[top + 1, left + 1] = "\\"
+        top += 1
     height, width = _extent(grid)
     height = max(height, 1 + len(units))
     _place_load(grid, units, height)

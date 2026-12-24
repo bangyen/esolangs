@@ -21,9 +21,10 @@ squarer: the detours are straight runs of up to T/2 cells.
 Interchangeable inputs share a weight, so a symmetric table writes its
 answers by count.
 
-Where the trailing inputs leave only two tables, one lookup finds which;
-the detour test then reads that cell and writes one of two second tables
-below it (:func:`_split`).
+Where the trailing inputs leave only two tables, one lookup finds which; the
+detour test then reads that cell and writes one of two second tables below it
+(:func:`_split`), and so on down a chain (three random 5-input tables xored:
+3,030 -> 1,230 chars).
 
 A table few states answer also races a walk from the last input: the state is
 one-hot cells, a detour a state writes where each input's bit leads from it,
@@ -43,11 +44,11 @@ from esolangs.generation.machine import Machine, machine
 from esolangs.generation.projection import (
     SignedSum,
     SplitLookup,
+    chained_lookups,
     input_weights,
     read_at,
     reflected_table,
     signed_sums,
-    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import (
@@ -74,7 +75,7 @@ def _layout(truth_table: str) -> TemplateLayout:
     # with its inputs reversed.
     drawn += [
         _split(split)
-        for split in split_lookups(
+        for split in chained_lookups(
             input_weights(reflected_table(truth_table, n), n),
             lambda found: len(found.table) + sum(map(abs, found.weights)),
         )
@@ -128,25 +129,31 @@ def _writes(table: str) -> str:
     return ">".join(table[::-1].translate(_COMPLEMENT)) + ">"
 
 
-def _split(split: SplitLookup) -> TemplateLayout:
-    """Find the bit, then write the second table it picks and read that."""
-    first, second = split.first.weights, split.second.weights
+def _split(splits: Sequence[SplitLookup]) -> TemplateLayout:
+    """Find a bit, then write the next table it picks and read that, in turn."""
+    first = splits[0].first.weights
     lead = max(i for i, weight in enumerate(first) if weight) + 1
-    # Each row is written downward from the bit's cell, and the pointer
-    # returns there; the bit's cell holds its complement, so a 1 runs the
-    # detour and overwrites the bit-1 row with the bit-0 row.
-    clear, held = (
-        "".join("<" + bit for bit in row.translate(_COMPLEMENT)) + ">" * len(row)
-        for row in split.blocks()
-    )
-    body = clear + "0" + "?" * (len(clear) % 2) + ">1"
     top, bottom = _reads(first[:lead][::-1])
-    top.append("<" + held)
-    bottom.append(" " * (len(held) + 1))
-    for over, under in (_detour(" ", body), _reads(second[lead:][::-1])):
-        top += over
-        bottom += under
-    return _closed(split.first.table, top, bottom)
+    for split in splits:
+        # Each row is written downward from the bit's cell, and the pointer
+        # returns there; the bit's cell holds its complement, so a 1 runs the
+        # detour and overwrites the bit-1 row with the bit-0 row.
+        clear, held = (
+            "".join("<" + bit for bit in row.translate(_COMPLEMENT)) + ">" * len(row)
+            for row in split.blocks()
+        )
+        top.append("<" + held)
+        bottom.append(" " * (len(held) + 1))
+        second = split.second.weights
+        stop = len(second)
+        if split is not splits[-1]:
+            stop = max(i for i, weight in enumerate(second) if weight) + 1
+        body = clear + "0" + "?" * (len(clear) % 2) + ">1"
+        for over, under in (_detour(" ", body), _reads(second[lead:stop][::-1])):
+            top += over
+            bottom += under
+        lead = stop
+    return _closed(splits[0].first.table, top, bottom)
 
 
 def _walk(found: Machine, n: int) -> TemplateLayout:

@@ -1,23 +1,23 @@
 """LaserFuck Boolean program generator: a reader ring, then a decision tree.
 
-The reader normalizes the input characters into cells 1..n; the tree tests
-them with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the
-cells and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
+The reader normalizes the input characters into cells 1..n; the tree tests them
+with ``>#v)`` nodes, one row per *one* edge, and each leaf retires the cells
+and adds ``+`` for a one.  Subtrees that agree become leaves, but equal
 subtrees are never shared (the default build races :mod:`.shared`, which
-does).  Input order stays the identity (see
-:func:`_laserfuck_pool`).  Without a width the tree races the weighted
-linear-space lookup by area, and from eight inputs a lookup that rewrites one
-chunk of cells a grid row (:mod:`._chunks`); it is built only when its rows
-times 2n + 1 undercut the lookup, which keeps generation O(T) and never skips
-a winner.  Inputs the table cannot tell apart share one lookup weight
-(:func:`~esolangs.generation.projection.counted_lookups`), so a symmetric
-table presets n + 1 cells: n=10 majority 2,641 -> 1,096 chars.  Where the
-leading inputs leave only two tables, one lookup finds which and a second
-starts on that bit (:func:`_laserfuck_split`).  A table that at most 127
-states answer races a loop over the inputs (:func:`_laserfuck_walk`; two
-adjacent ones at n=12: 5,681 -> 1,562 chars).  Constants
-without a width read into one cell, zero it with a ring, then add their
-answer bit.
+does).  Input order stays the identity (see :func:`_laserfuck_pool`).  Without
+a width the tree races the weighted linear-space lookup by area, and from eight
+inputs a lookup that rewrites one chunk of cells a grid row (:mod:`._chunks`);
+it is built only when its rows times 2n + 1 undercut the lookup, which keeps
+generation O(T) and never skips a winner.  Inputs the table cannot tell apart
+share one lookup weight
+(:func:`~esolangs.generation.projection.counted_lookups`), so a symmetric table
+presets n + 1 cells: n=10 majority 2,641 -> 1,096 chars.  Where the leading
+inputs leave only two tables, one lookup finds which and a second starts on
+that bit (:func:`_laserfuck_split`), and so on down a chain (three random
+5-input tables xored: 14,184 -> 4,408 chars).  A table that at most 127 states
+answer races a loop over the inputs (:func:`_laserfuck_walk`; two adjacent ones
+at n=12: 5,681 -> 1,562 chars).  Constants without a width read into one cell,
+zero it with a ring, then add their answer bit.
 
 Size:
     Weighted lookup with two answers a cell, snaked to a width that
@@ -45,6 +45,7 @@ Decisions:
     the identity order is built instead.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from itertools import zip_longest
@@ -57,10 +58,10 @@ from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
+    chained_lookups,
     essential_inputs,
     input_weights,
     signed_sums,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import cancelled, walk_answer, walk_passes, walks
@@ -176,21 +177,25 @@ class _Line:
         return "\n".join(text).rstrip("\n")
 
 
-def _laserfuck_split(split: SplitLookup) -> str:
-    """Index a bit, then walk the second table on it without a read.
+def _laserfuck_split(splits: Sequence[SplitLookup]) -> str:
+    """Index a bit, then walk the next table on it without a read, and so on.
 
-    The second table is preset first, a cell right of the first's: that
-    unused cell is where both walks of the bit end, and the second's reads
-    start (:func:`~esolangs.generation.projection.split_lookups`).
+    Each table is preset a cell right of the one before it in the walk: that
+    unused cell is where both walks of the bit end, and the next's reads
+    start (:func:`~esolangs.generation.projection.chained_lookups`).
     """
-    cut = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
     line = _Line()
-    line.presets(split.second.table)
-    line.straight("<")
-    line.presets(split.first.table)
-    line.reads(split.first.weights[:cut])
-    line.fork(split.state)
-    line.reads(split.second.weights[cut:])
+    line.presets(splits[-1].second.table)
+    for split in reversed(splits):
+        line.straight("<")
+        line.presets(split.first.table)
+    start = 0
+    for split in splits:
+        cut = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+        line.reads(split.first.weights[start:cut])
+        line.fork(split.state)
+        start = cut
+    line.reads(splits[-1].second.weights[start:])
     line.straight(">++x")
     return line.render()
 
@@ -740,7 +745,7 @@ def _laserfuck_lookups(truth_table: str, n: int) -> list[str]:
     if essential > 1:
         lookups.append(_laserfuck_snaked(projected))
     lookups += map(
-        _laserfuck_split, split_lookups(projected, lambda lookup: len(lookup.table))
+        _laserfuck_split, chained_lookups(projected, lambda lookup: len(lookup.table))
     )
     for shared, low, answers in signed_sums(projected):
         counted = WeightedLookup(shared, answers)

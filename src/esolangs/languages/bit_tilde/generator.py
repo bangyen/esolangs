@@ -1,26 +1,25 @@
 """bit~ Boolean program generator: split planting and three-cell weighted jumps.
 
 A block is a zero sentinel and the two cells ``e0``, ``e0 ^ e1`` of an entry
-pair; the sentinel lane has stride 3, so the one-shot jump loops land on a
-zero cell and each walk is 1.5 cells an entry, not 2 ([ablations.block_lane]).
-The first essential input is read between planting the two table halves;
-its one path skips the upper half. The next inputs run to planted marks, one
-a group of blocks, and later weighted jumps select a block; the last input
-clears the cell it does not select. The minority ``e0`` is
-planted, the print windows swapped
+pair; the sentinel lane has stride 3, so the one-shot jump loops land on a zero
+cell and each walk is 1.5 cells an entry, not 2 ([ablations.block_lane]). The
+first essential input is read between planting the two table halves; its one
+path skips the upper half. The next inputs run to planted marks, one a group of
+blocks, and later weighted jumps select a block; the last input clears the cell
+it does not select. The minority ``e0`` is planted, the print windows swapped
 when it is 0 ([ablations.minority_planting]).  An affine table XORs its inputs
-into one window instead ([ablations.xor_window]).  Inputs the table
-cannot tell apart share a weight in a counted walk (:func:`_counted`): the
-tested bit of one read window moves 3 cells a unit of a 1's weight, so the
-position is a count a class ([ablations.class_weights]).  Where the leading
-inputs leave only two tables, one walk counts to which and a second steps on
-that bit (:func:`_split`).  A table that at most 127 states answer races one
-loop that moves a one-hot state (:func:`_walked`; two adjacent ones at n=12:
-6,297 -> 309 chars).
-Constants drain the affine window
-and print from the untouched next one. A constant half of the first input
-guards the other half's program behind flags left of the origin; with
-neither half constant, a constant quarter branches to each half's program.
+into one window instead ([ablations.xor_window]).  Inputs the table cannot tell
+apart share a weight in a counted walk (:func:`_counted`): the tested bit of
+one read window moves 3 cells a unit of a 1's weight, so the position is a
+count a class ([ablations.class_weights]).  Where the leading inputs leave only
+two tables, one walk counts to which and a second steps on that bit
+(:func:`_split`), and so on down a chain (three random 5-input tables xored:
+6,531 -> 1,324 chars).  A table that at most 127 states answer races one loop
+that moves a one-hot state (:func:`_walked`; two adjacent ones at n=12: 6,297
+-> 309 chars). Constants drain the affine window and print from the untouched
+next one. A constant half of the first input guards the other half's program
+behind flags left of the origin; with neither half constant, a constant quarter
+branches to each half's program.
 
 Size:
     O(T) cells, three per entry pair; n=10 random 1847: 2,583 chars, n=10 and:
@@ -30,6 +29,7 @@ Size:
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
 """
 
+from collections.abc import Sequence
 from functools import partial
 from itertools import groupby, pairwise
 from typing import cast
@@ -45,11 +45,11 @@ from esolangs.generation.machine import Machine
 from esolangs.generation.projection import (
     SignedSum,
     SplitLookup,
+    chained_lookups,
     essential_inputs,
     input_weights,
     read_at,
     signed_sums,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import walks
@@ -94,7 +94,7 @@ def bit_tilde(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
     # A lone essential input is its own count.
-    halves = map(_split, split_lookups(projected, lambda stage: len(stage.table)))
+    halves = map(_split, chained_lookups(projected, lambda stage: len(stage.table)))
     programs = [best, *map(_counted, signed_sums(projected)), *halves]
     programs += [_walked(*walk, n) for walk in walks(truth_table, n)]
     return min(programs, key=len)
@@ -172,29 +172,42 @@ def _steps(weights: tuple[int, ...], at: int) -> tuple[str, int]:
 _HELD = ">{>{>>>}~<}>{>>>}>>>>>>{>>>}<<<~<<<<<<"
 
 
-def _split(split: SplitLookup) -> str:
-    """Count to a bit, then step on it into the second table.
+def _split(splits: Sequence[SplitLookup]) -> str:
+    """Count to a bit, then step on it into the next table, down the chain.
 
-    The bit is left on the first lane's terminator, which is the second
-    walk's low bit at count 0: no read, one step of ``far``
-    (:func:`~esolangs.generation.projection.split_lookups`).
+    The bit is left on the lane's terminator, which is the next walk's low
+    bit at count 0: no read, one step of ``far``
+    (:func:`~esolangs.generation.projection.chained_lookups`).
     """
-    weights = split.first.weights
+    weights = splits[0].first.weights
+    table = splits[0].first.table
     cut = max(i for i, weight in enumerate(weights) if weight) + 1
-    low, high = split.blocks()
-    far = max(len(low), 3)
-    outputs = low.ljust(far, "0") + high
-    end = 3 * len(split.first.table) + 9
-    second = {end - 7 + cell for cell in _counted_cells(outputs)}
-    planting, at = _planted(_block_cells(split.first.table) | {end + 6} | second)
-    reads, at = _steps(weights[:cut], at)
-    later, last = _steps(split.second.weights[cut:], 0)
-    step = "{" + ">>>" * far + "}"
-    # The meeting cell is below every cell of the second table.
-    return (
-        "".join([planting, reads, _move(at, 0), _HELD, step, later, _move(last, 0)])
-        + _COUNTED_FINISH
-    )
+    end = 3 * len(table) + 9
+    cells = _block_cells(table) | {end + 6}
+    later: list[str] = []
+    shift, last = end - 7, 0
+    for split in splits:
+        low, high = split.blocks()
+        far = max(len(low), 3)
+        outputs = low.ljust(far, "0") + high
+        rest = split.second.weights
+        final = split is splits[-1]
+        stop = len(rest) if final else max(i for i, w in enumerate(rest) if w) + 1
+        steps, last = _steps(rest[cut:stop], 0)
+        later += ["{" + ">>>" * far + "}", steps, _move(last, 0)]
+        cut = stop
+        if final:
+            cells |= {shift + cell for cell in _counted_cells(outputs)}
+        else:
+            # The next table starts at this one's terminator, a one past it.
+            end = 3 * len(outputs) + 9
+            cells |= {shift + cell for cell in _block_cells(outputs) | {end + 6}}
+            shift += end - 7
+            later.append(_HELD)
+    planting, at = _planted(cells)
+    reads, at = _steps(weights[: max(i for i, w in enumerate(weights) if w) + 1], at)
+    # The meeting cell is below every cell of the next table.
+    return "".join([planting, reads, _move(at, 0), _HELD, *later]) + _COUNTED_FINISH
 
 
 def _walked(found: Machine, used: set[int], n: int) -> str:

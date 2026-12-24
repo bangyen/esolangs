@@ -9,7 +9,8 @@ and affine ones test whether the inputs' sum is odd (:mod:`.lookup`).  Inputs
 the table cannot tell apart otherwise share a weight, and the walk is over a
 count a class ([ablations.class_weights]).  Where the
 leading inputs leave only two tables, one lookup finds which and a second,
-left of it, reads that bit first.  A table that
+left of it, reads that bit first, and so on down a chain (three random
+5-input tables xored: 1,513 -> 1,033 chars).  A table that
 at most 127 states answer races a loop over the inputs (:func:`_walked`; two
 adjacent ones at n=12: 570 -> 129 chars).  From
 eight inputs one chunk of cells rewritten between two counters also races,
@@ -36,7 +37,7 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
-from esolangs.generation.projection import essential_inputs, read_at, split_tables
+from esolangs.generation.projection import essential_inputs, read_at, split_chains
 from esolangs.generation.raw_index import PRINT, add, filled_gaps
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_flag import flag_tree_body, shared_flag_tree
@@ -81,10 +82,7 @@ def brainfuck(truth_table: str) -> str:
         programs += lookups(read_at(truth_table, places, n), places, n)
     if len(kept) >= 8:
         programs.append(two_counter_lookup(truth_table, n))
-    programs += [
-        split_lookup(bit, rest_table, m)
-        for m, bit, rest_table in split_tables(truth_table, n)
-    ]
+    programs += map(split_lookup, split_chains(truth_table, n))
     programs += [_walked(found, used, n) for found, used in walks(truth_table, n)]
     return min(map(joined, programs), key=len)
 

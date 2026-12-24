@@ -161,24 +161,35 @@ def _gapped(
     return cells.count(">"), f"{code}<{decoder}>{add(_ASCII_ZERO, stride)}."
 
 
-def split_lookup(bit: str, rest_table: str, m: int) -> str:
-    """Look up a bit from the first ``m`` inputs, then ``rest_table`` by it.
+def split_lookup(tables: tuple[str, ...]) -> str:
+    """Look up a bit from the first inputs, then each later table by the last.
 
-    The second lookup is laid out left of all the first wrote, and the first's
-    answer, left as its digit, is moved to where the second would sum its
-    first input (:func:`~esolangs.generation.projection.split_tables`).
+    Each lookup is laid out left of all the ones before wrote, and the one
+    before's answer, left as its digit, is moved to where it would sum its
+    first input (:func:`~esolangs.generation.projection.split_chains`).
     """
+
+    def stages(table: str, *, carried: bool) -> list[tuple[int, int, bool, str]]:
+        return _split_stage(table, len(table).bit_length() - 1, carried=carried)
+
     # Cells past a reach: the temporaries of the constant and the print.
-    firsts = _split_stage(bit, m, carried=False)
-    reach, _, _, first = min(firsts, key=lambda s: 3 * s[0] + len(s[3]))
-    seconds = _split_stage(rest_table, len(rest_table).bit_length() - 1, carried=True)
-    other, stride, flip, second = min(
-        seconds, key=lambda s: s[0] + 6 * s[1] + len(s[3])
+    first, *later = tables
+    reach, _, _, code = min(
+        stages(first, carried=False), key=lambda s: 3 * s[0] + len(s[3])
     )
-    away = reach + other + 2 * stride + 4
-    carry = away - other
-    move = "<" * carry + "+-"[flip] + ">" * carry
-    return f"{first[:-1]}[-{move}]{'<' * away}{second}"
+    for at, table in enumerate(later, 1):
+        # A further table's carry crosses this one's reach three times.
+        onward = 3 * (at < len(later))
+        other, stride, flip, text = min(
+            stages(table, carried=True),
+            key=lambda s: (1 + onward) * s[0] + 6 * s[1] + len(s[3]),
+        )
+        away = reach + other + 2 * stride + 4
+        carry = away - other
+        move = "<" * carry + "+-"[flip] + ">" * carry
+        code = f"{code[:-1]}[-{move}]{'<' * away}{text}"
+        reach = other
+    return code
 
 
 def _split_stage(

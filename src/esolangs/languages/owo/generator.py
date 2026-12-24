@@ -21,7 +21,8 @@ answers; or every cell is raised past ``M``, the answers by 256 at a time,
 which ``.`` ignores.  Each other index input skips a run of ``-``.
 
 Where the leading inputs leave only two tables, one such program finds which,
-the other six cells are drained, and a second finds that bit in ``c6``.
+the other six cells are drained, and a second finds that bit in ``c6``, and so
+on down a chain (three random 5-input tables xored: 11,404 -> 4,505 chars).
 
 Interchangeable inputs share a weight instead: every one is an index input,
 the index their sum, and a chunk one answer (majority at n=12: 23,665 ->
@@ -48,7 +49,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -234,6 +235,21 @@ def _walk(found: Machine, n: int) -> str:
     return "".join(out) + ">" * (7 * _DIGIT) + ".!"
 
 
+def _split(tables: tuple[str, ...]) -> list[str]:
+    """Return the programs finding a bit, then each later table's by the last."""
+    first, *middle, last = tables
+    forms = _bodies(first, len(first).bit_length() - 1)
+    program = min((_handed(*form) for form in forms), key=len)
+    for table in middle:
+        forms = _bodies(table, len(table).bit_length() - 1, held=True)
+        if not forms:
+            return []
+        handed = (_handed(program + body, excess) for body, excess in forms)
+        program = min(handed, key=len)
+    forms = _bodies(last, len(last).bit_length() - 1, held=True)
+    return [program + body for body, _ in forms]
+
+
 def owo(truth_table: str) -> str:
     """Build an OwO program printing ``truth_table[row]`` for ASCII ``0``/``1``."""
     n = _validate_truth_table(truth_table)
@@ -242,10 +258,9 @@ def owo(truth_table: str) -> str:
         return "," * n + ">" * 337 + suffix
 
     programs = [body for body, _ in _bodies(truth_table, n)]
-    for m, bit, rest in split_tables(truth_table, n):
-        first = min((_handed(*form) for form in _bodies(bit, m)), key=len)
-        seconds = _bodies(rest, n - m + 1, held=True)
-        programs += [first + body for body, _ in seconds]
+    programs += [
+        program for tables in split_chains(truth_table, n) for program in _split(tables)
+    ]
     best = min(programs, key=len) + ">.!"
     if (found := machine(truth_table)) is None:
         return best

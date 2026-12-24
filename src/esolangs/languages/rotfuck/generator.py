@@ -20,21 +20,21 @@ seek.
 
 A symmetric table sums its bits on the carrier and walks n + 1 entries
 ([ablations.symmetric_count]); inputs the table cannot tell apart otherwise
-share a weight, each bit added that much over, and the walk is over a count
-a class while the index fits a byte ([ablations.class_weights]).  From n = 7
-the inputs are read raw and the
-ASCII bias leaves once per digit ([ablations.raw_digits]). Full symmetric
-tables multiply bias and output constants on zero carriers
-([ablations.constant_runs_by_multiplication]). Raw lookup digits use five bits
-([ablations.raw_five_execution_20261103]); normalized digits retain six.
-While a leading input has a constant-zero side, only the rest is stripped:
-that side indexes past the strip's bottom (a side-0 input reads negated)
-onto zero cells the tape grows on the left, when shorter; a constant-zero
-quarter under the next two inputs, each read as matching its side, indexes
-past the other three the same way.  Where the leading inputs leave only two
-tables, one lookup finds which and a second, left of it, reads that bit first.
-A table that at most 63 states answer races a loop over the inputs
-(:func:`_walked`; two adjacent ones at n=12: 5,744 -> 294 chars).
+share a weight, each bit added that much over, and the walk is over a count a
+class while the index fits a byte ([ablations.class_weights]).  From n = 7 the
+inputs are read raw and the ASCII bias leaves once per digit
+([ablations.raw_digits]). Full symmetric tables multiply bias and output
+constants on zero carriers ([ablations.constant_runs_by_multiplication]). Raw
+lookup digits use five bits ([ablations.raw_five_execution_20261103]);
+normalized digits retain six. While a leading input has a constant-zero side,
+only the rest is stripped: that side indexes past the strip's bottom (a side-0
+input reads negated) onto zero cells the tape grows on the left, when shorter;
+a constant-zero quarter under the next two inputs, each read as matching its
+side, indexes past the other three the same way.  Where the leading inputs
+leave only two tables, one lookup finds which and a second, left of it, reads
+that bit first, and so on down a chain (three random 5-input tables xored:
+6,465 -> 1,727 chars). A table that at most 63 states answer races a loop over
+the inputs (:func:`_walked`; two adjacent ones at n=12: 5,744 -> 294 chars).
 
 Size:
     O(T): two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
@@ -67,7 +67,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sums,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tape_walk import (
@@ -581,41 +581,55 @@ def _walked(found: Machine, used: set[int], n: int) -> list[str]:
 
 
 def _split(truth_table: str, n: int) -> list[str]:
-    """Brainfuck looking up a bit from the leading inputs, then the rest by it.
+    """Brainfuck looking up a bit, then each later table by the one before.
 
-    The second lookup is laid out left of all the first wrote, and the first's
-    answer is moved to where the second would read its first input
-    (:func:`~esolangs.generation.projection.split_tables`).
+    Each lookup is laid out left of all the ones before wrote, and the one
+    before's answer is moved to where it would read its first input
+    (:func:`~esolangs.generation.projection.split_chains`).
     """
     raw = n >= _RAW_FROM
     programs = []
-    for m, bit, rest in split_tables(truth_table, n):
-        firsts = _stages(bit, m, raw=raw, carried=False)
-        seconds = _stages(rest, n - m + 1, raw=raw, carried=True)
-        for (slots, first), (other, second) in product(firsts, seconds):
-            # Past both strips: the walk's and the print's carriers.
-            away = 2 * (slots + other) + 6
-            carry = away - (2 * other - 1)
-            move = "[-" + "<" * carry + "+" + ">" * carry + "]"
-            programs.append(first + move + "<" * away + second)
+    for tables in split_chains(truth_table, n):
+        stages = [
+            _stages(
+                table,
+                len(table).bit_length() - 1,
+                raw=raw,
+                carried=at > 0,
+                printed=at == len(tables) - 1,
+            )
+            for at, table in enumerate(tables)
+        ]
+        for first, *later in product(*stages):
+            slots, code = first
+            for other, text in later:
+                # Past both strips: the walk's and the print's carriers.
+                away = 2 * (slots + other) + 6
+                carry = away - (2 * other - 1)
+                move = "[-" + "<" * carry + "+" + ">" * carry + "]"
+                code += move + "<" * away + text
+                slots = other
+            programs.append(code)
     return programs
 
 
-def _stages(table: str, n: int, *, raw: bool, carried: bool) -> list[tuple[int, str]]:
+def _stages(
+    table: str, n: int, *, raw: bool, carried: bool, printed: bool
+) -> list[tuple[int, str]]:
     """Return each lookup's strip size and brainfuck.
 
-    A first stage stops with its answer under the pointer, as the next read
-    would leave it: the digit where ``raw``, else the bit.
+    Unless ``printed`` it stops with its answer under the pointer, as the next
+    read would leave it: the digit where ``raw``, else the bit.
     """
     used = essential_inputs(table, n)
     values = read_at(table, used, n)
     select = _select(n, used, _groups(len(used), raw=raw), raw=raw, carried=carried)
     text = _strip(_units(values)) + select + "<"
-    text += "+" * _ASCII_ZERO + "." if carried else "+" * (_ASCII_ZERO * raw)
+    text += "+" * _ASCII_ZERO + "." if printed else "+" * (_ASCII_ZERO * raw)
     found = [(len(values), text)]
     if len(used) >= 2:
         text = _paired(n, used, values, raw=raw, carried=carried)
-        if not carried:
+        if not printed:
             head, _, tail = text.rpartition(".")
             text = head + tail + "-" * (_ASCII_ZERO * (not raw))
         found.append((len(values) // 2, text))

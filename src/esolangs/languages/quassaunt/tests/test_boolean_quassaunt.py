@@ -42,7 +42,7 @@ def test_equal_subtables_share_one_node() -> None:
     with (
         patch.object(generator, "signed_sums", return_value=[]),
         # Its first eight inputs leave two tables, so two strings beat it too.
-        patch.object(generator, "split_lookups", return_value=[]),
+        patch.object(generator, "chained_lookups", return_value=[]),
         # And so does the walk over ten states a level.
         patch.object(generator, "walks", return_value=[]),
     ):
@@ -106,7 +106,7 @@ def _check_store_loop() -> None:
         # The tree's stores: a weighted sum and two halves ship shorter.
         with (
             patch.object(generator, "signed_sums", return_value=[]),
-            patch.object(generator, "split_lookups", return_value=[]),
+            patch.object(generator, "chained_lookups", return_value=[]),
             patch.object(generator, "walks", return_value=[]),
         ):
             program = esolangs.generate("Quassaunt", table, **options).source
