@@ -36,21 +36,21 @@ def test_five_input_source_maximum() -> None:
                     following.get(key, 0), threshold + inside + boundary
                 )
         states = following
-    # 454 bounds the packed and threshold prices.  One word sequence reaches
-    # it on both, and the tree ships it at 347, so 453 is the maximum.
-    assert max(min(price, v) for (_, price), v in states.items()) == 454
-    reaching = _priced_at_least(454, fixed + 1, base)
+    # 427 bounds the packed and threshold prices.  One word sequence reaches
+    # it on both, and the tree ships it at 277, so 426 is the maximum.
+    assert max(min(price, v) for (_, price), v in states.items()) == 427
+    reaching = _priced_at_least(427, fixed + 1, base)
     assert reaching == ["11100100111001001110010011100100"]
-    assert len(container(reaching[0])) == 347
-    # Positive control: 4,589 sequences reach 453.
-    assert len(_priced_at_least(453, fixed + 1, base)) == 4589
+    assert len(container(reaching[0])) == 277
+    # Positive control: 4,589 sequences reach 426.
+    assert len(_priced_at_least(426, fixed + 1, base)) == 4589
     # An ignored input leaves four essential ones: the packed route's eight
     # blocks take at most seven 9-character word changes.
     for at in range(5):
         lifted = [8, 4, 2, 1]
         lifted.insert(at, 0)
         fixed = len(_packed_program(5, lifted, 1, iter([0])))
-        assert fixed + 7 * len("\n-3 b>=15") < 453
+        assert fixed + 7 * len("\n-3 b>=15") < 426
 
 
 def _priced_at_least(target: int, packed: int, threshold: int) -> list[str]:

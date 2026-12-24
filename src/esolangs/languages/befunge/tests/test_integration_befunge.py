@@ -2,6 +2,7 @@
 
 import io
 import os
+import random
 import shlex
 import subprocess
 import sys
@@ -303,12 +304,15 @@ def test_cli_large_decimal_seed_matches_python(tmp_path: Path) -> None:
         sys.set_int_max_str_digits(previous_limit)
 
 
-def test_balance_is_near_the_best_width() -> None:
-    """Widths under 10 are tried too; without them the side was 12, not 10."""
+@pytest.mark.parametrize(
+    "table", ["00011011", f"{random.Random(8).getrandbits(256):0256b}"]
+)
+def test_balance_is_near_the_best_width(table: str) -> None:
+    """Near the plain crossing alone these sides were 12 and 25, not 10 and 20."""
     from esolangs.generation.wrap import balance_score
 
     def side(**options) -> int:
-        source = esolangs.generate("Befunge", "00011011", **options).source
+        source = esolangs.generate("Befunge", table, **options).source
         assert isinstance(source, str)
         return balance_score(source)[0]
 

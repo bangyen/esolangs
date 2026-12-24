@@ -212,9 +212,9 @@ class TestContainer:
                     _container_tree(table, prune=False)
                 )
         tables = [format(i, "08b") for i in range(256)]
-        # The threshold sum wins 215 of them: 114,994 for the tree alone.
-        assert sum(len(boolean.container(t)) for t in tables) == 77_361
-        assert sum(len(_container_tree(t, prune=False)) for t in tables) == 164_976
+        # The threshold sum wins 215 of them: 97,624 for the tree alone.
+        assert sum(len(boolean.container(t)) for t in tables) == 60_504
+        assert sum(len(_container_tree(t, prune=False)) for t in tables) == 144_208
 
     def test_no_line_restores_what_nothing_reads(self) -> None:
         """Unsigned deltas, no leaf decay, no output restore, a static ``OUT``."""
@@ -254,20 +254,20 @@ class TestContainerSharing:
         return before, after
 
     def test_three_input_total(self) -> None:
-        """All 256 three-input tables: 117,946 to 114,994 characters, 2.5%."""
+        """All 256 three-input tables: 100,576 to 97,624 characters, 2.9%."""
         tables = [format(i, "08b") for i in range(256)]
-        assert self._totals(tables) == (117_946, 114_994)
-        assert 114_994 * 100 < 110_105 * 105
+        assert self._totals(tables) == (100_576, 97_624)
+        assert 97_624 * 100 < 110_105 * 105
 
     def test_five_input_sample_total(self) -> None:
-        """200 seeded five-input tables: 289,253 to 239,873 characters, 17.1%."""
-        assert self._totals(five_input_sample()) == (289_253, 239_873)
+        """200 seeded five-input tables: 266,093 to 216,713 characters, 18.6%."""
+        assert self._totals(five_input_sample()) == (266_093, 216_713)
 
     def test_a_relay_feeds_the_other_side_s_copy(self) -> None:
         """Four-input parity relays its repeated nodes and runs every row."""
         table = "0110100110010110"
         program = _container_tree(table, share=True)
-        assert len(program) == 820  # 1,136 unshared
+        assert len(program) == 722  # 1,038 unshared
         kills = [line for line in program.splitlines() if line.endswith(">=1")]
         assert sum(line.startswith("-2 ") and "T" not in line for line in kills) == 4
         for combo in range(16):
@@ -289,7 +289,7 @@ def test_an_ignored_input_is_read_and_dropped() -> None:
         )
         costs.append(len(boolean.container(table)) - base)
         assert _evaluate("Container", boolean.container(table), inputs=8) == table
-    assert costs == [30, 56, 26]
+    assert costs == [19, 19, 26]
 
 
 @pytest.mark.parametrize("table", ["01" * 64])
@@ -324,12 +324,12 @@ def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -
     """Parity at n=8 draws as eight-row blocks with a longer decode."""
     table = "".join(str(row.bit_count() & 1) for row in range(256))
     counted = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(counted) == (190, 781, 9)
+    assert balance_score(counted) == (164, 655, 9)
     assert _evaluate("Container", counted, inputs=8) == table
     # Parity's inputs interchange; the rest pins the block program.
     monkeypatch.setattr(boolean, "counted_lookup", lambda _lookup: None)
     balanced = esolangs.generate("Container", table, balance=True).source
-    assert balance_score(balanced) == (240, 1057, 10)
+    assert balance_score(balanced) == (234, 1027, 10)
     assert _evaluate("Container", balanced, inputs=8) == table
     from esolangs.languages.container.interpreter import _Machine
 
@@ -340,7 +340,7 @@ def test_balanced_parity_is_the_block_program(monkeypatch: pytest.MonkeyPatch) -
 
 
 @pytest.mark.parametrize(("table", "weights"), [("0011", [1, 0]), ("0101", [0, 1])])
-def test_threshold_proof_keeps_ignored_latches(table: str, weights: list[int]) -> None:
+def test_threshold_proof_reads_ignored_inputs(table: str, weights: list[int]) -> None:
     from esolangs.languages.container.tests.proof_container import parse
 
     program = _container_threshold(table)
@@ -434,10 +434,10 @@ def test_output_gate_rests_at_two_for_the_smallest_peak() -> None:
     the table (the gate value is a free choice in its range) at the
     same length, so only the exact text pins it.
     """
-    assert boolean.container("01") == (
-        "T:\n1 T>=\n:\n1 T>=\n-2 T>=1\n1 T>=2\nIN:\nc=47:\n1 T>=0\n"
-        "-2 T>=1\n1 T>=2\na=2:\n-1 a>=1\nb:\n2 a>=1\n-2 a>=2\n-2 c>=IN\n"
-        "d=2:\n-1 T>=1\nOUT=48:\n1 b>=d\nPRINT:\n1 T>=2\nEXIT=1:\n-1 T>=3"
+    assert _container_tree("01") == (
+        "T:\n1 T>=T\n:\n1 T>=0\nIN:\nc=47:\n1 T>=0\na=2:\n-1 a>=1\n"
+        "b:\n2 a>=1\n-2 c>=IN\nd=2:\n-1 T>=1\nOUT=48:\n1 b>=d\n"
+        "PRINT:\n1 T>=2\nEXIT=1:\n-1 T>=3"
     )
 
 
@@ -447,7 +447,8 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
 
     for n, bit, options, program in constant_programs("Container", range(1, 13)):
         if not options:
-            assert len(program) == 87 + len(str(n))
+            # One input takes the tree, two ticks longer.
+            assert len(program) == (88 if n > 1 else (76, 83)[int(bit)]) + (n > 9)
         rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
         for row in rows:
             stdin = esolangs.encode_inputs(
@@ -461,9 +462,9 @@ def test_constant_audit_reads_before_output_and_leaves_sentinel() -> None:
                 steps += 1
             assert machine.halted
             assert io.getvalue() == bit
-            assert steps == 2 * n
+            assert steps == (2 * n if n > 1 else 4)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Container") == 77361
+    assert three_input_corpus_size("Container") == 60504
 
 
 @pytest.mark.parametrize("n", [2, 4, 6])
@@ -475,3 +476,9 @@ def test_balanced_conditions_share_a_column(n: int) -> None:
     assert len({line.rindex(" ") for line in rules}) == 1
     assert any(line.startswith(" ") for line in rules)
     assert any(line.lstrip().startswith("-") for line in rules)
+
+
+@pytest.mark.parametrize(("table", "size"), [("0001", 173), ("01101001", 244)])
+def test_no_rule_starts_after_its_container_is_read(table: str, size: int) -> None:
+    """Closing every pulse and gate cost 176 and 285 characters."""
+    assert len(esolangs.generate("Container", table).source) <= size

@@ -16,8 +16,8 @@ linear in n.
 
 Size:
     Tree up to 2**n lines in the worst case, threshold one line per table
-    step; n=8 constant zero: 88 chars; n=6 random 1847: 587 chars,
-    n=10 parity: 850 chars, n=10 random 1847: 2,139 chars.
+    step; n=8 constant zero: 88 chars; n=6 random 1847: 560 chars,
+    n=10 parity: 711 chars, n=10 random 1847: 2,110 chars.
 """
 
 import re
@@ -187,7 +187,8 @@ def _container_tree(
     generator timestamps everything with the tick counter ``T``:
 
     * The empty container pulses on even ticks ``0..2(n-1)`` (``1 T>=2k``,
-      ``-2 T>=2k+1``, ``1 T>=2k+2``), reading one bit per pulse.
+      ``-2 T>=2k+1``, ``1 T>=2k+2``), reading one bit per pulse.  A rule whose
+      tick comes after its container was last read is left out.
     * For each bit ``k``, two armed gates (50, dipping to 49; and 47, dipping
       to 48) make their ``IN`` comparisons hold for
       exactly the tick the bit is in ``IN``, testing bit ``k`` once.
@@ -270,12 +271,10 @@ class _TreeEmitter:
         lines = ["T:", "1 T>=T"]
         lines.append(":")  # the empty-named container reads input
         lines.append("1 T>=0")
-        lines.append("-2 T>=1")
         for k in range(1, self.n):
+            lines.append(f"-2 T>={2 * k - 1}")
             lines.append(f"2 T>={2 * k}")
-            lines.append(f"-2 T>={2 * k + 1}")
-        lines.append(f"1 T>={2 * self.n}")
-        return lines
+        return lines  # it stays on after the last read, so never turns on again
 
     def _gate_lines(self) -> list[str]:
         # IN starts at 0.  Only a child's mismatch rule reads it, and the
@@ -283,14 +282,10 @@ class _TreeEmitter:
         lines = ["IN:"]
         for (k, high), gate in self.gates.items():
             sign = 1 if high else -1
-            lines.extend(
-                (
-                    f"{gate}={47 if high else 50}:",
-                    f"{sign} T>={2 * k}",
-                    f"{-2 * sign} T>={2 * k + 1}",
-                    f"{sign} T>={2 * k + 2}",
-                )
-            )
+            lines += [f"{gate}={47 if high else 50}:", f"{sign} T>={2 * k}"]
+            # It then moves on past every byte; the last leaf is read first.
+            if k < self.n - 1:
+                lines.append(f"{-2 * sign} T>={2 * k + 1}")
         return lines
 
     def _root_lines(self) -> list[str]:
@@ -306,10 +301,13 @@ class _TreeEmitter:
         lines = [f"{child}:"]
         # The paired parent rules fire only while the parent is exactly 1,
         # and one parent at most is alive: the others are off the path.
+        high = (self.nodes[i].lo >> (self.n - born)) & 1
         for parent in self.parents[i]:
             lines.append(f"{value} {self.names[parent]}>=1")
-            lines.append(f"-{value} {self.names[parent]}>=2")
-        high = (self.nodes[i].lo >> (self.n - born)) & 1
+            # A root testing input 0 is 2 only at tick 0, when ``IN`` is 0
+            # and the high side's mismatch rule fires.
+            if parent >= 0 or self.root_tests or not high:
+                lines.append(f"-{value} {self.names[parent]}>=2")
         gate = self.gates[born - 1, high]
         mismatch = f"{gate}>=IN" if high else f"IN>={gate}"
         lines.append(f"-{value} {mismatch}")
@@ -385,7 +383,7 @@ def _threshold_program(n: int, weights: Sequence[int], truth_table: str) -> str:
     windows = [next(identifiers) for _ in range(n)]
 
     lines = _threshold_pulse_lines(n)
-    lines += _threshold_window_lines(windows, latches, n)
+    lines += _threshold_window_lines(windows, latches, weights)
     lines += _threshold_counter_lines(gate, counter, weights, latches, n)
     lines += _threshold_output_lines(counter, base, steps, n)
     return "\n".join(lines)
@@ -403,33 +401,29 @@ def _threshold_steps(
 
 def _threshold_pulse_lines(n: int) -> list[str]:
     """Return the tick pulse and the unmatched ``IN`` declaration."""
-    lines = ["T:", "1 T>=T", ":", "1 T>=0", "-2 T>=1"]
-    for k in range(1, n):
-        lines.extend((f"2 T>={2 * k}", f"-2 T>={2 * k + 1}"))
-    lines.append(f"1 T>={2 * n}")  # cancels the pulse, so there is no n+1th read
+    lines = ["T:", "1 T>=T", ":", "1 T>=0"]
+    for k in range(1, n):  # left on after the last, so there is no n+1th read
+        lines.extend((f"-2 T>={2 * k - 1}", f"2 T>={2 * k}"))
     lines.append("IN=50:")  # a value no real byte matches
     return lines
 
 
 def _threshold_window_lines(
-    windows: list[str], latches: list[str], n: int
+    windows: list[str], latches: list[str], weights: Sequence[int]
 ) -> list[str]:
-    """Return each input's window and the latch it feeds."""
-    # Window k is 49 for exactly the tick input k sits in IN and 65
-    # otherwise, so ``IN>=window`` holds exactly when that bit is a one.
+    """Return each weighed input's window and the latch it feeds."""
+    # Window k is 49 for exactly the tick input k sits in IN and 65 or more
+    # otherwise, so ``IN>=window`` holds exactly when that bit is a one.  The
+    # last keeps falling, and its latch is summed before that shows.
     lines: list[str] = []
-    for k in range(n):
+    for k, weight in enumerate(weights):
+        if not weight:
+            continue
         window = windows[k]
-        lines.extend(
-            (
-                f"{window}=65:",
-                f"-16 T>={2 * k}",
-                f"32 T>={2 * k + 1}",
-                f"-16 T>={2 * k + 2}",
-                f"{latches[k]}:",
-                f"1 IN>={window}",
-            )
-        )
+        lines += [f"{window}=65:", f"-16 T>={2 * k}"]
+        if k < len(weights) - 1:
+            lines.append(f"32 T>={2 * k + 1}")
+        lines += [f"{latches[k]}:", f"1 IN>={window}"]
     return lines
 
 
@@ -441,16 +435,10 @@ def _threshold_counter_lines(
     n: int,
 ) -> list[str]:
     """Return the dipping gate, the counter and its weighted latch rules."""
-    # The gate rests at 2 and dips to 1 for tick ``2n`` alone, so a latch at
-    # 1 clears it exactly then: the counter takes every weight in that one
-    # tick and none after, and is live for tick ``2n + 1`` only.
-    lines = [
-        f"{gate}=2:",
-        f"-1 T>={2 * n - 1}",
-        f"2 T>={2 * n}",
-        f"-1 T>={2 * n + 1}",
-        f"{counter}:",
-    ]
+    # The gate rests at 2 and is first 1 at tick ``2n``, so a latch at 1
+    # clears it then: the counter takes every weight in that tick, and
+    # ``OUT`` last reads it at ``2n + 1``, before what later ticks add.
+    lines = [f"{gate}=2:", f"-1 T>={2 * n - 1}", f"{counter}:"]
     for k, weight in enumerate(weights):
         if weight:
             lines.append(f"{weight} {latches[k]}>={gate}")
@@ -564,6 +552,8 @@ def _program(
             f"IN:\nOUT={_ASCII_ZERO + int(truth_table[0])}:\n"
             "PRINT:\n1 T<=0\nEXIT:\n1 T<=0"
         )
+        # One input's tree is 12 or 5 characters shorter; two's is longer.
+        program = min(program, _container_tree(truth_table), key=len)
         return program if width is None else _narrow_rules(program, width)
     # The shorter-running construction wins equal lengths.
     tree = _container_tree(truth_table, share=True)
@@ -669,14 +659,13 @@ def _packed_program(
     lines = ["T:", "1 T>=T", ":"]
     for i, tick in enumerate(reads[:-1]):
         lines += [f"{2 - (i == 0)} T>={tick}", f"-2 T>={tick + 1}"]
-    lines.append("IN:")
+    lines[-1] = "IN:"  # the last read leaves the reader on
     for k in latched:
         tick = reads[k]
         lines += [
             f"{windows[k]}=65:",
             f"-16 T>={tick}",
             f"32 T>={tick + 1}",
-            f"-16 T>={tick + 2}",
             f"{latches[k]}:",
             f"1 IN>={windows[k]}",
         ]
@@ -712,20 +701,15 @@ def _packed_program(
         ]
     for i, name in enumerate(stages):
         tick = end + 2 + 2 * i
-        lines += [
-            f"{name}:",
-            f"1 {word}>={thr}",
-            f"1 T>={tick}",
-            f"-5 T>={tick + 1}",
-            f"-2 T<={tick - 1}",
-            f"-3 {low}<=0",
-        ]
+        lines += [f"{name}:", f"1 {word}>={thr}", f"1 T>={tick}"]
+        if i < size - 2:  # nothing reads ``thr`` after the last stage's tick
+            lines.append(f"-5 T>={tick + 1}")
+        lines += [f"-2 T<={tick - 1}", f"-3 {low}<=0"]
     end += 2 * size
     lines += [
         f"{fin}:",
         f"1 {word}>={thr}",
         f"-2 T<={end - 1}",
-        f"-2 T>={end + 1}",
         f"OUT={_ASCII_ZERO}:",
         f"1 {fin}>=1",
         "PRINT:",

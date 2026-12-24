@@ -252,7 +252,7 @@ def test_requested_width_builds_the_exact_grid(
         ("1" * 16, (20, 3, 6)),
         ("0010001010001001", (73, 6, 13)),  # the crossing's side + 2 wins
         (_seeded(6), (135, 8, 16)),  # ties the packed grid's area
-        (_seeded(7), (143, 8, 19)),
+        (_seeded(7), (149, 9, 17)),
         (_seeded(11), (484, 15, 32)),
     ],
 )

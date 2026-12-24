@@ -546,9 +546,11 @@ def balance_befunge(truth_table: str, default: str | None = None) -> str:
     )
     best = min(candidates, key=balance_score)
     if "\n" in best:
-        # Folded headers fit under the bound's floor (00011011: 12 to 10); one
+        # Folded headers fit under the bound's floor (00011011: 12 to 10), and
+        # the packed table's crossing is narrower (random n=9: 34 to 22); one
         # row stays, though ``&$&$&$&$&$&.@`` has the longer side.
-        best = min(best, lookup.render(8), lookup.render(9), key=balance_score)
+        for width in range(8, min(80, balance_score(best)[0]) + 1):
+            best = min(best, lookup.render(width), key=balance_score)
     return best
 
 
