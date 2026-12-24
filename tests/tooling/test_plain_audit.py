@@ -60,7 +60,6 @@ caballo
 cheeseburger
 chicken
 circlefuck
-circuit_diagram
 clockwise
 cod
 combientiem

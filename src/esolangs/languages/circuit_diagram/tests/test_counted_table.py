@@ -5,9 +5,8 @@ import random
 import pytest
 
 from esolangs.generation.grid import grid_width
-from esolangs.generation.projection import InputProjection, SignedSum, counted_lookup
+from esolangs.generation.projection import SignedSum
 from esolangs.languages.circuit_diagram.generator import circuit_diagram
-from esolangs.languages.circuit_diagram.generator.counted import CountedTable
 from esolangs.languages.circuit_diagram.generator.summed import SummedTable
 from esolangs.languages.circuit_diagram.tests.execution import execute
 
@@ -118,50 +117,20 @@ def _classes(owner: list[int], seed: int) -> str:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize(
-    ("owner", "functions"),
-    [
-        # Two fields: one function steers to each half.
-        ([0, 0, 0, 1, 1], 2),
-        ([1, 0, 1, 0, 0], 2),
-        # Three fields pad to four, two levels deep; the narrow ones leave
-        # their field's top bit unread.
-        ([0, 0, 0, 1, 1, 2, 2], 5),
-        ([2, 0, 1, 0, 2, 1, 0], 5),
-    ],
-)
-def test_each_class_counts_in_its_own_field(owner: list[int], functions: int) -> None:
-    n = len(owner)
-    drawn = 0
-    for seed in range(4):
-        table = _classes(owner, seed)
-        counted = counted_lookup(InputProjection(n, tuple(range(n)), table).weighted())
-        if counted is None or len(set(counted.weights)) != len(set(owner)):
-            continue
-        drawn += 1
-        code = CountedTable(counted.table, counted.weights, range(n), n).render()
-        execute(table, code)
-        # A steering function joins the wire's halves with no carry.
-        joins = code.count(">-:")
-        assert joins - sum("a" in line for line in code.split("\n")) == functions
-    assert drawn >= 2
-
-
-@pytest.mark.medium
-def test_two_classes_of_six_halve_the_lookup() -> None:
-    """Random tables of two counts at n=12 were 4,862 cells and 3,729 characters."""
+def test_two_classes_of_six_undercut_the_lookup() -> None:
+    """Weights 1 and 7: the lookup is 4,862 cells and 3,729 characters."""
     table = _classes([0] * 6 + [1] * 6, 112)
     code = circuit_diagram(table)
-    assert (_area(code), len(code)) == (1920, 1129)
+    assert (_area(code), len(code)) == (3260, 1582)
     execute(table, code, range(0, 4096, 37))
 
 
 @pytest.mark.medium
 def test_three_classes_of_four_leave_the_lookup() -> None:
-    """The answer's staircase was 23 columns: 4,876 cells to the lookup's 4,862."""
+    """Weights 1, 5 and 25, to the lookup's 4,862 cells."""
     table = _classes([0] * 4 + [1] * 4 + [2] * 4, 112)
     code = circuit_diagram(table)
-    assert (_area(code), len(code)) == (3553, 2076)
+    assert (_area(code), len(code)) == (4179, 1959)
     execute(table, code, range(0, 4096, 61))
 
 

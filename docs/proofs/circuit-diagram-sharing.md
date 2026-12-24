@@ -2,11 +2,9 @@
 
 Let a truth table have length $T=2^n$, indexed most significant input first.
 The default generator minimizes rectangle cells, then characters. It races
-a lookup built from functions against two complete shared folds, an adder
-where few weighted sums of the inputs decide the table, and a counter where
-it cannot tell some essential inputs apart. This page
-concerns unconstrained generation; an explicit width below the winner's
-keeps the fold's banding rules.
+a shared tree of gates against a lookup built from functions and, where few
+weighted sums of the inputs decide the table, an adder. An explicit width
+takes the least area that fits, else the narrowest drawing.
 
 ## The lookup
 
@@ -59,11 +57,8 @@ five. Hence the area is $2M/k+O(w(2^k+n))$ and the lookup is linear in $T$.
 
 ## The counter
 
-Let the essential inputs fall into classes $1,\dots,q$ of sizes
-$g_1,\dots,g_q$ that the projected table cannot tell apart, so that it
-depends only on the counts $c_j\le g_j$ of ones in each. A gate reads every
-bit of its two wires at once, so AND of a bit $s$ and a wire is $s$ times
-the wire's bits all being one.
+A gate reads every bit of its two wires at once, so AND of a bit $s$ and a
+wire is $s$ times the wire's bits all being one.
 
 Counter $I_k$ takes a count of $k$ bits, most significant first, and a bit
 $s$. It splits the count into a high half of $\lfloor k/2\rfloor$ bits and
@@ -72,29 +67,6 @@ $I(\text{low}, s)$, and $I_1$ is XOR. The carry into the high half is one
 AND, so $I_k$ adds $s$ modulo $2^k$ by induction on $k$. Each definition is
 five rows; the low half crosses the bit's row to reach the AND and the carry
 crosses the low call's output.
-
-Let $b_j=\lfloor\log_2 g_j\rfloor+1$, $B=\max_j b_j$ and $Q\ge q$ the
-least power of two. One wire holds $Q$ fields of $B$ bits, class $j$'s the
-$j$th. A steering function splits a wire in half, applies a function to one
-half and joins the halves; $\log_2 Q$ of them around $I_B$ add a bit to one
-field and leave the rest. A zero wire passes each essential port's call of
-its class's function down the lookup's staircase, so field $j$ ends as
-$c_j<2^{b_j}$.
-
-The table has $2^{\sum_j b_j}$ entries, indexed by the counts' bits in
-class order and zero where some $c_j>g_j$. The answer function splits the
-wire into fields and passes the table down one function a class, which
-splits its field into bits on alternate rows and applies the lookup's next
-$b_j$ halvings, most significant bit first; a field's bits above $b_j$ are
-left unread. Between two halvings the table's wire turns back left along the
-empty odd row, so the staircase stays a few columns wide at any depth. The
-result is the table's entry at $(c_1,\dots,c_q)$. The
-counter is drawn only where $\sum_j b_j<m$ for $m$ essential inputs.
-
-The table adds at most the lookup's $O(2^{m-1})$ cells. A row runs
-$m$ calls of depth $O(\log Q+\log B)$, the splits and $\sum_j b_j<m$
-halvings: $O(n)$ commands at the main grid. Wires hold $QB\le 2m\log_2 2m$
-count bits and fewer than $2^m$ table bits.
 
 ## Signed sums
 
@@ -128,48 +100,32 @@ generation: $O(n)$ commands.
 
 ## Construction and admission
 
-The generator projects ignored inputs and builds complete reduced residual
-DAGs in two fixed models: natural order, and the complement table with the
-root gate negated. Each node is keyed by its selector level and
+The generator projects ignored inputs. Its tree is the complete reduced
+residual DAG in natural order, a choice between a subtable and its
+complement being one XOR. Each node is keyed by its selector level and
 its two child identities. Equal children eliminate the selector; identical
-keys reuse a node. Thus every repeated residual in each ordered fold shares
-one signal. Projection preserves the function because an ignored input cannot
-change its output. The physical input ports remain in their original read
-order.
+keys reuse a node. Thus every repeated residual shares one signal.
+Projection preserves the function because an ignored input cannot change its
+output. The physical input ports remain in their original read order.
 
-Each fold is drawn on horizontal tracks. Input $i$ leaves its port on row
+The tree is drawn on horizontal tracks. Input $i$ leaves its port on row
 $2i$, and gates take three columns each in fold order: input junctions,
 glyph, output dash. A gate sits on the first row $r$ at or below its upper
-input's track with rows $r-1,r,r+1$ free, the upper input's own row counting
-free for $r-1$ and the lower input's for $r+1$. A vertical leg at the
-junction column joins each track to its slot, crossing others with `=`. When
-$r+1$ passes the lower track, that track first moves to row $r+1$ in a
-junction column of its own. The output runs right on row $r$, and a row
-frees after its signal's last read. Junction columns are at least two apart
-and a gate's slots two rows apart, so different signals' junctions never
-touch; an ignored port's row stays occupied until the first junction column
-is passed. The winning drawing is reparsed, and a wiring that joins two
-signals or a gate bound to the wrong ones raises rather than ships.
-
-A table with one `1` or one `0` is `[NOT] AND` of one literal per input, or by
-De Morgan `[NOT] OR` of their complements; the race adds it as a balanced
-tree, taking the form with fewer `~` leaves. Each level pairs adjacent
-subtrees, the gate on the row below the upper one with the lower one's leg
-rising to meet it, and shares one three-column group; an odd one out runs
-on. It has $\lceil\log_2 n\rceil$ levels in $2n-1$ rows, so its area is
-$O(n\log n)$ and its gate path $\lceil\log_2 n\rceil+1$, both within the
-fold's bounds.
+input's track with rows $r-1,r,r+1$ free, its inputs' own rows counting free.
+A vertical leg at the junction column joins each track to its slot, crossing
+others with `=`. When $r+1$ passes the lower track, that track first moves to
+row $r+1$ in a junction column of its own. A row frees after its signal's
+last read. Junction columns are at least two apart and a gate's slots two
+rows apart, so different signals' junctions never touch. The drawing is
+reparsed, and a wiring that joins two signals or a gate bound to the wrong
+ones raises rather than ships. A tree is not drawn when its least possible
+area, $3G+2$ columns for $G$ gates by the $2n-1$ port rows, exceeds every
+lookup's; it could not win.
 
 The width of each block length's lookup is the one whose worst table is
 smallest, a function of $(m,n,k)$ alone. The race compares exact rectangle
 areas before rendering; only drawings tied at the least area are rendered,
-and the shortest ships. There is no order search or node-count cutoff. A
-fold is not drawn when its least possible area, $3G+2$ columns for $G$
-gates by the $2n-1$ port rows, exceeds the lookup's; it could not win. Where
-the lookup wins, both folds are strictly larger: a per-table instance of the
-average-larger canonical exemption in
-[Contributing](../CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping).
-It is not an assertion that every possible physical embedding is larger.
+and the shortest ships. There is no order search or node-count cutoff.
 
 ## Modeling work
 
@@ -189,16 +145,7 @@ the finite initial band. Projection cannot increase this count: extending
 the projected order with ignored inputs gives the same reduced graph.
 
 A residual that is neither a constant arm nor a plain-rail rule takes three
-native gates, NOT/AND/AND/OR with the complement shared per level. A
-counting pass over the fold gives every signal's reads and the gate count
-$G\le3M+n$. Tracks then advance column by column: a horizontal run starts
-where its track last ended and a leg occupies its own junction column, so
-interval insertion appends and overlap inspections are bounded by a
-constant. Rows live in a segment tree of $O(n+G)$ leaves; each placement
-asks it for the first three-row window from a start, or the nearest free
-row, in $O(\log(n+G))$ time. The complete drawing costs
-$O((M+n)\log(M+n))=O(T)$ expected RAM work and $O(M+n)$ records; the
-reparse is linear in the winner's area, which is at most the lookup's.
+native gates, NOT/AND/AND/OR with the complement shared per level.
 
 The coefficients take $m$ shift-and-XOR passes over a $T$-bit integer, or
 $O(T)$ word operations. Cutting them into letters, naming the blocks and
@@ -206,20 +153,18 @@ writing the rows cost $O(T)$.
 
 ## Execution and written workspace
 
-A call takes one generation whatever its body does, as the atomic mux
-already did. The lookup therefore halts after the table, its $m$ halvings,
+A call takes one generation whatever its body does. The lookup therefore halts after the table, its $m$ halvings,
 the output and the quiet generation: $O(n)$ commands. The wire widths halve,
 so the signals and latches sum to at most $O(T)$ bits.
 
-The longest gate path of a fold is at most $2n-1$: a mux at level $k$
+The longest gate path of a tree is at most $2n-1$: a mux at level $k$
 reads its children and a complement, each at depth at most $2k-1$, through
-at most two gates. Output and the quiet halt add two commands. Full parity uses a derived XOR ladder: execution is
-$n+1$ and written scalar values require at most $3n$ bits.
+at most two gates. Output and the quiet halt add two commands.
 
 ## Worst rectangle
 
-At one, two and three inputs the exhaustive maxima are 6, 21 and 396 cells
-(`0010` and `00011001`). From four inputs the maximum is at most
+At one, two and three inputs the exhaustive maxima are 10, 44 and 270
+cells (`10`, `1110` and `11011110`). From four inputs the maximum is at most
 
 $$
 F(n)=\min_{k\le\min(5,n)} A_k(n),
@@ -233,6 +178,5 @@ table. `test_worst_price_bounds_smaller_supports` evaluates every support
 through twenty inputs; past that the table rows alone decrease by half.
 
 Random tables attain $F$: the fixed `Random(0).getrandbits(T)` table does at
-every arity from four through sixteen in the ledger, where both folds are
-larger. The attained area is $1.19T$ at twelve inputs and $0.53T$ at sixteen,
-tending to at most $0.41T$.
+every arity from four through sixteen in the ledger. The attained area is
+$1.19T$ at twelve inputs and $0.53T$ at sixteen, tending to at most $0.41T$.

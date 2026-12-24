@@ -59,7 +59,7 @@ class _Adders:
             if at >= low:
                 inner = self.add(high, at - low)
                 name = next(self.spare)
-                self.lines += _steer(name, inner, size, upper=True)
+                self.lines += _steer(name, inner, size)
             else:
                 halves = self.add(high, 0), self.add(low, at)
                 carry = self.carry(low, at)
@@ -243,7 +243,7 @@ def _drawings(
         final = next(spare)
         if looks_up:
             source = lookup.source + function
-            lines += _answer(final, source, halvings[::-1], size, 1, read)
+            lines += _answer(final, source, halvings[::-1], size, read)
         elif plan.gate is None:
             lines += _pick(final, size, read[0], negated=plan.table[0] == "1")
         else:
@@ -254,8 +254,6 @@ def _drawings(
 
 class SummedTable:
     """One adder drawing of a table that reads only a weighted sum."""
-
-    prefix = ""
 
     def __init__(self, summed: SignedSum, used: Sequence[int], ports: int) -> None:
         """Draw the answers by the sum of the set ``used`` ports' weights."""

@@ -4,19 +4,9 @@ from functools import cache
 from unittest import mock
 
 import esolangs.languages.circuit_diagram.interpreter._functions as functions
-from esolangs.languages.circuit_diagram.generator import (
-    _linear_shared_layout,
-)
 from esolangs.languages.circuit_diagram.interpreter import _compile, _Machine
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
-
-
-def best_linear_fold(table, n):
-    """Return the smallest-area complete fixed-order fold."""
-    models: list = []
-    _linear_shared_layout(table, n, models)
-    return min(models, key=lambda m: m.bounds()[0] * m.bounds()[1])
 
 
 def execute(table, code, rows=None):

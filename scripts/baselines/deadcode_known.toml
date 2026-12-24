@@ -20,27 +20,9 @@
 # Unreached under the full-suite coverage of weekly run 50852368297
 # (2026-12-21); guards and fallbacks past the tested arities, not
 # individually proved unreachable.
-"circuit_diagram/generator/__init__.py" = [
-    "arm: if grid_width(flat) <= width: -> return flat",
-    "line: return flat",
-]
-
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
 "circuit_diagram/generator/folded_table.py" = [
     "arm: for first in _LETTERS: -> <exit>",
     "arm: for second in _LETTERS: -> for first in _LETTERS:",
-]
-
-# Unreached under the full-suite coverage of weekly run 50852368297
-# (2026-12-21); guards and fallbacks past the tested arities, not
-# individually proved unreachable.
-"circuit_diagram/generator/layout.py" = [
-    "arm: if index and runs[index - 1][2] == signal and runs[index - 1][1] >= start: -> index -= 1",
-    "line: end = max(end, runs[index][1])",
-    "line: index -= 1",
-    "line: start = runs[index][0]",
 ]
 
 # itertools.count() never exhausts; consumers close the name generator.

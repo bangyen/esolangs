@@ -132,8 +132,6 @@ def _selection(
 class FoldedTable:
     """Price one function-built lookup before drawing it."""
 
-    prefix = ""
-
     def __init__(
         self,
         table: str,
