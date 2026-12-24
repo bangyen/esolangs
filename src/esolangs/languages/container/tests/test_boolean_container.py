@@ -258,6 +258,9 @@ class TestContainerSharing:
         tables = [format(i, "08b") for i in range(256)]
         assert self._totals(tables) == (100_576, 97_624)
         assert 97_624 * 100 < 110_105 * 105
+        # No rule starts after its container is read: 176 and 285 without that.
+        for table, size in (("0001", 173), ("01101001", 244)):
+            assert len(esolangs.generate("Container", table).source) <= size, table
 
     def test_five_input_sample_total(self) -> None:
         """200 seeded five-input tables: 266,093 to 216,713 characters, 18.6%."""
@@ -476,9 +479,3 @@ def test_balanced_conditions_share_a_column(n: int) -> None:
     assert len({line.rindex(" ") for line in rules}) == 1
     assert any(line.startswith(" ") for line in rules)
     assert any(line.lstrip().startswith("-") for line in rules)
-
-
-@pytest.mark.parametrize(("table", "size"), [("0001", 173), ("01101001", 244)])
-def test_no_rule_starts_after_its_container_is_read(table: str, size: int) -> None:
-    """Closing every pulse and gate cost 176 and 285 characters."""
-    assert len(esolangs.generate("Container", table).source) <= size
