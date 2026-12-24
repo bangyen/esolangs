@@ -109,7 +109,6 @@ s_bleq
 shakespeare
 slashes
 slow_acv_mammalian
-smallfuck
 smu
 sonata
 stisp

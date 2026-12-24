@@ -8,14 +8,14 @@ lands on cell 2, the answer.  Going on past the left end halts.
 
 def plain(table: str) -> str:
     n = len(table).bit_length() - 1
-    walk = "".join(f"$[{'>' * (1 << n - 1 - i)}]" for i in range(n))
-    return ">>>" + walk + "".join("<" + "*" * int(answer) for answer in table)
+    steps = "".join(f"$[{'>' * (1 << n - 1 - i)}]" for i in range(n))
+    marks = "".join("<" + "*" * int(answer) for answer in table)
+    return ">>>" + steps + marks.rstrip("<")
 
 
 ROUTES = {
-    "banded tree": ("_narrow", None),
-    "word lookup": ("shorter_word", None),
+    "ignored inputs": ("essential_inputs", lambda _table, n: list(range(n))),
     "signed weights": ("signed_sums", ()),
-    "split": ("split_lookups", ()),
+    "word lookup": ("word_lookup", None),
     "state walk": ("walk", None),
 }

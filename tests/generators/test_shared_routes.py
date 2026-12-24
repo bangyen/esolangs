@@ -30,8 +30,8 @@ _RULES = {
 _SIZES = {
     "held": """
     _@/": 911; Befunge: 112; brainfuck: 191; Caballo: 100; Circlefuck: 245;
-    Monotonic Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387;
-    Smallfuck: 346; Suffolk: 686; Whitespace: 221
+    Monotonic Boolfuck: 535; oBrainfuck: 221; Painfuck: 114; ROTfuck: 387; Suffolk:
+    686; Whitespace: 221
     """,
     "halves": """
     3x: 548; _@/": 2858; A Painter Ant: 2046; Algebraic Programming Language: 351;
@@ -43,10 +43,10 @@ _SIZES = {
     Language: 1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024; Minsky Swap: 628;
     Nandypants: 766; oBrainfuck: 937; OwO: 2939; Qrain: 2569; REFRACTRAN: 990;
     Retrograde: 713; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV
-    MAMMALIAN: 8707; Smallfuck: 1414; Sonata: 339; Subleq: 704; Super SNUSP: 177;
-    Tubes: 1674; Vertical bar: 1408; Vines: 3164; Whitespace: 358; Would you rather
-    read IRC logs while dying in a trench or die in a trench while reading IRC
-    logs?: 955; ZTOALC L: 2563
+    MAMMALIAN: 8707; Sonata: 339; Subleq: 704; Super SNUSP: 177; Tubes: 1674;
+    Vertical bar: 1408; Vines: 3164; Whitespace: 358; Would you rather read IRC logs
+    while dying in a trench or die in a trench while reading IRC logs?: 955; ZTOALC
+    L: 2563
     """,
     "thirds": """
     3x: 485; _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck: 1038;
@@ -68,7 +68,7 @@ _SIZES = {
     Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck:
     1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306;
     Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain:
-    217; ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 204; Smu:
+    217; ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893; Smallfuck: 217; Smu:
     169; Sonata: 130; StackFlow: 758; Stisp: 136; Subleq: 133; Suffolk: 460;
     Taglate: 140; Trml: 48; Tubes: 119; Unsquare: 160; Vertical bar: 167; Very
     logical esolang: 467; Would you rather read IRC logs while dying in a trench or
