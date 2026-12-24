@@ -95,7 +95,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 324
+size = 296
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"

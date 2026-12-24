@@ -30,10 +30,13 @@ remainder of ``InputNumber``, a division tests it (``_threshold.py``): two
 halves' order, equality or carry, a range of rows, a threshold of up to eight
 inputs' count.  a < b at n=12: 2,246 -> 82 chars.
 
+Where shorter, a state machine walks the number's digits, the node holding it
+the state (``_walk.py``): two adjacent ones at n=12: 496 -> 328 chars.
+
 Size:
     O(T) size and build time: at most T - 1 diagram nodes and 2n chain nodes,
     or 5 digits per 16 rows;
-    n=8 constant zero: 87 chars; n=10 parity: 324 chars, n=10 random 1847: 1,153 chars.
+    n=8 constant zero: 87 chars; n=10 parity: 296 chars, n=10 random 1847: 1,153 chars.
     Last-input identity/negation: 8n+9 / 8n+30 chars.
 """
 
@@ -49,6 +52,7 @@ from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _join_tokens, _tokens, balance_score
 from esolangs.languages.sendstuff._constant import constant_table, split_constant
 from esolangs.languages.sendstuff._threshold import threshold
+from esolangs.languages.sendstuff._walk import walked
 from esolangs.languages.sendstuff.descriptor import WORDS
 from esolangs.runtime._program import Program
 
@@ -83,7 +87,9 @@ def sendstuff(truth_table: str) -> str:
             candidates.append(counted)
         if (compared := threshold(truth_table, n)) is not None:
             candidates.append(compared)
-    return min(candidates, key=len)
+    best = min(candidates, key=len)
+    stepped = walked(truth_table, n, _NAME_CHARS, len(best))
+    return best if stepped is None else min(best, stepped, key=len)
 
 
 def _counted(truth_table: str, n: int) -> str | None:
