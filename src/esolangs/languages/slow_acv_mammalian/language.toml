@@ -18,14 +18,14 @@ labels = ["linear lookup"]
 qualification = "a read chain banks each bit on array 16 and the dispatch's `DIGEST LEAPFROG` reads that sum as the slot address; up to eight pooled weights are CONSUMEd from planted cells, so they never read the sum and need not be multiples of the stride; from its slot every later slot runs (two tokens guarded, or one when packed for the known LEAPFROG reading, 512 rows per 765 slots at I/O 255), and the DIGESTs toggle the printed sum"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
-"00001100" = { commands_by_row = { "0" = 572, "1" = 572, "2" = 571, "3" = 571, "4" = 570, "5" = 570, "6" = 569, "7" = 569 }, source_units = 3220 }
-"00110110" = { commands_by_row = { "0" = 610, "1" = 609, "2" = 608, "3" = 607, "4" = 606, "5" = 605, "6" = 604, "7" = 603 }, source_units = 3317 }
-"0110" = { commands_by_row = { "0" = 571, "1" = 570, "2" = 570, "3" = 569 }, source_units = 3207 }
-"01101001" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
-"0110100110010110" = { commands_by_row = { "0" = 573, "1" = 572, "2" = 572, "3" = 571, "4" = 572, "5" = 571, "6" = 571, "7" = 570, "8" = 572, "9" = 571, "10" = 571, "11" = 570, "12" = 571, "13" = 570, "14" = 570, "15" = 569 }, source_units = 3221 }
-"1101001101101101" = { commands_by_row = { "0" = 615, "1" = 614, "2" = 613, "3" = 612, "4" = 611, "5" = 610, "6" = 609, "7" = 608, "8" = 607, "9" = 606, "10" = 605, "11" = 604, "12" = 603, "13" = 602, "14" = 601, "15" = 600 }, source_units = 3355 }
-"11111110" = { commands_by_row = { "0" = 572, "1" = 571, "2" = 571, "3" = 570, "4" = 571, "5" = 570, "6" = 570, "7" = 569 }, source_units = 3214 }
+"00000001" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
+"00001100" = { commands_by_row = { "0" = 84, "1" = 84, "2" = 83, "3" = 83, "4" = 82, "5" = 82, "6" = 81, "7" = 81 }, source_units = 509 }
+"00110110" = { commands_by_row = { "0" = 109, "1" = 108, "2" = 107, "3" = 106, "4" = 105, "5" = 104, "6" = 103, "7" = 102 }, source_units = 728 }
+"0110" = { commands_by_row = { "0" = 80, "1" = 79, "2" = 79, "3" = 78 }, source_units = 485 }
+"01101001" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
+"0110100110010110" = { commands_by_row = { "0" = 84, "1" = 83, "2" = 83, "3" = 82, "4" = 83, "5" = 82, "6" = 82, "7" = 81, "8" = 83, "9" = 82, "10" = 82, "11" = 81, "12" = 82, "13" = 81, "14" = 81, "15" = 80 }, source_units = 503 }
+"1101001101101101" = { commands_by_row = { "0" = 133, "1" = 132, "2" = 131, "3" = 130, "4" = 129, "5" = 128, "6" = 127, "7" = 126, "8" = 125, "9" = 124, "10" = 123, "11" = 122, "12" = 121, "13" = 120, "14" = 119, "15" = 118 }, source_units = 977 }
+"11111110" = { commands_by_row = { "0" = 82, "1" = 81, "2" = 81, "3" = 80, "4" = 81, "5" = 80, "6" = 80, "7" = 79 }, source_units = 494 }
 
 [catalogue]
 folding_constant_local = "quarter_routes"  # half and quarter guards cover both cell moduli
@@ -62,7 +62,7 @@ archive_context = { audited = "2026-10-18", benchmark = "interp-audit-2026-10-18
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-22
+plain_rewrite = 2026-12-24
 trick_prototype = 2026-11-02
 
 [evidence]
@@ -97,7 +97,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 3249
+size = 634
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -105,7 +105,7 @@ construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammali
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 3249
+size = 634
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
@@ -213,3 +213,15 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EXCRETE on array 0 appends its sum (doubling it) and ACCEPT at acc 48, the sum of array 2 doubled four times, appends the bit, so array 0's sum is base + row and the dispatch lands on the row's slot with no read levels or pools (16 tokens an input).  The table leads behind a jump that doubles one array (first doubling past the table and a 48-token tail); the toggle tail dispatches on array 0.  Table-independent: 3,220 chars at n=2 to 6,372 at n=8 (I/O 256: 6,330), against maxima 11,363..32,523; n=7 28,858 -> 5,033 (82.6%), n=8 79.6%.  Every row of two tables run at n=2..8 in all four 256-cell dialects (notes/gap-reattempt/sacv/arm_check.py).  From nine the all-ones row's doubled sums wrap the I/O modulus (258 distinct final sums for 512 rows), so n>=9 keeps the chain. First recorded at 31,215 -> 6,372 chars (2026-12-20, 83924a19a); later changes took the rest."
+
+[ablations.horner_table_after_20261224]
+kind = "replay"
+baseline_revision = "366ca24a55ecd1e98ae6cec147824df5b3ed969d"
+witness = { arity = 8, rule = "random", seed = 1847 }
+source = { before = 6372, after = 3094, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "The Horner loop now runs first and the table follows it, at token 2^k + 47 for the k doublings of a sum that starts at 1; the opening jump, its print plants and the head solve are gone: 23 SEEDs hold SPRINT on array 0 and two fixed hops reach the digits' heads.  chars, random n=4 / 5 / 6 / 7 / 8: 3355 -> 977, 3393 -> 1117, 3586 -> 1694, 4318 -> 2170, 6372 -> 3094; parity n=4 / 8 / 12: 3221 -> 503, 3249 -> 634, 3277 -> 670.  An ignored input is popped as before, from a reduced array when that is shorter; where scattered ones still push the loop past the table (0-3, 5, 7, 9 and 11 of 12), the table goes first as before.  9,524 random tables of 1..14 inputs, 1..8 of them essential, some interchangeable, in all four 256-cell dialects: 103,386 sampled rows right, 9 programs no shorter (at most 0.75%), 4 left to the ring.  notes/benchmark: 0.863 for the same program without the runs."

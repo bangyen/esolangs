@@ -57,7 +57,7 @@ def test_constant_halves_race_the_toggle_table() -> None:
         )
         == 31098
     )
-    assert len(boolean.slow_acv_mammalian(table)) == 6372
+    assert len(boolean.slow_acv_mammalian(table)) == 3094
     assert len(boolean.slow_acv_mammalian(table, cell_modulus=255)) == 171587
 
 

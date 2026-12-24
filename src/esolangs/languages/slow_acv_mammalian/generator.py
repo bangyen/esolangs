@@ -40,9 +40,9 @@ An ignored input is popped off array 0 (:func:`._sums._discard`), or, after
 the last essential one, read in the tail; no sum sees it.
 Through eight essential inputs a Horner arm races them all: array 0's sum
 doubles per read and ACCEPT adds the bit, so the sum is the slot with no read
-levels (:mod:`._horner`).  Neighbouring inputs the table cannot tell apart
-add their bits undoubled, so that arm reaches any n where the counts fit
-(n=12 parity 49,776 -> 3,277 chars).
+levels (:mod:`._horner`), and the table follows the reads.  Neighbouring inputs
+the table cannot tell apart add their bits undoubled, so that arm reaches any n
+where the counts fit (n=12 parity 49,776 -> 670 chars).
 The ring races them too (:func:`._horner._ringed`): at I/O 255 doublings turn through
 every power of two and an odd factor adds the input so many times, so an input has a
 weight of either sign in any order, and the table is one slot a sum, about 215 at
@@ -57,8 +57,8 @@ cell modulus 255 a two-bit guard banks offsets into the live quarters.
 Size:
     O(T) size and build; n=8 zero: 119 chars.
     n=10 random 1847: 48,865 chars, n=12 random 1847: 84,664 chars.
-    n=8 parity: 3,249 chars, n=8 and: 3,249 chars (a table with no
-    interchangeable neighbours, nor a ring, is 6,372 at n=8).
+    n=8 parity: 634 chars, n=8 and: 634 chars (a table with no
+    interchangeable neighbours is 3,094 at n=8).
     Executed evidence: every table through ``n == 3``, plus sampled rows of
     dense tables through ``n == 12``.
     A random table by count over two interleaved classes of six:

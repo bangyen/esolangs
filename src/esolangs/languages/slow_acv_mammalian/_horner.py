@@ -2,12 +2,12 @@
 
 ``DIGEST EXCRETE`` on array 0 appends its sum, doubling it; ``ACCEPT`` at
 accumulator 48 appends the bit itself.  Read most significant first, every
-row's sum is ``base + row`` while no appended sum reaches the I/O modulus,
-so the dispatch lands on the row's slot with no read levels or pools: 16
-tokens an input.  Through eight essential inputs, or more where neighbouring
-ones interchange: a run of them adds its bits undoubled, one token an input.
-An ignored input is popped again (:meth:`._sums._Sums.discard`), or, past the
-last essential one, read in the tail.
+row's sum is ``base + row`` while no appended sum reaches 255, so the dispatch
+lands on the row's slot with no read levels or pools: 16 tokens an input.  The
+loop runs first and the table follows it.  Through eight essential inputs, or
+more where neighbouring ones interchange: a run of them adds its bits
+undoubled, one token an input.  An ignored input is popped again
+(:meth:`._sums._Sums.discard`), or, past the last essential one, read in the tail.
 
 The ring (:func:`_ring`) keeps only the sum modulo the I/O modulus.  At 255
 eight doublings are the identity, so an input weighs any power of two of either
@@ -17,14 +17,14 @@ cell that many times (:func:`_times`), 39 chars each.
 
 from collections import Counter
 from collections.abc import Sequence
+from itertools import pairwise, product
 
 from esolangs.generation.projection import (
     WeightedLookup,
     input_weights,
     interchangeable_runs,
 )
-from esolangs.languages.slow_acv_mammalian._banking import _PRINT
-from esolangs.languages.slow_acv_mammalian._sums import _IO_MODULUS, _replay, _Sums
+from esolangs.languages.slow_acv_mammalian._sums import _replay, _Sums
 from esolangs.languages.slow_acv_mammalian._tail import (
     _TOGGLE_ROOM,
     _gaps,
@@ -34,47 +34,64 @@ from esolangs.languages.slow_acv_mammalian._tail import (
 
 #: After one SEED array k's head is k + 1, so SPRINT from k reaches 2k + 1.
 _CYCLE = (0, 1, 3, 7, 15, 8, 17, 12, 2, 5, 11)
-#: Head 3; four doublings make its sum 48, ACCEPT's XOR mask.
-_Z = 2
+#: Its sum, 12, makes 48 in two doublings, ACCEPT's XOR mask.
+_MASK = 11
 #: An array on the cycle whose head, 13, is odd.
 _ODD = 12
-#: Arrays the opening jump may double: before Z on the cycle, not a print array.
-_LAUNCH = tuple(a for a in _CYCLE[1 : _CYCLE.index(_Z)] if a not in _PRINT)
+#: Arrays the opening jump may double: the ring reads past them.
+_LAUNCH = (1, 3, 7, 15, 8, 17)
 
 
-def _loop(st: _Sums, runs: tuple[int, ...], gaps: Sequence[int], bit: int) -> list[str]:
+def _loop(
+    st: _Sums, runs: tuple[int, ...], gaps: Sequence[int], spare: int, *, folded: bool
+) -> list[str] | None:
     """Read every input into array 0's sum, most significant first, onto ``st``.
 
-    ``st`` stands on a launch array.  ``runs`` groups the essential inputs in
-    read order and ``gaps`` counts the ignored ones before each.  A run's bits
-    are appended with no doubling between them, so they add, and the sum
-    doubles before a run until that run's count fits below it.
+    ``runs`` groups the essential inputs in read order and ``gaps`` counts the
+    ignored ones before each.  A run's bits are appended with no doubling
+    between them, so they add, and the sum doubles before a run until that
+    run's count fits below it; ``spare`` doublings lead.  A discard costs array
+    0's length and doubles that, so ``folded`` reduces the array first, which
+    adds its head, 1, to the sum.  None when a doubling would append 255 or
+    more, where the two I/O moduli part.
     """
     out: list[str] = []
+    before = iter(gaps)
+    top = 1
 
     def emit(*tokens: str) -> None:
-        _replay(st, tokens, bit)
+        _replay(st, tokens)
         out.extend(tokens)
 
     def move(array: int) -> None:
-        # Three SPRINTs walk Z -> 5 -> 11 -> 0 and eight walk 0 back to Z.
         if st.ptr != array:
-            emit(*["DIGEST"] * bool(st.acc), *["SPRINT"] * (8 if array else 3))
+            hops = (_CYCLE.index(array) - _CYCLE.index(st.ptr)) % len(_CYCLE)
+            emit(*["DIGEST"] * bool(st.acc), *["SPRINT"] * hops)
 
-    walk = _CYCLE.index(_Z) - _CYCLE.index(st.ptr)
-    emit("EXCRETE", *["SPRINT"] * walk, *["DIGEST", "EXCRETE"] * 4)
-    before = iter(gaps)
+    # Leading ones cost least before the sum grows.
+    move(0)
+    if ignored := next(before):
+        out.extend(st.discard(ignored))
     for at, length in enumerate(runs):
-        if at:
-            move(0)
-            emit(*["DIGEST", "EXCRETE"] * length.bit_length())
+        move(0)
+        for _ in range(length.bit_length() if at else spare):
+            if top >= 255:
+                return None
+            top *= 2
+            emit("DIGEST", "EXCRETE")
+        top += length
         for left in range(length - 1, -1, -1):
-            if ignored := next(before):
+            if (at or left < length - 1) and (ignored := next(before)):
                 move(0)
+                if folded and top < 255:
+                    out.extend(st.reduce())
+                    top += 1
                 out.extend(st.discard(ignored))
             if left or at < len(runs) - 1:
-                # On Z, DIGEST takes the accumulator to 48 and back to 0.
-                move(_Z)
+                move(_MASK)
+                if not st.rest(_MASK):
+                    emit(*["DIGEST", "EXCRETE"] * 2)
+                # On the mask, DIGEST takes the accumulator to 48 and back to 0.
                 emit(*["DIGEST"] * (not st.acc), "ACCEPT")
     # The last ACCEPT runs at acc 0 on array 0: it appends '0' or '1', so
     # array 0's last cell is nonzero for the closing LEAPFROG.
@@ -169,72 +186,95 @@ def _launch(array: int, doublings: int, io_modulus: int) -> int:
 
 
 def _horner(truth_table: str, n: int, io_modulus: int, resume: str) -> str | None:
-    """Return the table, its tail, then the Horner loop behind an opening jump.
+    """Return the Horner loop, then its table and tail, or None.
 
-    ``None`` when the all-ones row's doublings wrap the I/O modulus: from
-    nine inputs none of which interchange (:mod:`._horner`), or with one,
-    whose only read is at acc 48.
+    Array 0's sum starts at 1 and doubles ``k`` times in all, so the least row's
+    slot is token ``2^k + 47``.  Where scattered ignored inputs push the loop
+    past that, the table goes first, behind an opening jump.  None from nine
+    inputs none of which interchange.
     """
-    if n < 2:
-        return None
     lookup = input_weights(truth_table, n)
     gaps, late = _gaps(lookup.weights)
     # Neighbouring inputs the table cannot tell apart add their bits undoubled,
     # so a slot is a count per run: n + 1 slots when symmetric, at any n.
     runs = interchangeable_runs(lookup.table)[::-1]
+    shifts = sum(length.bit_length() for length in runs[1:])
+    # Each doubling at least doubles the 1 the sum starts at: nine append 256.
+    if shifts > 8:
+        return None
+    entries = _run_slots(lookup.table, runs)
+    programs = []
+    for spare, folded in product(range(9 - shifts), (False, True)):
+        st = _Sums(io_modulus=io_modulus)
+        _replay(st, ["SEED"])
+        if (code := _loop(st, runs, gaps, spare, folded=folded)) is None:
+            continue
+        # With array 0's head at 23, SPRINT stays there, so it fills the table.
+        code = ["SEED", *code, *["SEED"] * 22, "DIGEST", "LEAPFROG"]
+        base = st.n0 - (resume == "at")
+        # The sum must index past array 0 so SPRINT ignores it.
+        if max(len(code), st.size0) <= base:
+            code += ["SEED"] * (base - len(code))
+            programs.append(" ".join([*code, *_answers(entries, late)]))
+    if programs:
+        return min(programs, key=len)
+    if shifts > 7:
+        return None
+    st = _Sums(io_modulus=io_modulus)
+    _replay(st, ["SEED"])
+    if _loop(st, runs, gaps, 7 - shifts, folded=True) is None:
+        return None
+    # The first doubling past the table and a full tail.
+    end = st.n0 + len(entries) + _TOGGLE_ROOM + late
+    fits = [
+        (target, array, doublings)
+        for array in _LAUNCH
+        for doublings in range(1, 16)
+        if (target := _launch(array, doublings, io_modulus)) >= end
+    ]
+    if not fits:
+        return None
+    target, array, doublings = min(fits)
+    opening = _opening(array, doublings)
+    st = _Sums(io_modulus=io_modulus)
+    _replay(st, [*opening, "EXCRETE"])
+    # The array the opening doubles never reaches array 0, so the sum is the same.
+    code = ["EXCRETE", *(_loop(st, runs, gaps, 7 - shifts, folded=True) or [])]
+    return _landed(st, opening, code, st.n0, entries, target, late, resume)
+
+
+def _answers(entries: Sequence[str], late: int) -> list[str]:
+    """Return the slots and the tail, entered on array 0 at its sum with head 23."""
+    # A slot turns the accumulator between the sum, ``0``, and 0, ``1``.
+    out = [
+        "SPRINT" if answer == following else "DIGEST"
+        for answer, following in pairwise([*entries, "0"])
+    ]
+    # Four SEEDs on, SPRINT sends 0 to array 4 and the sum nowhere; eleven more
+    # send those to arrays 10 and 15, whose heads are the digits after 13.
+    out += [*["SEED"] * 4, "SPRINT", "EXCRETE", *["ACCEPT"] * late]
+    return [*out, *["SEED"] * 11, "SPRINT", *["SEED"] * 13, "DIGEST", "PRONOUNCE"]
+
+
+def _run_slots(table: str, runs: tuple[int, ...]) -> list[str]:
+    """Return the answers by a count a run, unreachable slots like the next one.
+
+    ``runs`` groups the inputs, most significant first.
+    """
     rows = 0
     for length in runs:
         rows = (rows << length.bit_length()) + length
-    rows += 1
-    # The dispatch sum starts above 48: more slots than this wrap it.
-    if rows > _IO_MODULUS:
-        return None
-    entries = ["0"] * rows
-    for row, answer in enumerate(lookup.table):
-        at, slot = len(gaps), 0
+    entries = [""] * (rows + 1)
+    for row, answer in enumerate(table):
+        at, slot = sum(runs), 0
         for length in runs:
             at -= length
             count = (row >> at & ((1 << length) - 1)).bit_count()
             slot = (slot << length.bit_length()) + count
         entries[slot] = answer
-    model = []
-    for bit in (0, 1):
-        st = _Sums(io_modulus=io_modulus)
-        _replay(st, ["SEED"])
-        # The launch array's cells never reach array 0, so no sum depends on it.
-        st.ptr = _LAUNCH[0]
-        _loop(st, runs, gaps, bit)
-        model.append(st.n0)
-    base = model[0]
-    if model[1] != base + rows - 1:
-        return None
-    # The dispatch sum ``A >= base`` must index past array 0 so SPRINT ignores it.
-    if base < st.size0:
-        return None
-    end = base + rows
-    # The first doubling past the table and a full tail.
-    target, array, doublings = min(
-        (target, array, doublings)
-        for array in _LAUNCH
-        for doublings in range(1, 16)
-        if (target := _launch(array, doublings, io_modulus)) >= end + 48 + late
-    )
-    jump = _opening(array, doublings)
-    if len(jump) >= base:  # pragma: no cover - at most 41 tokens
-        raise AssertionError("the opening jump reaches the table")
-    st = _Sums(io_modulus=io_modulus)
-    early: list[str] = []
-    if gaps[0] and 2 * gaps[0] + 3 + len(jump) < base:
-        # The machine starts on array 0, so popping here saves the loop's walk
-        # there and back; it has to fit ahead of the table.
-        early = st.discard(gaps[0])
-        gaps[0] = 0
-    _replay(st, jump[:-1])
-    st.ptr = array
-    code = _loop(st, runs, gaps, 0)
-    if st.n0 != base:  # pragma: no cover - the model above is the same loop
-        raise AssertionError(f"the dispatch sum is {st.n0}, not {base}")
-    return _landed(st, [*early, *jump], code, base, entries, target, late, resume)
+    for slot in range(rows - 1, -1, -1):
+        entries[slot] = entries[slot] or entries[slot + 1]
+    return entries
 
 
 def _opening(array: int, doublings: int) -> list[str]:
