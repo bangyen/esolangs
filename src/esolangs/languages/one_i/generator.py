@@ -21,6 +21,10 @@ most 16n rows, each one Gaussian integer read by a shared loop.
 Where the leading inputs leave two tables, a program for which one leaves its
 answer on the stack as the first input of the rest's (:func:`_split`).
 A rest that splits again takes another.
+A state machine (:func:`_walk`) also races them all: one step's text, called
+once an input, O(k) commands a call for k states.  At n=12 two adjacent ones
+take 86 chars against 453, contains 01011 233 against 1,478 and longest run
+parity 1,135 against 4,623.
 
 Size:
     O(T); at most 4n + 4 steps as a tree, L on a straight line, O(n) with
@@ -49,6 +53,7 @@ from esolangs.generation.helpers import (
     subtable_levels,
     subtree_ids,
 )
+from esolangs.generation.machine import STATES, machine, numberings
 from esolangs.generation.projection import (
     SignedSum,
     counted_lookup,
@@ -74,7 +79,7 @@ def one_i(truth_table: str) -> str:
         best = _keep_leading_reads(line)
     for tables in split_chains(truth_table, n):
         best = min(best, _split(tables), key=len)
-    return best
+    return min(best, _walk(truth_table, n, len(best)) or best, key=len)
 
 
 def _branching(truth_table: str, n: int) -> str:
@@ -200,12 +205,13 @@ def _answers(outputs: str, low: int) -> Iterator[str]:
         yield code + "$" + "+" * (len(changes) - 1) + "ii*%^::+" + sign
 
 
-def _step(child: list[int], low: int = 0) -> str:
+def _step(child: list[int], low: int = 0, add: str = "+") -> str:
     """Take a stack ``[v]`` to ``[child[v - low]]``: a sum of steps at each change.
 
     A rise of d at k adds ``d [v >= k]`` (``<`` against k); a fall adds
     ``|d| [v <= k-1]`` (``>``) and moves -|d| into the constant.  Each step
-    but the last works on a copy of v and rolls its term to the bottom.
+    but the last works on a copy of v and rolls its term to the bottom.  ``add``
+    is ``(+`` where something lies below v, to roll each term back first.
     """
     constant, terms = child[0], []
     for k, (before, after) in enumerate(pairwise(child), low + 1):
@@ -220,7 +226,7 @@ def _step(child: list[int], low: int = 0) -> str:
     if not terms:
         return "$" + _number(constant)
     code = "".join(":" + term + ")" for term in terms[:-1]) + terms[-1]
-    code += "+" * (len(terms) - 1)
+    code += add * (len(terms) - 1)
     return code + (_number(constant) + "+" if constant else "")
 
 
@@ -249,6 +255,44 @@ def _shared(truth_table: str, limit: int) -> str | None:
         if length >= limit:
             return None
     return "".join(code)
+
+
+def _walk(truth_table: str, n: int, limit: int) -> str | None:
+    """Return the shortest walk of a state machine, one step's text for all inputs.
+
+    The step is a function below the state: ``)`` rolls it under, the read
+    and :func:`_step` take s to the next state, and ``(`` brings it back, so
+    ``i?`` runs it once more, 2 chars an input.  ``B$`` drops an ignored
+    one.  The next state is read off ``2s + b``, or ``s + kb`` where that has
+    fewer changes (1,135 chars against 1,302, longest run parity, n=12).
+    """
+    used = essential_inputs(truth_table, n)
+    if not used:
+        return None
+    # A state past the first is another target, so a change: ten chars or more.
+    states = min(STATES, limit // 10 + 1)
+    found = machine(read_at(truth_table, used, n), states)
+    if found is None:
+        return None
+    calls = "".join("i?" if i in used else "B$" for i in range(n))
+    best = None
+    for numbered in numberings(found):
+        k = len(numbered.answers)
+        zero, one = numbered.moves
+        # A move no row makes takes the other's state, adding no change.
+        zeros = [b or 0 if a is None else a for a, b in zip(zero, one, strict=True)]
+        ones = [a if b is None else b for a, b in zip(zeros, one, strict=True)]
+        answers = [int(bool(answer)) for answer in numbered.answers]
+        tail = "(]" + calls + "$" + _step(answers) + "p"
+        for read, child in (
+            (":+B+", [to for pair in zip(zeros, ones, strict=True) for to in pair]),
+            ("B" + _number(k) + "*+", zeros + ones),
+        ):
+            body = read + _step(child, add="(+")
+            program = _number(numbered.start) + "[)" + body + tail
+            if best is None or len(program) < len(best):
+                best = program
+    return best
 
 
 def _number(k: int) -> str:
