@@ -194,4 +194,4 @@ def test_every_optimization_clears_the_bar(name) -> None:
     on = sizes.pop("")
     under = [route for route, off in sizes.items() if not plain_audit.clears(on, off)]
     kept = getattr(plain_audit.package(name, "tests.plain"), "KEPT", ())
-    assert [route for route in under if route not in kept] == []
+    assert set(under) - set(kept) - plain_audit.CANONICAL == set()

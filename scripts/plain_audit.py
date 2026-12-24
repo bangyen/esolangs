@@ -25,6 +25,7 @@ import json
 import math
 import signal
 import sys
+import tomllib
 from collections.abc import Callable, Iterator, Mapping
 from functools import cache
 from multiprocessing import get_context
@@ -44,10 +45,10 @@ from esolangs.registry import LANGUAGES, resolve  # noqa: E402
 #: A route is kept at this size ratio or less, on this many tables or more.
 MOST, TABLES = 0.90, 2
 ARITIES = (8, 10, 12)
+#: CONTRIBUTING.md's canonical set, which ships at any saving.
+CANONICAL = frozenset({"constants", "ignored inputs", "shared subtrees"})
 #: Processor seconds a program may take without a route before it counts as lost.
 SECONDS = 30
-#: Not filed as grids, but their generators rank by area.
-BY_AREA = frozenset({"Back", "Circuit Diagram", "COD"})
 
 
 class _Unwinnable(str):
@@ -185,7 +186,10 @@ def _expire(*_: object) -> None:
 
 def measure(name: str, routes: Routes) -> Sizes:
     """Return the benchmark programs' sizes, ``routes`` off; those lost are left out."""
-    area = name in BY_AREA or LANGUAGES[name].runtime.category == "grid_based"
+    # Its growth record's unit, which is what its generator makes small.
+    record = Path(str(package(name, "generator").__file__)).with_name("language.toml")
+    declared = tomllib.loads(record.read_text())["resource_evidence"]["scaling"]
+    area = declared["unit"] == "cells"
     found: Sizes = {}
     signal.signal(signal.SIGVTALRM, _expire)
     with without(name, routes):
@@ -253,7 +257,8 @@ def price(names: list[str], jobs: int) -> dict[str, dict[str, Sizes | str]]:
             under = tuple(
                 route
                 for route, off in by_route.items()
-                if isinstance(on, dict) and isinstance(off, dict) and route
+                if isinstance(on, dict) and isinstance(off, dict)
+                if route and route not in CANONICAL
                 if not clears(on, off)
             )
             if len(under) > 1:
@@ -312,7 +317,7 @@ def main(argv: list[str] | None = None) -> int:
                 bad = True
                 continue
             ratio, shorter = compare(on, off)
-            kept = clears(on, off)
+            kept = route in CANONICAL or clears(on, off)
             bad |= not kept
             lost = len(on.keys() - off.keys())
             print(

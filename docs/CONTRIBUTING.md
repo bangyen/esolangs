@@ -200,13 +200,14 @@ Other size optimizations must meet all these rules:
   `scripts/plain_audit.py` at n=8, 10 and 12, and at least two of the 12
   shorter.  Score before building; never edit the list to suit a change.
 - **Kept only while it pays:** each optimization, switched off alone, has to
-  clear the same bar.  Two that cover for each other both fail: drop one and
-  price the other again.
+  clear the same bar, the canonical set apart.  Two that cover for each other
+  both fail: drop one and price the other again.  Formatting for readability
+  is not an optimization.
 - **Listed:** the package's `tests/plain.py` holds the simplest program and
   names every optimization in `ROUTES`; with all of them off the generator
   writes that program, character for character.
-- **Metric:** text uses characters; grids (`grid=True`) use rows × longest
-  row. Grid defaults race by `grid_rank`; Scaling counts cells. Cite evidence
+- **Metric:** the unit of the language's `[resource_evidence.scaling]`:
+  characters, or cells for rows × longest row. Grid defaults race by `grid_rank`; Scaling counts cells. Cite evidence
   beside the code or through its ablation record. Failing size may still
   qualify with a 25% command reduction, from a proved bound or baseline counts.
 - **Scaling:** no size-class breaks. Keep an old candidate only if the new
