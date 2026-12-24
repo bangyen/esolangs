@@ -145,7 +145,8 @@ def _split(tables: Sequence[str]) -> str:
     for before, table in pairwise(tables):
         over = "r"
         # ``t`` runs repeat to 3^k - 1 cells; four answers fill a word's cell.
-        while 3 ** len(over) - 1 < len(before) // 4 + _MARGIN:
+        cells = len(before) // 4 + _MARGIN
+        while 3 ** len(over) - 1 < cells:
             over += "t"
         *counts, words = _indexed(table, _validate_truth_table(table))
         # A count reads two right of its sum.
