@@ -52,10 +52,10 @@ _SIZES = {
     die in a trench while reading IRC logs?: 827
     """,
     "machine": """
-    ///: 106; 3x: 177; 6-5: 85; _@/": 455; A Painter Ant: 2971; Algebraic
-    Programming Language: 130; artppeice: 1089; Back: 1406; Bifunge: 797; Bitdeque:
-    432; bit~: 309; Bleh: 144; Boolfuck: 180; brainfuck: 129; BrainIf: 753;
-    Bruijndejx: 94; cheeseburger: 911; Chicken: 2809; Circlefuck: 106; Collatz
+    ///: 106; 2D-Reverse: 167; 3x: 177; 6-5: 85; _@/": 455; A Painter Ant: 2971;
+    Algebraic Programming Language: 130; artppeice: 1089; Back: 1406; Bifunge: 797;
+    Bitdeque: 432; bit~: 309; Bleh: 144; Boolfuck: 180; brainfuck: 129; BrainIf:
+    753; Bruijndejx: 94; cheeseburger: 911; Chicken: 2809; Circlefuck: 106; Collatz
     Multiverse: 1182; Container: 189; CreativeScript v2: 679; Decleq: 238;
     Dimensional: 355; EGL: 115; Emblema: 405; FALSE: 83; Fargo: 175; Flipscript:
     428; Forbin: 423; FRACTRAN: 298; Globe: 423; IEBEL: 150; im a queue: 855;

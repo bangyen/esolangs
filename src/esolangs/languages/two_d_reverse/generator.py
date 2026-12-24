@@ -1,4 +1,4 @@
-r"""2D-Reverse template: a table lookup or a decision diagram, the shortest.
+r"""2D-Reverse template: a lookup, a decision diagram or a walk, the shortest.
 
 Lookup: row ``$`` embeds the inputs into memory 1 heading east, ``+`` for 1 and
 ``.`` for 0, a ``1`` after each, leaving memory pointer 1 on a zero cell.
@@ -43,6 +43,10 @@ leading inputs leave two tables, one such program's answer joins the sum of a
 second (:func:`~.counting.split_rows`).
 A rest that splits again takes another.
 
+Walk: the inputs end in a marker and one test a state of a small machine
+reads them in a loop, the wrap closing it (:mod:`.walk`; ``11`` adjacent at
+n=12: 452 -> 167, ``01011`` contained: 1,643 -> 625 chars).
+
 Size:
     A paired lookup costs at most 1.5 chars per row of the table read, a ``2``
     and on average at most two commands per cell; one row a cell, a ``2`` and
@@ -52,7 +56,7 @@ Size:
     A diagram costs a few columns a level and three rows a node.
 
 Decisions:
-    The three race on characters, a lookup winning ties.
+    All race on characters, a lookup winning ties.
 """
 
 from collections import Counter
@@ -73,6 +77,7 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.languages.two_d_reverse.counting import split_rows, summed_rows
 from esolangs.languages.two_d_reverse.descriptor import PAIR, TEMPLATE_CHAR
+from esolangs.languages.two_d_reverse.walk import walk
 
 type _Canvas = dict[tuple[int, int], str | InputSlot]
 type _Edges = dict[int, list[tuple[int, int | None]]]
@@ -260,6 +265,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     for summed in _summed(truth_table, n, used, size):
         if _chars(summed) < size:
             best, size = summed, _chars(summed)
+    if (walked := walk(truth_table, size)) is not None:
+        best = {at: _INPUT if ch == TEMPLATE_CHAR else ch for at, ch in walked.items()}
     return _render(best)
 
 
