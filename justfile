@@ -162,7 +162,7 @@ benchmark language table *args:
 [no-exit-message]
 [positional-arguments]
 sizes *args:
-    {{PYTHON}} checks/check_generator_sizes.py --golf "$@"
+    {{PYTHON}} checks/check_generator_sizes.py "$@"
 
 # A refactor's evidence: step traces against a git revision (default main)
 # over samples, wiki examples, generated rows and random programs.  Pass
@@ -185,6 +185,15 @@ tracediff language *args:
 [positional-arguments]
 gendiff language *args:
     {{PYTHON}} scripts/gendiff.py "$@"
+
+# A generator against tests/plain.py, the simplest one that works, and what
+# each of its optimizations saves when switched off.
+# audit generators against the simplest ones that work
+[group('evidence')]
+[no-exit-message]
+[positional-arguments]
+plain-audit *languages:
+    {{PYTHON}} scripts/plain_audit.py "$@"
 
 # generator code no test reaches, vs scripts/baselines/deadcode_known.toml; languages narrow it
 [group('maintenance')]

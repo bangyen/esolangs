@@ -41,7 +41,7 @@ from benchmark import evidence_session, measure  # noqa: E402
 from docs.evidence import construction_boundaries  # noqa: E402
 
 import esolangs  # noqa: E402
-from checks import generator_sizes, golf_baseline  # noqa: E402
+from checks import generator_sizes  # noqa: E402
 from esolangs.registry import LANGUAGES  # noqa: E402
 from esolangs.registry._certification import load as load_certification  # noqa: E402
 
@@ -251,11 +251,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--repeat", type=int, default=1, help="timing samples per record"
     )
-    parser.add_argument(
-        "--golf",
-        action="store_true",
-        help="also compare with a golfed Python generator (about 6 s, unpinned)",
-    )
     args = parser.parse_args(argv)
 
     records = sweep(repeat=args.repeat)
@@ -285,8 +280,6 @@ def main(argv: list[str] | None = None) -> int:
     if not lines:
         count = sum(len(rows) for rows in measured["records"].values())
         print(f"{count} generator measurements match the baseline")
-        if args.golf:
-            print(*golf_baseline.report(), sep="\n")
         return 0
     print("generator size/step baseline changed:", file=sys.stderr)
     for line in lines:

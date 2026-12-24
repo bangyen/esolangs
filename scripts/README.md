@@ -61,10 +61,11 @@ and example generation use `scripts/docs/generate.py`.
 | Command | Purpose |
 | --- | --- |
 | `just benchmark LANGUAGE TABLE` | Measure emitted size, commands, and answers for one generated program. Use `--json` for the full report |
-| `just sizes` | Check emitted sizes and step counts against the committed baselines using `checks/check_generator_sizes.py`, and compare program and generator source size with a golfed Python generator |
+| `just sizes` | Check emitted sizes and step counts against the committed baselines using `checks/check_generator_sizes.py` |
 | `just proofs` | Run the ledger tests and deep proofs |
 | `just tracediff LANGUAGE` | Compare interpreter step traces against another revision |
 | `just gendiff LANGUAGE` | Compare emitted programs against another revision |
+| `just plain-audit LANGUAGE...` | Compare a generator with its package's `tests/plain.py`, and price each optimization |
 
 Both diff commands default to `main`. Use `--mutant FILE` for a positive
 control and `--speed` to check for regressions. The scripts are
