@@ -18,6 +18,7 @@ from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_a_heavy_class,
+    assert_three_parts,
     assert_two_halves,
     constant_programs,
     verify_generated,
@@ -172,6 +173,8 @@ def test_a_weight_can_be_a_large_part_of_the_table() -> None:
     assert_a_heavy_class("Unlambda")
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 4,514 chars as one lookup."""
     assert_two_halves("Unlambda", 1092)
+    # Three tables of four inputs xored: 1,156 chars as two lookups.
+    assert_three_parts("Unlambda", 646)

@@ -10,6 +10,7 @@ dropping that many entries of a flat list, an atom an output by a count a class
 which spells each distinct subtable once, and :func:`lookup`, which stores every entry.
 Where the leading inputs leave only two tables, one list finds which and its
 entry stands for a second's first read (:func:`_halves`).
+A rest that splits again takes another.
 All routes emit the framed output after the last read.
 
 Size:
@@ -20,6 +21,7 @@ Size:
     a tree), 493 at n=12 (36,855) and 681 at n=16 (589,815).
 """
 
+from collections.abc import Sequence
 from itertools import groupby
 
 from esolangs.generation.helpers import (
@@ -35,7 +37,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -186,16 +188,16 @@ def _coded(
     return kept, levels, (f"(AA0({high})({low}))", stored)
 
 
-def _levels(kept: list[int], levels: int) -> str:
+def _levels(kept: list[int], levels: int, before: str = "") -> str:
     """Return ``λt. levels``, input 0 innermost.
 
     A run is ``S N rest``, an ignored input ``S(K IGN) rest``, and a t-free
-    innermost tail ``K(tail)``.
+    innermost tail ``K(tail)``.  Input 0's level may be ``before``, over t.
     """
-    tail, i = "0", 0
-    while i < levels and i not in kept:
+    tail, i = "0", int(before != "")
+    while not before and i < levels and i not in kept:
         tail, i = _IGNORE + _group(tail), i + 1
-    chain = "K" + _group(tail)
+    chain = before or "K" + _group(tail)
     while i < levels:
         run = i
         while i < levels and i in kept:
@@ -216,16 +218,32 @@ _ABSORB = (
 )
 
 
-def _halves(bit: str, rest: str) -> str:
-    """Absorb ``bit``, whose entry chosen stands for ``rest``'s first read.
+#: ``λF p s. p (λu. p (λv. F (λx. x v u)) s) s``: the level of an input whose
+#: read is the entry ``x`` that ``F`` absorbs a list and chooses.
+_CHOOSE = (
+    "S(S(KS)(S(K(S(KS)))(S(K(S(S(KS)K)))(S(S(KS)(S(K(S(KS)))(S(K(S(KK)))"
+    "(S(K(S(KS)))(S(K(S(S(KS)K)))(S(KK)(S(S(KS)(S(KK)(S(KS)K)))(K(S(K(S(S(KS)"
+    "(S(K(S(0K)))K))))(S(KK)K))))))))))(K(KK))))))(K(K(0K)))"
+)
+
+
+def _halves(tables: Sequence[str]) -> str:
+    """Absorb a table, whose entry chosen stands for the next one's first read.
 
     An entry ``x`` is ``K`` or ``0``, a read bit's 1 or 0, so ``S x`` in place
-    of the first level's continuation is ``AA0 s (d s)`` with ``x`` read.  The
-    absorbed list leaves none of its entries in front of ``rest``'s.
+    of the first level's continuation is ``AA0 s (d s)`` with ``x`` read.  An
+    absorbed list leaves none of its entries in front of the last one's.
     """
-    ahead, later = (len(table).bit_length() - 1 for table in (bit, rest))
-    found_at = essential_inputs(bit, ahead)
-    first = _levels(found_at, ahead)
+    *leads, rest = tables
+    first = found = ""
+    for table in leads:
+        inputs = len(table).bit_length() - 1
+        found_at = essential_inputs(table, inputs)
+        if first:
+            first = f"S(K({_CHOOSE}))(S({first})(K(S(KS)K)))"
+        first = _levels(found_at, inputs, first)
+        found = read_at(table, found_at, inputs) + found
+    later = len(rest).bit_length() - 1
     kept, last, stored = _coded(rest, essential_inputs(rest, later), later)
     chain = ""
     for wanted, run in groupby(range(1, last), lambda i: i in kept):
@@ -235,7 +253,7 @@ def _halves(bit: str, rest: str) -> str:
             chain = f"S(K({step}))({chain})" if chain else step
     held = f"S(S(K({chain}))S)(KK)" if chain else "SS(KK)"
     reader, entries = stored
-    found = read_at(bit, found_at, ahead).translate(str.maketrans("01", "0K"))
+    found = found.translate(str.maketrans("01", "0K"))
     return f"D{first}({_ABSORB})(S(KS)K)(S({held})(K{reader})){found}{entries}"
 
 
@@ -249,11 +267,7 @@ def hot(truth_table: str) -> str:
         best = min(best, _counted(classed), key=len)
     signed = map(_counted, signed_lookups(input_weights(truth_table, n)))
     # The last input is read by the list's reader, so it cannot be the bit.
-    halves = (
-        _halves(bit, rest)
-        for m, bit, rest in split_tables(truth_table, n)
-        if essential_inputs(rest, n - m + 1) != [0]
-    )
+    halves = map(_halves, split_chains(truth_table, n))
     best = min([best, *signed, *halves], key=len)
     return _shared(truth_table, len(best)) or best
 

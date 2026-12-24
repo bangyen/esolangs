@@ -7,6 +7,7 @@ from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
+    assert_three_parts,
     assert_two_halves,
     three_input_corpus_size,
 )
@@ -163,6 +164,8 @@ def test_the_lookup_reads_every_entry_code() -> None:
         assert _evaluate("Hot", program, inputs=4) == wide, kept
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 2,278 chars as one lookup."""
     assert_two_halves("Hot", 545)
+    # Three tables of five inputs xored: 1,506 chars as two lookups.
+    assert_three_parts("Hot", 798, 5)

@@ -11,7 +11,7 @@ from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
 from esolangs.languages.two_d_reverse.interpreter import _Machine, run
 from esolangs.limits import ExecutionLimits
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import assert_two_halves
+from tests.support.generator_support import assert_three_parts, assert_two_halves
 
 _SWITCH = "  /+X+\\\n $X \\..@\n  \\.../"
 _LEFT = "  /.\\\n $\\1\\@\n  \\./"
@@ -161,6 +161,8 @@ def test_wide_sums_keep_their_steps_linear() -> None:
         assert artifact.evaluate(bits, limits=limits).answer == table[row]
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 6,928 chars as one lookup."""
     assert_two_halves("2D-Reverse", 948)
+    # Three tables of four inputs xored: 569 chars as two lookups.
+    assert_three_parts("2D-Reverse", 449)

@@ -9,7 +9,8 @@ it on area with each distinct subtable's two entries laid once a level:
 narrow n=8 6,740 -> 1,134 cells, n=8 parity 1,370 -> 805; wrapped into bands
 under a ``width`` (60: 12,348 -> 1,200) and raced in ``balance``.  Where the
 leading inputs leave two tables, a strip finds which, merges its entries onto
-two lanes and looks the rest up (:func:`_halves`).  Constants read
+two lanes and looks the rest up (:func:`_halves`), which may split again.
+Constants read
 a full input rotation, clear the accumulator and emit the seven answer
 bits on a closed two-column ring.  A ``width`` exceeded rotates the
 program counterclockwise (two columns for n <= 2; otherwise the rail
@@ -39,7 +40,7 @@ Size:
 
 from collections.abc import Iterator, Sequence
 from functools import cached_property
-from itertools import pairwise
+from itertools import chain, pairwise
 from math import ceil
 from operator import mul
 from typing import NamedTuple
@@ -54,7 +55,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -373,7 +374,7 @@ def _doubling(inputs: int) -> list[list[int]]:
 def _halves(indexed: str, reads: list[int], trailing: int) -> Iterator[str]:
     """Yield a strip that finds which of two tables the leading inputs leave.
 
-    One a split, over the narrowest rails for either half.
+    One a chain of splits, over the narrowest rails for each table.
     """
 
     def narrowest(table: str) -> tuple[str, list[list[int]]]:
@@ -384,9 +385,9 @@ def _halves(indexed: str, reads: list[int], trailing: int) -> Iterator[str]:
             found.append(_count_rails(classed))
         return min(found, key=_span)
 
-    for _, bits, rest in split_tables(indexed, len(reads)):
-        entries, rails = narrowest(rest)
-        yield _clockwise_flat(entries, reads, trailing, rails, narrowest(bits))
+    for tables in split_chains(indexed, len(reads)):
+        *leads, (entries, rails) = map(narrowest, tables)
+        yield _clockwise_flat(entries, reads, trailing, rails, leads)
 
 
 def _clockwise_flat(
@@ -394,7 +395,7 @@ def _clockwise_flat(
     reads: list[int],
     trailing: int,
     rails: Sequence[Sequence[int]] | None = None,
-    lead: tuple[str, list[list[int]]] | None = None,
+    leads: Sequence[tuple[str, list[list[int]]]] = (),
 ) -> str:
     """Lay the gadgets in one two-row band, each east of the last: O(T) area.
 
@@ -406,26 +407,29 @@ def _clockwise_flat(
     dip, 1-4 table.  Trailing inputs are read on the return row west of the
     table, or down a left rail when that stretch is too short.
 
-    ``lead`` is the answers and rails of the leading inputs' own table.  Its
-    entries end on two lanes (:func:`_merge`), so its answer enters the next
-    gadget as the state the first of ``rails`` gives that bit.
+    ``leads`` are the answers and rails of tables over the leading inputs.  The
+    entries of each end on two lanes (:func:`_merge`), so its answer enters the
+    next gadget as the state the first of the next rails gives that bit.
     """
     # A gadget doubles its entry's index by default.
     rails = rails or _doubling(len(reads))
-    before: list[tuple[int, Sequence[int]]] = []
-    if lead:
-        before += zip(reads, lead[1], strict=False)
-    gadgets = list(
-        zip(reads[len(before) + 1 : -1], rails[1:], strict=True)
-        if lead
-        else zip(reads[:-1], rails, strict=True)
-    )
+    # Each table's gadgets, the reads of its last input, and the lanes it ends on.
+    stages: list[tuple[list[tuple[int, Sequence[int]]], int, list[int]]] = []
+    at = 0
+    following = [*(found for _, found in leads[1:]), rails]
+    for (answers, own), after in zip(leads, following, strict=False):
+        found = own[at > 0 :]
+        last = at + len(found)
+        lanes = [after[0][int(bit)] // 2 for bit in answers]
+        stages.append(([*zip(reads[at:last], found, strict=True)], reads[last], lanes))
+        at = last + 1
+    gadgets = list(zip(reads[at:-1], rails[at > 0 :], strict=True))
     # The table starts east of the digit run, every head and every gadget.
     corner = len(_DIGIT) - 1
     start = corner + reads[-1] + 3
-    start += sum(read + 3 + _rail_span(rail) for read, rail in before + gadgets)
-    if lead:
-        start += reads[len(before)] + 5 + 2 * len(lead[0])
+    every = [*chain.from_iterable(found for found, _, _ in stages), *gadgets]
+    start += sum(read + 3 + _rail_span(rail) for read, rail in every)
+    start += sum(last + 5 + 2 * len(lanes) for _, last, lanes in stages)
     on_return = _READS * trailing < start
     top = 1 if on_return or not trailing else _READS * trailing - 1
     grid = _Grid()
@@ -436,12 +440,11 @@ def _clockwise_flat(
     grid.place(corner + 1, top + 2, "R")
     grid.place(corner, top + 2, "R")
 
-    for count, values in before:
-        corner = _place_gadget(grid, corner, top, count, values)
-    if lead:
+    for before, reading, lanes in stages:
+        for count, values in before:
+            corner = _place_gadget(grid, corner, top, count, values)
         grid.place(corner, top, "R")
-        lanes = [rails[0][int(bit)] // 2 for bit in lead[0]]
-        corner = _merge(grid, corner + 2, top, reads[len(before)], lanes) - 2
+        corner = _merge(grid, corner + 2, top, reading, lanes) - 2
         # The next head turns the pointer where the merge does.
         del grid.cells[corner, top]
     for count, values in gadgets:

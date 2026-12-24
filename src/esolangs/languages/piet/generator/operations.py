@@ -19,7 +19,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     read_at,
     signed_sum,
-    split_tables,
+    split_chains,
 )
 from esolangs.raster import Raster
 from esolangs.runtime.codels import BLACK, COLOURS
@@ -284,35 +284,37 @@ def _families(
 def _splits(
     truth_table: str, inputs: int, *, literal: int | None = None
 ) -> Iterator[list[_Operation]]:
-    """Yield two programs in one where the leading inputs leave two tables.
+    """Yield programs in one where the leading inputs leave two tables.
 
-    The first prints which one; that bit is the second's first read.  The
-    second's pushes go down before the first program if that leaves its answer
+    Each prints which one; that bit is the next one's first read.  The next
+    one's pushes go down before the program so far if that leaves its answer
     alone on the stack.  Else they go on top of the answer, and ``roll`` by -1
     over one value more brings it up.
     """
-    for m, bits, rest in split_tables(truth_table, inputs):
-        later = inputs - m + 1
-        if essential_inputs(rest, later) == [0]:
-            continue
-        firsts = [
-            option[:-1]
-            for option in chain.from_iterable(_families(bits, m, literal=literal))
-        ]
-        seconds = chain.from_iterable(_families(rest, later, literal=literal))
-        clean = [option for option in firsts if option[0].change == _IN_NUMBER]
-        lead = min(firsts, key=_price)
-        alone = min(clean, key=_price, default=None)
-        for option in seconds:
-            at = option.index(_Operation(_IN_NUMBER))
-            before, after = option[:at], option[at + 1 :]
-            if alone is not None:
-                yield [*before, *alone, *after]
-            if before:
-                depth = 1 + sum(_NET[operation.change] for operation in before)
-                minus = (_push(1), _push(2), _Operation(_SUBTRACT))
-                before += [*_number(depth, literal), *minus, _Operation(_ROLL)]
-            yield [*lead, *before, *after]
+
+    def programs(table: str) -> Iterator[list[_Operation]]:
+        later = len(table).bit_length() - 1
+        return chain.from_iterable(_families(table, later, literal=literal))
+
+    for bits, *others in split_chains(truth_table, inputs):
+        # Whether nothing lies under the answer, and the program.
+        found = [(option[0].change == _IN_NUMBER, option) for option in programs(bits)]
+        for table in others:
+            lead = min((option[:-1] for _, option in found), key=_price)
+            clean = [option[:-1] for alone, option in found if alone]
+            alone = min(clean, key=_price, default=None)
+            found = []
+            for option in programs(table):
+                at = option.index(_Operation(_IN_NUMBER))
+                before, after = option[:at], option[at + 1 :]
+                if alone is not None:
+                    found.append((not at, [*before, *alone, *after]))
+                if before:
+                    depth = 1 + sum(_NET[operation.change] for operation in before)
+                    minus = (_push(1), _push(2), _Operation(_SUBTRACT))
+                    before += [*_number(depth, literal), *minus, _Operation(_ROLL)]
+                found.append((False, [*lead, *before, *after]))
+        yield from (option for _, option in found)
 
 
 def _operations(truth_table: str, inputs: int) -> list[_Operation]:

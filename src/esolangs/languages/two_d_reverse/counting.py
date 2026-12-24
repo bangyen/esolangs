@@ -18,7 +18,7 @@ units of their weights (:func:`_folds`), steps pointer 2 west by the sum and
 swaps the answer in.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from itertools import pairwise
 from typing import NamedTuple
 
@@ -323,45 +323,70 @@ def summed_rows(weights: list[int], answers: str, limit: int) -> list[str] | Non
     return found and [*found.rows[:-1], found.rows[-1] + "@"]
 
 
-def split_rows(split: SplitLookup, limit: int) -> list[str] | None:
-    """Two programs by sum under ``limit``, the first's answer in the second's sum.
+def split_rows(splits: Sequence[SplitLookup], limit: int) -> list[str] | None:
+    """Programs by sum under ``limit``, each one's answer in the next one's sum.
 
-    The first leaves pointer 2 on some cell of its table.  A ``2`` alone on
-    a row steps it south, so the second table goes west from there, on a row
-    of memory 2 nothing has touched.
+    Each leaves pointer 2 on some cell of its table.  A ``2`` alone on a row
+    steps it south, so the next table goes west from there, on a row of memory
+    2 nothing has touched.
     """
-    n = len(split.first.weights)
-    lead = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
-    best = None
-    for sign in (1, -1):
-        table = split.first.table
-        if split.state * sign < 0:
-            table = table.translate(str.maketrans("01", "10"))
-        firsts = [
-            _shortest(
-                [w * way for w in split.first.weights[:lead]],
-                table[::way],
-                limit,
-                _room(n),
-            )
+    weights, table = splits[0].first
+    room = _room(len(weights))
+    lead = max(i for i, weight in enumerate(weights) if weight) + 1
+    turn = str.maketrans("01", "10")
+
+    def least(options: Iterable[_Program | None]) -> _Program | None:
+        return min(filter(None, options), key=lambda one: one.size, default=None)
+
+    # The programs for a table's answer and for its complement.
+    found = [
+        least(
+            _shortest([w * way for w in weights[:lead]], bits[::way], limit, room)
             for way in (1, -1)
-        ]
-        first = min(filter(None, firsts), key=lambda one: one.size, default=None)
-        if first is None:
-            continue
-        second = _shortest(
-            [weight * sign for weight in split.second.weights[lead:]],
-            split.second.table[::sign],
-            limit - first.size,
-            _room(n),
-            (abs(split.state), first.past),
         )
-        if second is None:
-            continue
-        rows = [*first.rows, "2", *second.rows]
-        rows[len(first.rows) - 1] += "1" * first.past
-        rows[-1] += "@"
-        size = sum(map(len, rows)) + len(rows) - 1
-        if size < limit and len(rows) * max(map(len, rows)) <= _room(n):
-            best, limit = rows, size
-    return best
+        for bits in (table, table.translate(turn))
+    ]
+    for split in splits:
+        weights, table = split.second
+        last = split is splits[-1]
+        start, lead = lead, max((i + 1 for i, w in enumerate(weights) if w), default=0)
+        own = weights[start:] if last else weights[start:lead]
+        found = [
+            least(
+                _joined(
+                    found[split.state * sign < 0],
+                    [weight * sign for weight in own],
+                    bits[::sign],
+                    abs(split.state),
+                    limit,
+                    room,
+                )
+                for sign in (1, -1)
+            )
+            for bits in ((table,) if last else (table, table.translate(turn)))
+        ]
+    whole = found[0]
+    if whole is None or whole.size >= limit:
+        return None
+    rows = [*whole.rows[:-1], whole.rows[-1] + "@"]
+    return rows if len(rows) * max(map(len, rows)) <= room else None
+
+
+def _joined(
+    before: _Program | None,
+    weights: Sequence[int],
+    answers: str,
+    state: int,
+    limit: int,
+    room: int,
+) -> _Program | None:
+    """``before``, then the rows for ``answers`` with its answer weighing ``state``."""
+    if before is None:
+        return None
+    bit = state, before.past
+    after = _shortest(weights, answers, limit - before.size, room, bit)
+    if after is None:
+        return None
+    rows = [*before.rows, "2", *after.rows]
+    rows[len(before.rows) - 1] += "1" * before.past
+    return _Program(rows, after.past, sum(map(len, rows)) + len(rows))

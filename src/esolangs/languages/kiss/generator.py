@@ -20,6 +20,7 @@ weight takes them on a zero.  Every table also races
 whose state is a selector, so a narrow table pays per level, not per row.
 A dense table instead stores its entries once (:func:`lookup`), and where the
 leading inputs leave only two tables, two such lists (:func:`_halves`).
+A rest that splits again takes another.
 
 Size:
     Worst 7T-5 chars through n=5 (no equal halves), 359 and 429 at n=6, 7
@@ -46,7 +47,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -72,8 +73,8 @@ def kiss(truth_table: str) -> str:
             best = min(best, _classed_list(classed.table, classed.weights), key=len)
         for signed in signed_lookups(projected):
             best = min(best, _classed_list(signed.table, signed.weights), key=len)
-        for _, bit, rest in split_tables(truth_table, n):
-            best = min(best, _halves(bit, rest), key=len)
+        for tables in split_chains(truth_table, n):
+            best = min(best, _halves(tables), key=len)
     return _shared(truth_table, n, len(best)) or best
 
 
@@ -148,27 +149,32 @@ def _levels(kept: Sequence[int], inputs: range, tail: _Term) -> _Term:
     return tail
 
 
-def _halves(bit: str, rest: str) -> str:
-    """Absorb ``rest``, whose first read is the entry of ``bit`` chosen.
+def _halves(tables: Sequence[str]) -> str:
+    """Absorb each table, whose first read is the entry of the one before chosen.
 
     ``K`` and ``S`` as ``x`` make ``x (K K) (S K) K u v`` one of ``u`` and ``v``.
     That stands for ``S u v`` in the first input's STEP, and nothing reads
-    before ``bit``'s entries, last in the program, are absorbed as well.
+    before the first table's entries, last in the program, are absorbed as well.
     """
-    ahead, later = (len(table).bit_length() - 1 for table in (bit, rest))
     found: _Term = "x"
     for arg in (("K", "K"), ("S", "K"), "K", "u", "v"):
         found = found, arg
-    found_at, kept = essential_inputs(bit, ahead), essential_inputs(rest, later)
-    first = _levels(found_at, range(ahead), _ZERO)
-    pick: _Term = _abstract("v", ((first, _B), _abstract("x", found)))
-    inner = _abstract("u", (("p", pick), "s"))
-    tail = _abstract("p", _abstract("s", (("p", inner), "s")))
-    chain = _levels(kept, range(1, later), tail)
+    pick = _abstract("x", found)
+    levels: _Term = _ZERO
+    stored = ""
+    for at, table in enumerate(tables):
+        inputs = len(table).bit_length() - 1
+        kept = essential_inputs(table, inputs)
+        tail: _Term = _ZERO
+        if at:
+            half = _abstract("v", ((levels, _B), pick))
+            inner = _abstract("u", (("p", half), "s"))
+            tail = _abstract("p", _abstract("s", (("p", inner), "s")))
+        levels = _levels(kept, range(at > 0, inputs), tail)
+        stored = read_at(table, kept, inputs) + stored
     leaf = _abstract("x", ("x", "K"))
-    stored = read_at(rest, kept, later) + read_at(bit, found_at, ahead)
     stored = stored.translate(str.maketrans("01", "KS"))
-    return _render((_abstract("t", ((chain, _B), leaf)), _STEP)) + stored
+    return _render((_abstract("t", ((levels, _B), leaf)), _STEP)) + stored
 
 
 @cache

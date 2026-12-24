@@ -25,21 +25,22 @@ on grid area, every NOP drawn blank:
 
 Where the leading inputs leave two tables, two shared-tail trees stack
 (:func:`_bifunge_halves`).
+A rest that splits again takes another.
 
 Size:
     O(T) characters, n=4 parity: 677 chars (lattice),
     n=10 random 1847: 7,695 chars, n=12 random 1847: 22,865 chars.
 """
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
 from esolangs.generation.projection import (
-    essential_inputs,
     input_weights,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
@@ -157,9 +158,8 @@ def bifunge(truth_table: str) -> str:
     # ([ablations.shared_bottom_tail]); n=4 random 952 cells to 3,136.
     best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
     best = min(best, _bifunge_shared_tree(truth_table, quad=True), key=grid_rank)
-    for m, bits, rest in split_tables(truth_table, n):
-        if essential_inputs(rest, n - m + 1) != [0]:
-            best = min(best, _bifunge_halves(bits, rest), key=grid_rank)
+    for tables in split_chains(truth_table, n):
+        best = min(best, _bifunge_halves(tables), key=grid_rank)
     if n >= _CHUNK_MIN:
         # Chunks pushed per leaf and one shared mux ([ablations.chunk_mux]);
         # the least area sits at m = u//2 on random tables at n=9..16.
@@ -395,26 +395,26 @@ def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
     return _render(_shared_tree(reader, table, quad=quad))
 
 
-def _bifunge_halves(bits: str, rest: str) -> str:
-    """Stack a tree leaving ``bits``' answer on one reading ``rest``'s later inputs.
+def _bifunge_halves(tables: Sequence[str]) -> str:
+    """Stack a tree a table, each leaving its answer to the one below.
 
-    That answer is the only bit on the stack, where the second tree's reader
+    That answer is the only bit on the stack, where the next tree's reader
     would have pushed its first input.
     """
-    first, table = _reader(bits)
-    lead = min(
-        (_shared_tree(first, table, quad=quad, leave=True) for quad in (False, True)),
-        key=_cells,
-    )
-    weights, table = input_weights(rest, len(rest).bit_length() - 1)
-    later = bytearray(
-        command for weight in weights[1:] for command in (_READ if weight else _DISCARD)
-    )
-    second = min(
-        (_shared_tree(later, table, quad=quad, entered=True) for quad in (False, True)),
-        key=_cells,
-    )
-    return _render(lead + second)
+    grid: list[bytearray] = []
+    for at, bits in enumerate(tables):
+        reader, table = _reader(bits)
+        entered, leave = at > 0, at + 1 < len(tables)
+        if entered:
+            del reader[: len(_READ)]
+        grid += min(
+            (
+                _shared_tree(reader, table, quad=quad, entered=entered, leave=leave)
+                for quad in (False, True)
+            ),
+            key=_cells,
+        )
+    return _render(grid)
 
 
 def _cells(grid: list[bytearray]) -> int:

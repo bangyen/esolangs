@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from functools import cache
-from itertools import pairwise
+from itertools import islice, pairwise
 from types import MappingProxyType
 from typing import NamedTuple
 
@@ -555,6 +555,47 @@ def split_tables(table: str, n: int) -> Iterator[tuple[int, str, str]]:
                 yield m, bits, "".join(names)
 
 
+def split_chains(table: str, n: int) -> Iterator[tuple[str, ...]]:
+    """Yield the tables of each split, then of longer chains of splits.
+
+    Every table after the first reads the bit before it, then its own inputs,
+    of which at least one matters.  A chain of three or more tables has the
+    fewest entries of its length; the lengths stop where that stops falling.
+    ``f(x) ^ g(y) ^ h(z)`` over thirds is 2^(n/3) entries and twice that twice.
+    """
+    points = []
+    for m, bits, rest in split_tables(table, n):
+        half = len(rest) // 2
+        if len({*rest[:half]}) > 1 or len({*rest[half:]}) > 1:
+            points.append(m)
+            yield bits, rest
+    # Fewest entries of the first tables up to each point, and their points.
+    ends: dict[int, tuple[int, tuple[int, ...]]] = {m: (1 << m, (m,)) for m in points}
+    fewest = min((size + (2 << n - m) for m, (size, _) in ends.items()), default=0)
+    while ends:
+        ends = {
+            m: min((ends[k][0] + (2 << m - k), (*ends[k][1], m)) for k in before)
+            for m in points
+            if (before := [k for k in ends if k < m])
+        }
+        total, chain = min(
+            ((size + (2 << n - m), at) for m, (size, at) in ends.items()),
+            default=(fewest, ()),
+        )
+        if total >= fewest:
+            return
+        fewest = total
+        tables, rest = [], table
+        for m in chain:
+            size = 1 << (n - m)
+            names: dict[str, str] = {}
+            blocks = (rest[at : at + size] for at in range(0, len(rest), size))
+            bits = "".join(names.setdefault(b, str(len(names))) for b in blocks)
+            tables.append(bits)
+            rest = "".join(names)
+        yield (*tables, rest)
+
+
 def split_lookups(
     projected: WeightedLookup, price: Callable[[WeightedLookup], int]
 ) -> Iterator[SplitLookup]:
@@ -564,21 +605,43 @@ def split_lookups(
     twice that, not 2^n.  A stage takes the cheapest by ``price`` of its row
     index, its class counts and its signed sums.
     """
-    kept = [i for i, weight in enumerate(projected.weights) if weight]
-    table, u = projected.table, len(kept)
+    u = sum(map(bool, projected.weights))
+    for _, *tables in split_tables(projected.table, u):
+        yield from _staged(projected, tables, price)
+
+
+def chained_lookups(
+    projected: WeightedLookup, price: Callable[[WeightedLookup], int]
+) -> Iterator[list[SplitLookup]]:
+    """Yield the splits of each of :func:`split_chains`, in order.
+
+    A split's second index is the next one's first.
+    """
+    u = sum(map(bool, projected.weights))
+    for tables in split_chains(projected.table, u):
+        yield _staged(projected, tables, price)
+
+
+def _staged(
+    projected: WeightedLookup,
+    tables: Sequence[str],
+    price: Callable[[WeightedLookup], int],
+) -> list[SplitLookup]:
+    """Index each table by the inputs that are its own, the cheapest way."""
 
     def cheapest(outputs: str) -> WeightedLookup:
         plain = input_weights(outputs, len(outputs).bit_length() - 1)
         return min((plain, *counted_lookups(plain), *signed_lookups(plain)), key=price)
 
-    def placed(inputs: Sequence[int], weights: Sequence[int]) -> tuple[int, ...]:
-        found = dict(zip(inputs, weights, strict=True))
-        return tuple(found.get(i, 0) for i in range(len(projected.weights)))
-
-    for m, outputs, joined in split_tables(table, u):
-        first, second = cheapest(outputs), cheapest(joined)
-        yield SplitLookup(
-            WeightedLookup(placed(kept[:m], first.weights), first.table),
-            second.weights[0],
-            WeightedLookup(placed(kept[m:], second.weights[1:]), second.table),
-        )
+    kept = (i for i, weight in enumerate(projected.weights) if weight)
+    states, stages = [], []
+    for at, found in enumerate(map(cheapest, tables)):
+        own = found.weights[at > 0 :]
+        placed = dict(zip(islice(kept, len(own)), own, strict=True))
+        weights = tuple(placed.get(i, 0) for i in range(len(projected.weights)))
+        states.append(found.weights[0])
+        stages.append(WeightedLookup(weights, found.table))
+    return [
+        SplitLookup(first, state, second)
+        for (first, second), state in zip(pairwise(stages), states[1:], strict=True)
+    ]

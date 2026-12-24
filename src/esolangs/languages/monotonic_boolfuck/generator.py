@@ -23,6 +23,7 @@ outputs by a count a class ([ablations.class_weights]).  A negative weight
 jumps on a 0, each such input ``_SHIFT`` entries further on both.  Where the
 leading inputs leave only two tables, a flat tape finds which and stands for the
 first read of a tree over two words.
+A rest that splits again takes another.
 
 Size:
     Ceiling in T = 2^n: 5T + 13n + 10 - Z chars at n=2..4 (stride-2 tape
@@ -50,7 +51,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -115,7 +116,7 @@ def monotonic_boolfuck(truth_table: str) -> str:
     )
     if len(used := essential_inputs(truth_table, n)) >= 5:
         built = min(built, _words(truth_table, n, used), key=len)
-    split = [_split(bit, rest) for _, bit, rest in split_tables(truth_table, n)]
+    split = map(_split, split_chains(truth_table, n))
     built = min([built, *split], key=len)
     levels, answers = subtable_levels(truth_table)
     return _shared(levels, answers, len(built)) or built
@@ -134,32 +135,34 @@ _WORD_PRINT = "<;>;;;>1;;<;;"
 _SHIFT = 3
 
 
-def _split(bit: str, rest: str) -> str:
-    """Let the table ``bit``'s flat tape stand for the first read of ``rest``'s words.
+def _split(tables: Sequence[str]) -> str:
+    """Let a flat tape stand for the first read of words, and those for the next's.
 
-    The found bit, a cell right of an unknown block, sets a 1 past the tape
-    and steps back a cell; a 0 stays, so the same moves end on the 1 or on
-    the 0 right of it (:func:`~esolangs.generation.projection.split_tables`).
+    The found bit, beside an unknown block, sets a 1 past the tape and steps
+    back a cell; a 0 stays, so the same moves end on the 1 or on the 0 right
+    of it (:func:`~esolangs.generation.projection.split_chains`).
     """
 
-    def found(lookup: WeightedLookup) -> str:
+    def carried(blocks: int) -> str:
+        over = 2 * blocks + 2
+        return f"[{'>' * over}1{'<' * (over + 1)}]{'>' * (over + 1)}>1<"
+
+    def flat(lookup: WeightedLookup) -> str:
         weights, entries = lookup
         blocks = _SHIFT * sum(weight < 0 for weight in weights) + len(entries)
-        over = 2 * blocks + 2
-        return (
-            _flat_tape(weights, entries).removesuffix(_FLAT_PRINT)
-            + f">[{'>' * over}1{'<' * (over + 1)}]{'>' * (over + 1)}>1<"
-        )
+        tape = _flat_tape(weights, entries).removesuffix(_FLAT_PRINT)
+        return f"{tape}>{carried(blocks)}"
 
-    projected = input_weights(bit, _validate_truth_table(bit))
+    bits, *others = tables
+    projected = input_weights(bits, _validate_truth_table(bits))
     lookups = projected, counted_lookup(projected), *signed_lookups(projected)
-    n = _validate_truth_table(rest)
-    return _words(
-        rest,
-        n,
-        essential_inputs(rest, n),
-        min((found(lookup) for lookup in lookups if lookup is not None), key=len),
-    )
+    found = min((flat(lookup) for lookup in lookups if lookup is not None), key=len)
+    for table in others:
+        n = _validate_truth_table(table)
+        used = essential_inputs(table, n)
+        words = _words(table, n, used, found)
+        found = words.removesuffix(_WORD_PRINT) + "<" + carried(1 << (len(used) - 1))
+    return words
 
 
 def _flat_tape(weights: Sequence[int], indexed: str) -> str:

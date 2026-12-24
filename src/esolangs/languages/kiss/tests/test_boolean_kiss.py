@@ -6,6 +6,7 @@ import esolangs
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
+    assert_three_parts,
     assert_two_halves,
     constant_programs,
 )
@@ -121,6 +122,8 @@ def _check_shared_at_n16() -> None:
         assert answer == table[row]
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 4,403 chars as one lookup."""
     assert_two_halves("Kiss", 777)
+    # Three tables of five inputs xored: 1,706 chars as two lookups.
+    assert_three_parts("Kiss", 1_038, 5)

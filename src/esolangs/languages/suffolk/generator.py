@@ -10,6 +10,7 @@ apart otherwise share a sum cell, read its weight over, for a round a count a
 class ([ablations.class_weights]).  A negative weight's bit is turned over
 before it is added.  Where the leading inputs leave only two tables, a first
 sweep finds which, a bit in the second's sums.
+A rest that splits again takes another.
 Each pass reads one record and prints only when the whole record arrived.
 
 Size:
@@ -34,12 +35,12 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
+    chained_lookups,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.suffolk._quarters import FIRST, TOP, moves
@@ -142,8 +143,8 @@ def suffolk(truth_table: str) -> str:
         best = min(best, _counted(counted.table, counted.weights), key=len)
     for signed in signed_lookups(weighted):
         best = min(best, _counted(signed.table, signed.weights), key=len)
-    for split in split_lookups(weighted, _sweep_length):
-        best = min(best, _split(split), key=len)
+    for chain in chained_lookups(weighted, _sweep_length):
+        best = min(best, _split(chain), key=len)
     return best
 
 
@@ -171,28 +172,29 @@ def _counted(outputs: str, weights: Sequence[int]) -> str:
     return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
 
 
-def _split(split: SplitLookup) -> str:
+def _split(splits: Sequence[SplitLookup]) -> str:
     """Sweep for the leading inputs' bit, then with it among the later inputs.
 
-    The first sweep leaves the bit plus one in the falling count, whose
-    clamped negation joins the second's sums as an input's would
-    (:func:`~esolangs.generation.projection.split_lookups`).
+    A sweep leaves the bit plus one in the falling count, whose clamped
+    negation joins the next one's sums as an input's would
+    (:func:`~esolangs.generation.projection.chained_lookups`).
     """
-    first, state, (weights, outputs) = split
-    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-    sums, _ = _sum_cells(first.weights)
-    later, flag = _sum_cells([state, *weights])
+    sums, _ = _sum_cells(splits[0].first.weights)
     out = [_write(_DOWN), *map(_one, sums.values())]
-    out += _add_inputs(first.weights[:lead], sums, None)
-    out.append(_sweep(first.table, sums))
-    # A write adds one: 1 + 1 - (bit + 1).
-    out.append(_one(_DOWN) + _read(_FALLS) + _write(_DOWN))
-    out += map(_one, later.values())
-    if state < 0:
-        out.append(_nor(_DOWN, _DOWN))
-    out.append(_read(_DOWN) + _write(later[abs(state)]))
-    out += _add_inputs(weights[lead:], later, flag)
-    out.append(_sweep(outputs, later))
+    lead = 0
+    for (first, outputs), state, (weights, _) in splits:
+        start, lead = lead, max(i for i, weight in enumerate(first) if weight) + 1
+        out += _add_inputs(first[start:lead], sums, None)
+        out.append(_sweep(outputs, sums))
+        # A write adds one: 1 + 1 - (bit + 1).
+        out.append(_one(_DOWN) + _read(_FALLS) + _write(_DOWN))
+        sums, flag = _sum_cells([state, *weights])
+        out += map(_one, sums.values())
+        if state < 0:
+            out.append(_nor(_DOWN, _DOWN))
+        out.append(_read(_DOWN) + _write(sums[abs(state)]))
+    out += _add_inputs(weights[lead:], sums, flag)
+    out.append(_sweep(splits[-1].second.table, sums))
     out.append(_write(_TWO) * (_ASCII_ZERO - 2))
     return "".join(out) + _checked_output(flag, _DOWN, (_TWO, _ASCII_ZERO), (_FALLS, 2))
 

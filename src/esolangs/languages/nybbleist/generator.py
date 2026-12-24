@@ -15,6 +15,7 @@ apart otherwise add a weight a class, wherever some choice of them leaves
 each sum mod 16 one answer ([ablations.class_weights]).  So do signed weights,
 taken mod 16.  Where the leading inputs leave only two tables, a bracketed
 lookup finds which, for a second to read first.
+A rest that splits again takes another.
 
 Size:
     O(T) characters, n=4 parity: 32 chars, n=8 and: 81 chars,
@@ -35,7 +36,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -46,34 +47,41 @@ def nybbleist_request(request: GenerationRequest) -> Program:
     table = request.table
     forms = [_program(table), _folded(table)]
     n = len(table).bit_length() - 1
-    forms += [_split(bit, rest) for _, bit, rest in split_tables(table, n)]
+    forms += [_split(tables) for tables in split_chains(table, n)]
     return min(filter(None, forms), key=len)
 
 
-def _split(bit: str, rest: str) -> str | None:
-    """Let the table ``bit``'s lookup, in brackets, stand for ``rest``'s first read.
+def _split(tables: Sequence[str]) -> str | None:
+    """Let each table's lookup, in brackets, stand for the next one's first read.
 
-    It leaves the answer in Y, which ``rest`` reads its first input into or
+    It leaves the answer in Y, which the next reads its first input into or
     adds from there to a cleared X
-    (:func:`~esolangs.generation.projection.split_tables`).
+    (:func:`~esolangs.generation.projection.split_chains`).
     """
-    m, n = (len(table).bit_length() - 1 for table in (bit, rest))
+    first = ""
+    for table in tables[:-1]:
+        m = len(table).bit_length() - 1
+        used = essential_inputs(table, m)
+        if first and len(used) == 2:
+            return None  # Such a lookup keeps its table in Y.
+        found = _lookup(read_at(table, used, m), used, m).removesuffix(_PRINT)
+        if first:
+            found = first + _given(found)
+        first = f"[{found}]"
+    rest = tables[-1]
+    n = len(rest).bit_length() - 1
     kept = essential_inputs(rest, n)
-    first = _lookup(read_at(bit, used := essential_inputs(bit, m), m), used, m)
-    first = f"[{first.removesuffix(_PRINT)}]"
     forms = [_counted(sums, weights) for weights, sums in _sums(rest, n)]
     if len(kept) > 2:
         forms.append(_lookup(read_at(rest, kept, n), kept, n))
-    return min(
-        (
-            first + "^XX" + form[4:]
-            if form.startswith("?Y?Y")
-            else first + form.replace("?X?X", "^XX+XY", 1)
-            for form in forms
-        ),
-        key=len,
-        default=None,
-    )
+    return min((first + _given(form) for form in forms), key=len, default=None)
+
+
+def _given(form: str) -> str:
+    """Take the first input from Y instead of reading it."""
+    if form.startswith("?Y?Y"):
+        return "^XX" + form[4:]
+    return form.replace("?X?X", "^XX+XY", 1)
 
 
 def _folded(table: str) -> str | None:

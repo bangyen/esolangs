@@ -14,6 +14,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
     assert_every_row,
     assert_interior_prefix_lookup,
+    assert_three_parts,
     assert_two_halves,
     measure_run,
 )
@@ -158,6 +159,8 @@ def test_the_table_takes_at_most_25_instructions_for_36_rows() -> None:
         assert worst <= 25 * (1 << n) // 36 + 3
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 9,941 chars as one lookup."""
     assert_two_halves("Blindfolded Arithmetic", 1_307)
+    # Three tables of four inputs xored: 1,163 chars as two lookups.
+    assert_three_parts("Blindfolded Arithmetic", 971)

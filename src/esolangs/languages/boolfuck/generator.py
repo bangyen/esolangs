@@ -22,6 +22,7 @@ the table cannot tell apart may walk one shared weight instead, over an entry
 a count a class ([ablations.class_weights]).  A negative weight walks on a 0.
 Where the leading inputs leave only two tables, a first walk finds which, and
 a branch stores that one for the later inputs to walk.
+A rest that splits again takes another.
 Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.
@@ -52,12 +53,12 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
+    chained_lookups,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import ContinuationCost as _Cost
@@ -435,17 +436,17 @@ def split_streams(table: str) -> list[str]:
 
     The bit moves past the first entries, whose offset the head has lost, and
     a branch on it writes one block for the later inputs to walk
-    (:func:`~esolangs.generation.projection.split_lookups`).
+    (:func:`~esolangs.generation.projection.chained_lookups`).
     """
     projected = input_weights(table, _validate_truth_table(table))
     return [
-        _split(split)
-        for split in split_lookups(projected, lambda lookup: len(_walked(lookup)))
+        _split(chain)
+        for chain in chained_lookups(projected, lambda lookup: len(_walked(lookup)))
     ]
 
 
-def _split(split: SplitLookup) -> str:
-    """Return :func:`split_streams`' program for one split."""
+def _split(splits: Sequence[SplitLookup]) -> str:
+    """Return :func:`split_streams`' program for one chain."""
 
     def block(entries: str) -> str:
         # Every entry's cell lies right of the first table's.
@@ -453,24 +454,26 @@ def _split(split: SplitLookup) -> str:
         return ">" * (first if first >= 0 else len(entries) + 1) + _leaf(entries)
 
     swap = str.maketrans("01", "10")
-    entries, (clear, held) = split.first.table, split.blocks()
-    if entries.count("1") * 2 > len(entries):
-        entries, clear, held = entries.translate(swap), held, clear
-    flip = (clear + held).count("1") > len(clear)
-    if flip:
-        clear, held = clear.translate(swap), held.translate(swap)
-    # The last leading input read; ignored ones after it wait for the second walk.
-    lead = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+    entries = splits[0].first.table
+    if flip := entries.count("1") * 2 > len(entries):
+        entries = entries.translate(swap)
+    out = [_leaf(entries)]
     over = len(entries) + 1
-    return "".join(
-        (
-            _leaf(entries) + _walk(split.first.weights[:lead]) + "<" * over,
-            "[+" + ">" * over + "+" + "<" * over + "]" + ">" * over,
-            "<+>[+<+" + block(held) + "]<[+" + block(clear) + "<]>",
-            _walk(split.second.weights[lead:]) + "<" * (len(clear) + 1),
-            "+" * flip + ";[+];;;+;;+;;",
-        )
-    )
+    lead = 0
+    for split in splits:
+        # Ignored inputs after the last one read wait for the next walk.
+        start, lead = lead, max(i for i, w in enumerate(split.first.weights) if w) + 1
+        out.append(_walk(split.first.weights[start:lead]) + "<" * over)
+        out.append("[+" + ">" * over + "+" + "<" * over + "]" + ">" * over)
+        clear, held = split.blocks()
+        if flip:
+            clear, held = held, clear
+        if flip := (clear + held).count("1") > len(clear):
+            clear, held = clear.translate(swap), held.translate(swap)
+        out.append("<+>[+<+" + block(held) + "]<[+" + block(clear) + "<]>")
+        over = len(clear) + 1
+    out.append(_walk(splits[-1].second.weights[lead:]) + "<" * over)
+    return "".join(out) + "+" * flip + ";[+];;;+;;+;;"
 
 
 def boolfuck(truth_table: str) -> str:

@@ -12,6 +12,7 @@ from esolangs.registry import resolve
 from esolangs.registry._certification import load as load_certification
 from esolangs.runtime._vm_adapter import _capture_workspace
 from esolangs.runtime.io import ScriptedIO
+from scripts.source_units import source_units
 from tests.support.evaluation import _DEFAULT, _Default, _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.execution import run_observed
@@ -445,10 +446,22 @@ def constant_artifacts(language, arities):
 
 def assert_two_halves(language: str, size: int) -> None:
     """A random table of six inputs xor another has the size and answers."""
+    _assert_parts(language, size, 2, 6)
+
+
+def assert_three_parts(language: str, size: int, inputs: int = 4) -> None:
+    """Three random tables of ``inputs`` each, xored, have the size and answers."""
+    _assert_parts(language, size, 3, inputs)
+
+
+def _assert_parts(language: str, size: int, parts: int, inputs: int) -> None:
     draw = random.Random(3)
-    first, second = ([draw.randrange(2) for _ in range(64)] for _ in range(2))
-    table = "".join(str(a ^ b) for a in first for b in second)
+    table = "0"
+    for _ in range(parts):
+        part = [draw.randrange(2) for _ in range(1 << inputs)]
+        table = "".join(str(int(a) ^ b) for a in table for b in part)
     artifact = esolangs.generate(language, table)
-    assert len(str(artifact.source)) == size
-    for row in (0, 4095, *draw.sample(range(4096), 30)):
-        assert artifact.evaluate(row_bits(row, 12)).answer == table[row]
+    assert source_units(artifact.source) == size
+    n = parts * inputs
+    for row in (0, len(table) - 1, *draw.sample(range(len(table)), 30)):
+        assert artifact.evaluate(row_bits(row, n)).answer == table[row]

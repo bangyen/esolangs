@@ -19,6 +19,7 @@ repeated that often, over the outputs by a count a class
 ([ablations.class_weights]).  A negative weight's selector is turned over
 first.  Where the leading inputs leave only two tables, a first list's entry
 is a drop for a second list over the later ones.
+A rest that splits again takes another.
 Threshold-2 on four inputs is the selectors and
 
     ~*~*~*((1)::(0):())~*^!S
@@ -84,13 +85,13 @@ from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
+    chained_lookups,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     reflected_table,
     signed_lookups,
-    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -239,31 +240,41 @@ def _entries(table: str, texts: Sequence[str]) -> str:
     return "(" + "".join(entries) + "())"
 
 
-def _split_list(split: SplitLookup) -> str:
+def _split_list(splits: Sequence[SplitLookup]) -> str:
     """Drop to an entry by the leading inputs, itself a drop for a second list.
 
     The later inputs' drops ``D``, on top, become ``!(D)`` and the second
     list's code; each leading selector goes in front, so running the first
-    list with that string leaves its entry under ``D``
-    (:func:`~esolangs.generation.projection.split_lookups`).
+    list with that string leaves its entry under ``D``.  With a list between
+    the two, its entry goes in front of the string it runs
+    (:func:`~esolangs.generation.projection.chained_lookups`).
     """
-    lead = max(i for i, weight in enumerate(split.first.weights) if weight)
+    leads = [
+        max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+        for split in splits
+    ]
     steps, started = [], False
-    for weight in reversed(split.second.weights[lead + 1 :]):
+    for weight in reversed(splits[-1].second.weights[leads[-1] :]):
         if weight:
             steps.append(f"~{_weighed(weight)}*" if started else _weighed(weight))
             started = True
         else:
             steps.append("~!" if started else "!")
-    # An entry holds a drop where the bit counts.
-    texts = ("", "~!") if split.state > 0 else ("~!", "")
-    second = f"~{_weighed(abs(split.state))}*{_entries(split.second.table, '01')}~*^!S"
-    steps.append(f"a(!)~*({second})*")
-    steps += [
-        f"~{_weighed(weight)}~*" if weight else "~!"
-        for weight in reversed(split.first.weights[: lead + 1])
-    ]
-    return "".join(steps) + _entries(split.first.table, texts) + "~*^"
+    texts, joined, end = ("0", "1"), "*", "~*^!S"
+    for split, start, lead in reversed(
+        list(zip(splits, [0, *leads], leads, strict=False))
+    ):
+        entries = _entries(split.second.table, texts)
+        found = f"~{_weighed(abs(split.state))}{joined}{entries}{end}"
+        steps.append(f"a(!)~*({found})*")
+        steps += [
+            f"~{_weighed(weight)}~*" if weight else "~!"
+            for weight in reversed(split.first.weights[start:lead])
+        ]
+        # An entry holds a drop where the bit counts.
+        texts = ("", "~!") if split.state > 0 else ("~!", "")
+        joined, end = "~*", "~*^"
+    return "".join(steps) + _entries(splits[0].first.table, texts) + end
 
 
 def _coded_list(truth_table: str, n: int) -> str:
@@ -359,8 +370,8 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
             for signed in signed_lookups(input_weights(truth_table, n))
         ]
         bodies += [
-            _split_list(split)
-            for split in split_lookups(
+            _split_list(chain)
+            for chain in chained_lookups(
                 input_weights(truth_table, n),
                 lambda lookup: len(_drop_list(truth_table, n, lookup)),
             )

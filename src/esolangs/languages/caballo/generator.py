@@ -20,6 +20,7 @@ Where shorter, :func:`lookup` stores the table's runs instead, or
 sign: ``a < b`` on six bits each 3,075 -> 332 chars.  Where the leading inputs
 leave two tables, one program leaves which in a cell of its own above the later
 inputs, and a second program runs on that stack.
+A rest that splits again takes another.
 
 Size:
     31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
@@ -37,6 +38,7 @@ Decisions:
     chars a row against 2.5, before its longer ending.
 """
 
+from collections.abc import Sequence
 from itertools import pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
@@ -46,7 +48,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sum,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.caballo.shared import shared_caballo
@@ -285,18 +287,18 @@ def paired_lookup(truth_table: str, *, held: bool = False) -> str:
 
 
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit the shortest program, or two one after the other."""
+    """Emit the shortest program, or several one after the other."""
     n = _validate_truth_table(request.table)
     best = _shortest(request.table)
-    for m, bits, rest in split_tables(request.table, n):
-        if essential_inputs(rest, n - m + 1) != [0]:
-            best = min(best, _split(bits, rest), key=len)
+    for tables in split_chains(request.table, n):
+        best = min(best, _split(tables), key=len)
     return best
 
 
-def _split(bits: str, rest: str) -> str:
-    """Put ``bits`` of the leading inputs above the later ones, then run ``rest``."""
-    return _shortest(bits, held=True) + _shortest(rest)
+def _split(tables: Sequence[str]) -> str:
+    """Put each table's answer above the later inputs, for the next to read."""
+    *leads, last = tables
+    return "".join(_shortest(bits, held=True) for bits in leads) + _shortest(last)
 
 
 def _shortest(table: str, *, held: bool = False) -> str:

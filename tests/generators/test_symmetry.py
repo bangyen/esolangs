@@ -20,6 +20,7 @@ from esolangs.generation.projection import (
     input_weights,
     signed_lookups,
     signed_sum,
+    split_chains,
     split_lookups,
     weighted_sum,
 )
@@ -280,3 +281,22 @@ def test_split_lookups_answer_through_a_bit_of_the_leading_inputs() -> None:
             assert split.blocks()[found][total(split.second.weights, row)] == bit
     # Three tables are left after two inputs, and after three.
     assert not list(split_lookups(input_weights("0001011001111011", 4), len))
+
+
+def test_split_chains_answer_through_a_bit_a_table() -> None:
+    """Each table reads the bit before it, then its own inputs."""
+    lengths = set()
+    for parts in ("0110 0001 1101", "0110 0001 1101 0111", "01101001 01 0111 0001"):
+        table = "0"
+        for part in parts.split():
+            table = "".join(str(int(a) ^ int(b)) for a in table for b in part)
+        n = len(table).bit_length() - 1
+        for tables in split_chains(table, n):
+            lengths.add(len(tables))
+            for row, answer in enumerate(table):
+                bit, left = "", f"{row:0{n}b}"
+                for stage in tables:
+                    own = len(stage).bit_length() - 1 - len(bit)
+                    bit, left = stage[int(bit + left[:own], 2)], left[own:]
+                assert (bit, left) == (answer, "")
+    assert lengths == {2, 3, 4}

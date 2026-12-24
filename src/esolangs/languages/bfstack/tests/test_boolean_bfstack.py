@@ -18,6 +18,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_an_ignored_input_costs,
     assert_saved_rows,
+    assert_three_parts,
     assert_two_halves,
     constant_programs,
 )
@@ -304,6 +305,8 @@ def _check_constants() -> None:
             assert peak == 6 + 6 * n + len(program).bit_length() + n.bit_length()
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 10,892 chars as one lookup."""
     assert_two_halves("BFStack", 1389)
+    # Three tables of four inputs xored: 1,278 chars as two lookups.
+    assert_three_parts("BFStack", 944)

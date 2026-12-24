@@ -20,6 +20,7 @@ From seven essential inputs it also races
 most 16n rows, each one Gaussian integer read by a shared loop.
 Where the leading inputs leave two tables, a program for which one leaves its
 answer on the stack as the first input of the rest's (:func:`_split`).
+A rest that splits again takes another.
 
 Size:
     O(T); at most 4n + 4 steps as a tree, L on a straight line, O(n) with
@@ -39,7 +40,7 @@ Decisions:
 """
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from itertools import pairwise
 
 from esolangs.generation.algebraic import parity_bias
@@ -55,7 +56,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sum,
-    split_tables,
+    split_chains,
     weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -71,9 +72,8 @@ def one_i(truth_table: str) -> str:
     best = _branching(truth_table, n)
     if line := _straight(truth_table, n, len(best)):
         best = _keep_leading_reads(line)
-    for m, bits, rest in split_tables(truth_table, n):
-        if essential_inputs(rest, n - m + 1) != [0]:
-            best = min(best, _split(bits, rest), key=len)
+    for tables in split_chains(truth_table, n):
+        best = min(best, _split(tables), key=len)
     return best
 
 
@@ -99,28 +99,32 @@ def _straight(truth_table: str, n: int, limit: int) -> str | None:
     return _shared(truth_table, limit if best is None else size(best)) or best
 
 
-def _split(bits: str, rest: str) -> str:
-    """Run the program over ``bits`` less its ``p``, then ``rest``'s on its answer.
+def _split(tables: Sequence[str]) -> str:
+    """Run each table's program less its ``p``, then the next's on its answer.
 
     ``)`` keeps the answer at the bottom, below whatever a tree leaves, and
-    ``(`` stands for the first read of ``rest``, whose tree pushes its
-    functions before that.  Two straight lines pass it on as it is.
+    ``(`` stands for the next one's first read, whose tree pushes its
+    functions before that.  Straight lines pass it on as it is.
     """
-    m, n = (len(table).bit_length() - 1 for table in (bits, rest))
-    lead, second = _branching(bits, m), _branching(rest, n)
-    line = _straight(bits, m, 2 * len(lead))
-    after = _straight(rest, n, 2 * len(second))
-    if line and len(line) < len(lead):
-        lead = line
-    at = depth = 0
-    while second[at] != "B" or depth:
-        depth += (second[at] == "[") - (second[at] == "]")
-        at += 1
-    found = f"{lead.replace('p', '')}){second[:at]}({second[at + 1 :]}"
-    if line and after:
-        pair = line.replace("p", "") + after.replace("B", "", 1)
-        found = min(found, _keep_leading_reads(pair), key=len)
-    return found
+    lead, line = "", None
+    for table in tables:
+        n = len(table).bit_length() - 1
+        second = _branching(table, n)
+        after = _straight(table, n, 2 * len(second))
+        if not lead:
+            lead, line = second, after
+        else:
+            at = depth = 0
+            while second[at] != "B" or depth:
+                depth += (second[at] == "[") - (second[at] == "]")
+                at += 1
+            lead = f"{lead.replace('p', '')}){second[:at]}({second[at + 1 :]}"
+            line = line and after and line.replace("p", "") + after.replace("B", "", 1)
+        if line:
+            # Only the whole line's opening reads may go unused.
+            whole = _keep_leading_reads(line) if table is tables[-1] else line
+            lead = min(lead, whole, key=len)
+    return lead
 
 
 def _keep_leading_reads(program: str) -> str:

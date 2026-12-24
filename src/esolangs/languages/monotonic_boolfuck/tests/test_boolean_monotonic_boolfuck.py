@@ -14,6 +14,7 @@ from tests.support.cli_support import call_main
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_native_rows,
+    assert_three_parts,
     assert_two_halves,
     three_input_corpus_size,
 )
@@ -177,6 +178,8 @@ def test_word_tree_ships_from_five_inputs() -> None:
         assert source.endswith(_WORD_PRINT) == words
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 9,837 chars as one lookup."""
     assert_two_halves("Monotonic Boolfuck", 1311)
+    # Three tables of four inputs xored: 1,229 chars as two lookups.
+    assert_three_parts("Monotonic Boolfuck", 637)

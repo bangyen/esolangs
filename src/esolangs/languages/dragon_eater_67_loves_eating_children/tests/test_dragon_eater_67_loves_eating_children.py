@@ -14,7 +14,7 @@ from esolangs.languages.dragon_eater_67_loves_eating_children.interpreter import
     run,
 )
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import assert_two_halves
+from tests.support.generator_support import assert_three_parts, assert_two_halves
 
 NAME = "!dragon!eater!67!loves!eating!children!"
 
@@ -215,6 +215,8 @@ def _check_shared_route() -> None:
     assert answers != table
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 3,881 chars as one lookup."""
     assert_two_halves("!dragon!eater!67!loves!eating!children!", 817)
+    # Three tables of four inputs xored: 1,113 chars as two lookups.
+    assert_three_parts("!dragon!eater!67!loves!eating!children!", 686)

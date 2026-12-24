@@ -24,6 +24,7 @@ cannot tell apart otherwise share a weight, each read repeated that often by
 a numeral over the outputs by a count a class ([ablations.class_weights]).  A
 negative weight's read drops on a 0.  Where the leading inputs leave only two
 tables, ``c`` escapes a first list with the ``k`` or ``i`` a second drops by.
+A rest that splits again takes another.
 
 Size:
     At most T+35n-2 from n=3, the list's length; a counted list over m
@@ -50,12 +51,12 @@ from esolangs.generation.helpers import (
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
+    chained_lookups,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_lookups,
-    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -190,31 +191,34 @@ def _readers(weights: Sequence[int]) -> list[str]:
     return [weighed(weight) if weight else "" for weight in weights]
 
 
-def _chosen(first: WeightedLookup, *, clear: bool) -> str:
+def _chosen(outputs: str, readers: list[str], *, clear: bool) -> str:
     """Read the leading inputs and return ``k`` where their bit counts, else ``i``.
 
     ``c`` applied to ``x -> K^sum x e_0 e_1 ..``: the continuation meets the
     entry and leaves the rest behind.  ``clear`` counts a 0.
     """
-    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-    readers = _readers(first.weights[:lead])
     composed = readers.pop()
     for read in reversed(readers):
         composed = f"``s`k{read}{composed}" if read else _READ_PAST + composed
-    entries = "".join("`k" + "ik"[(bit == "1") != clear] for bit in first.table)
-    return "`c" + "``s" * len(first.table) + composed + entries
+    entries = "".join("`k" + "ik"[(bit == "1") != clear] for bit in outputs)
+    return "`c" + "``s" * len(outputs) + composed + entries
 
 
-def _split_lists(split: SplitLookup) -> list[str]:
-    """Drop the second list's entries by the leading inputs' bit, then the rest.
+def _split_lists(splits: Sequence[SplitLookup]) -> list[str]:
+    """Drop the last list's entries by the leading inputs' bit, then the rest.
 
-    :func:`~esolangs.generation.projection.split_lookups`' two indexes.
+    :func:`~esolangs.generation.projection.chained_lookups`' indexes.
     """
-    first, state, (weights, outputs) = split
-    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-    numeral = _numerals(abs(state))[abs(state)]
-    chosen = _chosen(first, clear=state < 0)
-    weighed = chosen if abs(state) == 1 else "`" + numeral + chosen
+    lead = 0
+    held: list[str] = []
+    for first, state, _ in splits:
+        start, lead = lead, max(i for i, w in enumerate(first.weights) if w) + 1
+        readers = held + _readers(first.weights[start:lead])
+        chosen = _chosen(first.table, readers, clear=state < 0)
+        numeral = _numerals(abs(state))[abs(state)]
+        weighed = chosen if abs(state) == 1 else "`" + numeral + chosen
+        held = [weighed]
+    weights, outputs = splits[-1].second
     routes = [_dropping(outputs, [weighed, *_readers(weights[lead:])])]
     later = [i - lead + 1 for i in range(lead, len(weights)) if weights[i]]
     if len(outputs) == 2 << len(later) and state == 1 << len(later):
@@ -328,8 +332,8 @@ def unlambda(truth_table: str) -> str:
     for signed in signed_lookups(projected):
         if 3 * len(signed.table) < min(map(len, routes)):
             routes.append(_counted_list(signed.table, signed.weights))
-    for split in split_lookups(projected, _entries_length):
-        routes += _split_lists(split)
+    for chain in chained_lookups(projected, _entries_length):
+        routes += _split_lists(chain)
     return min(routes, key=len)
 
 

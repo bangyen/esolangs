@@ -10,6 +10,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_saved_rows,
+    assert_three_parts,
     assert_two_halves,
     constant_programs,
     three_input_corpus_size,
@@ -102,6 +103,8 @@ def _check_zero_guard() -> None:
     assert dead_input_survived
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 7,049 chars as one lookup."""
     assert_two_halves("Boolfuck", 864)
+    # Three tables of four inputs xored: 762 chars as two lookups.
+    assert_three_parts("Boolfuck", 393)

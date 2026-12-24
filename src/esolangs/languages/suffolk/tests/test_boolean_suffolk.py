@@ -11,7 +11,7 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import assert_two_halves
+from tests.support.generator_support import assert_three_parts, assert_two_halves
 from tests.support.witness_tables import row_bits
 
 run_suffolk = _runner("suffolk")
@@ -27,7 +27,7 @@ class TestSuffolk:
             with (
                 patch.object(boolean, "counted_lookup", return_value=None),
                 patch.object(boolean, "signed_lookups", return_value=[]),
-                patch.object(boolean, "split_lookups", return_value=[]),
+                patch.object(boolean, "chained_lookups", return_value=[]),
             ):
                 sizes.append(len(boolean.suffolk(table)))
         assert sizes == [1641, 2087, 2951]
@@ -198,6 +198,8 @@ def test_workspace_of_projected_countdown_reader() -> None:
         peak = max(peak, written.bits)
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 11,132 chars as one lookup."""
     assert_two_halves("Suffolk", 3678)
+    # Three tables of four inputs xored: 2,514 chars as two lookups.
+    assert_three_parts("Suffolk", 1_924)

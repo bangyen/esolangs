@@ -41,6 +41,7 @@ two-row loops turn the count into a move of pointer 2 along the answers by sum
 (:mod:`.counting`; ``a < b`` on six bits each: 5,529 -> 464 chars).  Where the
 leading inputs leave two tables, one such program's answer joins the sum of a
 second (:func:`~.counting.split_rows`).
+A rest that splits again takes another.
 
 Size:
     A paired lookup costs at most 1.5 chars per row of the table read, a ``2``
@@ -61,12 +62,12 @@ from itertools import pairwise, product
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.projection import (
     WeightedLookup,
+    chained_lookups,
     counted_lookup,
     essential_inputs,
     input_weights,
     read_at,
     signed_sum,
-    split_lookups,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -278,8 +279,8 @@ def _summed(truth_table: str, n: int, used: list[int], limit: int) -> Iterator[_
             rows = summed_rows(placed, answers[::sign], limit)
             if rows is not None:
                 yield _drawn(rows)
-    for split in split_lookups(input_weights(truth_table, n), _price):
-        if (rows := split_rows(split, limit)) is not None:
+    for chain in chained_lookups(input_weights(truth_table, n), _price):
+        if (rows := split_rows(chain, limit)) is not None:
             yield _drawn(rows)
 
 

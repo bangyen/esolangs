@@ -2,7 +2,11 @@
 
 import pytest
 
-from tests.support.generator_support import assert_every_row, assert_two_halves
+from tests.support.generator_support import (
+    assert_every_row,
+    assert_three_parts,
+    assert_two_halves,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -132,6 +136,8 @@ def _check_shared_terms() -> None:
         source = generator._tree(table, generator.subtree_ids(table), n - held, held)
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 3,577 chars as one lookup."""
     assert_two_halves("1-866-025-4037", 377)
+    # Three tables of four inputs xored: 363 chars as two lookups.
+    assert_three_parts("1-866-025-4037", 203)

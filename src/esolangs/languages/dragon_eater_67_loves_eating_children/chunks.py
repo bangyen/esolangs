@@ -7,6 +7,8 @@ the last chunk's levels to its own; X back in front and empty skips the rest.
 Past the caps the first inputs fork into chains, so the steps stay polynomial.
 """
 
+from collections.abc import Sequence
+
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
@@ -99,21 +101,24 @@ def chunk_dragon(truth_table: str, n: int) -> TemplateLayout:
     return layout_fragments((*_select(truth_table, n), _ANSWER))
 
 
-def split_dragon(bit: str, rest: str) -> TemplateLayout | None:
-    """Look ``bit`` up and leave ``rest``'s first marker; it may have no fork.
+def split_dragon(tables: Sequence[str]) -> TemplateLayout | None:
+    """Look each table up and leave the next one's first marker.
 
-    The marker is ``K``, empty until the scan answers one.
+    Only the first may fork.  The marker is ``K``, empty until the scan
+    answers one.
     """
-    later = len(rest).bit_length() - 1
-    forks, chunk, _ = widths(len(essential_inputs(rest, later)))
-    if forks or not chunk:
-        return None
-    # The opening makes Q and enters its first marker; the slot fills it.
-    _, _, after, *others = _select(rest, later)
-    assert isinstance(after, str)
-    first = _select(bit, len(bit).bit_length() - 1)
-    marked = "!.v!^." + after.removeprefix("^")
-    return layout_fragments((*first, _scan("!", ".v!^."), marked, *others, _ANSWER))
+    bits, *others = tables
+    parts = _select(bits, len(bits).bit_length() - 1)
+    for table in others:
+        later = len(table).bit_length() - 1
+        forks, chunk, _ = widths(len(essential_inputs(table, later)))
+        if forks or not chunk:
+            return None
+        # The opening makes Q and enters its first marker; the slot fills it.
+        _, _, after, *more = _select(table, later)
+        assert isinstance(after, str)
+        parts += [_scan("!", ".v!^."), "!.v!^." + after.removeprefix("^"), *more]
+    return layout_fragments((*parts, _ANSWER))
 
 
 def _scan(flag: str, one: str) -> str:

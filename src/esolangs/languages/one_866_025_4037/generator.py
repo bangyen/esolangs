@@ -19,6 +19,7 @@ Every table also races :func:`_shared`, which spells each distinct
 subtable once.  Where the leading inputs leave two tables, a program for them
 that ends in a selector stands for the first ``?`` of the rest's
 (:func:`_split`).
+A rest that splits again takes another.
 
 Size:
     Worst 4T-3 chars through n=2, then 2T+11. n=4 parity: 43 chars, n=10
@@ -43,7 +44,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     input_weights,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -104,18 +105,29 @@ def one_866_025_4037(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     best = _unshared(truth_table, n)
     best = _shared(truth_table, len(best)) or best
-    for m, bits, rest in split_tables(truth_table, n):
-        if essential_inputs(rest, n - m + 1) != [0]:
-            best = min(best, _split(bits, rest), key=len)
+    for tables in split_chains(truth_table, n):
+        best = min(best, _split(tables), key=len)
     return best
 
 
-def _split(bits: str, rest: str) -> str:
-    """Answer ``rest``, whose first input is ``bits`` of the leading ones.
+def _split(tables: Sequence[str]) -> str:
+    """Answer the last table, each one's first input the answer before it.
 
-    A read takes two arguments and returns one, as a program over ``bits``
-    does that ends in :data:`_PICKS`.  The tree over ``bits`` holds one input:
-    there a 1 leaves its two arguments alone, and a 0 one more before them.
+    A read takes two arguments and returns one, as a program over a table
+    does that ends in :data:`_PICKS`.
+    """
+    bits, *middle, rest = tables
+    found = _picked(bits)
+    for table in middle:
+        found = _continued(table, found, _PICKS)
+    return _continued(rest, found)
+
+
+def _picked(bits: str) -> str:
+    """The shortest program over ``bits`` that ends in :data:`_PICKS`.
+
+    A tree may hold one input: there a 1 leaves its two arguments alone, and
+    a 0 one more before them.
     """
     n = len(bits).bit_length() - 1
     ids = subtree_ids(bits)
@@ -129,15 +141,25 @@ def _split(bits: str, rest: str) -> str:
         _profile_list(one.table, one.weights, _PICKS) for one in _weighings(bits, n)
     ]
     first = min(found, key=len)
-    first = _shared(bits, len(first), _PICKS) or first
+    return _shared(bits, len(first), _PICKS) or first
+
+
+def _continued(rest: str, first: str, ends: tuple[str, str] = ("0", "1")) -> str:
+    """The shortest program over ``rest`` with ``first`` as its first read."""
     n = len(rest).bit_length() - 1
+    if ends == _PICKS:
+        ids = subtree_ids(rest)
+        trees = [_tree(rest, ids, n, 0, ends=ends)]
+        trees.append(_tree(rest, ids, n - 1, 1, ends=ends))
+    else:
+        trees = _trees(rest, n)
     # A tree whose root is a leaf code reads the bit in an argument instead.
-    second = [tree for tree in _trees(rest, n) if tree.lstrip("`")[0] == "?"]
+    second = [tree for tree in trees if tree.lstrip("`")[0] == "?"]
     found = [min(second, key=len).replace("?", first, 1)]
-    if shared := _shared(rest, len(found[0]) - len(first) + 1):
+    if shared := _shared(rest, len(found[0]) - len(first) + 1, ends):
         found.append(shared.replace("?", first, 1))
     for one in _weighings(rest, n):
-        tail = _tails(_cells(one.table), one.weights[1:])
+        tail = _tails(_cells(one.table, ends), one.weights[1:])
         found.append(f"````r{tail}{_I}{_step(one.weights[0], first)}{_FIRST}")
     return min(found, key=len)
 

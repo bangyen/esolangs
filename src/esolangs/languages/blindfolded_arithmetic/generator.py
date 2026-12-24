@@ -18,6 +18,7 @@ is a digit of g + 1 rows and a symmetric table has n + 1 (n=10 parity 3,257
 Where the trailing inputs, the row's low bits, leave two tables, a first
 lookup finds which and its counter is left holding the leading bits: twice
 that plus the bit found plus one is the second lookup's ``i``.
+A rest that splits again takes another.
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
@@ -67,7 +68,7 @@ from esolangs.generation.projection import (
     interchangeable_runs,
     read_at,
     signed_lookups,
-    split_tables,
+    split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -431,9 +432,8 @@ def blindfolded_arithmetic(truth_table: str) -> str:
     best = _shortest(truth_table, n)
     # The counter gives up the low bits first: split the inputs last to first.
     order = _reversed(truth_table, n)
-    for m, bits, rest in split_tables(order, n):
-        if essential_inputs(rest, n - m + 1) != [0]:
-            best = min(best, _split(bits, rest), key=len)
+    for tables in split_chains(order, n):
+        best = min(best, _split(tables), key=len)
     # Every instruction is five characters and a separator.
     return ";".join(best)
 
@@ -446,11 +446,14 @@ def _reversed(table: str, n: int) -> str:
     return "".join(table[row] for row in rows)
 
 
-def _split(bits: str, rest: str) -> list[str]:
-    """Look up ``bits``, then ``rest``, whose inputs both run from the last back."""
-    m, k = (len(table).bit_length() - 1 for table in (bits, rest))
-    lead = _shortest(_reversed(bits, m), m, held=k - 1)
-    return [*lead, *_shortest(_reversed(rest, k), k)]
+def _split(tables: Sequence[str]) -> list[str]:
+    """Look up each table in turn, their inputs all running from the last back."""
+    sizes = [len(table).bit_length() - 1 for table in tables]
+    code: list[str] = []
+    for at, (table, m) in enumerate(zip(tables, sizes, strict=True), 1):
+        held = sum(sizes[at:]) - len(sizes[at:])
+        code += _shortest(_reversed(table, m), m, held=held)
+    return code
 
 
 def _finish(code: list[str], counter: str, *, flip: bool, held: bool) -> list[str]:

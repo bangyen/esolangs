@@ -19,7 +19,11 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import assert_saved_rows, assert_two_halves
+from tests.support.generator_support import (
+    assert_saved_rows,
+    assert_three_parts,
+    assert_two_halves,
+)
 from tests.support.witness_tables import parity, row_bits, witnesses
 
 
@@ -205,7 +209,7 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with (
             patch.object(boolean, "_diagram", return_value=None),
-            patch.object(boolean, "split_tables", return_value=[]),
+            patch.object(boolean, "split_chains", return_value=[]),
         ):
             assert _area(boolean.clockwise(table)) == (
                 1125 if table != _narrow(8) else 2992
@@ -335,6 +339,8 @@ def test_balance_split_rule_matches_the_split_search() -> None:
         assert balance_score(rule)[0] <= balance_score(searched)[0]
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 9,813 chars as one lookup."""
     assert_two_halves("Clockwise", 4_997)
+    # Three tables of four inputs xored: 3,730 chars as two lookups.
+    assert_three_parts("Clockwise", 2_156)

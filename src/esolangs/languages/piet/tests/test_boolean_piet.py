@@ -20,7 +20,7 @@ from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
-from tests.support.generator_support import constant_runs
+from tests.support.generator_support import assert_three_parts, constant_runs
 from tests.support.witness_tables import row_bits
 
 
@@ -381,7 +381,7 @@ def test_interchangeable_inputs_are_counted_by_class(classes: str, codels: int) 
                 ones[int(name)] += int(bit)
         table += str(int(ones[0] > ones[1] or ones[2] == 1))
     # The third class would otherwise be a second lookup's.
-    with patch.object(operations, "split_tables", return_value=[]):
+    with patch.object(operations, "split_chains", return_value=[]):
         image = esolangs.generate("Piet", table).source
         assert sum(map(len, image.rows)) == codels
         for options in ({}, {"width": 13}, {"balance": True}):
@@ -543,7 +543,7 @@ def _check_pairs() -> None:
                     assert io.input_token() == "7"
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 1,102 codels as one lookup."""
     draw = random.Random(3)
     first, second = ([draw.randrange(2) for _ in range(64)] for _ in range(2))
@@ -552,3 +552,5 @@ def test_two_halves_are_looked_up_one_after_the_other() -> None:
     assert len(artifact.source.rows) * len(artifact.source.rows[0]) == 424
     for row in (0, 4095, *draw.sample(range(4096), 30)):
         assert artifact.evaluate(row_bits(row, 12)).answer == table[row]
+    # Three tables of four inputs xored: 334 codels as two lookups.
+    assert_three_parts("Piet", 238)

@@ -27,6 +27,7 @@ from esolangs.vm import make_vm
 from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
+    assert_three_parts,
     assert_two_halves,
     measure_run,
     run_filled,
@@ -335,6 +336,8 @@ def test_each_entry_code_leaves_its_four_answers() -> None:
         assert printed == f"{value:04b}", value
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 4,128 chars as one lookup."""
     assert_two_halves("Underload", 537)
+    # Three tables of four inputs xored: 441 chars as two lookups.
+    assert_three_parts("Underload", 294)

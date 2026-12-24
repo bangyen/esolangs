@@ -11,6 +11,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
+    assert_three_parts,
     assert_two_halves,
     constant_programs,
 )
@@ -346,6 +347,8 @@ def test_a_fold_multiplies_a_large_unit() -> None:
         assert artifact.evaluate(bits).answer == table[row]
 
 
-def test_two_halves_are_looked_up_one_after_the_other() -> None:
+def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 2,531 chars as one lookup."""
     assert_two_halves("Caballo", 675)
+    # Three tables of four inputs xored: 558 chars as two lookups.
+    assert_three_parts("Caballo", 303)
