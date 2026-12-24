@@ -6,12 +6,16 @@ import random
 import pytest
 
 from esolangs.exceptions import InputExhaustedError
+from esolangs.generation.grid import grid_area
+from esolangs.generation.machine import machine
+from esolangs.generation.projection import named_orders, read_at
 from esolangs.languages.at_slash_quote.generator import _blocks, at_slash_quote
 from esolangs.languages.at_slash_quote.interpreter import (
     _Machine,
     _prepare_tile,
     run,
 )
+from esolangs.languages.at_slash_quote.walk import walked
 from esolangs.runtime.io import ScriptedIO
 from esolangs.runtime.randomness import FirstDraw
 from esolangs.vm import run_until_halt_or_all_branches_cycle, run_until_halt_or_cycle
@@ -162,3 +166,34 @@ def test_a_constant_half_is_folded_from_five_inputs() -> None:
             assert at_slash_quote(table).index("\n") == rows_wide
             for row in range(1 << n):
                 assert _out(at_slash_quote(table), f"{row:0{n}b}") == table[row]
+
+
+def test_the_state_walk_takes_its_inputs_in_any_order() -> None:
+    """Reads that climb back, with ignored inputs before, between and after."""
+    for used, n in (([0, 1, 2, 3], 4), ([1, 2, 4, 5], 7), ([0, 2, 3], 5)):
+        half = len(used) // 2
+        table = "".join(
+            str(
+                int(
+                    any(
+                        bits[a] & bits[b]
+                        for a, b in zip(used, used[half:], strict=False)
+                    )
+                )
+            )
+            for bits in itertools.product((0, 1), repeat=n)
+        )
+        for order in named_orders(used):
+            found = machine(read_at(table, order[::-1], n))
+            assert found is not None
+            code = walked(found, order, n)
+            for row in range(1 << n):
+                assert _out(code, f"{row:0{n}b}") == table[row], (order, row)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    table = "".join(str(int((row >> 6) & row & 63 != 0)) for row in range(1 << 12))
+    code = at_slash_quote(table)
+    assert grid_area(code) == 888
+    for row in (0, 65, 2080, 4095):
+        assert _out(code, f"{row:012b}") == table[row]

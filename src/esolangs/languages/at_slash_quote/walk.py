@@ -1,7 +1,7 @@
 r"""``_@/"`` state-machine walk: the instruction pointer's block is the state.
 
-The inputs are read down column 0, a cell each from the start, under the last
-row's backquote.  Column 1 is all backquotes and the last column all
+The inputs are read down column 0, a cell each from the start, in any order,
+under the last row's backquote.  Column 1 is all backquotes and the last column all
 zeros, so a digit, its neighbours and the strip's end tell the pointers what
 to do.  The data pointer climbs from the last input, heading left at each.
 A state (:mod:`esolangs.generation.machine`) is a block of five rows::
@@ -44,13 +44,22 @@ def most_states(cells: int) -> int:
     return states
 
 
-def _reads(kept: Sequence[int], n: int) -> str:
-    """Read the kept inputs down column 0; the others are overwritten."""
-    text = "~~"
-    for i in range(kept[-1] + 1):
+def _down(cells: int) -> str:
+    """Move the data pointer, heading down, that many cells down or, if negative, up."""
+    return "^" * cells if cells >= 0 else f"~~~~{'^' * -cells}~~~~"
+
+
+def _reads(order: Sequence[int], n: int) -> str:
+    """Read the inputs of ``order`` down column 0; the others are overwritten."""
+    rows = {i: row for row, i in enumerate(order)}
+    text, row, last = "~~", 0, max(order)
+    for i in range(last + 1):
         # An ignored input is read where the next one goes.
-        text += "^," if i - 1 in kept else ","
-    if idle := n - 1 - kept[-1]:
+        to = rows[next(j for j in range(i, n) if j in rows)]
+        text += _down(to - row) + ","
+        row = to
+    text += _down(len(order) - 1 - row)
+    if idle := n - 1 - last:
         # The last cell of column 1 is never tested.
         return f"{text}~~~~~~^{',' * idle}~~~~^"
     return text + "~~"
@@ -130,11 +139,11 @@ def _block(tile: _Tile, found: Machine, state: int, column: int) -> None:
     tile.wire(column + 5, row + 4, after[1:], one)
 
 
-def walked(found: Machine, kept: Sequence[int], n: int) -> str:
-    """Return the tile walking ``found`` from the last of ``kept`` to the first."""
+def walked(found: Machine, order: Sequence[int], n: int) -> str:
+    """Return the tile walking ``found`` from the last of ``order`` to the first."""
     states = len(found.answers)
     tile = _Tile(found)
-    reads = _reads(kept, n)
+    reads = _reads(order, n)
     # Row 0 up to the turn, then row 3 back to the lanes.
     lanes = 2 * states + 2
     width = max(lanes + _SIDE - 2, (len(reads) + lanes + 10) // 2 + 1)

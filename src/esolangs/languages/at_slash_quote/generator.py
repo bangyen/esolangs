@@ -27,7 +27,8 @@ second takes that bit for its first input, and a third the second's
 (:func:`_split`; three random 5-input tables xored: 29,102 -> 3,109 chars).
 A table a small state machine answers is walked by one block a state
 (:func:`~esolangs.languages.at_slash_quote.walk.walked`; two adjacent ones at
-n=12: 8,479 -> 455 chars).
+n=12: 8,479 -> 455 chars), in each order the reads may leave the inputs in (two
+6-bit numbers sharing a bit: 8,844 -> 888 cells).
 
 Size:
     O(T) generic: 4(T+10n-4) cells from n=2, 4(T/2+14n-5) from n=6, or
@@ -52,6 +53,7 @@ from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
     essential_inputs,
+    named_orders,
     read_at,
     reflected_table,
     signed_sums,
@@ -100,12 +102,18 @@ def at_slash_quote(truth_table: str) -> str:
             walks += _walks(live, inputs, n, steer)
     best = min(walks, key=grid_rank)
     states = min(most_states(grid_rank(best)[0]), STATES)
-    if (
-        states < 2
-        or (found := machine(read_at(truth_table, kept[::-1], n), states)) is None
-    ):
+    if states < 2:
         return best
-    return min(best, walked(found, kept, n), key=grid_rank)
+    orders = dict.fromkeys(map(tuple, named_orders(kept)))
+    machines = (
+        machine(read_at(truth_table, order[::-1], n), states) for order in orders
+    )
+    drawn = [
+        walked(found, order, n)
+        for order, found in zip(orders, machines, strict=True)
+        if found is not None
+    ]
+    return min([best, *drawn], key=grid_rank)
 
 
 def _walks(

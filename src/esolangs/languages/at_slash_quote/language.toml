@@ -14,7 +14,7 @@ blind_reimplementation = 2026-12-10
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; past five inputs the last three pick one of eight cells in two rows; a steered constant half walks a lane where no read test fires; where the leading inputs leave two tables, one walk finds which, the pointer circles back to a backquote and a second walk starts there"
+qualification = "each read moves the data pointer 0 or its own offset to the right, so the column is the row index and the last move lands on its table cell; past five inputs the last three pick one of eight cells in two rows; a steered constant half walks a lane where no read test fires; where the leading inputs leave two tables, one walk finds which, the pointer circles back to a backquote and a second walk starts there; a table few states answer is walked by one block a state over the inputs, read into a column in any named order"
 
 [evidence]
 version = 1
