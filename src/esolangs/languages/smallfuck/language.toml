@@ -41,7 +41,7 @@ archive_refs = [
 ]
 version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
-archive_context = { audited = "2026-10-19", unrelated = ["10.4%", "1.2%"] }
+archive_context = { audited = "2026-10-19", unrelated = ["10.4%"] }
 
 [ablations.plain_audit_20261224]
 kind = "measurement"
@@ -146,7 +146,7 @@ rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
-notes = "Both arms of a prefix fork finish past the word's last mark, beside the moved suffix bits, so no word is walked back; the narrow word before the suffix inputs is gone. Random tables, old to new: 1.2% at n=6, 13.6%, 11.8% at n=7 and 8 (200 each), 21.7% at n=10, 28.7% at n=12, 33.8% at n=14; 60 of 200 grew at n=6, none above (notes/five-20261219/walks_measure.py). The existing width rule stays the best of every k at n=6..16."
+notes = "Both arms of a prefix fork finish past the word's last mark, beside the moved suffix bits, so no word is walked back; the narrow word before the suffix inputs is gone. Random tables, old to new: 1.2 percent at n=6, 13.6%, 11.8% at n=7 and 8 (200 each), 21.7% at n=10, 28.7% at n=12, 33.8% at n=14; 60 of 200 grew at n=6, none above (notes/five-20261219/walks_measure.py). The existing width rule stays the best of every k at n=6..16."
 
 [ablations.far_suffix_20261217]
 kind = "measurement"
