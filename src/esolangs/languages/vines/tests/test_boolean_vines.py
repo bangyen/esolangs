@@ -4,8 +4,18 @@ import pytest
 
 import esolangs
 from esolangs.generation.machine import machine
+from esolangs.generation.projection import (
+    counted_lookups,
+    input_weights,
+    signed_lookups,
+)
 from esolangs.languages.vines.descriptor import PAIR
-from esolangs.languages.vines.generator import _drawn, _machine_grid, _machine_layouts
+from esolangs.languages.vines.generator import (
+    _counter,
+    _drawn,
+    _machine_grid,
+    _machine_layouts,
+)
 from esolangs.languages.vines.machine import coded, writes
 from tests.support.execution import run_observed as run
 
@@ -88,3 +98,39 @@ def test_each_move_is_written_once() -> None:
         if to
     }
     assert cells == moves
+
+
+def test_an_input_is_walked_once_a_unit_of_its_weight() -> None:
+    """Sums past, short of and between thresholds, by residue, signed, with gaps."""
+    for weights, answer in (
+        ((1, 2, 3, 1, 2, 3, 1), lambda s: s > 6),
+        ((2, 0, 3, 1, 0, 2), lambda s: s < 3),
+        ((3, 1, 2, 2, 1), lambda s: 2 < s < 7),
+        ((2, 4, 1, 3, 1), lambda s: s % 5 > 2),
+        ((2, -3, 0, 1, -2), lambda s: s > -1),
+    ):
+        n = len(weights)
+        table = _table(
+            lambda row, w=weights, f=answer, n=n: f(
+                sum(v for i, v in enumerate(w) if row >> (n - 1 - i) & 1)
+            ),
+            n,
+        )
+        projected = input_weights(table, n)
+        essential = [i for i, weight in enumerate(projected.weights) if weight]
+        drawn = 0
+        for lookup in (*counted_lookups(projected), *signed_lookups(projected)):
+            if (counter := _counter(lookup.table)) is None:
+                continue
+            steps = [lookup.weights[i] for i in essential]
+            for invert in (False, True):
+                layout = _drawn(
+                    *_machine_grid(
+                        n, essential, coded(counter), invert=invert, weights=steps
+                    )
+                )
+                _check(layout.source, table)
+                drawn += 1
+        assert drawn, weights
+    past_fifteen = "0" * 15 + "1"
+    assert _counter(past_fifteen) is None

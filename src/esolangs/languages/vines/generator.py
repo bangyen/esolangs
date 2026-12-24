@@ -19,7 +19,9 @@ order or their halves in step, from either end
 (:mod:`esolangs.generation.machine`), also races a walk.  The inputs and the
 machine's moves are written to cells of their own; one vine carries the state,
 a hex digit, and at each input reads its next state from the cell that the two
-address, seven rows of three characters an input.
+address, seven rows of three characters an input.  Where the table is by a
+weighted sum, an input is walked once a unit of its weight and the state counts
+(12 inputs weighing 1 to 3 past half: 8,762 -> 1,138 chars).
 
 Where the table is parts xored, one plane holds a small table for each and
 the reads run in turn, each one's vine the next's first input (three xored
@@ -34,13 +36,16 @@ Size:
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.machine import Machine, machines
 from esolangs.generation.projection import (
+    counted_lookups,
     essential_inputs,
+    input_weights,
     read_at,
+    signed_lookups,
     split_chains,
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -451,31 +456,43 @@ def _stamp(grid: _Grid, row: int, col: int, *lines: str) -> None:
 _STEP = ("\\||", "^\\|", "^ b", "* *", "q |", "/ |", " ||")
 #: The same where the right vine skips the cells a state's row keeps.
 _SKIP = (*_STEP[:4], "q b", "/ b", " |b")
+#: The same where the next step reads this input again.
+_AGAIN = (*_STEP[:2], "^ |", *_STEP[3:])
 #: The digit an answer sits at in its state's row.
 _ANSWER = 14
 
 
 def _machine_grid(
-    n: int, order: list[int], found: Machine, *, invert: bool
+    n: int,
+    order: list[int],
+    found: Machine,
+    *,
+    invert: bool,
+    weights: Sequence[int] = (),
 ) -> tuple[_Grid, list[int]]:
     """Draw a walk of the inputs ``order`` by ``found``, and the input columns.
 
     Row ``s`` of sixteen cells is state ``s``'s: its moves on 0 and F at those
     digits, its answer at E and stored inputs at 1 to 13.  One generation
     fills the plane, the next walks it.  ``invert`` stores the complement's
-    answers and NOTs the last read.
+    answers and NOTs the last read.  An input of ``weights`` is walked so many
+    times, by its complement where that is negative.
     """
+    weights = weights or [1] * len(order)
     grid: _Grid = {}
     _stamp(grid, 0, 1, f"{found.start:X}0", "|b", "|*")
     row = 3
-    for i in range(1, len(order) + 1):
-        _stamp(grid, row, 0, *(_STEP if (i + 1) % 13 else _SKIP))
-        row += len(_STEP)
+    for i, weight in enumerate(weights, 1):
+        for left in range(abs(weight) - 1, -1, -1):
+            step = _AGAIN if left else _STEP if (i + 1) % 13 else _SKIP
+            _stamp(grid, row, 0, *step)
+            row += len(step)
     # The last cell walked holds E, so the last read is the answer's.
     tail = "*oqd@" if invert else "*qd@"
     _stamp(grid, row, 0, "\\||", "^\\", "^", *tail)
     # The cells walked, as a state's row and a digit.
     place = {i: divmod(at, 13) for at, i in enumerate([*order, n])}
+    negated = {i for i, weight in zip(order, weights, strict=True) if weight < 0}
     col = 3
     inputs: list[int] = []
     for i in range(n + 1):
@@ -485,12 +502,14 @@ def _machine_grid(
             col += 1
             continue
         high, low = place[i]
-        col = _store(grid, col, "0" if i < n else f"{_ANSWER:X}", high, low + 1)
+        seed = "0" if i < n else f"{_ANSWER:X}"
+        more = "o@" if i in negated else "@"
+        col = _store(grid, col, seed, high, low + 1, more)
     constant = inputs.pop()
     assert grid[0, constant] == f"{_ANSWER:X}"
     for value, state, zero, one in writes(found):
         if zero:
-            col = _store(grid, col, f"{value:X}", state, 0, "d@" * one)
+            col = _store(grid, col, f"{value:X}", state, 0, "@" + "d@" * one)
         else:
             col = _store(grid, col, f"{value:X}", state - 1, 15)
     for state, answer in enumerate(found.answers):
@@ -501,13 +520,13 @@ def _machine_grid(
 
 
 def _store(
-    grid: _Grid, col: int, value: str, high: int, low: int, more: str = ""
+    grid: _Grid, col: int, value: str, high: int, low: int, more: str = "@"
 ) -> int:
     """Write ``value`` to cell ``16 * high + low``; return the next free column."""
     if high:
-        _stamp(grid, 0, col, f"{value}{high:X}{low:X}", "^ |", "|\\", "^", "@", *more)
+        _stamp(grid, 0, col, f"{value}{high:X}{low:X}", "^ |", "|\\", "^", *more)
         return col + 3
-    _stamp(grid, 0, col, f"{value}{low:X}", "^", "@", *more)
+    _stamp(grid, 0, col, f"{value}{low:X}", "^", *more)
     return col + 2
 
 
@@ -516,7 +535,7 @@ _STATES = 15
 
 
 def _machine_layouts(truth_table: str, least: int) -> Iterator[TemplateLayout]:
-    """Yield the state machines' layouts, unless none can be under ``least``."""
+    """Yield the machines' and counters' layouts, unless none can be under ``least``."""
     n = _validate_truth_table(truth_table)
     essential = essential_inputs(truth_table, n)
     k = len(essential)
@@ -527,6 +546,37 @@ def _machine_layouts(truth_table: str, least: int) -> Iterator[TemplateLayout]:
         walk = [essential[i] for i in order]
         invert = 2 * found.answers.count(True) > len(found.answers)
         yield _drawn(*_machine_grid(n, walk, coded(found), invert=invert))
+    # A counter takes more steps than inputs, and moves for two states.
+    if 28 * (k + 1) >= least:
+        return
+    projected = input_weights(truth_table, n)
+    lookups = [*counted_lookups(projected), *signed_lookups(projected)]
+    for lookup in dict.fromkeys(lookups):
+        counter = _counter(lookup.table)
+        steps = sum(map(abs, lookup.weights))
+        if counter is None or steps == k or 28 * steps >= least:
+            continue
+        # Counted over the essential inputs, in order.
+        weights = [lookup.weights[i] for i in essential]
+        invert = 2 * counter.answers.count(True) > len(counter.answers)
+        yield _drawn(
+            *_machine_grid(n, essential, coded(counter), invert=invert, weights=weights)
+        )
+
+
+def _counter(table: str) -> Machine | None:
+    """Return the machine counting to where ``table`` ends or repeats, or None.
+
+    A state is a count of ones: the last loops where the rest of the table is
+    one answer, or goes back to an earlier state where it repeats from there.
+    """
+    for states in range(2, min(_STATES, len(table)) + 1):
+        for back in range(states):
+            turn = states - back
+            if table[back:].startswith(table[back + turn :]):
+                moves = tuple(range(states)), (*range(1, states), back)
+                return Machine(moves, tuple(bit == "1" for bit in table[:states]), 0)
+    return None
 
 
 def _layout(truth_table: str) -> TemplateLayout:
