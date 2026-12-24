@@ -101,13 +101,13 @@ tests = [
 kind = "replay"
 baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
 witness = { arity = 5, rule = "parity" }
-source = { before = 77, after = 72, unit = "chars" }
+source = { before = 77, after = 59, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-04
+audited = 2026-12-24
 construction = "esolangs.languages.eval.generator:eval_request"
-notes = "Canonical repeated-subtree rule: the quasi-reduced diagram from subtree_ids, read in groups of levels. A group pushes the binary id of the subtable each (subtable, input setting) reaches and the shipped halving selects one entry by the staged id bits, then its inputs; = stages the entry for the next group. A dynamic program over each group's characters (2^(r+1)w + 5r) picks the groups; one group over every input is the lookup. It races the other builds on characters, ties to them. Means vs the baseline (seed 1847+n, 20 tables; narrow 8 from notes/narrow-scan-20261203): narrow n=5/6/7/8/10 -8.2/-8.2/-16.3/-43.7/-70.6%, 2n-one sparse 0/0/0/-1.6/-36.7%, random 0 throughout; 0 larger. Added state: at most w staged id bits beside the inputs. Script: notes/eval-shared-20261204/check_gen.py."
+notes = "Canonical repeated-subtree rule: the quasi-reduced diagram from subtree_ids, read in groups of levels. A group pushes the binary id of the subtable each (subtable, input setting) reaches and the shipped halving selects one entry by the staged id bits, then its inputs; = stages the entry for the next group. A dynamic program over each group's characters (2^(r+1)w + 5r) picks the groups; one group over every input is the lookup. It races the other builds on characters, ties to them. Means vs the baseline (seed 1847+n, 20 tables; narrow 8 from notes/narrow-scan-20261203): narrow n=5/6/7/8/10 -8.2/-8.2/-16.3/-43.7/-70.6%, 2n-one sparse 0/0/0/-1.6/-36.7%, random 0 throughout; 0 larger. Added state: at most w staged id bits beside the inputs. Script: notes/eval-shared-20261204/check_gen.py. First recorded at 77 -> 72 chars (2026-12-04, 50a015c74); later changes took the rest."
 
 [ablations.paired_entries]
 kind = "replay"

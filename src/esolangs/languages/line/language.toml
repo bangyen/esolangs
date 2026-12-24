@@ -53,11 +53,11 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 135786, after = 114802, unit = "codels" }
+source = { before = 135786, after = 107604, unit = "codels" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.line.generator:line_request"
 notes = "The tally strand held the outputs by count of ones on a symmetric table alone. A read now moves its class's weight in cells (generation.projection.counted_lookup) over the outputs by a count a class. Pixels at n=6, 8, 10: the first half's count above the second's 296,946 -> 150,426, 714,900 -> 208,030, 1,720,800 -> 254,180; the even inputs' above the odd ones' 296,622 -> 152,134, 761,100 -> 207,036, 1,814,100 -> 250,062; row divisible by 3 285,120 -> 154,208, 680,100 -> 208,598, 1,485,120 -> 250,772. Of 132 tables over random classes at n=2..7 76 shrank and none grew; 2,128 rows of those and the named ones ran right."
 

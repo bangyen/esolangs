@@ -75,25 +75,25 @@ notes = "The reduced diagram ran its reader along row 0, 15 cells an input, and 
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 4, rule = "random", seed = 1847 }
-source = { before = 6272, after = 3136, unit = "cells" }
+source = { before = 6272, after = 884, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-11-27
+audited = 2026-12-24
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
-notes = "The retired last vertical split entered either tail in one step and emitted 4,224 cells on this witness. The same layout covers all nonconstant tables with no extra path or state. On 64 random tables at each of n=7/8 (seed 1847 + arity), grid area fell 39.45%/38.55%. All arity-3 tables total 692088 to 451960 cells and 355584 to 234752 commands."
+notes = "The retired last vertical split entered either tail in one step and emitted 4,224 cells on this witness. The same layout covers all nonconstant tables with no extra path or state. On 64 random tables at each of n=7/8 (seed 1847 + arity), grid area fell 39.45%/38.55%. All arity-3 tables total 692088 to 451960 cells and 355584 to 234752 commands. Pairs packed, 6,272 -> 3,136 cells (2026-12-06, a084ad9af); later changes took the rest."
 
 [ablations.reduced_diagram]
 kind = "replay"
 baseline_revision = "9eae657f6e3f4ed0b609d0e45ad79b0c1f12ae7d"
 witness = { arity = 8, rule = "parity" }
-source = { before = 9928, after = 3888, unit = "cells" }
+source = { before = 9928, after = 544, unit = "cells" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-03
+audited = 2026-12-24
 construction = "esolangs.languages.bifunge.generator:bifunge_request"
-notes = "Canonical repeated-subtree rule: a reduced decision diagram (one node per distinct subtable, ranked by grid area before it is built) races the tree and the counted lattice by grid_rank. It is never larger: 200 random tables at each of n=7/8/10 (seed 1847 + arity) keep 25,152, 52,224 and 185,856 cells, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 58.9%/77.3%/90.0% at n=7/8/10; 2n-one sparse tables 30.4%/52.9%/77.3%. The lattice stays: it beats the diagram on 14,272 of 16,356 symmetric tables through n=12. All arity-3 tables total 451,624 to 444,568 cells. Added state: the per-level subtable map from subtree_ids of the bit-reversed table, since the stack pops the last input first."
+notes = "Canonical repeated-subtree rule: a reduced decision diagram (one node per distinct subtable, ranked by grid area before it is built) races the tree and the counted lattice by grid_rank. It is never larger: 200 random tables at each of n=7/8/10 (seed 1847 + arity) keep 25,152, 52,224 and 185,856 cells, 0 larger. Narrow tables (at most three subtables per level, notes/narrow-scan-20261203) fall 58.9%/77.3%/90.0% at n=7/8/10; 2n-one sparse tables 30.4%/52.9%/77.3%. The lattice stays: it beats the diagram on 14,272 of 16,356 symmetric tables through n=12. All arity-3 tables total 451,624 to 444,568 cells. Added state: the per-level subtable map from subtree_ids of the bit-reversed table, since the stack pops the last input first. First recorded at 9,928 -> 3,888 cells (2026-12-03, bc65f6b72); later changes took the rest."
 
 [ablations.paired_tree_leaves]
 kind = "replay"

@@ -151,11 +151,11 @@ notes = "Every 32-row packet sat in its own conditional, d;[%packet]?, six chara
 [ablations.ordered_formula_20261127]
 kind = "replay"
 baseline_revision = "e5932ef60e78a8a86d6c1928512607ffe24bd760"
-audited = 2026-11-27
+audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", before = 22, after = 19 }
+source = { unit = "chars", before = 22, after = 15 }
 scale = 1
 budget = 10
 band = "fast"
 construction = "esolangs.languages.false.generator:false_request"
-notes = "Split formulas in input order and derive the combine from the two halves. The direct formula already produces a bit. All arity-3 tables total 7523 to 7686 characters and 56722 to 55792 commands. The 64 random tables at each of arities 7 and 8 keep their source and sampled command totals."
+notes = "Split formulas in input order and derive the combine from the two halves. The direct formula already produces a bit. All arity-3 tables total 7523 to 7686 characters and 56722 to 55792 commands. The 64 random tables at each of arities 7 and 8 keep their source and sampled command totals. First recorded at 22 -> 20 chars (2026-11-27, bdcdfdfeb); later changes took the rest."

@@ -22,11 +22,11 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 467, after = 321, unit = "chars" }
+source = { before = 467, after = 289, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.markont.generator:markont_request"
 notes = "A counted book took one count of ones. A class is now a decimal place, its zeros following the input digit. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 644 -> 542, 1,091 -> 708, 2,076 -> 888, 4,279 -> 1,060; the even inputs' above the odd ones' 764 -> 541, 1,332 -> 707, 2,489 -> 887, 6,536 -> 1,059; row divisible by 3 807 -> 807, 1,339 -> 1,321, 2,576 -> 1,630, 7,072 -> 2,487. Of 10,749 corpus tables 1,768 programs changed, none longer, the best 60.0% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 79,616 rows ran right."
 

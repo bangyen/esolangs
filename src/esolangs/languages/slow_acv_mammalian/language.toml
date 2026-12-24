@@ -153,40 +153,40 @@ notes = "Current replay includes the common in-range print tail; original repair
 kind = "replay"
 baseline_revision = "9cc018fbf2367ba1c2ba5c647a2ea77448439613"
 witness = { arity = 8, rule = "parity" }
-source = { before = 138910, after = 57868, unit = "chars" }
+source = { before = 138910, after = 3249, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
-audited = 2026-12-13
+audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Replaced the 2 * len(tokens) + 8192 print-bank target in _emit (via shared _close_print_tail) and _mammalian_compact._Chain.emit with a two-pass closed-form estimate and (L * 126) // 100 + 3300 fallback. No extra construction path or state. Reduces n=4 random 1847 from 98,851 to 37,631 chars (2.63x), n=8 parity/and from 138,910 to 57,868 chars (2.40x), n=10 random 1847 from 260,455 to 130,644 chars (1.99x), and n=12 from 583,406 to 316,678 chars (1.84x)."
+notes = "Replaced the 2 * len(tokens) + 8192 print-bank target in _emit (via shared _close_print_tail) and _mammalian_compact._Chain.emit with a two-pass closed-form estimate and (L * 126) // 100 + 3300 fallback. No extra construction path or state. Reduces n=4 random 1847 from 98,851 to 37,631 chars (2.63x), n=8 parity/and from 138,910 to 57,868 chars (2.40x), n=10 random 1847 from 260,455 to 130,644 chars (1.99x), and n=12 from 583,406 to 316,678 chars (1.84x). First recorded at 138,910 -> 57,868 chars (2026-12-13, bdfd9f8e7); later changes took the rest."
 
 [ablations.exact_ballast]
 kind = "replay"
 baseline_revision = "c8c32d9fdae62e6fb1773127c321a1877f457adf"
 witness = { arity = 8, rule = "parity" }
-source = { before = 55703, after = 49516, unit = "chars" }
+source = { before = 55703, after = 3249, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
-audited = 2026-12-16
+audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Minimal spelling, exempt from the 10% bar (CONTRIBUTING.md:181): _chain_bound reserved an 817-token arm where arms run 100-238, so most levels carried one surplus stash chunk and ~255 never-executed pad SEEDs (the 0-branch jumps past them, the 1-branch lands after). _level now measures the fit and divides; no construction path added, net -28 lines. Random 1847 x40: n=7 -2.7%, n=8 -4.6%, n=10 -4.9%."
+notes = "Minimal spelling, exempt from the 10% bar (CONTRIBUTING.md:181): _chain_bound reserved an 817-token arm where arms run 100-238, so most levels carried one surplus stash chunk and ~255 never-executed pad SEEDs (the 0-branch jumps past them, the 1-branch lands after). _level now measures the fit and divides; no construction path added, net -28 lines. Random 1847 x40: n=7 -2.7%, n=8 -4.6%, n=10 -4.9%. First recorded at 55,703 -> 49,516 chars (2026-12-16, 606d27c2a); later changes took the rest."
 
 [ablations.lean_merge]
 kind = "replay"
 baseline_revision = "1d0657edc926f181ef8c053a4f015c486fac8e71"
 witness = { arity = 8, rule = "parity" }
-source = { before = 49516, after = 34566, unit = "chars" }
+source = { before = 49516, after = 3249, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "The merge demanded equal hops, so the arm appended a ~253 tuning byte and the level padded a whole extra window: ~780 tokens a level, half never executed. A closing solve sets the head from the sum alone, so equal sums suffice: the 0-branch leads SEED DIGEST EXCRETE (appends 49) and the arm DIGEST EXCRETE (48), and the level merges at the earliest address both trampolines reach. Removes _settle's tuning byte and the window-end merge; adds no state. Size is table-independent; 200 random tables: n=7 45,258 -> 35,353 (21.9%), n=8 53,163 -> 38,330 (27.9%); n=12 -17.5%, n=16 -2.2%. Smaller at every n=1..16 in all four 256-cell dialects."
+notes = "The merge demanded equal hops, so the arm appended a ~253 tuning byte and the level padded a whole extra window: ~780 tokens a level, half never executed. A closing solve sets the head from the sum alone, so equal sums suffice: the 0-branch leads SEED DIGEST EXCRETE (appends 49) and the arm DIGEST EXCRETE (48), and the level merges at the earliest address both trampolines reach. Removes _settle's tuning byte and the window-end merge; adds no state. Size is table-independent; 200 random tables: n=7 45,258 -> 35,353 (21.9%), n=8 53,163 -> 38,330 (27.9%); n=12 -17.5%, n=16 -2.2%. Smaller at every n=1..16 in all four 256-cell dialects. First recorded at 49,516 -> 34,566 chars (2026-12-17, 9233600a7); later changes took the rest."
 
 [ablations.horner_runs]
 kind = "replay"
@@ -204,11 +204,11 @@ notes = "The Horner arm doubled array 0's sum before every read, so its 2^n slot
 kind = "replay"
 baseline_revision = "a56a0c8f833911bb001a63fec3044616b363593d"
 witness = { arity = 8, rule = "parity" }
-source = { before = 31215, after = 6372, unit = "chars" }
+source = { before = 31215, after = 3249, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
-notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EXCRETE on array 0 appends its sum (doubling it) and ACCEPT at acc 48, the sum of array 2 doubled four times, appends the bit, so array 0's sum is base + row and the dispatch lands on the row's slot with no read levels or pools (16 tokens an input).  The table leads behind a jump that doubles one array (first doubling past the table and a 48-token tail); the toggle tail dispatches on array 0.  Table-independent: 3,220 chars at n=2 to 6,372 at n=8 (I/O 256: 6,330), against maxima 11,363..32,523; n=7 28,858 -> 5,033 (82.6%), n=8 79.6%.  Every row of two tables run at n=2..8 in all four 256-cell dialects (notes/gap-reattempt/sacv/arm_check.py).  From nine the all-ones row's doubled sums wrap the I/O modulus (258 distinct final sums for 512 rows), so n>=9 keeps the chain."
+notes = "Through eight inputs a Horner arm races every 256-cell build: DIGEST EXCRETE on array 0 appends its sum (doubling it) and ACCEPT at acc 48, the sum of array 2 doubled four times, appends the bit, so array 0's sum is base + row and the dispatch lands on the row's slot with no read levels or pools (16 tokens an input).  The table leads behind a jump that doubles one array (first doubling past the table and a 48-token tail); the toggle tail dispatches on array 0.  Table-independent: 3,220 chars at n=2 to 6,372 at n=8 (I/O 256: 6,330), against maxima 11,363..32,523; n=7 28,858 -> 5,033 (82.6%), n=8 79.6%.  Every row of two tables run at n=2..8 in all four 256-cell dialects (notes/gap-reattempt/sacv/arm_check.py).  From nine the all-ones row's doubled sums wrap the I/O modulus (258 distinct final sums for 512 rows), so n>=9 keeps the chain. First recorded at 31,215 -> 6,372 chars (2026-12-20, 83924a19a); later changes took the rest."

@@ -59,11 +59,11 @@ plain_rewrite = 2026-10-30
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 112, after = 86, unit = "chars" }
+source = { before = 112, after = 79, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.boolfuck.generator:boolfuck_request"
 notes = "The table was indexed by binary places, or walked by the count of ones on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 234 -> 130, 610 -> 182, 1,886 -> 241, 6,577 -> 307; the even inputs' above the odd ones' 236 -> 133, 619 -> 186, 1,879 -> 246, 6,594 -> 313; row divisible by 3 241 -> 134, 616 -> 186, 1,867 -> 244, 6,406 -> 310. Of 10,749 corpus tables 4,034 programs changed, none longer, the best 68.7% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 154,376 rows ran right."
 

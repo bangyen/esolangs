@@ -43,14 +43,14 @@ archive_context = { audited = "2026-11-02" }
 kind = "replay"
 baseline_revision = "ad2817221c98955f88a2a34e98a116980e855da3"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 33170, after = 2768, unit = "chars" }
+source = { before = 33170, after = 1926, unit = "chars" }
 rows = [0, 1, 341, 1023]
 budget = 25
 band = "fast"
 scale = 1
-audited = 2026-12-06
+audited = 2026-12-24
 construction = "esolangs.languages.quassaunt.generator:quassaunt_request"
-notes = "Store both child IDs per residual and load them together. The shared step swaps children on zero and drops the unused ID. On the 12-input audit table source falls from 105104 to 22886 chars. A one-record startup avoids two stores per state."
+notes = "Store both child IDs per residual and load them together. The shared step swaps children on zero and drops the unused ID. On the 12-input audit table source falls from 105104 to 22886 chars. A one-record startup avoids two stores per state. First recorded at 33,170 -> 7,774 chars (2026-12-06, f26ead42c); later changes took the rest."
 
 [ablations.named_chunks_20261217]
 kind = "replay"

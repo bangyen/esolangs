@@ -24,13 +24,13 @@ notes = "compact four-row decoder: 769 chars, previously 797 against 1378 unpack
 kind = "replay"
 baseline_revision = "c96463fac6bba5c92870022ddb2d51b954e04713"
 witness = { arity = 16, rule = "random", seed = 1847 }
-source = { before = 19692, after = 12280, unit = "chars" }
+source = { before = 19692, after = 12275, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.globe.generator:globe_request"
-notes = "A name is a cased letter and an optional subscript. Only 48 blocks had a bare letter, so most of the 240 eight-row blocks took two characters and saved nothing on four-row ones. Accented Latin letters name all of them in one. Random tables save 8.0, 37.6, 40.5 and 42.4% at n=15..18, toward 50%; smaller tables are unchanged."
+notes = "A name is a cased letter and an optional subscript. Only 48 blocks had a bare letter, so most of the 240 eight-row blocks took two characters and saved nothing on four-row ones. Accented Latin letters name all of them in one. Random tables save 8.0, 37.6, 40.5 and 42.4% at n=15..18, toward 50%; smaller tables are unchanged. First recorded at 19,692 -> 12,280 chars (2026-12-20, 8844c51c5); later changes took the rest."
 
 [audits]
 blind_reimplementation = 2026-12-02

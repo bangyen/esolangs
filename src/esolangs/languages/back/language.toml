@@ -52,14 +52,14 @@ archive_context = { audited = "2026-10-27" }
 kind = "replay"
 baseline_revision = "157b9af3496230b1159345623295306ab4ba9732"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 13344, after = 11856, unit = "cells" }
+source = { before = 13344, after = 5841, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
 scale = 1
-audited = 2026-12-06
+audited = 2026-12-24
 construction = "esolangs.languages.back.generator:back_request"
-notes = "Reuse the existing fall-through planner at the six-level frontier. Cache each sparse comb between fold measurement and emission. The area race keeps the old layouts for tables that do not benefit. Over 201 random tables, mean area saved was 11.0%, 12.5%, and 11.9% at n=10, 11, and 12."
+notes = "Reuse the existing fall-through planner at the six-level frontier. Cache each sparse comb between fold measurement and emission. The area race keeps the old layouts for tables that do not benefit. Over 201 random tables, mean area saved was 11.0%, 12.5%, and 11.9% at n=10, 11, and 12. First recorded at 13,344 -> 11,856 cells (2026-12-06, 3f901dde9); later changes took the rest."
 
 [ablations.fresh_chunks]
 kind = "replay"
@@ -104,14 +104,14 @@ notes = "The chunk route drew its top tree growing east, so the tree's indent wa
 kind = "replay"
 baseline_revision = "d92feb9df10d04d3e0cdfbf9d41e3b1b19d4b5fd"
 witness = { arity = 12, rule = "or" }
-source = { before = 2009, after = 1007, unit = "cells" }
+source = { before = 2009, after = 80, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 2048, 4095]
 scale = 1
-audited = 2026-12-21
+audited = 2026-12-24
 construction = "esolangs.languages.back.generator:back_request"
-notes = "The chunk race tried widths (levels-1)//2 +- 1; width 1 also races now. It wins where the top subtrees are mostly constant: or area falls 5.7, 9.9, 43.9, 42.2, 48.4, 49.9% at n=7..12 (nor 6.7, 10.7, then as and), and from n=9 and 35.2, 34.0, 48.1, 49.6% (nand as or); characters 22.7-68.4%. 400 random tables at n=7, 8 (seed 5000+n) and parity, majority at n=5..12 are byte-identical. Every row checked at n=7..12. Scripts: notes/research-scan/back_force.py."
+notes = "The chunk race tried widths (levels-1)//2 +- 1; width 1 also races now. It wins where the top subtrees are mostly constant: or area falls 5.7, 9.9, 43.9, 42.2, 48.4, 49.9% at n=7..12 (nor 6.7, 10.7, then as and), and from n=9 and 35.2, 34.0, 48.1, 49.6% (nand as or); characters 22.7-68.4%. 400 random tables at n=7, 8 (seed 5000+n) and parity, majority at n=5..12 are byte-identical. Every row checked at n=7..12. Scripts: notes/research-scan/back_force.py. First recorded at 2,009 -> 1,007 cells (2026-12-21, 34dca505c); later changes took the rest."
 
 [audits]
 blind_reimplementation = 2026-10-30

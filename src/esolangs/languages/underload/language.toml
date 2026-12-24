@@ -53,13 +53,13 @@ notes = "A table at most 15 states answer, the inputs read from the last, walks 
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 75, after = 53, unit = "chars" }
+source = { before = 75, after = 47, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.underload.generator:underload_request"
-notes = "Selectors were doubled up to binary places, or left single on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 166 -> 85, 331 -> 122, 914 -> 155, 3,040 -> 202; the even inputs' above the odd ones' 171 -> 85, 385 -> 122, 1,108 -> 155, 3,744 -> 202; row divisible by 3 168 -> 93, 392 -> 138, 1,200 -> 175, 4,320 -> 242. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 46.8% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right."
+notes = "Selectors were doubled up to binary places, or left single on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 166 -> 85, 331 -> 122, 914 -> 155, 3,040 -> 202; the even inputs' above the odd ones' 171 -> 85, 385 -> 122, 1,108 -> 155, 3,744 -> 202; row divisible by 3 168 -> 93, 392 -> 138, 1,200 -> 175, 4,320 -> 242. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 46.8% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right. First recorded at 75 -> 53 chars (2026-12-23, 8ef790b75); later changes took the rest."
 
 [ablations.coded_entries]
 kind = "replay"
@@ -77,26 +77,26 @@ notes = "An entry held one answer, (0), (1) or : for a repeat, two chars on aver
 kind = "replay"
 baseline_revision = "590a68dc999c5e6ee1c8ab64907793a3a081ef45"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 6118, after = 2233, unit = "chars" }
+source = { before = 6118, after = 1138, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-16
+audited = 2026-12-24
 construction = "esolangs.languages.underload.generator:underload_request"
-notes = "A drop list races the carried tree: selectors (~~)/(~!) are doubled per place into r copies of ~! and appended to the entries, pushed last-first with repeats as ':', so running them drops r entries under a dummy. 200 seeded random tables (notes/ul/bar.py): 157,504 -> 69,692 chars at n=7 (55.8%), 307,236 -> 125,068 at n=8 (59.3%). The tree won structured tables (n=10 and 157) until 2026-12-22, when it left the default width for changing the selector pair by table (n=10 and 438). Executed through the public API: every table through n=3 on every row, sampled tables and rows to n=12 at default and width 7, 9,896 runs, 0 wrong; a mutant pushing entries unreversed failed 18/40 rows."
+notes = "A drop list races the carried tree: selectors (~~)/(~!) are doubled per place into r copies of ~! and appended to the entries, pushed last-first with repeats as ':', so running them drops r entries under a dummy. 200 seeded random tables (notes/ul/bar.py): 157,504 -> 69,692 chars at n=7 (55.8%), 307,236 -> 125,068 at n=8 (59.3%). The tree won structured tables (n=10 and 157) until 2026-12-22, when it left the default width for changing the selector pair by table (n=10 and 438). Executed through the public API: every table through n=3 on every row, sampled tables and rows to n=12 at default and width 7, 9,896 runs, 0 wrong; a mutant pushing entries unreversed failed 18/40 rows. First recorded at 6,118 -> 2,233 chars (2026-12-16, a087f2dbf); later changes took the rest."
 
 [ablations.list_tree]
 kind = "replay"
 baseline_revision = "6a0462db81b066a5af80c18082e789dd404833ce"
 witness = { arity = 8, rule = "and" }
-source = { before = 206, after = 159, unit = "chars" }
+source = { before = 206, after = 68, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-22
+audited = 2026-12-24
 construction = "esolangs.languages.underload.generator:underload_request"
-notes = "A decision tree on the list pair races the lists: node (B)~(!A)~()~^!^ (notes/uniform-pairs/node_search.py), a leaf pushes its bit and the one S prints it over leftover selectors, so a leaf child skips the drop. AND/NAND 157 -> 140 at n=7 (10.8%), 206 -> 159 at n=8 (22.8%), 438 -> 197 at n=10; OR/NOR 158 -> 146 (7.6%), 207 -> 166 (19.8%), 439 -> 206. The AND family qualifies; parity, majority, thresh2 and 200 random tables a size unchanged (notes/uniform-pairs/list_tree.py). 20 of 4,012 corpus programs changed, none longer, 2,304 rows correct."
+notes = "A decision tree on the list pair races the lists: node (B)~(!A)~()~^!^ (notes/uniform-pairs/node_search.py), a leaf pushes its bit and the one S prints it over leftover selectors, so a leaf child skips the drop. AND/NAND 157 -> 140 at n=7 (10.8%), 206 -> 159 at n=8 (22.8%), 438 -> 197 at n=10; OR/NOR 158 -> 146 (7.6%), 207 -> 166 (19.8%), 439 -> 206. The AND family qualifies; parity, majority, thresh2 and 200 random tables a size unchanged (notes/uniform-pairs/list_tree.py). 20 of 4,012 corpus programs changed, none longer, 2,304 rows correct. First recorded at 206 -> 159 chars (2026-12-21, 0bddec31d); later changes took the rest."
 
 [interpreter_ablations]
 archive_refs = [

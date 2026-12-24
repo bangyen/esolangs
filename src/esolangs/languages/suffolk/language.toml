@@ -102,13 +102,13 @@ unit = "characters"
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 806, after = 615, unit = "chars" }
+source = { before = 806, after = 497, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.suffolk.generator:suffolk_request"
-notes = "One cell summed the ones of a symmetric table. Each class now has a sum cell, read its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 1,081 -> 784, 1,896 -> 950, 3,778 -> 1,124, 10,566 -> 1,306; the even inputs' above the odd ones' 1,114 -> 784, 2,023 -> 950, 4,383 -> 1,124, 12,741 -> 1,306; row divisible by 3 1,209 -> 810, 2,404 -> 994, 5,906 -> 1,177, 19,464 -> 1,404. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 58.4% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right."
+notes = "One cell summed the ones of a symmetric table. Each class now has a sum cell, read its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 1,081 -> 784, 1,896 -> 950, 3,778 -> 1,124, 10,566 -> 1,306; the even inputs' above the odd ones' 1,114 -> 784, 2,023 -> 950, 4,383 -> 1,124, 12,741 -> 1,306; row divisible by 3 1,209 -> 810, 2,404 -> 994, 5,906 -> 1,177, 19,464 -> 1,404. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 58.4% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right. First recorded at 806 -> 615 chars (2026-12-23, 8ef790b75); later changes took the rest."
 
 [ablations.quarter_sweep_20261220]
 kind = "replay"

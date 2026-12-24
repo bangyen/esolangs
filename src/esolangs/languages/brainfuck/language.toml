@@ -124,13 +124,13 @@ tests = [
 kind = "replay"
 baseline_revision = "61512427177c2f1b32cf56ab636b478d8f89e279"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 145, after = 110, unit = "chars" }
+source = { before = 145, after = 93, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.brainfuck.generator:brainfuck_request"
-notes = "The counted walk took one stride a matching input, on a symmetric or one-row table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a raw input is added its weight over, the offset takes the 48s off at once, and the walk spends the weighted sum over the answers by a count a class, while that index fits a byte (brainfuck.lookup.classed_lookup, shared with oBrainfuck). Chars at n=6, 8, 10, 12: the first half's count above the second's 206 -> 141, 461 -> 194, 1,303 -> 242, 3,889 -> 272; the even inputs' above the odd ones' 218 -> 135, 476 -> 186, 1,326 -> 232, 4,225 -> 260; row divisible by 3 222 -> 143, 472 -> 195, 1,285 -> 241, 4,176 -> 270; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,080 programs changed, their 51,580 rows right, every one shorter (best 44.1%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every weight flattened to 1 reads 00010101 row 3 wrong."
+notes = "The counted walk took one stride a matching input, on a symmetric or one-row table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a raw input is added its weight over, the offset takes the 48s off at once, and the walk spends the weighted sum over the answers by a count a class, while that index fits a byte (brainfuck.lookup.classed_lookup, shared with oBrainfuck). Chars at n=6, 8, 10, 12: the first half's count above the second's 206 -> 141, 461 -> 194, 1,303 -> 242, 3,889 -> 272; the even inputs' above the odd ones' 218 -> 135, 476 -> 186, 1,326 -> 232, 4,225 -> 260; row divisible by 3 222 -> 143, 472 -> 195, 1,285 -> 241, 4,176 -> 270; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,080 programs changed, their 51,580 rows right, every one shorter (best 44.1%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every weight flattened to 1 reads 00010101 row 3 wrong. First recorded at 145 -> 110 chars (2026-12-22, cba9a09ba); later changes took the rest."
 
 [ablations.raw_walk_20261220]
 kind = "replay"

@@ -63,11 +63,11 @@ notes = "An input is a call of n or y, and a state's call redefines both and o, 
 kind = "replay"
 baseline_revision = "ce580dde29b84e7d42aba4f01b4b6a10d7af79fd"
 witness = { arity = 6, rule = "random", seed = 1847 }
-source = { before = 446, after = 290, unit = "chars" }
+source = { before = 446, after = 242, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-11-27
+audited = 2026-12-24
 construction = "esolangs.languages.moar_cheese_3.generator:moar_cheese_3_request"
 notes = "The four packed symbols replace individual answers. Shared keep and drop definitions are applied at each half boundary. The final dispatch decodes the sole pair. The popcount queue is shorter whenever it applies. On 64 random tables per arity with seed 1847 + arity, source fell 30.94% at 7 and 38.31% at 8. Arity-3 totals grew from 38068 to 43504 chars and fell from 135840 to 115040 commands. The witness was 352 before shared_runs."
 

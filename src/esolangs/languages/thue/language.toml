@@ -53,12 +53,12 @@ archive_context = {  }
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 203, after = 119, unit = "chars" }
+source = { before = 203, after = 117, unit = "chars" }
 seed = 0
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.thue.generator:thue_request"
 notes = "A rule a count matched the ones of a symmetric table, X by X. Each set input now strips its weight from a table of the outputs, an entry a character. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; the even inputs' above the odd ones' 251 -> 131, 323 -> 143, 422 -> 157, 548 -> 173; row divisible by 3 251 -> 131, 309 -> 143, 363 -> 157, 417 -> 173. Of 10,749 corpus tables 3,976 programs changed, none longer, the best 56.6% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 153,632 rows ran right."
 

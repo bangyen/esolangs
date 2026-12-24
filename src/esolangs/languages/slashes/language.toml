@@ -113,13 +113,13 @@ tests = [
 kind = "replay"
 baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 665, after = 311, unit = "chars" }
+source = { before = 665, after = 271, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-04
+audited = 2026-12-24
 construction = "esolangs.languages.slashes.generator:slashes_request"
-notes = "Canonical repeated-subtree rule: a subtable spelled in two distinct parents' halves gets a one-character symbol and a /s/halves/ rule ahead of the program once len*(uses-1) > uses+4, so it is never larger (uses undercounts occurrences). Parents' rules come first, each rewriting its symbol where earlier ones put it; then the literal program runs unchanged. Means at n=5/6/7/8/10 (seed 1847+n, 20 tables): random -11.7/-27.1/-42.3/-53.0/-69.4%, 2n-one sparse -13.9/-29.9/-50.0/-66.7/-87.1%, narrow (notes/narrow-scan-20261203) -19.3/-35.8/-52.8/-69.1/-80.2%; 0 larger. Row rules through n=4 are unchanged. Added state: none; 50 symbol characters, past which the rules already made are kept unless the literal is shorter (n=14 random 1847: literal 36,918, kept 8,293 chars)."
+notes = "Canonical repeated-subtree rule: a subtable spelled in two distinct parents' halves gets a one-character symbol and a /s/halves/ rule ahead of the program once len*(uses-1) > uses+4, so it is never larger (uses undercounts occurrences). Parents' rules come first, each rewriting its symbol where earlier ones put it; then the literal program runs unchanged. Means at n=5/6/7/8/10 (seed 1847+n, 20 tables): random -11.7/-27.1/-42.3/-53.0/-69.4%, 2n-one sparse -13.9/-29.9/-50.0/-66.7/-87.1%, narrow (notes/narrow-scan-20261203) -19.3/-35.8/-52.8/-69.1/-80.2%; 0 larger. Row rules through n=4 are unchanged. Added state: none; 50 symbol characters, past which the rules already made are kept unless the literal is shorter (n=14 random 1847: literal 36,918, kept 8,293 chars). First recorded at 665 -> 311 chars (2026-12-04, 50a015c74); later changes took the rest."
 
 [ablations.ignored_slot_recognition_20261104]
 kind = "measurement"

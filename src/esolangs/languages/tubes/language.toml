@@ -156,7 +156,7 @@ blind_reimplementation = 2026-11-27
 kind = "replay"
 baseline_revision = "4e14acf39a6484e50e807b77ae5ddb4ab7c089b0"
 witness = { arity = 12, rule = "parity" }
-source = { before = 159, after = 110, unit = "cells" }
+source = { before = 159, after = 99, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]

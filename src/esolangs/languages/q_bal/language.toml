@@ -112,13 +112,13 @@ notes = "Test the projected table for parity or its complement. A sum gives the 
 kind = "replay"
 baseline_revision = "7b3c42f6569a6d784873626bd2c570810c807d4f"
 witness = { arity = 8, rule = "and" }
-source = { before = 81, after = 59, unit = "chars" }
+source = { before = 81, after = 38, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-22
+audited = 2026-12-24
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
-notes = "The table integer also races its non-adjacent form as 2^k terms, every + term before the - terms (- binds looser than +; interleaved, thresh2 at n=7 read 2 rows wrong). AND's integer is 2^(T-1), shipped as a decimal times 2^64. AND 73 -> 52 (28.8%) at n=7, 81 -> 59 (27.2%) at n=8; NAND 80 -> 56, 89 -> 63; OR 80 -> 56, 87 -> 63; thresh2 126 -> 94 at n=8, 219 -> 121 at n=10; NOR, parity, majority and random unchanged. Sparse tables of 1-8 ones or zeros at n=7, 8: 100 of 120 changed, 18.6% shorter, all rows correct (notes/research-scan/qbal_powers.py). Corpus: 46 of 4,012 changed, none longer, 4,704 rows correct."
+notes = "The table integer also races its non-adjacent form as 2^k terms, every + term before the - terms (- binds looser than +; interleaved, thresh2 at n=7 read 2 rows wrong). AND's integer is 2^(T-1), shipped as a decimal times 2^64. AND 73 -> 52 (28.8%) at n=7, 81 -> 59 (27.2%) at n=8; NAND 80 -> 56, 89 -> 63; OR 80 -> 56, 87 -> 63; thresh2 126 -> 94 at n=8, 219 -> 121 at n=10; NOR, parity, majority and random unchanged. Sparse tables of 1-8 ones or zeros at n=7, 8: 100 of 120 changed, 18.6% shorter, all rows correct (notes/research-scan/qbal_powers.py). Corpus: 46 of 4,012 changed, none longer, 4,704 rows correct. First recorded at 81 -> 59 chars (2026-12-22, 058257517); later changes took the rest."
 
 [audits]
 trick_prototype = 2026-11-27

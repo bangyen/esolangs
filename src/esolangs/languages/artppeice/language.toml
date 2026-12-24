@@ -51,11 +51,11 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 653, after = 605, unit = "chars" }
+source = { before = 653, after = 593, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
 notes = "The counter's words a 1 sends were binary places, or 1 each on a symmetric table. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 1,161 -> 884, 1,755 -> 1,056, 2,507 -> 1,353, 4,345 -> 1,549; the even inputs' above the odd ones' 1,161 -> 884, 1,755 -> 1,056, 2,507 -> 1,353, 4,345 -> 1,549; row divisible by 3 1,161 -> 884, 1,755 -> 1,056, 2,409 -> 1,353, 4,247 -> 1,549. Of 10,749 corpus tables 3,388 programs changed, none longer, the best 43.8% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 105,520 rows ran right."
 
@@ -74,14 +74,14 @@ notes = "Shipped (skip counter beside the table, ceil(n/4) entries a pass): 1,17
 kind = "replay"
 baseline_revision = "59efbb5ad66486f673de5b85ff23cd6c60e3f998"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5486, after = 3593, unit = "chars" }
+source = { before = 5486, after = 3037, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-16
+audited = 2026-12-24
 construction = "esolangs.languages.artppeice.generator:artppeice_request"
-notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each copy dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. Seeded random tables (notes/art/bar.py) fall 9.1% at n=7 (200), 16.0% at n=8 (200), 34.5% at n=10, 42.9% at n=12, 47.1% at n=14: still growing at n=8, so judged through the peak. n=16 random 1847: 264,095 -> 135,547. The constant-quarter fold (_quarter, _matched, _quarters) is retired: on 240 constant-quarter tables at n=4..13 it never shipped, split wins every n=3/4 table, and with three essential inputs its doubled copies lose to split. Executed: every table through n=3 and sampled tables to n=12, 12,440 runs, 0 wrong; an unreversed-group mutant fails 29/60 rows."
+notes = "From four essential inputs the k=floor((m-2)/2) lowest offset the table by their index (fillers routed into T while it stands in for the counter) and each copy dequeues a reversed group of 2^k entries, so the counter carries T/2^k words. Seeded random tables (notes/art/bar.py) fall 9.1% at n=7 (200), 16.0% at n=8 (200), 34.5% at n=10, 42.9% at n=12, 47.1% at n=14: still growing at n=8, so judged through the peak. n=16 random 1847: 264,095 -> 135,547. The constant-quarter fold (_quarter, _matched, _quarters) is retired: on 240 constant-quarter tables at n=4..13 it never shipped, split wins every n=3/4 table, and with three essential inputs its doubled copies lose to split. Executed: every table through n=3 and sampled tables to n=12, 12,440 runs, 0 wrong; an unreversed-group mutant fails 29/60 rows. First recorded at 5,486 -> 3,593 chars (2026-12-16, 590a68dc9); later changes took the rest."
 
 [resource_evidence]
 version = 3

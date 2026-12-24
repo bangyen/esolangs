@@ -114,13 +114,13 @@ notes = "The counted walk moved the tested bit 3 cells a 1 only when every essen
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 3104, after = 2586, unit = "chars" }
+source = { before = 3104, after = 2583, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
-notes = "A quarter of the program was strides. A planted 1 on the sentinel lane now heads each group of pairs, so a seven-character run crosses one; its flag tells the final walk to pass. Full random tables save 5.9% at n=8, 11.9% at n=9, 16.7% at n=10, 22.4% at n=12 and 23.9% at n=13."
+notes = "A quarter of the program was strides. A planted 1 on the sentinel lane now heads each group of pairs, so a seven-character run crosses one; its flag tells the final walk to pass. Full random tables save 5.9% at n=8, 11.9% at n=9, 16.7% at n=10, 22.4% at n=12 and 23.9% at n=13. First recorded at 3,104 -> 2,586 chars (2026-12-19, 7441127af); later changes took the rest."
 
 [ablations.two_numbers_20261224]
 kind = "measurement"

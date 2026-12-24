@@ -84,13 +84,13 @@ construction = "esolangs.languages.hot.generator:hot_request"
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 109, after = 72, unit = "chars" }
+source = { before = 109, after = 62, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.hot.generator:hot_request"
-notes = "Church pairs held the outputs by count of ones on a symmetric table alone. A flat list, one atom an output, now drops a weight an input 0, symmetric tables included. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 196 -> 120, 314 -> 156, 720 -> 194, 1,731 -> 234; the even inputs' above the odd ones' 196 -> 150, 314 -> 228, 720 -> 322, 1,793 -> 432; row divisible by 3 196 -> 150, 305 -> 228, 399 -> 322, 493 -> 432. Of 10,749 corpus tables 2,316 programs changed, none longer, the best 62.2% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 102,888 rows ran right."
+notes = "Church pairs held the outputs by count of ones on a symmetric table alone. A flat list, one atom an output, now drops a weight an input 0, symmetric tables included. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 196 -> 120, 314 -> 156, 720 -> 194, 1,731 -> 234; the even inputs' above the odd ones' 196 -> 150, 314 -> 228, 720 -> 322, 1,793 -> 432; row divisible by 3 196 -> 150, 305 -> 228, 399 -> 322, 493 -> 432. Of 10,749 corpus tables 2,316 programs changed, none longer, the best 62.2% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 102,888 rows ran right. First recorded at 109 -> 82 chars (2026-12-23, 8ef790b75); later changes took the rest."
 
 [ablations.lookup]
 kind = "replay"

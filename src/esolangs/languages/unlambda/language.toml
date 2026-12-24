@@ -44,26 +44,26 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 154, after = 143, unit = "chars" }
+source = { before = 154, after = 113, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "A read dropped one output on a symmetric table alone. A numeral now repeats it its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; the even inputs' above the odd ones' 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; row divisible by 3 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670. Of 10,749 corpus tables 246 programs changed, none longer, the best 12.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 32,904 rows ran right."
+notes = "A read dropped one output on a symmetric table alone. A numeral now repeats it its weight over. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; the even inputs' above the odd ones' 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670; row divisible by 3 272 -> 253, 534 -> 386, 1,372 -> 495, 4,514 -> 670. Of 10,749 corpus tables 246 programs changed, none longer, the best 12.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 32,904 rows ran right. First recorded at 154 -> 143 chars (2026-12-23, 8ef790b75); later changes took the rest."
 
 [ablations.pair_tree]
 kind = "replay"
 baseline_revision = "ea7065b3ca8bd3745a2c6e23914baaf4ad7b629b"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 14006, after = 9001, unit = "chars" }
+source = { before = 14006, after = 1372, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
 scale = 1
-audited = 2026-12-13
+audited = 2026-12-24
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 13T + 35n - 9 from n=6."
+notes = "Added path: _pair_tree encodes the diagram as pure SKI pairs ````s``si`kZ`kO (11 chars/internal node, 2 chars/leaf) fed by n call/cc selectors (34 chars each), racing the bound-promise tree from n=6 (which stays for structured tables and below n=6). Added state: none. Reduces n=10 random 1847 from 14,006 to 9,001 chars (1.56x), n=12 from 54,321 to 34,266 chars (1.59x), and lowers the scaling ceiling from 1041T/64 - 21 to 13T + 35n - 9 from n=6. First recorded at 14,006 -> 9,001 chars (2026-12-13, bdfd9f8e7); later changes took the rest."
 
 [ablations.one_char_pairs]
 kind = "replay"
@@ -82,14 +82,14 @@ notes = "The pair list spent two characters on ?1 and ?0 and 12w+38 on the index
 kind = "replay"
 baseline_revision = "9c21d35afc961b1dafdf1015f69679bd369e5848"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 30770, after = 6265, unit = "chars" }
+source = { before = 30770, after = 4514, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 1365, 4095]
 scale = 1
-audited = 2026-12-16
+audited = 2026-12-24
 construction = "esolangs.languages.unlambda.generator:unlambda_request"
-notes = "Added path: _pair_list (raced from n=7) applies K^j of a pair selector to one element per row pair: k, i, ?1 or ?0 (0, 1, last input, its complement); K x y = x peels one K per element. j comes from n-1 reads applying K^(2^w) (twice^w k) or i. Added state: the K chain, 144T-192n+bl(n)+3729 workspace bits; steps go from poly n to ~20T. 1.25 chars/row on random tables: n=10 random 1847 7,993 to 2,141 chars (3.73x), n=12 30,770 to 6,265 (4.91x), n=16 491,292 to 83,725 (5.87x). A one-char complement element does not exist up to 5 tokens under this selector (notes/unl/notsearch.py); 2-3 argument selectors without the default-0 wrapper give no four-way split (notes/unl/search.py)."
+notes = "Added path: _pair_list (raced from n=7) applies K^j of a pair selector to one element per row pair: k, i, ?1 or ?0 (0, 1, last input, its complement); K x y = x peels one K per element. j comes from n-1 reads applying K^(2^w) (twice^w k) or i. Added state: the K chain, 144T-192n+bl(n)+3729 workspace bits; steps go from poly n to ~20T. 1.25 chars/row on random tables: n=10 random 1847 7,993 to 2,141 chars (3.73x), n=12 30,770 to 6,265 (4.91x), n=16 491,292 to 83,725 (5.87x). A one-char complement element does not exist up to 5 tokens under this selector (notes/unl/notsearch.py); 2-3 argument selectors without the default-0 wrapper give no four-way split (notes/unl/search.py). First recorded at 30,770 -> 6,265 chars (2026-12-16, 4526ca0c9); later changes took the rest."
 
 [audits]
 plain_rewrite = 2026-10-29

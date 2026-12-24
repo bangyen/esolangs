@@ -56,14 +56,14 @@ notes = "Three fractions per reachable node replace the rail evaluator and the b
 kind = "replay"
 baseline_revision = "606d27c2a54449155f07745ab1f166ac48f7a49a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7409, after = 5286, unit = "chars" }
+source = { before = 7409, after = 1676, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-16
+audited = 2026-12-24
 construction = "esolangs.languages.refractran.generator:refractran_request"
-notes = "Two rules, each over the 10% bar on 200 seeded random tables (notes/refr/bar.py): small labels alone save 15.8%/12.6% at n=7/8, bare edges then 12.6%/11.3% more, 26.4%/22.5% together; n=12 random 1847 falls from 27,238 to 18,095 chars and n=16 from 356,726 to 248,664. Bare edges: a child's first parent in emission order has no earlier parent whose fraction a release could fire, so only later parents' edges carry the marker. Smallest labels: counters and markers take the smallest primes past the inputs in reading order instead of one band [10^k, 3*10^k), which only made the worst case exact. The scaling claim becomes an upper bound from n=5 (exhaustive maxima 13/38/93/171 through n=4). Executed: all 65,812 tables through n=4 on every row, plus sampled rows to n=12, 1,071,176 runs, 0 wrong."
+notes = "Two rules, each over the 10% bar on 200 seeded random tables (notes/refr/bar.py): small labels alone save 15.8%/12.6% at n=7/8, bare edges then 12.6%/11.3% more, 26.4%/22.5% together; n=12 random 1847 falls from 27,238 to 18,095 chars and n=16 from 356,726 to 248,664. Bare edges: a child's first parent in emission order has no earlier parent whose fraction a release could fire, so only later parents' edges carry the marker. Smallest labels: counters and markers take the smallest primes past the inputs in reading order instead of one band [10^k, 3*10^k), which only made the worst case exact. The scaling claim becomes an upper bound from n=5 (exhaustive maxima 13/38/93/171 through n=4). Executed: all 65,812 tables through n=4 on every row, plus sampled rows to n=12, 1,071,176 runs, 0 wrong. First recorded at 7,409 -> 5,286 chars (2026-12-16, fe7eba2d5); later changes took the rest."
 
 [ablations.packed_bank_20261220]
 kind = "replay"

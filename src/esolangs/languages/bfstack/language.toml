@@ -49,13 +49,13 @@ archive_context = { audited = "2026-10-19" }
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 337, after = 301, unit = "chars" }
+source = { before = 337, after = 211, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
-notes = "One byte indexed the answers by the count of ones, on a symmetric table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup), the byte indexing the answers by a count a class while they fit 256 entries, raced against the plain build. Chars at n=6, 8, 10, 12: the first half's count above the second's 580 -> 456, 1,003 -> 606, 2,311 -> 764, 8,413 -> 930; the even inputs' above the odd ones' 614 -> 447, 1,184 -> 594, 2,991 -> 749, 11,054 -> 912; row divisible by 3 571 -> 469, 1,031 -> 631, 2,488 -> 795, 9,432 -> 991; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,080 programs changed, their 73,144 rows right, every one shorter (best 50.8%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 3 wrong."
+notes = "One byte indexed the answers by the count of ones, on a symmetric table only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup), the byte indexing the answers by a count a class while they fit 256 entries, raced against the plain build. Chars at n=6, 8, 10, 12: the first half's count above the second's 580 -> 456, 1,003 -> 606, 2,311 -> 764, 8,413 -> 930; the even inputs' above the odd ones' 614 -> 447, 1,184 -> 594, 2,991 -> 749, 11,054 -> 912; row divisible by 3 571 -> 469, 1,031 -> 631, 2,488 -> 795, 9,432 -> 991; majority and random 1847+n unchanged. Of 10,749 corpus tables 3,080 programs changed, their 73,144 rows right, every one shorter (best 50.8%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; class weights flattened to 1 read 00010101 row 3 wrong. First recorded at 337 -> 301 chars (2026-12-23, 8ef790b75); later changes took the rest."
 
 [ablations.state_machine]
 kind = "measurement"
@@ -72,11 +72,11 @@ notes = "A table that few states answer walks them in one loop, so the 49 charac
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 7786, after = 3191, unit = "chars" }
+source = { before = 7786, after = 3189, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.bfstack.generator:bfstack_request"
 notes = "The cell under the index held an answer, and every block read its own last inputs and printed. It now holds a code for 2 or 4 rows: their place in a sequence that holds each such pattern once. The last one or two inputs add their own place after the branches rejoin, and one shared lookup answers. Entries, index weights and branches fall 2 or 4 times, the differences grow from 0.5 to 1.25 or 5.3 an entry. Random tables save 3.9, 9.3, 16.0, 23.4, 32.2% at n=4..8, 46.7% at n=9, 54.2% at n=10 and 55.9% at n=12; none of 1,164 sampled tables grew. One answer an entry never won past eight essential inputs and was dropped there. Worst sampled steps rise, 3,893 against 2,652 at n=10, still poly n."
 

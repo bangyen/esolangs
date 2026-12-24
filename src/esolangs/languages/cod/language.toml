@@ -49,27 +49,27 @@ notes = "The pre-order one-wire tree is the only COD tree found that avoids ever
 kind = "replay"
 baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 71748, after = 57395, unit = "cells" }
+source = { before = 71748, after = 57148, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 1023]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "Labels are unary and the 16 shared codes, two an eight-entry subtable, stood above every tree code and the answers: 12..27 at n=12. A cut tree now sends no answer (its constants address a shared block), the tree's lowest levels keep the smallest codes, the shared blocks come next and the few nodes of the levels above go last, their taps killing the shared codes: 6..21. The tree's taps stand as far below 0 as there are low levels, nearer its joins. The U-trap folds into 3 columns for 5, at one more row. Random 1847: 16.4% n=8, 20.0% n=10, 23.7% n=12. Added state: a block's two offsets, the labels its tap kills and the least its joins pass."
+notes = "Labels are unary and the 16 shared codes, two an eight-entry subtable, stood above every tree code and the answers: 12..27 at n=12. A cut tree now sends no answer (its constants address a shared block), the tree's lowest levels keep the smallest codes, the shared blocks come next and the few nodes of the levels above go last, their taps killing the shared codes: 6..21. The tree's taps stand as far below 0 as there are low levels, nearer its joins. The U-trap folds into 3 columns for 5, at one more row. Random 1847: 16.4% n=8, 20.0% n=10, 23.7% n=12. Added state: a block's two offsets, the labels its tap kills and the least its joins pass. First recorded at 71,748 -> 57,395 cells (2026-12-20, 552b842a2); later changes took the rest."
 
 [ablations.shared_blocks]
 kind = "replay"
 baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 31620, after = 22297, unit = "cells" }
+source = { before = 31620, after = 18648, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 85, 255]
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.cod.generator:cod_request"
-notes = "The tree drew every subtable where it stood. Each distinct one of up to `cut` inputs now stands once, east of the tree, and arms send its code: at most 16 blocks at cut 2. Alone that saves 18.8% at n=8, 37.0% at n=10 and 37.7% at n=12. The labels it lengthens go to rows put under the traps, where the wire folds: 25.4%, 43.8% and 45.7%. Cut 3 has up to 256 blocks and still loses at n=16 (10.2M cells to 4.8M)."
+notes = "The tree drew every subtable where it stood. Each distinct one of up to `cut` inputs now stands once, east of the tree, and arms send its code: at most 16 blocks at cut 2. Alone that saves 18.8% at n=8, 37.0% at n=10 and 37.7% at n=12. The labels it lengthens go to rows put under the traps, where the wire folds: 25.4%, 43.8% and 45.7%. Cut 3 has up to 256 blocks and still loses at n=16 (10.2M cells to 4.8M). First recorded at 31,620 -> 22,297 cells (2026-12-20, 6af0f5fea); later changes took the rest."
 
 [audits]
 blind_reimplementation = 2026-12-19

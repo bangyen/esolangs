@@ -24,11 +24,11 @@ archive_context = { audited = "2026-11-01", n3_source_units = 16081, n3_commands
 kind = "replay"
 baseline_revision = "9391d3a87cb89ff4dcc0a5377e68e30c43da9127"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 85, after = 79, unit = "chars" }
+source = { before = 85, after = 76, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.retrograde.generator:retrograde_request"
 notes = "The counted walk stepped one cell a set input, on a table symmetric in its essential inputs only. Inputs the table cannot tell apart now share a weight (generation.projection.counted_lookup): a 1 steps that many cells, every cell ahead still fresh, over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 206 -> 131, 568 -> 188, 1,413 -> 252, 1,941 -> 323; the even inputs' above the odd ones' 206 -> 131, 568 -> 188, 1,395 -> 252, 1,923 -> 323; row divisible by 3 206 -> 131, 561 -> 187, 794 -> 249, 980 -> 319; majority and random 1847+n unchanged. Of 10,749 corpus tables 333 programs changed, their 5,328 rows right, every one shorter (best 9.4%). 182 tables over random classes of inputs at n=2..9, 25,232 rows right; every step cut to one cell reads 1101000101000101 row 2 wrong."
 

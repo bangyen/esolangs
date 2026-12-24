@@ -45,15 +45,15 @@ archive_context = { audited = "2026-10-30" }
 kind = "replay"
 baseline_revision = "40deadbe5b6588179924d9d1c26055d32819b33f"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 5541, after = 3540, unit = "chars" }
+source = { before = 5541, after = 2774, unit = "chars" }
 budget = 60
 band = "fast"
 rows = [0, 341, 682, 1023]
 seed = 1
 scale = 1
-audited = 2026-12-17
+audited = 2026-12-24
 construction = "esolangs.languages.caballo.generator:caballo_request"
-notes = "A lookup races the tree and shared routes: Horner's rule ([d2ii2](1+di-)p, the wiki's Addition adding twice) folds the essential inputs into the row r; at each run boundary of the table r-j forks into p (weight +1, a run of ones starts) or p- (-1, one ends) and d-steps to the next boundary, dropping every r below it, so [] carries weight f(r). 200 seeded random tables (notes/cab/bar.py): 136,050 -> 103,359 chars at n=7 (24.0%), 272,502 -> 190,124 at n=8 (30.2%). Executed through the public API on every row: every table through n=4, sampled tables to n=11 and ignored inputs at the front, middle and back; dropping one falling boundary's sign fails 44/100 rows. Steps rise to 23T/2+10n-22 and workspace to ~94T bits."
+notes = "A lookup races the tree and shared routes: Horner's rule ([d2ii2](1+di-)p, the wiki's Addition adding twice) folds the essential inputs into the row r; at each run boundary of the table r-j forks into p (weight +1, a run of ones starts) or p- (-1, one ends) and d-steps to the next boundary, dropping every r below it, so [] carries weight f(r). 200 seeded random tables (notes/cab/bar.py): 136,050 -> 103,359 chars at n=7 (24.0%), 272,502 -> 190,124 at n=8 (30.2%). Executed through the public API on every row: every table through n=4, sampled tables to n=11 and ignored inputs at the front, middle and back; dropping one falling boundary's sign fails 44/100 rows. Steps rise to 23T/2+10n-22 and workspace to ~94T bits. First recorded at 5,541 -> 3,540 chars (2026-12-17, ea95fd745); later changes took the rest."
 
 [ablations.paired_rows]
 kind = "replay"

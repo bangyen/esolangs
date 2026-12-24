@@ -53,13 +53,13 @@ notes = "A table at most 15 states answer walks them: the deque holds a token an
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 68, after = 63, unit = "chars" }
+source = { before = 68, after = 50, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "X summed the ones mod 16 on a symmetric table. Each class now adds a weight, any that leaves every sum mod 16 one answer. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; the even inputs' above the odd ones' 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; row divisible by 3 109 -> 81, 196 -> 104, 454 -> 127, 1,345 -> 228. Of 10,749 corpus tables 841 programs changed, none longer, the best 52.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 64,368 rows ran right."
+notes = "X summed the ones mod 16 on a symmetric table. Each class now adds a weight, any that leaves every sum mod 16 one answer. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; the even inputs' above the odd ones' 109 -> 102, 196 -> 146, 454 -> 192, 1,345 -> 228; row divisible by 3 109 -> 81, 196 -> 104, 454 -> 127, 1,345 -> 228. Of 10,749 corpus tables 841 programs changed, none longer, the best 52.3% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 64,368 rows ran right. First recorded at 68 -> 63 chars (2026-12-23, 8ef790b75); later changes took the rest."
 
 [ablations.affine_xor]
 kind = "measurement"

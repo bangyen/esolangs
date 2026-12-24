@@ -29,12 +29,12 @@ notes = "Shipped (multi-parent residuals named, raced against inline): 1,218 cha
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1218, after = 772, unit = "chars" }
+source = { before = 1218, after = 744, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
-audited = 2026-12-19
+audited = 2026-12-24
 construction = "esolangs.languages.bruijndejx.generator:bruijndejx_request"
 notes = "The shared tree spends about a character a row. Missing dots are added at the end, so a bare sequence of names applies the last item to every one: the list names each distinct residual of the last one to three inputs and one STEP term, two characters a level, reads a bit and drops half the entries left on 1. Transitions rise from at most 11n+1 to about 5T/2 (about 100 to 2,653 at n=10)."
 

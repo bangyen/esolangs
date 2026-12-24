@@ -20,11 +20,11 @@ archive_context = {}
 kind = "replay"
 baseline_revision = "65df9a3af37b6e655b727e6163b395ae87785c8c"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 259, after = 185, unit = "chars" }
+source = { before = 259, after = 182, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-22
+audited = 2026-12-24
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
 notes = "The symmetric route added its inputs undoubled only when every essential input was interchangeable. Each input already has its own cell, so a class of interchangeable inputs (generation.projection.counted_lookup) now sums into its first one's cell, the weight-1 class's being the index, and each other sum adds its place value into the index a binary place at a time, doubling itself between: about two lines a bit of the weight a class. The table is the answers by a count a class. One class is the old symmetric route, byte-identical. chars at n=6 / 8 / 10 / 12: first half's count above the second's 500 -> 328, 1208 -> 442, 3827 -> 558, 14194 -> 692; even inputs' count above the odd ones' 499 -> 325, 1207 -> 438, 3826 -> 553, 14193 -> 686; row divisible by 3 501 -> 329, 1167 -> 437, 3564 -> 541, 12875 -> 669; majority, majority of the first n-1 and random 1847+n unchanged. Corpus (notes/jumpless-classes/changed_check.py, step 7): 10,749 tables, 2,831 programs changed, their 69,128 rows right, 2,831 shorter (best 19.1%), none longer. Control (control.py): 182 tables over random classes of inputs at n=2..9, 25,232 rows right; dropping the first doubling of a sum halts on a missing instruction."
 
@@ -32,23 +32,23 @@ notes = "The symmetric route added its inputs undoubled only when every essentia
 kind = "replay"
 baseline_revision = "290980ce78787e9c21d5e5f73febec6647eb4f8c"
 witness = { arity = 3, rule = "parity" }
-source = { before = 161, after = 134, unit = "chars" }
+source = { before = 161, after = 119, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
-notes = "Each essential input was read into cell 0 and copied onto a fresh absolute 0 with Set, because revision 208032 left open whether Input stores a relative or an absolute value. Revision 208246 says absolute, so input i is read into cell i and the copy goes: one line and one step an essential input. Ships on the execution bar: steps over every row of the 256 three-input tables 38,144 -> 32,384 (15.1% fewer), no table slower or larger. At n=9 one of 49 tables runs slower, where the size race picks another table. Size alone misses the bar: random 200 tables n=4 / 5 / 6 / 7 / 8 save 13.5 / 12.7 / 11.2 / 9.1 / 7.3%; parity, majority, and, or save 20.2 to 21.7% at n=8 and 20.9 to 22.8% at n=12. n=3 total 45,576 -> 39,096 chars. No added path or state: cell 0's special cases are removed. Ignored inputs share the first one's cell, since Input 10 is a character over Input 0. Check: 392 tables at n=1..12, 8,984 rows right."
+notes = "Each essential input was read into cell 0 and copied onto a fresh absolute 0 with Set, because revision 208032 left open whether Input stores a relative or an absolute value. Revision 208246 says absolute, so input i is read into cell i and the copy goes: one line and one step an essential input. Ships on the execution bar: steps over every row of the 256 three-input tables 38,144 -> 32,384 (15.1% fewer), no table slower or larger. At n=9 one of 49 tables runs slower, where the size race picks another table. Size alone misses the bar: random 200 tables n=4 / 5 / 6 / 7 / 8 save 13.5 / 12.7 / 11.2 / 9.1 / 7.3%; parity, majority, and, or save 20.2 to 21.7% at n=8 and 20.9 to 22.8% at n=12. n=3 total 45,576 -> 39,096 chars. No added path or state: cell 0's special cases are removed. Ignored inputs share the first one's cell, since Input 10 is a character over Input 0. Check: 392 tables at n=1..12, 8,984 rows right. First recorded at 161 -> 134 chars (2026-12-23, 9d16bf7f3); later changes took the rest."
 
 [ablations.windowed_table]
 kind = "replay"
 baseline_revision = "e807cde5df1d3e20461dab21fd994cf58c651c62"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 4583, after = 2373, unit = "chars" }
+source = { before = 4583, after = 2218, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
-audited = 2026-12-22
+audited = 2026-12-24
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
 notes = "A table instruction answered one entry: a newline for the majority, Move 1 for the minority, about 4 chars an entry on random tables. A de Bruijn string of order w = 2^b holds every w-bit block as a window, so its 2w - 1 cells (Set k *48/*49 each) let one Move m answer w entries: m is the block's window, the high inputs index the line and the last b kept inputs an offset L, and Output |*A prints the cell L past the pointer. A majority-1 table takes the complement string, so its common block is m = 0, an unwritten line. b = 1, 2, 3 race the old tables. Random 1847 chars at n=8 / 10 / 12: 1413 -> 1038, 4583 -> 2473, 16846 -> 7866 (notes/jumpless-db/proto.py prototype; counting gap 21.1 at n=12). Corpus (notes/answers.py, 10,640 rows over every n<=3 table and 40 random at n=4..8, default and balanced): answers and input reads equal to main. notes/jl/check.py: 120 programs at n=5..9 with an ignored input, majority-1 or random tables, 100 windowed, every row right with n reads; offsetting L by one cell reads past the string and fails."
 
