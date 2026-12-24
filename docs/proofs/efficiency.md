@@ -24,14 +24,13 @@ oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
 Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II, ZTOALC L.
 
-Of these, 54 are tested with two stacks. The other 16 only spell the steps of a program that one of the 54
+Of these, 58 are tested with two stacks. The other 12 only spell the steps of a program that one of the 58
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
 | --- | --- |
-| brainfuck | Back, bit~, Boolfuck, Circlefuck, Dimensional, LaserFuck, Painfuck, ROTfuck, Tubes, Unary |
+| brainfuck | Back, bit~, Boolfuck, Dimensional, LaserFuck, Painfuck, ROTfuck, Tubes, Unary |
 | Turing Code | BrainIf, oBrainfuck |
-| Bruijndejx | 1-866-025-4037, Hot, Kiss |
 | A Painter Ant | `_@/"` |
 
 The tests run up to 60 random machines each and compare both stacks with a
@@ -55,14 +54,15 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 40 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 44 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
 whole number or string at once, so this does not count bits.
 
 **Proof.** Each compiler gives a state a fixed piece of code. It has no loop that goes round more often on a higher
-stack, for the reason in the table. Where a round goes past the code of all states, that is as long for each. ∎
+stack, for the reason in the table. Where a round goes past the code of all states, that is as long for each.
+Three [make copies](#copies-that-are-not-shared) that cost more the longer they are kept. ∎
 
 | Why | Languages |
 | --- | --- |
@@ -71,8 +71,10 @@ stack, for the reason in the table. Where a round goes past the code of all stat
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
 | A cell holds the place of the top | 3x, cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
 | Each stack has a tape of its own, and its top is under the head | Nandypants |
+| `{` and `}` put cells in and take them out, so both tops stay beside a fixed number of cells | Circlefuck |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
 | A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx, Forbin |
+| A state runs the next from [a chain of copies](#copies-that-are-not-shared) | 1-866-025-4037, Hot, Kiss |
 | Arguments are evaluated first, so the table a state passes on is a value | Unlambda |
 | One fixed program runs the machine from its input, and a step has no branch | ZTOALC L |
 | `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
@@ -91,12 +93,39 @@ esolang II's table given to itself grows the same way, as its reduction does not
 The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
-In 38 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
+In 40 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
 counts one pass, of a fixed length, for each step. Blindfolded Arithmetic runs all of its program at each pass, and
-its test finds no more passes than steps. The control is brainfuck, whose compiler moves
+its test finds no more passes than steps. Hot and Kiss start one round of the chain more or less, and take 1,201 and 2,397 steps. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
 Forbin runs a `for` inside a function as one step, so its test counts calls. No loop there goes round more than once.
+
+#### Copies that are not shared
+
+Hot, Kiss and 1-866-025-4037 rewrite only the head, and a copied argument is not evaluated once for all its copies. `S x y z` is
+`x z (y z)`, so one copy of `z` comes out in a *wrapper*, `y z`, which costs a step or more to take off. A table of the states that is given to itself
+is copied from its last copy, so it has one more wrapper at each step, and `t` steps cost `t^2`.
+
+Let `f` be one step of the machine, as a function of the steps after it. The compilers write the fixed point `A A`, with
+
+    A y = y (f . y),    (f . y) w = f (y w).
+
+Let `y_0 = A` and `y_(k+1) = f . y_k`. Then `A y_k = y_k y_(k+1)`, which is `f (f (... (A y_(k+1))))` with `k` times `f`. So a *round*
+does `k` steps of the machine and starts the next, longer one.
+
+- *Outside `f`.* `f . y` is `S (K f) y`, and `S (K f) y w` takes two steps to `f (y w)`. `A` is `S I (S (K f))`, and `A y` takes a fixed number of steps to
+  `y (f . y)`. Both leave `y` and `w` without a new wrapper. So `y_(k+1)` holds the `y_k` that the round before ran, and a round
+  costs a constant for each step and one more. 1-866-025-4037 has `S` only as a term that may wrap more. It takes `A = o (r f q)` and
+  `f . y = q y f`: `o x y` is `y (x y)`, `r f q y` is `q y f`, and `q y f w` is `f (y w)`.
+- *Inside `f`.* Its arguments are the steps after it and two stacks. A state's code is fixed, so a step adds a bounded number of wrappers to
+  each. Of the copies made only one is ever run, as one state is chosen and one of three branches. So each wrapper is taken off
+  once at most, and all of them cost no more than was added.
+
+So `t` steps cost at most `c (t + 1)`, though a single one can cost more. The tests also count to 16, 32 and 64 in bits, which takes up to 437 steps. Hot
+and Kiss take 107 steps for each one in the second and in the last part of the run, and 1-866-025-4037 takes 1,365. With the table given to itself
+that grows from 421 to 755, and from 1,543 to 1,710.
+
+This was found by a search: of the terms of 8 letters `S`, `K` and `I`, those that print forever at a steady pace in Kiss are few, and `SII(SI(S(KK)))` is `A A` for `f = K`.
 
 ### Not at a constant cost
 
@@ -105,7 +134,7 @@ is compiled to one program for all words, with each letter spelled by a fixed nu
 machine does.
 
 **Claim.** In Bit~, Boolfuck, brainfuck, BrainIf, Monotonic Boolfuck, oBrainfuck, ROTfuck and Unary no compiler has
-a constant cost. For one machine, no program at all takes `c (t + 1)` steps on the words that it accepts, for any `c`.
+a constant cost, and [in 6-5](#6-5) neither. For one machine, no program at all takes `c (t + 1)` steps on the words that it accepts, for any `c`.
 
 **Proof.** Li and Vitányi ([1985](https://ir.cwi.nl/pub/6341/6341D.pdf), Theorem 2.1) give a language that a machine with two stacks accepts in linear
 time, and for which a deterministic Turing machine with one tape and one head, that reads its input once from left to right, needs
@@ -117,14 +146,32 @@ bits left of a character that is read by the bit. A step looks at eight cells at
 at most one character. So `T` steps on a word of `n` letters take a time in the order of `T + n`
 on the Turing machine. With `T <= c (t + 1)` and `t` in the order of `n` that is linear, for a language that needs `n^2`. ∎
 
-For the other 23 of the 70 it is not known. Hot, Kiss and 1-866-025-4037 are not tested for it. Of the rest:
+#### 6-5
+
+The claim holds for 6-5 too. Its tape has one pointer, which moves by two cells at most, but its cells are integers without a bound. A step changes one by 6 at most,
+or sets it to a character, of which finitely many spell the letters. Marks and the numbers that a cell is compared with are part of the program.
+
+**Proof.** A Turing machine with one tape and one head runs `T` steps of such a program in a time of `T^1.5`, up to a power of `log T`. If `T` is linear in `n` that is
+less than `n^2`, and the theorem applies as above.
+
+- *Blocks.* A cell is a block of binary digits with its sign. The head takes a count `t` of the steps along on a second track. To move past a
+  block, to change it or to compare it takes a power of `log t`.
+- *Widths.* A block made at time `t` gets `2 log2 t + c` digits. After `t` steps no value is above `6t + c'`. So it is full only at a time in the order of `t^2`. It
+  then gets `2 log2 t' + c` digits for the time `t'` it is by then.
+- *Room.* To widen a block, move all that lies beyond it, digit by digit. That takes the length of the tape, `T log T`, times a power of `log T`.
+- *How often.* By time `T` only blocks made before a time in the order of `T^0.5` were ever full, and a step makes two at most. Each time the width
+  about doubles, so each was full at most `log log T` times. That is `T^0.5 log log T` times in all. ∎
+
+So the values in the cells do not help, as it takes long to fill one. This is argued, not run.
+
+For the other 18 of the 70 it is not known. Of these:
 
 - A Painter Ant, Back, moar cheese :3, Retrograde, Turing Code, Vertical bar and
   !dragon!eater!67!loves!eating!children! have no input, so the theorem does not apply.
 - 2D-Reverse has a pointer for each of two planes. But each command can be undone, so a machine that forgets has to leave
   [a record](turing-completeness.md#2d-reverse), which is a third thing that grows.
 - B-tapemark has two grids, but one of the two markers is the place in the program.
-- Tubes has a plane of cells and one pointer, 6-5 cells without a bound, and Circlefuck puts new cells between others.
+- Tubes has a plane of cells and one pointer.
 - Taglate has a queue, and its `t` changes all of it in one step.
 
 ### The other ten

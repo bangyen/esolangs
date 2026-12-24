@@ -209,3 +209,46 @@ def extra_steps(
 
     low, middle, high = (steps(height, 3) - steps(height, 1) for height in _HEIGHTS)
     return middle - low, high - middle
+
+
+#: How many bits ``long_steps`` counts in.
+_DIGITS = (4, 5, 6)
+
+
+def _counting(digits: int) -> Machine:
+    """Return a machine that counts to ``2 ** digits``, lowest bit on top.
+
+    Only where one state goes next depends on ``digits``, so all have the same size.
+    """
+    loop = _DIGITS[-1]
+    return [
+        *(("push", 0, at + 1 if at + 1 != digits else loop, 0) for at in range(loop)),
+        # The 1s on top go over as 0s, a 0 becomes a 1, and the 0s come back.
+        ("pop", 0, loop + 1, loop + 2, loop + 5),
+        ("push", 1, loop, 0),
+        ("push", 0, loop + 3, 1),
+        ("pop", 1, loop + 4, loop + 4, loop),
+        ("push", 0, loop + 3, 0),
+    ]
+
+
+def long_steps(
+    compiler: Callable[[Machine, tuple[int, int]], Any], name: str
+) -> tuple[float, float]:
+    """Return the steps for each one of the machine, in the 2nd and 3rd part of a run.
+
+    Each part is as long as all before it.  So these differ if the cost grows with
+    the time, which ``extra_steps`` is too short to show.
+    """
+    runs = []
+    for digits in _DIGITS:
+        machine = _counting(digits)
+        length = next(t for t in range(10**4) if simulate(machine, t))
+        result = Language(name).run(
+            compiler(machine, (0, 0)), limits=ExecutionLimits(max_steps=10**7)
+        )
+        assert result.error is None
+        assert result.observation.steps is not None
+        runs.append((length, result.observation.steps))
+    (t0, low), (t1, middle), (t2, high) = runs
+    return (middle - low) / (t1 - t0), (high - middle) / (t2 - t1)

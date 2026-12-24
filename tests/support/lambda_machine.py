@@ -35,22 +35,29 @@ def lower(
     start: tuple[int, int],
     halt: Term,
     write: Callable[[str, Term], Term] | None = None,
+    *,
+    fix: Callable[[Term], Term] | None = None,
 ) -> Term:
     """Return the term, whose free names are those in ``halt`` and the digits.
 
     A state is a function of the stacks ``a`` and ``b``.  ``write(digit, go)``
     prints and goes on; without it a digit is applied to a stack, which it
     prints for and returns.
+
+    By default a table of the states is given to itself.  Where a copied argument
+    is not evaluated once for all, it gains a wrapper a step.  ``fix`` is for those:
+    it returns the fixed point of one step, a function of the next ones: ``chained``.
     """
     machine = as_stacks(machine, start)
     count = len(machine) + 1
 
     def go(state: int, first: Term, second: Term) -> Term:
-        # ``u`` applied to itself gives the table, which a selector picks from.
+        # The selector picks from the table, which is ``u`` applied to itself.
         choose: Term = f"x{state}"
         for index in reversed(range(count)):
             choose = (f"x{index}", choose)
-        return apply("u", "u", choose, first, second)
+        table: Term = "u" if fix else ["u", "u"]
+        return apply(table, choose, first, second)
 
     states: list[Term] = []
     for op, arg, *to in machine:
@@ -73,7 +80,17 @@ def lower(
     states.append(("a", ("b", halt)))
     table: Term = ("u", ("p", apply("p", *states)))
     first = go(0, EMPTY, EMPTY)
-    return [("u", first), table]
+    return [("u", first), fix(table) if fix else table]
+
+
+def chained(step: Term) -> Term:
+    """Return ``A A`` for ``A y = y (step . y)``, a fixed point of ``step``.
+
+    ``y`` runs ``k`` steps and then ``A`` on ``step . y``, which runs ``k + 1``.  Each
+    copy of ``step`` is used once a round, so no wrapper is taken off twice.
+    """
+    longer: Term = ("w", [step, ["y", "w"]])
+    return [("x", ["x", "x"]), ("y", ["y", longer])]
 
 
 def _free(term: Term) -> frozenset[str]:

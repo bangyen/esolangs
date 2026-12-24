@@ -642,7 +642,8 @@ loop on each flag.
 
 - **Brainfuck**, **Boolfuck**, **Bit~**, **Nandypants**, **Painfuck** and **Dimensional**
   spell this directly. Dimensional only uses one dimension.
-- **Circlefuck**'s tape is its own source, which is a circle. Moving right at the end puts two cells in.
+- **Circlefuck**'s tape is its own source, which is a circle. It can put cells in, so the flags lie between the tops of
+  the two stacks, which have a cell for each item.
 - **ROTfuck** shifts each command as it runs. Each is spelled as eight steps, so that a
   character is always read at the same turn of the eight. Both directions work. In the forward one
   eight moves and changes never add up to a single one, so a bracket that does not jump is one of them.
@@ -670,7 +671,8 @@ rest. A counter is a stack of 1s, or in the last two a function that picks one o
 call of the next ([`lambda_machine.py`](../../tests/support/lambda_machine.py)).
 
 - **Bruijndejx** writes the term as it is. **Kiss**, **Hot** and **1-866-025-4037** have
-  it in `S`, `K` and `I`, which the last makes from its own combinators.
+  it in `S`, `K` and `I`, which the last makes from its own combinators. In these three the states come from a
+  [chain of copies](efficiency.md#copies-that-are-not-shared) instead of the table.
 - **Unlambda** evaluates arguments first. So an endless state or a print must wait for
   an argument, and the translation keeps them waiting.
 - **Yayimhere-like esolang II** has no combinator that drops an argument. What is not used goes into a
