@@ -15,7 +15,6 @@ def plain(table: str) -> str:
 ROUTES = {
     "banded tree": ("_narrow", None),
     "word lookup": ("shorter_word", None),
-    "xor chain": ("_xor_chain", None),
     "signed weights": ("signed_sums", ()),
     "split": ("split_lookups", ()),
     "state walk": ("walk", None),

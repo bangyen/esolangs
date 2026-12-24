@@ -77,7 +77,7 @@ def test_source_growth_is_linear() -> None:
 def test_constant_arms_and_banded_results_shrink_the_tree() -> None:
     """Pin the Davio source premium at small arities and execute its mixed term."""
     assert len(_banded("0001")) == 79
-    assert sum(len(_banded(f"{value:08b}")) for value in range(256)) == 30630
+    assert sum(len(_banded(f"{value:08b}")) for value in range(256)) == 31620
     assert sum(len(smallfuck(f"{value:08b}")) for value in range(256)) == 5786
     for code in range(256):
         table = f"{code:08b}"

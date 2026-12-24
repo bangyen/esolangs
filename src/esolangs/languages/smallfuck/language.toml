@@ -11,7 +11,7 @@ generation_work = 12
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "a pointer walk, whose flags step the pointer to the row's index, interchangeable inputs sharing a weight or all taking the least weights whose sum decides the table, a banded Davio tree, affine chain and packed word lookup, its words walked back once, compete, as does one loop walking a small state machine over the inputs; suffix inputs fold the selected word down to one answer"
+qualification = "a pointer walk, whose flags step the pointer to the row's index, interchangeable inputs sharing a weight or all taking the least weights whose sum decides the table, a banded Davio tree and packed word lookup, its words walked back once, compete, as does one loop walking a small state machine over the inputs; suffix inputs fold the selected word down to one answer"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 13, "1" = 16, "2" = 16, "3" = 18, "4" = 16, "5" = 18, "6" = 18, "7" = 20 }, source_units = 20 }
@@ -43,9 +43,21 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19", unrelated = ["10.4%", "1.2%"] }
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 3, rule = "parity" }
+source = { value = 21, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.smallfuck.generator:smallfuck_request"
+notes = "The XOR chain for affine tables removed: the pointer walk or the loop is shorter on every affine table, and no program changes on some 750 tables at n=1..14, default, balanced and at widths 20, 40 and 60."
+
 [audits]
 trick_prototype = 2026-11-02
-plain_rewrite = 2026-10-27
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [

@@ -17,7 +17,7 @@ XOR K into the result and A/B/C into three spare band-five cells; one
 shared tail applies y and z.  Deferred residuals and the complemented
 paired-root decoder share this coefficient engine. Definitions advance in
 depth. A word lookup stores one flag per answer between the compacted prefix
-and the suffix inputs, which move past it. Affine tables also race an XOR chain.
+and the suffix inputs, which move past it.
 
 Size:
     O(T) dense; n=10 random 1847: 2,588 chars, n=10 parity: 58 chars,
@@ -38,7 +38,6 @@ Decisions:
 
 from collections.abc import Callable
 from functools import cache, partial
-from itertools import pairwise
 
 from esolangs.generation.helpers import (
     _validate_truth_table,
@@ -203,12 +202,6 @@ def _banded(table: TruthTable) -> TemplateLayout:
         if negate or complement
     ]
     natural = min(natural, *twins, key=lambda layout: len(layout.source))
-    if (form := table.affine()) is not None and any(form.coefficients):
-        natural = min(
-            natural,
-            _xor_chain(n, form.bias, form.coefficients),
-            key=lambda layout: len(layout.source),
-        )
     if n >= 6 and (body := shorter_word(truth_table, n, len(natural.source) - 4 * n)):
         natural = layout_fragments((*(_INPUT,) * n, body))
     return natural
@@ -219,21 +212,6 @@ def _narrow(layout: TemplateLayout) -> TemplateLayout:
     start, end = layout.spans[0][0], layout.spans[-1][1]
     inputs = (_NARROW_INPUT, ">>>") * len(layout.spans)
     return layout_fragments((layout.source[:start], *inputs, layout.source[end:]))
-
-
-def _xor_chain(n: int, bias: int, coefficients: tuple[int, ...]) -> TemplateLayout:
-    """Fold each counted input cell down into the next, ending in cell 2.
-
-    ``[*...*...]`` clears a set cell and flips the one below, so the chain
-    leaves the XOR of the counted inputs in cell 2; the bias flips it once
-    more ([ablations.xor_chain]).
-    """
-    cells = [3 * i for i, c in enumerate(coefficients) if c]
-    out = ["<" * (3 * n - cells[-1])]
-    for here, below in pairwise([*reversed(cells), 2]):
-        down, up = move_text(here, below, ">", "<"), move_text(below, here, ">", "<")
-        out.append(f"[*{down}*{up}]{down}")
-    return layout_fragments((*(_INPUT,) * n, "".join(out), "*" if bias else ""))
 
 
 def _smallfuck_ordered(
