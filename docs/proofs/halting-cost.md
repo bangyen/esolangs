@@ -274,6 +274,13 @@ cycles has a path is NL-complete too.
 past all others, runs forever iff some input picks a path to `t`. An upper bound is open. The input comes round again, so the run is one on
 an endless periodic word, and a long one can raise the accumulator a little each round. The argument for reading each bit once does not carry over.
 
+A run that ends away from 0 is decided. A turn depends only on whether the accumulator is 0, so while it is not the places do not depend
+on the input, and they go round one cycle. Every step is monotone in the accumulator and the bit read. So on the cycle the run that reads 1s
+above 0, or 0s below, stays furthest from 0, and some bits keep it from 0 iff these do; they are periodic. Its parity is fixed after one lap.
+If it gains from there, bits that reach the cycle, then many of these, run forever: the first bits cost a bounded amount each time they come
+round in it. If not, a bit that comes round must leave the run as it is, which fixes the bits each read of the cycle allows, and bits that
+reach the cycle using only those are found as for [some input](#some-input). A run that comes back to 0 again and again is what is open.
+
 **COD: undecidable.** [The listing](cod-emptiness-undecidable.md#running-forever) can be made to run forever on a halting run instead.
 
 ## What is run
@@ -286,7 +293,7 @@ an endless periodic word, and a long one can raise the accumulator a little each
 | Vines | a ring of 16 cells, 6 machines; a head of two digits for 40 steps |
 | Circuit Diagram | 150 circuits; 26 sweepers with functions |
 | BFStack, Bifunge | 60 circuits each |
-| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs; 60 graphs without cycles |
+| Clockwise | 300 graphs of 2 to 9 nodes; 100 with two ways out of each; some input for 1,500 small programs; 60 graphs without cycles; ending away from 0 for 112 small programs against every input of up to 6 bits, and 2 whose parity changes in the first lap |
 | IEBEL | 200 graphs of 3 to 9 nodes with two ways out of each; 200 without cycles |
 | Flipscript, short strings | 400 programs that read, copy and compare |
 | Befunge-93 | 80 one-stack machines, all on one program |

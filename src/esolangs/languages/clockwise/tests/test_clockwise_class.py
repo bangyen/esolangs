@@ -5,8 +5,13 @@ Its halting is L-hard: docs/proofs/halting-cost.md#one-counter.
 
 from __future__ import annotations
 
+import itertools
 import random
 from collections import deque
+from collections.abc import Callable, Sequence
+from functools import partial
+
+import pytest
 
 from esolangs.languages.clockwise.interpreter import _Machine, move
 from esolangs.runtime.io import ScriptedIO
@@ -15,20 +20,26 @@ from tests.support.stack_machine import run_machine
 
 
 def _halts(rows: list[str]) -> bool:
-    """Decide a program by its accumulator, a stack with a sign."""
-    machine = _Machine(rows, ScriptedIO("0"))
+    """Decide a program on the input ``0`` by its accumulator, a stack with a sign."""
+    return _repeats_at(rows, (0, 1, 1, 0, 0, 0, 0)) is None
+
+
+def _repeats_at(rows: list[str], bits: Sequence[int]) -> int | None:
+    """Return the accumulator where the run on ``bits`` is seen to repeat, or None."""
+    machine = _Machine(rows, ScriptedIO(""))
+    machine._bits = tuple(map(str, bits))
     lasso = Lasso()
     while not machine.halted:
         *control, value, out, offset = machine._core
         # A parity test reads the last bit, which the height alone does not show.
         key = *control, out, offset, (value > 0) - (value < 0), value % 2
         if lasso.closes(key, abs(value)):
-            return False
+            return value
         try:
             machine.step()
         except ValueError:
-            return True
-    return True
+            return None
+    return None
 
 
 def test_every_program_halts_or_repeats() -> None:
@@ -43,10 +54,6 @@ def test_every_program_halts_or_repeats() -> None:
             rows[row][col] = "R"
         count[_halts(["".join(row) for row in rows])] += 1
     assert min(count) > 20, count
-
-
-def test_an_accumulator_that_grows_forever_is_a_repeat() -> None:
-    assert not _halts([" ?+R", "    ", " R R"])
 
 
 def test_no_two_places_lead_to_the_same_one() -> None:
@@ -357,3 +364,170 @@ def test_an_input_that_runs_forever_picks_a_path() -> None:
         assert not _runs_on(compile_path([*to, [size]], size))
         count[runs] += 1
     assert min(count) > 15, count
+
+
+type _Place = tuple[int, int, int]
+#: A place, the accumulator and how many bits were read, modulo the cycle's.
+type _Config = tuple[int, int, int, int, int]
+
+
+def _apply(cell: str, value: int, bit: int) -> int:
+    if cell in "+-":
+        return value + (1 if cell == "+" else -1)
+    if cell == ".":
+        return (value | 1) - 1 + bit
+    return 0 if cell == "S" else value
+
+
+def _lap(rows: list[str], place: _Place) -> list[str] | None:
+    """Return the cells left going round from ``place`` away from 0, if it closes."""
+    cells, (row, col, heading) = [], place
+    while not (row == col == 0 and heading):
+        try:
+            row, col, heading, cell = move(row, col, heading, rows, 1)
+        except ValueError:
+            return None
+        cells.append(cell)
+        if (row, col, heading) == place:
+            return cells
+    return None
+
+
+def _values(
+    cells: list[str], start: int, bit: Callable[[int], int]
+) -> list[int] | None:
+    """Return the accumulator after each cell over six laps, or None at a 0."""
+    values, reads, value = [], 0, start
+    for cell in cells * 6:
+        value = _apply(cell, value, bit(reads))
+        reads += cell == "."
+        if value == 0:
+            return None
+        values.append(value)
+    return values
+
+
+def _one(read: int, *, at: int, bit: int, best: int) -> int:
+    return bit if read == at else best
+
+
+def _allowed(cells: list[str], sign: int) -> list[tuple[bool, bool]] | None:
+    """Return which bits each read of the cycle may take, or None if none keep it.
+
+    Above 0 the run reading 1s stays above every other, below it the one reading
+    0s, as each step is monotone.  Its parity settles after one lap.  If it gains
+    from there, any bits do; if not, a bit must leave the run as it is.
+    """
+    best, reads = int(sign > 0), cells.count(".")
+    ahead = _values(cells, sign, lambda _: best)
+    if "S" in cells or ahead is None:
+        return None
+    laps = ahead[len(cells) - 1 :: len(cells)]
+    gain = (laps[2] - laps[0]) * sign
+    if gain < 0:
+        return None
+    if gain or not reads:
+        return [(True, True)]
+    allowed = [(False, False)] * (2 * reads)
+    for at in range(reads, 3 * reads):
+        kept = [
+            _values(cells, sign, partial(_one, at=at, bit=bit, best=best))
+            for bit in (0, 1)
+        ]
+        allowed[at % (2 * reads)] = (
+            kept[0] is not None and kept[0][-1] == ahead[-1],
+            kept[1] is not None and kept[1][-1] == ahead[-1],
+        )
+    return allowed
+
+
+def _reach(
+    rows: list[str], place: _Place, sign: int, allowed: list[tuple[bool, bool]]
+) -> list[int] | None:
+    """Return bits, each read once, that bring the run into ``place`` at ``sign``.
+
+    A bit read as the ``n``th must be allowed at read ``n - m`` of the cycle, ``m``
+    the number read before it starts, as the cycle reads it again there.
+    """
+    size = len(allowed)
+    for ahead in range(size):
+        start: _Config = (0, 0, 0, 0, 0)
+        came: dict[_Config, tuple[_Config, int | None]] = {}
+        todo = deque([start])
+        while todo:
+            now = todo.popleft()
+            row, col, heading, value, reads = now
+            if row == col == 0 and heading:
+                continue
+            try:
+                row, col, heading, cell = move(row, col, heading, rows, value)
+            except ValueError:
+                continue
+            for bit in (0, 1) if cell == "." else (None,):
+                if bit is not None and not allowed[(reads - ahead) % size][bit]:
+                    continue
+                after = _apply(cell, value, bit or 0)
+                then = (row, col, heading, after, (reads + (bit is not None)) % size)
+                # A cap for these grids; the proof's bound on the peak is K (K + 1).
+                if abs(after) > 60 or then in came or then == start:
+                    continue
+                came[then] = (now, bit)
+                todo.append(then)
+                if value == 0 and after == sign and then == (*place, sign, ahead):
+                    bits: list[int] = []
+                    while then != start:
+                        then, was = came[then]
+                        bits += [] if was is None else [was]
+                    return bits[::-1]
+    return None
+
+
+def _ends_away_from_0(rows: list[str]) -> tuple[int, ...] | None:
+    """Return bits on which the run ends going round a cycle away from 0, if any."""
+    for row, col, heading in itertools.product(
+        range(len(rows)), range(len(rows[0])), range(4)
+    ):
+        cells = _lap(rows, (row, col, heading))
+        for sign in (1, -1) if cells else ():
+            allowed = _allowed(cells or [], sign)
+            bits = allowed and _reach(rows, (row, col, heading), sign, allowed)
+            if allowed and bits is not None:
+                pad = -len(bits) % len(allowed) + 64 * len(allowed)
+                return (*bits, *[int(sign > 0)] * pad)
+    return None
+
+
+#: Their accumulator's parity changes in the first lap, so its gain from the start
+#: is 1 but from the first lap 0, and no bits keep them away from 0.  The first two
+#: of 4,000,000 random grids that a gain from the start gets wrong.
+_PARITY_TRAPS = (
+    [".R+?S!", "R..!.!", "?R-R -"],
+    ["..+-R", ".! R?", "!!-+!", "+- .-", "!? RR"],
+)
+
+
+@pytest.mark.medium
+def test_whether_some_input_ends_away_from_0_is_decided() -> None:
+    """docs/proofs/halting-cost.md#forever-on-some-input, against every short input.
+
+    The answer's bits run forever away from 0, and if a run on bits of up to 6
+    repeats away from 0 there is an answer.  The other kind runs forever only at
+    0.  Programs are kept if bits of up to 2 run forever.
+    """
+    for rows in _PARITY_TRAPS:
+        assert _ends_away_from_0(rows) is None
+    rng = random.Random(3)
+    count = [0, 0]
+    while min(count) < 40:
+        size, width = rng.randint(2, 6), rng.randint(2, 6)
+        weights = (3, 3, 4, 3, 3, 3, 1, 4)
+        rows = ["".join(rng.choices("+-R?!.S ", weights, k=width)) for _ in range(size)]
+        if all(_repeats_at(rows, w) is None for w in ((0,), (1,), (0, 1), (1, 0))):
+            continue
+        short = [w for n in range(1, 7) for w in itertools.product((0, 1), repeat=n)]
+        ends = {_repeats_at(rows, w) for w in short} - {None}
+        bits = _ends_away_from_0(rows)
+        assert (bits is not None) >= (ends != {0}), rows
+        if bits is not None:
+            assert _repeats_at(rows, bits) not in (None, 0), rows
+        count[bits is not None] += 1
