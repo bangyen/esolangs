@@ -27,7 +27,7 @@ Size:
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
-from functools import lru_cache, partial
+from functools import cache, lru_cache, partial
 from typing import NamedTuple, cast
 
 from esolangs.generation.helpers import _validate_truth_table, permute_truth_table
@@ -129,12 +129,14 @@ def _inline_boolean(
     Drains sit on each leaf, or with ``stem_drains`` once per last test stem.
     With ``merge`` a last test whose residual is the bit itself is not drawn:
     the cell already holds the answer, so both branches would print it.
+    Equal subtrees are one object, which each layout then measures once.
     """
     n, kept, reduced = projection
     if not kept:
         return chain(*("i" * n + ">" + "+" * int(reduced[0]) + "o"))
     levels, children, _ = _residual_ids(reduced, len(kept))
 
+    @cache
     def fork(state: int, depth: int, known: int | None) -> Node:
         if depth == len(kept):
             tail = 0 if stem_drains else n - kept[-1] - 1

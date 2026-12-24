@@ -203,6 +203,24 @@ def _windows(name: _Name) -> _Windows:
     return _Windows(sums, shifts, moves)
 
 
+@cache
+def _choices(name: _Name) -> list[list[list[tuple[int, int, int, int]]]]:
+    """List each window's moves by carry: width, carry's place, price, carry."""
+    base = {"octal": _OCTAL, "mixed": _MIXED}[name]
+    _, shifts, moves = _windows(name)
+    return [
+        [
+            [
+                (width, out + base.carry, price, out)
+                for width in shifts
+                for out, price in moves[width][(window & ((1 << width) - 1)) + carry]
+            ]
+            for carry in range(-base.carry, base.carry + 1)
+        ]
+        for window in range(1 << max(shifts))
+    ]
+
+
 #: Shortest constant run tried as a power of the largest register.
 _LEAST_RUN = 32
 
@@ -228,7 +246,8 @@ def _table_integer(truth_table: str, name: _Name) -> list[str]:
     the high end keeps the cheapest cut for each carry into a position.
     """
     base = {"octal": _OCTAL, "mixed": _MIXED}[name]
-    sums, shifts, moves = _windows(name)
+    sums, shifts, _ = _windows(name)
+    choices = _choices(name)
     widest = max(shifts)
     rows = truth_table.rstrip("0")
     size = len(rows)
@@ -252,17 +271,15 @@ def _table_integer(truth_table: str, name: _Name) -> list[str]:
     cost = [[far] * len(carries) for _ in range(size + widest)]
     back: list[list[tuple[int, int] | None]] = [[None] * len(carries) for _ in cost]
     for at in range(size + widest - 1, -1, -1):
-        options = [
-            (cost[at + width], moves[width], width, windows[at] & ((1 << width) - 1))
-            for width in (shifts if at < size else ())
-        ]
         for carry in carries:
             best, choice = far, None
             if size - at <= widest and (rest := windows[at] + carry) in sums:
                 best = len(sums[rest])
-            for above, table, width, value in options:
-                for out, price in table[value + carry]:
-                    if (total := above[out + base.carry] + price) < best:
+            if at < size:
+                for width, place, price, out in choices[windows[at]][
+                    carry + base.carry
+                ]:
+                    if (total := cost[at + width][place] + price) < best:
                         best, choice = total, (width, out)
             bit, digits = runs.get(at, (far, 0))
             if bit == carry:
@@ -536,13 +553,14 @@ def _shortest(truth_table: str, n: int, *, held: int = 0) -> list[str]:
     projected = read_at(truth_table, essential, n)
     # A set bit costs an instruction: the complement or reversal may be shorter.
     candidates: list[list[str]] = []
+    integer = cache(_table_integer)  # Lookups share tables.
 
     def add(table: str, lookup: Callable[..., tuple[list[str], str]]) -> None:
         for flip in (False, True):
             bits = table.translate(str.maketrans("01", "10")) if flip else table
             for base in _NAMES:
                 shift, counter = lookup(powers=_POWERS[base])
-                code = _table_integer(bits, base) + shift
+                code = integer(bits, base) + shift
                 candidates.append(_finish(code, counter, flip=flip, held=held > 0))
 
     prefix = background_prefixes(projected) if len(projected) >= 256 else ()

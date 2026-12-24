@@ -393,16 +393,18 @@ def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[
 
     Each target keeps the next value, or adjacent pair, within ``cap`` above
     it, as a seven-bit cell; the values between and after are dropped.
+    A larger ``cap`` never ends a target later, so never misses more.
     """
     commands: list[str] = []
     kept: list[int] = []
     index = 0
     for target in targets:
+        top = min(target + cap, 127)
         while True:
             if index >= len(values):
                 return "", []
             value = values[index]
-            if target <= value <= min(target + cap, 127):
+            if target <= value <= top:
                 commands.append("e")
                 kept.append(value)
                 index += 1
@@ -411,9 +413,7 @@ def _select(values: list[int], targets: list[int], cap: int) -> tuple[str, list[
                 pairs = [
                     (result, command)
                     for command, pair in _PAIRS.items()
-                    if target
-                    <= (result := pair(value, values[index + 1]))
-                    <= min(target + cap, 127)
+                    if target <= (result := pair(value, values[index + 1])) <= top
                 ]
                 if pairs:
                     result, command = min(pairs)
@@ -434,6 +434,8 @@ def _seed_commands(seed: str) -> str:
     pair, at most ``cap`` above it, then counted down: one pass a unit of
     ``cap``.  More layers offer more characters but each costs one command,
     so the layer count stops once the characters alone outweigh the best.
+    One selection at the most passes that could still win rules most layers
+    out: 6.6 -> 1.6 s on a 14-input table of 26 states.
     """
     targets = list(map(ord, seed))
     best = ""
@@ -441,8 +443,10 @@ def _seed_commands(seed: str) -> str:
         values = _url_values(layers)
         if best and len(values) >= len(best):
             break
-        low, high = 0, 127
-        if not _select(values, targets, high)[0]:
+        # A selection is at least a command a value, less one a target.
+        room = len(best) - 1 - layers - len(values) + len(targets)
+        low, high = 0, min(127, room // len(targets)) if best else 127
+        if high < 0 or not _select(values, targets, high)[0]:
             continue
         while low < high:
             middle = (low + high) // 2
@@ -452,15 +456,17 @@ def _seed_commands(seed: str) -> str:
                 else (middle + 1, high)
             )
         selection, kept = _select(values, targets, low)
+        passes = max(k - t for k, t in zip(kept, targets, strict=True))
+        if best and layers + len(selection) + passes * len(targets) >= len(best):
+            continue
         parts = ["t" * layers, selection]
         # Each j/e rotates once, so a complete pass restores FIFO order.
-        for _ in range(max(k - t for k, t in zip(kept, targets, strict=True))):
+        for _ in range(passes):
             for index, target in enumerate(targets):
                 decrement = kept[index] > target
                 parts.append("j" if decrement else "e")
                 kept[index] -= decrement
-        if not best or len("".join(parts)) < len(best):
-            best = "".join(parts)
+        best = "".join(parts)
     return best
 
 

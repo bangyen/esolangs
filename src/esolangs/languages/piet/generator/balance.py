@@ -1,6 +1,7 @@
 """Raster row-fit regimes with stack-neutral turns and bounded push blocks."""
 
-from itertools import chain
+from bisect import bisect_right
+from itertools import accumulate, chain
 from math import isqrt
 from typing import NamedTuple
 
@@ -95,26 +96,38 @@ def _plan(
     dense: bool = False,
 ) -> _Plan:
     """Return the folded shape and first future greedy-fit change."""
+    return _fold(_ends(operations), columns, stop, compact=compact, dense=dense)
+
+
+def _ends(operations: list[_Operation]) -> list[int]:
+    """The codels before each operation, and before the end."""
+    return [0, *accumulate(operation.size for operation in operations)]
+
+
+def _fold(
+    ends: list[int], columns: int, stop: int, *, compact: bool, dense: bool = False
+) -> _Plan:
+    """:func:`_plan` from running totals: a search a row, not a sum a block."""
+    count = len(ends) - 1
 
     def needed(at: int) -> int:
         # The penultimate block is charged 3 codels so the halt column fits.
-        return 3 if at == len(operations) - 2 else operations[at].size
+        return 3 if at == count - 2 else ends[at + 1] - ends[at]
 
     rows = []
     at, x, y, direction = 0, 2, 1, 1
     widest = 1
-    while at < len(operations):
-        first, used = at, 0
+    while at < count:
+        first = at
         room = columns - x - 4 if direction == 1 else x - (7 if dense else 5)
-        while at < len(operations):
-            if used + needed(at) > room:
-                break
-            used += operations[at].size
-            at += 1
+        at = max(first, bisect_right(ends, room + ends[first]) - 1)
+        if first <= count - 2 < at and ends[count - 2] - ends[first] + 3 > room:
+            at = count - 2
+        used = ends[at] - ends[first]
         if at == first:
             raise AssertionError("Raster row has no room for a bounded block")
         rows.append(_Row(first, at, x, y, direction))
-        if at == len(operations):
+        if at == count:
             widest = max(widest, x + direction * used)
             break
         if direction == 1:
@@ -226,8 +239,10 @@ def _balanced_plan(
     pitch = 3 if compact else 4
     target = max(_MIN_COLUMNS, isqrt(pitch * cells - 1) + 7)
 
+    ends = _ends(operations)
+
     def fit(columns: int, stop: int) -> _Plan:
-        return _plan(operations, columns, stop, compact=compact)
+        return _fold(ends, columns, stop, compact=compact)
 
     # One row is narrower than its columns, so the strip is its own choice.
     strip = 4 * cells + 64

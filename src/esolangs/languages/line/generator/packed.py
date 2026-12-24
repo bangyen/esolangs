@@ -95,6 +95,8 @@ class _Lay:
 
 _Option = tuple[_Lay, Point, Point]  # layout, heading, entry
 _Placed = tuple[_Option, Box, Box, Box, Box]  # option, box, core, lead, arm
+#: Layouts by node, whether it is the root, and whether lead-ins are short.
+_Seen = dict[tuple[int, bool, bool], tuple[_Lay, ...]]
 _Pair = tuple[int, Box, Box, int, _Option, _Option]  # flatness, box, core, drop
 
 
@@ -118,9 +120,18 @@ def _stem(ops: list[str], unit: int, *, short: bool, root: bool) -> list[Point]:
 
 
 def _layout(
-    node: Node, unit: int, *, root: bool = False, short: bool = False
+    node: Node, unit: int, seen: _Seen, *, root: bool = False, short: bool = False
 ) -> tuple[_Lay, ...]:
-    """Candidate layouts of ``node``, flattest first."""
+    """Candidate layouts of ``node``, flattest first; ``seen`` holds those drawn."""
+    key = id(node), root, short
+    if key not in seen:
+        seen[key] = _laid(node, unit, seen, root=root, short=short)
+    return seen[key]
+
+
+def _laid(
+    node: Node, unit: int, seen: _Seen, *, root: bool, short: bool
+) -> tuple[_Lay, ...]:
     ops: list[str] = []
     fork: Node | None = node
     while fork is not None and fork.op != "?":
@@ -140,7 +151,7 @@ def _layout(
         found = (_Lay((tuple(stem),), (), sbox, core, (0, lead, 0, 0)),)
     else:
         found = _fork(
-            stem, sbox, core, (0, lead, 0, 0), fork, unit, root=root, short=short
+            stem, sbox, core, (0, lead, 0, 0), fork, unit, seen, root=root, short=short
         )
     return found
 
@@ -263,6 +274,7 @@ def _fork(
     stem_lead: Box,
     fork: Node,
     unit: int,
+    seen: _Seen,
     *,
     root: bool = False,
     short: bool = False,
@@ -271,10 +283,18 @@ def _fork(
     assert fork.nonzero is not None
     fork_at = stem[-1]
     zero = _options(
-        _layout(fork.zero, unit, short=short), _turn_right(_DOWN), fork_at, sbox, unit
+        _layout(fork.zero, unit, seen, short=short),
+        _turn_right(_DOWN),
+        fork_at,
+        sbox,
+        unit,
     )
     nonzero = _options(
-        _layout(fork.nonzero, unit, short=short), _turn_left(_DOWN), fork_at, sbox, unit
+        _layout(fork.nonzero, unit, seen, short=short),
+        _turn_left(_DOWN),
+        fork_at,
+        sbox,
+        unit,
     )
     found = _pair_candidates(
         zero, nonzero, sbox, stem_core, _tip(unit) if root else None
@@ -318,10 +338,11 @@ def packed_plan(root: Node, unit: int, *, square: bool = False) -> CanvasPlan:
 
     # Both lead-ins race: the short one packs larger on some tables (34 of
     # the 256 n=3 tables by area, 42 of 80 balanced n=4..5 by side).
+    seen: _Seen = {}
     lays = [
         lay
         for short in (False, True)
-        for lay in _layout(root, unit, root=True, short=short)
+        for lay in _layout(root, unit, seen, root=True, short=short)
     ]
     lay = min(lays, key=score)
     top, bottom, left, right = frame(lay)

@@ -51,7 +51,10 @@ Size:
 
 import re
 import string
+from bisect import bisect_right
 from collections import Counter
+from itertools import accumulate, pairwise
+from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn, symmetric_outputs
@@ -65,6 +68,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
+from esolangs.generation.token_balance import rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
 from esolangs.languages.emblema.shared import shared_emblema
@@ -106,18 +110,23 @@ def _count(names: list[str], default: str) -> list[str]:
     return units
 
 
-def _layout(
-    truth_table: str, held: int = 0, width: int = 0, *, reverse: bool = False
-) -> TemplateLayout | None:
-    """Lay the program out, its last ``held`` inputs read after the count.
+class _Lookup(NamedTuple):
+    """A lookup before its first line breaks."""
+
+    units: _Line
+    default: str
+    more: list[_Line]
+
+
+def _lookup(
+    truth_table: str, held: int = 0, *, reverse: bool = False
+) -> _Lookup | None:
+    """Return the lookup, its last ``held`` inputs read after the count.
 
     ``reverse`` raises ``a`` to the last row's index and counts the row
     register, ``b``, up to it, so test k catches row T-1-k.
 
-    None if no input before those is essential.  The first line breaks at
-    ``width`` chars (0: never) on a fresh label that the next line starts
-    with; no block spans one.  Every line starts with ``a`` current, so a
-    reading that makes it so at each line start answers alike.
+    None if no input before those is essential.
     """
     n = _validate_truth_table(truth_table)
     lead = n - held
@@ -148,6 +157,22 @@ def _layout(
         # Every later line compares a = b or acts on the current register,
         # so counting b instead of a needs only the one swap.
         units += [_HALVE, "*", *offset, *["!"] * reverse, *tests]
+    more: list[_Line] = []
+    answers = set(cells.values())
+    if held:
+        more, answers = _held_lines({names[c]: cells[c] for c in cells}, held)
+    more += [[_HALT[bit]] for bit in "10" if bit in answers]
+    return _Lookup(units, names[default], more)
+
+
+def _broken(lookup: _Lookup, width: int = 0) -> TemplateLayout:
+    """Lay ``lookup`` out, its first line broken at ``width`` chars (0: never).
+
+    It breaks on a fresh label that the next line starts with; no block spans
+    one.  Every line starts with ``a`` current, so a reading that makes it so
+    at each line start answers alike.
+    """
+    units, default, more = lookup
     lines: list[_Line] = [["st"]]
     filled = 2
     for unit in units:
@@ -159,16 +184,63 @@ def _layout(
             filled = len(label)
         lines[-1].append(unit)
         filled += len(unit)
-    lines[-1].append(names[default])
-    answers = set(cells.values())
-    if held:
-        more, answers = _held_lines({names[c]: cells[c] for c in cells}, held)
-        lines += more
-    lines += [[_HALT[bit]] for bit in "10" if bit in answers]
+    lines[-1].append(default)
+    lines += more
     parts: _Line = []
     for text in map(_spaced, lines):
         parts += ["\n", *text] if parts else text
     return layout_fragments(tuple(parts))
+
+
+def _gap(before: str | InputSlot, after: str | InputSlot) -> bool:
+    """Whether a space parts two tokens: only labels need one."""
+    return (
+        isinstance(before, str)
+        and isinstance(after, str)
+        and before[-1].isalnum()
+        and after[0].isalnum()
+    )
+
+
+class _Ruler:
+    """Scores :func:`_broken` at any width from running totals, building nothing."""
+
+    def __init__(self, lookup: _Lookup) -> None:
+        self.units, self.default, more = lookup
+        self.ends = [0, *accumulate(map(len, self.units))]
+        gaps = accumulate(_gap(*pair) for pair in pairwise(self.units))
+        #: Characters and spaces before each unit's own.
+        self.spaced = [
+            end + gap for end, gap in zip(self.ends, [0, 0, *gaps], strict=False)
+        ]
+        self.more = [sum(map(len, _spaced(line))) for line in more]
+
+    def score(self, width: int) -> tuple[int, int, int]:
+        """Return the balance score at ``width``."""
+        units, ends, count = self.units, self.ends, len(self.units)
+        widths: list[int] = []
+        at, start = 0, "st"
+        while True:
+            label = f"c{len(widths)}"
+            # The first unit past the width breaks, but never a line's first.
+            room = width - len(start) - len(label) - 1 + ends[at]
+            stop = max(at + 1, bisect_right(ends, room) - 1)
+            finish = label if stop < count else self.default
+            stop = min(stop, count)
+            size = self.spaced[stop] - self.spaced[at] - self._joint(at)
+            size += len(start) + _gap(start, units[at])
+            widths.append(size + _gap(units[stop - 1], finish) + len(finish))
+            if stop == count:
+                break
+            at, start = stop, label
+        widths += self.more
+        widest = max(widths)
+        length = sum(widths) + len(widths) - 1
+        return rendered_side(widest, len(widths)), length, widest
+
+    def _joint(self, at: int) -> bool:
+        """Whether a space came before unit ``at`` when nothing broke there."""
+        return at > 0 and _gap(self.units[at - 1], self.units[at])
 
 
 def _indexed(
@@ -341,27 +413,21 @@ def _spaced(parts: list[str | InputSlot]) -> list[str | InputSlot]:
     for part in parts:
         if not part:
             continue
-        prev = out[-1] if out else None
-        if (
-            isinstance(prev, str)
-            and isinstance(part, str)
-            and prev[-1].isalnum()
-            and part[0].isalnum()
-        ):
+        if out and _gap(out[-1], part):
             out.append(" ")
         out.append(part)
     return out
 
 
-def _lookups(truth_table: str, width: int = 0) -> list[TemplateLayout]:
+def _lookups(truth_table: str) -> list[_Lookup]:
     """The lookup holding 0 to 3 inputs back, counting rows either way."""
     n = _validate_truth_table(truth_table)
-    layouts = [
-        _layout(truth_table, held, width, reverse=reverse)
+    lookups = [
+        _lookup(truth_table, held, reverse=reverse)
         for reverse in (False, True)
         for held in range(min(n, 4))
     ]
-    return [layout for layout in layouts if layout is not None]
+    return [lookup for lookup in lookups if lookup is not None]
 
 
 def emblema_request(request: GenerationRequest) -> TemplateLayout:
@@ -369,7 +435,7 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
 
     The lookups race the shared route (shared.py), which loses ties.
     """
-    layouts = _lookups(request.table)
+    layouts = [*map(_broken, _lookups(request.table))]
     layouts += _counted(request.table)
     layouts += _split(request.table, _validate_truth_table(request.table))
     lookup = min(layouts, key=lambda layout: len(layout.source))
@@ -381,12 +447,14 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
 
 def emblema_balance_request(request: BalanceRequest) -> TemplateLayout:
     """The squarest layout over line widths."""
-    best = request.template_source()
+    default = request.template_source()
+    best, chosen = balance_score(default.source), None
+    rulers = [(_Ruler(lookup), lookup) for lookup in _lookups(request.table)]
     width = 1
     # A line past the best side cannot shorten it.
-    while width <= balance_score(best.source)[0]:
-        for layout in _lookups(request.table, width):
-            if balance_score(layout.source) < balance_score(best.source):
-                best = layout
+    while width <= best[0]:
+        for ruler, lookup in rulers:
+            if (score := ruler.score(width)) < best:
+                best, chosen = score, (lookup, width)
         width += 1
-    return best
+    return default if chosen is None else _broken(*chosen)

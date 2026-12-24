@@ -7,8 +7,9 @@ import pytest
 
 from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import HaltError
+from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
-from esolangs.languages.emblema.generator import _layout
+from esolangs.languages.emblema.generator import _broken, _lookup, _lookups, _Ruler
 from esolangs.languages.emblema.interpreter import _advance, _parse, run
 from esolangs.runtime.io import ScriptedIO
 
@@ -96,8 +97,9 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
     # Inputs held until after the count, at sizes where no such lookup ships.
     for held in (1, 2, 3):
         table = f"{random.Random(held).getrandbits(64):064b}"
-        layout = _layout(table, held)
-        assert layout is not None
+        lookup = _lookup(table, held)
+        assert lookup is not None
+        layout = _broken(lookup)
         for row in range(64):
             source = layout.source
             for k in reversed(range(6)):
@@ -128,3 +130,14 @@ def test_generated_programs_answer_alike_under_both_readings_of_swap() -> None:
 def test_malformed_programs_are_refused(code: str, match: str) -> None:
     with pytest.raises(ValueError, match=match):
         run(code, ScriptedIO())
+
+
+def test_the_ruler_measures_what_is_laid_out() -> None:
+    rng = random.Random(20261224)
+    for n in (1, 3, 5, 7):
+        table = f"{rng.randrange(1, (1 << (1 << n)) - 1):0{1 << n}b}"
+        for lookup in _lookups(table):
+            ruler = _Ruler(lookup)
+            for width in (1, 9, 10, 11, 23, 60, 5000):
+                laid = balance_score(_broken(lookup, width).source)
+                assert ruler.score(width) == laid
