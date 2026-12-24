@@ -24,12 +24,12 @@ oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
 Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II, ZTOALC L.
 
-Of these, 58 are tested with two stacks. The other 12 only spell the steps of a program that one of the 58
+Of these, 59 are tested with two stacks. The other 11 only spell the steps of a program that one of the 59
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
 | --- | --- |
-| brainfuck | Back, bit~, Boolfuck, Dimensional, LaserFuck, Painfuck, ROTfuck, Tubes, Unary |
+| brainfuck | Back, bit~, Boolfuck, LaserFuck, Painfuck, ROTfuck, Tubes, Unary |
 | Turing Code | BrainIf, oBrainfuck |
 | A Painter Ant | `_@/"` |
 
@@ -54,7 +54,7 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 44 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 46 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
@@ -70,11 +70,12 @@ Three [make copies](#copies-that-are-not-shared) that cost more the longer they 
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
 | A cell holds the place of the top | 3x, cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
-| Each stack has a tape of its own, and its top is under the head | Nandypants |
+| Each stack has a tape of its own, and its top is under the head | Dimensional, Nandypants |
 | `{` and `}` put cells in and take them out, so both tops stay beside a fixed number of cells | Circlefuck |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
 | A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx, Forbin |
 | A state runs the next from [a chain of copies](#copies-that-are-not-shared) | 1-866-025-4037, Hot, Kiss |
+| A copy costs nothing to pass on, as `C`, `G` and `O` hand over the last argument as it is | Very logical esolang |
 | Arguments are evaluated first, so the table a state passes on is a value | Unlambda |
 | One fixed program runs the machine from its input, and a step has no branch | ZTOALC L |
 | `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
@@ -93,9 +94,10 @@ esolang II's table given to itself grows the same way, as its reduction does not
 The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
-In 40 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
+In 41 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
 counts one pass, of a fixed length, for each step. Blindfolded Arithmetic runs all of its program at each pass, and
-its test finds no more passes than steps. Hot and Kiss start one round of the chain more or less, and take 1,201 and 2,397 steps. The control is brainfuck, whose compiler moves
+its test finds no more passes than steps. Hot and Kiss start one round of the chain more or less, and take 1,201 and 2,397 steps. Very logical esolang
+takes too long for this, so its test counts up in bits: an increment with `k` carries takes 38,689 + 38,677 `k` steps, however late it comes. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
 Forbin runs a `for` inside a function as one step, so its test counts calls. No loop there goes round more than once.
@@ -125,7 +127,11 @@ So `t` steps cost at most `c (t + 1)`, though a single one can cost more. The te
 and Kiss take 107 steps for each one in the second and in the last part of the run, and 1-866-025-4037 takes 1,365. With the table given to itself
 that grows from 421 to 755, and from 1,543 to 1,710.
 
-This was found by a search: of the terms of 8 letters `S`, `K` and `I`, those that print forever at a steady pace in Kiss are few, and `SII(SI(S(KK)))` is `A A` for `f = K`.
+Very logical esolang copies the same way, but its table given to itself needs no chain. From its combinators `W x y = x y y` can be made so that both copies come out bare, and so can
+`S x y z`, whose first `z` does. With `S x I` for `W x` instead, the second copy is wrapped, and an increment without carries grew from
+40,087 to 46,439 steps over 204 of them.
+
+The chain was found by a search: of the terms of 8 letters `S`, `K` and `I`, those that print forever at a steady pace in Kiss are few, and `SII(SI(S(KK)))` is `A A` for `f = K`.
 
 ### Not at a constant cost
 
@@ -164,7 +170,7 @@ less than `n^2`, and the theorem applies as above.
 
 So the values in the cells do not help, as it takes long to fill one. This is argued, not run.
 
-For the other 18 of the 70 it is not known. Of these:
+For the other 16 of the 70 it is not known. Of these:
 
 - A Painter Ant, Back, moar cheese :3, Retrograde, Turing Code, Vertical bar and
   !dragon!eater!67!loves!eating!children! have no input, so the theorem does not apply.
@@ -172,6 +178,9 @@ For the other 18 of the 70 it is not known. Of these:
   [a record](turing-completeness.md#2d-reverse), which is a third thing that grows.
 - B-tapemark has two grids, but one of the two markers is the place in the program.
 - Tubes has a plane of cells and one pointer.
+- LaserFuck has a tape of 32-bit cells and one pointer. With at most a fixed number of lasers a program is a machine as above and has no constant cost. But `*` adds
+  lasers without a bound, and both ways that one can go may lead to the same place. They take turns, so they are a second thing that grows.
+- Painfuck has one pointer, but its cells have no bound and can be squared, so that a few steps fill one.
 - Taglate has a queue, and its `t` changes all of it in one step.
 
 ### The other ten

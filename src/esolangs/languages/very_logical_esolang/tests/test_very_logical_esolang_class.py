@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from esolangs.languages.very_logical_esolang.interpreter import run
+from esolangs.languages.very_logical_esolang.interpreter import _Machine, run
+from esolangs.runtime.io import ScriptedIO
 from tests.interpreters.runner import native_runner
 from tests.support.counter_machine import Machine, check_endless, check_short
 from tests.support.two_stacks import check_stacks, has_stacks
@@ -49,6 +50,9 @@ def _abstract(name: str, body: _Term) -> _Term:
         return left if right == name else _apply(_B, left, _abstract(name, right))
     if not _has(right, name):
         return _apply("C", _abstract(name, left), right)
+    if right == name:
+        # ``S x I`` would wrap the second copy, which goes on from step to step.
+        return _apply(_W, _abstract(name, left))
     return _apply(_S, _abstract(name, left), _abstract(name, right))
 
 
@@ -131,3 +135,27 @@ def test_a_machine_that_never_halts_runs_forever() -> None:
 @pytest.mark.medium
 def test_two_stacks_agree_with_a_simulator() -> None:
     check_stacks(compile_machine, _run, count=4, long=4)
+
+
+@pytest.mark.medium
+def test_a_step_costs_the_same_later() -> None:
+    """Count up in bits forever: an increment's steps depend on its carries alone."""
+    counter: Machine = [
+        ("pop", 0, 1, 2, 2),
+        ("push", 1, 0, 0),
+        ("push", 0, 3, 1),
+        ("pop", 1, 4, 4, 5),
+        ("push", 0, 3, 0),
+        ("out", 0, 0),
+    ]
+    io = ScriptedIO("")
+    machine = _Machine(compile_machine(counter, (0, 0)), io)
+    costs: dict[int, list[int]] = {}
+    for nth in range(1, 25):
+        steps = 0
+        while len(io.getvalue()) < nth:
+            machine.step()
+            steps += 1
+        costs.setdefault((nth & -nth).bit_length(), []).append(steps)
+    # The first of each kind also meets the bottom of the stack.
+    assert [len(set(cost[1:])) for cost in costs.values()] == [1, 1, 1, 1, 0]
