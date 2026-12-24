@@ -38,7 +38,7 @@ def _rungs(values: list[int], index: int, into: int, *, flat: bool = False) -> s
     return add(values[0]) + rungs + drain + "]" * len(steps)
 
 
-def walk_loop(found: Machine, *, flat: bool = False) -> str:
+def walk_loop(found: Machine) -> str:
     """Return brainfuck that runs a state machine, one pass an input.
 
     The cells are the answer, the byte, the next state, the state and a count
@@ -51,7 +51,7 @@ def walk_loop(found: Machine, *, flat: bool = False) -> str:
     read = "," + ">++++++[<-------->-]<"
     pick = f"[{_go(byte, state)}{'+' * states}{_go(state, byte)}-]"
     moves = _filled([*found.moves[0], *found.moves[1]])
-    move = _rungs(moves, state, spare, flat=flat)
+    move = _rungs(moves, state, spare)
     keep = f"[{_go(spare, state)}+{_go(state, spare)}-]"
     body = (
         _go(count, byte)
@@ -102,10 +102,10 @@ def walks(
         yield found, set(used)
 
 
-def walk_answer(found: Machine, *, flat: bool = False) -> str:
+def walk_answer(found: Machine) -> str:
     """Add the final state's answer to the answer cell, and end there."""
     out, state, count = 0, 3, 4
-    add = _rungs(_filled(found.answers), state, out, flat=flat)
+    add = _rungs(_filled(found.answers), state, out)
     return _go(count, state) + add + _go(state, out)
 
 

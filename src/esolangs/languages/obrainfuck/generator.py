@@ -11,10 +11,9 @@ cells rewritten between two counters also races
 leading inputs leave only two tables, one lookup finds which and a second, left
 of it, reads that bit first, and so on down a chain (three random 5-input
 tables xored: 5,198 -> 1,128 chars).  A table that at most 127 states answer
-also races a block an input moving a state (:func:`_walked_machine`; two
-adjacent ones at n=12: 3,476 -> 831 chars), or over inputs already read, their
-halves in step (:mod:`~esolangs.generation.held_walk`; two 6-bit numbers
-sharing a bit: 3,757 -> 1,136 chars).
+also races one loop over the inputs (:mod:`.walk`; two adjacent ones at
+n=12: 3,476 -> 164 chars; two 6-bit numbers sharing a bit: 3,757 -> 221
+chars).
 
 The k-th ``[`` pairs with the k-th ``]``, so in ``[A[B]C]`` a nonzero cell
 runs ``A`` and ``B`` in turn, a zero after ``B`` runs ``C``, and a nonzero
@@ -28,14 +27,11 @@ Size:
 """
 
 from esolangs.generation.algebraic import affine_form
-from esolangs.generation.held_walk import held_walks
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import Machine
 from esolangs.generation.projection import essential_inputs, read_at, split_chains
 from esolangs.generation.raw_index import PRINT, add, chain_inputs, filled_gaps, read
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.tape_walk import walk_answer, walk_loop, walks
 from esolangs.generation.two_counters import two_counter_lookup
 from esolangs.languages.brainfuck.generator import joined
 from esolangs.languages.brainfuck.lookup import (
@@ -47,6 +43,7 @@ from esolangs.languages.brainfuck.lookup import (
     match_offset,
     rest,
 )
+from esolangs.languages.obrainfuck.walk import looped
 from esolangs.runtime._program import Program
 
 __all__ = ["obrainfuck"]
@@ -78,30 +75,9 @@ def obrainfuck(truth_table: str) -> str:
     if len(kept) >= 8:
         programs.append(two_counter_lookup(truth_table, n))
     programs += map(split_lookup, split_chains(truth_table, n))
-    programs += [
-        _walked_machine(found, used, n) for found, used in walks(truth_table, n)
-    ]
-    zero = ">++++++[<++++++++>-]<."
-    held = [min(walks, key=len) for walks in held_walks(truth_table, n, flat=True)]
-    programs += [walk + zero for walk in held]
+    programs += looped(truth_table, n)
     # An opening move only relabels cells on a uniform two-way tape.
     return min(map(joined, programs), key=len).lstrip("<>")
-
-
-def _walked_machine(found: Machine, used: set[int], n: int) -> str:
-    """Run a state machine, its block written once an input.
-
-    A loop over the inputs would nest, which ordinal pairing breaks; the
-    block of :func:`~esolangs.generation.tape_walk.walk_loop` alone
-    nests only adjacent closers that all see zero, so k pairs with k as well
-    as with its partner by depth.
-    """
-    block = walk_loop(found, flat=True)[1:-2]
-    # From the byte's cell, so no opening move is stripped: "0", then the count's.
-    zero = "++++++[<++++++++>-]>>>"
-    # An ignored input is read into the byte's cell, three left of the count.
-    blocks = (block if at in used else "<<<,>>>" for at in range(n))
-    return zero + "".join(blocks) + walk_answer(found, flat=True) + "."
 
 
 def _walk(stride: int) -> str:

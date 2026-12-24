@@ -27,7 +27,7 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    brainfuck: 191; Circlefuck: 245; oBrainfuck: 1136; ROTfuck: 387
+    brainfuck: 191; Circlefuck: 245; oBrainfuck: 221; ROTfuck: 387
     """,
     "halves": """
     3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2046; Algebraic Programming
@@ -66,7 +66,7 @@ _SIZES = {
     Emblema: 405; Eval: 129; FALSE: 30; Fargo: 130; Flipscript: 428; Forbin: 423;
     FRACTRAN: 298; Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL:
     403; LaserFuck: 1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic
-    Boolfuck: 306; Nandypants: 127; oBrainfuck: 831; OwO: 2605; Painfuck: 74; Qrain:
+    Boolfuck: 306; Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74; Qrain:
     217; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214; SendStuff: 328; SLOW ACV
     MAMMALIAN: 5893; Smallfuck: 212; Smu: 169; Sonata: 130; StackFlow: 758; Stisp:
     136; Subleq: 133; Suffolk: 460; Taglate: 140; Trml: 48; Tubes: 133; Unsquare:

@@ -8,7 +8,8 @@ bit: n=12 brainfuck 1,154 -> 191 chars.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from functools import partial
 
 from esolangs.generation.machine import STATES, Machine, machine, numberings
 from esolangs.generation.projection import essential_inputs, named_orders, read_at
@@ -18,7 +19,12 @@ _MIRROR = str.maketrans("<>", "><")
 
 
 def held_walks(
-    table: str, n: int, *, states: int = STATES, flat: bool = False
+    table: str,
+    n: int,
+    *,
+    states: int = STATES,
+    flat: bool = False,
+    walk: Callable[[Machine], str] | None = None,
 ) -> Iterator[list[str]]:
     """Yield walks of ``table`` in each named order but the one it is read in.
 
@@ -28,7 +34,8 @@ def held_walks(
     program starts and ends its reads and its walk on such a cell, and adds the
     answer to a zero cell with only zeros past it, where the pointer ends.
     ``flat`` writes the step once an input and nests no loop but the rungs, all
-    of whose closers see zero.
+    of whose closers see zero.  ``walk`` draws the walk from the first byte
+    rightward instead, and may end anywhere.
     """
     used = essential_inputs(table, n)
     if len(used) < 2:
@@ -50,7 +57,8 @@ def held_walks(
         else:
             # Every byte is nonzero and the cell left of the first is not.
             reads += "[<<]>>"
-        texts = [_walk(form, len(used), flat=flat) for form in numberings(found)]
+        draw = walk or partial(_walk, passes=len(used), flat=flat)
+        texts = [*map(draw, numberings(found))]
         if mirrored:
             texts = [text.translate(_MIRROR) for text in texts]
         yield [cancelled(reads + text) for text in texts]
@@ -73,7 +81,7 @@ def _reads(cells: dict[int, int], n: int) -> str:
     return "".join(text)
 
 
-def _walk(found: Machine, passes: int, *, flat: bool) -> str:
+def _walk(found: Machine, *, passes: int, flat: bool) -> str:
     """Walk rightward from the first byte, and stop on the answer."""
     states = len(found.answers)
     moves = _filled([*found.moves[0], *found.moves[1]])

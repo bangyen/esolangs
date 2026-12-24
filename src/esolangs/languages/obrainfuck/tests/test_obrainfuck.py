@@ -1,5 +1,7 @@
 """Tests for the oBrainfuck interpreter."""
 
+from itertools import pairwise
+
 import pytest
 
 import esolangs
@@ -7,7 +9,6 @@ from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import ExecutionCapError
 from esolangs.languages.obrainfuck.interpreter import ordinal_brackets, run
 from esolangs.runtime.io import ScriptedIO
-from tests.support.held_walks import check_held_walks
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -40,7 +41,6 @@ def test_every_lookup_answers_under_ordinal_pairing() -> None:
     """Each route answers its rows within the bounds, ignored inputs included."""
     for n in (1, 2, 3, 4, 5, 8, 9, 10):
         _check_lookups(n)
-    check_held_walks("oBrainfuck", flat=True)
 
 
 def _check_lookups(n: int) -> None:
@@ -87,3 +87,32 @@ def test_two_counters_answer_under_ordinal_pairing() -> None:
             vm = make_vm("oBrainfuck", program, stdin=f"{row:010b}")
             count_steps(vm, 10_000_000)
             assert vm.output == table[row]
+
+
+def test_few_states_are_walked_in_one_loop() -> None:
+    """Every walk answers every row, ignored inputs at either end or inside."""
+    from esolangs.languages.obrainfuck.walk import looped
+
+    def adjacent(bits: list[int]) -> bool:
+        return any(a & b for a, b in pairwise(bits))
+
+    def shared(bits: list[int]) -> bool:
+        half = len(bits) // 2
+        return any(a & b for a, b in zip(bits, bits[half:], strict=False))
+
+    for used in ([0, 1, 2, 3], [1, 2, 3], [0, 1, 2], [0, 2, 3]):
+        for rule in (adjacent, shared):
+            table = "".join(
+                str(int(rule([row >> (3 - at) & 1 for at in used])))
+                for row in range(16)
+            )
+            programs = looped(table, 4)
+            # As read, and up to three orders read first.
+            assert len(programs) >= 3
+            for program in programs:
+                for row in range(16):
+                    assert _out(program, f"{row:04b}") == table[row], program
+    bits = [[row >> at & 1 for at in range(12)] for row in range(1 << 12)]
+    for rule, size in ((adjacent, 164), (shared, 221)):
+        table = "".join(str(int(rule(row))) for row in bits)
+        assert len(esolangs.generate("oBrainfuck", table).source) == size

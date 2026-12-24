@@ -97,7 +97,7 @@ def test_a_wrapped_walk_answers() -> None:
             vm = make_vm(REFERENCE, program, stdin=f"{row:06b}")
             count_steps(vm, 10_000_000)
             assert vm.output == table[row]
-    check_held_walks(REFERENCE, flat=False)
+    check_held_walks(REFERENCE)
 
 
 def test_constants() -> None:

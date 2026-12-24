@@ -4,8 +4,8 @@ import esolangs
 from esolangs.generation.held_walk import held_walks
 
 
-def check_held_walks(language: str, *, flat: bool) -> None:
-    """Odd counts, ignored inputs, and the step looped or written out."""
+def check_held_walks(language: str) -> None:
+    """Odd counts, ignored inputs."""
     # a & b shares a bit, a < b, a's ones not in b are 0 mod 3.
     rules = (
         lambda a, b: a & b != 0,
@@ -23,7 +23,7 @@ def check_held_walks(language: str, *, flat: bool) -> None:
                     for part in (bits[:half], bits[half:])
                 )
                 table += str(int(rule(a, b)))
-            orders = [*held_walks(table, n, flat=flat)]
+            orders = [*held_walks(table, n)]
             assert len(orders) == 3
             for walks in orders:
                 program = min(walks, key=len) + ">++++++[<++++++++>-]<."
