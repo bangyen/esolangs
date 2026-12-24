@@ -102,10 +102,10 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
     Each of those starts a token after one ends, so a newline there splits
     no token.  Headers are spaced, ``} when (A > 1) {``.  Once the breaks are
     chosen, a ``}`` ending a line moves to the ``when`` below it and the last
-    one to its own line.  The spaces cost up to 14% in side and that row up to
-    11%; the user chose both (2026-12-23).  A line inside a block is indented
-    one space and its leading ``BUY`` is padded to ``SELL``'s width: counted,
-    the pad moves a ``}`` down.
+    one to its own line.  A line inside a block is indented one space and its
+    leading ``BUY`` is padded to ``SELL``'s width: counted, the pad moves a
+    ``}`` down.  All this costs 6.2% in side at the median (Balanced layouts,
+    docs/limitations.md).
     """
     if not width:
         return layout_fragments(tuple(parts))

@@ -118,6 +118,23 @@ checks filled programs at n=2, 3, 5.
 Add a relaxed-width option only if it produces a smaller, executed build.
 A space option has no remaining use.
 
+### Balanced layouts
+
+A program's side is max(columns, 2 x rows). Two rules bound it:
+
+- **Width:** balance picks a width whose side is within 5% of the best the
+  same layout reaches at any width (`test_balance_remaining.py`).
+- **Readability:** a layout may cost size to be read if no line break splits a
+  statement (an order, a rule, an assignment; long lists may wrap) and the
+  median program's side grows at most 10% over the plain wrap. The median,
+  since one added row is 11% of the smallest program.
+
+The second was set 2026-12-23, after measuring the block layouts of Markont
+(median 6.2%, worst 18.8%, 83 tables at n=1..9) and Turing Code (7.7%, 21.4%, 86
+tables at n=1..10), which pass. Forbin's (18.8%, 45.8%, 92 tables at n=2..9) does
+not, so its balanced output stays a plain wrap. No test checks it: measure a new
+layout before shipping it.
+
 ### Optimizations not shipped
 
 The [optimization criteria](CONTRIBUTING.md#what-makes-a-generator-optimization-worth-shipping)

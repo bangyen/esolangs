@@ -354,8 +354,8 @@ def _folded(tokens: list[str | InputSlot], width: int) -> TemplateLayout:
     """Wrap at ``width`` so states show, as Markont's blocks do.
 
     A line inside a state is indented one space, a ``}`` that would end a line
-    opens the next, and the last has its own.  This costs up to 21% in side;
-    the user chose it (2026-12-23).
+    opens the next, and the last has its own.  This costs 7.7% in side
+    at the median (Balanced layouts, docs/limitations.md).
     """
     out: list[str | InputSlot] = []
     column = 0
