@@ -176,3 +176,15 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/collatz_multiverse/tests/oracle_checks.py::check_raw_collatz_multiverse",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 5412, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+notes = "Each input keeps its register, so the walk may take them in any named order with no line more. Chars at n=8 / 10 / 12: a & b not 0 2,553 -> 1,027 / 4,682 -> 1,155 / 8,962 -> 1,283, a < b 1,561 -> 1,169 / 2,575 -> 1,297 / 4,414 -> 1,425. 711 tables: 156 changed, none grew, 1,868 of their rows right, 19 of 19 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

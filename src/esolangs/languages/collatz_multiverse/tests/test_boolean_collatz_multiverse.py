@@ -9,6 +9,7 @@ import pytest
 import esolangs
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.machine import machines
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.collatz_multiverse import generator as boolean
 from esolangs.languages.collatz_multiverse._constants import _cm_chain, _cm_constants
@@ -20,6 +21,7 @@ from esolangs.languages.collatz_multiverse.generator import (
     _cm_layout,
     _cm_layout_versions,
     _cm_narrow_choice,
+    _cm_walk,
     collatz_multiverse,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -29,6 +31,7 @@ from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_parity_at_most_doubles,
     assert_saved_rows,
+    assert_two_numbers,
     measure_run,
     three_input_corpus_size,
 )
@@ -90,7 +93,7 @@ class TestCollatzMultiverse:
         varied = [t for v in range(256) if len(set(t := format(v, "08b"))) > 1]
         plain = sum(len(_cm_build(t, 3, [0, 1, 2], numbered=False)) for t in varied)
         built = sum(len(boolean.collatz_multiverse(t)) for t in varied)
-        assert (plain, built) == (360799, 138990)
+        assert (plain, built) == (360799, 137720)
 
     def test_numbering_never_grows_a_program(self) -> None:
         """Numbered cells beat the retired value-as-code size oracle."""
@@ -168,7 +171,7 @@ class TestCollatzMultiverse:
             assert_saved_rows(language, artifact, table, range(len(table)))
 
         # The state walk's short names are already at the floor.
-        with patch.object(boolean, "machine", return_value=None):
+        with patch.object(boolean, "machines", return_value=[]):
             plain = boolean.collatz_multiverse("01101001")
         narrow = boolean.collatz_multiverse("01101001", 1)
         assert "negativeOne" not in narrow
@@ -448,7 +451,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Collatz Multiverse") == 139604
+    assert three_input_corpus_size("Collatz Multiverse") == 138334
 
 
 def _check_affine_stream() -> None:
@@ -522,3 +525,14 @@ def test_quotient_cells_answer(n: int) -> None:
             io = ReadFirstIO(" ".join(bits[:skip] + "1" + bits[skip:]), expected=n + 1)
             count_steps(_Machine(program, io), 10_000_000)
             assert io.getvalue() == table[row], row
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Walks forced in every order answer; two numbers sharing a 1 pin the size."""
+    assert_two_numbers(
+        "Collatz Multiverse",
+        1283,
+        lambda table, n: (
+            _cm_walk(found, order) for order, found in machines(table, n)
+        ),
+    )

@@ -24,7 +24,8 @@ quotient cells encloses the earlier ones, as its loop jumps to absolute lines
 A table that few states answer
 (:mod:`esolangs.generation.machine`) keeps their moves in ``A``, three lines
 an input (:func:`_cm_walk`; n=12 two adjacent ones:
-1,182 chars against 6,236).
+1,182 chars against 6,236), in any order: two numbers' bits in step, either
+number backwards.
 
 Size:
     O(T) for packed tables, O(n) for affine ones.
@@ -43,6 +44,7 @@ Decisions:
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from functools import cached_property
 from itertools import pairwise
 
@@ -55,7 +57,7 @@ from esolangs.generation.lookup import (
     packed_cells,
     symmetric_outputs,
 )
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import Machine, machines
 from esolangs.generation.projection import (
     SignedSum,
     essential_inputs,
@@ -403,8 +405,8 @@ def _cm_split(chain: tuple[str, ...]) -> str:
     )
 
 
-def _cm_walk(found: Machine, n: int) -> str:
-    """Walk a state machine's moves in ``A``, an input at a time.
+def _cm_walk(found: Machine, order: Sequence[int]) -> str:
+    """Walk a state machine's moves in ``A``, an input of ``order`` at a time.
 
     State ``s`` is the number ``2 s``, and ``A[2 s + bit]`` its move; adding a
     state to an input read, 0 or 1, takes one line.  State 0 is what an unset
@@ -425,9 +427,12 @@ def _cm_walk(found: Machine, n: int) -> str:
     lines += [f"A[{f'k{at}' if at else 'z'}]=z x+k{to}" for at, to in cells.items()]
     lines += [f"B[{f'k{code}' if code else 'z'}]=z x+k1" for code in ones]
     state = "z"
-    for i in range(n):
-        lines.append(f"w{i}=z x+input")
-        if i:
+    read = 0
+    for i in order:
+        # Each input keeps its register, so those before it are read ahead.
+        lines += [f"w{at}=z x+input" for at in range(read, i + 1)]
+        read = max(read, i + 1)
+        if i != order[0]:
             lines.append(f"w{i}=k1 x+{state}")
         state = f"u{i}"
         lines.append(f"{state}=z x+A[w{i}]")
@@ -742,8 +747,9 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
         _cm_candidates(table, n, narrow=False, expanded=width is not None, plan=plan),
         key=len,
     )
-    if plan.constant is None and (found := machine(table)) is not None:
-        program = min(program, _cm_walk(found, n), key=len)
+    if plan.constant is None:
+        walks = (_cm_walk(found, order) for order, found in machines(table, n))
+        program = min([program, *walks], key=len)
     if width is None:
         # At eight inputs the lookup wins all ten families tried.
         if len(plan.essential) >= 9 and plan.constant is None and plan.affine is None:
