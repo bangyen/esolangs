@@ -12,7 +12,7 @@ backlinks = 90
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared trees split in input order, formulas in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table; a table few states answer is walked by one loop, two numbers' halves in step with the first in a variable, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1"
+qualification = "formulas split in the best of four named orders; 32-bit packets pushed side by side are picked by up to four bits, the rest by conditionals, and a signed multiplication extracts the answer; a table symmetric in its essential inputs folds the raw bytes; inputs that interchange only within classes share a weight, each class one digit of the index, or all take the least weights whose sum decides the table; a table few states answer is walked by one loop, two numbers' halves in step with the first in a variable, which picks each move from the stack by the bit read and, at the end of input, the answer by its -1"
 
 # Formula xor uses a literal mask, costing one character and one command.
 [generator_sizes]
@@ -55,9 +55,20 @@ audited = 2026-12-24
 construction = "esolangs.languages.false.generator:false_request"
 notes = "Inputs are held in variables, so the formula splits in the given order or in any named one whose diagram has a tenth fewer nodes (decision.folding_orders). chars at n = 8 / 10 / 12: a < b 168 -> 128, 318 -> 174, 679 -> 220; a == b 170 -> 136, 319 -> 185, 680 -> 233; a and b share a bit 176 -> 110, 434 -> 146, 890 -> 182; parity of a & b 176 -> 116, 445 -> 154, 1037 -> 192. Random tables keep their source, as this witness does."
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 8, rule = "zero" }
+source = { value = 10, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.false.generator:false_request"
+notes = "The decision tree with shared halves removed: it won only constant tables, now written directly, among 968 tables at n=1..13, default, balanced and at widths 6 and 20. An input past the 26 variables leaves the answers on the stack instead, picked by the row; that is also shorter at width 1 on 71 tables of 3 and 4 inputs."
+
 [audits]
 trick_prototype = 2026-11-02
-plain_rewrite = 2026-10-28
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [
@@ -92,7 +103,7 @@ version = 3
 construction = "esolangs.languages.false.generator:false_request"
 
 [resource_evidence.execution]
-# A diagram path is O(1) a level; a formula runs at most its O(T) tree under a
+# A formula runs at most its O(T) tree under a
 # 4.5T + 5n command budget; the lookup's worst row pushes T/32 chunks: O(T).
 growth = "linear"
 unit = "commands"

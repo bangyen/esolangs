@@ -7,16 +7,13 @@ import pytest
 
 import esolangs
 from esolangs import run as execute
-from esolangs.generation.projection import essential_inputs
+from esolangs.generation.projection import essential_inputs, input_weights
 from esolangs.languages.false import generator as boolean
-from esolangs.languages.false.generator import _shared, false
+from esolangs.languages.false.generator import false
 from esolangs.languages.false.interpreter import run
 from esolangs.languages.false.tests.resource_witnesses import packed_size_witness
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
-from tests.generators.plain_oracles import separated_tree_text
-from tests.generators.reader_support import assert_emissions_grow_by_a_line
-from tests.generators.sample_tables import five_input_sample
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.generator_support import (
     assert_constant_roots,
@@ -27,15 +24,10 @@ from tests.support.held_walks import check_walks
 from tests.support.witness_tables import row_bits, witnesses
 
 
-def test_false_tests_the_low_bit_and_splits_every_node() -> None:
-    """``1&`` is the bit; a node over two constant halves splits like any other."""
+def test_false_three_input_total() -> None:
+    """Every input that matters is read by position; all 256 tables' size."""
 
-    assert_analysis_complement("FALSE", "decision_layers", "00")
     assert_analysis_complement("FALSE", "read_at")
-    assert _shared("0110", 2) == "^1&$[^1&$[0.]?0=[1.]?]?0=[^1&$[1.]?0=[0.]?]?"
-    assert _shared("0001", 2) == "^1&$[^1&$[1.]?0=[0.]?]?0=[^%0.]?"
-    total = sum(len(false_plain(f"{value:08b}", 3)) for value in range(256))
-    assert total == 18528
     assert sum(len(false(f"{value:08b}")) for value in range(256)) == 5031
 
 
@@ -47,25 +39,8 @@ def test_false_xor_uses_a_literal_mask() -> None:
 
 
 @pytest.mark.medium
-def test_false_stores_repeated_halves_and_skips_equal_ones() -> None:
-    """The reduced diagram cuts both totals and lengthens no table."""
-
+def test_false_lookup_and_cached_formula() -> None:
     _check_lookup_and_cached_formula()
-    three = [format(value, "08b") for value in range(256)]
-    assert _shared("01101001", 3) == (
-        "[^1&$[1.]?0=[0.]?]a:[^1&$[0.]?0=[1.]?]b:^1&$[^1&$a;?0=b;?]?0=[^1&$b;?0=a;?]?"
-    )
-    assert _shared("0101010100110011", 4) == (
-        "^1&$[^%^1&$[^%1.]?0=[^%0.]?]?0=[^%^%^1&$[1.]?0=[0.]?]?"
-    )
-    for tables, arity, before, after in (
-        (three, 3, 18528, 15362),
-        (five_input_sample(), 5, 65784, 41470),
-    ):
-        plain = [len(false_plain(table, arity)) for table in tables]
-        shared = [len(_shared(table, arity)) for table in tables]
-        assert (sum(plain), sum(shared)) == (before, after)
-        assert all(s <= p for s, p in zip(shared, plain, strict=True))
     for n in (4, 6):
         for value in (0x6996, 0x1234ABCD5678EF01):
             table = format(value % 2**2**n, f"0{2**n}b")
@@ -73,13 +48,11 @@ def test_false_stores_repeated_halves_and_skips_equal_ones() -> None:
 
 
 @pytest.mark.medium
-def test_false_runs_out_of_variables_and_writes_the_rest_inline(monkeypatch) -> None:
-    """Past 26 repeated halves the rest stay written out, and still run."""
+def test_an_input_past_the_alphabet_leaves_the_answers_on_the_stack(
+    monkeypatch,
+) -> None:
+    """No variable is left for it, so the row picks its answer."""
     table = format(random.Random(0).getrandbits(512), "0512b")
-    program = _shared(table, 9)
-    assert all(f"]{name}:" in program for name in "abcdefghijklmnopqrstuvwxyz")
-    assert verify_generated("FALSE", table)
-
     monkeypatch.setattr("esolangs.languages.false.generator.machine", lambda *_: None)
     # Simulate a high input position without constructing a 2**27-entry table.
     monkeypatch.setattr(
@@ -96,7 +69,12 @@ def test_false_runs_out_of_variables_and_writes_the_rest_inline(monkeypatch) -> 
     monkeypatch.setattr(
         "esolangs.languages.false.generator._symmetric", lambda *_: None
     )
-    assert false(table) == program
+    # Every input counts, whatever the simulated position says.
+    monkeypatch.setattr(
+        boolean, "input_weights", lambda table, n, **_: input_weights(table, n)
+    )
+    program = false(table)
+    assert program.startswith(" ".join(reversed(table)) + "^256*")
     for row in (0, 1, 127, 255, 511):
         output = (
             execute(
@@ -136,28 +114,6 @@ def test_folding_shortens_a_constant_table() -> None:
     """A table whose rows agree collapses below one that folds nothing."""
     assert_constant_roots("FALSE", run)
     assert len(false("00000000")) < len(false("01101001"))
-
-
-def test_the_plain_tree_grows_by_a_line() -> None:
-    """The shipped build folds and shares subtrees, so the plain tree is measured."""
-
-    assert_emissions_grow_by_a_line(
-        lambda table: false_plain(table, len(table).bit_length() - 1)
-    )
-
-
-def false_plain(truth_table: str, n: int) -> str:
-    """Return the tree with every half written out where it is used."""
-    from esolangs.languages.false.generator import _SKIP, _TEST_ONE
-
-    return separated_tree_text(
-        truth_table,
-        lambda level, row: _SKIP * (n - level) + truth_table[row] + ".",
-        head=_TEST_ONE,
-        between="]?0=[",
-        close="]?",
-        one_first=True,
-    )
 
 
 def _check_lookup_and_cached_formula() -> None:

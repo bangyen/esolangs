@@ -1,7 +1,6 @@
-"""FALSE Boolean generator: shared diagram, formula, lookup and a byte fold.
+"""FALSE Boolean generator: a formula, a lookup, a byte fold and a loop.
 
-The diagram reads along a reduced path; its leaves drain unread inputs before
-printing. The formula and lookup read every input first, storing essential
+The formula and lookup read every input first, storing essential
 bits and leaving ignored ones on the stack, below anything they reach.
 Formulas combine their bits with Boolean operators or ``A x;[%B]?``;
 lookup selects a 32-bit chunk, sixteen of them side by side under one
@@ -21,9 +20,8 @@ or one a bit of two numbers (:func:`_stepped`; a shared bit at n=12: 182 -> 68).
 Formulas hold their inputs in variables, so they split in the best of up to
 four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
 residuals retain ordered input positions, and a command budget preserves the
-execution cap. Existing diagram/formula routes protect structured classes,
-including linear parity; the alphabet bounds both stored-input routes. See the
-2026-11-02 ablations.
+execution cap.  The alphabet bounds both stored-input routes; past it a table is
+its answers on the stack, picked by the row (:func:`_picked`).
 
 Size:
     O(n) for symmetric tables, O(T) for random ones; n=10 parity: 22 chars,
@@ -33,11 +31,10 @@ Size:
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from string import ascii_lowercase
-from typing import NamedTuple
 
-from esolangs.generation.decision import decision_layers, folding_orders
+from esolangs.generation.decision import folding_orders
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
@@ -59,24 +56,7 @@ from esolangs.generation.token_balance import balanced_token_width
 from esolangs.generation.wrap import _FALSE_COMMAND, _join_tokens, balance_score
 from esolangs.runtime._program import Program
 
-#: ``'0`` and ``'1`` differ in their low bit, so ``1&`` is the bit and ``?``
-#: takes any nonzero flag; ``$`` leaves a copy under it for the ``0`` test.
-_TEST_ONE = "^1&$["
 _SKIP = "^%"
-Key = tuple[int, int]  # (level, subtable id)
-
-
-class _Fold(NamedTuple):
-    """A node with equal halves: the one half, run bare."""
-
-    child: Key
-
-
-class _Split(NamedTuple):
-    """A node over two different halves."""
-
-    zero: Key
-    one: Key
 
 
 def false(truth_table: str, width: int | None = None) -> str:
@@ -86,11 +66,16 @@ def false(truth_table: str, width: int | None = None) -> str:
     the answer digit.
     """
     n = _validate_truth_table(truth_table)
-    program = _shared(truth_table, n)
     ess = essential_inputs(truth_table, n)
+    if not ess:
+        program = "^" * n + truth_table[0] + "."
+        return program if width is None else wrap_program(program, "false", width)
+    # Stores no input, so it serves any arity.
+    weights, answers = input_weights(truth_table, n, essential=ess)
+    program = _picked(SignedSum(tuple(weights), 0, answers))
     # The expression build names its variables by input position, and
     # FALSE variables are a-z: past the alphabet it cannot be built.
-    if ess and ess[-1] < len(ascii_lowercase):
+    if ess[-1] < len(ascii_lowercase):
         projected = read_at(truth_table, ess, n)
         # The complement build trades 1 char (``~`` on the body) for the
         # cheap polarity of the combines, which favour a clear cofactor.
@@ -116,7 +101,7 @@ def false(truth_table: str, width: int | None = None) -> str:
             program = walk
     if (stepped := _stepped(truth_table, n, ess)) and len(stepped) < len(program):
         program = stepped
-    folded = _symmetric(truth_table, n, ess) if ess else None
+    folded = _symmetric(truth_table, n, ess)
     if folded is None or len(folded) >= len(program):
         return program if width is None else wrap_program(program, "false", width)
     if width is None:
@@ -262,151 +247,6 @@ def _picked(lookup: SignedSum) -> str:
     base = _ASCII_ZERO * sum(lookup.weights) + lookup.low
     shift = f"{abs(base)}{'-' if base > 0 else '+'}" if base else ""
     return " ".join(reversed(lookup.outputs)) + "".join(reads) + f"{shift}O."
-
-
-#: A node around its two halves, whether written ``[...]`` or fetched ``x;``.
-_OPEN, _BETWEEN, _CLOSE = _TEST_ONE[:-1], "?0=", "?"
-
-
-def _shared(truth_table: str, n: int) -> str:
-    """Return the tree with repeated halves stored in variables and fetched.
-
-    A half is a lambda either way, so ``[text]`` becomes ``x;`` wherever it
-    repeats and ``[text]x:`` runs once up front; ``?`` pops a fetched lambda
-    as it does a written one, and the reads stay in the lambdas, in order.
-    A half is keyed by (level, subtable id) -- a leaf's text depends on its
-    level -- and stored bottom-up while its in-degree in the diagram pays for
-    the store: ``k`` uses save ``k * len(text)`` against ``len(text) + 4``.
-    Every use in the text is an edge of the diagram, so a store only gains.
-    A node with equal halves drops its bit with ``^%`` and runs the half
-    bare, fetched as ``x;!``; the read still happens where the tree had it.
-    26 variables, handed out deepest first, cap the stores.
-    """
-    root, layers = decision_layers(truth_table)
-    nodes: dict[Key, _Fold | _Split] = {}
-    uses: dict[Key, int] = {}
-    inner: dict[Key, int] = {}  # of those uses, the ones that are a body
-    found: list[list[Key]] = [[] for _ in range(n + 1)]
-
-    def use(child: Key, depth: int) -> None:
-        if child not in uses:
-            found[depth].append(child)
-        uses[child] = uses.get(child, 0) + 1
-
-    for depth, children in enumerate(layers):
-        for node, (low, high) in children.items():
-            key = (depth, node)
-            if node < 2:
-                continue  # constant leaves drain the remaining reads
-            zero, one = (depth + 1, low), (depth + 1, high)
-            if zero == one:  # the test changes nothing: drop the bit, run it
-                nodes[key] = _Fold(zero)
-                inner[zero] = inner.get(zero, 0) + 1
-                use(zero, depth + 1)
-                continue
-            nodes[key] = _Split(zero, one)
-            use(zero, depth + 1)
-            use(one, depth + 1)
-
-    sizes: dict[Key, int] = {}
-    names: dict[Key, str] = {}
-    free = iter(ascii_lowercase)
-
-    def half_size(key: Key) -> int:
-        return 2 if key in names else 2 + sizes[key]
-
-    # Price bottom-up without copying each ancestor's full text.
-    for key in (key for level in reversed(found) for key in level):
-        level, node = key
-        if node < 2:
-            size = 2 * (n - level) + 2
-        else:
-            branch = nodes[key]
-            if isinstance(branch, _Fold):
-                child = branch.child
-                size = 2 + (3 if child in names else sizes[child])
-            else:
-                zero, one = branch
-                size = 8 + half_size(one) + half_size(zero)
-        sizes[key] = size
-        gain = uses[key] * size - 3 * inner.get(key, 0) - size - 4
-        if gain > 0 and (name := next(free, None)):
-            names[key] = name
-
-    def render(key: Key) -> str:
-        return _render_diagram(key, n, nodes, names)
-
-    stores = "".join(
-        "[" + render(key) + "]" + name + ":" for key, name in names.items()
-    )
-    return stores + _root_text((0, root), nodes, names, render, n)
-
-
-def _render_diagram(
-    key: Key, n: int, nodes: dict[Key, _Fold | _Split], names: dict[Key, str]
-) -> str:
-    """Emit one diagram body without materializing its ancestors."""
-    output: list[str] = []
-
-    def half(key: Key) -> None:
-        if key in names:
-            output.append(names[key] + ";")
-        else:
-            output.append("[")
-            emit(key)
-            output.append("]")
-
-    def emit(key: Key) -> None:
-        level, node = key
-        if node < 2:
-            output.append(_SKIP * (n - level) + str(node) + ".")
-            return
-        branch = nodes[key]
-        if isinstance(branch, _Fold):
-            child = branch.child
-            output.append(_SKIP)
-            if child in names:
-                output.append(names[child] + ";!")
-            else:
-                emit(child)
-        else:
-            zero, one = branch
-            output.append(_OPEN)
-            half(one)
-            output.append(_BETWEEN)
-            half(zero)
-            output.append(_CLOSE)
-
-    emit(key)
-    return "".join(output)
-
-
-def _root_text(
-    key: Key,
-    nodes: dict[Key, _Fold | _Split],
-    names: dict[Key, str],
-    render: Callable[[Key], str],
-    n: int,
-) -> str:
-    """Render the root, draining bare at the end of a fold chain.
-
-    A leaf reached from the root through folds only is the
-    last text the program runs, so it reads the remaining inputs with bare
-    ``^`` instead of ``^%`` and then prints (a constant
-    table: 2n+2 -> n+2, measured n = 2..8).  Under a split the same end
-    stays stack-neutral: the split's ``?0=`` plumbing resumes above it
-    and expects its bit back on top.
-    """
-    parts: list[str] = []
-    while key[1] >= 2:
-        node = nodes[key]
-        if not isinstance(node, _Fold) or node.child in names:
-            break
-        parts.append(_SKIP)
-        key = node.child
-    level, sub = key
-    parts.append("^" * (n - level) + str(sub) + "." if sub < 2 else render(key))
-    return "".join(parts)
 
 
 def _complement(table: str) -> str:

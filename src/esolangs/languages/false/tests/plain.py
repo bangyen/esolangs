@@ -7,7 +7,6 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "shared tree": ("_shared", None),
     "formula": ("_expression", None),
     "chunk lookup": ("_lookup", None),
     "counts": ("_symmetric", None),
