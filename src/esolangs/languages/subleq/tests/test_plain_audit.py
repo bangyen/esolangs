@@ -1,6 +1,4 @@
-"""The plain audit prices this generator's routes and sees a wrong answer."""
-
-import random
+"""The plain audit prices this generator's routes and sees one left unlisted."""
 
 import pytest
 
@@ -9,61 +7,43 @@ from esolangs.languages.subleq.tests import plain
 from scripts import plain_audit
 
 
-def test_audit_prices_each_route_and_the_idle_ones_together(capsys) -> None:
-    """Subleq's rows are each covered by another; only together do they count."""
-    assert (
-        plain_audit.main(["Subleq", "--arity", "6", "--tables", "2", "--seconds", "0"])
-        == 0
-    )
-    out = capsys.readouterr().out
-    assert "0 rows wrong" in out
-    walk = next(line for line in out.splitlines() if "state walk" in line)
-    assert "over the bar on" in walk
-    assert "adjacent ones" in walk
-    assert "under the bar" in out
-
-
-def test_a_route_idle_at_both_arities_is_tried_at_the_others() -> None:
-    """Time that runs out is reported, not passed over."""
-    routes = {"state walk": [("walks", ())], "nothing": [("ARITY_FREE", 0)]}
+def test_a_route_is_priced_with_it_switched_off() -> None:
+    """The walk alone passes; a route that changes nothing does not."""
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(generator, "ARITY_FREE", 0, raising=False)
-        lines = plain_audit.widely("Subleq", generator, routes, [5, 6], 1847, 60)
-    head, walk, idle = lines
-    assert "OUT OF TIME" not in head
-    assert "over the bar on" in walk
-    assert idle.endswith("IDLE")
-    (short, *_) = plain_audit.widely("Subleq", generator, routes, [5, 6], 1847, 0)
-    assert "OUT OF TIME, only 0 of" in short
+        patch.setattr(plain_audit, "ARITIES", (8,))
+        patch.setattr(generator, "NOTHING", 0, raising=False)
+        on = plain_audit.measure("Subleq", {})
+        assert len(on) == 12
+        walk = plain_audit.measure("Subleq", {"walk": plain.ROUTES["state walk"]})
+        assert plain_audit.compare(on, walk)[1] >= 2
+        idle = plain_audit.measure("Subleq", {"nothing": ("NOTHING", 1)})
+    assert plain_audit.compare(on, idle) == (1.0, 0)
+    assert not plain_audit.clears(on, idle)
 
 
-def test_every_arity_has_tables_of_its_size() -> None:
-    for n in (1, 2, 3, 4, 9):
-        for family, table in plain_audit.wide_tables(n, random.Random(n)):
-            assert len(table) == 1 << n, family
-            assert set(table) <= {"0", "1"}, family
+def test_the_bar_needs_the_saving_and_two_tables() -> None:
+    off = {(family, 8): 100 for family in "abcd"}
+    one = {**off, ("a", 8): 10}
+    assert not plain_audit.clears(one, off)
+    assert plain_audit.clears({**one, ("b", 8): 99}, off)
+    assert not plain_audit.clears({**off, ("a", 8): 90, ("b", 8): 90}, off)
+    assert plain_audit.clears(off, {("a", 8): 100})
 
 
 def test_switching_a_route_off_is_undone() -> None:
     before = generator.walks
     with plain_audit.switched_off(generator, "walks", ()):
         assert generator.walks("0110", 2) == ()
+    with plain_audit.switched_off(generator, "walks", lambda table, n: [table, n]):
+        assert generator.walks("0110", 2) == ["0110", 2]
     assert generator.walks is before
 
 
-def test_audit_says_when_the_plain_program_is_smaller(monkeypatch, capsys) -> None:
+def test_an_unlisted_optimization_shows(monkeypatch) -> None:
+    from esolangs import generate
+
+    monkeypatch.setattr(plain, "plain", lambda t: generate("Subleq", t).source)
+    monkeypatch.setattr(plain, "ROUTES", {})
+    assert plain_audit.unlisted("Subleq", ["0110"]) == []
     monkeypatch.setattr(plain, "plain", lambda _: "0")
-    monkeypatch.setattr(plain, "ROUTES", {})
-    plain_audit.main(["Subleq", "--arity", "4", "--tables", "1", "--seconds", "0"])
-    assert "PLAIN IS SMALLER on random, parity" in capsys.readouterr().out
-
-
-def test_audit_fails_on_a_wrong_answer(monkeypatch, capsys) -> None:
-    right = plain.plain
-    monkeypatch.setattr(plain, "plain", lambda t: right(t[::-1]))
-    monkeypatch.setattr(plain, "ROUTES", {})
-    assert (
-        plain_audit.main(["Subleq", "--arity", "5", "--tables", "1", "--seconds", "0"])
-        == 1
-    )
-    assert " 0 rows wrong" not in capsys.readouterr().out
+    assert plain_audit.unlisted("Subleq", ["0110"]) == ["0110"]

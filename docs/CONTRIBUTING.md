@@ -196,21 +196,15 @@ avoidable complexity.
 
 Other size optimizations must meet all these rules:
 
-- **Saving:** at least 10% sustained or 20% declining at both of the two
-  largest evaluation arities. Sustained means neither tending to zero nor
-  clearly declining across those arities. The higher bar is a policy premium
-  for limited persistence, not asymptotic equivalence.
-- **Corpus:** use the same arities for both bars, normally seeded random
-  tables at n=7 and n=8. Fix the range before judging; never shorten it to
-  qualify. If saving is still growing at n=8, measure through its peak.
-  Use 200 tables when either result is within two percentage points of its
-  bar. Named functions (parity, majority, and/or, thresholds) are separate:
-  qualifying on one keeps only that family's rule. Constructed firing
-  classes (sparse rows, tilings, guarded affine residuals) do not qualify.
-- **Caps:** an earlier cap counts only where the construction stops or
-  loses; measure its two largest arities and cite the loss beyond it.
-  A cap where saving merely diminishes is invalid. The n=3 total is context,
-  not a qualifying corpus.
+- **Saving:** at least 10% by geometric mean over the 12 `benchmark` tables of
+  `scripts/plain_audit.py` at n=8, 10 and 12, and at least two of the 12
+  shorter.  Score before building; never edit the list to suit a change.
+- **Kept only while it pays:** each optimization, switched off alone, has to
+  clear the same bar.  Two that cover for each other both fail: drop one and
+  price the other again.
+- **Listed:** the package's `tests/plain.py` holds the simplest program and
+  names every optimization in `ROUTES`; with all of them off the generator
+  writes that program, character for character.
 - **Metric:** text uses characters; grids (`grid=True`) use rows × longest
   row. Grid defaults race by `grid_rank`; Scaling counts cells. Cite evidence
   beside the code or through its ablation record. Failing size may still

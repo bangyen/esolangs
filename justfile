@@ -186,9 +186,9 @@ tracediff language *args:
 gendiff language *args:
     {{PYTHON}} scripts/gendiff.py "$@"
 
-# A generator against tests/plain.py, the simplest one that works, and what
-# each of its optimizations saves when switched off.
-# audit generators against the simplest ones that work
+# What each optimization in tests/plain.py saves on the 12 benchmark tables, and
+# whether the generator writes the plain program with all of them off.
+# price each optimization of the generators named
 [group('evidence')]
 [no-exit-message]
 [positional-arguments]
