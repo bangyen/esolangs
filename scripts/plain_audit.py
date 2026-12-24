@@ -2,9 +2,11 @@
 
 A package opts in with ``tests/plain.py``: ``plain(table)`` returns a program,
 and ``ROUTES`` names the shipped generator's optimizations, each by an
-attribute of the generator module and what replaces it: what a function
-returns, or a constant's value.  A function mapped to ``None`` that has to
-return a program returns one too long to win.
+attribute of the generator module, or of a module beside it (``shared.build``),
+and what replaces it: what a function returns, or a constant's value.  A
+function mapped to ``None`` that has to return a program returns one too long to
+win.  Where a program embeds its inputs, ``plain`` returns the template, its
+slots in input order.
 
 The report gives the shipped programs' size against the plain ones', then what
 each optimization saves when it alone is switched off: on random tables, on its
@@ -38,8 +40,21 @@ from esolangs.registry import LANGUAGES, resolve  # noqa: E402
 #: CONTRIBUTING.md's sustained saving, at both arities.
 BAR = 0.10
 ARITIES = (7, 8)
+
+
+class _Unwinnable(str):
+    """A program, or the template around one, that loses every race."""
+
+    __slots__ = ()
+
+    @property
+    def source(self) -> str:
+        """The text itself, as a template layout names it."""
+        return self
+
+
 #: Longer than any program, so a race never picks it.
-UNWINNABLE = "~" * 10**7
+UNWINNABLE = _Unwinnable("~" * 10**7)
 type Tables = dict[tuple[str, int], list[str]]
 
 
@@ -86,7 +101,11 @@ def switched_off(module: Any, name: str, value: object) -> Iterator[None]:
     *path, last = name.split(".")
     owner = module
     for part in path:
-        owner = getattr(owner, part)
+        if not hasattr(owner, part):
+            importlib.import_module(f"{module.__package__}.{part}")
+            owner = sys.modules[f"{module.__package__}.{part}"]
+        else:
+            owner = getattr(owner, part)
     old = getattr(owner, last)
     setattr(owner, last, (lambda *_, **__: value) if callable(old) else value)
     try:
@@ -117,21 +136,41 @@ def savings(on: dict[Any, float], off: dict[Any, float]) -> dict[str, float]:
     return found
 
 
+def answer(
+    name: str, plain: Callable[[str], str] | None, table: str, bits: list[int]
+) -> str:
+    """Return what the plain program, or the shipped one, prints for ``bits``."""
+    language = esolangs.Language(name)
+    shipped = esolangs.generate(name, table)
+    program: Any = shipped if plain is None else plain(table)
+    if isinstance(shipped, esolangs.TemplateArtifact):
+        if plain is None:
+            program = shipped.bind(bits).program
+        else:
+            # An input the shipped program ignores may be written alike for both.
+            pair = next(two for two in shipped.bindings.setters if two[0] != two[1])
+            for bit in bits:
+                program = program.replace(shipped.bindings.char, pair[bit], 1)
+        stdin = ""
+    else:
+        stdin = esolangs.encode_inputs(name, bits, truth_table=table)
+    output = language.run(program, stdin=stdin).observation.output
+    # A failed run prints nothing, which has no answer to read.
+    with contextlib.suppress(esolangs.ProgramError):
+        return esolangs.read_answer(name, output)
+    return ""
+
+
 def wrong_rows(name: str, plain: Callable[[str], str], tables: Tables) -> int:
     """Return how many of two rows a family either generator answers wrong."""
-    language = esolangs.Language(name)
     rng = random.Random(1847)
     wrong = 0
     for (_, n), group in tables.items():
         table = group[0]
-        programs = (plain(table), esolangs.generate(name, table))
         for row in rng.sample(range(1 << n), 2):
             bits = [int(bit) for bit in f"{row:0{n}b}"]
-            stdin = esolangs.encode_inputs(name, bits, truth_table=table)
-            for program in programs:
-                ran = language.run(program, stdin=stdin)
-                # Befunge's number print adds a space.
-                wrong += ran.observation.output.strip() != table[row]
+            for generator in (plain, None):
+                wrong += answer(name, generator, table, bits) != table[row]
     return wrong
 
 

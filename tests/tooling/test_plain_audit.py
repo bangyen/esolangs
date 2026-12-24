@@ -6,7 +6,6 @@ import random
 
 import pytest
 
-import esolangs
 from esolangs.registry import LANGUAGES
 from scripts import plain_audit
 
@@ -32,12 +31,10 @@ def test_plain_generators_answer_every_row(name) -> None:
     tables += ["01", "10", *(f"{rng.getrandbits(1 << n):0{1 << n}b}" for n in (3, 4))]
     for table in tables:
         n = len(table).bit_length() - 1
-        program = chosen.plain(table)
-        for row, answer in enumerate(table):
+        for row, right in enumerate(table):
             bits = [int(bit) for bit in f"{row:0{n}b}"]
-            stdin = esolangs.encode_inputs(name, bits, truth_table=table)
-            ran = esolangs.Language(name).run(program, stdin=stdin)
-            assert ran.observation.output == answer, (table, row)
+            got = plain_audit.answer(name, chosen.plain, table, bits)
+            assert got == right, (table, row)
 
 
 def test_audit_prices_each_route_and_the_idle_ones_together(capsys) -> None:

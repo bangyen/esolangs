@@ -1,0 +1,30 @@
+"""The simplest Shakespeare generator: recall the table from a stack, once a row.
+
+Ford adds up the row, twice itself plus each input Ajax hears, and Ajax then
+counts it down while Ford recalls entries.
+"""
+
+
+def plain(table: str) -> str:
+    n = len(table).bit_length() - 1
+    push = {"0": "Remember zero.", "1": "Remember joy."}
+    add = "Ford:Listen to your heart.Ajax:You are the sum of I and twice you."
+    return (
+        "T.Ajax,a.Ford,a.Act I:a.Scene I:a.[Enter Ajax and Ford]Ajax:"
+        + "".join(push[answer] for answer in reversed(table))
+        + add * n
+        + "Ford:You are as good as I.Scene II:a.Ajax:Recall a."
+        "Am I as good as zero?If so,let us proceed to scene III."
+        "Ford:You are the difference between you and joy."
+        "Let us proceed to scene II.Scene III:a.Ajax:Open your heart."
+    )
+
+
+ROUTES = {
+    "parity": ("parity_bias", None),
+    "counts": ("symmetric_outputs", None),
+    "signed weights": ("signed_sums", ()),
+    "stored table": ("stored_play", None),
+    "split": ("split_chains", ()),
+    "state walk": ("machine", None),
+}
