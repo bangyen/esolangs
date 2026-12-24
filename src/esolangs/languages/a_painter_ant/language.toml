@@ -119,7 +119,7 @@ unit = "bits"
 
 [resource_evidence.scaling]
 growth = "linear"
-unit = "characters"
+unit = "cells"
 
 [semantic_evidence]
 version = 1

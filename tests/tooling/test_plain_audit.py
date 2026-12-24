@@ -191,3 +191,8 @@ def test_every_optimization_clears_the_bar(name) -> None:
     on = sizes.pop("")
     under = [route for route, off in sizes.items() if not plain_audit.clears(on, off)]
     assert set(under) - plain_audit.CANONICAL == set()
+
+
+def test_every_grid_language_is_measured_by_area() -> None:
+    grids = [n for n in GENERATORS if LANGUAGES[n].runtime.category == "grid_based"]
+    assert [name for name in grids if not plain_audit.by_area(name)] == []

@@ -139,7 +139,7 @@ unit = "bits"
 
 [resource_evidence.scaling]
 growth = "linear"
-unit = "characters"
+unit = "cells"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 23, "1" = 35, "2" = 35, "3" = 47, "4" = 35, "5" = 47, "6" = 47, "7" = 59 }, source_units = 29 }

@@ -184,13 +184,17 @@ def _expire(*_: object) -> None:
     raise _OutOfTime
 
 
-def measure(name: str, routes: Routes) -> Sizes:
-    """Return the benchmark programs' sizes, ``routes`` off; those lost are left out."""
-    # Its growth record's unit, which is what its generator makes small.
+def by_area(name: str) -> bool:
+    """Say whether ``name``'s growth record counts cells, as every 2D one does."""
     folder = str(LANGUAGES[name].runtime.interpreter)
     record = ROOT / "src/esolangs/languages" / folder / "language.toml"
-    declared = tomllib.loads(record.read_text())["resource_evidence"]["scaling"]
-    area = declared["unit"] == "cells"
+    scaling = tomllib.loads(record.read_text())["resource_evidence"]["scaling"]
+    return bool(scaling["unit"] == "cells")
+
+
+def measure(name: str, routes: Routes) -> Sizes:
+    """Return the benchmark programs' sizes, ``routes`` off; those lost are left out."""
+    area = by_area(name)
     found: Sizes = {}
     signal.signal(signal.SIGVTALRM, _expire)
     with without(name, routes):
