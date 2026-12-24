@@ -25,10 +25,16 @@ Inputs the table cannot tell apart add without doubling
 value's worth into I, so the table is the answers by a count a class,
 ``k + 1`` of them when symmetric ([ablations.class_counts]).
 
+A table that a machine of at most 15 states answers, reading the inputs in
+order or their halves in step, from either end, also races a walk
+(:mod:`.walk`): the pointer is the state, each input moves it, and ``Copy``
+writes the repeated lines ([ablations.state_machine]).
+
 Size:
     O(T): 4n lines for the reads, then a newline a majority entry and 7
-    chars a minority one, or about 9 chars a block of 4 or 8 entries;
-    n=4 parity: 169 chars, n=12 random 1847: 7,755 chars (16,846 before).
+    chars a minority one, or about 9 chars a block of 4 or 8 entries; a walk
+    is about 30 chars a state and O(n) blank or O(log^2 n) copying ones;
+    n=4 parity: 134 chars, n=12 random 1847: 7,755 chars (16,846 before).
 """
 
 from esolangs.generation.helpers import _validate_truth_table
@@ -40,6 +46,7 @@ from esolangs.generation.projection import (
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.jumpless_language.walk import walks
 from esolangs.runtime._program import Program
 
 
@@ -59,6 +66,7 @@ def jumpless_language(truth_table: str) -> str:
             WeightedLookup((1,) * len(kept), entries)
         )
     )
+    programs += walks(entries, n, kept)
     return min(programs, key=len)
 
 

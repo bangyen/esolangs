@@ -7,6 +7,7 @@ import pytest
 import esolangs
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.languages.jumpless_language.generator import _windowed, jumpless_language
+from esolangs.languages.jumpless_language.walk import _repeated, walks
 from tests.support.generator_support import assert_every_row
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 from tests.support.witness_tables import row_bits
@@ -51,3 +52,51 @@ def test_windowed_table_answers_every_row(b: int) -> None:
             result = esolangs.run("Jumpless Language", program, stdin=stdin).unwrap()
             assert result.output == table[row], (table, row)
             assert result.input_reads == n
+
+
+@pytest.mark.medium
+def test_every_walk_answers_every_row() -> None:
+    """Each order and each way to repeat the lines, with ignored inputs too."""
+    rules = (
+        lambda row, _: row & row >> 1 > 0,
+        lambda row, half: row >> half < row & (1 << half) - 1,
+        lambda row, half: (row >> half) + (row & (1 << half) - 1) >= 1 << half,
+    )
+    shipped = []
+    for rule in rules:
+        for n, ignored in ((2, []), (3, []), (6, []), (7, []), (8, [2, 5])):
+            kept = [i for i in range(n) if i not in ignored]
+            size = len(kept)
+            half = size // 2
+            entries = "".join(str(int(rule(row, half))) for row in range(1 << size))
+            programs = list(walks(entries, n, kept))
+            assert programs
+            for row in range(1 << n):
+                bits = row_bits(row, n)
+                core = int("".join(str(bits[i]) for i in kept), 2)
+                stdin = "".join(map(str, bits))
+                for program in programs:
+                    result = esolangs.run("Jumpless Language", program, stdin=stdin)
+                    got = result.unwrap()
+                    assert (got.output, got.input_reads) == (entries[core], n), program
+        table = "".join(str(int(rule(row, 5))) for row in range(1 << 10))
+        shipped.append(len(jumpless_language(table)))
+    assert shipped == [186, 349, 328]
+
+
+def test_repeated_lines_are_copied_until_they_stand() -> None:
+    """The copies leave the same lines to run as writing them all out would."""
+    from esolangs.languages.jumpless_language.interpreter import run
+    from esolangs.runtime.io import ScriptedIO
+
+    for period in (1, 2, 3):
+        for count in range(1, 40):
+            lines = [f"Set {i % period} {i % period + 1}" for i in range(count)]
+            rest = [f"Set {j} 48" for j in range(period)]
+            rest += [f"Output {j}" for j in range(period)] + ["Halt"]
+            outputs = []
+            for program in ([*lines, *rest], _repeated(lines, period, rest)):
+                io = ScriptedIO("")
+                run("\n".join(program), io)
+                outputs.append(io.getvalue())
+            assert outputs[0] == outputs[1], (period, count)

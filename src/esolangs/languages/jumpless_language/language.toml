@@ -10,7 +10,7 @@ folding_constant = "there is no branch to skip a span, and a constant span is al
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "input i is read into cell i, an absolute 48 or 49, and toggled so that it adds; the inputs fold into one index I = idx + 48(2^n - 1) in the first one's cell by doubling and adding; Copy +1 |0 1 runs table instruction I, a Move 1 for a minority entry, and Output prints the majority or minority character the pointer then names. A table symmetric in its essential inputs adds without doubling, so I is the count of ones over a table of the answers by count. From about n=7 a table instruction covers a block of 2^b entries (b up to 3): the cells hold a de Bruijn string of order 2^b, the instruction is Move to the block's window, and Output |*A adds the last b inputs' index L."
+qualification = "input i is read into cell i, an absolute 48 or 49, and toggled so that it adds; the inputs fold into one index I = idx + 48(2^n - 1) in the first one's cell by doubling and adding; Copy +1 |0 1 runs table instruction I, a Move 1 for a minority entry, and Output prints the majority or minority character the pointer then names. A table symmetric in its essential inputs adds without doubling, so I is the count of ones over a table of the answers by count. From about n=7 a table instruction covers a block of 2^b entries (b up to 3): the cells hold a de Bruijn string of order 2^b, the instruction is Move to the block's window, and Output |*A adds the last b inputs' index L; a table few states answer walks them, the pointer being the state and Copy repeating an input's lines"
 
 [ablations]
 version = 1
@@ -63,6 +63,18 @@ audited = 2026-12-22
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
 notes = "The instruction table past Halt costs a newline a majority entry and 7 chars a minority one; the cell table writing minority entries as Set k 1 took 5,590 chars on n=10 parity and 290 at n=4 (279 with the instruction table). Parity now counts, so the witness is random 1847, the same 4,583 chars."
 
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "6250d4f51cc2bc00816cbd56a5f7d72b984a03d4"
+witness = { arity = 4, rule = "parity" }
+source = { before = 169, after = 134, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
+notes = "A table at most 15 states answer walks them: the pointer is the state, cells 48 to 50 past it hold its moves and answer, and Move |*0 then Move |0 follow the input, one | at a time since the page does not say that an inner | adds the pointer to a relative value. One input's lines are written once and doubled by Copy.  chars at n=6 / 8 / 10 / 12: two adjacent ones 376 -> 173, 638 -> 174, 1132 -> 186, 2347 -> 187; contains 101 403 -> 201, 826 -> 202, 1630 -> 214, 4137 -> 215; a < b 400 -> 317, 807 -> 330, 1760 -> 349, 5328 -> 362; row % 5 279 -> 233, 351 -> 234, 409 -> 246, 486 -> 247; majority 230 -> 230, 290 -> 262, 353 -> 304, 419 -> 335.  Random tables from n=6 are unchanged and none of 894 tables grew; the 411 changed ones answer every row checked and miss each flipped one (notes/machine-screen/jcheck.py)."
+
 [audits]
 blind_reimplementation = 2026-12-22
 
@@ -72,7 +84,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 169
+size = 134
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.jumpless_language.generator:jumpless_language_request"
@@ -92,7 +104,8 @@ construction = "esolangs.languages.jumpless_language.generator:jumpless_language
 
 [resource_evidence.execution]
 # Straight-line but for one Copy: 4n - 2 lines of reads, then the offset,
-# the Copy, the copied entry, Output and Halt.
+# the Copy, the copied entry, Output and Halt.  A walk sets at most 45 cells
+# and runs O(n) lines, O(log n) of them copies of O(n) lines each.
 growth = "poly n"
 unit = "steps"
 
@@ -119,7 +132,7 @@ tests = [
 "00001100" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 125 }
 "00110110" = { commands_by_row = { "0" = 16, "1" = 16, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 16, "7" = 16 }, source_units = 152 }
 "0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 97 }
-"01101001" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 134 }
-"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 169 }
-"1101001101101101" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21, "8" = 21, "9" = 21, "10" = 21, "11" = 21, "12" = 21, "13" = 21, "14" = 21, "15" = 21 }, source_units = 221 }
+"01101001" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20 }, source_units = 119 }
+"0110100110010110" = { commands_by_row = { "0" = 25, "1" = 25, "2" = 25, "3" = 25, "4" = 25, "5" = 25, "6" = 25, "7" = 25, "8" = 25, "9" = 25, "10" = 25, "11" = 25, "12" = 25, "13" = 25, "14" = 25, "15" = 25 }, source_units = 134 }
+"1101001101101101" = { commands_by_row = { "0" = 32, "1" = 32, "2" = 32, "3" = 32, "4" = 32, "5" = 32, "6" = 32, "7" = 32, "8" = 32, "9" = 32, "10" = 32, "11" = 32, "12" = 32, "13" = 32, "14" = 32, "15" = 32 }, source_units = 201 }
 "11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 134 }
