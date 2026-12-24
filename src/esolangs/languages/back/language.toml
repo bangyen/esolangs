@@ -16,7 +16,7 @@ admitted = 2020-07-10T04:13:12-04:00
 
 [proof_status]
 labels = ["parameterized tree"]
-qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape"
+qualification = "the last cell is the answer; the tree holds the last tested bit there; equal halves pass; pair finishers compute the answer; a table few states answer is walked by a grid with two or three rows a state, the inputs and their marks loaded on the tape in any named order, or the first beside the last"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 27, "1" = 25, "2" = 24, "3" = 23, "4" = 24, "5" = 23, "6" = 22, "7" = 25 }, source_units = 40 }
@@ -25,7 +25,7 @@ qualification = "the last cell is the answer; the tree holds the last tested bit
 "0110" = { commands_by_row = { "0" = 24, "1" = 23, "2" = 22, "3" = 17 }, source_units = 32 }
 "01101001" = { commands_by_row = { "0" = 36, "1" = 35, "2" = 34, "3" = 29, "4" = 34, "5" = 29, "6" = 28, "7" = 35 }, source_units = 54 }
 "0110100110010110" = { commands_by_row = { "0" = 50, "1" = 49, "2" = 48, "3" = 43, "4" = 48, "5" = 43, "6" = 42, "7" = 49, "8" = 48, "9" = 43, "10" = 42, "11" = 49, "12" = 42, "13" = 49, "14" = 48, "15" = 35 }, source_units = 74 }
-"1101001101101101" = { commands_by_row = { "0" = 84, "1" = 82, "2" = 82, "3" = 88, "4" = 65, "5" = 63, "6" = 83, "7" = 81, "8" = 82, "9" = 88, "10" = 92, "11" = 86, "12" = 83, "13" = 81, "14" = 81, "15" = 87 }, source_units = 143 }
+"1101001101101101" = { commands_by_row = { "0" = 112, "1" = 108, "2" = 105, "3" = 107, "4" = 111, "5" = 112, "6" = 119, "7" = 115, "8" = 109, "9" = 119, "10" = 109, "11" = 104, "12" = 115, "13" = 116, "14" = 116, "15" = 126 }, source_units = 173 }
 "11111110" = { commands_by_row = { "0" = 29, "1" = 27, "2" = 26, "3" = 25, "4" = 26, "5" = 25, "6" = 24, "7" = 19 }, source_units = 38 }
 
 [ablations]

@@ -33,16 +33,18 @@ _FEW = 12
 def grid_walks(
     table: str, n: int, slot: InputSlot, area: int
 ) -> Iterator[list[dict[int, TemplateToken]]]:
-    """Yield walks of ``table`` as sparse rows, the inputs in each named order.
+    """Yield walks of ``table`` as sparse rows, the inputs in each order.
 
-    A walk that cannot be smaller than ``area`` is not drawn.
+    They are the named ones and the two that pair the inputs' ends.  A walk that
+    cannot be smaller than ``area`` is not drawn.
     """
     # No drawing of s states took less than 1.08 s^2 cells (234 machines).
     states = min(_STATES, isqrt(area))
     used = essential_inputs(table, n)
     if not used:
         return
-    for order in dict.fromkeys(map(tuple, named_orders(used))):
+    orders = (*named_orders(used), *_paired_ends(used))
+    for order in dict.fromkeys(map(tuple, orders)):
         found = machine(read_at(table, list(order), n), states)
         if found is None:
             continue
@@ -55,6 +57,16 @@ def grid_walks(
                 (_drawn(grid, wide + more, height, load, wide) for more in range(9)),
                 key=lambda rows: len(rows) * (1 + max(rows[0])),
             )
+
+
+def _paired_ends(inputs: Sequence[int]) -> Iterator[list[int]]:
+    """Yield ``inputs`` with the first beside the last, from outside in and back.
+
+    A diagram of what mirrored inputs make in pairs keeps a constant width.
+    """
+    pairs = zip(inputs, reversed(inputs), strict=True)
+    ends = [*dict.fromkeys(i for pair in pairs for i in pair)]
+    yield from (ends, ends[::-1])
 
 
 def _first(found: Machine) -> Machine:

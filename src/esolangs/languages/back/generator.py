@@ -17,7 +17,8 @@ weight in four rows (``_weighed``).  Where the leading inputs leave only two
 tables, one comb finds which and a second tests that bit first (``_split``),
 and so on down a chain (three random 5-input tables xored: 4,009 -> 2,620
 chars).  A table that at most 40 states answer races a walk whose state is a row
-of the grid (:mod:`.walk`; two adjacent ones at n=12: 5,847 -> 156 chars).
+of the grid (:mod:`.walk`; two adjacent ones at n=12: 5,847 -> 156 chars), the
+inputs in named orders or paired from both ends (palindrome 1,400 -> 220 cells).
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
