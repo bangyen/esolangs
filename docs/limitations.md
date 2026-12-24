@@ -256,8 +256,7 @@ and a jump number an input over AND (109 against 81 chars at n = 8).  im a
 queue's one conditional, `0x`, fires on a front 1, so an input can only add
 on a 1 and a count of zeros (threshold-2's reversed word, 79 against 64 at
 n = 8) has no reader; its complement half ships as the negated pick
-(2026-12-22).  BrainIf's NAND and NOR (1,401 and 1,376 chars at n = 8
-against OR's 615) are OR plus the 758-char climb: on the all-ones row
+(2026-12-22).  BrainIf's NAND and NOR are OR plus the 758-char climb: on the all-ones row
 every read leaves 49, and a cell reaches 48 only through 48 increments
 guarded by 0..47, so any table answering 0 there pays it.
 Nybbleist's weights mod 16 come from trying up to 225 for the second and

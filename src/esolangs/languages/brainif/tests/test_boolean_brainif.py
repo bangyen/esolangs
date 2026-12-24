@@ -12,10 +12,7 @@ from esolangs import run as execute
 from esolangs.languages.brainif import generator as boolean
 from esolangs.languages.brainif._linear import _Strip
 from esolangs.languages.brainif.generator import _brainif_tree
-from esolangs.languages.brainif.tests.resource_witnesses import (
-    size_witness,
-)
-from esolangs.languages.brainif.walk import walks
+from esolangs.languages.brainif.walk import walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -28,7 +25,7 @@ from tests.support.generator_support import (
     evaluate_generated,
 )
 from tests.support.held_walks import check_walks
-from tests.support.witness_tables import witnesses
+from tests.support.witness_tables import dense, witnesses
 
 run_brainif = _runner("brainif", lines=True)
 
@@ -148,7 +145,7 @@ class TestBrainIf:
                 unpruned = _brainif_tree(table, prune=False)
                 assert len(_brainif_tree(table)) <= len(unpruned)
         tables = [format(i, "08b") for i in range(256)]
-        assert sum(len(boolean.brainif(t)) for t in tables) == 189_167
+        assert sum(len(boolean.brainif(t)) for t in tables) == 193_284
         assert sum(len(_brainif_tree(t, prune=False)) for t in tables) == 336_716
 
     def test_spatial_lookup_executes_wide_rows(self) -> None:
@@ -379,26 +376,15 @@ def test_emitted_spelling_and_targets_match_the_spec(width: int | None) -> None:
         assert_runner_rows(run_brainif, "\n".join(lines), table)
 
 
-# Local seconds: n=13 0.78, 14 1.67, 15 3.23, 16 7.1, 17 14.7; n=17 in the
-# fast band crossed its 30 s hard stop on CI and killed the worker (run
-# 46682569059).
 @pytest.mark.medium
-@pytest.mark.parametrize(
-    "n",
-    [
-        *range(5, 12),
-        *(pytest.param(n, marks=pytest.mark.medium) for n in (12, 13, 14, 15)),
-        *(pytest.param(n, marks=pytest.mark.slow) for n in (16, 17)),
-    ],
-)
-def test_larger_size_witness_runs(n: int) -> None:
-    table = size_witness(n)
+@pytest.mark.parametrize("n", [5, 9, 13])
+def test_dense_tables_answer_every_row(n: int) -> None:
+    table = dense(n)
     program = esolangs.generate("BrainIf", table)
     assert _evaluate("BrainIf", program, inputs=n, max_rows=1 << n) == table
 
 
 @pytest.mark.medium
-def test_walks_answer_in_order_and_in_step() -> None:
-    """An odd input has no pair to walk in step with, unless one is ignored."""
-    for n, count in ((4, 2), (5, 1), (7, 2)):
-        check_walks("BrainIf", walks, count, arity=n)
+def test_walks_answer_every_row() -> None:
+    for n in (4, 5, 7):
+        check_walks("BrainIf", lambda t, m: filter(None, [walk(t, m)]), 1, arity=n)

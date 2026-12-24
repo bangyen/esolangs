@@ -14,15 +14,6 @@ from esolangs.generation.projection import (
 )
 
 
-def bank_bits(n: int) -> tuple[int, int]:
-    """Return selector and suffix widths for a table with at least six inputs."""
-    suffix = n.bit_length() - 1
-    while (1 << suffix) + 2 * suffix > n + 1:
-        suffix -= 1
-    # At six and seven inputs two flags keep the setup smaller than the tree.
-    return min(3, max(1, n - 6)), suffix
-
-
 class DecisionLayers(NamedTuple):
     """Immutable child maps in physical input order, including constant layers."""
 

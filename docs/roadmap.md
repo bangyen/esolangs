@@ -52,12 +52,7 @@ and count canonical programs by length.  BrainIf's (lines `if V CMD`, V in
 0..255, goto targets up to the line count) is 3.65x `T / log2(A)` at n=12
 (3,143 characters against 861; `notes/counting/grammar/brainif.py`,
 checked against `_parse`, brute-force counts and 672 canonicalized shipped
-rows, 2026-12-19).  Its n=12 bank program (25,856 chars) is 65% dispatch:
-128 prefix leaves of 8 `if r goto W` lines, each choosing one of 16
-four-row words, 4 bits a 14-character line.  Every (selector, suffix) of
-15 at n=10, 12 is at least the shipped (3, 2) (2026-12-22,
-notes/brainif-dispatch/widths.py): eight-row words need 256 dictionary
-words, each reading its input once a rank.  A template adds its n input slots' positions to the
+rows, 2026-12-19).  A template adds its n input slots' positions to the
 count.  StackFlow's is 4.22x (2,676 against 634): a symbol
 must have a rule on its stack, so after renaming each stack's symbols to
 single characters a reference picks one of R rules of >= 12 characters

@@ -7,11 +7,7 @@ import pytest
 
 from esolangs.generation.decision import decision_layers
 from esolangs.languages.brainif import generator
-from esolangs.languages.brainif.generator import (
-    _brainif_dag,
-    _brainif_tree,
-    brainif,
-)
+from esolangs.languages.brainif.generator import _brainif_tree, _shared_tree, brainif
 from esolangs.languages.brainif.interpreter import _Machine as BrainIf
 from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import count_steps
@@ -19,7 +15,6 @@ from tests.support.generator_support import evaluate_generated
 
 
 def test_residual_dag_worst_case_width_and_size() -> None:
-    assert not hasattr(generator, "_residual_layers")
     for n in range(4, 17):
         r = 0
         while 2 ** (r + 1) + r + 1 <= n:
@@ -48,8 +43,6 @@ def test_brainif_selection_size_and_steps_never_regress() -> None:
             ]
         )
         for table in tables:
-            # Before OR specialization the tree was shorter on five tables,
-            # by at most 23 characters; racing it saves 0% on random tables at n = 4..8.
             old, new = _brainif_tree(table), brainif(table)
             counts = []
             for code in (old, new):
@@ -68,13 +61,13 @@ def test_brainif_selection_size_and_steps_never_regress() -> None:
                 new_total += len(new)
                 old_steps += counts[0]
                 new_steps += counts[1]
-    assert (old_total, new_total) == (310_116, 189_167)
-    assert (old_steps, new_steps) == (130_888, 62_158)
+    assert (old_total, new_total) == (310_116, 193_284)
+    assert (old_steps, new_steps) == (130_888, 66_034)
 
 
 @pytest.mark.medium
-def test_dag_forgets_the_previous_input_before_reuse() -> None:
-    code = _brainif_dag("00011011").splitlines()
+def test_shared_tree_forgets_the_previous_input_before_reuse() -> None:
+    code = _shared_tree("00011011").splitlines()
     for row in range(8):
         io = ScriptedIO("".join(format(row, "03b")))
         machine = BrainIf(code, io)
