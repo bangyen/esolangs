@@ -13,7 +13,8 @@ entry stands for a second's first read (:func:`_halves`).
 A rest that splits again takes another.
 A table few states answer walks them, one row of reading terms repeated
 (:mod:`esolangs.languages.hot.walk`; two adjacent ones 466 -> 141 chars at n=12,
-[ablations.state_machine]).
+[ablations.state_machine]).  Two numbers' bits are taken in step: a < b
+1,124 -> 232 chars.
 All routes emit the framed output after the last read.
 
 Size:
@@ -43,7 +44,7 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.hot.walk import numeral, walked
+from esolangs.languages.hot.walk import numeral, paired_walk, walked
 from esolangs.runtime._program import Program
 
 _LEAVES = {"0": "DCC", "1": "DDC"}
@@ -271,6 +272,8 @@ def hot(truth_table: str) -> str:
     walk = walked(read_at(truth_table, kept, n), kept, n, _select, _LEAVES)
     if walk is not None:
         best = min(best, walk, key=len)
+    if n % 2 == 0 and (pairs := paired_walk(truth_table, n, _select, _LEAVES)):
+        best = min(best, pairs, key=len)
     return _shared(truth_table, len(best)) or best
 
 

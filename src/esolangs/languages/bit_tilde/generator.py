@@ -16,14 +16,15 @@ two tables, one walk counts to which and a second steps on that bit
 (:func:`_split`), and so on down a chain (three random 5-input tables xored:
 6,531 -> 1,324 chars).  A table that at most 127 states answer races one loop
 that moves a one-hot state (:func:`_walked`; two adjacent ones at n=12: 6,297
--> 309 chars). Constants drain the affine window and print from the untouched
+-> 309 chars), or takes two numbers' bits in step (:func:`_paired_walk`; a < b
+1,218 -> 292). Constants drain the affine window and print from the untouched
 next one. A constant half of the first input guards the other half's program
 behind flags left of the origin; with neither half constant, a constant quarter
 branches to each half's program.
 
 Size:
     O(T) cells, three per entry pair; n=10 random 1847: 2,583 chars, n=10 and:
-    233 chars. A counted walk over m interchangeable essential inputs is
+    216 chars. A counted walk over m interchangeable essential inputs is
     24m+63 characters and 1 a one output; an ignored input is 3, or 16 and
     1 each after the last essential one. Constants: n+17+9b characters and commands,
     23+4b+bl(n+17+9b)+bl(n) written bits, b the answer.
@@ -41,7 +42,7 @@ from esolangs.generation.helpers import (
     move_text,
 )
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import Machine
+from esolangs.generation.machine import Machine, paired
 from esolangs.generation.projection import (
     SignedSum,
     SplitLookup,
@@ -97,6 +98,8 @@ def bit_tilde(truth_table: str) -> str:
     halves = map(_split, chained_lookups(projected, lambda stage: len(stage.table)))
     programs = [best, *map(_counted, signed_sums(projected)), *halves]
     programs += [_walked(*walk, n) for walk in walks(truth_table, n)]
+    if n % 2 == 0 and (found := paired(truth_table, n)):
+        programs.append(_paired_walk(found, n))
     return min(programs, key=len)
 
 
@@ -243,7 +246,81 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
             done += length
         else:
             code.append("<" * 8 + ")" * length + ">" * 8)
-    # Past the flags: "0" is offsets 2 and 3 of a window, "1" also offset 7.
+    return "".join(code) + _answered(found.answers, window)
+
+
+def _paired_walk(found: Machine, n: int) -> str:
+    """Walk the halves of ``n`` even inputs in step, ``found`` taking a bit of each.
+
+    A frame is a flag, a cell a state and two read windows, a cell apart: a
+    digit leaves its two first cells alone, so the first two may be states', and
+    the two last cells hold the bits.  The first number is read down the frames
+    as their flags are planted; a loop goes back to the first.
+    """
+    states, half = len(found.answers), n // 2
+    frame = states + 8
+    window = frame - 9
+    code = [f"~{_move(0, window)}){_move(window, frame)}" * half]
+    code += [_move(frame, 0), "{", _move(frame, 0), "}", _move(0, frame)]
+    code += [_move(0, 1 + found.start), "~", _move(1 + found.start, 0)]
+    code += ["{", _paired_pass(found), "}"]
+    return "".join(code) + _answered(found.answers, states + 1)
+
+
+def _paired_pass(found: Machine) -> str:
+    """Return one pass of :func:`_paired_walk`, from a flag to the next one."""
+    frame = len(found.answers) + 8
+    code = [_move(0, frame - 8), ")"]
+    at = frame - 8
+
+    def go(cell: int, text: str) -> None:
+        nonlocal at
+        code.append(_move(at, cell) + text)
+        at = cell
+
+    for state, halves in enumerate(zip(*found.moves, strict=True)):
+        seen = [to for to in halves if to is not None]
+        if not seen:
+            continue
+        # A move that no row makes goes where another does.
+        none, second, first, both = (
+            frame + 1 + (seen[0] if to is None else to) for to in halves
+        )
+        one, other = frame - 2, frame - 1
+        if none == first:
+            # The first bit matters beside a set second one alone, if at all.
+            one, other, first, second = other, one, second, first
+        go(1 + state, "{~")
+        go(none, "~")
+        if first != none or both != second:
+            go(one, "{~")
+            if first != none:
+                go(none, "~")
+                go(first, "~")
+            if both != first or second != none:
+                # Spent here, so the test below passes it by.
+                go(other, "{~")
+                if both != first:
+                    go(first, "~")
+                    go(both, "~")
+                go(other, "}")
+            go(one, "}")
+        if second != none:
+            go(other, "{~")
+            go(none, "~")
+            go(second, "~")
+            go(other, "}")
+        go(1 + state, "}")
+    go(frame, "")
+    return "".join(code)
+
+
+def _answered(answers: Sequence[bool | None], window: int) -> str:
+    """Print a one-hot state's answer from the cell before the states.
+
+    "0" is offsets 2 and 3 of a window, "1" also offset 7.
+    """
+    code = []
     at = 0
 
     def go(cell: int) -> None:
@@ -254,7 +331,7 @@ def _walked(found: Machine, used: set[int], n: int) -> str:
     go(window + 2)
     code.append("~>~")
     at += 1
-    for state, answer in enumerate(found.answers):
+    for state, answer in enumerate(answers):
         if answer:
             go(1 + state)
             code.append("{~")

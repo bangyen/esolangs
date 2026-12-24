@@ -10,6 +10,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
+    assert_halves_in_step,
     assert_saved_rows,
     constant_programs,
 )
@@ -70,3 +71,7 @@ def _check_constants() -> None:
         sum(len(esolangs.generate("Qrain", f"{v:08b}").source) for v in range(256))
         == 22294
     )
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Qrain", 497)

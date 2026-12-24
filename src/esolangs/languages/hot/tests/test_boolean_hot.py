@@ -7,6 +7,7 @@ from esolangs.runtime.io import ScriptedIO
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
+    assert_halves_in_step,
     assert_three_parts,
     assert_two_halves,
     three_input_corpus_size,
@@ -213,3 +214,7 @@ def _check_numerals() -> None:
             state, out = _advance(state, None)
             zeros += out == 0
         assert zeros == count
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Hot", 232)

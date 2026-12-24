@@ -12,6 +12,7 @@ from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
+    assert_halves_in_step,
     assert_parity_at_most_doubles,
     evaluate_generated,
     measure_run,
@@ -193,3 +194,7 @@ def test_every_group_count_answers(
             run(program, io)
             assert io.getvalue() == table[row]
     assert len(set(sizes)) == 1
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("bit~", 292)

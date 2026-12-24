@@ -66,7 +66,7 @@ construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 233
+size = 216
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
@@ -121,3 +121,14 @@ scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
 notes = "A quarter of the program was strides. A planted 1 on the sentinel lane now heads each group of pairs, so a seven-character run crosses one; its flag tells the final walk to pass. Full random tables save 5.9% at n=8, 11.9% at n=9, 16.7% at n=10, 22.4% at n=12 and 23.9% at n=13."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2583, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bit_tilde.generator:bit_tilde_request"
+notes = "A frame holds two read windows a cell apart, the first number's read as the flags are planted. A digit leaves its two first cells alone and its bit is the last, so both fit in nine cells, two of them states'. Chars at n=10 / 12 / 14: a < b 703 -> 279 / 1,218 -> 292 / 2,213 -> 305, a = b 673 -> 233 / 1,156 -> 245 / 2,087 -> 257, a & b not 0 1,710 -> 210 / 4,338 -> 222 / 11,476 -> 234. 284 corpus tables: 24 changed, none grew, 145,134 -> 124,077, 1,086 of their rows right; random machines forced onto the walk, 1,302 programs, 9,720 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."

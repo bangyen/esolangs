@@ -24,7 +24,7 @@ class Machine(NamedTuple):
     None marks a move or an answer that no row reaches.
     """
 
-    moves: tuple[tuple[int | None, ...], tuple[int | None, ...]]
+    moves: tuple[tuple[int | None, ...], ...]
     answers: tuple[bool | None, ...]
     start: int
 
@@ -224,6 +224,30 @@ def machine(table: str, states: int = STATES) -> Machine | None:
     ]
     zero, one = (tuple(moves[bit] for moves in best.moves) for bit in (0, 1))
     return Machine((zero, one), tuple(answers), 0)
+
+
+def paired(table: str, n: int) -> Machine | None:
+    """Return a machine on two numbers, the halves of ``n`` even inputs.
+
+    Each move takes a bit of either: ``moves[2 * a + b]`` for the first's ``a``.
+    """
+    _, step, *_ = named_orders(range(n))
+    if (found := machine(read_at(table, step, n))) is None:
+        return None
+    code = {found.start: 0}
+    moves: list[list[int | None]] = [[], [], [], []]
+    # ``code`` grows as states are first reached.
+    states = [found.start]
+    for state in states:
+        for pair, half in enumerate(moves):
+            first, second = found.moves[pair >> 1], found.moves[pair & 1]
+            to = None if (mid := first[state]) is None else second[mid]
+            if to is not None and to not in code:
+                code[to] = len(states)
+                states.append(to)
+            half.append(None if to is None else code[to])
+    answers = tuple(found.answers[state] for state in states)
+    return Machine(tuple(map(tuple, moves)), answers, 0)
 
 
 def ranked(

@@ -167,3 +167,14 @@ tests = [
     "src/esolangs/languages/unlambda/tests/test_unlambda.py::test_the_continuation_is_the_stack_the_vm_shows",
     "src/esolangs/languages/unlambda/tests/test_unlambda.py::test_e_ends_the_run_before_a_pending_print",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1372, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.unlambda.generator:unlambda_request"
+notes = "Each bit of the first number adds to a function the step that reads the second's bit beside it (_paired_walk). Chars at n=10 / 12 / 14: a < b 674 -> 272 / 1,056 -> 272 / 1,662 -> 282, a = b 674 -> 203 / 1,056 -> 203 / 1,662 -> 213, a & b not 0 1,248 -> 205 / 2,522 -> 205 / 5,536 -> 215. 284 corpus tables: 23 changed, none grew, 100,565 -> 86,430, 1,086 of their rows right; random machines forced onto the walk, 627 programs, 4,684 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."

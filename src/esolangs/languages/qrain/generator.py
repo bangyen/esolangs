@@ -28,7 +28,8 @@ second takes that bit for its first input (:func:`_split`).
 
 A table a few states answer also races one loop over the inputs
 (:mod:`.walk`; two adjacent ones at n=12: 626 -> 217 chars, contains 01011
-1,699 -> 345, longest-run parity 7,675 -> 1,595).
+1,699 -> 345, longest-run parity 7,675 -> 1,595).  Two numbers' bits are
+taken in step from a queue that holds the first (a < b 1,205 -> 497).
 
 Constants drain later bytes into one scratch queue, print a literal low bit,
 then complete the answer from the first byte's fixed seven-bit tail.
@@ -61,7 +62,7 @@ from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.shared_block import repeated_block, repeated_blocks
 from esolangs.generation.shared_flag import FlagDialect, flag_tree_body
 from esolangs.languages.qrain.lookup import shorter_lookup
-from esolangs.languages.qrain.walk import walked
+from esolangs.languages.qrain.walk import paired_walk, walked
 from esolangs.runtime._program import Program
 
 
@@ -237,8 +238,10 @@ def qrain(truth_table: str) -> str:
     plain = SignedSum(projected.weights, 0, projected.table)
     for counted in [plain] if lone else signed_sums(projected):
         best = min(best, _counted(counted), key=len)
-    loop = walked(truth_table)
-    return best if loop is None else min(best, loop, key=len)
+    loops = [walked(truth_table)]
+    if n % 2 == 0:
+        loops.append(paired_walk(truth_table, n))
+    return min([best, *filter(None, loops)], key=len)
 
 
 def qrain_request(request: GenerationRequest) -> Program:

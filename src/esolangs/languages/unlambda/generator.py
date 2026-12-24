@@ -27,7 +27,8 @@ tables, ``c`` escapes a first list with the ``k`` or ``i`` a second drops by.
 A rest that splits again takes another.
 A table that few states answer (:mod:`esolangs.generation.machine`) races one
 step repeated by a numeral (:func:`_walk`): two adjacent ones at n=12
-3,043 -> 158 chars.
+3,043 -> 158 chars.  Two numbers' bits are taken in step (:func:`_paired_walk`):
+a < b 1,056 -> 272 chars.
 
 Size:
     At most T+35n-2 from n=3, the list's length; a counted list over m
@@ -52,7 +53,7 @@ from esolangs.generation.helpers import (
     SubtreeDiagram,
     _validate_truth_table,
 )
-from esolangs.generation.machine import Machine, machine, ranked
+from esolangs.generation.machine import Machine, machine, paired, ranked
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
@@ -198,6 +199,12 @@ def _readers(weights: Sequence[int]) -> list[str]:
     return [weighed(weight) if weight else "" for weight in weights]
 
 
+#: ``x -> READ (g x) (h x)``, before ``g`` and ``h``: read a bit and choose.
+_CHOOSE = "``s``s``s`k@`k" + _READ_SEL.removeprefix("`@")
+#: Up to this many states each drops all the entries but its own.
+_WHOLE = 3
+
+
 def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
     """Repeat one step over ``found``'s states, one input in ``kept`` each.
 
@@ -210,19 +217,8 @@ def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
     step is bound once.
     """
     width = len(found.answers)
-    escapes = width > 3
-
-    def state(j: int) -> str:
-        if escapes:
-            return "``s`kk" * (j - 1) + "k" if j else "i"
-        rest = width - 1 - j
-        return "`k" * j + ("``s`kk" * (rest - 1) + "k" if rest else "i")
-
-    moves, answers, start = ranked(found, lambda j: len(state(j)))
-    step = "``s``s``s`k@`k" + _READ_SEL.removeprefix("`@")
-    for half in moves:
-        step += "``s`kc`s`k" * escapes + "``s" * width + "i"
-        step += "".join("`k" + state(j) for j in half)
+    moves, answers, start = ranked(found, lambda j: len(_state(width, j)))
+    step = _step(width, moves)
     lead, late = kept[0], n - 1 - kept[-1]
     flags = [i in kept for i in range(lead, n - late)]
     runs = [(on, len(list(run))) for on, run in groupby(flags)]
@@ -234,9 +230,48 @@ def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
             chain = "``s``s`ks``s`kk" + numerals[count] + chain
         else:
             chain = ("``s`k`s`k" + _PASS) * count + chain
-    walk = f"``{chain}{step}{_READ_PAST * lead}{state(start)}"
-    entries = _READ_PAST * late + "".join(f".{int(answer)}" for answer in answers)
-    if escapes:
+    walk = f"``{chain}{step}{_READ_PAST * lead}{_state(width, start)}"
+    return _answered(walk, answers, _READ_PAST * late)
+
+
+def _paired_walk(found: Machine, n: int) -> str:
+    """Walk the halves of ``n`` even inputs in step, ``found`` taking a bit of each.
+
+    ``f -> READ (s -> P_0 (f s)) (s -> P_1 (f s))`` repeated on ``i``: ``P_a`` is
+    the step of a second bit read beside an ``a``, and the first bit's runs
+    innermost.
+    """
+    width = len(found.answers)
+    moves, answers, start = ranked(found, lambda j: len(_state(width, j)))
+    body = _CHOOSE + "".join(
+        "`s`k" + _step(width, half) for half in (moves[:2], moves[2:])
+    )
+    numeral = _numerals(n // 2)[n // 2]
+    return _answered(f"```{numeral}{body}i{_state(width, start)}", answers)
+
+
+def _state(width: int, j: int) -> str:
+    """Return state ``j`` of ``width``, which selects an entry (:func:`_walk`)."""
+    if width > _WHOLE:
+        return "``s`kk" * (j - 1) + "k" if j else "i"
+    rest = width - 1 - j
+    return "`k" * j + ("``s`kk" * (rest - 1) + "k" if rest else "i")
+
+
+def _step(width: int, moves: Sequence[Sequence[int]]) -> str:
+    """Return the step that reads a bit and takes a state to the next."""
+    step = _CHOOSE
+    for half in moves:
+        step += "``s`kc`s`k" * (width > _WHOLE) + "``s" * width + "i"
+        step += "".join("`k" + _state(width, j) for j in half)
+    return step
+
+
+def _answered(walk: str, answers: Sequence[bool], late: str = "") -> str:
+    """Apply the state that ``walk`` leaves to the answers."""
+    width = len(answers)
+    entries = late + "".join(f".{int(answer)}" for answer in answers)
+    if width > _WHOLE:
         return "`" * width + f"`{walk}{_PRINT}{entries}"
     return "`" + "`" * width + walk + entries + "v"
 
@@ -386,6 +421,8 @@ def unlambda(truth_table: str) -> str:
         routes += _split_lists(chain)
     if found := machine(rows):
         routes.append(_walk(found, n, used))
+    if n % 2 == 0 and (pairs := paired(truth_table, n)):
+        routes.append(_paired_walk(pairs, n))
     return min(routes, key=len)
 
 

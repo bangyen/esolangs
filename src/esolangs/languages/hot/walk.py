@@ -5,6 +5,9 @@ State ``j`` of ``k`` is the selector ``λa_1 .. a_k. a_j``, and ``T_j`` is
 goes to.  So ``STEP x = x T_1 .. T_k`` takes a state to the next, and
 ``N STEP start D_1 .. D_k`` prints the answer of the state left.  The head
 reduces the innermost step first, which reads the first input.
+
+Of two numbers, each bit of the first adds to a chain ``f`` of steps the one that
+reads the second's bit beside it (:func:`paired_walk`).
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ from collections.abc import Callable, Mapping, Sequence
 from functools import cache
 from itertools import groupby
 
-from esolangs.generation.machine import machine, ranked
+from esolangs.generation.machine import machine, paired, ranked
 
 #: The Church successor ``S B``.
 _SUCC = "S(S(KS)K)"
@@ -41,6 +44,41 @@ def _step(terms: Sequence[str]) -> str:
     return head + "".join(f")(K({term}))" for term in terms)
 
 
+def _reader(low: Sequence[str], high: Sequence[str]) -> str:
+    """Return the step that reads a bit to go to a state of ``low`` or ``high``."""
+    return _step(
+        [
+            f"A0A0({one})" if one == zero else f"AA0({one})({zero})"
+            for one, zero in zip(high, low, strict=True)
+        ]
+    )
+
+
+def paired_walk(
+    table: str, n: int, select: Callable[[int, int], str], leaves: Mapping[str, str]
+) -> str | None:
+    """Return the walk that takes the halves of ``n`` even inputs in step, if any.
+
+    ``N BODY I start D_1 .. D_k``, ``BODY f = AA0 (S (K f) P_1) (S (K f) P_0)``:
+    ``P_a`` is the step of a second bit read beside an ``a``, and the first
+    bit's runs innermost.
+    """
+    if (found := paired(table, n)) is None:
+        return None
+    width = len(found.answers)
+    states = [select(width, j) for j in range(width)]
+    moves, answers, start = ranked(found, lambda j: len(states[j]))
+    low, high = (
+        _reader(*([states[to] for to in half] for half in halves))
+        for halves in (moves[:2], moves[2:])
+    )
+    # λf. S (K f) P.
+    late = "S(S(KS)K)(K({}))"
+    body = f"S(S(K(AA0))({late.format(high)}))({late.format(low)})"
+    entries = "".join(f"({leaves[str(int(answer))]})" for answer in answers)
+    return f"{numeral(n // 2)}({body})({_IDENTITY})({states[start]}){entries}"
+
+
 def walked(
     table: str,
     kept: Sequence[int],
@@ -61,12 +99,7 @@ def walked(
     moves, answers, start = ranked(found, lambda j: len(states[j]))
     # A state never left on a bit may go anywhere.
     low, high = ([states[to or 0] for to in half] for half in moves)
-    step = _step(
-        [
-            f"A0A0({one})" if one == zero else f"AA0({one})({zero})"
-            for one, zero in zip(high, low, strict=True)
-        ]
-    )
+    step = _reader(low, high)
     used = [i in kept for i in range(kept[0], kept[-1] + 1)]
     runs = [(on, len(list(run))) for on, run in groupby(used)]
     # Written twice or more, the step is bound once: λt. over the runs.

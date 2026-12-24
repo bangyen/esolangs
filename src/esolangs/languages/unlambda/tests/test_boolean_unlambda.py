@@ -18,6 +18,7 @@ from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_a_heavy_class,
+    assert_halves_in_step,
     assert_three_parts,
     assert_two_halves,
     constant_programs,
@@ -198,3 +199,7 @@ def test_one_step_repeats_for_every_input() -> None:
             program = boolean._walk(found, 6, kept)
             assert ("`kc" in program) == (len(found.answers) > 3)
             assert _evaluate("Unlambda", program, inputs=6) == table
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Unlambda", 272)

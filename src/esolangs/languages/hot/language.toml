@@ -183,3 +183,14 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/hot/tests/oracle_checks.py::check_raw_hot",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 661, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.hot.generator:hot_request"
+notes = "Each bit of the first number adds to a chain the step that reads the second's bit beside it, so the chain is the second number's walk (hot/walk.py paired_walk). Chars at n=10 / 12 / 14: a < b 594 -> 226 / 1,124 -> 232 / 2,166 -> 243, a = b 594 -> 170 / 1,124 -> 176 / 2,166 -> 187, a & b not 0 661 -> 168 / 2,219 -> 174 / 8,373 -> 185. 284 corpus tables: 21 changed, none grew, 69,845 -> 59,268, 1,086 of their rows right; random machines forced onto the walk, 1,855 programs, 13,836 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."

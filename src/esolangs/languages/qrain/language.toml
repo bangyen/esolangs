@@ -130,3 +130,14 @@ scale = 1
 audited = 2026-12-17
 construction = "esolangs.languages.qrain.generator:qrain_request"
 notes = "suffix bits min(n-1, bl(3n)+1) from n=4 instead of min(n, bl(3n)-1): words of up to 12n cells, a quarter of the prefix groups: 5,779 -> 4,493 here.  100 random tables save 7.6% n=5, 5.2% n=6, 10.8% n=7, 16.8% n=8; 12 save 22.1% n=10.  One bit wider (bl(3n)+2) saves 15.2% at n=8 and 3.0% at n=7.  Worst steps and bits stay linear (n=8 peaks 235 -> 468 steps, 204 -> 406 bits); k=n-2 saves more but makes both Theta(T); not built."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2843, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.qrain.generator:qrain_request"
+notes = "One queue holds the first number's bytes, four planted bits before and after them ending the loop; a pass takes a byte there and reads one of the second's. Chars at n=10 / 12 / 14: a < b 664 -> 496 / 1,205 -> 497 / 2,258 -> 498, a = b 724 -> 444 / 1,329 -> 445 / 2,510 -> 446, a & b not 0 1,537 -> 452 / 3,935 -> 453 / 10,355 -> 454. 284 corpus tables: 15 changed, none grew, 133,562 -> 117,771, 1,086 of their rows right; random machines forced onto the walk, 1,095 programs, 8,228 rows right, each wrong with its answer flipped. The witness rules name no such table, so its generator test pins a < b."
