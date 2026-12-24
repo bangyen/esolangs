@@ -6,17 +6,17 @@ backlinks = 179
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; below three inputs, and by the count of set inputs on symmetric tables, zeros carry the program pointer to a seven-bit cell of two rows; the Cyclic tag round-per-level diagram, compiled, ships where shorter"
+qualification = "Cyclic tag's blocks, compiled one 1c a production bit and a 0 a production: the high inputs' zeros carry a marker to one block of answers, the low inputs' zeros delay its read, and one answer meets the only production that appends a 1; on few inputs, and on weighted or symmetric tables, zeros carry a marker to the production of the inputs' weighted sum; the Cyclic tag round-per-level diagram, compiled, ships where shorter"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 22, "1" = 23, "2" = 22, "3" = 23, "4" = 22, "5" = 23, "6" = 23, "7" = 23 }, source_units = 41 }
-"00001100" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 17, "3" = 17, "4" = 18, "5" = 18, "6" = 24, "7" = 24 }, source_units = 35 }
-"00110110" = { commands_by_row = { "0" = 31, "1" = 32, "2" = 34, "3" = 35, "4" = 31, "5" = 33, "6" = 34, "7" = 34 }, source_units = 60 }
-"0110" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 17, "3" = 23 }, source_units = 33 }
-"01101001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 25, "4" = 21, "5" = 25, "6" = 21, "7" = 21 }, source_units = 41 }
-"0110100110010110" = { commands_by_row = { "0" = 23, "1" = 23, "2" = 23, "3" = 26, "4" = 23, "5" = 26, "6" = 26, "7" = 26, "8" = 23, "9" = 26, "10" = 26, "11" = 26, "12" = 23, "13" = 23, "14" = 23, "15" = 26 }, source_units = 46 }
-"1101001101101101" = { commands_by_row = { "0" = 54, "1" = 55, "2" = 55, "3" = 57, "4" = 53, "5" = 54, "6" = 56, "7" = 57, "8" = 53, "9" = 55, "10" = 56, "11" = 56, "12" = 54, "13" = 55, "14" = 55, "15" = 57 }, source_units = 102 }
-"11111110" = { commands_by_row = { "0" = 19, "1" = 20, "2" = 19, "3" = 20, "4" = 19, "5" = 20, "6" = 20, "7" = 24 }, source_units = 39 }
+"00000001" = { commands_by_row = { "0" = 12, "1" = 14, "2" = 14, "3" = 15, "4" = 14, "5" = 15, "6" = 15, "7" = 15 }, source_units = 27 }
+"00001100" = { commands_by_row = { "0" = 12, "1" = 12, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 18, "7" = 18 }, source_units = 27 }
+"00110110" = { commands_by_row = { "0" = 13, "1" = 14, "2" = 14, "3" = 15, "4" = 14, "5" = 14, "6" = 15, "7" = 19 }, source_units = 30 }
+"0110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 13 }, source_units = 20 }
+"01101001" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 14, "4" = 11, "5" = 14, "6" = 14, "7" = 14 }, source_units = 25 }
+"0110100110010110" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 16, "4" = 13, "5" = 16, "6" = 16, "7" = 16, "8" = 13, "9" = 16, "10" = 16, "11" = 16, "12" = 16, "13" = 16, "14" = 16, "15" = 20 }, source_units = 32 }
+"1101001101101101" = { commands_by_row = { "0" = 17, "1" = 18, "2" = 21, "3" = 21, "4" = 26, "5" = 27, "6" = 27, "7" = 28, "8" = 21, "9" = 21, "10" = 22, "11" = 26, "12" = 27, "13" = 28, "14" = 31, "15" = 31 }, source_units = 52 }
+"11111110" = { commands_by_row = { "0" = 9, "1" = 10, "2" = 10, "3" = 11, "4" = 10, "5" = 11, "6" = 11, "7" = 15 }, source_units = 23 }
 
 [schemes]
 folds_without_tree = true
@@ -57,6 +57,17 @@ audited = 2026-12-24
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
 notes = "The place in the cycle of productions holds a small machine's state (generation.tag_walk), raced; the witness keeps its program. Chars at n=12 / 13 / 14: two adjacent ones 9,598 -> 6,344 / 18,656 -> 6,839 / 27,028 -> 7,336, three in a row 9,598 -> 9,038 / 18,656 -> 9,735 / 36,066 -> 10,434, contains 101 18,656 -> 11,115 / 36,066 -> 11,908 from n=13, contains 0110 18,656 -> 14,239 / 36,066 -> 15,248, no 1100 18,656 -> 14,873 / 36,066 -> 15,928. It loses through n=11, and tables that need many states keep their programs: a < b interleaved stays at 2,431 chars at n=14. Copying takes about 12(n+2) chars a state and the zeros between states about 3(n+2) for each pair of them; one character an input costs three passes and up to twice the states. 310 tables forced onto the walk, 3,304 rows right; an input dropped a place early, a used-up item not copied, the last item forgotten and the lateness unpadded read 229-244 of 504 wrong."
 
+[ablations.shared_sums_20261224]
+kind = "measurement"
+witness = { arity = 8, rule = "parity" }
+source = { value = 56, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
+notes = "Cyclic tag's weighted sums (generation.tag_sums), compiled, in place of seven-bit cells of two rows and three zeros a unit of weight. Chars at n=8 / 10 / 12: a < b 774 -> 434 / 2,652 -> 954 / 6,024 -> 2,090, a = b 774 -> 392 / 2,652 -> 1,014 / 6,024 -> 2,214, a carry out of a + b 418 -> 144 / 838 -> 276 / 1,674 -> 536, one interval 454 -> 167 / 1,418 -> 514 / 6,744 -> 2,274, row % 3 184 -> 74 / 227 -> 91 / 270 -> 108; parity at n=8 70 -> 56. The cells won no table of up to three inputs nor any of 3,000 of four and 500 weighted ones of five to ten: 457,572 -> 267,113 chars, none longer. 284 corpus tables: 222 changed, none grew, 231,229 -> 132,659, 1,086 of their rows right; every sum forced, 11,380 programs, 56,144 rows right, each wrong with its answer flipped."
+
 [audits]
 trick_prototype = 2026-11-02
 plain_rewrite = 2026-10-29
@@ -93,7 +104,7 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 70
+size = 56
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"
@@ -101,7 +112,7 @@ construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_t
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 76
+size = 52
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.bitwise_cyclic_tag.generator:bitwise_cyclic_tag_request"

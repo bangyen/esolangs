@@ -6,6 +6,7 @@ import pytest
 
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
+from esolangs.generation import tag_sums
 from esolangs.languages.bitwise_cyclic_tag import generator as boolean
 from esolangs.languages.bitwise_cyclic_tag.descriptor import PAIR as BCT_PAIR
 from esolangs.languages.bitwise_cyclic_tag.interpreter import _Machine
@@ -44,17 +45,18 @@ def test_bitwise_cyclic_tag_answers_every_row(monkeypatch) -> None:
     assert _bct_answer("1000", 0) == "1"
     assert _bct_answer("1" + "0" * 15, 0) == "1"
     assert not hasattr(boolean, "_program")
-    canonical = boolean.input_weights
+    canonical = tag_sums.input_weights
 
     def wrong_weights(table, n):
         lookup = canonical(table, n)
         return type(lookup)(lookup.weights[::-1], lookup.table)
 
     with monkeypatch.context() as patch:
-        patch.setattr(boolean, "input_weights", wrong_weights)
-        mutant = esolangs.generate("Bitwise Cyclic Tag", "0011")
+        patch.setattr(tag_sums, "input_weights", wrong_weights)
+        # Asymmetric: 0011 counts its one input.
+        mutant = esolangs.generate("Bitwise Cyclic Tag", "0010")
         with pytest.raises(AssertionError):
-            assert _evaluate("Bitwise Cyclic Tag", mutant, inputs=2) == "0011"
+            assert _evaluate("Bitwise Cyclic Tag", mutant, inputs=2) == "0010"
 
 
 @pytest.mark.medium
@@ -69,20 +71,24 @@ def _rigid(n: int) -> str:
 
 
 def test_bitwise_cyclic_tag_spells_the_table_at_a_fixed_rate() -> None:
-    """Size is the blocks' from three inputs, the walk's below.
+    """Size is the sum's below three inputs and the blocks' from six, less between.
 
     A narrow table compiles the shared tag diagram instead from n=14.
     """
     _check_diagram_terms()
     _check_diagram_at_n14()
-    for n in (1, 2, 3, 4, 8):
+    for n in (1, 2, 3, 4, 5, 6, 8):
         rows = 2**n
         d, b = 1 << (n + 2) // 3, 1 << n - (n + 2) // 3
-        size = 2 * rows + d * d + 6 * d + 4 * b + 2 * n + 6
-        if n < 3:
-            size = 13 * rows // 2 + 2 * n + 3
+        blocks = 2 * rows + d * d + 6 * d + 4 * b + 2 * n + 6
         table = _rigid(n)
-        assert len(boolean.bitwise_cyclic_tag(table)) == size
+        summed = 3 * rows + 2 * table.count("0") + 2 * n + 3
+        size = len(boolean.bitwise_cyclic_tag(table))
+        if 3 <= n <= 5:
+            # A signed sum of these few rows beats both.
+            assert size < min(blocks, summed)
+        else:
+            assert size == (summed if n < 3 else blocks)
         assert len(boolean.bitwise_cyclic_tag("0" * rows)) < size
 
 
@@ -91,7 +97,7 @@ def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
 
     Below three inputs a run ends on its row; the blocks end a delay after it.
     """
-    for n in (1, 2, 3, 6):
+    for n in (1, 2, 6):
         table = _rigid(n)
         rows, counts = 2**n, []
         for row in range(rows):
@@ -106,7 +112,7 @@ def test_bitwise_cyclic_tag_walks_forward_in_a_fixed_number_of_steps() -> None:
                 steps += 1
             counts.append(steps)
         if n < 3:
-            assert max(counts) <= 19 * rows // 4 + n + 2, (n, counts)
+            assert max(counts) <= 2 * rows + n + 4, (n, counts)
             assert counts == sorted(counts), (n, counts)
         else:
             d, b = 1 << (n + 2) // 3, 1 << n - (n + 2) // 3

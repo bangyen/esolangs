@@ -105,17 +105,18 @@ def test_minority_marker_keeps_answer_after_padding(monkeypatch) -> None:
         for n in (2, 3)
     ]
     assert totals == [197, 5726]
+    from esolangs.generation import tag_sums
     from esolangs.languages.cyclic_tag import generator
 
     assert not hasattr(generator, "_program")
-    canonical = generator.input_weights
+    canonical = tag_sums.input_weights
 
     def wrong_weights(table, n):
         lookup = canonical(table, n)
         return type(lookup)(lookup.weights[::-1], lookup.table)
 
     with monkeypatch.context() as patch:
-        patch.setattr(generator, "input_weights", wrong_weights)
+        patch.setattr(tag_sums, "input_weights", wrong_weights)
         # Asymmetric: a projection such as 0011 now counts its one input.
         mutant = esolangs.generate("Cyclic tag", "0010")
         with pytest.raises(AssertionError):
