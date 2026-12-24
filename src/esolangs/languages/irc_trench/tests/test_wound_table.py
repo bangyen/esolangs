@@ -8,6 +8,7 @@ import esolangs
 from esolangs.languages.irc_trench import generator
 from esolangs.languages.irc_trench.interpreter import _Machine
 from esolangs.languages.irc_trench.tests.resource_witnesses import ignoring
+from esolangs.languages.irc_trench.walk import cells
 from esolangs.runtime.io import ScriptedIO
 
 
@@ -47,3 +48,13 @@ def test_the_fold_ships_where_it_takes_fewer_cells() -> None:
         assert isinstance(source, str)
         assert ("\n" in source) == (n == 7)
         _longest(source, table, n)
+    _check_walk()
+
+
+def _check_walk() -> None:
+    """A table few states answer is walked, a row a state and one between."""
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    source = esolangs.generate("IRC trench", adjacent).source
+    assert isinstance(source, str)
+    assert cells(source) == 140
+    _longest(source, adjacent, 12, 37)

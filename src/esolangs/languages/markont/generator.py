@@ -30,6 +30,9 @@ the bids buy up through
 one SELL a run of equal outputs by one-count.  Where some count down, bids and
 sales cancel first (:func:`_netted`).
 
+A table few states answer races a walk, a block a state and a block an input
+(:mod:`.walk`): n=12 two adjacent ones 878 chars against 2,990.
+
 Size:
     n=4 parity: 341 chars; n=10 random 1847: 2,575 chars,
     n=12 random 1847: 7,054 chars.  A counted book is at most 17 chars an
@@ -53,16 +56,12 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragments
 from esolangs.generation.wrap import balance_score
-from esolangs.languages.markont.descriptor import PAIR
+from esolangs.languages.markont.orders import INPUT, order, unread
+from esolangs.languages.markont.walk import walk
 
-_INPUT = InputSlot(1, PAIR)
 #: Most inputs picking a slot.  Each doubles the bids placed; a fourth saves
 #: 2% at n=7 and 0.6% at n=16.
 _SLOT_INPUTS = 3
-
-
-def _order(side: str, symbol: str, price: int, count: int = 1) -> str:
-    return f"{side}{count}{symbol} LIMIT{price}"
 
 
 _HALT = "BUY1O MARKET SELL1O MARKET"
@@ -159,9 +158,9 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
     n = len(truth_table).bit_length() - 1
     used = essential_inputs(truth_table, n)
     if not used:
-        answer = _order("BUY", "O", 1) + _order("SELL", "O", 1)
+        answer = order("BUY", "O", 1) + order("SELL", "O", 1)
         body = answer if truth_table[0] == "1" else _HALT
-        return _spell(["when(O<1){", *_unread(range(n)), body + "}"])
+        return _spell(["when(O<1){", *unread(range(n)), body + "}"])
     best = min(
         (
             _parts(truth_table, n, *spans)
@@ -180,6 +179,8 @@ def _shortest(truth_table: str) -> list[str | InputSlot]:
         # One with nothing sold is a counted book.
         if min(signed.weights) < 0 and (sides := _sided(signed)) is not None:
             best = min(best, _netted(*sides), key=_length)
+    if (walked := walk(truth_table, n, used)) is not None:
+        best = min(best, _spell(walked), key=_length)
     return min([best, *_splits(truth_table, n)], key=_length)
 
 
@@ -214,7 +215,7 @@ def _placed(classed: WeightedLookup) -> tuple[list[tuple[str, int]], list[int]] 
 
 #: Trade O at 1, then halt: the second BUY rests, and the block, still active,
 #: starts over with a SELL that crosses it.
-_ONE = _order("SELL", "O", 1) + "BUY2O MARKET"
+_ONE = order("SELL", "O", 1) + "BUY2O MARKET"
 
 
 def _sided(
@@ -273,13 +274,13 @@ def _counted(
     """
     top = 10 ** len(str(len(runs))) - 1
     parts: list[str | InputSlot] = ["when(A<1){"]
-    parts += [_order("SELL", "A", j + 1, size) for j, (_, size) in enumerate(runs)]
-    parts.append(_order("BUY", "A", top))
+    parts += [order("SELL", "A", j + 1, size) for j, (_, size) in enumerate(runs)]
+    parts.append(order("BUY", "A", top))
     for places in zeros:
         if places >= 0:
-            parts += ["BUY", _INPUT, f"{'0' * places}A LIMIT{top}"]
+            parts += ["BUY", INPUT, f"{'0' * places}A LIMIT{top}"]
         else:
-            parts += _unread(range(1))
+            parts += unread(range(1))
     parts.append("}")
     return _spell(parts + _answers(runs))
 
@@ -296,15 +297,15 @@ def _netted(
     """
     top = 10 ** len(str(len(runs))) - 1
     parts: list[str | InputSlot] = ["when(A<1){"]
-    parts.append(_order("BUY", "A", top, taken))
+    parts.append(order("BUY", "A", top, taken))
     for places, sells in zip(zeros, sold, strict=True):
         if places >= 0:
             side = "SELL" if sells else "BUY"
-            parts += [side, _INPUT, f"{'0' * places}A LIMIT{top}"]
+            parts += [side, INPUT, f"{'0' * places}A LIMIT{top}"]
         else:
-            parts += _unread(range(1))
-    parts += [_order("BUY", "A", j + 1, size) for j, (_, size) in enumerate(runs)]
-    parts.append(_order("SELL", "A", 1, sum(size for _, size in runs)) + "}")
+            parts += unread(range(1))
+    parts += [order("BUY", "A", j + 1, size) for j, (_, size) in enumerate(runs)]
+    parts.append(order("SELL", "A", 1, sum(size for _, size in runs)) + "}")
     return _spell(parts + _answers(runs))
 
 
@@ -330,12 +331,6 @@ def _most_rows(n: int) -> int:
 
 def _length(parts: list[str | InputSlot]) -> int:
     return sum(map(len, parts))
-
-
-def _unread(inputs: range) -> Iterator[str | InputSlot]:
-    """Spend ignored inputs as counts of bids no block crosses."""
-    for _ in inputs:
-        yield from ("BUY", _INPUT, "C LIMIT0")
 
 
 def _spans(used: list[int], row: int, slot: int) -> tuple[range, range, range] | None:
@@ -388,21 +383,21 @@ def _high(slots: range) -> int:
 def _opening(a: str, o: str, high: int) -> str:
     """Init's fixed orders: ``a`` goes to ``high`` and ``o`` to 2."""
     return (
-        f"{_order('BUY', a, 1)}{_order('BUY', a, high)}"
-        f"{_order('SELL', a, 0)}{_order('SELL', a, 2)}"
-        f"{_order('BUY', o, 0)}{_order('BUY', o, 1)}"
-        f"{_order('BUY', o, 2, 2)}{_order('SELL', o, 0)}"
+        f"{order('BUY', a, 1)}{order('BUY', a, high)}"
+        f"{order('SELL', a, 0)}{order('SELL', a, 2)}"
+        f"{order('BUY', o, 0)}{order('BUY', o, 1)}"
+        f"{order('BUY', o, 2, 2)}{order('SELL', o, 0)}"
     )
 
 
 def _passes(a: str, c: str, o: str, row: range, high: int) -> str:
     """The blocks popping ``a``'s bids by the row on ``c`` and ``o``'s by twos."""
-    parts = [f"when({a}<2){{{_order('SELL', o, 0, 2)}}}"]
+    parts = [f"when({a}<2){{{order('SELL', o, 0, 2)}}}"]
     for r in reversed(range(1 << len(row))):
         above = int(f"1{r - 1:0{len(row)}b}") if r else 0
-        body = _order("SELL", a, 0, 1 << r) + _order("BUY", o, 2)
+        body = order("SELL", a, 0, 1 << r) + order("BUY", o, 2)
         parts.append(f"when({c}>{above}){{{body}}}")
-    parts.append(f"when({a}<{high}){{{_order('SELL', c, 1)}}}")
+    parts.append(f"when({a}<{high}){{{order('SELL', c, 1)}}}")
     return "".join(parts)
 
 
@@ -420,7 +415,7 @@ def _runs(table: str, slot: range, row: range) -> list[tuple[int, int, str]]:
         out.append((start, end, bids))
         start = end
     return [
-        (start, end, "".join(_order("BUY", "{a}", at, count) for at, count in bids))
+        (start, end, "".join(order("BUY", "{a}", at, count) for at, count in bids))
         for start, end, bids in out
     ]
 
@@ -432,17 +427,17 @@ def _parts(
     high = _high(slot)
     parts: list[str | InputSlot] = [
         f"when(A<1){{{_opening('A', 'O', high)}",
-        *_unread(range(run.start)),
+        *unread(range(run.start)),
     ]
     if run:
-        parts += ["BUY1B LIMIT", *[_INPUT] * len(run), _order("SELL", "B", 0)]
-    parts += _unread(range(run.stop, slot.start))
+        parts += ["BUY1B LIMIT", *[INPUT] * len(run), order("SELL", "B", 0)]
+    parts += unread(range(run.stop, slot.start))
     if slot:
         most = ((1 << len(slot)) - 1) * ((1 << (1 << len(row))) - 1)
-        parts += [f"SELL{most}A LIMIT", *[_INPUT] * len(slot), "3"]
-    parts += _unread(range(slot.stop, row.start))
-    parts += ["BUY1C LIMIT1", *[_INPUT] * len(row)]
-    parts += _unread(range(row.stop, n))
+        parts += [f"SELL{most}A LIMIT", *[INPUT] * len(slot), "3"]
+    parts += unread(range(slot.stop, row.start))
+    parts += ["BUY1C LIMIT1", *[INPUT] * len(row)]
+    parts += unread(range(row.stop, n))
     parts.append(f"}}when(O<2){{{_HALT}}}")
     parts.append(_passes("A", "C", "O", row, high))
     blocks = []
@@ -480,30 +475,30 @@ def _chained(
 
     parts: list[str | InputSlot] = [
         f"when(A<1){{{_opening('A', 'P', high1)}",
-        *_unread(range(run.start)),
+        *unread(range(run.start)),
     ]
     if run:
-        parts += ["BUY1B LIMIT", *[_INPUT] * len(run), _order("SELL", "B", 0)]
-    parts += _unread(range(run.stop, slot.start))
+        parts += ["BUY1B LIMIT", *[INPUT] * len(run), order("SELL", "B", 0)]
+    parts += unread(range(run.stop, slot.start))
     if slot:
         most = ((1 << len(slot)) - 1) * ((1 << (1 << len(row))) - 1)
-        parts += [f"SELL{most}A LIMIT", *[_INPUT] * len(slot), "3"]
-    parts += _unread(range(slot.stop, row.start))
-    parts += ["BUY1C LIMIT1", *[_INPUT] * len(row)]
-    parts += _unread(range(row.stop, m))
+        parts += [f"SELL{most}A LIMIT", *[INPUT] * len(slot), "3"]
+    parts += unread(range(slot.stop, row.start))
+    parts += ["BUY1C LIMIT1", *[INPUT] * len(row)]
+    parts += unread(range(row.stop, m))
     for symbol in "DO":
-        parts.append(_order("BUY", symbol, 9) + _order("SELL", symbol, 0))
+        parts.append(order("BUY", symbol, 9) + order("SELL", symbol, 0))
     # A leading 1 puts E's price over 0, which only the join's sale sets.
-    parts += ["BUY1E LIMIT1", *[_INPUT] * len(later)]
-    parts += ["BUY1F LIMIT1", *[_INPUT] * len(rows)]
-    parts += _unread(range(rows.stop - 1, k2 - 1))
+    parts += ["BUY1E LIMIT1", *[INPUT] * len(later)]
+    parts += ["BUY1F LIMIT1", *[INPUT] * len(rows)]
+    parts += unread(range(rows.stop - 1, k2 - 1))
     parts.append("}")
 
     most = (1 << (1 << len(rows))) - 1
     for price in (1, 2):
-        join = _opening("D", "O", high2) + _order("SELL", "E", 0)
-        join += _order("SELL", "D", int(f"{price - 1}3"), most)
-        join += _order("BUY", "P", 9) + _order("SELL", "P", 0)
+        join = _opening("D", "O", high2) + order("SELL", "E", 0)
+        join += order("SELL", "D", int(f"{price - 1}3"), most)
+        join += order("BUY", "P", 9) + order("SELL", "P", 0)
         parts.append(f"when(P<{price}){{{join}}}")
 
     def blocks(table: str, a: str, b: str, slot: range, row: range, base: int) -> str:

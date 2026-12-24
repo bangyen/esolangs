@@ -8,8 +8,16 @@ import pytest
 
 from esolangs.exceptions import ProgramError
 from esolangs.generation.template import InputSlot
-from esolangs.languages.markont.generator import _parts, _shortest, _spans, _wrap
+from esolangs.languages.markont.generator import (
+    _length,
+    _parts,
+    _shortest,
+    _spans,
+    _spell,
+    _wrap,
+)
 from esolangs.languages.markont.interpreter import run
+from esolangs.languages.markont.walk import walk
 from esolangs.runtime.io import ScriptedIO
 
 _PAGE = """
@@ -150,6 +158,24 @@ def test_every_split_answers_every_row(row: int, slot: int) -> None:
         spans = _spans(list(range(6)), row, slot)
         assert spans is not None
         assert _wrong(_parts(table, 6, *spans), table) == []
+    if (row, slot) == (1, 0):
+        _check_walks()
+
+
+def _check_walks() -> None:
+    """Walks answer every row, ignored inputs among them."""
+    used = [0, 2, 3, 5]
+    for rule in (0b1101, 0b0110, 0b1000):
+        for inputs in (used, [*range(6)]):
+            bits = [[row >> 5 - i & 1 for i in inputs] for row in range(64)]
+            table = "".join(
+                str(rule >> 2 * (sum(b) % 2) + (b[-1] & b[-2]) & 1) for b in bits
+            )
+            parts = walk(table, 6, inputs)
+            assert parts is not None
+            assert _wrong(_spell(parts), table) == []
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert _length(_shortest(adjacent)) == 878
 
 
 def test_a_count_off_by_one_misses_a_row() -> None:

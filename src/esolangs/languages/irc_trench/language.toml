@@ -48,7 +48,7 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around"
+qualification = "each input that reads 1 resumes layer 1 for its weight in `^`, so layer 1 stops on the row's entry for `!` to push; the table is one line layer 0 runs as junk pushes or, in fewer cells, rows that layer 0's code winds around; a table few states answer walks them, layer 0's row being the state and layer 1 counting the inputs"
 
 [resource_evidence]
 version = 3

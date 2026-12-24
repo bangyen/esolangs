@@ -19,14 +19,13 @@ loop carries layer 1 to the flag ending that table, and the pushed bit is
 popped as the second lookup's first input, which may push a bit in turn
 (:func:`_split`): ``f ^ g ^ h`` over thirds is 403 chars at n=12, 695 as two.
 
-A table few states answer also races a walk: layer 0's row is the state, and
-each input turns it down to a row that carries it back and up to the next
-state's (:func:`_walk`).  Layer 1 is never touched.  n=12 two adjacent
-ones: 2,052 cells against 4,422.
+A table few states answer also races a walk: layer 0's row is the state, one
+round an input, and layer 1 counts the rounds (:mod:`.walk`).  n=12 two
+adjacent ones: 140 cells against 4,422.
 
-Only the page's stated readings carry the answer: ``!`` meets only a turn,
-``0`` or ``1``, which do the same whichever layer runs them, and layer 1
-is running when it does.  Every skip is layer 0's.
+Only the page's stated readings carry the answer: ``!`` meets only a blank,
+a turn, ``0``, ``1`` or ``~``, which do the same whichever layer runs them, and
+layer 1 is running when it does.  Every skip is layer 0's.
 
 Size:
     On one line ``2^(k+1) + 4k + n + 1`` chars over ``k`` essential inputs;
@@ -39,7 +38,7 @@ from collections.abc import Sequence
 from typing import NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.machine import Machine, machine
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     SplitLookup,
     chained_lookups,
@@ -47,6 +46,8 @@ from esolangs.generation.projection import (
     signed_sums,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.irc_trench.walk import cells as area
+from esolangs.languages.irc_trench.walk import walk
 from esolangs.runtime._program import Program
 
 
@@ -75,64 +76,10 @@ def irc_trench(truth_table: str) -> str:
         if size < cells:
             cells, program = size, grid
     if (found := machine(truth_table)) is not None:
-        grid = _walk(found, n)
-        lines = grid.split("\n")
-        if len(lines) * max(map(len, lines)) < cells:
+        grid = walk(found, n)
+        if area(grid) < cells:
             program = grid
     return program
-
-
-def _walk(found: Machine, n: int) -> str:
-    """Return the grid of ``found``, two states or more, a column span an input.
-
-    State ``s`` is read on row ``s`` at even inputs and ``S + s`` at odd ones.
-    ``?#`` then turns a 1 down at once and a 0 two cells on, each column the
-    edge's own, to the row of its next state ``t``, ``2S + t``.  That row
-    runs left, where ``@`` steps over the other edges' turns, to a turn up
-    and one right onto the next input's row ``t``, clear of this input's
-    reads.  After the last input a column prints: ``~`` on an empty stack
-    prints 0, ``1~`` a 1, and the pointer leaves the grid.
-    """
-    states = len(found.moves[0])
-    grid: list[dict[int, str]] = [{} for _ in range(3 * states)]
-    col = 0
-    reached = {found.start}
-    for stage in range(n):
-        last = stage == n - 1
-        here, there = (0, states) if stage % 2 == 0 else (states, 0)
-        ups = col
-        if not last:
-            col += states
-        targets: set[int] = set()
-        for state in sorted(reached):
-            grid[here + state][col] = "?"
-            grid[here + state][col + 1] = "#"
-            zero, one = found.moves[0][state], found.moves[1][state]
-            # One next state either way needs only the turn both reach.
-            edges = [(4, zero)] if zero == one else [(2, one), (4, zero)]
-            for offset, to in edges:
-                if to is None:
-                    continue
-                down = col + offset
-                grid[here + state][down] = "`"
-                if not last:
-                    targets.add(to)
-                    grid[2 * states + to][down] = "`"
-                    grid[2 * states + to][down + 1] = "@"
-                    continue
-                if found.answers[to]:
-                    grid[-2][down] = "1"
-                grid[-1][down] = "~"
-            col += 5 if last else 6
-        for to in targets:
-            grid[2 * states + to][ups + to] = "`"
-            grid[there + to][ups + to] = "`"
-        reached = targets
-    width = [max(row, default=-1) + 1 for row in grid]
-    return "\n".join(
-        "".join(row.get(at, " ") for at in range(end))
-        for row, end in zip(grid, width, strict=True)
-    )
 
 
 #: Layer 0's ring between two lookups: it steps layer 1 to a flag, pushes

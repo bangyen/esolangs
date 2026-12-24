@@ -56,6 +56,19 @@ audited = 2026-12-21
 construction = "esolangs.languages.markont.generator:markont_request"
 notes = "A count holds sixteen rows (q=4) once 2^q <= n + 7, from n=9: 2,718 to 2,158 characters at n=10, 9,358 to 5,893 at n=12 and 36,239 to 20,992 at n=14 (random 1847). Over 20 random tables it wins on every one from n=9 (worst 7.4% at n=9, 21.7% at n=10, 31.6% at n=11, 37.4% at n=12, 42.2% at n=14) and on none below, where it stays out. A run takes up to about 10^6 steps (977,394 at n=12), from about 11,000; size outranks steps. Scripts: notes/gap-reattempt/round2/markont/. These figures jam tokens (BUY1A); spaced, n=12 is 7,054."
 
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "4e14acf39a6484e50e807b77ae5ddb4ab7c089b0"
+witness = { arity = 12, rule = "parity" }
+source = { before = 957, after = 894, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.markont.generator:markont_request"
+notes = "A table few states answer walks them: O's price is the state's code, its block bids at the codes for a 0 and a 1, and the input's sale picks one. Chars at n=6 / 8 / 10 / 12: two adjacent ones 697 -> 606, 1,084 -> 694, 1,750 -> 786, 2,990 -> 878; contains 101 723 -> 683, 1,243 -> 771, 2,207 -> 863, 4,635 -> 955; runs of 1s by threes 6,949 -> 1,157 at n=12. 88 of 545 corpus tables changed and none grew, 346,796 chars to 275,985. The forced walks of 2,529 tables ran 49,608 rows right, ignored inputs among them, and each of 60 machines with its answers flipped was caught."
+
 [audits]
 blind_reimplementation = 2026-12-02
 plain_rewrite = 2026-12-02
@@ -104,7 +117,7 @@ tests = [
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "an order's count is a decimal number holding 2^q rows; the inputs are the digits of three prices: B's picks the run of equal chunks whose block bids its slots' counts on A, a SELL's on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt; a table symmetric in its essential inputs instead bids each input as a count through one SELL a run of equal outputs by one-count, and the last trade price picks the run's block"
+qualification = "an order's count is a decimal number holding 2^q rows; the inputs are the digits of three prices: B's picks the run of equal chunks whose block bids its slots' counts on A, a SELL's on A absorbs every slot above the selected one, and C's picks the row r, whose block pops 2^r bids a pass and leaves one on O; each count is the difference from the slot below mod 2^2^q, so the bids left are the selected rows plus a multiple no bit read sees; O's passes are popped by twos, so it ends at bit r, and two MARKET orders halt; a table symmetric in its essential inputs instead bids each input as a count through one SELL a run of equal outputs by one-count, and the last trade price picks the run's block; a table few states answer walks them, O's price being the state's code"
 
 [resource_evidence]
 version = 3
