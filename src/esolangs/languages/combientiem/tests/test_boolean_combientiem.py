@@ -1,5 +1,7 @@
 """Combientièm's state-machine nodes: sizes and every row."""
 
+import pytest
+
 import esolangs
 
 
@@ -17,3 +19,12 @@ def test_a_node_is_a_state_the_inputs_revisit() -> None:
         for r in range(256):
             bits = [r >> (7 - j) & 1 for j in range(8)]
             assert artifact.evaluate(bits).answer == table[r]
+
+
+@pytest.mark.parametrize(("table", "side"), [("01", 10), ("0001", 12)])
+def test_balance_tries_every_useful_width(table: str, side: int) -> None:
+    """From width 16 up these were 16."""
+    from esolangs.generation.wrap import balance_score
+
+    program = esolangs.generate("Combientièm", table, balance=True)
+    assert balance_score(program.source)[0] <= side

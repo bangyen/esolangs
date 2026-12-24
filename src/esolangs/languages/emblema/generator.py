@@ -47,7 +47,6 @@ Size:
 import re
 import string
 from collections import Counter
-from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import de_bruijn, symmetric_outputs
@@ -308,10 +307,13 @@ def emblema_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def emblema_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarest layout over line widths from the longest unit up."""
+    """The squarest layout over line widths."""
     best = request.template_source()
-    for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
+    width = 1
+    # A line past the best side cannot shorten it.
+    while width <= balance_score(best.source)[0]:
         for layout in _lookups(request.table, width):
             if balance_score(layout.source) < balance_score(best.source):
                 best = layout
+        width += 1
     return best

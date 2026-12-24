@@ -73,3 +73,15 @@ def test_each_test_of_the_shared_route_counts() -> None:
         output = esolangs.run("Emblema", source).unwrap().output
         answers += esolangs.read_answer("Emblema", output)
     assert answers != parity(6)
+
+
+@pytest.mark.parametrize(
+    ("table", "side"),
+    [("0001", 12), ("".join(str(row.bit_count() % 2) for row in range(128)), 28)],
+)
+def test_balance_tries_every_useful_width(table: str, side: int) -> None:
+    """From width 16 to 2 sqrt(length) these were 15 and 37."""
+    from esolangs.generation.wrap import balance_score
+
+    program = esolangs.generate("Emblema", table, balance=True)
+    assert balance_score(program.source)[0] <= side

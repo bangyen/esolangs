@@ -29,7 +29,6 @@ Size:
 """
 
 import unicodedata
-from math import isqrt
 
 from esolangs.generation.helpers import subtree_ids
 from esolangs.generation.machine import STATES, machine
@@ -189,11 +188,14 @@ def combientiem_request(request: GenerationRequest) -> TemplateLayout:
 
 
 def combientiem_balance_request(request: BalanceRequest) -> TemplateLayout:
-    """The squarest layout over line widths from the longest definition up."""
+    """The squarest layout over line widths."""
     best = request.template_source()
     units, table = _units(request.table)
-    for width in range(16, max(16, isqrt(4 * len(best.source)) + 1) + 1):
+    width = 1
+    # A line past the best side cannot shorten it.
+    while width <= balance_score(best.source)[0]:
         layout = _layout(units, table=table, width=width)
         if balance_score(layout.source) < balance_score(best.source):
             best = layout
+        width += 1
     return best
