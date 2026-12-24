@@ -1,64 +1,47 @@
 """EGL Boolean program generator: a painted grid indexed by weighted guards.
 
-Each three-row block holds reads, counters and painted table cells; each input's
-``(-...)`` guard runs once when the bit is 1 and walks right by its low weight
-or down three rows per high block, with no branch per level; a symmetric
-table walks one cell a 1 over m + 1 entries ([ablations.symmetric_count]),
-and inputs the table cannot tell apart otherwise walk a shared weight over a
-count a class ([ablations.class_weights]).
-Where the leading inputs leave only two tables, a walk finds which and a
-second takes that bit for its first input (:func:`_split`).  A table that at
-most 127 states answer races one loop over the inputs (:func:`_walked`; two
-adjacent ones at n=12: 2,965 -> 115 chars), or a column of two numbers' bits in
-step (:func:`_walked_halves`; a & b nonzero on six bits each, 1,140 -> 258).
-A constant reads into a scratch cell and prints a literal cell; a constant
-half of the first input is raced as a guard over the other half's grid.  A
-constant quarter's own fold stopped winning once cells held two rows.
-
-A grid cell can instead hold two rows, as 0, 1, -1 or 2 (:func:`_pairing`).
-The last live input then adds 1 to the cell rather than walking, and a nest
-of four guards counts it down, writing the answer under the read cell.
-Balanced tables ship it from six inputs.
+The table is painted in the last of three rows, under one for reads and one for
+their counters.  An input's ``(-...)`` guard runs once when the bit is 1 and
+walks right by its weight, with no branch.
+Inputs may weigh by a sum that decides the table, of either sign, over a row of
+answers by sum (:func:`_summed`).
+A cell can instead hold two rows, as 0, 1, 2 or -1 (:func:`_paired`): the last
+live input then adds 1 to the cell rather than walking, and a nest of four
+guards counts it down, writing the answer under the read cell.
+A table that few states answer is one loop over the inputs (:func:`_walked`;
+two adjacent ones at n=12: 8,156 -> 115 chars).
 
 Size:
-    O(T) chars: at most one a row and the decoder's, from n=6.  n=10 parity:
-    102 chars, n=10 and: 110 chars, n=10 random 1847: 1,367 chars.
+    O(T) chars: at most one a row, the walks' T/2 and the decoder's, from n=6.
+    n=10 parity: 102 chars, n=10 and: 110 chars, n=10 random 1847: 1,826 chars.
 
 Decisions:
     An indexed row is a cell or half of one, with no subtrees to fold or share.
     Three rows a cell cost as much: eight values average 2 in magnitude.
+    Retired for the 12 benchmark tables' bar of 10%: folding the row into blocks
+    saved 9.1% and 2.7% of the steps, two numbers' bits in step 4.5% on one table,
+    a constant half as a guard and two tables in turn nothing.
 """
 
-from collections import Counter
 from collections.abc import Sequence
-from itertools import pairwise
 
-from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.grid import grid_rank
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
-from esolangs.generation.machine import Machine, halves_machine
-from esolangs.generation.projection import (
-    SplitLookup,
-    input_weights,
-    signed_sums,
-    split_lookups,
-    symmetric_lookup,
-)
+from esolangs.generation.machine import machine
+from esolangs.generation.projection import WeightedLookup, input_weights, signed_sum
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
-from esolangs.generation.tape_walk import (
-    cancelled,
-    walk_answer,
-    walk_loop,
-    walk_passes,
-    walks,
-)
+from esolangs.generation.tape_walk import cancelled, walk_answer, walk_loop
 from esolangs.generation.wrap import balance_score, balance_width
 from esolangs.runtime._program import Program
 
-#: The commands raising a cell to -1, 0, 1 and 2.
-_CELLS = ("-", "", "+", "++")
-
 #: Read a bit into the cell, leaving the counter below it at 0.
 _SUB = "v" + "+" * 6 + "(-^" + "-" * 8 + "v)^"
+
+#: A pair is the window at its cell's value of 0011, and the window at -1 is 10.
+_PAIRS = {"00": "", "01": "+", "11": "++", "10": "-"}
+#: From a cell of v in -1..3, write entry v + 1 of 10011 above it and print it.
+_UNPAIR = "vv+^+v(-^-v(-(-^+v(-))))^="
 
 
 def egl(truth_table: str, width: int | None = None) -> str:
@@ -66,172 +49,31 @@ def egl(truth_table: str, width: int | None = None) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _wrap("2,1:" + "x" * n + ">" + "+" * int(bit) + "=", width)
-    projected = input_weights(truth_table, n)
-    symmetric = symmetric_lookup(projected)
-    # A symmetric table walks one cell a 1 over m + 1 entries
-    # ([ablations.symmetric_count]); interchangeable inputs otherwise walk
-    # their class's weight over a count a class, in one block alike.
-    programs = [_grid(*projected, width, folded=True)]
-    if symmetric is not None:
-        programs.append(_grid(*symmetric, width))
-    else:
-        programs += [
-            _grid(weights, outputs, width, start=-low)
-            for weights, low, outputs in signed_sums(projected)
-        ]
-    if len(projected[1]) >= 4:
-        programs.append(_grid(*projected, width, folded=True, paired=True))
-    for rest, lead in _constant_halves(truth_table, n):
-        live = input_weights(rest, n - 1)
-        # Projection can leave the live grid under the lead's four columns.
-        if len(live[1]) >= 4:
-            programs.append(_grid(*live, width, folded=True, lead=lead))
-        if len(live[1]) >= 8:
-            programs.append(_grid(*live, width, folded=True, lead=lead, paired=True))
-    programs += [
-        _wrap(_split(split), width)
-        for split in split_lookups(projected, lambda lookup: len(lookup.table))
+    lookup = input_weights(truth_table, n)
+    programs = [
+        _looked_up(lookup),
+        _paired(lookup),
+        _summed(lookup),
+        _walked(truth_table, n),
     ]
-    programs += [
-        _wrap(_walked(found, used, n), width) for found, used in walks(truth_table, n)
-    ]
-    if (stepped := halves_machine(truth_table, n)) is not None:
-        programs.append(_wrap(_walked_halves(stepped, n), width))
-    return min(programs, key=len)
+    return min(
+        (_wrap(program, width) for program in programs if program is not None),
+        key=grid_rank,
+    )
 
 
-#: Brainfuck's loop, read and print in EGL.
-_FROM_BRAINFUCK = str.maketrans("[],.", "()x=")
+def _grid(
+    cells: Sequence[str], moves: Sequence[str], answer: str = "vv=", start: int = 0
+) -> str:
+    """Paint ``cells`` in a row, make each input's move where it is 1, and answer."""
+    # The last cell is the bottom right corner, so reflecting both ways goes home.
+    paint = f"{len(cells)},3:vv{'>'.join(cells)}%^<"
+    reads = "".join(f"x{_SUB}(-{move})" if move else "x" for move in moves)
+    return paint + ">" * start + reads + answer
 
 
-def _walked(found: Machine, used: set[int], n: int) -> str:
-    """Run a state machine in a five-cell row, one loop pass an input.
-
-    A ``)`` tests its ``(``'s cell and keeps the pointer, so balanced
-    brainfuck (:func:`~esolangs.generation.tape_walk.walk_passes`)
-    runs as it is; ``=`` prints the answer cell's number.
-    """
-    body = ">>>>" + walk_passes(found, used, n) + walk_answer(found) + "."
-    return "5,1:" + cancelled(body).translate(_FROM_BRAINFUCK)
-
-
-def _walked_halves(found: Machine, n: int) -> str:
-    """Run :func:`_walked` on two halves in step, all read into a column first.
-
-    The column is the byte's, under it: row ``1 + 2 i`` takes input i of the
-    first half and the next row the second's.  A pass shifts it up a row.  ``_``
-    sends row r to ``n + 1 - r``: row n - 1 to 2, and row n to 1.
-    """
-    down = "vvx" * (n // 2 - 1)
-    shift = "v(-^+v)" * n + "_^"
-    body = cancelled(walk_loop(found) + walk_answer(found) + ".")
-    walked = body.translate(_FROM_BRAINFUCK).replace("x", shift)
-    return f"5,{n + 1}:>vx{down}_x{down}_^>>>{'+' * n}{walked}"
-
-
-def _guard(weight: int, columns: int) -> str:
-    """Read an input and walk ``weight`` if it is 1."""
-    return f"x{_SUB}(-{_move(weight, columns)})" if weight else "x"
-
-
-def _split(split: SplitLookup) -> str:
-    """Paint two tables; walk the first, then the second on the first's answer.
-
-    Row 2 holds the first table and the blocks from row 4 the second.  A walk
-    ends at an unknown column, so row 3 holds ones right of column 0: a nest of
-    guards takes one a step left and stops there.  A one answer walks first,
-    sets its flag in row 1 and returns, leaving the second nest nothing to do.
-    """
-    first, (state, *later) = split.first, (split.state, *split.second.weights)
-    table = split.second.table
-    lead = max(i for i, weight in enumerate(first.weights) if weight) + 1
-    reach = len(first.table) - 1
-    powers = sorted(weight for weight in (state, *later) if weight)
-    m = len(powers)
-    folded = powers == [1 << k for k in range(m)] and len(table) == 1 << m
-    columns = 1 << min(m, (m + 3) // 2) if folded else len(table)
-    blocks = len(table) // columns
-    header = f"{max(reach + 1, columns)},{4 + 3 * blocks}:"
-
-    cells = _units(table)
-    pieces = [header, "vv", ">".join(_units(first.table)), "v", "+<" * reach]
-    for block in range(blocks):
-        row = cells[block * columns : (block + 1) * columns]
-        pieces.append(
-            "vvv" + ("<" if block % 2 else ">").join(row[:: -1 if block % 2 else 1])
-        )
-    pieces.append("<" * (columns - 1) * (blocks % 2) + "_^")
-
-    start = -sum(min(weight, 0) for weight in first.weights)
-    pieces.append(">" * start)
-    pieces.extend(_guard(weight, reach + 1) for weight in first.weights[:lead])
-    start = -sum(min(weight, 0) for weight in (state, *later))
-    home = "(-<" * reach + ")" * reach
-    flag = ">" * start
-    pieces.append(f"vv(-v{home}^^{flag}+{'<' * start}v)v{home}^^{flag}")
-    pieces.append(f"(-{_move(state, columns)})vvv")
-    pieces.extend(_guard(weight, columns) for weight in later[lead:])
-    pieces.append("vv=")
-    return "".join(pieces)
-
-
-def _constant_halves(truth_table: str, n: int) -> list[tuple[str, tuple[int, str]]]:
-    """The live half and (side, digit) for each constant half of the first input.
-
-    The flags sit at columns 1 and 2, so the live grid needs four columns;
-    the caller checks that after projecting the live half.
-    """
-    half = len(truth_table) // 2
-    constant = constant_span_test(truth_table)
-    return [
-        (
-            truth_table[(1 - side) * half : (2 - side) * half],
-            (side, truth_table[side * half]),
-        )
-        for side in range(2 if n >= 3 else 0)
-        if constant(side * half, (side + 1) * half)
-    ]
-
-
-def _pairing(table: str) -> tuple[list[str], str]:
-    """Return the cells holding two rows each, and their decoder.
-
-    A pair is the window at v + 1 of a de Bruijn word, so the last input
-    reads the second answer by adding one.  Each of the four words starting
-    anew puts another pair at v = 0; take the one shortest in all.
-    """
-    rows = [table[i : i + 2] for i in range(0, len(table), 2)]
-    counts = Counter(rows)
-    options = []
-    for word in ("00110", "01100", "11001", "10011"):
-        steps = "".join(
-            "(-" + ("" if a == b else "^+v" if b == "1" else "^-v")
-            for a, b in pairwise(word)
-        )
-        decoder = "vv+" + "^+v" * (word[0] == "1") + steps + "))))^="
-        cell = dict(zip(map("".join, pairwise(word)), _CELLS, strict=True))
-        paint = sum(len(cell[pair]) * count for pair, count in counts.items())
-        options.append((paint + len(decoder), decoder, cell))
-    _, decoder, cell = min(options, key=lambda option: option[0])
-    return [cell[row] for row in rows], decoder
-
-
-def _paint(table: Sequence[str], columns: int) -> list[str]:
-    """Header and three-row blocks of ``table``, returning to (0,0)."""
-    blocks = len(table) // columns
-    pieces = [f"{columns},{3 * blocks}:", "vv"]
-    for row in range(blocks):
-        cells = table[row * columns : (row + 1) * columns]
-        if row % 2:
-            cells = cells[::-1]
-        step = "<" if row % 2 else ">"
-        pieces.append(step.join(cells))
-        if row + 1 < blocks:
-            pieces.append("vvv")
-    # An even block count ends in column0, row3R-1: reflection lands at row1;
-    # an odd one ends at the right edge, so both coordinates reflect.
-    pieces.append("_^" if blocks % 2 == 0 else "%^<")
-    return pieces
+def _move(weight: int) -> str:
+    return "<" * -weight + ">" * weight
 
 
 def _units(table: str) -> list[str]:
@@ -239,65 +81,51 @@ def _units(table: str) -> list[str]:
     return ["+" if bit == "1" else "" for bit in table]
 
 
-def _move(weight: int, columns: int) -> str:
-    if weight < 0:
-        return "<" * -weight
-    return "v" * (3 * (weight // columns)) if weight >= columns else ">" * weight
+def _looked_up(lookup: WeightedLookup) -> str:
+    """Paint a cell a row and walk to the inputs' row."""
+    weights, table = lookup
+    return _grid(_units(table), [_move(weight) for weight in weights])
 
 
-def _grid(
-    weights: Sequence[int],
-    truth_table: str,
-    width: int | None,
-    *,
-    folded: bool = False,
-    lead: tuple[int, str] | None = None,
-    paired: bool = False,
-    start: int = 0,
-) -> str:
-    """Paint three-row blocks, then walk by binary or population-count weights.
+def _paired(lookup: WeightedLookup) -> str | None:
+    """Paint a cell two rows; the last live input adds 1 to pick between them.
 
-    With ``lead = (side, digit)`` the grid holds only the first input's live
-    half: its bit b sets the counter-row flags (1,1) = 1-b and (1,2) = b; the
-    constant arm reads the rest and prints the digit from (1,0), then the live
-    arm walks.  Walk reads land on read rows and its counters return to 0, so
-    the flags stay clear.
-
-    ``paired`` cells hold two rows (:func:`_pairing`); the last live input,
-    of weight 1, picks between them once every input is read.
+    None for one live input: the way home needs a second column.
     """
-    cells, decoder = _pairing(truth_table) if paired else (_units(truth_table), "vv=")
-    size = len(cells)
-    m = size.bit_length() - 1
-    # [ablations.trick_prototype_20261102_folded_rows]: minimize W+5R
-    # over power-of-two widths analytically; the count reader has one block.
-    columns = 1 << min(m, (m + 3) // 2) if folded else size
-    pieces = [*_paint(cells, columns), ">" * start]
-    if lead is not None:
-        side, digit = lead
-        reads = "x" * len(weights) + "v" + "+" * int(digit) + "="
-        pieces.append(f"x{_SUB}v>+<^(-v>->+<<^)")
-        if side:
-            pieces.append(f"v>>(-<<^{reads}>>)<(-<^")
-        else:
-            pieces.append(f"v>(-<^{reads}>)>(-<<^")
-    for weight in weights:
-        if not weight:
-            pieces.append("x")
-            continue
-        if not paired:
-            move = _move(weight, columns)
-        elif weight > 1:
-            move = _move(weight // 2, columns)
-        else:
-            move = "vv+^^"
-        pieces.append(f"x{_SUB}(-{move})")
-    if lead is not None:
-        # A paired answer may sit on the live arm's flag: clear it, or the arm
-        # runs again.
-        decoder += "(-))" if paired else ")"
-    pieces.append(decoder)
-    return _wrap("".join(pieces), width)
+    weights, table = lookup
+    if len(table) < 4:
+        return None
+    cells = [_PAIRS[table[at : at + 2]] for at in range(0, len(table), 2)]
+    moves = ["vv+^^" if weight == 1 else _move(weight // 2) for weight in weights]
+    return _grid(cells, moves, _UNPAIR)
+
+
+def _summed(lookup: WeightedLookup) -> str | None:
+    """Paint a cell a sum of the live inputs, or None without a sum of fewer cells."""
+    live = [at for at, weight in enumerate(lookup.weights) if weight]
+    if (found := signed_sum(lookup.table, len(live))) is None:
+        return None
+    moves = [""] * len(lookup.weights)
+    for at, weight in zip(live, found.weights, strict=True):
+        moves[at] = _move(weight)
+    return _grid(_units(found.outputs), moves, start=-found.low)
+
+
+#: Brainfuck's loop, read and print in EGL.
+_FROM_BRAINFUCK = str.maketrans("[],.", "()x=")
+
+
+def _walked(table: str, n: int) -> str | None:
+    """Run a state machine in a five-cell row, one loop pass an input.
+
+    A ``)`` tests its ``(``'s cell and keeps the pointer, so balanced
+    brainfuck (:func:`~esolangs.generation.tape_walk.walk_loop`)
+    runs as it is; ``=`` prints the answer cell's number.
+    """
+    if (found := machine(table)) is None:
+        return None
+    body = ">>>>" + "+" * n + walk_loop(found) + walk_answer(found) + "."
+    return "5,1:" + cancelled(body).translate(_FROM_BRAINFUCK)
 
 
 def _wrap(program: str, width: int | None) -> str:

@@ -7,16 +7,14 @@ from unittest.mock import patch
 import pytest
 
 from esolangs.languages.egl import generator as tools
-from esolangs.languages.egl.generator import _balance, _wrap
-from esolangs.languages.egl.interpreter import _Machine, run
+from esolangs.languages.egl.generator import _balance
+from esolangs.languages.egl.interpreter import run
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_an_ignored_input_costs,
     assert_constant_output,
-    assert_halves_in_step,
     constant_programs,
 )
 
@@ -30,10 +28,8 @@ def execute(program: str, bits: tuple[int, ...]) -> tuple[str, int]:
 @pytest.mark.medium
 def test_the_walk_is_branch_free() -> None:
     """One guard and one counter loop an input, no other: the table is not a tree."""
-    _check_folded()
     assert_analysis_complement("EGL", "input_weights")
-    assert_analysis_complement("EGL", "symmetric_lookup", "0110")
-    program = tools.egl("01101001")
+    program = tools._looked_up(tools.input_weights("01101001", 3))
     assert program.count("(") == 6
     assert program.count("(->") == 3
 
@@ -59,10 +55,10 @@ def test_size_is_table_content_only() -> None:
     """Two asymmetric tables of one arity and one popcount render alike in length.
 
     Both read every input: an ignored one is a bare ``x`` and drops the table
-    to the rest's.  A symmetric table (parity) takes the count route instead,
-    and so does one a weighted sum of the inputs decides.
+    to the rest's.  A table that a weighted sum of the inputs decides takes
+    fewer cells.
     """
-    with patch.object(tools, "signed_sums", return_value=[]):
+    with patch.object(tools, "_summed", return_value=None):
         assert len(tools.egl("01011001")) == len(tools.egl("00101101"))
 
 
@@ -79,7 +75,7 @@ def test_wrapped_programs_still_compute_the_table() -> None:
 @pytest.mark.medium
 def test_an_ignored_input_is_read_and_dropped() -> None:
     """A bare ``x``, in the lookup: the walk would take the one-hot table."""
-    with patch.object(tools, "walks", return_value=[]):
+    with patch.object(tools, "_walked", return_value=None):
         assert_an_ignored_input_costs("EGL", 6, 1)
 
 
@@ -91,57 +87,26 @@ def _check_constants() -> None:
             assert io.input_char() == ord("7")
 
 
-def _check_folded() -> None:
-    from esolangs.languages.egl.tests.ablations import ablate
-
-    for n in (4, 5):
-        rng = random.Random(n)
-        table = "".join(rng.choice("01") for _ in range(1 << n))
-        weights, projected = tools.input_weights(table, n)
-        program = tools._grid(weights, projected, None, folded=True)
-        assert program == ablate(table, "default")
-        assert len(program) < len(ablate(table, "folded_rows"))
-        for text in (program, _wrap(program, 1)):
-            for row in (0, (1 << n) - 1):
-                io = ScriptedIO(f"{row:0{n}b}7")
-                machine = _Machine(text, io)
-                written = WrittenState(machine.workspace_snapshot())
-                steps = 0
-                while not machine.halted:
-                    assert not io.getvalue()
-                    machine.step()
-                    written.sample(machine.workspace_snapshot())
-                    steps += 1
-                assert io.getvalue() == table[row]
-                assert io.reads == n
-                assert not io.past_end
-                assert io.input_char() == ord("7")
-
-
 @pytest.mark.medium
-def test_paired_cells_decode_under_folds_and_idle_inputs() -> None:
-    """A fold clears its answer, which can sit on the live arm's flag."""
+def test_paired_cells_decode_with_idle_inputs() -> None:
+    """Every pair in a cell, picked by the last input that counts."""
     rng = random.Random(1847)
     live = "".join(rng.choice("01") for _ in range(32))
     idle = "".join(live[row >> 1] for row in range(64))
     for table in ("0" * 32 + live, live + "1" * 32, idle, live[::-1] + live):
-        programs = [
-            tools._grid(*tools.input_weights(table, 6), None, folded=True, paired=True)
-        ]
-        programs += [
-            tools._grid(
-                *tools.input_weights(rest, 5), None, folded=True, lead=lead, paired=True
-            )
-            for rest, lead in tools._constant_halves(table, 6)
-        ]
-        for program in programs:
-            got = ""
-            for row in range(64):
-                io = ScriptedIO(f"{row:06b}")
-                run(program, io)
-                got += io.getvalue()
-            assert got == table
+        program = tools._paired(tools.input_weights(table, 6))
+        assert program is not None
+        rows = itertools.product((0, 1), repeat=6)
+        assert [execute(program, bits) for bits in rows] == [(bit, 6) for bit in table]
 
 
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("EGL", 293)
+def test_a_pair_of_rows_needs_two_columns() -> None:
+    """With one live input the way home left the grid."""
+    assert tools._paired(tools.input_weights("0011", 2)) is None
+
+
+def test_two_adjacent_ones_are_one_loop() -> None:
+    table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    program = tools.egl(table)
+    assert program == tools._walked(table, 12)
+    assert len(program) == 115
