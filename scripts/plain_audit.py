@@ -187,7 +187,8 @@ def _expire(*_: object) -> None:
 def measure(name: str, routes: Routes) -> Sizes:
     """Return the benchmark programs' sizes, ``routes`` off; those lost are left out."""
     # Its growth record's unit, which is what its generator makes small.
-    record = Path(str(package(name, "generator").__file__)).with_name("language.toml")
+    folder = str(LANGUAGES[name].runtime.interpreter)
+    record = ROOT / "src/esolangs/languages" / folder / "language.toml"
     declared = tomllib.loads(record.read_text())["resource_evidence"]["scaling"]
     area = declared["unit"] == "cells"
     found: Sizes = {}

@@ -207,9 +207,10 @@ Other size optimizations must meet all these rules:
   names every optimization in `ROUTES`; with all of them off the generator
   writes that program, character for character.
 - **Metric:** the unit of the language's `[resource_evidence.scaling]`:
-  characters, or cells for rows × longest row. Grid defaults race by `grid_rank`; Scaling counts cells. Cite evidence
-  beside the code or through its ablation record. Failing size may still
-  qualify with a 25% command reduction, from a proved bound or baseline counts.
+  characters, or cells for rows × longest row. Defaults counted in cells race
+  by `grid_rank`. Cite evidence beside the code or through its ablation
+  record. Failing size may still qualify with a 25% command reduction, from a
+  proved bound or baseline counts.
 - **Scaling:** no size-class breaks. Keep an old candidate only if the new
   build alone would leave the class. A fallback that only saves scattered
   tables a few characters must itself clear the gate.

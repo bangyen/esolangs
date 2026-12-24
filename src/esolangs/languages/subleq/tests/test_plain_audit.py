@@ -2,6 +2,8 @@
 
 import pytest
 
+from esolangs import generate
+from esolangs.generation.grid import grid_area
 from esolangs.languages.subleq import generator
 from esolangs.languages.subleq.tests import plain
 from scripts import plain_audit
@@ -40,10 +42,21 @@ def test_switching_a_route_off_is_undone() -> None:
 
 
 def test_an_unlisted_optimization_shows(monkeypatch) -> None:
-    from esolangs import generate
-
     monkeypatch.setattr(plain, "plain", lambda t: generate("Subleq", t).source)
     monkeypatch.setattr(plain, "ROUTES", {})
     assert plain_audit.unlisted("Subleq", ["0110"]) == []
     monkeypatch.setattr(plain, "plain", lambda _: "0")
     assert plain_audit.unlisted("Subleq", ["0110"]) == ["0110"]
+
+
+def test_a_program_is_measured_in_the_unit_its_language_declares(monkeypatch) -> None:
+    """2D-Reverse is a grid counted in characters; Piet's generator is a folder."""
+    monkeypatch.setattr(plain_audit, "ARITIES", (4,))
+    table = plain_audit.benchmark(4)["greater"]
+    for name, by_area in (("2D-Reverse", False), ("Tubes", True)):
+        source = str(generate(name, table).source)
+        area = grid_area(source)
+        assert area != len(source)
+        found = plain_audit.measure(name, {})["greater", 4]
+        assert found == (area if by_area else len(source))
+    assert len(plain_audit.measure("Piet", {})) == 12
