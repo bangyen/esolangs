@@ -13,6 +13,8 @@ Size:
     n=10 and: 42 codels.
     Where its area is smaller, a shared route (:mod:`..shared`) holds the
     subtable index on the stack: two adjacent ones, n=16, 790 codels.
+    A state machine is walked (:mod:`..walk`), its loop drawn once: the same
+    table at n=12, 140 codels against 582.
     n=8 majority: 40 codels (scale 1), counting its essential inputs.
     Constants use 4n+6-2b codels (scale 1), 2n+3-b steps and
     4+bl(2n+2-b)+bl(2n-1)+bl(n) written bits.
@@ -37,11 +39,14 @@ def _area(image: Raster) -> int:
 
 
 def _default(table: str) -> Raster:
-    """Return the strip, or the shared route where its area is smaller."""
+    """Return the strip, or the shared route or the walk where that is smaller."""
     from esolangs.languages.piet.shared import shared_piet
+    from esolangs.languages.piet.walk import walked
 
     default = _generate(table)
-    return shared_piet(table, _area(default)) or default
+    default = shared_piet(table, _area(default)) or default
+    n = _validate_truth_table(table)
+    return walked(table, n, _area(default)) or default
 
 
 def _balance(truth_table: str, default: Raster) -> Raster:

@@ -132,6 +132,23 @@ def _check_shared_route() -> None:
     assert _evaluate("Piet", other, inputs=9) != table
 
 
+def _check_walks() -> None:
+    """A walk answers every row, its steps in a loop or one after another."""
+    from esolangs.languages.piet.walk import walked
+
+    for n, word, codels in ((2, "11", 66), (6, "11", 136), (6, "01011", 172)):
+        # The first of six inputs is ignored by the longer word.
+        rows = [f"{row:0{n}b}"[len(word) == 5 :] for row in range(1 << n)]
+        table = "".join(str(int(word in row)) for row in rows)
+        image = walked(table, n, 10**4)
+        assert image is not None
+        assert _codels(image) == codels
+        assert _evaluate("Piet", image, inputs=n) == table
+    # The loop is drawn once: sixteen inputs cost two codels more than six.
+    table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 16))
+    assert _codels(generate(table)) == 138
+
+
 @pytest.mark.medium
 @pytest.mark.parametrize("balanced", [False, True])
 def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> None:
@@ -142,7 +159,10 @@ def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> N
 
 @pytest.mark.medium
 def test_emitted_pixels_are_linear_in_the_table() -> None:
-    _check_shared_route()
+    # The walk undercuts the shared route from six inputs.
+    with patch("esolangs.languages.piet.walk.walked", return_value=None):
+        _check_shared_route()
+    _check_walks()
     _check_lookup_witnesses()
     for inputs in range(1, 9):
         entries = 2**inputs
