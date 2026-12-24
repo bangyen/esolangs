@@ -13,7 +13,7 @@ admitted = 2021-05-18T21:49:00-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "the tree and threshold sum race packed word differences; a table symmetric in its essential inputs sums unit weights to its one-count. A one-tick prefix selects the word and the low inputs select its answer"
+qualification = "a threshold sum races packed word differences; a table symmetric in its essential inputs sums unit weights to its one-count. A one-tick prefix selects the word and the low inputs select its answer"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 170 }
@@ -44,9 +44,21 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 3, rule = "parity" }
+source = { value = 178, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.container.generator:container_request"
+notes = "The timed decision tree removed: only the two constant one-input tables change (76 and 83 -> 88 chars) on some 800 tables at n=1..14, default, balanced and at widths 8, 20, 40 and 60."
+
 [audits]
 blind_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-27
+plain_rewrite = 2026-12-24
 trick_prototype = 2026-11-02
 
 [interpreter_ablations]
@@ -91,14 +103,14 @@ version = 3
 construction = "esolangs.languages.container.generator:container_request"
 
 [resource_evidence.execution]
-# Tree and threshold run 2n + O(1) ticks; the packed lookup, S <= sqrt(T)/2
+# The threshold runs 2n + O(1) ticks; the packed lookup, S <= sqrt(T)/2
 # rows a word, holds inputs <= 2 sqrt T ticks and decodes in 2S: O(sqrt T).
 growth = "sqrt T"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Bits are container names and values: a shared tree has O(T/n) containers of
-# O(n)-bit names; the packed lookup holds O(sqrt T), the threshold O(n^2).
+# Bits are container names and values: the packed lookup holds
+# O(sqrt T), the threshold O(n^2).
 growth = "linear"
 unit = "bits"
 

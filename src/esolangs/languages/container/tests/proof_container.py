@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
 from esolangs import encode_inputs
-from esolangs.languages.container.generator import _container_threshold
+from esolangs.languages.container.generator import _threshold_program, input_weights
 from esolangs.languages.container.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
 
@@ -25,6 +25,12 @@ COST = 4.0
 _ASCII_ZERO = 48
 _STEP = re.compile(r"([+-]?\d+) (\w+)>=(\d+)")
 _WEIGHT = re.compile(r"\+?(\d+) (\w+)>=(\w+)")
+
+
+def container_threshold(table: str) -> str:
+    """The plain threshold sum, each input at its own weight."""
+    n = len(table).bit_length() - 1
+    return _threshold_program(n, *input_weights(table, n))
 
 
 def parse(program: str) -> tuple[int, list[int], list[tuple[int, int]]]:
@@ -83,7 +89,7 @@ def check_l1(max_n: int = 12, per_arity: int = 40) -> list[str]:
     for n in range(1, max_n + 1):
         checked = 0
         for table in tables(n, per_arity, seed=11 + n):
-            base, weights, steps = parse(_container_threshold(table))
+            base, weights, steps = parse(container_threshold(table))
             assert base in (0, 1), f"n={n}: base {base} is not a bit"
             # The prefix sum is accumulated once over the counter's range,
             # not re-summed per row: the per-row form is quadratic in the
@@ -113,7 +119,7 @@ def check_l2(max_n: int = 12) -> list[str]:
     for n in range(1, max_n + 1):
         seen = set()
         for table in tables(n, 6, seed=3 + n):
-            _base, weights, _steps = parse(_container_threshold(table))
+            _base, weights, _steps = parse(container_threshold(table))
             assert len(weights) == n
             active = [weight for weight in weights if weight]
             assert sorted(active) == [1 << k for k in range(len(active))], (
@@ -132,7 +138,7 @@ def check_l3(max_n: int = 12) -> list[str]:
     lines = []
     for n in range(1, max_n + 1):
         table = tables(n, 6, seed=4 + n)[-1]
-        emitted = _container_threshold(table).splitlines()
+        emitted = container_threshold(table).splitlines()
         _base, weights, steps = parse("\n".join(emitted))
         windows = sum(1 for line in emitted if line.endswith("=65:"))
         latches = sum(1 for line in emitted if " IN>=" in line)
@@ -161,7 +167,7 @@ def check_l4(arities: tuple[int, ...] = (7, 8, 9)) -> list[str]:
     for n in arities:
         budget = 2 * n + 2
         for table in tables(n, 6, seed=7 + n)[-2:]:
-            program = _container_threshold(table)
+            program = container_threshold(table)
             worst = 0
             for index in range(1 << n):
                 bits = format(index, f"0{n}b")

@@ -25,7 +25,6 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "tree": ("_container_tree", None),
     "packed lookup": ("_packed_program", None),
     "signed weights": ("signed_sums", ()),
     "split": ("split_lookups", ()),
