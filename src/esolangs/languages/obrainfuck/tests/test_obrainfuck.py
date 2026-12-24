@@ -7,6 +7,7 @@ from esolangs import ExecutionLimits, Language
 from esolangs.exceptions import ExecutionCapError
 from esolangs.languages.obrainfuck.interpreter import ordinal_brackets, run
 from esolangs.runtime.io import ScriptedIO
+from tests.support.held_walks import check_held_walks
 
 
 def _out(code: str, stdin: str = "") -> str:
@@ -39,6 +40,7 @@ def test_every_lookup_answers_under_ordinal_pairing() -> None:
     """Each route answers its rows within the bounds, ignored inputs included."""
     for n in (1, 2, 3, 4, 5, 8, 9, 10):
         _check_lookups(n)
+    check_held_walks("oBrainfuck", flat=True)
 
 
 def _check_lookups(n: int) -> None:

@@ -11,7 +11,7 @@ execution = 13
 
 [proof_status]
 labels = ["tree"]
-qualification = "a raw input sum walks over pairs of rows or counts, or tests parity; a zero-pruned tree and a chunk updated between two counters race"
+qualification = "a raw input sum walks over pairs of rows or counts, or tests parity; a zero-pruned tree and a chunk updated between two counters race, as does a small state machine walked over the inputs, their halves in step if shorter"
 
 
 [generator_sizes]

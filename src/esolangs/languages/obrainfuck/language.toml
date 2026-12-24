@@ -15,7 +15,7 @@ folding_constant = "a constant span is blank cells the walk steps over, trimmed 
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "pairs of rows laid on the tape; a raw input sum walks to one under ordinal pairing, or over counts of ones, or tests parity; from eight a chunk updated between two counters races"
+qualification = "pairs of rows laid on the tape; a raw input sum walks to one under ordinal pairing, or over counts of ones, or tests parity; from eight a chunk updated between two counters races, as does a small state machine walked over the inputs, their halves in step if shorter"
 
 
 [ablations]

@@ -12,7 +12,9 @@ leading inputs leave only two tables, one lookup finds which and a second, left
 of it, reads that bit first, and so on down a chain (three random 5-input
 tables xored: 5,198 -> 1,128 chars).  A table that at most 127 states answer
 also races a block an input moving a state (:func:`_walked_machine`; two
-adjacent ones at n=12: 3,476 -> 840 chars).
+adjacent ones at n=12: 3,476 -> 831 chars), or over inputs already read, their
+halves in step (:mod:`~esolangs.generation.held_walk`; two 6-bit numbers
+sharing a bit: 3,757 -> 1,136 chars).
 
 The k-th ``[`` pairs with the k-th ``]``, so in ``[A[B]C]`` a nonzero cell
 runs ``A`` and ``B`` in turn, a zero after ``B`` runs ``C``, and a nonzero
@@ -26,6 +28,7 @@ Size:
 """
 
 from esolangs.generation.algebraic import affine_form
+from esolangs.generation.held_walk import held_walks
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
@@ -78,6 +81,9 @@ def obrainfuck(truth_table: str) -> str:
     programs += [
         _walked_machine(found, used, n) for found, used in walks(truth_table, n)
     ]
+    zero = ">++++++[<++++++++>-]<."
+    held = [min(walks, key=len) for walks in held_walks(truth_table, n, flat=True)]
+    programs += [walk + zero for walk in held]
     # An opening move only relabels cells on a uniform two-way tape.
     return min(map(joined, programs), key=len).lstrip("<>")
 

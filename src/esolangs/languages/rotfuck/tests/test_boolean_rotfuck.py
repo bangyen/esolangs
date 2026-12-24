@@ -37,7 +37,10 @@ class TestRotfuck:
     def test_program_round_trips_every_table_at_n_2(self) -> None:
         """Every two-input table produces the right result."""
         # These pin the lookup routes; parity's two states would walk instead.
-        with patch.object(boolean, "walks", return_value=[]):
+        with (
+            patch.object(boolean, "walks", return_value=[]),
+            patch.object(boolean, "held_walks", return_value=[]),
+        ):
             with patch.object(boolean, "signed_sums", return_value=[]):
                 assert_analysis_complement("ROTfuck", "read_at", "00100010")
             assert_analysis_complement(
@@ -266,15 +269,15 @@ class TestRotfuck:
         """The forward layout is deterministic down to the character."""
         assert len(boolean.rotfuck(table, rotation="forward")) == length
 
-    def test_a_lone_late_one_in_a_64_table_is_exactly_490_long(self) -> None:
+    def test_a_lone_late_one_in_a_64_table_is_exactly_376_long(self) -> None:
         """The loop-phase set (0, 3, 4, 5) mod 8 fixes the pads, so the length.
 
-        Its three set and three clear inputs walk a count a class (577 by
-        the zero first half's fold).
+        The held inputs are walked (475 by a count a class, 577 by the zero
+        first half's fold).
         """
         table = "0" * 52 + "1" + "0" * 11
         program = boolean.rotfuck(table)
-        assert len(program) == 475
+        assert len(program) == 376
         for row in range(64):
             assert run_rotfuck(program, list(f"{row:06b}")) == table[row]
 
@@ -420,7 +423,7 @@ def _check_native_constants(bit: str) -> None:
                     assert io.input_char() == ord("Q")
     assert (
         sum(len(esolangs.generate("ROTfuck", f"{v:08b}").source) for v in range(256))
-        == 61440
+        == 59989
     )
 
 

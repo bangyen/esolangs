@@ -12,7 +12,9 @@ leading inputs leave only two tables, one lookup finds which and a second,
 left of it, reads that bit first, and so on down a chain (three random
 5-input tables xored: 1,513 -> 1,033 chars).  A table that
 at most 127 states answer races a loop over the inputs (:func:`_walked`; two
-adjacent ones at n=12: 570 -> 129 chars).  From
+adjacent ones at n=12: 570 -> 129 chars), and one over inputs already read, their
+halves in step (:mod:`~esolangs.generation.held_walk`; two 6-bit numbers
+sharing a bit: 1,154 -> 191 chars).  From
 eight inputs one chunk of cells rewritten between two counters also races,
 for tables whose chunks resemble their neighbours
 (:mod:`esolangs.generation.two_counters`).
@@ -30,6 +32,7 @@ Size:
 """
 
 from esolangs.generation.algebraic import affine_form
+from esolangs.generation.held_walk import held_walks
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
@@ -84,7 +87,14 @@ def brainfuck(truth_table: str) -> str:
         programs.append(two_counter_lookup(truth_table, n))
     programs += map(split_lookup, split_chains(truth_table, n))
     programs += [_walked(found, used, n) for found, used in walks(truth_table, n)]
+    # The answer's "0" is built last, past the bytes.
+    held = [min(walks, key=len) for walks in held_walks(truth_table, n)]
+    programs += [f"{walk}{_ZERO}." for walk in held]
     return min(map(joined, programs), key=len)
+
+
+#: Add "0" to a cell, by way of the zero cell past it.
+_ZERO = ">++++++[<++++++++>-]<"
 
 
 def _walked(found: Machine, used: set[int], n: int) -> str:

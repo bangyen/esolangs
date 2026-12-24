@@ -13,6 +13,7 @@ from tests.support.generator_support import (
     constant_programs,
     three_input_corpus_size,
 )
+from tests.support.held_walks import check_held_walks
 from tests.support.reference import REFERENCE
 
 
@@ -96,6 +97,7 @@ def test_a_wrapped_walk_answers() -> None:
             vm = make_vm(REFERENCE, program, stdin=f"{row:06b}")
             count_steps(vm, 10_000_000)
             assert vm.output == table[row]
+    check_held_walks(REFERENCE, flat=False)
 
 
 def test_constants() -> None:
@@ -118,7 +120,7 @@ def test_constants() -> None:
             assert io.getvalue() == bit
             assert written.bits == 16 + len(program).bit_length() + n.bit_length()
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("brainfuck") == 20899
+    assert three_input_corpus_size("brainfuck") == 20865
 
 
 def test_level_moves_stay_under_their_price() -> None:

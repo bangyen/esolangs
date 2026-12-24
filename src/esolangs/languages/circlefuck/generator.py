@@ -19,7 +19,8 @@ second takes that bit for its first input, and so on down a chain
 (:func:`_split`; XOR of three random 5-input tables: 1,487 -> 370 chars).
 A table that at most 127 states answer also races a walk: one loop reads every
 input and looks the next state up (:func:`_walk`; two adjacent ones at n=12:
-771 -> 106 chars).
+771 -> 106 chars), and one over inputs already read, their halves in step
+(:func:`_held`; two 6-bit numbers sharing a bit: 842 -> 245 chars).
 
 Size:
     T/6 chars plus a few per digit: n=10 random 1847: 315 chars, n=10 parity:
@@ -34,6 +35,7 @@ from collections.abc import Iterator
 from itertools import pairwise, product
 from typing import NamedTuple
 
+from esolangs.generation.held_walk import held_walks
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
 from esolangs.generation.lookup import constant_output, symmetric_outputs
 from esolangs.generation.machine import Machine
@@ -120,6 +122,8 @@ def circlefuck(truth_table: str) -> str:
     program = _packed(best) if isinstance(best, _Plan) else best
     programs = [program, *_split(truth_table, n)]
     programs += [_walk(found, used, n) for found, used in walks(truth_table, n)]
+    held = [min(walks, key=len) for walks in held_walks(truth_table, n)]
+    programs += [_held(walk, len(essential)) for walk in held]
     return min(programs, key=len)
 
 
@@ -153,6 +157,21 @@ def _walk(found: Machine, used: set[int], n: int) -> str:
     passes = walk_loop(found) if whole else walk_passes(found, used, n)
     code = cancelled(f"<{passes}{walk_answer(found)}.@")
     return f"{code}0\\0\\0\\0{_byte(n * whole)}"
+
+
+def _held(walk: str, held: int) -> str:
+    """Run a :func:`~esolangs.generation.held_walk.held_walks` program.
+
+    Its tape is the text past the ``@``, laid out backwards: a byte overwrites
+    its cell, so any character will do there.  The cells between are zero, and
+    those past the last of the ``held`` bytes, where the walk's loop ends.
+    """
+    zero = ">++++++[<++++++++>-]<"
+    code = cancelled(f">>>>>{walk}{zero}.").translate(_MIRROR)
+    return f"{code}@\\0\\0{'\\0x' * held}{'\\0' * 4}"
+
+
+_MIRROR = str.maketrans("<>", "><")
 
 
 def _kept(essential: list[int]) -> Iterator[list[int]]:

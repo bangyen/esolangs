@@ -34,7 +34,10 @@ side, indexes past the other three the same way.  Where the leading inputs
 leave only two tables, one lookup finds which and a second, left of it, reads
 that bit first, and so on down a chain (three random 5-input tables xored:
 6,465 -> 1,727 chars). A table that at most 63 states answer races a loop over
-the inputs (:func:`_walked`; two adjacent ones at n=12: 5,744 -> 294 chars).
+the inputs (:func:`_walked`; two adjacent ones at n=12: 5,744 -> 294 chars), and one
+over inputs already read, their halves in step
+(:mod:`~esolangs.generation.held_walk`; two 6-bit numbers sharing a bit:
+6,096 -> 387 chars).
 
 Size:
     O(T): two ``>`` and on average one ``+`` or ``-`` per pair of rows, the
@@ -55,6 +58,7 @@ from contextlib import suppress
 from itertools import pairwise, product
 from math import isqrt
 
+from esolangs.generation.held_walk import held_walks
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
@@ -553,13 +557,28 @@ def _program(truth_table: str, *, rotation: str = "backward") -> str:
         out = _Builder(cycle)
         out.emit(_parse(text))
         texts.append(out.text())
-    for found, moved in walks(truth_table, n, _STATES):
-        for text in _walked(found, moved, n):
-            out = _Builder(cycle)
-            # A walk no padding places is left out of the race.
-            with suppress(_UnplaceableError):
-                out.emit(_parse(text))
-                texts.append(out.text())
+    walked = [
+        text
+        for found, moved in walks(truth_table, n, _STATES)
+        for text in _walked(found, moved, n)
+    ]
+    walked += [
+        cancelled(f"{walk}>++++++[<++++++++>-]<.")
+        for flat in (False, True)
+        for numbered in held_walks(truth_table, n, states=_STATES, flat=flat)
+        for walk in numbered
+    ]
+    best = min(map(len, texts))
+    for text in walked:
+        # Placing only pads: a walk already past the best cannot win.
+        if len(text) >= best:
+            continue
+        out = _Builder(cycle)
+        # A walk no padding places is left out of the race.
+        with suppress(_UnplaceableError):
+            out.emit(_parse(text))
+            texts.append(out.text())
+            best = min(best, len(texts[-1]))
     return min(texts, key=len)
 
 
