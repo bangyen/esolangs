@@ -10,7 +10,7 @@ blind_reimplementation = 2026-12-19
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order or their halves in step, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input"
+qualification = "writer vines climb the table in paired columns and write F to each 1 row's cell; the inputs, seeds 0 or F, shift to their bit of the cell address, fold into hex digits by NOR merges and NOTs, and nudge the reader's pointer one digit each; the reader blooms its cell and writes it to the last cell, where the halt's plane dump shows it; a table that at most 15 states answer, the inputs read in order or their halves in step, from either end, races a walk: inputs and moves are written to cells, and a state digit reads its next value at (state, input) once an input"
 
 [ablations]
 version = 1
@@ -48,6 +48,17 @@ scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.vines.generator:vines_request"
 notes = "A table that a machine of at most 15 states answers walks its inputs, linear in n for a fixed machine, where the lookup writes a cell a row.  chars at n=8 / 10 / 12: a < b 992 -> 573, 2849 -> 657, 8803 -> 741; a == b 774 -> 485, 1875 -> 569, 5673 -> 653; majority 900 -> 485, 2558 -> 590, 8187 -> 695; parity 934 -> 410, 2635 -> 494, 7985 -> 578; row % 5 834 -> 464, 2236 -> 548, 6609 -> 632; count % 3 866 -> 422, 2412 -> 506, 7217 -> 590.  Random tables unchanged from n=4 and none of 1,355 tables grew; the 252 changed ones answer every row checked and miss each flipped one.  No pointer wraps but the page's d from cell 0.  Greedy merging finds 7 states for a < b where 5 serve (notes/vines-automaton/)."
+
+[ablations.backward_walks_20261223]
+kind = "measurement"
+witness = { arity = 8, rule = "majority" }
+source = { value = 485, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.vines.generator:vines_request"
+notes = "The walks also read both orders last input first, where a sum carries one bit: a + b >= 2^(n/2) takes 4 states at any n and past 15 from the first.  chars at n = 8 / 10 / 12: a + b >= 2^(n/2) 958 -> 482, 2761 -> 566, 8785 -> 650; top bit of a + b 930 -> 563, 2620 -> 647, 7977 -> 731; a + b == 2^(n/2) 769 -> 467, 1976 -> 551, 5519 -> 635; row < k 798 -> 528, 2295 -> 612, 2297 -> 626; a < b 573 -> 517, 657 -> 601, 741 -> 685; majority, a == b, row % 7 and random tables unchanged.  Reading a before b as well would bring a < b to 647, 5.6%, under the bar."
 
 [evidence]
 version = 1

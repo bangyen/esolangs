@@ -100,6 +100,23 @@ def test_a_machine_answers_its_table_with_few_states() -> None:
         assert _answer(in_step, bits) == (table[row] == "1")
 
 
+def test_a_sum_carries_one_bit_from_the_last_input() -> None:
+    """Four states add at any width; from the first input there is no machine."""
+    for half in (4, 5):
+        size = 1 << half
+        table = _table(lambda row, s=size: row // s + row % s >= s, 2 * half)
+        walks = list(machines(table, 2 * half))
+        assert [len(walk.answers) for _, walk in walks] == [4]
+        order, walk = walks[0]
+        assert order[:2] == [2 * half - 1, half - 1]
+        for row in range(1 << 2 * half):
+            bits = [row >> (2 * half - 1 - i) & 1 for i in order]
+            assert _answer(walk, bits) == (table[row] == "1")
+    program = esolangs.generate("Vines", table).source
+    assert len(program) == 566
+    _check(program, table, [0, 31, 32, 63, 512, 527, 528, 991, 992, 993, 1023])
+
+
 def test_a_table_past_the_states_has_no_machine() -> None:
     """Four inputs choose one of sixteen futures, one more than a digit leaves."""
     distinct = "".join(f"{value:04b}" for value in range(16))

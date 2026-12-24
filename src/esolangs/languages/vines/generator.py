@@ -15,7 +15,8 @@ the whole table and the third changes nothing: the run halts with the answer
 in the last cell.  The complement's layout, ``o`` NOTting the read, races it.
 
 A table that a machine of at most 15 states answers, reading the inputs in
-order or their halves in step (:mod:`.machine`), also races a walk.  The
+order or their halves in step, from either end (:mod:`.machine`), also races a
+walk.  The
 inputs and the machine's moves are written to cells of their own; one vine
 carries the state, a hex digit, and at each input reads its next state from
 the cell that the two address, seven rows of three characters an input.
@@ -23,7 +24,7 @@ the cell that the two address, seven rows of three characters an input.
 Size:
     lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
     per row of columns, plus O(n^2) for the digits; n=4 parity: 201 chars.
-    walk: about 42 chars an input and 20 a state; n=12 a < b: 741 chars.
+    walk: about 42 chars an input and 20 a state; n=12 a < b: 685 chars.
 """
 
 from __future__ import annotations

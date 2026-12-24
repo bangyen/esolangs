@@ -172,9 +172,12 @@ def writes(found: Machine) -> Iterator[tuple[int, int, bool, bool]]:
 def machines(table: str, n: int) -> Iterator[tuple[list[int], Machine]]:
     """Yield the walks a machine answers: the inputs as given, their halves in step.
 
-    In step, two numbers compare or add bit by bit.
+    In step, two numbers compare or add bit by bit.  Each is walked from both
+    ends: from the last input a sum carries one bit, where from the first a
+    state would hold every sum a later carry can still change.
     """
     plain, half = list(range(n)), (n + 1) // 2
-    for order in (plain, sorted(plain, key=lambda i: (i % half, i))):
+    step = sorted(plain, key=lambda i: (i % half, i))
+    for order in (plain, step, plain[::-1], step[::-1]):
         if found := machine(read_at(table, order, n)):
             yield order, found
