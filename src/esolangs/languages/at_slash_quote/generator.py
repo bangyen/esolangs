@@ -25,6 +25,9 @@ column, where no read test fires, so every walk from it ends on one cell.
 Where the leading inputs leave only two tables, one walk finds which and a
 second takes that bit for its first input, and a third the second's
 (:func:`_split`; three random 5-input tables xored: 29,102 -> 3,109 chars).
+A table a small state machine answers is walked by one block a state
+(:func:`~esolangs.languages.at_slash_quote.walk.walked`; two adjacent ones at
+n=12: 8,479 -> 455 chars).
 
 Size:
     O(T) generic: 4(T+10n-4) cells from n=2, 4(T/2+14n-5) from n=6, or
@@ -44,6 +47,7 @@ from itertools import pairwise
 
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.machine import STATES, machine
 from esolangs.generation.projection import (
     SignedSum,
     WeightedLookup,
@@ -54,6 +58,7 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.at_slash_quote.walk import most_states, walked
 from esolangs.runtime._program import Program
 
 _RESTORE = "~" * 7
@@ -93,7 +98,14 @@ def at_slash_quote(truth_table: str) -> str:
             inputs = [kept[0], *(kept[i + 1] for i in used)]
             steer = (str(side), table[side * half])
             walks += _walks(live, inputs, n, steer)
-    return min(walks, key=grid_rank)
+    best = min(walks, key=grid_rank)
+    states = min(most_states(grid_rank(best)[0]), STATES)
+    if (
+        states < 2
+        or (found := machine(read_at(truth_table, kept[::-1], n), states)) is None
+    ):
+        return best
+    return min(best, walked(found, kept, n), key=grid_rank)
 
 
 def _walks(
