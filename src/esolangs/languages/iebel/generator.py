@@ -96,7 +96,7 @@ def iebel(truth_table: str) -> str:
         routes.append(bank_lookup(truth_table, bank_layout(n, suffix_bits(n))))
     routes += _split(truth_table, n)
     summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
-    routes += [_counted(lookup) for lookup in summed if len(lookup.outputs) <= 246]
+    routes += [_counted(lookup) for lookup in summed if len(lookup.outputs) <= 256]
     best = min(routes, key=len)
     if walked := _walked(truth_table, n):
         best = min(best, walked, key=len)
@@ -173,9 +173,9 @@ def _counted(lookup: SignedSum) -> str:
     The scan decrements once a sum below the last change of answer:
     ``0 9 -4`` where the sum answers unlike the last run, which loads 9 into
     register 0 when register 9 is 0, and ``5 9 -4`` elsewhere.  Register 9
-    then wraps, so no later line loads again within 246, and register 0 is
-    nonzero just where the answer is not the last run's.  Two classes of six
-    at n=12: 1,114 -> 655 chars.
+    then wraps, back at 0 after 256 lines, so up to 256 sums register 0 is
+    nonzero just where the answer is not the last run's: loading 9 twice
+    changes nothing.  Two classes of six at n=12: 1,114 -> 655 chars.
     """
     weights, _, answers = lookup
     sizes = sorted(set(map(abs, weights)) - {0, 1})

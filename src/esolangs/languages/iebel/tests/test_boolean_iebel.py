@@ -6,6 +6,7 @@ import re
 import pytest
 
 import esolangs
+from esolangs.generation.projection import SignedSum
 from esolangs.languages.iebel import generator as boolean
 from esolangs.languages.iebel.generator import _chains
 from scripts.benchmark import WrittenState
@@ -137,6 +138,29 @@ def test_a_symmetric_table_counts_then_scans_down() -> None:
         bits = [r >> (8 - j) & 1 for j in range(9)]
         assert artifact.evaluate(bits).answer == table[r]
     assert_two_classes_of_six("IEBEL", 655)
+
+
+def test_a_scan_answers_up_to_256_sums() -> None:
+    """Register 9 is 0 again after 256 lines, so a 257th sum reads as the first."""
+    for weights, right in (
+        ((127, 64, 32, 16, 8, 4, 2, 1, 1), True),
+        ((128, 64, 32, 16, 8, 4, 2, 1, 1), False),
+    ):
+        last = sum(weights)
+        answers = "0" * last + "1"
+        source = boolean._counted(SignedSum(weights, 0, answers))
+        got = ""
+        for bits, total in (("0" * 9, 0), ("1" * 9, last), ("0" * 8 + "1", 1)):
+            output = esolangs.run("IEBEL", source, stdin=bits).unwrap().output
+            got += str(int(output == answers[total]))
+        assert (got == "111") == right
+    # Seven bits less than seven others take 255 sums; 6,610 chars without.
+    less = "".join(str(int(r >> 7 < r & 127)) for r in range(1 << 14))
+    artifact = esolangs.generate("IEBEL", less)
+    assert len(artifact.source) == 1456
+    for r in random.Random(3).sample(range(1 << 14), 40):
+        bits = [r >> (13 - j) & 1 for j in range(14)]
+        assert artifact.evaluate(bits).answer == less[r]
 
 
 @pytest.mark.parametrize("n", [2, 4, 6])
