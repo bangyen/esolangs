@@ -16,7 +16,8 @@ that ``R`` expands on its first sweep left: four rules for half the table
 the program shrinks ([ablations.deep_packing]).
 
 A table few states answer is walked instead, two rules a state
-(:mod:`esolangs.languages.thue.walk`, [ablations.state_machine]).
+(:mod:`esolangs.languages.thue.walk`, [ablations.state_machine]), or two
+numbers' bits in step (n=12 ``a < b``: 589 -> 199 chars).
 
 Size:
     Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.

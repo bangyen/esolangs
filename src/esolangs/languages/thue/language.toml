@@ -194,3 +194,15 @@ scale = 1
 audited = 2026-12-23
 construction = "esolangs.languages.thue.generator:thue_request"
 notes = "A table at most 85 states answer walks them: the state is a character before the marker, a rule a state and digit moves both. Chars at n=6 / 8 / 10 / 12: two adjacent ones 251 -> 97, 309 -> 99, 363 -> 101, 417 -> 103; contains 101 251 -> 122, 323 -> 124, 395 -> 126, 467 -> 128; parity and AND 96 -> 72 .. 108 -> 78. 579 of 886 corpus tables changed and none grew. Every row of the forced walks of 1,592 tables ran right, ignored inputs among them, and each flipped answer was caught (notes/machine-walk3)."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 623, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.thue.generator:thue_request"
+notes = "The string holds a pair of slots a bit: one pass reads the first number into x and y, a mark goes back to the start, and the walk turns each x or y to its digit and reads the second number's bit beside it, so the state's own rules are unchanged. Chars at n=10 / 12 / 14: a < b 415 -> 197 / 589 -> 199 / 891 -> 201, a = b 415 -> 172 / 589 -> 174 / 891 -> 176, a & b not 0 463 -> 172 / 758 -> 174 / 1,311 -> 176. a < b at n=12 runs 45 commands, from 106. 284 corpus tables: 25 changed, none grew, 58,994 -> 53,920, 1,086 of their rows right; random machines of n from 2 to 12 forced onto the walk, 710 programs, 5,364 rows right, each wrong with its answer flipped, and no string they reach has a choice of rewrite. The witness rules name no such table, so its generator test pins a < b."

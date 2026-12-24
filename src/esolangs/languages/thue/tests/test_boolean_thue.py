@@ -24,6 +24,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.generators.reader_support import _TABLES
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
+    assert_halves_in_step,
     assert_saved_rows,
     assert_two_halves,
     constant_programs,
@@ -497,3 +498,7 @@ def _check_walks() -> None:
                 stdin = esolangs.encode_inputs("Thue", _bits(row, n))
                 output = esolangs.run("Thue", code, stdin=stdin).unwrap().output
                 assert esolangs.read_answer("Thue", output) == table[row], (n, row)
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    assert_halves_in_step("Thue", 199)
