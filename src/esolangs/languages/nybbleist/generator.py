@@ -22,7 +22,7 @@ answers races a block a state, a token an input in the deque
 ([ablations.state_machine]).
 
 Size:
-    O(T) characters, n=4 parity: 32 chars, n=8 and: 81 chars,
+    O(T) characters, n=4 parity: 32 chars, n=8 and: 46 chars,
     n=10 random 1847: 454 chars.
 """
 

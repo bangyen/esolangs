@@ -29,7 +29,7 @@ construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 81
+size = 46
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
@@ -83,7 +83,7 @@ band = "fast"
 scale = 1
 audited = 2026-11-27
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "The deque carries four answers per element. Y holds the selected nybble across the final two reads, which shift it by two or one on zero. A four-row projection loads Y directly. Both cases share the decoder. AND now counts (81 chars), so the witness is random 1847; the baseline is 876 on either."
+notes = "The deque carries four answers per element. Y holds the selected nybble across the final two reads, which shift it by two or one on zero. A four-row projection loads Y directly. Both cases share the decoder. AND now walks (46 chars), so the witness is random 1847; the baseline is 876 on either."
 
 [ablations.block_jump]
 kind = "replay"
@@ -96,7 +96,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.nybbleist.generator:nybbleist_request"
-notes = "A label read from a register lands inside the pushes, so one jump replaces the first trims and each later input drops on one branch only. The baseline trims either end at every input. Full random tables save 11.7% at n=4, 29.0% at n=7, 50.6% at n=10 and 63.0% at n=14. AND now counts (81 chars), so the witness is random 1847; the baseline is 311 on either."
+notes = "A label read from a register lands inside the pushes, so one jump replaces the first trims and each later input drops on one branch only. The baseline trims either end at every input. Full random tables save 11.7% at n=4, 29.0% at n=7, 50.6% at n=10 and 63.0% at n=14. AND now walks (46 chars), so the witness is random 1847; the baseline is 311 on either."
 
 [audits]
 trick_prototype = 2026-11-27
