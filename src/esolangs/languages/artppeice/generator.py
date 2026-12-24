@@ -29,7 +29,10 @@ by their index, and each copy dequeues a group of 2^k entries, so the
 counter shrinks to T/2^k words (:func:`_grouped`).  From ten, a table
 word holds 2^beta entries and names the queue that expands it
 (:func:`_packed`), each of the 2^(2^beta) patterns costing about 120
-characters.
+characters.  A table a small state machine answers may instead read one
+input a pass (:mod:`.walk`): at n=12, "11 occurs" takes 1,089 against
+4,247, "01011 occurs" 1,473 against 4,345, the parity of the longest run
+of 1s 3,265 against 4,639.
 
 Size:
     2/2^beta characters per entry, about 60 per input: O(T) characters;
@@ -42,6 +45,7 @@ Decisions:
 """
 
 from esolangs.generation.helpers import _validate_truth_table, constant_span_test
+from esolangs.generation.machine import STATES, machine
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookup,
@@ -49,6 +53,7 @@ from esolangs.generation.projection import (
     signed_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.artppeice.walk import walk
 from esolangs.runtime._program import Program
 
 
@@ -357,7 +362,12 @@ def artppeice(truth_table: str) -> str:
     if (k := (len(kept) - 2) // 2) >= 1:
         logs.append(_grouped(projected, k))
         logs += [_packed(projected, beta) for beta in (1, 2)]
-    return min(logs, key=len)
+    best = min(logs, key=len)
+    # A state costs about 120 characters, so none past this can win.
+    states = min(STATES, len(best) // 100)
+    if kept and (found := machine(truth_table, states)) is not None:
+        best = min(best, walk(found, n), key=len)
+    return best
 
 
 def artppeice_request(request: GenerationRequest) -> Program:
