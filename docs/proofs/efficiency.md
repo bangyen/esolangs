@@ -24,12 +24,12 @@ oBrainfuck, Painfuck, Piet, Pilas, Q-BAL, Qrain, Quassaunt, Retrograde, ROTfuck,
 Smu, Sonata, StackFlow, Stisp, Subleq, Super SNUSP, Taglate, Thue, Trml, Tubes, Turing Code, Unary,
 Underload, Unlambda, Vertical bar, Very logical esolang, Whitespace, Yayimhere-like esolang II, ZTOALC L.
 
-Of these, 52 are tested with two stacks. The other 18 only spell the steps of a program that one of the 52
+Of these, 54 are tested with two stacks. The other 16 only spell the steps of a program that one of the 54
 runs, and their tests with counters check the spelling:
 
 | Tested | Same steps |
 | --- | --- |
-| brainfuck | Back, bit~, Boolfuck, Circlefuck, Dimensional, LaserFuck, Nandypants, Painfuck, ROTfuck, Super SNUSP, Tubes, Unary |
+| brainfuck | Back, bit~, Boolfuck, Circlefuck, Dimensional, LaserFuck, Painfuck, ROTfuck, Tubes, Unary |
 | Turing Code | BrainIf, oBrainfuck |
 | Bruijndejx | 1-866-025-4037, Hot, Kiss |
 | A Painter Ant | `_@/"` |
@@ -55,7 +55,7 @@ pushes the other bit.
 
 ### At a constant cost
 
-**Claim.** In 31 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
+**Claim.** In 40 of these a run of `t` steps of the machine takes at most `c (t + 1)` steps of the interpreter, where `c` depends on
 the machine and not on `t` or the stacks.
 
 A step is one of the interpreter's: a command, a rule applied, or in `///` a replacement. It may act on a
@@ -66,12 +66,13 @@ stack, for the reason in the table. Where a round goes past the code of all stat
 
 | Why | Languages |
 | --- | --- |
-| A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Algebraic Programming Language, Bleh, Blindfolded Arithmetic, Fargo, Piet, Q-BAL, Quassaunt, Shakespeare, Smu, Whitespace |
+| A stack is a number or a string, and a push or a pop is a fixed number of operations on it | 1 + i, Algebraic Programming Language, Bleh, Blindfolded Arithmetic, Fargo, Piet, Q-BAL, Quassaunt, Shakespeare, Smu, Super SNUSP, Whitespace |
 | A rule matches the state and a top at once, and a fixed number of rules apply | `///`, Inject, Sonata, Stisp, Thue, Trml |
 | A command acts on the top, or on either end | Bitdeque, Eval, Fish, INTERCAL, Pilas, StackFlow, Underload |
 | A cell holds the place of the top | 3x, cheeseburger, Chicken, Collatz Multiverse, Jumpless Language, S\*bleq, Subleq |
+| Each stack has a tape of its own, and its top is under the head | Nandypants |
 | One stack is the calls that are open, and a pop returns from one | FALSE |
-| A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx |
+| A state calls the next by name, and a stack is a function of what a pop does | Bruijndejx, Forbin |
 | Arguments are evaluated first, so the table a state passes on is a value | Unlambda |
 | One fixed program runs the machine from its input, and a step has no branch | ZTOALC L |
 | `y` makes the states anew at each step, and a stack is a function of what a pop does | Yayimhere-like esolang II |
@@ -79,7 +80,7 @@ stack, for the reason in the table. Where a round goes past the code of all stat
 
 Five have a cost that falls due later, but only once for each step:
 
-- Algebraic Programming Language, FALSE and Fargo end the open calls after the halt, each in a fixed number of steps.
+- Algebraic Programming Language, FALSE, Fargo and Forbin end the open calls after the halt, each in a fixed number of steps.
 - Bleh works out a pushed stack when it is first looked at, and keeps the result.
 - `///` moves the halting state past one stack, a bit at a time.
 
@@ -90,15 +91,43 @@ esolang II's table given to itself grows the same way, as its reduction does not
 The old compilers for Nybbleist and 3x pushed on one end of a queue and moved along a tape.
 
 [Each class test](../../tests/support/two_stacks.py) moves 2, 4 and 8 bits from one stack to the other and back, with programs of the same size.
-In 35 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
+In 38 the last 4 bits cost exactly twice what the 2 before them do. cheeseburger never halts, and its test
 counts one pass, of a fixed length, for each step. Blindfolded Arithmetic runs all of its program at each pass, and
 its test finds no more passes than steps. The control is brainfuck, whose compiler moves
 along the tape to the top. There they cost 2.6 times as much.
 
-This says nothing against the other 15 that are tested, as another compiler may do better.
+Forbin runs a `for` inside a function as one step, so its test counts calls. No loop there goes round more than once.
+
+### Not at a constant cost
+
+Let the machine also read: a state goes on by the next letter of a word, whose last letter marks its end. A machine that reads
+is compiled to one program for all words, with each letter spelled by a fixed number of characters. The program halts iff the
+machine does.
+
+**Claim.** In Bit~, Boolfuck, brainfuck, BrainIf, Monotonic Boolfuck, oBrainfuck, ROTfuck and Unary no compiler has
+a constant cost. For one machine, no program at all takes `c (t + 1)` steps on the words that it accepts, for any `c`.
+
+**Proof.** Li and Vitányi ([1985](https://ir.cwi.nl/pub/6341/6341D.pdf), Theorem 2.1) give a language that a machine with two stacks accepts in linear
+time, and for which a deterministic Turing machine with one tape and one head, that reads its input once from left to right, needs
+time in the order of `n^2`. Let the machine here halt iff the word is in that language.
+
+A program in one of the eight is such a Turing machine. Its tape has cells with finitely many values, at most 256, and one
+pointer. The rest of its state is bounded by the program: the place in it, the turn of the commands in ROTfuck, and the
+bits left of a character that is read by the bit. A step looks at eight cells at most, moves the pointer by one at most and reads
+at most one character. So `T` steps on a word of `n` letters take a time in the order of `T + n`
+on the Turing machine. With `T <= c (t + 1)` and `t` in the order of `n` that is linear, for a language that needs `n^2`. ∎
+
+For the other 23 of the 70 it is not known. Hot, Kiss and 1-866-025-4037 are not tested for it. Of the rest:
+
+- A Painter Ant, Back, moar cheese :3, Retrograde, Turing Code, Vertical bar and
+  !dragon!eater!67!loves!eating!children! have no input, so the theorem does not apply.
+- 2D-Reverse has a pointer for each of two planes. But each command can be undone, so a machine that forgets has to leave
+  [a record](turing-completeness.md#2d-reverse), which is a third thing that grows.
+- B-tapemark has two grids, but one of the two markers is the place in the program.
+- Tubes has a plane of cells and one pointer, 6-5 cells without a bound, and Circlefuck puts new cells between others.
+- Taglate has a queue, and its `t` changes all of it in one step.
 
 ### The other ten
-
 
 - **Cyclic tag**, **Bitwise Cyclic Tag** and **artppeice** are cyclic tag systems, and these run Turing machines in
   polynomial time, [as below](#cyclic-tag-systems). **Monotonic Boolfuck** runs them too: [the word](turing-completeness.md#monotonic-boolfuck) only
