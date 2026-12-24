@@ -30,7 +30,7 @@ def test_emitted_witness_answers(n: int) -> None:
 
 @pytest.mark.medium
 def test_stored_table_answers_every_row() -> None:
-    for ignored in [(), (0, 1), (3,), (6, 7), (0, 4, 7)]:
+    for ignored in [(), (0, 1), (3,), (6, 7), (0, 4, 7), (1, 4)]:
         n = 8
         used = [i for i in range(n) if i not in ignored]
         rng = Random(len(ignored))
@@ -42,6 +42,8 @@ def test_stored_table_answers_every_row() -> None:
         for low in (1, 2, 3):
             layout = stored_table(table, n, used, low)
             assert len(layout.spans) == n
+            # One pair for every input, read or ignored.
+            assert set(layout.setters) <= {("0", "1")}
             for row, bits in enumerate(rows):
                 io = ScriptedIO()
                 run(fill_spans(layout.source, layout.setters, bits, layout.spans), io)
