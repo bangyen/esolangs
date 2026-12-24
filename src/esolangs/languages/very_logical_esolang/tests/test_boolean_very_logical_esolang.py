@@ -4,7 +4,13 @@ import dataclasses
 import random
 
 import esolangs
-from esolangs.languages.very_logical_esolang.generator import classed, counted, walk
+from esolangs.languages.very_logical_esolang.generator import (
+    classed,
+    counted,
+    lookup,
+    signed,
+    walk,
+)
 from esolangs.languages.very_logical_esolang.interpreter import run as interpret
 from esolangs.runtime.io import ScriptedIO
 from tests.support.evaluation import _evaluate
@@ -93,3 +99,29 @@ def test_a_walk_reads_once_past_the_input() -> None:
             io = ScriptedIO(f"{row:0{n}b}")
             interpret(source, io)
             assert (io.position(), io.past_end) == (n, 1)
+
+
+def test_a_stored_answer_prints_after_ignored_last_inputs() -> None:
+    """The answer is chosen at input 4, but two bits are still to be read."""
+    table = _by_runs((2, 2), 3)
+    padded = "".join(answer * 4 for answer in table)
+    routes = [lookup(padded), counted(_table("01101", 6, range(4)))]
+    routes += [classed(padded), *signed(padded)]
+    assert len(routes) > 3
+    for source, answers in zip(
+        routes, [padded, _table("01101", 6, range(4)), *[padded] * 9], strict=False
+    ):
+        assert source is not None
+        for row in range(1 << 6):
+            io = _LateIO(f"{row:06b}")
+            interpret(source, io)
+            assert (io.getvalue(), io.position()) == (answers[row], 6)
+            assert io.past_end == 1
+
+
+class _LateIO(ScriptedIO):
+    """Fail on output before the last input is read."""
+
+    def _write(self, value: str) -> None:
+        assert self.position() == 6
+        super()._write(value)

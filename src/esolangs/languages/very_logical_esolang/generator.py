@@ -358,6 +358,25 @@ def _numeral(count: int) -> str:
     return _numerals(1 << max(count - 1, 1).bit_length())[count]
 
 
+def _stored(outputs: str, unread: int) -> str:
+    """Spell the stored ``outputs``, the chosen one printing after ``unread`` reads.
+
+    A bare ``1``/``0`` prints as it is chosen.  ``I``/``C`` instead picks from
+    ``10`` behind the reads, and :func:`_erase` drops the bit not picked: left
+    as an argument it would print too.
+    """
+    if not unread:
+        return outputs
+    picks = outputs.translate(str.maketrans("10", "IC"))
+    return f"{picks}({'?II' * unread}({_erase()}))10"
+
+
+@cache
+def _erase() -> str:
+    """``a b = a (? b b)``: ``a``, then a read past the input's end drops ``b``."""
+    return _close(lambda app: app(0, app("?", 1, 1)), 2)
+
+
 def lookup(truth_table: str) -> str:
     """Pack the stored entries into closures a level at a time, reading each.
 
@@ -367,7 +386,7 @@ def lookup(truth_table: str) -> str:
     result takes every entry, packs each half into a closure and reads
     with ``? v u``; the chosen bare entry prints.  An ignored input before
     the first essential one is read by a ``?II`` prefix, one after the
-    last by a ``(?II)`` the printed entry continues as.  Between them the
+    last before the entry prints (:func:`_stored`).  Between them the
     levels, input 0 innermost, are abstracted over STEP: C for a t-free
     rest, ``W (G N rest)`` for a later run, B for :data:`_IGNORE`.
     """
@@ -390,7 +409,7 @@ def lookup(truth_table: str) -> str:
     head = (
         _app(_app(_numeral(n), _STEP), _FINAL) if len(kept) == n else _app(chain, _STEP)
     )
-    return f"{'?II' * first}{head}({_CC_B})I{entries}{'(?II)' * (n - 1 - last)}"
+    return f"{'?II' * first}{head}({_CC_B})I{_stored(entries, n - 1 - last)}"
 
 
 #: The counted window's selector, by the bracket abstraction above:
@@ -432,7 +451,7 @@ def counted(truth_table: str) -> str | None:
     if outputs is None:
         return None
     head = _app(_app(_numeral(len(kept) - 1), _WINDOW_STEP), _WINDOW)
-    return f"{'?II' * kept[0]}{head}II{outputs}{'(?II)' * (n - 1 - kept[-1])}"
+    return f"{'?II' * kept[0]}{head}II{_stored(outputs, n - 1 - kept[-1])}"
 
 
 #: ``RUN w n s = n (STEP w) (SEL w) I s`` by the bracket abstraction above:
@@ -485,7 +504,7 @@ def classed(truth_table: str) -> str | None:
         ]
         shift += run
     outputs = "".join(table[row] for row in rows)
-    return f"{'?II' * kept[0]}{chain}({_RUN}){outputs}{'(?II)' * (n - 1 - kept[-1])}"
+    return f"{'?II' * kept[0]}{chain}({_RUN}){_stored(outputs, n - 1 - kept[-1])}"
 
 
 def _cc(term: _Term) -> str:
@@ -569,7 +588,7 @@ def signed(truth_table: str) -> list[str]:
             head = _cc(ab.abstract(following, chain)) if spaced else _cc(chain)
             args = f"({terms[1]})({terms[0]})" if spaced else f"({terms[0]})"
             built.append(
-                f"{'?II' * kept[0]}{head}{args}{outputs}{'(?II)' * (n - 1 - kept[-1])}"
+                f"{'?II' * kept[0]}{head}{args}{_stored(outputs, n - 1 - kept[-1])}"
             )
     return built
 
@@ -624,8 +643,7 @@ def walk(truth_table: str, beat: int) -> str | None:
     moves, answers, start = ranked(found, lambda state: len(_selector(state)))
     one, zero = ([_selector(to) for to in moves[bit]] for bit in (1, 0))
     step = _close(lambda app: app("?", app(1, 0, *one), app(1, 0, *zero)), 2)
-    erase = _close(lambda app: app(0, app("?", 1, 1)), 2)
-    last = _close(lambda app: app(0, erase, "1", "0"), 1)
+    last = _close(lambda app: app(0, _erase(), "1", "0"), 1)
     base = _close(lambda app: app(0, last, *["CI"[a] for a in answers]), 1)
     return _app(_app(_app(_numeral(n), step), base), _selector(start))
 

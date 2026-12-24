@@ -28,7 +28,8 @@ tree's 4T - 1. The lookup wins from n = 8.
 follows:
 
 - An ignored input before the first essential one is a `?II` prefix.
-- An ignored input after the last essential one is a `(?II)` suffix, which
-  the printed entry continues as.
+- After ignored last inputs the entries are `I`/`C`, picking from `10` behind
+  a `?II` each, so nothing prints before the last read.  One read past the
+  input's end drops the bit not picked.  46 characters at one such input.
 - A middle ignored input is a level `IGN k p s = k p (p (? I I) s)`. The
   chain is abstracted over STEP with C, B and `W (G N rest)`.
