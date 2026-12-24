@@ -31,30 +31,28 @@ construction = "esolangs.languages.markont.generator:markont_request"
 notes = "A counted book took one count of ones. A class is now a decimal place, its zeros following the input digit. Inputs the table cannot tell apart share a weight (generation.projection.counted_lookup) over the outputs by a count a class. Chars at n=6, 8, 10, 12: the first half's count above the second's 644 -> 542, 1,091 -> 708, 2,076 -> 888, 4,279 -> 1,060; the even inputs' above the odd ones' 764 -> 541, 1,332 -> 707, 2,489 -> 887, 6,536 -> 1,059; row divisible by 3 807 -> 807, 1,339 -> 1,321, 2,576 -> 1,630, 7,072 -> 2,487. Of 10,749 corpus tables 1,768 programs changed, none longer, the best 60.0% shorter; with 182 tables over random classes at n=2..9 and 20 named ones, 79,616 rows ran right."
 
 [ablations.packed_counts]
-kind = "replay"
-baseline_revision = "2ee9e44755c1c5cc468fab9c33b425bb0676c7d6"
+kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 3087, after = 1327, unit = "chars" }
+source = { value = 1327, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1, 127, 255]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. Sixteen rows a count followed (sixteen_rows), so n=10 onwards is smaller still; this replay is pinned at n=8, which keeps eight rows. These figures jam tokens (BUY1A); since words and numbers are spaced (BUY 1 A), n=8 is 1,327."
+notes = "An order's count is a decimal number, so one BUY holds eight rows as up to 255 bids; popping 2^r a pass and taking the passes' parity reads row r. It replaces the decision diagram and the split-interval runs, shorter on every table tried at n=3..10 (12 rules, 8 to 68%; a constant one by its own short case). Random 1847: n=4 600 to 397 (parity), n=8 3,087 to 1,094, n=10 8,610 to 2,718, n=12 23,954 to 9,358, n=14 73,525 to 36,239. Steps rise from tens to 11,319 at n=14. Sixteen rows a count followed (sixteen_rows), so n=10 onwards is smaller still; this replay is pinned at n=8, which keeps eight rows. These figures jam tokens (BUY1A); since words and numbers are spaced (BUY 1 A), n=8 is 1,327. Was a comparison, 3,087 -> 1,327 chars, against 2ee9e4475: that program jams tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
 
 [ablations.sixteen_rows]
-kind = "replay"
-baseline_revision = "32d976d1fe21c1ac2aaa89cf0b379809afc5f84e"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 9358, after = 7054, unit = "chars" }
+source = { value = 7054, unit = "chars" }
 budget = 60
 band = "slow"
 rows = [0, 4095]
 scale = 1
-audited = 2026-12-21
+audited = 2026-12-24
 construction = "esolangs.languages.markont.generator:markont_request"
-notes = "A count holds sixteen rows (q=4) once 2^q <= n + 7, from n=9: 2,718 to 2,158 characters at n=10, 9,358 to 5,893 at n=12 and 36,239 to 20,992 at n=14 (random 1847). Over 20 random tables it wins on every one from n=9 (worst 7.4% at n=9, 21.7% at n=10, 31.6% at n=11, 37.4% at n=12, 42.2% at n=14) and on none below, where it stays out. A run takes up to about 10^6 steps (977,394 at n=12), from about 11,000; size outranks steps. Scripts: notes/gap-reattempt/round2/markont/. These figures jam tokens (BUY1A); spaced, n=12 is 7,054."
+notes = "A count holds sixteen rows (q=4) once 2^q <= n + 7, from n=9: 2,718 to 2,158 characters at n=10, 9,358 to 5,893 at n=12 and 36,239 to 20,992 at n=14 (random 1847). Over 20 random tables it wins on every one from n=9 (worst 7.4% at n=9, 21.7% at n=10, 31.6% at n=11, 37.4% at n=12, 42.2% at n=14) and on none below, where it stays out. A run takes up to about 10^6 steps (977,394 at n=12), from about 11,000; size outranks steps. Scripts: notes/gap-reattempt/round2/markont/. These figures jam tokens (BUY1A); spaced, n=12 is 7,054. Was a comparison, 9,358 -> 7,054 chars, against 32d976d1f: that program jams tokens (BUY1A), which the interpreter has rejected since 994a64cf9."
 
 [ablations.state_machine]
 kind = "replay"
