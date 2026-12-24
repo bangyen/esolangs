@@ -54,7 +54,6 @@ archive_context = { audited = "2026-10-19" }
 kind = "measurement"
 witness = { arity = 3, rule = "parity" }
 source = { value = 524, unit = "chars" }
-seed = 0
 budget = 30
 band = "fast"
 scale = 1

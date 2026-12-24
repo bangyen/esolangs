@@ -113,7 +113,7 @@ notes = "A preset held one answer. Four depths hold two: the last read adds one 
 [ablations.plain_audit_20261224]
 kind = "measurement"
 witness = { arity = 3, rule = "parity" }
-source = { value = 346, unit = "chars" }
+source = { value = 346, unit = "cells" }
 seed = 0
 budget = 30
 band = "fast"

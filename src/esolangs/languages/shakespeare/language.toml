@@ -29,7 +29,6 @@ folds_without_tree = true
 kind = "measurement"
 witness = { arity = 3, rule = "parity" }
 source = { value = 318, unit = "chars" }
-seed = 0
 budget = 30
 band = "fast"
 scale = 1
