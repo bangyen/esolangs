@@ -147,7 +147,7 @@ logarithmic number of bits, so halting is in L.
 ## COD
 
 **Halting is in P.** Let the program have `n` open cells and `S = 4n` states (cell and
-heading), and let `B = S + 1`. A cod's *class* is its value if that lies in `-B..B`, and
+heading), and let `B = (S + 1)^2`. A cod's *class* is its value if that lies in `-B..B`, and
 else its sign. Moves and commands only ask whether a value is 0, so the next state and
 class follow from the state and class: a graph `X` of `S (2B + 3)` nodes. It is exact until
 a cod of a signed class reaches 0, a *crossing*. An *event* is a failure, a read or a
@@ -163,21 +163,40 @@ meeting ([the decidability proof](cod-halting-decidable.md)). [`decide`](../../s
    `(V + |X|) |X|` ticks, for `V` the largest value, so there are polynomially many levels.
 3. With neither, the run halts iff no cod is left.
 
-Each loop ends at a read, at the end, or at a crossing. A crossing ends a *fall*: the cod
-spent more than `S` ticks among the `S` signed states, so it falls round a cycle. The
-copies that cycle makes repeat one walk, so they die within `S` ticks, or two would meet.
-They cross only once the cod's value is at most `S`, and the next loop then gives the cod
-an exact class. A value climbs past `B` only round a rising cycle, which it never leaves.
-So a fall starts at a read, or as a copy made in another fall's first `S` ticks, which it
-lives alongside, and at most `n` cods are alive at once. That gives polynomially many
-loops between reads. Values grow by at most a factor of `|X| + 1` a loop, so they keep
-polynomially many digits. ∎
+Values grow by at most a factor of `|X| + 1` a loop, so with polynomially many loops they keep polynomially many
+digits. A loop with no crossing ends at a read or ends the run. So it remains to bound those with one.
+
+**Between two reads at most `S + n` loops have a crossing.** The start of the run counts as a read here. In such a loop some
+cod's value goes from above `B` in size to 0. Two loops share no tick. Let `K = S^2 + S`, so `B = K + S + 1`, and call a cod *high*
+while its value is above `K` in size. A high cod is not at 0, so its next state depends on its state alone, but for the choice at a `+`.
+
+*Leaving a cycle.* Let a cod be high and go round a simple cycle of `p <= S` states, and let a copy leave it at a
+`+` while high, at tick `t`. **Then the copy never gets to 0 before the next read.** Say it does. That takes more than `K` ticks, so
+its states at ticks `t` to `t + S` repeat one: it is in `u` at ticks `t + i` and `t + i + q`, with `q >= 1` and `i + q <= S`. The first cod goes on
+round its cycle, and a copy leaves in the same way every `p` ticks. Let the copy of tick `t` go round from `u` to `u` for `p` times, and
+that of tick `t + pq` go to `u` once. Both are in `u` at tick `t + i + pq`, and two cods that meet end the run. No value on
+the way is 0, as each has changed by at most `i + pq <= K` since tick `t`. So the run is over by tick `t + K`.
+
+*The loops.* Take a crossing cod, with its past as the cod it was split from, at a tick of the loop at which it is above `B`. It has been high
+since some tick, and is until some later tick `c` of the loop.
+
+- *It was not high at some tick since the read.* Let `z` be the last. From at most `K` to above `B` it takes at least `S + 2` ticks, so it repeats
+  a state in the `S + 1` ticks after `z`, and goes round a simple cycle. It does not leave that while high. When it has
+  gone round once its value has never been above `K + S + 1 = B`. If a round does not make it smaller in size, it is high forever and
+  there is no `c`. If a round does, it is never above `B`. So this does not happen.
+- *It was high since the read, and `c` is at most `S` ticks after that.* At most `S` loops have one of these ticks.
+- *It was high since the read, and `c` is later.* Then it repeats a state in the first `S + 1` ticks, goes round a simple cycle, and is on it
+  until `c`. So the cod it was `S` ticks after the read fixes `c`. There are at most `n` such cods, and only one loop has the tick `c`. ∎
+
+`B = S + 1` is not enough for counter machines in general. One that circles `p` states at a constant value of `S + 2`, and sheds a copy
+into a cycle of `q` states where it falls by 1 a tick, has a crossing each round forever if `p` and `q` are coprime and `pq > S + 2`. With `p = 3` and `q = 4` that
+is 444 in 4,000 ticks. With the larger bound the copies meet. No COD program that does this is known.
 
 The test checks `decide` against runs of 140 random programs and 5 compiled ones, with
-inputs up to 8,000, well past `B`. The control jumps past crossings and gets 5 wrong. Five
+inputs up to 8,000, also mostly with `S + 1` for `B`, as the answer is right for any `B`. The control jumps past crossings and gets 5 wrong. Five
 compiled programs take 18 loops at every input size from 10^10 to 10^300. Programs whose
-value cycles 0, 1, 2 take a loop per lap with `B = 1`. The loop count is argued above, not
-proved line by line.
+value cycles 0, 1, 2 take a loop per lap with `B = 1`. The loop count is also checked on
+random counter machines, with the two cycles above as the control.
 
 **Halting is P-hard.** Whether a monotone circuit of ANDs and ORs outputs 1 is
 P-complete (Goldschlager 1977). [`circuit`](../../src/esolangs/languages/cod/tests/cod_circuit.py)

@@ -177,11 +177,16 @@ def _cases() -> list[tuple[str, list[int], int]]:
 def test_halting_is_decided_in_polynomial_time() -> None:
     wrong = blind_wrong = 0
     ends: Counter[str] = Counter()
-    for code, numbers, ticks in _cases():
+    for nth, (code, numbers, ticks) in enumerate(_cases()):
         end = _ends(code, numbers, ticks)
         ends[end] += 1
-        for blind in (False, True):
-            got, _ = decide(code, numbers, blind=blind)
+        # Values cross a low bound far more often than the one of the proof.
+        low = 4 * sum(ch not in "~\n" for ch in code) + 1
+        ways: list[tuple[int | None, bool]] = [(low, False), (low, True)]
+        if nth % 10 == 0:
+            ways.append((None, False))
+        for bound, blind in ways:
+            got, _ = decide(code, numbers, bound=bound, blind=blind)
             miss = got != end and not (end == "alive" and got != "halt")
             wrong += miss and not blind
             blind_wrong += miss and blind
@@ -191,7 +196,58 @@ def test_halting_is_decided_in_polynomial_time() -> None:
     assert blind_wrong > 2
 
 
+#: For each state, what it adds, the next ones, and those if the value is then 0.
+type _Counter = list[tuple[int, tuple[int, ...], tuple[int, ...]]]
+
+
+def _crossings(machine: _Counter, cods: list[tuple[int, int]], bound: int) -> int:
+    """Count the loops of ``decide`` that end at a crossing, in 2,000 ticks."""
+    state = [(at, value, abs(value) > bound) for at, value in cods]
+    count = 0
+    for _ in range(2000):
+        after = []
+        crossed = False
+        for at, old, high in state:
+            add, to, on_zero = machine[at]
+            value = old + add
+            crossed |= high and not value
+            big = high or abs(value) > bound
+            after += [(way, value, big) for way in (to if value else on_zero)]
+        state = after
+        if crossed:
+            count += 1
+            state = [(at, value, abs(value) > bound) for at, value, _ in state]
+        if len({at for at, *_ in state}) < len(state) or not state:
+            break  # a meeting, or the end
+    return count
+
+
+def _check_counter_machines() -> None:
+    """Require few loops between reads with the wide bound."""
+    rng = random.Random(0)
+    crossed = 0
+    for _ in range(300):
+        size = rng.randint(2, 8)
+        machine: _Counter = []
+        for _ in range(size):
+            to = tuple(rng.sample(range(size), 1 if rng.random() < 0.7 else 2))
+            on_zero = rng.choice(((), to, (rng.randrange(size),)))
+            machine.append((rng.choice((-1, -1, 0, 1)), to, on_zero))
+        bound = (size + 1) ** 2
+        high = [(at, rng.randint(bound, 3 * bound)) for at in range(size)]
+        count = _crossings(machine, rng.sample(high, rng.randint(1, 2)), bound)
+        crossed += count > 0
+        assert count <= 2 * size
+    assert crossed > 20
+    # Control: a cod circles 3 states and sheds copies that fall round 4 others.
+    rings: _Counter = [(0, (1, 3), (1, 3)), (0, (2,), (2,)), (0, (0,), (0,))]
+    rings += [(-1, (3 + (at + 1) % 4,), ()) for at in range(4)]
+    assert _crossings(rings, [(0, 9)], bound=8) > 200
+    assert _crossings(rings, [(0, 65)], bound=64) == 0
+
+
 def test_the_loop_count_depends_on_the_program_not_the_numbers() -> None:
+    _check_counter_machines()
     for power in (10, 300):
         big = 10**power
         cases = [
