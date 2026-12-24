@@ -108,7 +108,6 @@ refractran
 retrograde
 rotfuck
 s_bleq
-sendstuff
 shakespeare
 slashes
 slow_acv_mammalian

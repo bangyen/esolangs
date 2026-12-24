@@ -6,7 +6,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.sendstuff._constant import constant_table
-from esolangs.languages.sendstuff.generator import sendstuff
+from esolangs.languages.sendstuff.generator import _diagram
 from esolangs.languages.sendstuff.tests.resource_witnesses import size_witness
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
@@ -30,10 +30,8 @@ def test_every_row_prints_its_answer() -> None:
 
 
 def test_equal_subtables_share_one_node() -> None:
-    # Parity: one node per (level, parity), not one per row prefix; the last
-    # level reads its bit and prints it or its negation.
-    program = sendstuff("0110100110010110")
-    assert program.count("!y ") + program.count("Input>(") == 7
+    # Parity: one node per (level, parity), not one per row prefix.
+    assert _diagram("0110100110010110", 4).count("!y ") == 7
 
 
 @pytest.mark.medium
@@ -41,18 +39,11 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
     from esolangs.languages.sendstuff.interpreter import _Machine
 
     for n in range(1, 13):
-        for table in (
-            "0" * (1 << n),
-            "1" * (1 << n),
-            "01" * (1 << (n - 1)),
-            "10" * (1 << (n - 1)),
-        ):
-            identity = table[:2] == "01"
-            negation = table[:2] == "10"
+        for table in ("0" * (1 << n), "1" * (1 << n)):
             for options in ({}, {"width": 1}, {"balance": True}):
                 program = esolangs.generate("SendStuff", table, **options).source
                 if not options and n == 8:
-                    assert len(program) == (73 if identity else 94 if negation else 87)
+                    assert len(program) == 87
                 rows = range(1 << n) if n <= 3 else (0, 1, (1 << n) - 1)
                 for row in rows:
                     stdin = esolangs.encode_inputs(
@@ -63,9 +54,9 @@ def test_constants_read_first_within_bounds_and_keep_a_sentinel() -> None:
                     steps, _written = measure_run(machine, limit=n + 2)
                     assert machine.halted
                     assert io.getvalue() == table[row]
-                    assert steps == n + (1 if identity else 3 if negation else 2)
+                    assert steps == n + 2
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("SendStuff") == 43189
+    assert three_input_corpus_size("SendStuff") == 45156
 
 
 @pytest.mark.medium

@@ -7,15 +7,15 @@ admitted = 2026-10-15T12:02:36-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves and constant chains read their bits unbranched; last-input identity/negation share the constant reader with a unary tail; from seven inputs one number may carry all of them, each digit turned into a factor of a power, and the table is one constant divided by it; a range of its remainders is tested by one division"
+qualification = "distinct subtables share named nodes, with an anonymous single-use root; an Input node sends a 1 through `Subtract 49` and a 0 through `Divide 48`, `Subtract 1`; equal halves read their bits unbranched; from seven inputs one number may carry all of them, each digit turned into a factor of a power, and the table is one constant divided by it; a range of its remainders, or of a weighted count of its ones, is tested by one division"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 10, "7" = 10 }, source_units = 151 }
+"00000001" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 169 }
 "00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 11, "7" = 11 }, source_units = 168 }
-"00110110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 10, "5" = 10, "6" = 12, "7" = 12 }, source_units = 170 }
-"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8 }, source_units = 132 }
-"01101001" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 12, "3" = 12, "4" = 12, "5" = 12, "6" = 10, "7" = 10 }, source_units = 156 }
-"0110100110010110" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 16, "3" = 16, "4" = 16, "5" = 16, "6" = 14, "7" = 14, "8" = 16, "9" = 16, "10" = 14, "11" = 14, "12" = 14, "13" = 14, "14" = 16, "15" = 16 }, source_units = 180 }
+"00110110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 193 }
+"0110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10 }, source_units = 147 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 171 }
+"0110100110010110" = { commands_by_row = { "0" = 18, "1" = 18, "2" = 18, "3" = 18, "4" = 18, "5" = 18, "6" = 18, "7" = 18, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 18, "13" = 18, "14" = 18, "15" = 18 }, source_units = 195 }
 "1101001101101101" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 18, "3" = 18, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 18, "9" = 18, "10" = 18, "11" = 18, "12" = 15, "13" = 15, "14" = 18, "15" = 18 }, source_units = 229 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 11, "5" = 11, "6" = 14, "7" = 14 }, source_units = 169 }
 
@@ -42,14 +42,14 @@ archive_context = { audited = "2026-10-19" }
 [ablations.one_remainder_20261223]
 kind = "measurement"
 witness = { arity = 12, rule = "and" }
-source = { value = 56, unit = "chars" }
+source = { value = 97, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
-notes = "InputNumber modulo 10^k + 1 is b - a for halves a and b, modulo 10^k - 1 the digit-wise a + b, modulo 9 the count of ones; where the 1 rows are one circular range of a remainder, a shift and Divide or DivideBy test it. n = 12: a < b 2,246 to 82, a <= b 2,266 to 80, a > b 69, a == b 70, a != b 96, a + b >= 64 68, a range of rows 595 to 100; n = 8 majority 111 to 58. From seven inputs only: InputNumber reads past its last digit, and shorter programs read one input at a time. Was a comparison, 358 -> 56 chars, against 574d3cb54: both answer right and take all 12 digits, but it read them one at a time and this reads one number, which the replay rejects."
+notes = "InputNumber modulo 10^k + 1 is b - a for halves a and b, and modulo 9 the count of ones; modulo 99 it is 10a + b, for a and b ones at the odd and even places, and times 11 modulo 10m its tens are 11a + b modulo m. Where the 1 rows are one circular range, a shift and DivideBy test it. n = 12: a < b 82, a > b 69, a == b 84, parity 310 to 87, a row divisible by 3 336 to 97; n = 8 majority 58. The 12 benchmark tables: the remainder 0.776, the count 0.789."
 
 [ablations.one_constant_20261220]
 kind = "measurement"
@@ -94,7 +94,7 @@ version = 1
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 296
+size = 87
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"

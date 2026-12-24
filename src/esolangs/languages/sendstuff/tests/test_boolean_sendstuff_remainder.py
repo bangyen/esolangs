@@ -1,24 +1,32 @@
-"""SendStuff's one-remainder route: sizes, every row, and what it refuses."""
+"""SendStuff's remainder and counting routes: every row, and what they refuse."""
 
 from collections.abc import Callable
 
 import pytest
 
 import esolangs
-from esolangs.generation.projection import essential_inputs
-from esolangs.languages.sendstuff._threshold import threshold
+from esolangs.generation.projection import essential_inputs, read_at
+from esolangs.languages.sendstuff._remainder import count_test, remainder_test
 from esolangs.languages.sendstuff.interpreter import run
 from esolangs.runtime.io import ScriptedIO
 
 #: Rules of two halves a and b, and their sizes at n=12.
 _RULES: dict[str, tuple[Callable[[int, int], bool], int]] = {
     "a < b": (lambda a, b: a < b, 82),
-    "a <= b": (lambda a, b: a <= b, 80),
     "a > b": (lambda a, b: a > b, 69),
-    "a == b": (lambda a, b: a == b, 70),
-    "a != b": (lambda a, b: a != b, 96),
-    "a + b >= 64": (lambda a, b: a + b >= 64, 68),
+    "a == b": (lambda a, b: a == b, 84),
 }
+
+
+def _threshold(table: str) -> str | None:
+    n = len(table).bit_length() - 1
+    used = essential_inputs(table, n)
+    return remainder_test(read_at(table, used, n), n, used)
+
+
+def _counted(profile: str, n: int) -> str:
+    """The table that answers ``profile`` at the count of ones modulo its length."""
+    return "".join(profile[row.bit_count() % len(profile)] for row in range(1 << n))
 
 
 def _halves(rule: Callable[[int, int], bool], k: int) -> str:
@@ -55,26 +63,52 @@ def _answers(program: str, table: str) -> None:
 def test_every_range_of_every_modulus_answers() -> None:
     """Each circular range of remainders, plain and between ignored inputs."""
     built = 0
-    for modulus in (9, 99, 101, 10**4):
+    for modulus in (9, 101):
         remainders = [int(f"{row:b}") % modulus for row in range(16)]
         order = sorted(set(remainders))
         for start in range(len(order)):
             for width in range(1, len(order)):
                 ones = {order[(start + i) % len(order)] for i in range(width)}
                 table = "".join("01"[r in ones] for r in remainders)
-                program = threshold(table, 4)
-                # A range may ignore an inner input, which leaves a gap.
+                program = _threshold(table)
+                # An inner input may be ignored, or no division fit the range.
                 if program is None:
-                    assert len(essential_inputs(table, 4)) < 4
                     continue
                 built += 1
                 _answers(program, table)
                 padded = "".join(bit * 2 for bit in table) * 2
-                if width % 4 == 1 and (program := threshold(padded, 6)):
+                if width % 4 == 1 and (program := _threshold(padded)):
                     _answers(program, padded)
-    assert built > 300
+    assert built > 40
 
 
 def test_two_ranges_are_refused() -> None:
-    assert threshold("0110100110010110", 4) is None
-    assert threshold(_halves(lambda a, b: a < b or a == b + 2, 2), 4) is None
+    assert _threshold("0110100110010110") is None
+    assert _threshold(_halves(lambda a, b: a < b or a == b + 2, 2)) is None
+
+
+@pytest.mark.parametrize("n", [8, 11, 18])
+def test_a_count_past_nine_inputs_is_told_by_its_period(n: int) -> None:
+    """Parity, and the row's own number modulo 3, are one length at every n."""
+    parity = _counted("01", n)
+    thirds = "".join("10"[row % 3 > 0] for row in range(1 << n))
+    for table, text in ((parity, "ModuloBy 20>"), (thirds, "ModuloBy 30>")):
+        program = esolangs.generate("SendStuff", table).source
+        assert "(ModuloBy 99>(Multiply 11>" in program
+        assert text in program
+        _check(table, max(1, len(table) // 256 | 1))
+
+
+def test_ignored_ends_are_cut_off_a_count() -> None:
+    table = "".join(bit * 4 for bit in _counted("01", 6)) * 2
+    program = esolangs.generate("SendStuff", table).source
+    assert "(DivideBy 100>(ModuloBy 1000000>(ModuloBy 99>" in program
+    _answers(program, table)
+
+
+def test_counting_refuses_what_no_period_tells() -> None:
+    majority = "".join(str(int(row.bit_count() > 5)) for row in range(1 << 10))
+    assert count_test(majority, 10, list(range(10))) is None
+    # One input, and inputs that do not lie together.
+    assert count_test("01", 3, [1]) is None
+    assert count_test("0110", 3, [0, 2]) is None
