@@ -23,6 +23,9 @@ on grid area, every NOP drawn blank:
   leaves push 2^m table bits, and one shared mux over the rest
   (:func:`_bifunge_chunks`); random tables ship it.
 
+Where the leading inputs leave two tables, two shared-tail trees stack
+(:func:`_bifunge_halves`).
+
 Size:
     O(T) characters, n=4 parity: 677 chars (lattice),
     n=10 random 1847: 7,695 chars, n=12 random 1847: 22,865 chars.
@@ -33,7 +36,11 @@ from itertools import pairwise
 from esolangs.generation.grid import grid_rank
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.projection import input_weights
+from esolangs.generation.projection import (
+    essential_inputs,
+    input_weights,
+    split_tables,
+)
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.bifunge._commands import Command
 from esolangs.runtime._program import Program
@@ -150,6 +157,9 @@ def bifunge(truth_table: str) -> str:
     # ([ablations.shared_bottom_tail]); n=4 random 952 cells to 3,136.
     best = min(best, _bifunge_shared_tree(truth_table), key=grid_rank)
     best = min(best, _bifunge_shared_tree(truth_table, quad=True), key=grid_rank)
+    for m, bits, rest in split_tables(truth_table, n):
+        if essential_inputs(rest, n - m + 1) != [0]:
+            best = min(best, _bifunge_halves(bits, rest), key=grid_rank)
     if n >= _CHUNK_MIN:
         # Chunks pushed per leaf and one shared mux ([ablations.chunk_mux]);
         # the least area sits at m = u//2 on random tables at n=9..16.
@@ -253,8 +263,13 @@ def _bifunge_diagram(
     return _render(grid)
 
 
-def _snake_reader(reader: bytearray, width: int, target_x: int) -> list[bytearray]:
-    """Snake ``reader`` across ``width``-wide rows, exiting down at ``target_x``."""
+def _snake_reader(
+    reader: bytearray, width: int, target_x: int, *, entered: bool = False
+) -> list[bytearray]:
+    """Snake ``reader`` across ``width``-wide rows, exiting down at ``target_x``.
+
+    ``entered``: the pointer comes down column 0 instead of starting there.
+    """
     rows: list[bytearray] = []
     idx = 0
     total = len(reader)
@@ -263,8 +278,8 @@ def _snake_reader(reader: bytearray, width: int, target_x: int) -> list[bytearra
         row = bytearray(width)
         rem = total - idx
         if row_index % 2 == 0:
-            start = 0 if row_index == 0 else 1
-            if row_index:
+            start = 0 if row_index == 0 and not entered else 1
+            if start:
                 row[0] = Command.RIGHT
             if rem <= target_x - start:
                 row[start : start + rem] = reader[idx:]
@@ -372,20 +387,61 @@ def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
     entries against two pair leaves' eight.
     """
     reader, table = _reader(truth_table)
-    n = len(table).bit_length() - 1
-    if quad and n < 2:
+    if quad and len(table) < 4:
         return _bifunge_shared_tree(truth_table)
-    if not n:
+    if len(table) == 1:
         reader.extend((_DIGITS[int(table[0])], *_TAIL))
         return _render([reader])
+    return _render(_shared_tree(reader, table, quad=quad))
 
+
+def _bifunge_halves(bits: str, rest: str) -> str:
+    """Stack a tree leaving ``bits``' answer on one reading ``rest``'s later inputs.
+
+    That answer is the only bit on the stack, where the second tree's reader
+    would have pushed its first input.
+    """
+    first, table = _reader(bits)
+    lead = min(
+        (_shared_tree(first, table, quad=quad, leave=True) for quad in (False, True)),
+        key=_cells,
+    )
+    weights, table = input_weights(rest, len(rest).bit_length() - 1)
+    later = bytearray(
+        command for weight in weights[1:] for command in (_READ if weight else _DISCARD)
+    )
+    second = min(
+        (_shared_tree(later, table, quad=quad, entered=True) for quad in (False, True)),
+        key=_cells,
+    )
+    return _render(lead + second)
+
+
+def _cells(grid: list[bytearray]) -> int:
+    return len(grid) * max(map(len, grid))
+
+
+def _shared_tree(
+    reader: bytearray,
+    table: str,
+    *,
+    quad: bool,
+    entered: bool = False,
+    leave: bool = False,
+) -> list[bytearray]:
+    """The grid of :func:`_bifunge_shared_tree` for a table of essential inputs.
+
+    ``entered``: the pointer comes down column 0.  ``leave``: it goes on down
+    column 0, the answer on the stack, instead of printing.
+    """
+    n = len(table).bit_length() - 1
     levels = n - quad
     band = _SHARED_BAND + 2 * quad
     x_radius = 1 << (levels // 2)
     height = band << ((levels - 1) // 2)
     width = max(2 * x_radius + 1, len(_TAIL) + 1)
     reader_x = 0 if levels % 2 else x_radius
-    reader_rows = _snake_reader(reader, width, reader_x)
+    reader_rows = _snake_reader(reader, width, reader_x, entered=entered)
     top = len(reader_rows)
     grid = reader_rows + [bytearray(width) for _ in range(height)]
 
@@ -401,8 +457,10 @@ def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
     # the lowest band's.
     bottom = top + height - 1
     grid[bottom][tail_col] = Command.LEFT
-    for offset, opcode in enumerate(_TAIL, 1):
+    for offset, opcode in enumerate(() if leave else _TAIL, 1):
         grid[bottom][tail_col - offset] = opcode
+    if leave:
+        grid[bottom][0] = Command.DOWN
 
     def place(x: int, top: int, rx: int, height: int, depth: int, index: int) -> None:
         y = entry(top, height)
@@ -433,7 +491,7 @@ def _bifunge_shared_tree(truth_table: str, *, quad: bool = False) -> str:
             place(x - half, top, half, height, depth + 1, index | (1 << depth))
 
     place(x_radius, top, x_radius, height, 0, 0)
-    return _render(grid)
+    return grid
 
 
 _DROP = (Command.ZERO, Command.AND, Command.OR)

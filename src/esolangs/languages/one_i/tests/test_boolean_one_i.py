@@ -13,6 +13,7 @@ from esolangs.languages.one_i.tests.witnesses import workspace_witness
 from scripts.benchmark import WrittenState
 from tests.support import generator_support as checks
 from tests.support.event_io import ReadFirstIO
+from tests.support.generator_support import assert_two_halves
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -143,3 +144,8 @@ def _check_arithmetic_tails() -> None:
             assert io.getvalue() == table[row]
             assert io.past_end == 0
             assert io.input_num() == 7
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 2,600 chars as one lookup."""
+    assert_two_halves("1 + i", 547)

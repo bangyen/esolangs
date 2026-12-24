@@ -16,7 +16,9 @@ is a skip, then the selected head prints.  Inputs the table cannot tell apart
 otherwise share a weight, each one read taking that many tails over the
 outputs by a count a class.  A negative weight takes them on a 0.
 Every table also races :func:`_shared`, which spells each distinct
-subtable once.
+subtable once.  Where the leading inputs leave two tables, a program for them
+that ends in a selector stands for the first ``?`` of the rest's
+(:func:`_split`).
 
 Size:
     Worst 4T-3 chars through n=2, then 2T+11. n=4 parity: 43 chars, n=10
@@ -36,10 +38,12 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.projection import (
+    WeightedLookup,
     counted_lookup,
     essential_inputs,
     input_weights,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.runtime._program import Program
@@ -50,19 +54,33 @@ _SKIP = "````?kkk"  # ? k k k X -> k k X -> X on either bit.
 _K = "``rkr"  # r k r x y = r x k y = k y x = x
 #: A drain's fixed cost: its application, ``K`` and the skip.
 _DRAIN = 1 + 1 + len(_K) + len(_SKIP) - 1
+#: A bit as the second or the first of two arguments: k x y = y, r k r x y = x.
+_PICKS = ("k", _FIRST)
 
 
-def _profile_list(outputs: str, weights: Sequence[int]) -> str:
+def _profile_list(
+    outputs: str, weights: Sequence[int], ends: tuple[str, str] = ("0", "1")
+) -> str:
     """Apply an input one's weight in tails, then select the output head.
 
     A run of read inputs of one weight applies the step by ``o``; an ignored input
     between runs is a skip.  The outermost term reads first, so the list is wrapped
     from the last input in.
     """
+    return f"`{_tails(_cells(outputs, ends), weights)}{_FIRST}"
+
+
+def _cells(outputs: str, ends: tuple[str, str] = ("0", "1")) -> str:
+    """The list of ``outputs``, each bit written as its end."""
     # r b (r d) s = s b d. Only the head of the last cell is reachable.
-    data = "".join(f"``r{bit}`r" for bit in outputs[:-1]) + f"`{_FIRST}{outputs[-1]}"
+    heads = [ends[int(bit)] for bit in outputs]
+    return "".join(f"``r{head}`r" for head in heads[:-1]) + f"`{_FIRST}{heads[-1]}"
+
+
+def _tails(term: str, weights: Sequence[int]) -> str:
+    """Wrap a list in the reads that take its tails."""
     # H1 f = f data, and (o H) f = f (H f).
-    term, i = data, len(weights) - 1
+    i = len(weights) - 1
     while i >= 0:
         if not (weight := weights[i]):
             term, i = _SKIP + term, i - 1
@@ -70,18 +88,67 @@ def _profile_list(outputs: str, weights: Sequence[int]) -> str:
         run = 0
         while i >= 0 and weights[i] == weight:
             run, i = run + 1, i - 1
-        # tail x = x k, k b d = d, and r k t x = t x k repeats it.
-        taken = "``rk" * abs(weight) + _I
-        step = f"``?{_I}{taken}" if weight < 0 else f"``?{taken}{_I}"
-        term = "`" + "`o" * (run - 1) + f"``r{term}{_I}{step}"
-    return f"`{term}{_FIRST}"
+        term = "`" + "`o" * (run - 1) + f"``r{term}{_I}{_step(weight)}"
+    return term
+
+
+def _step(weight: int, read: str = "?") -> str:
+    """Take a list's tail ``weight`` times on a 1, or its negative on a 0."""
+    # tail x = x k, k b d = d, and r k t x = t x k repeats it.
+    taken = "``rk" * abs(weight) + _I
+    return f"``{read}{_I}{taken}" if weight < 0 else f"``{read}{taken}{_I}"
 
 
 def one_866_025_4037(truth_table: str) -> str:
     """Build a program printing the table entry after reading all inputs."""
     n = _validate_truth_table(truth_table)
     best = _unshared(truth_table, n)
-    return _shared(truth_table, len(best)) or best
+    best = _shared(truth_table, len(best)) or best
+    for m, bits, rest in split_tables(truth_table, n):
+        if essential_inputs(rest, n - m + 1) != [0]:
+            best = min(best, _split(bits, rest), key=len)
+    return best
+
+
+def _split(bits: str, rest: str) -> str:
+    """Answer ``rest``, whose first input is ``bits`` of the leading ones.
+
+    A read takes two arguments and returns one, as a program over ``bits``
+    does that ends in :data:`_PICKS`.  The tree over ``bits`` holds one input:
+    there a 1 leaves its two arguments alone, and a 0 one more before them.
+    """
+    n = len(bits).bit_length() - 1
+    ids = subtree_ids(bits)
+    found = [_tree(bits, ids, n, 0, ends=_PICKS)]
+    passed = frozenset(range(n)) - {*essential_inputs(bits, n)}
+    found += [
+        _tree(bits, ids, n - 1, 1, passed=skipped, ends=_PICKS)
+        for skipped in {frozenset[int](), passed}
+    ]
+    found += [
+        _profile_list(one.table, one.weights, _PICKS) for one in _weighings(bits, n)
+    ]
+    first = min(found, key=len)
+    first = _shared(bits, len(first), _PICKS) or first
+    n = len(rest).bit_length() - 1
+    # A tree whose root is a leaf code reads the bit in an argument instead.
+    second = [tree for tree in _trees(rest, n) if tree.lstrip("`")[0] == "?"]
+    found = [min(second, key=len).replace("?", first, 1)]
+    if shared := _shared(rest, len(found[0]) - len(first) + 1):
+        found.append(shared.replace("?", first, 1))
+    for one in _weighings(rest, n):
+        tail = _tails(_cells(one.table), one.weights[1:])
+        found.append(f"````r{tail}{_I}{_step(one.weights[0], first)}{_FIRST}")
+    return min(found, key=len)
+
+
+def _weighings(truth_table: str, n: int) -> list[WeightedLookup]:
+    """The answers by a count a class of inputs, then by signed sums."""
+    projected = input_weights(truth_table, n)
+    # A lone essential input is its own count.
+    alone = sum(map(bool, projected.weights)) == 1
+    counted = projected if alone else counted_lookup(projected)
+    return [*([counted] if counted else []), *signed_lookups(projected)]
 
 
 #: What a leaf for 2^h rows is applied to, and the leaf for each answer list,
@@ -121,6 +188,13 @@ _CODES: dict[int, tuple[tuple[str, ...], dict[str, str]]] = {
 
 def _unshared(truth_table: str, n: int) -> str:
     """Return the profile list or the shortest tree."""
+    counts = _weighings(truth_table, n)
+    lists = [_profile_list(one.table, one.weights) for one in counts]
+    return min(_trees(truth_table, n) + lists, key=len)
+
+
+def _trees(truth_table: str, n: int) -> list[str]:
+    """Return the trees over leaves of each height."""
     ids = subtree_ids(truth_table)
     trees = [_tree(truth_table, ids, n - held, held) for held in _CODES if held <= n]
     used = essential_inputs(truth_table, n)
@@ -140,16 +214,7 @@ def _unshared(truth_table: str, n: int) -> str:
         depth = n - late - held
         if passed := frozenset(i for i in range(depth) if i not in used):
             trees.append(_tree(rest, ids, depth, held, late, passed))
-    projected = input_weights(truth_table, n)
-    # A lone essential input is its own count.
-    counted = projected if len(used) == 1 else counted_lookup(projected)
-    if counted is not None:
-        trees.append(_profile_list(counted.table, counted.weights))
-    trees += [
-        _profile_list(signed.table, signed.weights)
-        for signed in signed_lookups(projected)
-    ]
-    return min(trees, key=len)
+    return trees
 
 
 def _tree(
@@ -159,6 +224,7 @@ def _tree(
     held: int,
     late: int = 0,
     passed: frozenset[int] = frozenset(),
+    ends: tuple[str, str] | None = None,
 ) -> str:
     """Read ``n`` inputs down to leaves for ``2^held`` rows each.
 
@@ -168,8 +234,16 @@ def _tree(
     and a node there is ``` `qX ```: Q X W z = W (X z) reads, then X runs on
     the rest, 2 chars a node against a skip's 8 (n=8, input 5 ignored:
     437 to 311 chars on a random table).  Requires ``held`` >= 1.
+
+    ``ends`` replace the prints, for ``held`` below 2: the leaf for one input
+    then runs ``1`` on what follows the program and ```0r`` on one term more,
+    which `` ``rkk`` drops: r k k x a b = b.
     """
     arguments, codes = _CODES[held]
+    if ends is not None and held:
+        arguments = (*arguments[:-2], f"``rk{ends[0]}", ends[1])
+    elif ends is not None:
+        codes = {str(bit): end for bit, end in enumerate(ends)}
     if late:
         skip = _SKIP * late
         # The printing arguments are the ones holding a bit.
@@ -233,7 +307,9 @@ def _select(width: int, j: int) -> str:
     return _wrap(core, j)
 
 
-def _shared(truth_table: str, limit: int) -> str | None:
+def _shared(
+    truth_table: str, limit: int, ends: tuple[str, str] = ("0", "1")
+) -> str | None:
     """One read a distinct subtable, applied flat, if shorter than ``limit``.
 
     The program applies ``P_0`` to ``P_1 .. P_n``: ``P_d`` lists level d's
@@ -242,7 +318,7 @@ def _shared(truth_table: str, limit: int) -> str | None:
     keeps one term of the next list and passes the rest on; the selected
     leaf is left bare and prints.  The last level may hold its leaves
     directly instead.  Every path reads every input.  Building stops once
-    the text reaches ``limit``.
+    the text reaches ``limit``.  ``ends`` are the leaves of 0 and 1.
     """
     levels, leaves = subtable_levels(truth_table)
     n = len(levels)
@@ -253,7 +329,7 @@ def _shared(truth_table: str, limit: int) -> str | None:
             width = len(levels[depth + 1]) if depth + 1 < n else len(leaves)
             for zero, one in pairs:
                 if direct and depth == n - 1:
-                    low, high = str(leaves[zero]), str(leaves[one])
+                    low, high = ends[leaves[zero]], ends[leaves[one]]
                 else:
                     low, high = _select(width, zero), _select(width, one)
                 part = "``?" + high + low
@@ -267,8 +343,8 @@ def _shared(truth_table: str, limit: int) -> str | None:
                 break
         else:
             if not direct:
-                parts += [str(bit) for bit in leaves]
-                length += 2 * len(leaves)
+                parts += [ends[bit] for bit in leaves]
+                length += sum(1 + len(ends[bit]) for bit in leaves)
             if length < limit:
                 best = "`" * (len(parts) - 1) + "".join(parts)
                 assert len(best) == length, (len(best), length)

@@ -7,7 +7,9 @@ input's, which overwrite the bit they leave; inputs past the last essential
 one are read on the return rail after printing.  :func:`_diagram` races
 it on area with each distinct subtable's two entries laid once a level:
 narrow n=8 6,740 -> 1,134 cells, n=8 parity 1,370 -> 805; wrapped into bands
-under a ``width`` (60: 12,348 -> 1,200) and raced in ``balance``.  Constants read
+under a ``width`` (60: 12,348 -> 1,200) and raced in ``balance``.  Where the
+leading inputs leave two tables, a strip finds which, merges its entries onto
+two lanes and looks the rest up (:func:`_halves`).  Constants read
 a full input rotation, clear the accumulator and emit the seven answer
 bits on a closed two-column ring.  A ``width`` exceeded rotates the
 program counterclockwise (two columns for n <= 2; otherwise the rail
@@ -35,7 +37,7 @@ Size:
     n=8 parity: 793 chars, n=8 and: 795 chars.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import cached_property
 from itertools import pairwise
 from math import ceil
@@ -52,6 +54,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
@@ -106,6 +109,9 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
         # Counting loses to the lanes at n=5 alone, 650 cells to 616.
         lookup = _Lookup(truth_table, total, used).render(width)
         best = min(best or lookup, lookup, key=lambda p: (grid_area(p), len(p)))
+    for halves in _halves(read_at(truth_table, used, total), reads, trailing):
+        if width is None or grid_width(halves) <= width:
+            best = min(best, halves, key=lambda p: (grid_area(p), len(p)))
     shared = _diagram(truth_table, total, used, width, beat=grid_area(best))
     if shared is None or (width is not None and grid_width(shared) > width):
         return best
@@ -359,11 +365,36 @@ def _place_gadget(
     return east + 1
 
 
+def _doubling(inputs: int) -> list[list[int]]:
+    """The rails that double each gadget's index."""
+    return [[*range(0, 4 << level, 2)] for level in range(inputs - 1)]
+
+
+def _halves(indexed: str, reads: list[int], trailing: int) -> Iterator[str]:
+    """Yield a strip that finds which of two tables the leading inputs leave.
+
+    One a split, over the narrowest rails for either half.
+    """
+
+    def narrowest(table: str) -> tuple[str, list[list[int]]]:
+        n = len(table).bit_length() - 1
+        weighted = input_weights(table, n)
+        found = [(table, _doubling(n)), *map(_sum_rails, signed_lookups(weighted))]
+        if (classed := counted_lookup(weighted)) is not None:
+            found.append(_count_rails(classed))
+        return min(found, key=_span)
+
+    for _, bits, rest in split_tables(indexed, len(reads)):
+        entries, rails = narrowest(rest)
+        yield _clockwise_flat(entries, reads, trailing, rails, narrowest(bits))
+
+
 def _clockwise_flat(
     indexed: str,
     reads: list[int],
     trailing: int,
     rails: Sequence[Sequence[int]] | None = None,
+    lead: tuple[str, list[list[int]]] | None = None,
 ) -> str:
     """Lay the gadgets in one two-row band, each east of the last: O(T) area.
 
@@ -374,16 +405,27 @@ def _clockwise_flat(
     The digit run opens row 0.  Rows: 0 start and wire, 1-2 gadgets, 3 wire
     dip, 1-4 table.  Trailing inputs are read on the return row west of the
     table, or down a left rail when that stretch is too short.
+
+    ``lead`` is the answers and rails of the leading inputs' own table.  Its
+    entries end on two lanes (:func:`_merge`), so its answer enters the next
+    gadget as the state the first of ``rails`` gives that bit.
     """
     # A gadget doubles its entry's index by default.
-    rails = rails or [range(0, 4 << level, 2) for level in range(len(reads) - 1)]
+    rails = rails or _doubling(len(reads))
+    before: list[tuple[int, Sequence[int]]] = []
+    if lead:
+        before += zip(reads, lead[1], strict=False)
+    gadgets = list(
+        zip(reads[len(before) + 1 : -1], rails[1:], strict=True)
+        if lead
+        else zip(reads[:-1], rails, strict=True)
+    )
     # The table starts east of the digit run, every head and every gadget.
     corner = len(_DIGIT) - 1
-    start = corner + sum(
-        read + 3 + _rail_span(values)
-        for read, values in zip(reads[:-1], rails, strict=True)
-    )
-    start += reads[-1] + 3
+    start = corner + reads[-1] + 3
+    start += sum(read + 3 + _rail_span(rail) for read, rail in before + gadgets)
+    if lead:
+        start += reads[len(before)] + 5 + 2 * len(lead[0])
     on_return = _READS * trailing < start
     top = 1 if on_return or not trailing else _READS * trailing - 1
     grid = _Grid()
@@ -394,7 +436,15 @@ def _clockwise_flat(
     grid.place(corner + 1, top + 2, "R")
     grid.place(corner, top + 2, "R")
 
-    for count, values in zip(reads[:-1], rails, strict=True):
+    for count, values in before:
+        corner = _place_gadget(grid, corner, top, count, values)
+    if lead:
+        grid.place(corner, top, "R")
+        lanes = [rails[0][int(bit)] // 2 for bit in lead[0]]
+        corner = _merge(grid, corner + 2, top, reads[len(before)], lanes) - 2
+        # The next head turns the pointer where the merge does.
+        del grid.cells[corner, top]
+    for count, values in gadgets:
         corner = _place_gadget(grid, corner, top, count, values)
 
     grid.lay_head(corner, top, reads[-1])
@@ -658,21 +708,26 @@ def _diagram_level(
     d: int,
 ) -> int:
     """Lay level ``d``'s block from column ``p``; return the next block's column."""
-    below = len(order[d + 1])
+    chunks = [first[d][node] for node in order[d]]
+    lanes = [rank[d + 1][ids[d + 1][2 * k + bit]] for k in chunks for bit in (0, 1)]
+    return _merge(grid, p, top, reads, lanes)
+
+
+def _merge(grid: _Grid, p: int, top: int, reads: int, lanes: list[int]) -> int:
+    """Send entry ``i`` out with twice ``lanes[i]``; return the next column."""
+    below = max(lanes) + 1
     climbs = [p + 3 * (below - 1 - c) for c in range(below)]
     x = p + 3 * below - 2
     for i in range(reads):
         grid.place(x + i, top, ".")
     start = x + reads
-    entries = 2 * len(order[d])
+    entries = len(lanes)
     joins: list[list[int]] = [[] for _ in range(below)]
-    for j in range(entries):
+    for j, child in enumerate(lanes):
         col = start + 2 * j
         grid.place(col, top, "!")
         if j + 1 < entries:
             grid.place(col + 1, top, "-")
-        chunk = first[d][order[d][j // 2]]
-        child = rank[d + 1][ids[d + 1][2 * chunk + j % 2]]
         grid.place(col, top + 1 + child, "!")
         joins[child].append(col)
     for c, cols in enumerate(joins):
@@ -1005,6 +1060,8 @@ def _balance(table: str, default: str | None = None) -> str:
         *(_clockwise_banded(table, s, lookup=lookup) for s in sorted(splits)),
         key=balance_score,
     )
+    halves = _halves(lookup.indexed, lookup.reads, lookup.trailing)
+    best = min([best, *halves], key=balance_score)
     # Wrapping only adds rows, so a diagram twice the area cannot square up.
     whole = _diagram(table, inputs, used, beat=2 * grid_area(best))
     if whole is None:

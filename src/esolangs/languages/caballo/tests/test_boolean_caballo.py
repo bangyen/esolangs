@@ -11,6 +11,7 @@ from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_every_row,
+    assert_two_halves,
     constant_programs,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -48,7 +49,7 @@ def _check_constants() -> None:
 
     assert (
         sum(len(esolangs.generate("Caballo", f"{v:08b}").source) for v in range(256))
-        == 9798  # 10,066 before the paired lookup, 9,988 before the signed sum
+        == 9780  # 9,798 before two lookups in turn
     )
 
 
@@ -343,3 +344,8 @@ def test_a_fold_multiplies_a_large_unit() -> None:
     for row in (0, 1, 63, 64, 65, 2015, 2016, 4032, 4095):
         bits = [row >> (11 - j) & 1 for j in range(12)]
         assert artifact.evaluate(bits).answer == table[row]
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 2,531 chars as one lookup."""
+    assert_two_halves("Caballo", 675)

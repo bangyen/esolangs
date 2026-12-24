@@ -16,7 +16,8 @@ exponent is the count of ones and ``N`` the ``m + 1`` answers by count
 within classes share a weight, each class one digit of the exponent
 (:func:`counted_lookup`).  A table that few signed sums of its inputs decide
 is shifted by the sum less its least value (:func:`_signed`): a < b at n=12,
-923 -> 82 chars.
+923 -> 82 chars.  Where the leading inputs leave two tables, their own
+expression, bracketed, is the first input of the rest's (:func:`_split`).
 
 A sparse integer is shorter as signed powers of two, its non-adjacent
 form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
@@ -38,16 +39,19 @@ Decisions:
     operations, so the literal "^ \ / | + -" order is not load-bearing.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import constant_spans
 from esolangs.generation.lookup import symmetric_outputs
 from esolangs.generation.projection import (
     InputProjection,
+    SplitLookup,
+    WeightedLookup,
     background_prefixes,
     counted_lookup,
     signed_sum,
+    split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest, project_inputs
 from esolangs.runtime._program import Program
@@ -131,23 +135,40 @@ def _emit(projection: InputProjection) -> str:
         )
     if (signed := signed_sum(table, len(kept))) is not None:
         weight = dict(zip(kept, signed.weights, strict=True))
-        signs = [weight.get(i, 0) for i in range(n)]
-        for sums, places in (
-            (signed.outputs, signs),
-            (signed.outputs[::-1], [-w for w in signs]),
-        ):
-            total = _signed(places)
-            best = min(
-                best,
-                _lookup(sums, total),
-                "1-" + _lookup(sums.translate(flip), total),
-                key=len,
-            )
+        signs = tuple(weight.get(i, 0) for i in range(n))
+        best = min(best, _summed(WeightedLookup(signs, signed.outputs)), key=len)
+    for split in split_lookups(projection.weighted(), lambda one: len(_summed(one))):
+        best = min(best, _split(split), key=len)
     prefix = background_prefixes(table) if len(table) >= 256 else ()
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))
         best = min(best, _lookup(shifted, _weighted(weights, mask)), key=len)
     return best
+
+
+def _summed(lookup: WeightedLookup) -> str:
+    """The shortest program reading ``lookup`` from its least sum or its greatest."""
+    flip = str.maketrans("01", "10")
+    found = []
+    for table, weights in (
+        (lookup.table, lookup.weights),
+        (lookup.table[::-1], [-weight for weight in lookup.weights]),
+    ):
+        total = _signed(weights)
+        found += [_lookup(table, total), "1-" + _lookup(table.translate(flip), total)]
+    return min(found, key=len)
+
+
+def _split(split: SplitLookup) -> str:
+    """The second lookup, its first ``in`` replaced by the first's value.
+
+    That ``in`` is evaluated before every other, so the inputs keep their order.
+    """
+    lead = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+    bit = _summed(split.first._replace(weights=split.first.weights[:lead]))
+    weights = (split.state, *split.second.weights[lead:])
+    rest = _summed(split.second._replace(weights=weights))
+    return rest.replace("in", f"({bit.removesuffix('->out')})", 1)
 
 
 def _weighted(weights: Iterable[int], mask: int = 0) -> str:
@@ -159,7 +180,7 @@ def _weighted(weights: Iterable[int], mask: int = 0) -> str:
     return "+".join(terms)
 
 
-def _signed(weights: list[int]) -> str:
+def _signed(weights: Sequence[int]) -> str:
     """The sum less its least value; negative weights at the end follow one ``-``.
 
     ``-`` binds looser than ``+``, so ``a+63-b+c`` is ``a + 63 - (b + c)``.  A

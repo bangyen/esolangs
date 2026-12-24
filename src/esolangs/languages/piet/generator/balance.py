@@ -16,6 +16,7 @@ from esolangs.languages.piet.generator.operations import (
     _next_colour,
     _Operation,
     _push,
+    _splits,
 )
 from esolangs.languages.piet.generator.packing import _raster_score, _shape_score, pack
 from esolangs.raster import Raster
@@ -52,13 +53,17 @@ def _improves(candidate: tuple[int, int, int], ceiling: tuple[int, int, int]) ->
 
 
 def _bounded_families(table: str) -> list[list[_Operation]]:
-    """Return each product and count and the best lookup, fewest codels first.
+    """Return each product and count and the best lookup and pair of them.
+
+    Fewest codels come first.
 
     Blocks take at most three: a left lane of the narrowest fold has room for
     no more, so a pushed 4 is ``2 dup add``, the same four codels.
     """
     four = [_push(2), _Operation(_DUPLICATE), _Operation(_ADD)]
-    *linear, lookups = _families(table, _validate_truth_table(table), literal=4)
+    n = _validate_truth_table(table)
+    *linear, lookups = _families(table, n, literal=4)
+    halves = sorted(_splits(table, n, literal=4), key=_area)[:1]
     bounded = [
         [
             piece
@@ -67,7 +72,7 @@ def _bounded_families(table: str) -> list[list[_Operation]]:
         ]
         # Keep the halt block away from the preceding vertical turn.
         + [_push(2), _Operation(_POP)]
-        for option in [*chain.from_iterable(linear), min(lookups, key=_area)]
+        for option in [*chain.from_iterable(linear), min(lookups, key=_area), *halves]
     ]
     return sorted(bounded, key=_area)
 

@@ -18,9 +18,11 @@ units of their weights (:func:`_folds`), steps pointer 2 west by the sum and
 swaps the answer in.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from itertools import pairwise
 from typing import NamedTuple
+
+from esolangs.generation.projection import SplitLookup
 
 #: Partial folds kept an input; 120 gave the same sizes on six families to n=12.
 _KEPT = 30
@@ -178,14 +180,20 @@ def _owed(state: _State) -> int:
     return cost
 
 
-def _folds(weights: list[int]) -> dict[_State, _Fold]:
-    """The shortest fold of the inputs to each state, over the states kept."""
+def _folds(
+    weights: Sequence[int], bit: tuple[int, int] | None = None
+) -> dict[_State, _Fold]:
+    """The shortest fold of the inputs to each state, over the states kept.
+
+    ``bit`` is the weight of one already on a cell and the columns to it, west.
+    """
     units = sorted({1, *map(abs, weights)} - {0})
     first = next(i for i, weight in enumerate(weights) if weight)
-    start = _Fold((), "", 0, (), 0)
+    left = ((bit[0], 0),) if bit else ()
+    start = _Fold((), "", 0, (-bit[1],) if bit else (), 0)
     if first:  # ignored inputs share a cell
         start = start.write("?" * first + "1", 1)
-    folds: dict[_State, _Fold] = {(None, None, ()): start}
+    folds: dict[_State, _Fold] = {(None, None, left): start}
 
     def settle() -> None:
         waiting = list(folds)
@@ -227,7 +235,7 @@ def _step(left: tuple[tuple[int, int], ...], here: _Sum, fold: _Fold) -> list[st
     return [*rows, row]
 
 
-def _tables(answers: str) -> Iterator[tuple[str, list[str], str, str]]:
+def _tables(answers: str, lead: str = "$") -> Iterator[tuple[str, list[str], str, str]]:
     """What is stored, finished rows and an open one writing it, and its repair.
 
     The answers by sum go west from where pointer 2 ends.  The complement may
@@ -236,11 +244,11 @@ def _tables(answers: str) -> Iterator[tuple[str, list[str], str, str]]:
     complement = answers.translate(str.maketrans("01", "10"))
     for stored, repair in ((answers, ""), (complement, "CC+")):
         cells = ("+s" if answer == "1" else "" for answer in reversed(stored))
-        yield stored, [], "$" + "2".join(cells), repair
+        yield stored, [], lead + "2".join(cells), repair
         low = stored.find("1")
         if low > 0 and "0" not in stored[low:]:
             top, bottom = _ring("s+s")
-            count = _wrapped("$" + "+" * (len(stored) - low) + "CCC")
+            count = _wrapped(lead + "+" * (len(stored) - low) + "CCC")
             # Each pass over the top row steps pointer 2 on, the last to a 0.
             done = [*count, top.replace(" ", "2", 1)]
             row = bottom[1:] + "1" + "2" * (low - 1)
@@ -253,6 +261,57 @@ def _wrapped(row: str) -> list[str]:
     return ["\\" + row[at : at + step] for at in range(0, len(row), step)]
 
 
+class _Program(NamedTuple):
+    """Rows leaving an answer on memory 1's cell, and the columns to a fresh one."""
+
+    rows: list[str]
+    past: int
+    size: int
+
+
+def _shortest(
+    weights: Sequence[int],
+    answers: str,
+    limit: int,
+    room: int,
+    bit: tuple[int, int] | None = None,
+) -> _Program | None:
+    """The shortest rows for ``answers`` by sum, the least first, or None.
+
+    None from ``limit`` characters, or where the rows times their width pass
+    ``room``.  ``bit`` is the weight of an answer already there and the
+    columns to it, west; else the program starts here.
+    """
+    best: _Program | None = None
+    size = limit
+    lead = "" if bit else "$"
+    tables = _tables(answers, lead)
+    if min(sum(map(len, [*done, row])) for _, done, row, _ in tables) >= size:
+        return None
+    for (here, there, left), fold in _folds(weights, bit).items():
+        if here is None or there is not None or here.sign > 0 or here.spare < 0:
+            continue
+        spare = here.spare * here.unit + sum(unit * more for unit, more in left)
+        body = _step(left, here, fold)
+        swaps = any("s" in row for row in body)
+        for stored, done, row, repair in _tables("0" * spare + answers, lead):
+            # Pointer 2 waits on sum 0's cell, which a swap needs empty.
+            if swaps and stored[0] == "1":
+                continue
+            rows = [*done, *_wrapped(row + body[0]), *body[1:]]
+            rows[-1] += f"s{repair}"
+            length = sum(map(len, rows)) + len(rows)
+            if len(rows) * max(map(len, rows)) <= room and length < size:
+                past = fold.column - (fold.left or (fold.column,))[0] + 1
+                best, size = _Program(rows, past, length), length
+    return best
+
+
+def _room(inputs: int) -> int:
+    """Rows times width: it bounds the steps outside the rings, O(table)."""
+    return (4 << inputs) + 4096
+
+
 def summed_rows(weights: list[int], answers: str, limit: int) -> list[str] | None:
     """The shortest program for ``answers`` by sum, the least first, or None.
 
@@ -260,24 +319,49 @@ def summed_rows(weights: list[int], answers: str, limit: int) -> list[str] | Non
     steps outside the rings, and the sums the rings' laps; None unless that
     product is linear in the table.
     """
-    best: list[str] | None = None
-    size = limit
-    if min(sum(map(len, [*done, row])) for _, done, row, _ in _tables(answers)) >= size:
-        return None
-    for (here, there, left), fold in _folds(weights).items():
-        if here is None or there is not None or here.sign > 0 or here.spare < 0:
+    found = _shortest(weights, answers, limit - 1, _room(len(weights)))
+    return found and [*found.rows[:-1], found.rows[-1] + "@"]
+
+
+def split_rows(split: SplitLookup, limit: int) -> list[str] | None:
+    """Two programs by sum under ``limit``, the first's answer in the second's sum.
+
+    The first leaves pointer 2 on some cell of its table.  A ``2`` alone on
+    a row steps it south, so the second table goes west from there, on a row
+    of memory 2 nothing has touched.
+    """
+    n = len(split.first.weights)
+    lead = max(i for i, weight in enumerate(split.first.weights) if weight) + 1
+    best = None
+    for sign in (1, -1):
+        table = split.first.table
+        if split.state * sign < 0:
+            table = table.translate(str.maketrans("01", "10"))
+        firsts = [
+            _shortest(
+                [w * way for w in split.first.weights[:lead]],
+                table[::way],
+                limit,
+                _room(n),
+            )
+            for way in (1, -1)
+        ]
+        first = min(filter(None, firsts), key=lambda one: one.size, default=None)
+        if first is None:
             continue
-        spare = here.spare * here.unit + sum(unit * more for unit, more in left)
-        body = _step(left, here, fold)
-        swaps = any("s" in row for row in body)
-        for stored, done, row, repair in _tables("0" * spare + answers):
-            # Pointer 2 waits on sum 0's cell, which a swap needs empty.
-            if swaps and stored[0] == "1":
-                continue
-            rows = [*done, *_wrapped(row + body[0]), *body[1:]]
-            rows[-1] += f"s{repair}@"
-            length = sum(map(len, rows)) + len(rows)
-            area = len(rows) * max(map(len, rows))
-            if area <= 4 * 2 ** len(weights) + 4096 and length < size:
-                best, size = rows, length
+        second = _shortest(
+            [weight * sign for weight in split.second.weights[lead:]],
+            split.second.table[::sign],
+            limit - first.size,
+            _room(n),
+            (abs(split.state), first.past),
+        )
+        if second is None:
+            continue
+        rows = [*first.rows, "2", *second.rows]
+        rows[len(first.rows) - 1] += "1" * first.past
+        rows[-1] += "@"
+        size = sum(map(len, rows)) + len(rows) - 1
+        if size < limit and len(rows) * max(map(len, rows)) <= _room(n):
+            best, limit = rows, size
     return best

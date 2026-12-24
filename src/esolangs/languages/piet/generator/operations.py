@@ -19,6 +19,7 @@ from esolangs.generation.projection import (
     essential_inputs,
     read_at,
     signed_sum,
+    split_tables,
 )
 from esolangs.raster import Raster
 from esolangs.runtime.codels import BLACK, COLOURS
@@ -43,6 +44,8 @@ _DUPLICATE = (4, 0)
 _ROLL = (4, 1)
 _IN_NUMBER = (4, 2)
 _OUT_NUMBER = (5, 1)
+#: The values a command of :func:`_number` adds to the stack.
+_NET = {_PUSH: 1, _DUPLICATE: 1, _ADD: -1, _MULTIPLY: -1, _NOT: 0}
 
 
 @dataclass(frozen=True)
@@ -278,9 +281,44 @@ def _families(
     return [family for family in (linear, lookups) if family]
 
 
+def _splits(
+    truth_table: str, inputs: int, *, literal: int | None = None
+) -> Iterator[list[_Operation]]:
+    """Yield two programs in one where the leading inputs leave two tables.
+
+    The first prints which one; that bit is the second's first read.  The
+    second's pushes go down before the first program if that leaves its answer
+    alone on the stack.  Else they go on top of the answer, and ``roll`` by -1
+    over one value more brings it up.
+    """
+    for m, bits, rest in split_tables(truth_table, inputs):
+        later = inputs - m + 1
+        if essential_inputs(rest, later) == [0]:
+            continue
+        firsts = [
+            option[:-1]
+            for option in chain.from_iterable(_families(bits, m, literal=literal))
+        ]
+        seconds = chain.from_iterable(_families(rest, later, literal=literal))
+        clean = [option for option in firsts if option[0].change == _IN_NUMBER]
+        lead = min(firsts, key=_price)
+        alone = min(clean, key=_price, default=None)
+        for option in seconds:
+            at = option.index(_Operation(_IN_NUMBER))
+            before, after = option[:at], option[at + 1 :]
+            if alone is not None:
+                yield [*before, *alone, *after]
+            if before:
+                depth = 1 + sum(_NET[operation.change] for operation in before)
+                minus = (_push(1), _push(2), _Operation(_SUBTRACT))
+                before += [*_number(depth, literal), *minus, _Operation(_ROLL)]
+            yield [*lead, *before, *after]
+
+
 def _operations(truth_table: str, inputs: int) -> list[_Operation]:
     """Return the narrowest strip of commands for the table."""
-    return min(chain.from_iterable(_families(truth_table, inputs)), key=_price)
+    families = chain.from_iterable(_families(truth_table, inputs))
+    return min(chain(families, _splits(truth_table, inputs)), key=_price)
 
 
 def _reads(cells: range, essential: list[int]) -> list[_Operation]:

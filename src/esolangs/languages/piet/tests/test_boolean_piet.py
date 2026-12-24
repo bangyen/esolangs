@@ -21,6 +21,7 @@ from scripts.docs.evidence import construction_boundaries
 from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import constant_runs
+from tests.support.witness_tables import row_bits
 
 
 @pytest.mark.parametrize(
@@ -84,7 +85,7 @@ def test_every_three_input_function_executes_through_png() -> None:
         for row in range(8):
             stdin = "".join(f"{bit}\n" for bit in f"{row:03b}")
             assert run("Piet", program, stdin=stdin).unwrap().output == truth_table[row]
-    assert total == 7_386
+    assert total == 6_864
 
 
 @pytest.mark.slow
@@ -326,7 +327,7 @@ def test_balanced_folds_execute_and_never_lose_to_the_strip() -> None:
             )
             if inputs == 3:
                 total += score(image)[1]
-    assert total == 17_866
+    assert total == 15_078
 
 
 @pytest.mark.parametrize("width", [13, 19, 30])
@@ -379,11 +380,13 @@ def test_interchangeable_inputs_are_counted_by_class(classes: str, codels: int) 
             if name != "-":
                 ones[int(name)] += int(bit)
         table += str(int(ones[0] > ones[1] or ones[2] == 1))
-    image = esolangs.generate("Piet", table).source
-    assert sum(map(len, image.rows)) == codels
-    for options in ({}, {"width": 13}, {"balance": True}):
-        image = esolangs.generate("Piet", table, **options).source
-        assert _evaluate("Piet", image, inputs=n) == table
+    # The third class would otherwise be a second lookup's.
+    with patch.object(operations, "split_tables", return_value=[]):
+        image = esolangs.generate("Piet", table).source
+        assert sum(map(len, image.rows)) == codels
+        for options in ({}, {"width": 13}, {"balance": True}):
+            image = esolangs.generate("Piet", table, **options).source
+            assert _evaluate("Piet", image, inputs=n) == table
 
 
 @pytest.mark.parametrize(
@@ -538,3 +541,14 @@ def _check_pairs() -> None:
                     assert io.reads == n
                     assert io.past_end == 0
                     assert io.input_token() == "7"
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 1,102 codels as one lookup."""
+    draw = random.Random(3)
+    first, second = ([draw.randrange(2) for _ in range(64)] for _ in range(2))
+    table = "".join(str(a ^ b) for a in first for b in second)
+    artifact = esolangs.generate("Piet", table)
+    assert len(artifact.source.rows) * len(artifact.source.rows[0]) == 424
+    for row in (0, 4095, *draw.sample(range(4096), 30)):
+        assert artifact.evaluate(row_bits(row, 12)).answer == table[row]

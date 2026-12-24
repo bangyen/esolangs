@@ -19,7 +19,7 @@ from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.evaluation import _evaluate
-from tests.support.generator_support import assert_saved_rows
+from tests.support.generator_support import assert_saved_rows, assert_two_halves
 from tests.support.witness_tables import parity, row_bits, witnesses
 
 
@@ -203,7 +203,10 @@ def test_four_lane_cutoff() -> None:
 def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     """n=8 counting takes 1,125 cells; two subtables a level 805, 1,200 in 60 wide."""
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
-        with patch.object(boolean, "_diagram", return_value=None):
+        with (
+            patch.object(boolean, "_diagram", return_value=None),
+            patch.object(boolean, "split_tables", return_value=[]),
+        ):
             assert _area(boolean.clockwise(table)) == (
                 1125 if table != _narrow(8) else 2992
             )
@@ -217,7 +220,7 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     assert _area(wrapped) == 1200
     for row, expected in enumerate(_narrow(8)):
         assert run_clockwise(wrapped, row_bits(row, 8)) == expected
-    assert_analysis_complement("Clockwise", "subtree_ids", _narrow(4))
+    assert_analysis_complement("Clockwise", "subtree_ids", _narrow(5))
 
 
 @pytest.mark.medium
@@ -330,3 +333,8 @@ def test_balance_split_rule_matches_the_split_search() -> None:
         )
         rule = _balance(table, clockwise(table))
         assert balance_score(rule)[0] <= balance_score(searched)[0]
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 9,813 chars as one lookup."""
+    assert_two_halves("Clockwise", 4_997)

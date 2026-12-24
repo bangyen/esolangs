@@ -18,6 +18,8 @@ level.
 From seven essential inputs it also races
 :func:`~esolangs.languages.one_i.words.word_lookup`, a tree over words of at
 most 16n rows, each one Gaussian integer read by a shared loop.
+Where the leading inputs leave two tables, a program for which one leaves its
+answer on the stack as the first input of the rest's (:func:`_split`).
 
 Size:
     O(T); at most 4n + 4 steps as a tree, L on a straight line, O(n) with
@@ -53,6 +55,7 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sum,
+    split_tables,
     weighted_sum,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -65,12 +68,59 @@ _CONSTANT = ("iic+", "ici*")
 def one_i(truth_table: str) -> str:
     """Build a 1 + i program printing ``truth_table[row]`` for the inputs."""
     n = _validate_truth_table(truth_table)
+    best = _branching(truth_table, n)
+    if line := _straight(truth_table, n, len(best)):
+        best = _keep_leading_reads(line)
+    for m, bits, rest in split_tables(truth_table, n):
+        if essential_inputs(rest, n - m + 1) != [0]:
+            best = min(best, _split(bits, rest), key=len)
+    return best
+
+
+def _branching(truth_table: str, n: int) -> str:
+    """The shorter of the tree and the word lookup; both leave functions behind."""
     # The tree may yet lose leading drops the other routes must keep.
     found = [_tree(truth_table, n), *_words(truth_table, n)]
-    best = min(map(_keep_leading_reads, found), key=len)
-    sums = _sums(truth_table, n, len(best))
-    best = min([best, *map(_keep_leading_reads, sums)], key=len)
-    return _keep_leading_reads(_shared(truth_table, len(best)) or best)
+    return min(map(_keep_leading_reads, found), key=len)
+
+
+def _straight(truth_table: str, n: int, limit: int) -> str | None:
+    """The shortest program under ``limit`` that leaves no function behind.
+
+    It still drops the ignored reads that open it.
+    """
+
+    def size(program: str) -> int:
+        return len(_keep_leading_reads(program))
+
+    best = min(_sums(truth_table, n, limit), key=size, default=None)
+    if best is not None and size(best) >= limit:
+        best = None
+    return _shared(truth_table, limit if best is None else size(best)) or best
+
+
+def _split(bits: str, rest: str) -> str:
+    """Run the program over ``bits`` less its ``p``, then ``rest``'s on its answer.
+
+    ``)`` keeps the answer at the bottom, below whatever a tree leaves, and
+    ``(`` stands for the first read of ``rest``, whose tree pushes its
+    functions before that.  Two straight lines pass it on as it is.
+    """
+    m, n = (len(table).bit_length() - 1 for table in (bits, rest))
+    lead, second = _branching(bits, m), _branching(rest, n)
+    line = _straight(bits, m, 2 * len(lead))
+    after = _straight(rest, n, 2 * len(second))
+    if line and len(line) < len(lead):
+        lead = line
+    at = depth = 0
+    while second[at] != "B" or depth:
+        depth += (second[at] == "[") - (second[at] == "]")
+        at += 1
+    found = f"{lead.replace('p', '')}){second[:at]}({second[at + 1 :]}"
+    if line and after:
+        pair = line.replace("p", "") + after.replace("B", "", 1)
+        found = min(found, _keep_leading_reads(pair), key=len)
+    return found
 
 
 def _keep_leading_reads(program: str) -> str:

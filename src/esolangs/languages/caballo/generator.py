@@ -17,7 +17,9 @@ agree pops its input untested.
 Where shorter, :func:`lookup` stores the table's runs instead, or
 :func:`paired_lookup` the runs of two rows a step, or
 :func:`summed_lookup` the runs by a sum of the inputs at weights of either
-sign: ``a < b`` on six bits each 3,075 -> 332 chars.
+sign: ``a < b`` on six bits each 3,075 -> 332 chars.  Where the leading inputs
+leave two tables, one program leaves which in a cell of its own above the later
+inputs, and a second program runs on that stack.
 
 Size:
     31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
@@ -44,13 +46,24 @@ from esolangs.generation.projection import (
     input_weights,
     read_at,
     signed_sum,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.caballo.shared import shared_caballo
 from esolangs.runtime._program import Program
 
 
-def caballo(truth_table: str) -> str:
+def _finish(selected: str, n: int, *, held: bool, own: bool = False) -> str:
+    """Turn ``[]`` weighing the row's answer into ``[1]`` or ``[]``.
+
+    ``held``: the stack goes on below, so the answer takes a pushed cell,
+    unless ``selected`` leaves a zero of its ``own``.
+    """
+    cell = "q" * held
+    return f"({selected}{'' if own else cell}(i+-)+{'p' * n}{cell})"
+
+
+def caballo(truth_table: str, *, held: bool = False) -> str:
     """Build a Caballo program printing ``[1]`` or ``[]`` for each row.
 
     A table with more ones than zeros builds the complement's tree
@@ -63,8 +76,9 @@ def caballo(truth_table: str) -> str:
         return "p" * n + "i"
     if 2 * truth_table.count("1") > len(truth_table):
         flipped = "".join("10"[c == "1"] for c in truth_table)
-        return f"({_tree(flipped, n)}(1+i-)+{'p' * n}i)"
-    return f"({_tree(truth_table, n)}(i+-)+{'p' * n})"
+        cell = "q" * held
+        return f"({_tree(flipped, n)}{cell}(1+i-)+{'p' * n}{cell}i)"
+    return _finish(_tree(truth_table, n), n, held=held)
 
 
 def _tree(truth_table: str, n: int) -> str:
@@ -102,7 +116,7 @@ def _tree(truth_table: str, n: int) -> str:
 _HORNER = "[d2ii2](1+di-)p"
 
 
-def lookup(truth_table: str) -> str:
+def lookup(truth_table: str, *, held: bool = False) -> str:
     """Fold the essential inputs into the row r, then walk the table's runs.
 
     Each input after the first essential one adds by :data:`_HORNER`; an
@@ -122,7 +136,7 @@ def lookup(truth_table: str) -> str:
         else ("p" if i < kept[0] else "2p")
         for i in range(n)
     )
-    return f"({fold}{_walk(entries)}(i+-)+{'p' * n})"
+    return _finish(fold + _walk(entries), n, held=held)
 
 
 def _walk(entries: str) -> str:
@@ -190,7 +204,7 @@ def _fold(weights: list[int]) -> dict[int, str]:
     }
 
 
-def summed_lookup(truth_table: str) -> str | None:
+def summed_lookup(truth_table: str, *, held: bool = False) -> str | None:
     """Walk the runs of the answers by a sum of the inputs, or None without one.
 
     The sums are :func:`signed_sum`'s and :func:`counted_lookup`'s, each
@@ -211,7 +225,7 @@ def summed_lookup(truth_table: str) -> str | None:
         placed = dict(zip(kept, weights, strict=True))
         folds = _fold([placed.get(i, 0) for i in range(n)])
         for sign, fold in folds.items():
-            programs.append(f"({fold}{_walk(outputs[::sign])}(i+-)+{'p' * n})")
+            programs.append(_finish(fold + _walk(outputs[::sign]), n, held=held))
     return min(programs, key=len, default=None)
 
 
@@ -230,11 +244,12 @@ _PAIR = {
 }
 
 
-def paired_lookup(truth_table: str) -> str:
+def paired_lookup(truth_table: str, *, held: bool = False) -> str:
     """Walk :func:`lookup`'s runs two rows a step, the last input left under r.
 
     A step's branch comes from :data:`_PAIR`.  ``(1+d-)(1+di-)`` then sums
-    the counts on ``[]``.  The table needs two essential inputs.
+    the counts on ``[]``.  The table needs two essential inputs.  ``held``
+    pushes the zero that ``pp`` finds at the bottom of the stack.
     """
     n = _validate_truth_table(truth_table)
     kept = essential_inputs(truth_table, n)
@@ -248,8 +263,12 @@ def paired_lookup(truth_table: str) -> str:
         elif i not in {kept[0], kept[-1]}:
             fold.append(_HORNER)
     pairs = [(0, 0), *zip(*[map(int, entries)] * 2, strict=True)]
+    bottom = "ppq" if held else "pp"
     steps = [
-        (j, _PAIR[new[0] - old[0], new[1] - old[1]])
+        (
+            j,
+            _PAIR[new[0] - old[0], new[1] - old[1]].replace("pp", bottom),
+        )
         for j, (old, new) in enumerate(pairwise(pairs))
         if old != new
     ]
@@ -261,20 +280,36 @@ def paired_lookup(truth_table: str) -> str:
     j, branch = steps[-1]
     walk.append("d" * (j - at) + branch)
     walk.append(")" * (len(steps) - 1))
-    return f"({''.join(fold)}{''.join(walk)}(1+d-)(1+di-)(i+-)+{'p' * n})"
+    selected = f"{''.join(fold)}{''.join(walk)}(1+d-)(1+di-)"
+    return _finish(selected, n, held=held, own=True)
 
 
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit the shortest of the tree, the shared route and the lookups."""
-    tree = caballo(request.table)
-    if len(set(request.table)) > 1:
-        tree = min(tree, lookup(request.table), key=len)
-        if summed := summed_lookup(request.table):
-            tree = min(tree, summed, key=len)
-        if (
-            len(essential_inputs(request.table, _validate_truth_table(request.table)))
-            > 1
-        ):
-            tree = min(tree, paired_lookup(request.table), key=len)
-    shared = shared_caballo(request.table, len(tree))
-    return shared if shared is not None and len(shared) < len(tree) else tree
+    """Emit the shortest program, or two one after the other."""
+    n = _validate_truth_table(request.table)
+    best = _shortest(request.table)
+    for m, bits, rest in split_tables(request.table, n):
+        if essential_inputs(rest, n - m + 1) != [0]:
+            best = min(best, _split(bits, rest), key=len)
+    return best
+
+
+def _split(bits: str, rest: str) -> str:
+    """Put ``bits`` of the leading inputs above the later ones, then run ``rest``."""
+    return _shortest(bits, held=True) + _shortest(rest)
+
+
+def _shortest(table: str, *, held: bool = False) -> str:
+    """The shortest of the tree, the shared route and the lookups.
+
+    ``held`` leaves the answer above the stack's other inputs, 0 written too.
+    """
+    best = caballo(table, held=held)
+    if len(set(table)) > 1:
+        best = min(best, lookup(table, held=held), key=len)
+        if summed := summed_lookup(table, held=held):
+            best = min(best, summed, key=len)
+        if len(essential_inputs(table, _validate_truth_table(table))) > 1:
+            best = min(best, paired_lookup(table, held=held), key=len)
+    shared = shared_caballo(table, len(best))
+    return shared if shared is not None and len(shared) < len(best) else best

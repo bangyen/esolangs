@@ -15,6 +15,9 @@ is a digit of g + 1 rows and a symmetric table has n + 1 (n=10 parity 3,257
 -> 407 chars).  Such inputs apart, or in small runs, instead divide by
 ``1 + bit`` squared up to their weight, a count a class
 ([ablations.class_weights]).  A negative weight divides on a 0.
+Where the trailing inputs, the row's low bits, leave two tables, a first
+lookup finds which and its counter is left holding the leading bits: twice
+that plus the bit found plus one is the second lookup's ``i``.
 ``i`` becomes ``b``'s low bit, and ``e = e / e`` on a zeroed ``e`` halts and
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
@@ -50,8 +53,8 @@ Decisions:
     copies disappear ([ablations.alternating_counter_rounds_trick]).
 """
 
-from collections.abc import Sequence
-from functools import cache
+from collections.abc import Callable, Sequence
+from functools import cache, partial
 from typing import Literal, NamedTuple
 
 from esolangs.generation.helpers import _validate_truth_table, constant_spans
@@ -64,6 +67,7 @@ from esolangs.generation.projection import (
     interchangeable_runs,
     read_at,
     signed_lookups,
+    split_tables,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.wrap import wrap_tokens
@@ -305,8 +309,10 @@ def _lookup(
     flips: int = 0,
     powers: tuple[int, int] = (0, 0),
     runs: tuple[int, ...] = (),
-) -> list[str]:
+) -> tuple[list[str], str]:
     """Return the code shifting ``b`` right by the essential bits of ``i - 1``.
+
+    With it comes the register left holding the bits above those.
 
     ``c`` must start at 2 and stays there; ``e`` holds Q-1 and squares by (Q-1)(Q+1).
     The counter alternates with its quotient scratch, removing copies.
@@ -364,20 +370,15 @@ def _lookup(
         counter, scratch = scratch, counter
     # A retained divisor Q means b was divided by Q already; otherwise it
     # is only 1. Its overlap with the even table copy stays within 2T bits.
-    return [
-        *code,
-        "e=b/c",
-        "e=e*c",
-        "i=b-e",
-        "e=e-e",
-        "e=e/e",
-    ]
+    return code, counter
 
 
 def _weighted(
     weights: Sequence[int], *, flip: bool, powers: tuple[int, int]
-) -> list[str]:
+) -> tuple[list[str], str]:
     """Return the code shifting ``b`` right by each input bit's weight.
+
+    With it comes the register left holding the bits above those.
 
     A bit's divisor starts at ``1 + bit`` and squares to ``1`` or ``2^(2^j)``,
     so a weight costs a square a place and a division a set place, whatever
@@ -405,7 +406,7 @@ def _weighted(
             if bit == "1":
                 code.append(f"b=b/{counter}")
         counter, scratch = scratch, counter
-    return [*code, "e=b/c", "e=e*c", "i=b-e", "e=e-e", "e=e/e"]
+    return code, counter
 
 
 def _counted(projected: str, runs: tuple[int, ...]) -> str:
@@ -432,10 +433,70 @@ def blindfolded_arithmetic(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return "i=i-i;i=i/a" if bit == "0" else "i=i/i;i=i/a"
+    best = _shortest(truth_table, n)
+    # The counter gives up the low bits first: split the inputs last to first.
+    order = _reversed(truth_table, n)
+    for m, bits, rest in split_tables(order, n):
+        if essential_inputs(rest, n - m + 1) != [0]:
+            best = min(best, _split(bits, rest), key=len)
+    # Every instruction is five characters and a separator.
+    return ";".join(best)
+
+
+def _reversed(table: str, n: int) -> str:
+    """Return ``table`` with its inputs in the opposite order."""
+    rows = [0]
+    for k in range(n):
+        rows += [row | 1 << (n - 1 - k) for row in rows]
+    return "".join(table[row] for row in rows)
+
+
+def _split(bits: str, rest: str) -> list[str]:
+    """Look up ``bits``, then ``rest``, whose inputs both run from the last back."""
+    m, k = (len(table).bit_length() - 1 for table in (bits, rest))
+    lead = _shortest(_reversed(bits, m), m, held=k - 1)
+    return [*lead, *_shortest(_reversed(rest, k), k)]
+
+
+def _finish(code: list[str], counter: str, *, flip: bool, held: bool) -> list[str]:
+    """Print ``b``'s low bit, or its complement; ``held`` makes it a row's last."""
+    if not held:
+        tail = ["i=a-i"] if flip else []
+        return [*code, "e=b/c", "e=e*c", "i=b-e", *tail, "e=e-e", "e=e/e"]
+    tail = ["b=a-b"] if flip else []
+    return [
+        *code,
+        "e=b/c",
+        "e=e*c",
+        "b=b-e",
+        *tail,
+        f"i={counter}+{counter}",
+        "i=i+b",
+        "i=i+a",
+        "b=b-b",
+    ]
+
+
+def _shortest(truth_table: str, n: int, *, held: int = 0) -> list[str]:
+    """Return the shortest single lookup of a table that varies.
+
+    ``held`` inputs come before the table's own: the row they make is doubled
+    and the answer added to it.
+    """
     essential = essential_inputs(truth_table, n)
     projected = read_at(truth_table, essential, n)
     # A set bit costs an instruction: the complement or reversal may be shorter.
     candidates: list[list[str]] = []
+    names: tuple[_Name, ...] = ("octal", "mixed")
+
+    def add(table: str, lookup: Callable[..., tuple[list[str], str]]) -> None:
+        for flip in (False, True):
+            bits = table.translate(str.maketrans("01", "10")) if flip else table
+            for base in names:
+                shift, counter = lookup(powers=_POWERS[base])
+                code = _table_integer(bits, base) + shift
+                candidates.append(_finish(code, counter, flip=flip, held=held > 0))
+
     prefix = background_prefixes(projected) if len(projected) >= 256 else ()
     masks = dict.fromkeys((0, len(projected) - 1, *(mask for mask, _ in prefix)))
     for mask in masks:
@@ -445,47 +506,21 @@ def blindfolded_arithmetic(truth_table: str) -> str:
             for i, k in enumerate(reversed(essential))
             if mask & (1 << i)
         )
-        for flip in (False, True):
-            bits = table.translate(str.maketrans("01", "10")) if flip else table
-            for base in ("octal", "mixed"):
-                lookup = _lookup(n, essential, flips=flips, powers=_POWERS[base])
-                code = _table_integer(bits, base) + lookup
-                if flip:
-                    code.insert(-2, "i=a-i")
-                candidates.append(code)
-    names: tuple[_Name, ...] = ("octal", "mixed")
+        add(table, partial(_lookup, n, essential, flips=flips))
     runs = interchangeable_runs(projected)
     if max(runs) > 1:
         counts = _counted(projected, runs)
         every = sum(1 << (n - 1 - k) for k in essential)
         for read, flips in ((counts, 0), (counts[::-1], every)):
-            for flip in (False, True):
-                bits = read.translate(str.maketrans("01", "10")) if flip else read
-                for name in names:
-                    code = _table_integer(bits, name) + _lookup(
-                        n, essential, flips=flips, powers=_POWERS[name], runs=runs
-                    )
-                    if flip:
-                        code.insert(-2, "i=a-i")
-                    candidates.append(code)
+            add(read, partial(_lookup, n, essential, flips=flips, runs=runs))
     weighted = input_weights(truth_table, n)
     lookups = signed_lookups(weighted)
     if (classed := counted_lookup(weighted)) is not None:
         lookups.append(classed)
     for summed in lookups:
         for read, mirror in ((summed.table, False), (summed.table[::-1], True)):
-            for flip in (False, True):
-                bits = read.translate(str.maketrans("01", "10")) if flip else read
-                for name in names:
-                    code = _table_integer(bits, name) + _weighted(
-                        summed.weights, flip=mirror, powers=_POWERS[name]
-                    )
-                    if flip:
-                        code.insert(-2, "i=a-i")
-                    candidates.append(code)
-    # Every instruction is five characters and a separator.
-    best = min(candidates, key=len)
-    return ";".join(best)
+            add(read, partial(_weighted, summed.weights, flip=mirror))
+    return min(candidates, key=len)
 
 
 def _wrap(program: str, width: int) -> str:

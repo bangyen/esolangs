@@ -10,6 +10,7 @@ from esolangs.languages.q_bal.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import (
     assert_interior_prefix_lookup,
+    assert_two_halves,
     evaluate_generated,
 )
 
@@ -254,4 +255,9 @@ def test_a_comparison_shifts_by_a_signed_sum(
 
 
 def test_interior_prefix_lookup() -> None:
-    assert_interior_prefix_lookup("Q-BAL", 115)
+    assert_interior_prefix_lookup("Q-BAL", 113)
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 1,190 chars as one lookup."""
+    assert_two_halves("Q-BAL", 138)

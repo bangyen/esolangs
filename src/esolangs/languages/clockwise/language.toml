@@ -15,16 +15,16 @@ labels = ["linear lookup"]
 qualification = "the ring is the table: one `!` per entry in a countdown row, and the index in the accumulator picks which one it is zero on, turning the pointer along that entry's own column; seven `.` an input build the index by Horner's rule, doubled between inputs by a two-row gadget that spends the accumulator as distance and buys back two per unit"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 136, "1" = 140, "2" = 148, "3" = 152, "4" = 156, "5" = 160, "6" = 168, "7" = 172 }, source_units = 285 }
+"00000001" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 158, "3" = 162, "4" = 166, "5" = 170, "6" = 186, "7" = 190 }, source_units = 284 }
 "00001100" = { commands_by_row = { "0" = 90, "1" = 90, "2" = 94, "3" = 94, "4" = 102, "5" = 102, "6" = 106, "7" = 106 }, source_units = 182 }
 "0000110000000111" = { commands_by_row = { "0" = 128, "1" = 128, "8" = 162, "15" = 182 }, source_units = 342 }
 "00110110" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 152, "3" = 156, "4" = 172, "5" = 176, "6" = 184, "7" = 188 }, source_units = 309 }
 "0110" = { commands_by_row = { "0" = 90, "1" = 94, "2" = 102, "3" = 106 }, source_units = 182 }
-"01101001" = { commands_by_row = { "0" = 136, "1" = 140, "2" = 148, "3" = 152, "4" = 156, "5" = 160, "6" = 168, "7" = 172 }, source_units = 285 }
-"0110100110010110" = { commands_by_row = { "0" = 234, "1" = 238, "2" = 254, "3" = 258, "4" = 270, "5" = 274, "6" = 258, "7" = 262, "8" = 286, "9" = 290, "10" = 274, "11" = 278, "12" = 258, "13" = 262, "14" = 278, "15" = 282 }, source_units = 393 }
+"01101001" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 174, "3" = 178, "4" = 182, "5" = 186, "6" = 170, "7" = 174 }, source_units = 282 }
+"0110100110010110" = { commands_by_row = { "0" = 200, "1" = 204, "2" = 212, "3" = 216, "4" = 228, "5" = 232, "6" = 240, "7" = 244, "8" = 236, "9" = 240, "10" = 248, "11" = 252, "12" = 216, "13" = 220, "14" = 228, "15" = 232 }, source_units = 385 }
 "1101001101101101" = { commands_by_row = { "0" = 230, "1" = 234, "2" = 242, "3" = 246, "4" = 222, "5" = 226, "6" = 234, "7" = 238, "8" = 270, "9" = 274, "10" = 282, "11" = 286, "12" = 262, "13" = 266, "14" = 274, "15" = 278 }, source_units = 454 }
 "11100001" = { commands_by_row = { "0" = 140, "1" = 144, "4" = 172, "7" = 188 }, source_units = 311 }
-"11111110" = { commands_by_row = { "0" = 136, "1" = 140, "2" = 148, "3" = 152, "4" = 156, "5" = 160, "6" = 168, "7" = 172 }, source_units = 283 }
+"11111110" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 158, "3" = 162, "4" = 166, "5" = 170, "6" = 186, "7" = 190 }, source_units = 282 }
 
 [ablations]
 archive_refs = [

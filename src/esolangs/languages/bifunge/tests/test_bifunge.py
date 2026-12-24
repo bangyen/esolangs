@@ -11,6 +11,7 @@ from esolangs.languages.bifunge._commands import Command
 from esolangs.languages.bifunge.interpreter import _Machine, _parse, run
 from esolangs.runtime.io import ScriptedIO
 from tests.proofs._locality import worst_commands
+from tests.support.generator_support import assert_two_halves
 from tests.support.prepared_support import check_split_factory_rejections
 from tests.support.witness_tables import SMALL_TABLES, row_bits, witnesses
 
@@ -141,3 +142,8 @@ def test_interleaved_combs_answer_every_row(m: int) -> None:
             for row in range(1 << n)
         ]
         assert "".join(answers) == table
+
+
+def test_two_halves_are_looked_up_one_after_the_other() -> None:
+    """One table of six inputs xor another: 22,865 chars as one lookup."""
+    assert_two_halves("Bifunge", 3_491)
