@@ -294,7 +294,7 @@ def check_state(actual, expected, code, scope_types):
     state = actual.state
     assert type(state) is NativeState
     assert type(state.frames) is tuple
-    assert type(state.scopes) is MappingProxyType
+    assert type(state.scopes).__name__ == "_ScopeStore"
     assert len(state.frames) == len(expected.state.frames)
     exact(state.bits, expected.state.bits)
     exact(state.reads, expected.state.reads)

@@ -12,6 +12,7 @@ from esolangs.languages.forbin.interpreter._scope import _NeedByte
 from esolangs.languages.forbin.interpreter._step import _advance
 from esolangs.languages.forbin.tests.forbin_support import run_program
 from esolangs.runtime.io import ScriptedIO
+from esolangs.runtime.persistent import chunked
 from esolangs.vm import run_until_halt_or_ancestor, run_until_halt_or_cycle
 from tests.interpreters.oracle_support import check_terminal
 from tests.support.event_io import EventIO
@@ -254,7 +255,7 @@ class TestSnapshotWithoutTheCycleDetector:
 
         from types import MappingProxyType
 
-        from esolangs.languages.forbin.interpreter._scope import _Closure
+        from esolangs.languages.forbin.interpreter._scope import _Closure, _ScopeStore
 
         def forbidden(*_args):
             raise AssertionError("cycle serializer reached accounting")
@@ -274,7 +275,8 @@ class TestSnapshotWithoutTheCycleDetector:
         probe._serials.clear()
         probe._next_serial = 10000
         assert probe.workspace_snapshot() == saved
-        ids = {key: 1000 + 17 * i for i, key in enumerate(reversed(probe.state.scopes))}
+        ids = {key: i for i, key in enumerate(reversed([*probe.state.scopes]))}
+        assert len(ids) > 1
 
         def moved(value):
             return (
@@ -293,11 +295,10 @@ class TestSnapshotWithoutTheCycleDetector:
             )
             for key, scope in reversed(tuple(probe.state.scopes.items()))
         }
-        scopes[90000] = next(iter(scopes.values()))
+        scopes[len(ids)] = scopes[0]
         frames = tuple(replace(f, scope=ids[f.scope]) for f in probe.state.frames)
-        probe.state = replace(
-            probe.state, scopes=MappingProxyType(scopes), frames=frames
-        )
+        store = _ScopeStore(chunked(scopes[i] for i in range(len(scopes))))
+        probe.state = replace(probe.state, scopes=store, frames=frames)
         probe._global_scope = ids[probe._global_scope]
         assert probe.workspace_snapshot() == saved
         while not probe.halted:
