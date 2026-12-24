@@ -353,3 +353,15 @@ def _check_first_essential_read() -> None:
 @pytest.mark.medium
 def test_two_classes_of_six_are_counted() -> None:
     assert_two_classes_of_six("Dimensional", 206)
+
+
+def test_a_chained_byte_lookup_prints_only_its_answer() -> None:
+    """The first table's bit, found in a byte, is carried on and not printed."""
+    rng = random.Random(7)
+    high, low = ([rng.randrange(2) for _ in range(size)] for size in (32, 16))
+    table = "".join(str(high[row >> 4] ^ low[row & 15]) for row in range(1 << 9))
+    program = dimensional(table)
+    assert any(tail in program for tail in ("Ā>8:ā", "ā>8:Ā"))
+    for row in range(0, 1 << 9, 37):
+        ran = run("dimensional", program, stdin="\n".join(f"{row:09b}") + "\n")
+        assert ran.unwrap().output == table[row]

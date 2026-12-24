@@ -17,7 +17,7 @@ A table symmetric in its essential inputs paints its answers by count; the
 index then steps by each bit read and never doubles.
 Where the leading inputs leave only two tables, one lookup finds which and a
 second moves along that bit as its first read, and so on down a chain
-(:func:`_split`; three xored fifths: 970 -> 602 chars).
+(:func:`_split`; three xored fifths: 970 -> 600 chars).
 A table that few states answer (:mod:`esolangs.generation.machine`) paints
 their moves and stands on the state's dimension (:func:`_walk`; n=12 two
 adjacent ones: 355 chars against 981).
@@ -409,6 +409,7 @@ def _chain_read(table: str, weights: Sequence[int], *, flip: bool) -> str:
         + f">{_PLANE}"
         + fetch
         + _byte_decode(weights[-3:], landings=_SWAPPED if flip else _LANDINGS)
+        + "."
     )
 
 
@@ -462,13 +463,14 @@ def _byte_read(weights: Sequence[int], *, flip: bool) -> str:
         _index_reads(weights[: kept[-3]])
         + f">{_PLANE}"
         + _byte_decode(weights[kept[-3] :], landings=_SWAPPED if flip else _LANDINGS)
+        + "."
     )
 
 
 def _byte_decode(weights: Sequence[int], *, landings: str) -> str:
-    """Print the bit of the byte here that the last three kept inputs pick.
+    """Stand on the bit of the byte here that the last three kept inputs pick.
 
-    ``landings`` are what the last halving's two cells print.
+    ``landings`` are what the last halving's two cells hold.
     """
     low, reads = 0, []
     for weight in weights:
@@ -478,7 +480,7 @@ def _byte_decode(weights: Sequence[int], *, landings: str) -> str:
             # S at P+(7:1) takes a; b and c are added twice and four times.
             reads.append(">7d" if low == 0 else f">9d[-<9{'+' * (1 << low)}>9]<9")
             low += 1
-    return f"{landings}{''.join(reads)}[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5."
+    return f"{landings}{''.join(reads)}[-<7{_HALVE}!8>9[-<9+>9]<9>7]<7{_HALVE}>5"
 
 
 def _index_reads(weights: Sequence[int]) -> str:
