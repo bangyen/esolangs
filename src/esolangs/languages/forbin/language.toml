@@ -10,17 +10,17 @@ admitted = 2026-08-14T11:00:53-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "inputs fill the registers in the best of four named orders; the last ones compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input; inputs that interchange only within classes share a weight, each class one digit of the index"
+qualification = "inputs fill the registers in the best of four named orders; the last ones compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input; inputs that interchange only within classes share a weight, each class one digit of the index; a loop reads an input and steps a small machine's state"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 19, "1" = 18, "2" = 18, "3" = 17, "4" = 18, "5" = 17, "6" = 17, "7" = 16 }, source_units = 147 }
+"00000001" = { commands_by_row = { "0" = 26, "1" = 25, "2" = 25, "3" = 24, "4" = 25, "5" = 24, "6" = 24, "7" = 23 }, source_units = 96 }
 "00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 139 }
 "00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 176 }
-"0110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2 }, source_units = 125 }
-"01101001" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 170 }
-"0110100110010110" = { commands_by_row = { "0" = 20, "1" = 22, "2" = 22, "3" = 22, "4" = 22, "5" = 22, "6" = 22, "7" = 24, "8" = 22, "9" = 22, "10" = 22, "11" = 24, "12" = 22, "13" = 24, "14" = 24, "15" = 24 }, source_units = 195 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 80 }
+"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 82 }
+"0110100110010110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 17, "9" = 17, "10" = 17, "11" = 17, "12" = 17, "13" = 17, "14" = 17, "15" = 17 }, source_units = 82 }
 "1101001101101101" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 237 }
-"11111110" = { commands_by_row = { "0" = 19, "1" = 18, "2" = 18, "3" = 17, "4" = 18, "5" = 17, "6" = 17, "7" = 16 }, source_units = 147 }
+"11111110" = { commands_by_row = { "0" = 26, "1" = 25, "2" = 25, "3" = 24, "4" = 25, "5" = 24, "6" = 24, "7" = 23 }, source_units = 96 }
 
 [schemes]
 folds_without_tree = true
@@ -128,9 +128,9 @@ tests = [
 
 [ablations.reused_construction_20261104]
 kind = "measurement"
-audited = 2026-11-05
+audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 145 }
+source = { unit = "chars", value = 139 }
 scale = 1
 budget = 10
 band = "fast"
@@ -148,3 +148,15 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.forbin.generator:forbin_request"
 notes = "Two column assignments per suffix level compute each unequal mask once. Equal halves reuse the child. One block argument supplies 4 to 64 answers. On 24 seeds per arity, source shrinks 34% at seven inputs and 40% at eight. The three-input corpus retains 46690 characters and 4096 commands. The ten-input seed drops from 3111 to 1332 characters. Across all 1024 rows, worst commands rise from 10 to 16 and peak bits from 133 to 251."
+
+[ablations.looped_reads_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "parity" }
+source = { value = 88, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.forbin.generator:forbin_request"
+notes = "An input cost 20 characters of the opening assignment and a call; a loop over a list of stars reads them for one an input. A few-state walk, a count over all inputs, and a walk of two halves with the first in a queue or a stack use it. Chars at n=8 / 10 / 12: parity 275 -> 86 / 315 -> 88 / 355 -> 90, majority 395 -> 145 / 495 -> 163 / 575 -> 181, palindromes 593 -> 388 / 1,220 -> 410 / 3,103 -> 430. The fixed 12-table benchmark scores 0.634, 8 tables shorter and none longer. 1,432 random tables: 311 shorter, none longer, 3,184 of their rows right, 38 of 38 flipped controls caught."

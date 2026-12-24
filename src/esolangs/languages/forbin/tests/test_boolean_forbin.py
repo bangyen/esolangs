@@ -13,6 +13,7 @@ import pytest
 import esolangs
 from esolangs.exceptions import HaltError
 from esolangs.generation.helpers import constant_span_test, subtree_ids
+from esolangs.generation.machine import machine
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.forbin import generator as boolean
 from esolangs.languages.forbin.generator import _BLOCK_WIDTHS, _Names
@@ -79,9 +80,11 @@ class TestForbinBoolean:
 
     def test_small_program_uses_one_character_variables(self) -> None:
         """The first 52 variables do not carry widening decimal suffixes."""
+        with patch.object(boolean, "machine", return_value=None):
+            program = boolean.forbin("01001011")
         targets = [
             line.split("=", 1)[0]
-            for line in boolean.forbin("01101001").splitlines()
+            for line in program.splitlines()
             if line.endswith("=(in 0);")
         ]
         assert targets
@@ -123,10 +126,11 @@ class TestForbinBoolean:
             boolean, "constant_span_test", lambda _table: lambda _left, _right: True
         )
         monkeypatch.setattr(boolean, "signed_sums", lambda _lookup: [])
+        monkeypatch.setattr(boolean, "machine", lambda _table: None)
         assert evaluate_generated("Forbin", "0010") == "0000"
 
     def test_block_width_is_raced_and_never_grows(self) -> None:
-        """The suffix lookup beats all five literal widths on an eight-input table.
+        """A walk beats all five literal widths on an eight-input table.
 
         Parity of the high six inputs, XOR the AND of the low two: parity
         itself is symmetric and counts.
@@ -136,7 +140,7 @@ class TestForbinBoolean:
         )
         program = boolean.forbin(parity)
         sizes = {b: len(_build(parity, None, b)) for b in _BLOCK_WIDTHS}
-        assert len(program) == 527 < min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
+        assert len(program) == 434 < min(sizes.values()) < sizes[max(_BLOCK_WIDTHS)]
         for row in (0, 1, 100, 255):
             assert run_forbin_boolean(program, list(format(row, "08b"))) == parity[row]
 
@@ -310,7 +314,7 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
             assert io.getvalue() == bit
             assert steps == (3 if options else 2)
             assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Forbin") == 43159
+    assert three_input_corpus_size("Forbin") == 41890
 
     from esolangs.languages.forbin.tests.forbin_support import (
         check_constructor_error_observations,
@@ -328,8 +332,8 @@ def test_constants_read_whole_bytes_then_print_inline() -> None:
 def test_two_numbers_are_tested_in_step() -> None:
     """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
     rules = (
-        (lambda a, b: a & b == 0, 798),
-        (lambda a, b: (a & b).bit_count() & 1, 1121),
+        (lambda a, b: a & b == 0, 497),
+        (lambda a, b: (a & b).bit_count() & 1, 623),
     )
     for rule, size in rules:
         table = "".join(
@@ -341,3 +345,31 @@ def test_two_numbers_are_tested_in_step() -> None:
         for row in range(0, 1 << 14, 1021):
             bits = [row >> (13 - i) & 1 for i in range(14)]
             assert artifact.evaluate(bits).answer == table[row]
+
+
+def test_looped_programs_answer_every_row() -> None:
+    """The routes that read in a loop, natural and wrapped, at every small arity."""
+    rng = random.Random(20261224)
+    for n in range(1, 7):
+        table = f"{rng.getrandbits(1 << n):0{1 << n}b}"
+        found = machine(table)
+        assert found is not None
+        counts = f"{rng.getrandbits(n + 1):0{n + 1}b}"
+        counted = "".join(counts[row.bit_count()] for row in range(1 << n))
+        paired = [*boolean._paired_walks(table, n)]
+        assert len(paired) == 2 * (n in (4, 6))
+        for answers, program in (
+            (counted, boolean._looped_count(counts, n)),
+            *((table, walk) for walk in (boolean._walk(found, n), *paired)),
+        ):
+            for text in (program, boolean._wrapped(program, 6)):
+                assert _evaluate("Forbin", text, inputs=n) == answers
+
+
+def test_palindromes_pair_the_first_input_with_the_last() -> None:
+    table = "".join(str(int(f"{x:012b}" == f"{x:012b}"[::-1])) for x in range(4096))
+    artifact = esolangs.generate("Forbin", table)
+    assert len(artifact.source) == 430
+    for row in (0, 1, 1365, 2048, 2049, 3315, 4095):
+        bits = [row >> 11 - i & 1 for i in range(12)]
+        assert artifact.evaluate(bits).answer == table[row], row

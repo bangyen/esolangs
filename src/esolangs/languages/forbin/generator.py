@@ -12,8 +12,11 @@ one place per set input (:func:`_counted`); inputs that interchange only
 within classes slide by a shared weight.  Where the leading inputs leave only
 two tables, a function returns which and a second tree reads that bit first
 (:func:`_split`).  A table that few states answer (:mod:`esolangs.generation.machine`)
-calls one transition function an input (:func:`_walk`; n=12 two adjacent ones:
-423 chars against 950).
+reads an input and steps the state in a loop (:func:`_walk`; n=12 two adjacent
+ones: 950 -> 191 chars), and one of two halves holds the first in a queue or a
+stack (:func:`_paired_walks`; n=12 palindromes: 3,103 -> 430).  A table
+symmetric in every input counts in a loop too (:func:`_looped_count`; n=12
+majority: 575 -> 181).
 
 Size:
     O(T) characters;
@@ -37,7 +40,7 @@ Decisions:
 import re
 from collections import Counter
 from collections.abc import Callable, Iterator, Sequence
-from itertools import count, islice, tee
+from itertools import count, islice, pairwise, tee
 from string import ascii_letters
 from typing import NamedTuple
 
@@ -169,10 +172,16 @@ def forbin(truth_table: str, width: int | None = None) -> str:
         split = _split(bit, m, rest, n)
         if len(split) < len(literal) and (width is None or grid_width(split) <= width):
             literal = split
+    looped = [*_paired_walks(truth_table, n)]
     if (found := machine(truth_table)) is not None:
-        walk = _walk(found, n)
-        if len(walk) < len(literal) and (width is None or grid_width(walk) <= width):
-            literal = walk
+        looped.append(_walk(found, n))
+    if (ones := symmetric_outputs(truth_table, n)) is not None:
+        looped.append(_looped_count(ones, n))
+    if width is not None:
+        # ``return`` does not fit the four columns that ``main`` does.
+        wrapped = [p if grid_width(p) <= width else _wrapped(p, width) for p in looped]
+        looped = [p for p in wrapped if grid_width(p) <= max(width, 4)]
+    literal = min([literal, *looped], key=len)
     suffix = mask_inputs(n)
     # Each mask argument needs a token and a delimiter even when every name fits
     # in one letter. Sparse, shared trees can already beat that minimum.
@@ -199,23 +208,51 @@ def _ranked(weights: Sequence[int], junk: str, bits: Sequence[str]) -> list[str]
     return [register.get(weight, junk) for weight in weights]
 
 
-def _walk(found: Machine, n: int) -> str:
-    """Return the program calling one transition function an input.
+def _times(passes: int) -> str:
+    """Return the head of a loop of ``passes`` passes; a ``*`` is 0, then 1."""
+    return f"for _:({','.join('*' * (passes // 2) + '0' * (passes % 2))})"
 
-    A state is held in binary, its first bit the answer.  The function
-    branches on the bit read and on the state and returns at each leaf.
+
+def _looped_count(counts: str, n: int) -> str:
+    """Return the program sliding the answers a place a set input, in a loop.
+
+    ``counts`` is the answer by ones in all ``n`` inputs.  Alternating ones
+    are a single bit flipped.
+    """
+    names = _forbin_names()
+    junk, bit, *cells = islice(names, 2 + len(counts))
+    if all(left != right for left, right in pairwise(counts)):
+        cells, counts = cells[:1], counts[:1]
+        step = f"{cells[0]}=!{cells[0]}"
+    else:
+        step = f"{','.join(cells[:-1])}={','.join(cells[1:])}"
+    return (
+        f"main{{{','.join(cells)}={','.join(counts)};"
+        f"{_times(n)}{{{_reads([bit], junk)}for _:1..{bit}{{{step}}}}}"
+        f"out 0,0,1,1,0,0,0,{cells[0]};}}"
+    )
+
+
+class _States(NamedTuple):
+    """A machine's state in ``cells``, its first bit the answer."""
+
+    cells: list[str]
+    start: str
+    #: The statements stepping the state by the input named to :func:`_states`.
+    step: str
+
+
+def _states(found: Machine, x: str, names: Iterator[str]) -> _States:
+    """Return a machine's state and its step, which branches on ``x`` and the state.
+
+    A leaf returns, so the step is a function's body.
     """
     ranked: Counter[bool] = Counter()
     ranks = []
     for answer in map(bool, found.answers):
         ranks.append((answer, ranked[answer]))
         ranked[answer] += 1
-    size = max(ranked.values())
-    names = _forbin_names()
-    junk = next(names)
-    bits = list(islice(names, n))
-    cells = list(islice(names, 1 + (size - 1).bit_length()))
-    function, x = next(names), next(names)
+    cells = list(islice(names, 1 + (max(ranked.values()) - 1).bit_length()))
     code = [
         (str(int(answer)), *format(rank, f"0{len(cells)}b")[1:])
         for answer, rank in ranks
@@ -228,13 +265,12 @@ def _walk(found: Machine, n: int) -> str:
         if to is not None
     }
 
-    def branch(prefix: tuple[str, ...]) -> list[str]:
+    def branch(prefix: tuple[str, ...]) -> str:
         under = {k: v for k, v in rows.items() if k[: len(prefix)] == prefix}
         if all(v == k[1:] for k, v in under.items()):
-            return ["return 0;"]
+            return "return 0;"
         if len(targets := set(under.values())) == 1:
-            values = ",".join(targets.pop())
-            return [f"{','.join(cells)}={values};return 0;"]
+            return f"{','.join(cells)}={','.join(targets.pop())};return 0;"
         one, zero = (
             branch((*prefix, bit))
             if any(k[: len(prefix) + 1] == (*prefix, bit) for k in under)
@@ -242,22 +278,50 @@ def _walk(found: Machine, n: int) -> str:
             for bit in "10"
         )
         if one is None or zero is None or one == zero:
-            return one or zero or []
-        return [f"for _:1..{tested[len(prefix)]}{{", *one, "}", *zero]
+            return one or zero or ""
+        return f"for _:1..{tested[len(prefix)]}{{{one}}}{zero}"
 
-    return "\n".join(
-        [
-            "main{",
-            _reads(bits, junk),
-            f"{','.join(cells)}={','.join(code[found.start])};",
-            f"{function} {x}{{",
-            *branch(()),
-            "}",
-            "".join(f"{function} {name};" for name in bits),
-            f"out 0,0,1,1,0,0,0,{cells[0]};",
-            "}",
-        ]
+    step = branch(()).removesuffix("return 0;")
+    return _States(cells, ",".join(code[found.start]), step)
+
+
+def _walk(found: Machine, n: int) -> str:
+    """Return the program reading an input and stepping a state, in a loop."""
+    names = _forbin_names()
+    junk, x, function = islice(names, 3)
+    cells, start, step = _states(found, x, names)
+    return (
+        f"main{{{','.join(cells)}={start};"
+        f"{function}{{{_reads([x], junk)}{step}}}{_times(n)}{{{function};}}"
+        f"out 0,0,1,1,0,0,0,{cells[0]};}}"
     )
+
+
+def _paired_walks(truth_table: str, n: int) -> Iterator[str]:
+    """Yield the walks taking a bit of either half a pass.
+
+    The first half waits in a queue, or in a stack for a table that pairs the
+    first input with the last.
+    """
+    half = n // 2
+    if n % 2 or half < 2:
+        return
+    for stack in (False, True):
+        first = range(half)[::-1] if stack else range(half)
+        order = [i for pair in zip(first, range(half, n), strict=True) for i in pair]
+        if (found := machine(read_at(truth_table, order, n))) is None:
+            continue
+        names = _forbin_names()
+        junk, *held = islice(names, 1 + half)
+        x, function, late = islice(names, 3)
+        cells, start, step = _states(found, x, names)
+        yield (
+            f"main{{{_reads(held[::-1] if stack else held, junk)}"
+            f"{','.join(cells)}={start};{function} {x}{{{step}}}"
+            f"{_times(half)}{{{_reads([late], junk)}{function} {held[0]};"
+            f"{function} {late};{','.join(held[:-1])}={','.join(held[1:])}}}"
+            f"out 0,0,1,1,0,0,0,{cells[0]};}}"
+        )
 
 
 def _split(bit: str, m: int, rest: str, n: int) -> str:
