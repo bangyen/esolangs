@@ -15,7 +15,7 @@ admitted = 2026-08-13T21:46:33-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; from five a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; where shorter, a shared route jumps through one table of subtable blocks a level, the block's index held in one register; a table symmetric in its essential inputs reads each into its own register, 0 or 1, so w = w * 1 + v always multiplies and the last register is a captured line number plus the count, which indexes the answers by count; inputs that interchange only within classes share a weight, each class one digit of the index"
+qualification = "an array subscript may name `lineNumber`, so a cell is addressed by the number of the line that writes it; from nine essential inputs a longer cell is built in one register and shifted to its row by a computed jump; from five a cell of plain bits is spelled by quotients, N = a q + b with a and b any constants, and halved to its row through fresh array cells, t // 2 being what is left of t and t - 1 once the odd one is cleared; a table symmetric in its essential inputs reads each into its own register, 0 or 1, so w = w * 1 + v always multiplies and the last register is a captured line number plus the count, which indexes the answers by count; inputs that interchange only within classes share a weight, each class one digit of the index"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 21, "1" = 21, "2" = 21, "3" = 21, "4" = 21, "5" = 21, "6" = 21, "7" = 21 }, source_units = 502 }
@@ -50,10 +50,22 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 3, rule = "parity" }
+source = { value = 524, unit = "chars" }
+seed = 0
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.collatz_multiverse.generator:collatz_multiverse_request"
+notes = "A jump table of subtable blocks a level (shared.py) removed: no program changes on some 740 tables at n=1..16, default, balanced and at widths 20, 40 and 60, among them narrow automata of 2 to 8 states at n=10..16, its witness narrow_automaton(16, 4, 1) included: few states walk since the state machine."
+
 [audits]
 blind_reimplementation = 2026-10-30
 docstring_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-28
+plain_rewrite = 2026-12-24
 trick_prototype = 2026-11-02
 
 [balance_growth]

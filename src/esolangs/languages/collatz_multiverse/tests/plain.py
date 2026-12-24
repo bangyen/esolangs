@@ -26,7 +26,6 @@ ROUTES = {
     "signed weights": ("signed_sums", ()),
     "horner cells": ("horner.horner_cells", None),
     "quotient cells": ("quotients.quotient_cells", None),
-    "shared subtrees": ("shared.shared_collatz_multiverse", None),
     "split": ("split_chains", ()),
     "state walk": ("machine", None),
 }

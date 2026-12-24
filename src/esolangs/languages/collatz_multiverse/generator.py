@@ -7,10 +7,8 @@ the cell width is a power of two near half that arity. Under a width
 request affine tables stream through two registers instead. A constant
 table reads every input and
 prints one constant, deriving its ASCII byte by signed halving with odd
-precursors. The shortest build over the essential inputs wins. The
-default build also races a shared route (shared.py): one table of
-subtable blocks a level, entered by a ``lineNumber`` jump on the block's
-index, and taken where strictly shorter.  From nine essential inputs it
+precursors. The shortest build over the essential inputs wins.  From nine
+essential inputs the default build
 races longer cells (horner.py), built digit by digit in one register and
 shifted to the row by a computed jump into a run of halvings, and from
 five it races cells of plain bits (quotients.py), spelled as ``a q + b``
@@ -29,9 +27,7 @@ an input (:func:`_cm_walk`; n=12 two adjacent ones:
 1,182 chars against 6,236).
 
 Size:
-    O(T) for packed tables, O(n) for affine ones; the shared route is
-    about six lines a subtable, so poly n on narrow tables
-    (narrow_automaton(16, 4, 1): 11,507 chars against the lookup's 14,390).
+    O(T) for packed tables, O(n) for affine ones.
     n=10 parity: 952 chars, n=10 and: 824 chars,
     n=10 random 1847: 5,412 chars. Constants use 23n+228+20bit chars;
     n=8 zero: 412 chars. n=16 random 1847: 115,939 chars.
@@ -761,13 +757,6 @@ def _program(plan: _CandidatePlan, width: int | None = None) -> str:
 
             cells = quotient_cells(plan.project(plan.essential), n, plan.essential)
             program = min(program, cells, key=len)
-        # The shared route races only the default build; ties keep the lookup.
-        from esolangs.languages.collatz_multiverse.shared import (
-            shared_collatz_multiverse,
-        )
-
-        shared = shared_collatz_multiverse(table)
-        program = shared if shared and len(shared) < len(program) else program
         splits = []
         for chain in split_chains(table, n):
             splits.append(_cm_split(chain))
