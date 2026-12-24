@@ -1,8 +1,9 @@
 r"""Walk a state machine over the inputs, one step in a three-row loop.
 
 State ``s`` is an odd code ``d``.  With ``c`` the character read, 48 or 49,
-the next state's code is ``N % (c + 2d)``: one ``N`` holds every move, by the
-Chinese remainder theorem.  Cells -1, 0 and 1 hold a counter, ``d`` and ``N``::
+the next state's code is ``N % (c + 2d)``: one ``N`` holds every move
+(:mod:`esolangs.generation.remainder`).  Cells -1, 0 and 1 hold a counter,
+``d`` and ``N``::
 
     "<d>><N>          \
     /<%$}<{\!  <n><</
@@ -15,11 +16,10 @@ Accepting codes come last, over half the largest, so ``d // T`` is the answer.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from itertools import count
-from math import gcd
 
 from esolangs.generation.machine import machine
 from esolangs.generation.projection import read_at
+from esolangs.generation.remainder import codes, residues
 from esolangs.runtime.memory import format_integer
 
 #: Read into the state's cell, take ``N`` by the modulus, count down.
@@ -28,27 +28,9 @@ _STEP = ">{,++{>{<}$%<("
 _WEST = 8
 
 
-def codes(states: int, accepting: int) -> list[int]:
-    """Return the states' codes, the accepting ones last.
-
-    The odd numbers from the least start on, each whose moduli ``2d + 48`` and
-    ``2d + 49`` share no factor but 2 with an earlier code's.  Odd codes agree
-    modulo 2, so every table of moves has its ``N``; it holds codes under the
-    least modulus.
-    """
-    for start in count(1, 2):
-        found: list[int] = []
-        moduli: list[int] = []
-        for code in range(start, 2 * start + 48, 2):
-            pair = (2 * code + 48, 2 * code + 49)
-            if all(gcd(one, old) <= 2 for one in pair for old in moduli):
-                found.append(code)
-                moduli += pair
-                if len(found) == states:
-                    if found[-1] < 2 * found[-accepting]:
-                        return found
-                    break
-    raise AssertionError  # pragma: no cover - the starts are unbounded
+def _separable(_rejecting: int, accepting: int, last: int) -> bool:
+    """Say whether some divisor takes the accepting codes to 1, the others to 0."""
+    return last < 2 * accepting
 
 
 def walked(table: str, essential: Sequence[int], arity: int) -> str | None:
@@ -63,19 +45,14 @@ def walked(table: str, essential: Sequence[int], arity: int) -> str | None:
         return None
     answers = [bool(answer) for answer in found.answers]
     order = sorted(range(len(answers)), key=answers.__getitem__)
-    ranked = codes(len(order), sum(answers))
+    ranked = codes(len(order), sum(answers), 48, _separable)
     code = dict(zip(order, ranked, strict=True))
-    number, product = 0, 1
-    for bit, row in enumerate(found.moves):
-        for state, to in enumerate(row):
-            if to is None:
-                continue
-            modulus = 2 * code[state] + 48 + bit
-            shared = gcd(product, modulus)
-            rest = modulus // shared
-            lift = (code[to] - number) // shared * pow(product // shared, -1, rest)
-            number += product * (lift % rest)
-            product *= rest
+    number = residues(
+        (2 * code[state] + 48 + bit, code[to])
+        for bit, row in enumerate(found.moves)
+        for state, to in enumerate(row)
+        if to is not None
+    )
     # The least divisor that keeps rejecting codes at 0 and accepting ones at 1.
     rejecting = len(order) - sum(answers)
     divisor = max(ranked[rejecting - 1] + 1, ranked[-1] // 2 + 1)

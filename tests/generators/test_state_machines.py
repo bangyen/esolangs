@@ -1,7 +1,11 @@
 """State machines found in tables, and the generators that walk them."""
 
+from itertools import combinations
+from math import gcd
+
 from esolangs.generation.machine import Machine, machine, machines
 from esolangs.generation.projection import read_at
+from esolangs.generation.remainder import codes, residues
 
 
 def _table(rule, n: int) -> str:
@@ -67,3 +71,24 @@ def test_a_sum_carries_one_bit_from_the_last_input() -> None:
         for row in range(1 << 2 * half):
             bits = [row >> (2 * half - 1 - i) & 1 for i in order]
             assert _answer(walk, bits) == (table[row] == "1")
+
+
+def test_one_number_holds_any_moves() -> None:
+    """Moduli share 2 at most, and codes are odd and below them all."""
+
+    def under_double(_rejecting: int, accepting: int, last: int) -> bool:
+        return last < 2 * accepting
+
+    for offset in (0, 48):
+        for states in range(2, 16):
+            for accepting in range(1, states):
+                found = codes(states, accepting, offset, under_double)
+                moduli = [2 * code + offset + bit for code in found for bit in (0, 1)]
+                assert len(found) == states
+                assert all(gcd(a, b) <= 2 for a, b in combinations(moduli, 2))
+                assert all(code % 2 for code in found)
+                assert found[-1] < min(moduli)
+                assert found[-1] < 2 * found[-accepting]
+        moves = [found[7 * k % states] for k in range(len(moduli))]
+        number = residues(zip(moduli, moves, strict=True))
+        assert [number % modulus for modulus in moduli] == moves

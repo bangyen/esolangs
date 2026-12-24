@@ -1,6 +1,6 @@
 """Tests for the Blindfolded Arithmetic Boolean generator."""
 
-from functools import cache
+from functools import cache, partial
 from math import log2
 
 import pytest
@@ -165,3 +165,39 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("Blindfolded Arithmetic", 1_325)
     # Three tables of four inputs xored: 1,163 chars as two lookups.
     assert_three_parts("Blindfolded Arithmetic", 971)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """The program runs twice to reach the start, then once an input."""
+    from esolangs.languages.blindfolded_arithmetic import generator as boolean
+    from esolangs.languages.blindfolded_arithmetic.interpreter import _Machine
+    from esolangs.languages.blindfolded_arithmetic.walk import walked
+
+    bases = {
+        boolean._POWERS[name]: partial(boolean._table_integer, name=name)
+        for name in boolean._NAMES
+    }
+    for rule, sizes in (
+        (lambda row: row & row >> 1 > 0, (293, 299)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (467, 473)),
+        # No state goes to the start on a 0: a code of its own leads the first run in.
+        (lambda row: row & 15 == 6, None),
+    ):
+        for n, size in zip((8, 12), sizes or (), strict=False):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            assert len(boolean.blindfolded_arithmetic(table)) == size
+        for n in (2, 4, 6):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            if len(set(table)) < 2:
+                continue
+            code = walked(table, n, bases)
+            assert code is not None
+            for row in range(1 << n):
+                io = ScriptedIO(f"{row + 1} 99")
+                machine = _Machine(code, io)
+                steps, state = measure_run(machine)
+                assert io.getvalue() == table[row]
+                assert io.reads == 1
+                assert steps == (n + 2) * (code.count(";") + 1) - 1
+                assert state.bits <= 512

@@ -1,6 +1,6 @@
 """Blindfolded Arithmetic Boolean program generator: shift the table by the row.
 
-Straight-line code, run once.  ``b`` is built as the integer whose bit ``r``
+Straight-line code, run once, or a walk.  ``b`` is built as the integer whose bit ``r``
 is row ``r``'s answer in the table read at the essential inputs, from the top
 down: ``b`` shifts left by one (``b=b+b``) or by a register holding a power of
 two, and registers are added or subtracted between shifts.  They hold 1, 2, 4
@@ -23,6 +23,11 @@ A rest that splits again takes another.
 prints it.  A constant run of 32 or more rows is D shifts by the largest
 register, done as one by its D-th power, squaring it and restoring it.
 
+A table few states answer may instead rerun the program once an input, each run
+taking the state to a remainder of one integer
+(:mod:`esolangs.languages.blindfolded_arithmetic.walk`; n=10 parity 407 -> 227
+chars, [ablations.state_machine]).
+
 Complementing a common prefix can move the contrasting rows to the low end
 of the packed integer. The shorter program wins.
 
@@ -30,7 +35,7 @@ Size:
     Theta(T) text, 8 or 9 instructions an essential input (5 to 7 inside
     a run) and one an ignored one; constants use 11 chars and two commands
     (workspace <= n+8 bits).
-    n=4 parity: 197 chars, n=10 parity: 407 chars.  A leading constant
+    n=4 parity: 197 chars, n=10 parity: 227 chars.  A leading constant
     half or quarter is free (the mirror puts it on top); a middle one quarter
     at n=16 takes 134,609 chars and a dense table 179,099.
 
@@ -71,6 +76,7 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.blindfolded_arithmetic.walk import walked
 from esolangs.runtime._program import Program
 
 type _Name = Literal["octal", "mixed"]
@@ -98,6 +104,7 @@ _OCTAL = _Base(
 )
 #: log2 of the d and e each base leaves, free until the lookup's ``e=a*a``.
 _POWERS = {"octal": (2, 3), "mixed": (6, 4)}
+_NAMES: tuple[_Name, ...] = ("octal", "mixed")
 #: Of the 12,936 register sets a seven-instruction setup reaches below 131,
 #: the one building random tables in the fewest instructions at n=7..12
 #: ([ablations.free_shifts]).
@@ -473,8 +480,13 @@ def blindfolded_arithmetic(truth_table: str) -> str:
     order = _reversed(truth_table, n)
     for tables in split_chains(order, n):
         best = min(best, _split(tables), key=len)
-    # Every instruction is five characters and a separator.
-    return ";".join(best)
+    code = ";".join(best)
+    walk = walked(
+        truth_table,
+        n,
+        {_POWERS[name]: partial(_table_integer, name=name) for name in _NAMES},
+    )
+    return code if walk is None else min(code, walk, key=len)
 
 
 def _reversed(table: str, n: int) -> str:
@@ -524,12 +536,11 @@ def _shortest(truth_table: str, n: int, *, held: int = 0) -> list[str]:
     projected = read_at(truth_table, essential, n)
     # A set bit costs an instruction: the complement or reversal may be shorter.
     candidates: list[list[str]] = []
-    names: tuple[_Name, ...] = ("octal", "mixed")
 
     def add(table: str, lookup: Callable[..., tuple[list[str], str]]) -> None:
         for flip in (False, True):
             bits = table.translate(str.maketrans("01", "10")) if flip else table
-            for base in names:
+            for base in _NAMES:
                 shift, counter = lookup(powers=_POWERS[base])
                 code = _table_integer(bits, base) + shift
                 candidates.append(_finish(code, counter, flip=flip, held=held > 0))

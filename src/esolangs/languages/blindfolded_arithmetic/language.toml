@@ -7,7 +7,7 @@ admitted = 2026-10-16T16:30:03-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "the table read at its essential inputs is one integer built from the top by shifts and signed register additions, and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer; reversing selected inputs changes only their divisors and races the plain build"
+qualification = "the table read at its essential inputs is one integer built from the top by shifts and signed register additions, and each essential bit of the row divides it by 1 or by 2^2^m, squared up from 2, so its low bit is the answer; reversing selected inputs changes only their divisors and races the plain build; a table few states answer reruns the program once an input, one remainder a step"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 26, "1" = 26, "2" = 26, "3" = 26, "4" = 26, "5" = 26, "6" = 26, "7" = 26 }, source_units = 155 }
@@ -63,7 +63,7 @@ construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 407
+size = 227
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
@@ -73,7 +73,7 @@ version = 3
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 
 [resource_evidence.execution]
-# Each of the program's assignments runs once.
+# Each of the program's assignments runs once; a walk's O(log n) run n + 2 times.
 growth = "linear"
 unit = "commands"
 
@@ -121,8 +121,8 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 [ablations.shared_divisor_runs]
 kind = "replay"
 baseline_revision = "5a877dad0794a41327857aa7badede0624c57e03"
-witness = { arity = 10, rule = "parity" }
-source = { before = 3257, after = 407, unit = "chars" }
+witness = { arity = 4, rule = "parity" }
+source = { before = 317, after = 197, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -140,3 +140,15 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
 notes = "The rows are cut into windows of 1 row (b=b+b) or as many as a power-of-two register shifts, each summed from signed registers with a carry out, by one shortest-path pass; 5, 16, 25 and 64 replace radix 32's 2, 8, 13 and 32 and its digit code. Random tables, old to new: 4.8% at n=6, 8.0% and 10.8% at n=7 and 8 (200 tables each), 13.4%, 14.9% and 17.0% at n=9, 10 and 12, still growing; n=10 parity 4,037 to 3,257. The registers are the cheapest of 12,936 sets a seven-instruction setup reaches below 131, at each of n=7, 8, 10 and 12 (notes/leads-20261220c/setup.cpp, rate.cpp). Carries past 2 save 0.3 instructions at n=8 for twice the generation time, which rises from 4 to 52 us a row."
+
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "d1efc44a3967ac925d3cac48dbc7eef370ba2f39"
+witness = { arity = 10, rule = "parity" }
+source = { before = 407, after = 227, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.blindfolded_arithmetic.generator:blindfolded_arithmetic_request"
+notes = "A table at most 15 states answer walks them, the program rerun once an input: i is an odd code d over the bits unread and a 1, the next code is N % (2d + bit), one N by the Chinese remainder theorem. Chars at n=6 / 8 / 10 / 12: two adjacent ones 491 -> 293, 851 -> 293, 1,691 -> 293, 3,671 -> 299; contains 101 509 -> 365, 1,055 -> 365, 2,435 -> 365, 6,371 -> 371; runs of ones by threes 509 -> 377, 1,001 -> 467, 2,765 -> 467, 10,451 -> 473; parity and AND at n=16 617 -> 233 and 545 -> 269. The same steps in line, seven commands an input, took 701, 755 and 893 at n=12. Ignored inputs are walked too: 168 tables with some at n=5..10 96,042 -> 75,198. Majority, a < b and carry are unchanged at n=12, and so are all 260 random tables of n=5..12. None of the 2,542 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/bacheck.py)."

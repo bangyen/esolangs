@@ -1,0 +1,8 @@
+"""Language-owned verification policy."""
+
+from esolangs.registry._certification import CertificationSpec
+
+CERTIFICATION = CertificationSpec(
+    # Parity is walked: 227 chars at n=8 and 10, so three rungs show no slope.
+    scaling_rungs=(10, 12),
+)

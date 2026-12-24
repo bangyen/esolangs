@@ -2,8 +2,6 @@
 
 import random
 import sys
-from itertools import combinations
-from math import gcd
 from unittest.mock import patch
 
 import pytest
@@ -12,7 +10,7 @@ import esolangs
 from esolangs.languages.super_snusp import generator as boolean
 from esolangs.languages.super_snusp.generator import balance_super_snusp, super_snusp
 from esolangs.languages.super_snusp.interpreter import _Machine
-from esolangs.languages.super_snusp.walk import codes, walked
+from esolangs.languages.super_snusp.walk import walked
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.support.analysis_support import assert_analysis_complement
@@ -338,12 +336,3 @@ def _check_walks() -> None:
                 io = ReadFirstIO(f"{row:0{n}b}", expected=n)
                 measure_run(_Machine(code.splitlines(), io))
                 assert io.getvalue() == table[row]
-    # Any moves have an N: moduli share 2 at most, codes are odd and below them.
-    for states in range(2, 16):
-        for accepting in range(1, states):
-            found = codes(states, accepting)
-            moduli = [2 * code + 48 + bit for code in found for bit in (0, 1)]
-            assert all(gcd(a, b) <= 2 for a, b in combinations(moduli, 2))
-            assert all(code % 2 for code in found)
-            assert found[-1] < min(moduli)
-            assert found[-1] < 2 * found[-accepting]
