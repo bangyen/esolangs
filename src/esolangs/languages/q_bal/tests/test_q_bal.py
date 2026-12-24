@@ -4,9 +4,11 @@ import sys
 
 import pytest
 
+import esolangs
 from esolangs import Language
 from esolangs.exceptions import HaltError, ProgramError
 from esolangs.languages.q_bal.interpreter import _Machine, run
+from esolangs.languages.q_bal.walk import walked
 from esolangs.runtime.io import ScriptedIO
 from tests.support.generator_support import (
     assert_interior_prefix_lookup,
@@ -234,20 +236,21 @@ def test_errors(code: str, error: type[Exception]) -> None:
 
 @pytest.mark.parametrize(
     ("places", "size", "form"),
-    [((7, 6, 5, 4), 55, "+15-in"), ((7, 5, 3, 1), 68, "+(1-in)\\8+in")],
+    [((7, 6, 5, 4), 55, "+15-in"), ((5, 3, 1), 52, "+(1-in)\\4+in")],
 )
 def test_a_comparison_shifts_by_a_signed_sum(
     places: tuple[int, ...], size: int, form: str
 ) -> None:
     """The second operand follows one minus; read in turn, its bits are negated."""
+    n = 2 * len(places)
 
     def less(row: int) -> bool:
         first = [row >> place & 1 for place in places]
         return first < [
-            row >> place & 1 for place in range(8)[::-1] if place not in places
+            row >> place & 1 for place in range(n)[::-1] if place not in places
         ]
 
-    table = "".join("01"[less(row)] for row in range(256))
+    table = "".join("01"[less(row)] for row in range(1 << n))
     source = Language("Q-BAL").generate(table).source
     assert len(source) == size
     assert form in source
@@ -261,3 +264,25 @@ def test_interior_prefix_lookup() -> None:
 def test_two_halves_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 1,190 chars as one lookup."""
     assert_two_halves("Q-BAL", 138)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """One step's line is queued an input; ignored ones queue their own."""
+    for rule, sizes in (
+        (lambda row: row & row >> 1 > 0, (58, 66)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (64, 72)),
+    ):
+        for n, size in zip((8, 12), sizes, strict=True):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            assert len(esolangs.generate("Q-BAL", table).source) == size
+        # The first input's reader must be the last line, ignored or not.
+        for n, kept in ((5, (0, 1, 2, 3, 4)), (6, (0, 2, 3, 5)), (6, (1, 2, 4))):
+            size = len(kept)
+            core = "".join(str(int(rule(row))) for row in range(1 << size))
+            code = walked(core, n, kept)
+            assert code is not None
+            for row in range(1 << n):
+                bits = f"{row:0{n}b}"
+                answer = core[int("".join(bits[i] for i in kept), 2)]
+                assert _out(code, "\n".join(bits) + "\n").strip() == answer

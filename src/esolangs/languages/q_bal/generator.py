@@ -19,6 +19,10 @@ is shifted by the sum less its least value (:func:`_signed`): a < b at n=12,
 923 -> 82 chars.  Where the leading inputs leave two tables, their own
 expression, bracketed, is the first input of the rest's (:func:`_split`).
 
+State walk (:mod:`.walk`).  A table that a machine of at most 15 states
+answers races one step's line, queued once an input in ``;``
+([ablations.state_machine]).
+
 A sparse integer is shorter as signed powers of two, its non-adjacent
 form ([ablations.signed_powers]): AND's is ``2^(T-1)``.
 The complement's program under ``1-`` races, as ``-`` binds looser than
@@ -54,6 +58,7 @@ from esolangs.generation.projection import (
     split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest, project_inputs
+from esolangs.languages.q_bal.walk import walked
 from esolangs.runtime._program import Program
 from esolangs.runtime.memory import format_integer
 
@@ -139,6 +144,8 @@ def _emit(projection: InputProjection) -> str:
         best = min(best, _summed(WeightedLookup(signs, signed.outputs)), key=len)
     for split in split_lookups(projection.weighted(), lambda one: len(_summed(one))):
         best = min(best, _split(split), key=len)
+    if walk := walked(table, n, tuple(kept)):
+        best = min(best, walk, key=len)
     prefix = background_prefixes(table) if len(table) >= 256 else ()
     for mask, _ in prefix:
         shifted = "".join(table[row ^ mask] for row in range(len(table)))

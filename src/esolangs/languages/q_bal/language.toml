@@ -10,7 +10,7 @@ admitted = 2026-11-17T19:00:00-05:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one attachment shifts the projected table integer by the row, shifts the answers by count by the count of ones for a table symmetric in its essential inputs (inputs that interchange only within classes share a weight, each class one digit of the row, and any table by the signed sum of its inputs where that is shorter), or sums the essential inputs for parity, then returns the remainder modulo two Complemented inputs can shift the contrasting prefix to the low end."
+qualification = "one attachment shifts the projected table integer by the row, shifts the answers by count by the count of ones for a table symmetric in its essential inputs (inputs that interchange only within classes share a weight, each class one digit of the row, and any table by the signed sum of its inputs where that is shorter), or sums the essential inputs for parity, then returns the remainder modulo two; complemented inputs can shift the contrasting prefix to the low end; a table few states answer walks them instead, one step's line queued an input in the program counter"
 
 [semantic_evidence]
 version = 1
@@ -46,12 +46,12 @@ version = 3
 construction = "esolangs.languages.q_bal.generator:q_bal_request"
 
 [resource_evidence.execution]
-# One attachment, run once.
+# One attachment, run once; a walk runs a line an input.
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# The program counter, {2} after the step, and the input cursor; the table
+# The program counter, a number an input at most, and the input cursor; the table
 # integer lives only inside the statement.
 growth = "poly n"
 unit = "bits"
@@ -63,6 +63,17 @@ unit = "characters"
 [ablations]
 version = 1
 archive_context = {}
+
+[ablations.state_machine]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 376, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.q_bal.generator:q_bal_request"
+notes = "A table at most 15 states answer walks them: ; is assigned one line number an input, so the step's line, the next states as an integer in base k, runs once each and the print after them. chars at n=6 / 8 / 10 / 12: two adjacent ones 56 -> 54, 108 -> 58, 216 -> 62, 480 -> 66; contains 101 60 -> 55, 131 -> 59, 316 -> 63, 870 -> 67; runs of ones by threes 61 -> 56, 131 -> 64, 377 -> 68, 1317 -> 72; row % 5 88 -> 70 and paired ANDs 97 -> 78 at n=12. Numbering the states otherwise saves at most 2 chars on these five. Random tables are unchanged and none of 2,374 tables grew; the 122 changed ones answer every row checked and miss each flipped one (notes/machine-screen/qcheck.py). The witness rules name no table that walks; _check_walks in the language's test pins two."
 
 [ablations.integer_lookup_20261117]
 kind = "measurement"
