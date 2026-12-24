@@ -31,7 +31,6 @@ def plain(table: str) -> str:
 
 ROUTES = {
     "fall-through parents": ("_owner_family", False),
-    "counts": ("counted_outputs", None),
     "class counts": ("counted_lookup", None),
     "signed weights": ("signed_lookups", []),
     "split": ("split_tables", ()),

@@ -9,9 +9,7 @@ the low levels (only 4 distinct 2-row subtrees exist, 16 at the next level).
 All n inputs are read; only essential ones are normalized. Strict majority
 and fixed thresholds 3..6 give each shared node a fall-through parent
 ([ablations.fallthrough_owner_families_20261102]); other tables keep DFS order.
-A table symmetric in its essential inputs also races a count: every set
-input decrements one cell, which picks the output (:class:`_CountedBuilder`).
-Inputs the table cannot tell apart otherwise decrement a cell a class, tested
+Inputs the table cannot tell apart decrement a cell a class, tested
 in turn (:class:`_ClassedBuilder`).  Or they weigh a signed sum, counted down
 in one cell (:class:`_SignedBuilder`).  Where few states read the inputs one
 at a time, one loop walks them (:class:`_WalkBuilder`).
@@ -35,7 +33,6 @@ from esolangs.generation.helpers import (
 )
 from esolangs.generation.lookup import (
     constant_output,
-    counted_outputs,
     symmetric_outputs,
 )
 from esolangs.generation.machine import Machine, machine, ranked
@@ -90,10 +87,7 @@ def decleq(truth_table: str) -> str:
     if _owner_family(reduced, len(essential)):
         owned = _OwnerBuilder(reduced, n, essential).build()
         tree = min(owned, tree, key=len)
-    if outputs := counted_outputs(reduced, len(essential)):
-        counted = _CountedBuilder(reduced, n, essential, outputs).build()
-        tree = min(tree, counted, key=len)
-    elif (classed := counted_lookup(input_weights(truth_table, n))) is not None:
+    if (classed := counted_lookup(input_weights(truth_table, n))) is not None:
         counted = _ClassedBuilder(reduced, n, essential, classed).build()
         tree = min(tree, counted, key=len)
     for signed in signed_lookups(input_weights(truth_table, n)):
@@ -286,45 +280,8 @@ class _OwnerBuilder(_CodeBuilder):
             self.mem[address] = addresses[key]
 
 
-class _CountedBuilder(_CodeBuilder):
-    """Count the set inputs down in one cell and branch on what is left.
-
-    ``x x skip`` passes a 0; ``K K top`` then decrements the counter.  ``K``
-    starts at ``h``, the lowest count of the top run of equal outputs, so
-    that decrement jumps to the run's gadget once the count reaches ``h``.
-    Past the inputs ``K = h - count >= 1``: ``h - 1`` more decrements jump
-    in turn for counts ``h - 1`` down to 1, and count 0 is a plain jump.
-    Two instructions an input more than a chain of tests, one a low count.
-    """
-
-    def __init__(self, truth_table: str, n: int, routes: list[int], outputs: str):
-        super().__init__(truth_table, n, routes)
-        self.outputs = [_OUT_ONE if bit == "1" else _OUT_ZERO for bit in outputs]
-
-    def node(self, level: int, row: int) -> None:
-        """Emit the counting tests, the countdown and the counter cell."""
-        assert (level, row) == (0, 0)
-        low = self.m
-        while low and self.outputs[low - 1] == self.outputs[self.m]:
-            low -= 1
-        decrements: list[int] = []
-        for i in self.routes:
-            rc = self.read_cells[i]
-            self.emit(rc, rc, self.pc() + 6)
-            decrements.append(self.pc())
-            self.emit(0, 0, self.outputs[self.m])
-        for count in range(low - 1, 0, -1):
-            decrements.append(self.pc())
-            self.emit(0, 0, self.outputs[count])
-        self.emit(0, 0, self.outputs[0])
-        counter = self.pc()
-        for at in decrements:
-            self.mem[at] = self.mem[at + 1] = counter
-        self.mem.append(low)  # never run: every path above jumps away
-
-
 class _SignedBuilder(_CodeBuilder):
-    """:class:`_CountedBuilder` over a sum of signed weights.
+    """Count a sum of signed weights down in one cell and branch on what is left.
 
     A weight, and a run of equal outputs, is counted down in its own cell:
     three instructions whatever its size, unrolled where that is no longer.
