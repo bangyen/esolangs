@@ -8,6 +8,7 @@ import pytest
 
 import esolangs
 from esolangs.languages.monotonic_boolfuck import generator
+from esolangs.languages.monotonic_boolfuck.walk import walks
 from scripts.benchmark import WrittenState
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.cli_support import call_main
@@ -18,6 +19,7 @@ from tests.support.generator_support import (
     assert_two_halves,
     three_input_corpus_size,
 )
+from tests.support.held_walks import check_walks
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -83,6 +85,7 @@ def _check_constants() -> None:
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
     assert three_input_corpus_size("Monotonic Boolfuck") == 18889
+    check_walks("Monotonic Boolfuck", walks, 4)
 
 
 def _check_shared_non_symmetric_subtable() -> None:

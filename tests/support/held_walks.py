@@ -1,11 +1,13 @@
-"""Walks over inputs held on a brainfuck tape, run row by row."""
+"""Walks over inputs held on a tape, run row by row."""
+
+from collections.abc import Callable, Iterable, Iterator
 
 import esolangs
 from esolangs.generation.held_walk import held_walks
 
 
-def check_held_walks(language: str) -> None:
-    """Odd counts, ignored inputs."""
+def _tables() -> Iterator[tuple[int, str]]:
+    """Yield two numbers' tables: even and odd counts, then ignored inputs."""
     # a & b shares a bit, a < b, a's ones not in b are 0 mod 3.
     rules = (
         lambda a, b: a & b != 0,
@@ -23,10 +25,27 @@ def check_held_walks(language: str) -> None:
                     for part in (bits[:half], bits[half:])
                 )
                 table += str(int(rule(a, b)))
-            orders = [*held_walks(table, n)]
-            assert len(orders) == 3
-            for walks in orders:
-                program = min(walks, key=len) + ">++++++[<++++++++>-]<."
-                for row in range(1 << n):
-                    result = esolangs.run(language, program, stdin=f"{row:0{n}b}")
-                    assert result.unwrap().output == table[row], (table, row)
+            yield n, table
+
+
+def check_walks(
+    language: str, walks: Callable[[str, int], Iterable[str]], count: int
+) -> None:
+    """Run each of the ``count`` programs ``walks`` gives a table on every row."""
+    for n, table in _tables():
+        programs = [*walks(table, n)]
+        assert len(programs) == count
+        for program in programs:
+            for row in range(1 << n):
+                result = esolangs.run(language, program, stdin=f"{row:0{n}b}")
+                assert result.unwrap().output == table[row], (table, row)
+
+
+def check_held_walks(language: str) -> None:
+    """Check brainfuck's three orders."""
+
+    def programs(table: str, n: int) -> Iterator[str]:
+        for walks in held_walks(table, n):
+            yield min(walks, key=len) + ">++++++[<++++++++>-]<."
+
+    check_walks(language, programs, 3)

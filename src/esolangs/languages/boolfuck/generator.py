@@ -24,7 +24,8 @@ Where the leading inputs leave only two tables, a first walk finds which, and
 a branch stores that one for the later inputs to walk.
 A rest that splits again takes another.
 Where few states read the inputs one at a time, a loop walks them
-(:mod:`.walk`): n=12 two adjacent ones 3,377 -> 180 chars.
+(:mod:`.walk`): n=12 two adjacent ones 3,377 -> 180 chars,
+or over inputs held first, two numbers' halves in step.
 Tree R prints as bit 0 of the answer byte; bits 1..3
 print from a cleared flag cell, 4..5 after flipping it, 6..7 cleared
 again: ``'0'``/``'1'`` in exactly 8 prints.

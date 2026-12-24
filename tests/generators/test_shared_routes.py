@@ -29,7 +29,8 @@ _RULES = {
 }
 _SIZES = {
     "held": """
-    brainfuck: 191; Circlefuck: 245; oBrainfuck: 221; ROTfuck: 387
+    Boolfuck: 304; brainfuck: 191; Circlefuck: 245; Monotonic Boolfuck: 535;
+    oBrainfuck: 221; ROTfuck: 387
     """,
     "halves": """
     3x: 548; 6-5: 897; _@/": 2858; A Painter Ant: 2046; Algebraic Programming

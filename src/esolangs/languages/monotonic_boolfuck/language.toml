@@ -8,7 +8,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared subtables occupy tape blocks selected by the pointer; from five inputs a tree over the first inputs writes one word of rows and one reader jumps inside it; one loop walks a small state machine over the inputs"
+qualification = "shared subtables occupy tape blocks selected by the pointer; from five inputs a tree over the first inputs writes one word of rows and one reader jumps inside it; one loop walks a small state machine over the inputs, their halves in step if shorter"
 
 
 [generator_sizes]

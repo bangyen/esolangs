@@ -25,7 +25,8 @@ leading inputs leave only two tables, a flat tape finds which and stands for the
 first read of a tree over two words.
 A rest that splits again takes another.
 Where few states read the inputs one at a time, a loop walks them
-(:mod:`.walk`): n=12 two adjacent ones 2,425 -> 306 chars.
+(:mod:`.walk`): n=12 two adjacent ones 2,425 -> 306 chars,
+or over inputs held first, two numbers' halves in step.
 
 Size:
     Ceiling in T = 2^n: 5T + 13n + 10 - Z chars at n=2..4 (stride-2 tape

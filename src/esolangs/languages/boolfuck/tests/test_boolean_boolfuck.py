@@ -4,6 +4,7 @@ import pytest
 
 import esolangs
 from esolangs.debugger import make_vm
+from esolangs.languages.boolfuck.walk import walks
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from scripts.docs.evidence import construction_boundaries
@@ -15,6 +16,7 @@ from tests.support.generator_support import (
     constant_programs,
     three_input_corpus_size,
 )
+from tests.support.held_walks import check_walks
 
 
 @pytest.mark.medium
@@ -26,6 +28,7 @@ def test_program_stays_within_the_command_bound(table) -> None:
         _check_zero_guard()
     if table == "00000000":
         _check_constants()
+        check_walks("Boolfuck", walks, 4)
     program, bound = boolfuck(table), _command_bound(3)
     for row, expected in enumerate(table):
         machine = make_vm("Boolfuck", program, stdin=f"{row:03b}")

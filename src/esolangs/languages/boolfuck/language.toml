@@ -16,7 +16,7 @@ bf_derivative = true
 
 [proof_status]
 labels = ["tree"]
-qualification = "complete bytes feed a stored lookup walked by the inputs, a flip-only tree, normalized AND/XOR gates, an affine accumulator or a stream of the outputs by a count a class of interchangeable inputs, and one loop walks a small state machine over the inputs; zero subtrees omit dead flags"
+qualification = "complete bytes feed a stored lookup walked by the inputs, a flip-only tree, normalized AND/XOR gates, an affine accumulator or a stream of the outputs by a count a class of interchangeable inputs, and one loop walks a small state machine over the inputs, their halves in step if shorter; zero subtrees omit dead flags"
 evidence = "docs/proofs/boolfuck-gates.md"
 
 [generator_sizes]
