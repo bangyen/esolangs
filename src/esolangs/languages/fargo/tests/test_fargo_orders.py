@@ -3,8 +3,9 @@
 from collections.abc import Callable
 
 import esolangs
+from esolangs.generation.decision import folding_orders
 from esolangs.generation.projection import WeightedLookup
-from esolangs.languages.fargo.generator import _counted_program, _orders
+from esolangs.languages.fargo.generator import _counted_program
 from tests.support.execution import run_observed as run
 
 #: Rules of two halves a and b of six inputs, and their sizes.
@@ -33,10 +34,10 @@ def test_two_numbers_are_read_in_step() -> None:
 
 
 def test_an_order_must_fold_a_tenth_more() -> None:
-    assert len(_orders(_halves(lambda a, b: a < b, 4), 8)) > 1
+    assert len(folding_orders(_halves(lambda a, b: a < b, 4))) > 1
     # Parity's diagram is the same in every order.
     parity = "".join("01"[row.bit_count() & 1] for row in range(256))
-    assert _orders(parity, 8) == [list(range(8))]
+    assert folding_orders(parity) == [list(range(8))]
 
 
 def test_nine_weights_keep_their_parameters() -> None:

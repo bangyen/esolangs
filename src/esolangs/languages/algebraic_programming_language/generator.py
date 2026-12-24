@@ -20,8 +20,10 @@ Size:
     1847: 472 chars. Constants: n + 2 chars.
 
 Decisions:
-    A greedy input order saves 4.8% at n=8, under the 10% bar, so the order
-    stays the identity. Width layouts retain the inline tree beside the
+    Diagrams split in the best of up to four named orders
+    (:func:`~esolangs.generation.decision.folding_orders`): n=12 a & b == 0
+    965 -> 133 chars.  A greedy order saves 4.8% on random n=8 tables, under
+    the 10% bar.  Width layouts retain the inline tree beside the
     reduced diagram since ``!`` sharing grew XOR-like n=3 tables by 1-3
     characters.
 """
@@ -35,7 +37,6 @@ from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import (
     _validate_truth_table,
     constant_span_test,
-    in_input_order,
     short_name,
 )
 from esolangs.generation.lookup import symmetric_outputs
@@ -82,12 +83,16 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
         if width is None or len(literal) <= width:
             return literal
     if width is not None:
-        return in_input_order(
-            truth_table, lambda table, perm: _apl_narrow_layout(table, perm, width)[0]
+        return min(
+            (_apl_narrow_layout(*split, width)[0] for split in _splits(truth_table, n)),
+            key=lambda program: (max(grid_width(program), width), len(program)),
         )
     diagram = min(
-        in_input_order(truth_table, _apl_shared_ordered),
-        _complemented(truth_table, n),
+        (
+            build(*split)
+            for split in _splits(truth_table, n)
+            for build in (_apl_shared_ordered, _complemented)
+        ),
         key=len,
     )
     used = essential_inputs(truth_table, n)
@@ -110,6 +115,14 @@ def algebraic_programming_language(truth_table: str, width: int | None = None) -
     return diagram
 
 
+def _splits(table: str, n: int) -> list[tuple[str, tuple[int, ...]]]:
+    """Return the table read in each order worth testing, and that order."""
+    return [
+        (read_at(table, order, n), tuple(order))
+        for order in decision.folding_orders(table)
+    ]
+
+
 def _counted(counts: str, used: Sequence[int], n: int) -> str:
     """Return the program reading bit ``sum`` of the answers by count.
 
@@ -127,11 +140,11 @@ def _counted(counts: str, used: Sequence[int], n: int) -> str:
     return min(called, inline, key=len)
 
 
-def _complemented(table: str, n: int) -> str:
+def _complemented(table: str, perm: tuple[int, ...]) -> str:
     """The complement's diagram under ``1-(...)``: ``&`` and ``|`` yield 0 or 1."""
     flipped = table.translate(str.maketrans("01", "10"))
-    *lines, last = in_input_order(flipped, _apl_shared_ordered).split("\n")
-    prefix = _reads(n, "&") + "|"
+    *lines, last = _apl_shared_ordered(flipped, perm).split("\n")
+    prefix = _reads(len(perm), "&") + "|"
     return "\n".join([*lines, f"{prefix}1-({last.removeprefix(prefix)})"])
 
 
@@ -624,13 +637,13 @@ def _apl_short_operators(table: str, selectors: list[str], inputs: int) -> str:
 
 def balance_apl(table: str, default: str) -> str:
     """Compare reachable frame-budget and short-definition fit transitions."""
-    perm = tuple(range(len(table).bit_length() - 1))
-    layouts = _WidthLayouts(table, perm)
     candidates = [default]
-    width: int | None = 1
-    while width is not None:
-        program, width = layouts.layout(width)
-        candidates.append(program)
+    for split in _splits(table, len(table).bit_length() - 1):
+        layouts = _WidthLayouts(*split)
+        width: int | None = 1
+        while width is not None:
+            program, width = layouts.layout(width)
+            candidates.append(program)
     return min(candidates, key=balance_score)
 
 

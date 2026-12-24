@@ -12,10 +12,12 @@ bytes on the stack (:func:`_symmetric`).  Inputs that interchange only
 within classes share a weight and pick among one answer a tuple of class
 counts.
 
-Formulas split in input order. Shared residuals retain ordered input
-positions, and a command budget preserves the execution cap. Existing
-diagram/formula routes protect structured classes, including linear parity;
-the alphabet bounds both stored-input routes. See the 2026-11-02 ablations.
+Formulas hold their inputs in variables, so they split in the best of up to
+four orders (:func:`folding_orders`; n=12 a & b == 0: 893 -> 185 chars). Shared
+residuals retain ordered input positions, and a command budget preserves the
+execution cap. Existing diagram/formula routes protect structured classes,
+including linear parity; the alphabet bounds both stored-input routes. See the
+2026-11-02 ablations.
 
 Size:
     O(n) for symmetric tables, O(T) for random ones; n=10 parity: 22 chars,
@@ -29,7 +31,7 @@ from collections.abc import Callable, Sequence
 from string import ascii_lowercase
 from typing import NamedTuple
 
-from esolangs.generation.decision import decision_layers
+from esolangs.generation.decision import decision_layers, folding_orders
 from esolangs.generation.helpers import (
     _ASCII_ZERO,
     _validate_truth_table,
@@ -84,10 +86,13 @@ def false(truth_table: str, width: int | None = None) -> str:
         projected = read_at(truth_table, ess, n)
         # The complement build trades 1 char (``~`` on the body) for the
         # cheap polarity of the combines, which favour a clear cofactor.
-        for flip_out in (False, True):
-            expression = _expression(projected, n, ess, flip_out=flip_out)
-            if len(expression) < len(program):
-                program = expression
+        for order in folding_orders(projected):
+            split = read_at(projected, order, len(ess))
+            tested = [ess[i] for i in order]
+            for flip_out in (False, True):
+                expression = _expression(split, n, tested, flip_out=flip_out)
+                if len(expression) < len(program):
+                    program = expression
         # [ablations.literal_lookup_build_trick_20261102]; existing routes
         # protect their structured classes, including linear parity.
         literal = _lookup(projected, n, ess)
@@ -312,12 +317,12 @@ def _expression(
     Each essential input is read, bit-extracted and stored
     (``^1&x:``, 5 chars); each remaining input is drained (``^%``,
     2 chars).  The body is a Boolean formula over the stored bits,
-    split in physical order over the table projected onto its essential
-    inputs. Equal halves drop the input. A constant half gives a literal,
-    AND or OR, and complementary nonconstant halves use xor (``+1&``).
-    Other pairs take ``A x;[%B]?``. Variable letters are
-    the inputs' own positions. The xor masks with a literal so it also works
-    when variable references are string keys.
+    split in the order of ``ess``, the inputs ``projected`` is read in. Equal
+    halves drop the input. A constant half gives a literal, AND or OR, and
+    complementary nonconstant halves use xor (``+1&``). Other pairs take
+    ``A x;[%B]?``. Variable letters are the inputs' own positions. The xor
+    masks with a literal so it also works when variable references are string
+    keys.
 
     Each combine leaves a bit because reads store bits, and the conditional
     selects between two bit-valued bodies. ``flip_out`` builds the complement

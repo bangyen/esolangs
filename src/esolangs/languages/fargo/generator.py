@@ -1,18 +1,18 @@
 """Fargo Boolean program generator: the algebraic normal form, factored.
 
 ``@ i`` returns the ``i``th bit of the input number, so no routing is needed:
-``f(x) = c0 XOR (c1 & x0) XOR ...`` with coefficients from the Möbius
-transform (:func:`anf.anf_coefficients`, Theta(log T) coefficients per word).
-Each variable is factored as ``p = p0 ^ (x & p1)``, so every coefficient
-appears at most once.  The order only renames the ``@`` literals: the inputs as
-given race their halves in step, each from either end (:func:`_orders`; n=12
-a < b: 1,304 -> 180 chars).  A node keeps its 0-arm (Davio0) unless the 1-arm is the
-constant one (``f0 | x``).  The program is
-``% 0 <expression>`` then ``$``; zero emits ``$``, one sets bit zero first.  Input
-``i`` (most-significant-first) is bit ``n - 1 - i`` of the one line read
-before execution -- the only place the mapping appears.  A repeated node gets a
-shared definition where that is shorter (:func:`_packed_program`); the inline
-form stays a candidate on every fitting path.
+``f(x) = c0 XOR (c1 & x0) XOR ...`` with coefficients from the Möbius transform
+(:func:`anf.anf_coefficients`, Theta(log T) coefficients per word). Each
+variable is factored as ``p = p0 ^ (x & p1)``, so every coefficient appears at
+most once. The order only renames the ``@`` literals: the inputs as given race
+their halves in step, each from either end (:func:`folding_orders`; n=12 a < b:
+1,304 -> 180 chars). A node keeps its 0-arm (Davio0) unless the 1-arm is the
+constant one (``f0 | x``). The program is ``% 0 <expression>`` then ``$``; zero
+emits ``$``, one sets bit zero first. Input ``i`` (most-significant-first) is
+bit ``n - 1 - i`` of the one line read before execution -- the only place the
+mapping appears. A repeated node gets a shared definition where that is shorter
+(:func:`_packed_program`); the inline form stays a candidate on every fitting
+path.
 
 Where two inputs interchange, a word of answers by class count, halved
 once for each set input, races it (:func:`_counted_program`): majority at
@@ -50,14 +50,13 @@ from math import isqrt
 from string import ascii_lowercase
 
 from esolangs.generation import anf
-from esolangs.generation.decision import reduced_diagram
+from esolangs.generation.decision import folding_orders
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, short_name
 from esolangs.generation.projection import (
     WeightedLookup,
     counted_lookups,
     input_weights,
-    named_orders,
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -230,26 +229,10 @@ class _Expression:
         return f"% 0 {self.text}\n$\n"
 
 
-def _orders(truth_table: str, n: int) -> list[list[int]]:
-    """Return the given input order, and the named ones that fold a tenth more.
-
-    ``@ i`` reads any bit, so an expression may split on the inputs in any
-    order.  Random tables' diagrams differ by less, and packing those orders
-    moved balanced sides by up to 7% either way.
-    """
-    given, *others = named_orders(range(n))
-    nodes = len(reduced_diagram(truth_table, n)[0])
-    return [given] + [
-        order
-        for order in others
-        if 10 * len(reduced_diagram(read_at(truth_table, order, n), n)[0]) <= 9 * nodes
-    ]
-
-
 def _expression_program(truth_table: str, n: int) -> tuple[_Expression, str]:
     """Return the chosen expression and the packed program used to price it."""
     texts = []
-    for order in _orders(truth_table, n):
+    for order in folding_orders(truth_table):
         table = read_at(truth_table, order, n)
         at = tuple(n - 1 - i for i in reversed(order))
         flip = table.translate(str.maketrans("01", "10"))

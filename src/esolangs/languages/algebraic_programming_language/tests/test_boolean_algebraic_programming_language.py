@@ -48,7 +48,7 @@ class TestAlgebraicProgrammingLanguage:
         assert_analysis_complement(
             "Algebraic Programming Language", "decision.complemented_diagram"
         )
-        assert_analysis_complement("Algebraic Programming Language", "read_at", width=1)
+        assert_analysis_complement("Algebraic Programming Language", "read_at")
         assert {"_Key", "_Ref", "subtree_ids"}.isdisjoint(vars(boolean))
         for n in (1, 2):
             for table in ("".join(t) for t in itertools.product("01", repeat=2**n)):
@@ -251,8 +251,8 @@ class TestAlgebraicProgrammingLanguageShapes:
         )
         three = [f"{value:08b}" for value in range(256)]
         for tables, before, after in (
-            (three, 16665, 7743),
-            (five_input_sample(), 44999, 13184),
+            (three, 16665, 7299),
+            (five_input_sample(), 44999, 13183),
         ):
             inline = [
                 len(_apl_tree_ordered(t, tuple(range(len(t).bit_length() - 1))))
@@ -302,7 +302,7 @@ def test_apl_elementary_floor_and_corpus_size() -> None:
             len(boolean.algebraic_programming_language(format(v, "08b"), 1))
             for v in range(256)
         )
-        == 19968
+        == 19012
     )
 
 
@@ -480,3 +480,21 @@ def test_a_symmetric_table_reads_one_bit_of_its_answers_by_count() -> None:
         program = boolean.algebraic_programming_language(table)
         for row in range(16):
             assert _run_apl(program, list(format(row, "04b"))) == table[row] + "\n"
+
+
+def test_two_numbers_are_tested_in_step() -> None:
+    """Whether a and b share no bit, then the parity of a & b, inputs 0 and 7 idle."""
+    rules = (
+        (lambda a, b: a & b == 0, 135),
+        (lambda a, b: (a & b).bit_count() & 1, 144),
+    )
+    for rule, size in rules:
+        table = "".join(
+            "01"[bool(rule(row >> 7 & 63, row & 63))] for row in range(1 << 14)
+        )
+        artifact = esolangs.generate("Algebraic Programming Language", table)
+        assert len(artifact.source) == size
+        # 1,021 is odd, so the rows meet both values of every input.
+        for row in range(0, 1 << 14, 1021):
+            bits = [row >> (13 - i) & 1 for i in range(14)]
+            assert artifact.evaluate(bits).answer == table[row]
