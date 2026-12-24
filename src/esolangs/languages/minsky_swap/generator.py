@@ -20,6 +20,9 @@ per input jumps to a ladder setting the child; it ships when shorter
 tables, one diagram finds which and a second reads that bit first
 (:func:`_split`).
 
+A table few states answer races a walk whose inputs share one cascade
+(:mod:`.walk`): runs of 1s by threes at n=12 518 -> 253 chars.
+
 Size:
     O(T): one ``~`` per 2, 4 or 8 rows; n=8 random 1847: 535 chars, n=10
     random 1847: 1,498 chars, n=12 random 1847: 4,801 chars. Constants:
@@ -39,10 +42,12 @@ from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.grid import grid_width
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import de_bruijn
+from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
     input_weights,
+    read_at,
     signed_lookups,
     split_tables,
     symmetric_lookup,
@@ -56,6 +61,7 @@ from esolangs.generation.template import (
     layout_tokens,
 )
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.minsky_swap.walk import walk
 
 __all__ = ["MINSKY_SWAP_PAIR", "minsky_swap", "minsky_swap_setters"]
 
@@ -89,6 +95,9 @@ def _layout(truth_table: str, width: int | None) -> TemplateLayout:
         resolved = [2 * n + 2 + 3 * bit]
     else:
         routes = [*_routes(truth_table, n), *_split(truth_table, n)]
+        used = essential_inputs(truth_table, n)
+        if (found := machine(read_at(truth_table, used, n))) is not None:
+            routes.append(walk(found, n, used, _state_values))
         tokens, resolved = min(routes, key=lambda route: len(_render(*route).source))
     program = _render(tokens, resolved)
     if width is None or grid_width(program.source) <= width:

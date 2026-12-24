@@ -162,7 +162,8 @@ class TestParameterizedMinskySwap:
         emits: every later stage's skip target is counted from it, so
         a drift of one lands each later skip a command too far.
         """
-        assert_analysis_complement("Minsky Swap", "subtree_ids")
+        with patch.object(boolean, "machine", return_value=None):
+            assert_analysis_complement("Minsky Swap", "subtree_ids")
         with _without_diagram():
             assert_analysis_complement("Minsky Swap", "input_weights")
             assert_analysis_complement("Minsky Swap", "symmetric_lookup", "0001")
@@ -216,7 +217,7 @@ def _check_constant_templates() -> None:
                         == (2 * n + 1 + 3 * int(bit)).bit_length() + 3 * int(bit) + 1
                     )
                 assert len(sizes) == 1
-    assert three_input_corpus_size("Minsky Swap") == 12528
+    assert three_input_corpus_size("Minsky Swap") == 12422
 
 
 def _without_diagram() -> contextlib.AbstractContextManager[object]:
@@ -228,6 +229,7 @@ def _without_diagram() -> contextlib.AbstractContextManager[object]:
         _held_cascade=lambda *_: never,
         signed_lookups=lambda _: [],
         _split=lambda *_: [],
+        machine=lambda _: None,
     )
 
 
@@ -318,3 +320,33 @@ def test_held_rows_answer_every_row() -> None:
             assert answers(source, 6) == table
             # Positive control: a place read one answer late.
             assert answers(source.replace("+**~~", "***~~", 1), 6) != table
+
+
+def test_few_states_are_walked() -> None:
+    """Forced walks answer every row, ignored inputs anywhere, in either notation."""
+    from esolangs.generation.machine import machine
+    from esolangs.generation.projection import read_at
+    from esolangs.languages.minsky_swap.walk import walk
+
+    for used in ([0, 1, 2, 3, 4, 5], [1, 2, 4], [0, 3, 5]):
+        for rule in (0b1000, 0b0110, 0b1011):
+            table = ""
+            for row in range(64):
+                bits = [row >> 5 - at & 1 for at in used]
+                ones = sum(bits) % 2
+                table += str(rule >> 2 * ones + (bits[-1] & bits[-2]) & 1)
+            found = machine(read_at(table, used, 6))
+            assert found is not None
+            route = walk(found, 6, used, boolean._state_values)
+            with (
+                patch.object(boolean, "_routes", return_value=[route]),
+                patch.object(boolean, "_split", return_value=[]),
+                patch.object(boolean, "machine", return_value=None),
+            ):
+                for width in (None, 12):
+                    artifact = esolangs.generate("Minsky Swap", table, width=width)
+                    for row, answer in enumerate(table):
+                        inputs = [row >> 5 - at & 1 for at in range(6)]
+                        assert artifact.evaluate(inputs).answer == answer
+    adjacent = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
+    assert len(esolangs.generate("Minsky Swap", adjacent).source) == 175

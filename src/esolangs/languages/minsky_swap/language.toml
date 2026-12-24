@@ -10,7 +10,7 @@ admitted = 2020-07-25T21:13:52-04:00
 
 [proof_status]
 labels = ["parameterized lookup"]
-qualification = "uniform ++/** runs; weighted stages index the higher essential inputs while the last one to three stay in scratch, and a cascade routes row pairs to four fixed leaves, or 4 or 8 rows into a ladder that adds their place in a shared sequence of answers to the scratch before a second cascade reads it; symmetric tables count set inputs"
+qualification = "uniform ++/** runs; weighted stages index the higher essential inputs while the last one to three stay in scratch, and a cascade routes row pairs to four fixed leaves, or 4 or 8 rows into a ladder that adds their place in a shared sequence of answers to the scratch before a second cascade reads it; symmetric tables count set inputs; a table few states answer is walked, every input's stage entering one shared cascade and a second cascade returning to the next stage"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 10, "5" = 10, "6" = 14, "7" = 18 }, source_units = 41 }
@@ -18,7 +18,7 @@ qualification = "uniform ++/** runs; weighted stages index the higher essential 
 "00110110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 13, "3" = 13, "4" = 15, "5" = 19, "6" = 20, "7" = 20 }, source_units = 51 }
 "0110" = { commands_by_row = { "0" = 9, "1" = 13, "2" = 14, "3" = 14 }, source_units = 38 }
 "01101001" = { commands_by_row = { "0" = 12, "1" = 16, "2" = 18, "3" = 18, "4" = 19, "5" = 19, "6" = 17, "7" = 21 }, source_units = 57 }
-"0110100110010110" = { commands_by_row = { "0" = 15, "1" = 19, "2" = 21, "3" = 21, "4" = 23, "5" = 23, "6" = 21, "7" = 25, "8" = 24, "9" = 24, "10" = 22, "11" = 26, "12" = 20, "13" = 24, "14" = 26, "15" = 26 }, source_units = 76 }
+"0110100110010110" = { commands_by_row = { "0" = 48, "1" = 53, "2" = 55, "3" = 54, "4" = 57, "5" = 56, "6" = 54, "7" = 59, "8" = 59, "9" = 58, "10" = 56, "11" = 61, "12" = 54, "13" = 59, "14" = 61, "15" = 60 }, source_units = 71 }
 "1101001101101101" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 17, "3" = 21, "4" = 16, "5" = 16, "6" = 20, "7" = 20, "8" = 26, "9" = 30, "10" = 31, "11" = 31, "12" = 19, "13" = 19, "14" = 22, "15" = 26 }, source_units = 83 }
 "11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 12, "5" = 12, "6" = 16, "7" = 16 }, source_units = 41 }
 
@@ -109,13 +109,26 @@ audited = 2026-12-04
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 notes = "Canonical repeated-subtree rule: the quasi-reduced diagram (subtree_ids, MSB first) races the cascades on characters. Level d's nodes hold 0, 1, 4, 5, ... in the second register; input d's run adds 0 or 2, so the sums never collide and one ~ cascade jumps each (node, bit) into a + ladder that leaves the child's value and falls into the next run; constant children jump to the shared leaves. Means at n=4/5/6/7/8/10 (seed 1847+n, 20 tables): narrow (notes/narrow-scan-20261203) -37.0/-44.9/-51.7/-61.6/-74.7/-89.1%, random -30.0/-16.6/-2.0/0/0/0%, 2n-one sparse -28.3/-19.9/-18.6/-31.9/-41.1/-69.8%; never larger (raced). All arity-3 nonconstant tables 21,369 to 12,506 chars. It wins on every extremal witness, so the resource maxima become at-most bounds with diagram terms K and W."
 
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "9fa8dab7bb108dcf2c62a0bd33cfeff91daf3197"
+witness = { arity = 12, rule = "parity" }
+source = { before = 211, after = 175, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 1365, 2730, 4095]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
+notes = "The diagram draws a cascade and a ladder an input. A walk shares one: the second register holds the state, an input's stage adds its bit and jumps into a ladder of + at its own rung, so the first register holds the input's place while the cascade sets the next state, and a cascade over the place returns to the next stage. A state whose answer is settled jumps to the end. Chars at n=8 / 10 / 12 / 14: two adjacent ones 140 / 176 / 212 / 250 -> 123 / 149 / 175 / 204; contains 101 195 / 262 / 336 / 410 -> 150 / 176 / 209 / 235; runs of 1s by threes 260 / 386 / 518 / 650 -> 191 / 227 / 253 / 285; longest run odd 1,052 -> 577 at n=12 (20 states). 184 of 545 corpus tables changed and none grew, 74,772 chars to 65,858. The forced walks of 4,114 tables ran 83,924 rows right, ignored inputs among them, and each of 120 machines with its answers flipped missed every row tried. The shortest of four state orders ships."
+
 [resource_evidence]
 version = 3
 construction = "esolangs.languages.minsky_swap.generator:minsky_swap_request"
 
 [resource_evidence.execution]
 # A diagram's longest path; two held inputs take T/2+O(n) steps and three
-# T/4+O(n).
+# T/4+O(n).  A walk takes O(n) an input.
 growth = "linear"
 unit = "commands"
 
