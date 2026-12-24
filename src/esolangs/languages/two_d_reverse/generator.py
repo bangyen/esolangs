@@ -45,7 +45,8 @@ A rest that splits again takes another.
 
 Walk: the inputs end in a marker and one test a state of a small machine
 reads them in a loop, the wrap closing it (:mod:`.walk`; ``11`` adjacent at
-n=12: 452 -> 167, ``01011`` contained: 1,643 -> 625 chars).
+n=12: 452 -> 167, ``01011`` contained: 1,643 -> 625 chars), or two numbers' bits
+in step (a shared 1 at n=12: 1,227 -> 268).
 
 Size:
     A paired lookup costs at most 1.5 chars per row of the table read, a ``2``

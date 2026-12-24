@@ -6,6 +6,10 @@ each state's test steps it east, ``x`` sending a 1 north and ``X`` then a 0
 north and the end south.  A state's arrivals are joined on ``x`` and run off
 the east edge, wrapping back to the test.  A move into a state whose answer is
 settled halts where it stands.
+
+Two numbers walk in step where the pointer's way back places the second's bits
+between the first's.  Placed heading west, a 1 is -1: as nonzero as 1, but no
+answer.
 """
 
 from collections.abc import Iterator
@@ -141,11 +145,11 @@ def _draw(
     settled: dict[int, bool],
     edges: list[_Edge],
     head: str,
-    rewind: int,
+    back: str,
     *,
     inline: bool,
 ) -> _Cells:
-    """Draw one column order."""
+    """Draw one column order, the pointer rewinding over ``back``."""
     drawing = _Drawing(live, edges, inline=inline)
     put = drawing.put
     for state in live:
@@ -161,6 +165,8 @@ def _draw(
             if to is not None and to in settled:
                 # The cell under pointer 1 still holds the bit just read.
                 halt = "@" if bit == settled[to] else "2s@" if bit else "+@"
+                if halt == "@" and bit and "?" in back:
+                    halt = "2s+@"
                 put(x, y, halt)
 
     # The values a state's joined path may hold, and the column it has reached.
@@ -207,10 +213,10 @@ def _draw(
 
     # The input row, then pointer 1 back to the cell west of the first input.
     assert start_column is not None
-    end = max(len(head), start_column + rewind + 1)
+    end = max(len(head), start_column + len(back) + 1)
     put(0, 0, head)
     put(end, 0, "\\")
-    put(end - rewind, 1, "1" * rewind + "/")
+    put(end - len(back), 1, back + "/")
     return drawing.cells
 
 
@@ -223,20 +229,9 @@ def _chars(cells: _Cells) -> int:
     return sum(ends.get(y, -1) + 1 for y in range(height)) + height - 1
 
 
-def walk(table: str, limit: int) -> _Cells | None:
-    """Return the smallest walk of ``table`` under ``limit`` characters, or None."""
-    n = len(table).bit_length() - 1
-    used = essential_inputs(table, n)
-    found = machine(read_at(table, used, n), _STATES)
-    if found is None or len(used) < 2:
-        return None
-    settled = _settled(found)
+def _live(found: Machine, settled: dict[int, bool]) -> tuple[list[int], list[_Edge]]:
+    """Return the states left to draw and the moves into them, the start first."""
     live = [state for state in range(len(found.answers)) if state not in settled]
-    if found.start in settled:
-        return None
-    # A test takes four rows and some ten characters.
-    if 16 * len(live) >= limit:
-        return None
     edges: list[_Edge] = [(None, 0, found.start)]
     edges += [
         (state, bit, to)
@@ -244,18 +239,38 @@ def walk(table: str, limit: int) -> _Cells | None:
         for bit in (0, 1)
         if (to := found.moves[bit][state]) is not None and to not in settled
     ]
+    return live, edges
+
+
+def walk(table: str, limit: int) -> _Cells | None:
+    """Return the smallest walk of ``table`` under ``limit`` characters, or None."""
+    n = len(table).bit_length() - 1
+    used = essential_inputs(table, n)
+    if len(used) < 2:
+        return None
     # An ignored input is swapped out of its cell, which the next one reuses.
     inputs = ["?1" if i in used else "?2s" for i in range(n)]
     head = "$1" + "".join(inputs) + "+C"
+    rows = [(machine(read_at(table, used, n), _STATES), head, "1" * (len(used) + 1))]
+    if n % 2 == 0:
+        half = n // 2
+        step = [i for pair in range(half) for i in (pair, half + pair)]
+        found = machine(read_at(table, step, n), _STATES)
+        rows.append((found, "$1" + "?11" * half + "+C", "1" + "1?1" * half))
     best = None
     size = limit
-    for columns in _orders(edges):
-        # A row's own 0 loop must be the first arrival it joins.
-        first = sorted(columns, key=lambda e: not (e[0] == e[2] and e[1] == 0))
-        for order, inline in ((first, True), (first, False)):
-            cells = _draw(
-                found, live, settled, order, head, len(used) + 1, inline=inline
-            )
-            if (chars := _chars(cells)) < size:
-                best, size = cells, chars
+    for found, head, back in rows:
+        if found is None or found.start in (settled := _settled(found)):
+            continue
+        live, edges = _live(found, settled)
+        # A test takes four rows and some ten characters.
+        if 16 * len(live) >= size:
+            continue
+        for columns in _orders(edges):
+            # A row's own 0 loop must be the first arrival it joins.
+            first = sorted(columns, key=lambda e: not (e[0] == e[2] and e[1] == 0))
+            for inline in (True, False):
+                cells = _draw(found, live, settled, first, head, back, inline=inline)
+                if (chars := _chars(cells)) < size:
+                    best, size = cells, chars
     return best

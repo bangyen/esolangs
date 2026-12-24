@@ -150,3 +150,14 @@ unit = "characters"
 "0110100110010110" = { commands_by_row = { "0" = 27, "1" = 39, "2" = 39, "3" = 51, "4" = 39, "5" = 51, "6" = 51, "7" = 63, "8" = 39, "9" = 51, "10" = 51, "11" = 63, "12" = 51, "13" = 63, "14" = 63, "15" = 75 }, source_units = 33 }
 "1101001101101101" = { commands_by_row = { "0" = 156, "1" = 144, "2" = 198, "3" = 186, "4" = 114, "5" = 102, "6" = 156, "7" = 144, "8" = 198, "9" = 186, "10" = 240, "11" = 228, "12" = 156, "13" = 144, "14" = 198, "15" = 186 }, source_units = 70 }
 "11111110" = { commands_by_row = { "0" = 26, "1" = 38, "2" = 38, "3" = 50, "4" = 38, "5" = 50, "6" = 50, "7" = 62 }, source_units = 32 }
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2086, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.two_d_reverse.generator:two_d_reverse_request"
+notes = "The row back from the input row places the second number's bits between the first's. Chars at n=8 / 10 / 12: a & b not 0 350 -> 256 / 610 -> 262 / 1,227 -> 268, a < b 253 -> 210 / 348 -> 216 / 464 -> 222. 358 tables: 19 changed, none grew, 228 of their rows right; 150 random machines forced onto it, every row right, 15 of 15 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

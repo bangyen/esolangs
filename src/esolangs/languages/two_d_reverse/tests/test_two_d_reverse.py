@@ -11,7 +11,11 @@ from esolangs.languages.two_d_reverse.descriptor import TEMPLATE_CHAR
 from esolangs.languages.two_d_reverse.interpreter import _Machine, run
 from esolangs.limits import ExecutionLimits
 from esolangs.runtime.io import ScriptedIO
-from tests.support.generator_support import assert_three_parts, assert_two_halves
+from tests.support.generator_support import (
+    assert_three_parts,
+    assert_two_halves,
+    assert_two_numbers,
+)
 
 _SWITCH = "  /+X+\\\n $X \\..@\n  \\.../"
 _LEFT = "  /.\\\n $\\1\\@\n  \\./"
@@ -165,3 +169,9 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("2D-Reverse", 948)
     # Three tables of four inputs xored: 569 chars as two lookups.
     assert_three_parts("2D-Reverse", 449)
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
+    # From n=8 the walk ships for all four.
+    assert_two_numbers("2D-Reverse", 268, arities=(8,))
