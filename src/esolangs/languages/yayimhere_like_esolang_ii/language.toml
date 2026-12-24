@@ -73,7 +73,7 @@ budget = 25
 band = "fast"
 audited = 2026-12-06
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Retain one selector tree and choose between plain output leaves and a shared continuation. The continuation stays below selector arguments and is emitted once. The n=12 audit table drops from 995875 to 289723 chars. The new end-to-end path adds 104 steps for zero and 118 for one. The selector measured 18161 here; the pair tree (2693) now ships."
+notes = "Retain one selector tree and choose between plain output leaves and a shared continuation. The continuation stays below selector arguments and is emitted once. The n=12 audit table drops from 995875 to 289723 chars. The new end-to-end path adds 104 steps for zero and 118 for one. The selector measured 18161 here; the pair tree (2693) now ships. The baseline reads raw 0 and 1 bytes, so it runs only on its own revision."
 
 [ablations.pair_tree]
 kind = "measurement"
@@ -98,7 +98,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 2 or 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. r a m i code the four pairs of rows, and sixteen terms of 2.375 characters on average the groups of four; every code leaves the same number of arguments over, since no combinator discards. Random tables save 1.9, 13.6, 21.1, 38.3, 52.3, 59.9, 64.1, 66.6% at n=6..13. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Worst steps at n=12 rise from 22,041 to 22,966."
+notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 2 or 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. r a m i code the four pairs of rows, and sixteen terms of 2.375 characters on average the groups of four; every code leaves the same number of arguments over, since no combinator discards. Random tables save 1.9, 13.6, 21.1, 38.3, 52.3, 59.9, 64.1, 66.6% at n=6..13. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Worst steps at n=12 rise from 22,041 to 22,966. The baseline reads raw 0 and 1 bytes, so it runs only on its own revision."
 
 [semantic_evidence]
 version = 1

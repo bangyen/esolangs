@@ -44,7 +44,7 @@ notes = "The symmetric route added its bits undoubled only when every essential 
 [ablations.signed_weights]
 kind = "measurement"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 3375, unit = "chars" }
+source = { value = 3374, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1

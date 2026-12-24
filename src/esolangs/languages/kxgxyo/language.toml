@@ -31,7 +31,7 @@ rows = [0, 1, 1365, 4095]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
-notes = "The table is pushed first. A group of entries over a closing number sums to -1, so adding a whole group to the counter drops the group and counts one down. An entry is where its bits start in a de Bruijn string, so the last inputs add to it. Random tables: 31.6, 51.1, 66.8, 72.5, 79.2, 79.3 and 78.8% shorter at n=5, 6, 7, 8, 10, 12 and 14."
+notes = "The table is pushed first. A group of entries over a closing number sums to -1, so adding a whole group to the counter drops the group and counts one down. An entry is where its bits start in a de Bruijn string, so the last inputs add to it. Random tables: 31.6, 51.1, 66.8, 72.5, 79.2, 79.3 and 78.8% shorter at n=5, 6, 7, 8, 10, 12 and 14. The baseline reads raw 0 and 1 bytes, so it runs only on its own revision."
 
 [audits]
 blind_reimplementation = 2026-12-02

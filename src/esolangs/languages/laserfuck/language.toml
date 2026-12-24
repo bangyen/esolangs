@@ -93,7 +93,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.laserfuck.generator:laserfuck_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
+baseline_revision = "5769cc0e6bf00daa0df7b4692ba6bd04d6adae30"
 notes = "The tape held every pair of rows. It now holds one chunk, and each grid row crosses it once, turning it into the next; the beam goes on to the next row only while the counter at that edge lasts. Random tables: 6.6% n=8, 15.7% n=9, 27.2% n=10, 32.6% n=11, 38.8% n=12, 46.2% n=14, 50.6% n=16. Choosing the depths twice, the second time to even the rows, takes 4 to 6% off the area at n=10..14."
 
 [ablations.paired_answers]

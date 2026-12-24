@@ -59,7 +59,7 @@ notes = "Two rows a cell halve the layout, strides and step back; the last input
 [ablations.raw_walk_20261220]
 kind = "replay"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 686, after = 535, unit = "chars" }
+source = { before = 976, after = 535, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -67,7 +67,7 @@ scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.obrainfuck.generator:obrainfuck_request"
 baseline_revision = "8a8cff453ef7ac94851fe368a270a74cee068615"
-notes = "Every input cost 49 characters to read. Raw digits now fold into one index, and in [A[B]C] a nonzero cell runs A and B in turn and a zero after B runs C, so [<s+>s[-]<s] walks the index plus one strides. The same shape reads a run of inputs in one loop and tests parity in nine characters. Random tables (12 each): 54.9% n=3, 57.0% n=4, 62.5% n=5, 63.1% n=6, 62.9% n=7, 57.9% n=8, 48.5% n=9, 38.4% n=10, 33.0% n=11, 25.2% n=12. Parity 2,205 to 67 at n=10. Worst n=4 309 to 152."
+notes = "Every input cost 49 characters to read. Raw digits now fold into one index, and in [A[B]C] a nonzero cell runs A and B in turn and a zero after B runs C, so [<s+>s[-]<s] walks the index plus one strides. The same shape reads a run of inputs in one loop and tests parity in nine characters. Random tables (12 each, remeasured 2026-12-24 against this baseline; 54.9% to 25.2% was claimed): 47.5% n=3, 53.6% n=4, 58.8% n=5, 57.3% n=6, 53.3% n=7, 45.2% n=8, 30.4% n=9, 18.7% n=10, 13.1% n=11, 8.2% n=12. Parity 2,205 to 67 at n=10. Worst n=4 309 to 152."
 
 [evidence]
 version = 1

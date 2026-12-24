@@ -19,7 +19,7 @@ on grid area, every NOP drawn blank:
 - A lattice of (u+1)(u+2)/2 nodes routed by set-input count, for a table
   symmetric on its u essential inputs (:func:`_bifunge_counted`): 2u+1
   rows, the reader folded into full-height columns and one shared tail
-  (n=10 majority 2,288 to 462 cells).
+  (n=10 majority 2,288 to 462 commands).
 - From n=8, two interleaved combs over the first u-m essential inputs whose
   leaves push 2^m table bits, and one shared mux over the rest
   (:func:`_bifunge_chunks`); random tables ship it.
