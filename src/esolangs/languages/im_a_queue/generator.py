@@ -29,7 +29,8 @@ thirds is 583 chars at n=12, 1,553 as two.
 
 A table few states answer also races a walk (:mod:`.walk`): the program loops,
 so a pass an input reads one copy of the states: n=12 two adjacent ones 855
-chars against 9,013, and 25 more an input.
+chars against 9,013, and 25 more an input.  Two numbers' bits may come in step
+from two markers: n=12 a < b 1,708 chars against 5,026.
 
 Size:
     2T + 4g + 11G + O(n) chars with G = 2^floor((n-1)/2) rows of g = T/G;
@@ -40,10 +41,12 @@ Size:
 """
 
 from collections.abc import Iterable, Sequence
+from itertools import islice
+from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output, counted_outputs
-from esolangs.generation.machine import machine
+from esolangs.generation.machine import STATES, machine
 from esolangs.generation.projection import (
     SplitLookup,
     WeightedLookup,
@@ -51,6 +54,7 @@ from esolangs.generation.projection import (
     counted_lookups,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
 )
 from esolangs.generation.requests import GenerationRequest
@@ -83,10 +87,16 @@ def _layout(truth_table: str) -> TemplateLayout:
             signed=False,  # A weight is zeros enqueued.
         )
     ]
-    walks = []
-    if n > 1 and (found := machine(truth_table)) is not None:
-        walks.append(looped(found, n, _INPUT))
-    return min((plain, negated, *halves, *walks), key=lambda layout: len(layout.source))
+    layouts = [plain, negated, *halves]
+    # S states' words alone take 8 * S * S characters or more.
+    states = isqrt(min(len(layout.source) for layout in layouts) // 8)
+    # As given and, for two numbers, with the halves in step.
+    orders = islice(named_orders(range(n)), 2 - n % 2) if n > 1 else ()
+    for step, order in enumerate(orders):
+        found = machine(read_at(truth_table, order, n), min(STATES, states))
+        if found is not None:
+            layouts.append(looped(found, n, _INPUT, halves=step > 0))
+    return min(layouts, key=lambda layout: len(layout.source))
 
 
 def _halves(chain: list[SplitLookup], n: int) -> TemplateLayout:

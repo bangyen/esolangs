@@ -7,6 +7,7 @@ import pytest
 import esolangs
 from esolangs._bindings import TEMPLATE_CHAR, fill_runs
 from esolangs.generation.machine import machine as machine_of
+from esolangs.generation.projection import read_at
 from esolangs.generation.template import InputSlot
 from esolangs.languages.im_a_queue import generator
 from esolangs.languages.im_a_queue.descriptor import PAIR
@@ -168,6 +169,46 @@ def test_walks_answer_and_halt() -> None:
         for row in rng.sample(range(1 << n), 4):
             assert _walks(source, n, row) == table[row], (table, row)
     assert own >= 2
+
+
+@pytest.mark.medium
+def test_two_halves_are_walked_in_step() -> None:
+    """Random machines over the halves in step; the control swaps the halves."""
+    rng = random.Random(11)
+    own = most = caught = 0
+    for _ in range(40):
+        n, states = rng.choice((2, 4, 6, 8)), rng.randint(2, 6)
+        moves = [[rng.randrange(states) for _ in "01"] for _ in range(states)]
+        answers = rng.choices("01", k=states)
+        table = ""
+        for row in range(1 << n):
+            state, bits = 0, row_bits(row, n)
+            for pair in zip(bits[: n // 2], bits[n // 2 :], strict=True):
+                for bit in pair:
+                    state = moves[state][bit]
+            table += answers[state]
+        order = [at for pair in range(n // 2) for at in (pair, n // 2 + pair)]
+        found = machine_of(read_at(table, order, n))
+        if len(set(table)) < 2 or found is None:
+            continue
+        own += found.start not in found.moves[0]
+        most = max(most, len(found.answers))
+        source = looped(found, n, InputSlot(1, PAIR), halves=True).source
+        low = (1 << n // 2) - 1
+        for row in rng.sample(range(1 << n), 4):
+            assert _walks(source, n, row) == table[row], (table, row)
+            caught += table[row] != table[(row & low) << n // 2 | row >> n // 2]
+    assert own >= 2
+    assert most > 9
+    assert caught > 10
+
+
+def test_two_numbers_race_the_walk() -> None:
+    below = "".join(str(int(row >> 6 < row & 63)) for row in range(1 << 12))
+    program = generator.im_a_queue(below)
+    assert len(program) == 1708
+    for row in (0, 1, 64, 65, 2047, 2048, 4032, 4095):
+        assert _walks(program, 12, row) == below[row]
 
 
 def test_a_walk_with_a_state_moved_answers_wrong() -> None:
