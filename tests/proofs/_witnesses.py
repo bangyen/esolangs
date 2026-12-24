@@ -132,35 +132,6 @@ def _unequal_first(n: int) -> str:
     return _saturated(n, s, sorted(rows, key=lambda y: y[: s // 2] == y[s // 2 :]))
 
 
-def _sendstuff_worst(n: int) -> str:
-    """Every size-s table once, the path nodes last: late indices at every level.
-
-    Tables are ordered by which aligned ``0..01`` blocks of smaller sizes they
-    hold (none first), then descending; repeats pair cyclically, first
-    occurrences keeping that order.
-    """
-    s = _first_fit(n, lambda s: (1 << s) - (1 << (s // 2)))
-    count, slots = 1 << s, (1 << n) // s
-
-    def key(t: str) -> tuple[list[bool], int]:
-        flags = []
-        z = s // 2
-        while z:
-            r = "0" * (z - 1) + "1"
-            flags.append(any(t[i : i + z] == r for i in range(0, s, z)))
-            z //= 2
-        return flags, -int(t, 2)
-
-    order = sorted((f"{k:0{s}b}" for k in range(count)), key=key)
-    if slots == count:
-        return "".join(order)
-    m = count - 1
-    out = []
-    for k in range(slots // 2 - 1):
-        out += [order[k % m], order[(k + 1 + k // m) % m]]
-    return "".join(out) + order[0] + order[-1]
-
-
 # language-owners: ["Eval", "Fish", "Sonata"]
 def _low_one(n: int) -> str:
     """One-hot at row T - 2: every input essential, no symmetry."""

@@ -8,7 +8,6 @@ from esolangs.generation.algebraic import affine_form, parity_bias
 from esolangs.generation.anf import anf_coefficients
 from esolangs.generation.branch_decoder import hoisted_tree
 from esolangs.generation.decision import (
-    complemented_diagram,
     decision_layers,
     reduced_diagram,
 )
@@ -41,7 +40,6 @@ def assert_analysis_complement(
     module = getattr(module, owner) if owner else module
     query = {
         "anf_coefficients": anf_coefficients,
-        "complemented_diagram": complemented_diagram,
         "SubtreeDiagram": SubtreeDiagram,
         "hoisted_tree": hoisted_tree,
         "_sbleq_hoisted": hoisted_tree,
