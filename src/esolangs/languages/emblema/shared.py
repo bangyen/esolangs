@@ -1,30 +1,36 @@
-"""Emblema shared route: ``b`` holds 4 times the subtable index.
+"""Emblema shared route: one register holds a code for the current subtable.
 
-Each level has one line.  It sets ``a`` to 1, lets the input's slot add 2
-for a one (``++``; ``!!`` is a double swap), and adds ``a`` to ``b`` with
-``{!+!}``: the block runs ``a`` times, each pass incrementing ``b``.  So
-``b`` becomes the point ``4i + 1`` or ``4i + 3``.  The line then zeroes
-``a`` and counts it up through the level's points in order, a mid-line
-label after each, jumping where ``a = b`` to the handler of that point's
-child; the last point needs no test and is the line's end label.  A
-handler line sets ``b`` to the child's ``4i`` (``!*+...+!``) and ends on
-the next level's line.  At the last level the labels are the halt lines,
-which leave both registers at the answer.  Under the page's other
-reading of ``!`` (the values swap, ``a`` stays current) every line does
-the same, with the names exchanged.
+A level has one line.  The input's slot adds 0 or 2 to the code
+(``!!`` or ``++``), and ``!*`` zeroes the other register and counts it up
+through the points code + 0 and code + 2, a label after each, jumping where
+the registers are equal.  The child with most points needs no test: it is
+the line's end label.  Codes are the smallest whose points send no point two
+ways, so subtables share points that agree.  A child met at one point whose
+code can be that point is the next line itself, as both registers hold it
+(at the end label only the code does, so ``!`` goes back to it).  Any other
+has a line that sets its code, ``*+...+``.  An input that the table
+ignores is added to the other register: ``!``, slot, ``!``.  At the last
+level the labels are the halt lines, which leave both registers at the
+answer.  A line may start with either register current, so the program
+answers alike under both readings of ``!``, and with ``a`` current at each
+line's start.
 
 Size:
-    a level line counts to its largest point, ``4m - 1`` for ``m``
-    subtables, and its handlers to ``4m'``; poly n on narrow tables
-    (narrow_automaton(16, 4, 1): 1,579 chars) and quadratic in a level's width.
+    at most two tests a subtable, counts to a level's largest point and a
+    line a child; poly n on narrow tables (narrow_automaton(16, 4, 1): 570
+    chars).
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import string
+from collections import Counter
+from collections.abc import Iterator, Sequence
+from itertools import count, product
 
 from esolangs._bindings import TEMPLATE_CHAR
-from esolangs.generation.helpers import subtree_ids
+from esolangs.generation.helpers import _validate_truth_table, subtable_levels
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -34,23 +40,18 @@ from esolangs.generation.template import (
 from esolangs.languages.emblema.descriptor import PAIR
 
 _SLOT = InputSlot(2, PAIR)
-_HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
+_HALT = {0: "zr*!*zr", 1: "on*+!*+on"}
 _NAME = {0: "zr", 1: "on"}
 
-type _Level = dict[int, tuple[int, int]]
+type _Pairs = list[tuple[int, int]]
 
 
-def _levels(truth_table: str) -> tuple[int, list[_Level]]:
-    """The root id and, per level, each distinct subtable's two children."""
-    ids = subtree_ids(truth_table)
-    levels: list[_Level] = []
-    for depth in range(len(ids) - 1):
-        level: _Level = {}
-        below = ids[depth + 1]
-        for k, node in enumerate(ids[depth]):
-            level.setdefault(node, (below[2 * k], below[2 * k + 1]))
-        levels.append(level)
-    return ids[0][0], levels
+def _labels() -> Iterator[str]:
+    """Yield labels, shortest first, but the halt lines'."""
+    for size in count(2):
+        for letters in product(string.ascii_letters + string.digits, repeat=size):
+            if (label := "".join(letters)) not in _NAME.values():
+                yield label
 
 
 def _line(parts: Sequence[TemplateToken]) -> list[TemplateToken]:
@@ -71,53 +72,97 @@ def _line(parts: Sequence[TemplateToken]) -> list[TemplateToken]:
     return out
 
 
-def shared_emblema(truth_table: str, beat: int | None = None) -> TemplateLayout | None:
-    """The shared-route template; None for a constant or from ``beat`` chars.
+def _coded(pairs: _Pairs, wanted: dict[int, int]) -> dict[int, int]:
+    """Return each subtable's code, a ``wanted`` one where its points allow.
 
-    A level is quadratic in its width, so a route that has already lost
-    must stop growing.
+    The rest take the smallest that fit, those with most points to test first.
     """
-    root, levels = _levels(truth_table)
-    if root < 2:
+    points: dict[int, int] = {}
+    codes: dict[int, int] = {}
+
+    def fits(node: int, code: int) -> bool:
+        zero, one = pairs[node]
+        return points.get(code, zero) == zero and points.get(code + 2, one) == one
+
+    def place(node: int, code: int) -> None:
+        codes[node] = code
+        points[code], points[code + 2] = pairs[node]
+
+    for node, code in wanted.items():
+        if fits(node, code):
+            place(node, code)
+    common = Counter(child for pair in pairs for child in pair).most_common(1)[0][0]
+    rest = [node for node in range(len(pairs)) if node not in codes]
+    for node in sorted(rest, key=lambda node: pairs[node].count(common)):
+        place(node, next(code for code in count() if fits(node, code)))
+    return codes
+
+
+def number(value: int) -> str:
+    """Raise the current register from 0, by ``+`` or by doubling."""
+    if not value:
+        return ""
+    doubled = "+" + "".join("{+}" + "+" * int(bit) for bit in f"{value:b}"[1:])
+    return min("+" * value, doubled, key=len)
+
+
+def shared_emblema(truth_table: str, beat: int | None = None) -> TemplateLayout | None:
+    """The shared-route template; None for a constant or from ``beat`` chars."""
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    if not essential:
         return None
-    index = [{root: 0}]
-    for level in levels[:-1]:
-        below: dict[int, int] = {}
-        for node in sorted(level, key=index[-1].__getitem__):
-            for child in level[node]:
-                below.setdefault(child, len(below))
-        index.append(below)
+    levels, answers = subtable_levels(read_at(truth_table, essential, n))
+    # Every child but one takes a test of two characters, and some a line.
+    if beat is not None and sum(2 * len(level) for level in levels[1:]) >= beat:
+        return None
+    labels = _labels()
     rows: list[list[TemplateToken]] = []
-    used: set[int] = set()
-    size = 0
+    codes, name, size = {0: 0}, next(labels), 0
     for depth, level in enumerate(levels):
         last = depth == len(levels) - 1
+        points = {
+            codes[node] + add: answers[child] if last else child
+            for node, pair in enumerate(level)
+            for add, child in zip((0, 2), pair, strict=True)
+        }
+        met = Counter(points.values())
 
-        def target(child: int, *, depth: int = depth, last: bool = last) -> str:
-            if last:
-                used.add(child)
-                return _NAME[child]
-            return f"h{depth}x{index[depth + 1][child]}"
+        def cost(child: int, points: dict[int, int] = points) -> int:
+            """The characters of tests and counts if ``child`` has none."""
+            tested = [point for point, to in points.items() if to != child]
+            return 2 * len(tested) + max(tested, default=0)
 
-        points: dict[int, str] = {}
-        for node, (zero, one) in level.items():
-            points[4 * index[depth][node] + 1] = target(zero)
-            points[4 * index[depth][node] + 3] = target(one)
-        order = sorted(points)
-        parts: list[TemplateToken] = [f"l{depth}", "*+", _SLOT, "{!+!}*"]
-        count = 0
-        for point in order[:-1]:
-            parts += ["+" * (point - count), points[point]]
-            count = point
-        rows.append(_line([*parts, points[order[-1]]]))
+        end = min(met, key=cost)
+        follow, setters, target = "", [], _NAME
         if not last:
-            for i in index[depth + 1].values():
-                handler = [f"h{depth}x{i}", "!*" + "+" * (4 * i) + "!", f"l{depth + 1}"]
-                rows.append(_line(handler))
-                size += 4 * i
-                if beat is not None and size >= beat:
-                    return None
-    rows += [[_HALT[str(bit)]] for bit in (1, 0) if bit in used]
+            follow = next(labels)
+            single = {to: point for point, to in points.items() if met[to] == 1}
+            codes = _coded(levels[depth + 1], single)
+            setters = [child for child in met if single.get(child) != codes[child]]
+            target = dict.fromkeys(met, follow)
+            target |= {child: next(labels) for child in setters}
+        before = essential[depth - 1] + 1 if depth else 0
+        line: list[TemplateToken] = [name]
+        line += ["!", _SLOT, "!"] * (essential[depth] - before)
+        line += [_SLOT, "!"]
+        if last:
+            line += [_SLOT] * (n - 1 - essential[depth])
+        line.append("*")
+        at = 0
+        for point in sorted(points):
+            if points[point] != end:
+                line += ["+" * (point - at), target[points[point]]]
+                at = point
+        line += ["!"] * (not last and end not in setters)
+        lines = [[*line, target[end]]]
+        lines += [[target[to], "*", number(codes[to]), follow] for to in setters]
+        rows += map(_line, lines)
+        name = follow
+        size += sum(len(part) for line in lines for part in line)
+        if beat is not None and size >= beat:
+            return None
+    rows += [[_HALT[bit]] for bit in (1, 0) if bit in met]
     tokens: list[TemplateToken] = []
     for row in rows:
         tokens += ["\n", *row] if tokens else row
@@ -148,7 +193,9 @@ def shared_bounds(template: str) -> tuple[int, int]:
 
     def parts(state: _State) -> Peaks:
         line, pos, (a, b), cur, r = state
-        return bits(line), bits(pos), bits(a) + bits(b), bits(cur), bits(r or 0)
+        # A program without a block never writes ``r``, which then costs nothing.
+        block = 0 if r is None else bits(r)
+        return bits(line), bits(pos), bits(a) + bits(b), bits(cur), block
 
     start: _State = (0, 0, (0, 0), 0, None)
     # A key also carries the variant of the slot a row is halfway through.

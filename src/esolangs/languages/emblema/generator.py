@@ -46,7 +46,7 @@ Size:
     Theta(T): 3 chars a test, of 2^h rows with h inputs held; n=4 parity:
     42 chars, n=10 parity: 72 chars by the count (563 by the shared route).
     The shared route is poly n on narrow tables (narrow_automaton(16, 4, 1):
-    1,579 chars against the lookup's 15,844).
+    570 chars against the lookup's 15,844).
 """
 
 import re
@@ -71,7 +71,7 @@ from esolangs.generation.template import InputSlot, TemplateLayout, layout_fragm
 from esolangs.generation.token_balance import rendered_side
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.emblema.descriptor import PAIR
-from esolangs.languages.emblema.shared import shared_emblema
+from esolangs.languages.emblema.shared import number, shared_emblema
 
 _INPUT = InputSlot(2, PAIR)
 #: A block over the current register that increments it: twice it, in place.
@@ -86,14 +86,6 @@ _HALT = {"0": "zr*!*zr", "1": "on*+!*+on"}
 _CELLS = [a + b for a in "ABCDE" for b in string.ascii_letters]
 
 type _Line = list[str | InputSlot]
-
-
-def _number(value: int) -> str:
-    """Raise the current register from 0, by ``+`` or by doubling."""
-    if not value:
-        return ""
-    doubled = "+" + "".join(_DOUBLE + "+" * int(bit) for bit in f"{value:b}"[1:])
-    return min("+" * value, doubled, key=len)
 
 
 def _count(names: list[str], default: str) -> list[str]:
@@ -153,7 +145,7 @@ def _lookup(
         units += [_DOUBLE, _INPUT] if i in kept else ["!", _INPUT, "*!"]
     if tests := _count([names[code] for code in order], names[default]):
         target = (1 << (m - 1)) + (len(table) - 1 if reverse else 0)
-        offset = re.findall(r"\{\+\}|\+", _number(target))
+        offset = re.findall(r"\{\+\}|\+", number(target))
         # Every later line compares a = b or acts on the current register,
         # so counting b instead of a needs only the one swap.
         units += [_HALVE, "*", *offset, *["!"] * reverse, *tests]
@@ -253,7 +245,7 @@ def _indexed(
     order = table[::-1] if reverse else table
     default = max("01", key=lambda bit: (order.count(bit), bit == order[-1]))
     target = len(table) // 2 + (len(table) - 1 if reverse else 0)
-    offset = re.findall(r"\{\+\}|\+", _number(target))
+    offset = re.findall(r"\{\+\}|\+", number(target))
     tests = _count([names[bit] for bit in order], names[default])
     swap = ["!"] * reverse
     return [*units, _HALVE, "*", *offset, *swap, *tests, names[default]]
@@ -385,12 +377,12 @@ def _held_lines(cells: dict[str, str], held: int) -> tuple[list[_Line], set[str]
     start = max(1, (1 << held) // 4)
     lines: list[_Line] = []
     if held < 3:
-        lines += [[name, "*", _number(at), "zz"] for name, at in places.items()]
+        lines += [[name, "*", number(at), "zz"] for name, at in places.items()]
     else:
         # A block needs its register above 0, so the high part is one more.
         start += 16
         lines += [
-            [name, "*", _number(at // 16 + 1), f"d{at % 16:x}"]
+            [name, "*", number(at // 16 + 1), f"d{at % 16:x}"]
             for name, at in places.items()
         ]
         lines += [
@@ -403,7 +395,7 @@ def _held_lines(cells: dict[str, str], held: int) -> tuple[list[_Line], set[str]
     answers = sequence[: max(places.values()) + (1 << held)]
     end = _NAME[answers[-1]]
     tests = _count([_NAME[bit] for bit in answers], end)
-    lines.append([*shared, _HALVE, "*", _number(start), *tests, end])
+    lines.append([*shared, _HALVE, "*", number(start), *tests, end])
     return lines, set(answers)
 
 
