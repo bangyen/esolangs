@@ -54,8 +54,8 @@ flags, and lets that flag write the bit and the next state.
 
 ## Flipscript
 
-There are at most as many [variables](weaker-classes.md#flipscript) as names in the source times a constant, if a
-name has one value after it. Each takes a constant amount of memory, or points into the source. So
+There are at most as many [variables](weaker-classes.md#flipscript) as names in the source times a constant, as a
+name has at most one number after it. Each takes a constant amount of memory, or points into the source. So
 halting is in PSPACE.
 
 A ring machine compiles to `m` lines that set `C(0)`, `C(1)`, ... to 0 and five for each state. `H` is
@@ -327,4 +327,5 @@ Both searches use logarithmic space, with an accumulator past the bound counted 
 
 Each ring machine ends with the cells that a [simulator](../../tests/support/ring_machine.py) gives,
 and an endless one runs on. Each [circuit](../../tests/support/gate_circuit.py) halts iff its value is 0,
-and both values come up. The upper bounds are not executed, but for Circuit Diagram's.
+and both values come up. Of the upper bounds, Circuit Diagram's and COD's are executed. No halting run of 38,791 random programs for Minsky Swap and
+15,662 for Clockwise passed the bounds for [one counter](#one-counter), in a script not kept here, but none came near them. The others are not executed.

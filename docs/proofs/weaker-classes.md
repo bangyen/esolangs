@@ -205,6 +205,10 @@ fixed time whatever the value, or goes around a cycle that changes the value by 
 amount a round. In a cycle it stays forever, or gets near 0 after a time
 proportional to the value.
 
+It can also leave the cycle at a `+` after some rounds, while the cod it was copied from stays. Then such a copy leaves in each round. Those that
+[live on meet](halting-cost.md#cod), and those that read come to the end of the input, if the value is large enough. Both raise. So they all die
+within a fixed time, and all they can do is print, in each round.
+
 **A finite set of numbers: at most regular.** The inputs on which a program halts are meant;
 a failure is not a halt. What descends from one read, each cod followed until it reads again,
 depends only on the number, the place and the time since. Let it neither fail nor meet itself.
@@ -227,8 +231,9 @@ copies the wrong way. They carry known values, so a `<` placed where that value 
 So COD cannot compare the numbers of 0s and 1s in its input, which a one-counter
 machine does.
 
-A program *tells* a relation if on every tuple it halts, raising on none, and no output it gives on a tuple in
-the relation is one it gives on a tuple outside.
+A program *tells* a relation if on every tuple it halts, raising on none, with one of finitely many outputs, and no output it gives on a tuple in
+the relation is one it gives on a tuple outside. Without a limit on the outputs, a program that prints its numbers would tell every relation. With it, no copy that
+leaves a cycle as above prints, for large values.
 
 **One number.** `classify` prints 1 if `v` is in a given eventually periodic set and 0 if
 not, and halts. A copy of `v` for each residue `r` goes back and forth, and gets out iff it
@@ -447,7 +452,7 @@ comes back.
 
 The page does not say how large a `num` can be. Here it is a double, so `2^53 + 1 - 2^53` is 0,
 and there are fewer than `2^64` of them. A string is one from the source or the input, as no
-operation joins two. A variable's name is a name from the source with numbers or strings shown after
+operation joins two. A variable's name is a name from the source with a number shown after
 it. So a program has finitely many variables, each with finitely many values, and
 a `decay` counts down from a `num`.
 
@@ -484,10 +489,12 @@ The compilers for BFStack (300 machines with digits up to 255 and up to 2), Bifu
 and Minsky Swap (1,500) are compared with a
 [simulator](../../tests/support/stack_machine.py), and wrong exits or a wrong start
 give wrong answers. COD's sorter is right on all 210 triples of odd numbers up to 13, and
-fails on some if its rounds are shorter than its ways out. Its automata are run for 12 random
+fails on some if its rounds are shorter than its ways out. A program that prints three numbers gives 2,197 outputs on as many triples. One that sheds a copy in each
+round prints as often as it goes around, and fails if the copies go into a second cycle. Its automata are run for 12 random
 ones on all inputs of up to 4 bits, `classify` for four sets up to 39, `total`
 for 300 triples and `compare` for 1,352 pairs with eight sets of factors, 405 of them in the test.
 The automata and `total` have a control. The criterion for an equation agrees with a search over all pairs of chains, not kept here,
-at 400 random points of the plane for each of the 52 patterns of signs on two to five numbers. Its upper bounds are not executed. Clockwise's comparison is run for
-`i, j <= 10`, and its steps are one-to-one on 400 random grids. Its proof
-above is not executed.
+at 400 random points of the plane for each of the 52 patterns of signs on two to five numbers. Its upper bounds are not executed, but for the time that a value
+takes: 23 programs with a loop, changed at random from those here, halt after a time that is linear in the number read, along steps of 120, in a script not kept here. Clockwise's comparison is run for
+`i, j <= 10`, and its steps are one-to-one on 400 random grids. Of its proof
+above, step 3's `d` was the same in both runs of `x` in 99 random programs, in a script not kept here. It differed in 9 with characters of 8 bits.
