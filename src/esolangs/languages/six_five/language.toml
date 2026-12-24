@@ -58,6 +58,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { before = 1599, after = 1139, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.six_five.generator:six_five_request"

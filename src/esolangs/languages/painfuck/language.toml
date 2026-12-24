@@ -132,6 +132,7 @@ seed = 0
 scale = 1
 budget = 10
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
 notes = "Read at each split and halt on the one arm. Signed two-bit conjunctions route a discarded read to scratch. At n=12 shared majority costs 2705 chars against 8639 streamed. Affine sums keep parity linear. Dense seeds 1847..1854 saved 71.1% at n=7, 71.3% at n=8, 71.2% at n=12. All three-input tables total 18147 to 4666 characters."
 

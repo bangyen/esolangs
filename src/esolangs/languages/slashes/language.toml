@@ -139,6 +139,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { before = 740, after = 509, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.slashes.generator:slashes_request"
@@ -150,6 +151,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { value = 509, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slashes.generator:slashes_request"

@@ -129,6 +129,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { before = 1449, after = 315, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"
@@ -141,6 +142,7 @@ witness = { arity = 8, rule = "random", seed = 1847 }
 source = { before = 473, after = 128, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 13, 38, 122, 212, 255]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.circlefuck.generator:circlefuck_request"

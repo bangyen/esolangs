@@ -156,6 +156,7 @@ source = { unit = "chars", value = 8497 }
 scale = 1
 budget = 10
 band = "fast"
+rows = [0, 13, 38, 122, 212, 255]
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "Through eight inputs the four hubs take K2 K0 seeds 83/88/92/97 to walked cells 162/164/180/182, whose next two cells keep their walked NOPs (v + 2 holds g, the stub j's landing), and the stubs take lane midpoints 36-38 plus the lane past the tables: 13340 -> 9955 chars at every n=1..8 (25.4%). Worst commands fall too: n=1 8844 -> 8013 (exhaustive), n=2 8799 -> 8004, n=8 8445 -> 7650. At nine the hub write's route from 242 back to pointer 35 finds no landing, so n>=9 keeps the 13122 hubs. Unlike low_arity_hub_relocation_20261102 (hubs at 6552+, overlapped main), the hubs sit below the entry."
 
@@ -167,6 +168,7 @@ source = { unit = "chars", value = 10200 }
 scale = 1
 budget = 10
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "The 0 stub moves from the lane past the tables to lane 34 below them, so the low-hub layout holds through ten inputs and the source ends two cells past the last table: 13340 -> 10200 chars at n=9, 10 (23.5%), 9955 -> 9503..9714 at n=1..8. Past the tables 0's builder took walked cell 241 from nine inputs, whose hub write back to pointer 35 has no landing; lane 31 fails up to five inputs. Eleven inputs reach lane 36 and leave no walked cell for seed 92, so n>=11 keeps the 13122 hubs."
 
@@ -190,6 +192,7 @@ source = { unit = "chars", value = 8497 }
 scale = 1
 budget = 10
 band = "fast"
+rows = [0, 13, 38, 122, 212, 255]
 construction = "esolangs.languages.malbolge.generator:malbolge_request"
 notes = "Seven to nine inputs hold the second group from the top at 111, not 000, so the tables start at 8,020 and the stubs fit lanes 31-34 under the eleven hubs; two named lane orders race the compact layout (1:31 n:33 x:34 0:32 builds at n=7, 1:31 n:32 x:33 0:34 at n=8 and 9; neither at n<=6 or 10). 9552 -> 8387 (12.2%) n=7, 9714 -> 8497 (12.5%) n=8, 10200 -> 8742 (14.3%) n=9; every row run at n<=9 on two tables. Worst commands 7590/7523/7475 -> 7734/7734/7686. The 2026-12-20 price that found no four lanes at or below 35 tried only the compact hubs. Scripts: notes/gap-reattempt/malbolge/."
 

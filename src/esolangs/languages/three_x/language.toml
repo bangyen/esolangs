@@ -119,6 +119,7 @@ source = { unit = "chars", value = 1471 }
 scale = 1
 budget = 10
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 construction = "esolangs.languages.three_x.generator:three_x_request"
 notes = "Reverse stack lookup, one guard per essential input. Complementing trades the expensive table digit against four decoder characters. For conjunctions the tree emits O(n) references to O(log n)-length keys (472 chars at n=10). Eight dense seeds 1847..1854, n=7..16: peak saving 76.78% at n=14, then 76.76% at n=15 and n=16. All n=3 tables total 36866 to 14080 chars."
 
@@ -129,6 +130,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { before = 2167, after = 1471, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.three_x.generator:three_x_request"

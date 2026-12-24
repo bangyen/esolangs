@@ -65,6 +65,7 @@ witness = { arity = 12, rule = "random", seed = 1847 }
 source = { value = 11151, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.monotonic_boolfuck.generator:monotonic_boolfuck_request"

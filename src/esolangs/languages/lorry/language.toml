@@ -29,6 +29,7 @@ witness = { arity = 10, rule = "random", seed = 1847 }
 source = { value = 4866, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 49, 151, 488, 846, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.lorry.generator:lorry_request"
