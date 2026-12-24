@@ -142,3 +142,14 @@ budget = 10
 band = "fast"
 construction = "esolangs.languages.six_five.generator:six_five_request"
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: Plain trees now reject labels above 35 instead of clamping silently. Shared probe/final text still clamps while counting, then the existing marker gate discards an over-budget candidate. The current replay includes the explicit halt."
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1139, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.six_five.generator:six_five_request"
+notes = "The p-th bit walked is stored at cell 2p and each pass leaves the state before the next. Chars at n=8 / 10 / 12: a & b not 0 306 -> 128 / 933 -> 136 / 2,892 -> 142, a < b 225 -> 147 / 425 -> 155 / 817 -> 161. 2,183 tables: 433 changed, none grew, 5,196 of their rows right, 54 of 54 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

@@ -29,6 +29,7 @@ from esolangs.languages.six_five.generator import (
     _six_five_walk,
 )
 from esolangs.languages.six_five.tests.resource_witnesses import resource_tables
+from esolangs.languages.six_five.walk import paired
 from esolangs.runtime.io import ScriptedIO
 from scripts.docs.evidence import construction_boundaries
 from tests.generators.boolean_runners import _run_from, _runner
@@ -38,6 +39,7 @@ from tests.support.generator_support import (
     assert_constant_output,
     assert_saved_rows,
     assert_two_classes_of_six,
+    assert_two_numbers,
     constant_programs,
 )
 from tests.support.witness_tables import dense as _dense
@@ -708,3 +710,9 @@ def test_a_symmetric_table_counts_its_ones_with_the_pointer() -> None:
         for row in range(16):
             assert run_six_five(program, list(format(row, "04b"))) == table[row]
     assert_two_classes_of_six("6-5", 339)
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
+    labels = "".join(map(boolean._six_five_label, range(36)))
+    assert_two_numbers("6-5", 142, lambda table, n: paired(table, n, 35, labels))

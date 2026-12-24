@@ -14,7 +14,8 @@ Where the leading inputs leave only two tables, a walk finds which and a
 second takes that bit for its first input (:func:`_six_five_split`).
 A table a few states answer also races one loop over the inputs
 (:mod:`.walk`; two adjacent ones at n=12: 233 -> 85 chars, majority
-133 -> 107).
+133 -> 107).  Another stores the inputs first, to take two numbers' bits in step
+(``a < b`` at n=12: 817 -> 161 chars).
 
 Size:
     O(T) worst case, small for structured tables; n=10 parity: 79 chars,
@@ -51,7 +52,7 @@ from esolangs.generation.projection import (
     split_lookups,
 )
 from esolangs.generation.requests import GenerationRequest
-from esolangs.languages.six_five.walk import walked
+from esolangs.languages.six_five.walk import paired, walked
 from esolangs.runtime._program import Program
 
 __all__ = ["six_five"]
@@ -127,6 +128,7 @@ def _six_five(truth_table: str) -> str:
         labels = "".join(map(_six_five_label, range(_SIX_FIVE_MAX_LABEL + 1)))
         walk = walked(truth_table, n, _SIX_FIVE_MAX_LABEL, labels)
         looped = [walk] if walk else []
+        looped += paired(truth_table, n, _SIX_FIVE_MAX_LABEL, labels)
     split = _six_five_split(truth_table, n)
     return min([plain, *counted, *split, *looped], key=len)
 
