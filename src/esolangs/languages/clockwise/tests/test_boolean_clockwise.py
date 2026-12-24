@@ -13,6 +13,8 @@ from esolangs.languages.clockwise import generator as boolean
 from esolangs.languages.clockwise.generator import (
     _balance,
     _clockwise_banded,
+    _clockwise_flat,
+    _merged_rails,
     clockwise,
 )
 from esolangs.runtime.io import ScriptedIO
@@ -23,6 +25,7 @@ from tests.support.generator_support import (
     assert_saved_rows,
     assert_three_parts,
     assert_two_halves,
+    assert_two_numbers,
 )
 from tests.support.witness_tables import parity, row_bits, witnesses
 
@@ -152,6 +155,7 @@ class TestClockwise:
         """The folded lookup grows linearly above the layout cutoff."""
         with (
             patch.object(boolean, "_diagram", return_value=None),
+            patch.object(boolean, "_merged", return_value=None),
             patch.object(boolean, "counted_lookup", return_value=None),
             patch.object(boolean, "signed_lookups", return_value=[]),
         ):
@@ -212,13 +216,16 @@ def test_counted_lookup_and_diagram_preserve_each_input() -> None:
     for table in (parity(8), "0" * 255 + "1", _narrow(8)):
         with (
             patch.object(boolean, "_diagram", return_value=None),
+            patch.object(boolean, "_merged", return_value=None),
             patch.object(boolean, "split_chains", return_value=[]),
         ):
             assert _area(boolean.clockwise(table)) == (
                 1125 if table != _narrow(8) else 2992
             )
+        with patch.object(boolean, "_merged", return_value=None):
+            assert _area(boolean.clockwise(table)) == 805
         program = boolean.clockwise(table)
-        assert _area(program) == 805
+        assert _area(program) == (770 if table == parity(8) else 805)
         for row, expected in enumerate(table):
             assert run_clockwise(program, row_bits(row, 8)) == expected
     # Past a width the blocks wrap into bands instead of losing the diagram.
@@ -349,3 +356,13 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("Clockwise", 4_997)
     # Three tables of four inputs xored: 3,730 chars as two lookups.
     assert_three_parts("Clockwise", 2_156)
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
+
+    def merged(table: str, n: int) -> list[str]:
+        entries, rails = _merged_rails(table)
+        return [_clockwise_flat(entries, [7] * n, 0, rails)]
+
+    assert_two_numbers("Clockwise", 20788, merged)

@@ -10,6 +10,8 @@ narrow n=8 6,740 -> 1,134 cells, n=8 parity 1,370 -> 805; wrapped into bands
 under a ``width`` (60: 12,348 -> 1,200) and raced in ``balance``.  Where the
 leading inputs leave two tables, a strip finds which, merges its entries onto
 two lanes and looks the rest up (:func:`_halves`), which may split again.
+Equal subtables may merge in twos on the way to a shorter lookup
+(:func:`_merged_rails`): ``a < b`` on six bits each 45,232 -> 18,220 cells.
 Constants read
 a full input rotation, clear the accumulator and emit the seven answer
 bits on a closed two-column ring.  A ``width`` exceeded rotates the
@@ -35,7 +37,7 @@ Size:
     [ablations.class_weights]) or by signed weight (:func:`_sum_rails`).
     Diagram: 7S + 7(n - t) - m + 15 wide, max(5, M + 3) rows, for S subtables
     below the root, M the most a level, m indexed inputs, t trailing;
-    n=8 parity: 793 chars, n=8 and: 795 chars.
+    n=8 parity: 757 chars, n=8 and: 795 chars.
 """
 
 from collections.abc import Iterator, Sequence
@@ -110,13 +112,17 @@ def clockwise(truth_table: str, width: int | None = None) -> str:
         # Counting loses to the lanes at n=5 alone, 650 cells to 616.
         lookup = _Lookup(truth_table, total, used).render(width)
         best = min(best or lookup, lookup, key=lambda p: (grid_area(p), len(p)))
-    for halves in _halves(read_at(truth_table, used, total), reads, trailing):
+    reduced = read_at(truth_table, used, total)
+    for halves in _halves(reduced, reads, trailing):
         if width is None or grid_width(halves) <= width:
             best = min(best, halves, key=lambda p: (grid_area(p), len(p)))
     shared = _diagram(truth_table, total, used, width, beat=grid_area(best))
-    if shared is None or (width is not None and grid_width(shared) > width):
-        return best
-    return min(best, shared, key=lambda p: (grid_area(p), len(p)))
+    if shared is not None and (width is None or grid_width(shared) <= width):
+        best = min(best, shared, key=lambda p: (grid_area(p), len(p)))
+    merged = _merged(reduced, reads, trailing, grid_area(best), len(best))
+    if merged is not None and (width is None or grid_width(merged) <= width):
+        best = merged
+    return best
 
 
 def _constant_ring(inputs: int, bit: str, width: int = 2) -> str:
@@ -250,6 +256,63 @@ class _Lookup:
             if grid_width(four) <= width:
                 candidates.append(four)
         return min(candidates, key=lambda p: (grid_area(p), len(p)))
+
+
+def _merged_rails(table: str) -> tuple[str, list[list[int]]]:
+    """Return the entries of the distinct subtables and the rails that lead there.
+
+    Two equal subtables land on one pair of entries, whose low bit the next
+    read overwrites; a third gets a pair of its own.  A pair lies at the mean
+    place of its arrivals, a place doubling modulo 1 a level once pairs merge, as
+    an index does: that keeps the steps between neighbours on a rail short.
+    """
+    states = [table]
+    places = [0.0]
+    rails = []
+    for _ in range(len(table).bit_length() - 2):
+        half = len(states[0]) // 2
+        entries = [part for s in states for part in (s[:half], s[half:])]
+        groups: list[list[int]] = []
+        waiting: dict[str, list[int]] = {}
+        for i, entry in enumerate(entries):
+            if (group := waiting.pop(entry, None)) is not None:
+                group.append(i)
+            else:
+                groups.append([i])
+                waiting[entry] = groups[-1]
+        count = len(entries)
+        spread = [(i + 0.5) / count for i in range(count)]
+        if len(groups) < count:
+            spread = [2 * places[i // 2] % 1 for i in range(count)]
+        placed = sorted(
+            (sum(spread[i] for i in group) / len(group), group) for group in groups
+        )
+        rail = [0] * count
+        for state, (_, group) in enumerate(placed):
+            for low, i in enumerate(group):
+                rail[i] = 2 * state + low
+        rails.append(rail)
+        states = [entries[group[0]] for _, group in placed]
+        places = [place for place, _ in placed]
+    return "".join(states), rails
+
+
+def _merged(
+    table: str, reads: list[int], trailing: int, area: int, chars: int
+) -> str | None:
+    """Return the lookup of :func:`_merged_rails`, or None unless it is smaller.
+
+    Its rows are sparse at small arities, where fewer than ``area`` cells may
+    hold more than ``chars`` characters.
+    """
+    indexed, rails = _merged_rails(table)
+    # Five rows of a rail's steps and two columns an entry.
+    if 5 * (_span((indexed, rails)) + len(indexed)) >= area:
+        return None
+    program = _clockwise_flat(indexed, reads, trailing, rails)
+    if grid_area(program) >= area or len(program) > chars:
+        return None
+    return program
 
 
 def _span(indexed: tuple[str, list[list[int]]]) -> int:

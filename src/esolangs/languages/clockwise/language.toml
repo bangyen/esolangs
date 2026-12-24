@@ -21,7 +21,7 @@ qualification = "the ring is the table: one `!` per entry in a countdown row, an
 "00110110" = { commands_by_row = { "0" = 140, "1" = 144, "2" = 152, "3" = 156, "4" = 172, "5" = 176, "6" = 184, "7" = 188 }, source_units = 309 }
 "0110" = { commands_by_row = { "0" = 90, "1" = 94, "2" = 102, "3" = 106 }, source_units = 182 }
 "01101001" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 174, "3" = 178, "4" = 182, "5" = 186, "6" = 170, "7" = 174 }, source_units = 282 }
-"0110100110010110" = { commands_by_row = { "0" = 200, "1" = 204, "2" = 212, "3" = 216, "4" = 228, "5" = 232, "6" = 240, "7" = 244, "8" = 236, "9" = 240, "10" = 248, "11" = 252, "12" = 216, "13" = 220, "14" = 228, "15" = 232 }, source_units = 385 }
+"0110100110010110" = { commands_by_row = { "0" = 192, "1" = 196, "2" = 206, "3" = 210, "4" = 216, "5" = 220, "6" = 214, "7" = 218, "8" = 226, "9" = 230, "10" = 224, "11" = 228, "12" = 214, "13" = 218, "14" = 228, "15" = 232 }, source_units = 377 }
 "1101001101101101" = { commands_by_row = { "0" = 230, "1" = 234, "2" = 242, "3" = 246, "4" = 222, "5" = 226, "6" = 234, "7" = 238, "8" = 270, "9" = 274, "10" = 282, "11" = 286, "12" = 262, "13" = 266, "14" = 274, "15" = 278 }, source_units = 454 }
 "11100001" = { commands_by_row = { "0" = 140, "1" = 144, "4" = 172, "7" = 188 }, source_units = 311 }
 "11111110" = { commands_by_row = { "0" = 154, "1" = 158, "2" = 158, "3" = 162, "4" = 166, "5" = 170, "6" = 186, "7" = 190 }, source_units = 282 }
@@ -58,7 +58,7 @@ notes = "A gadget doubled its index, or added one on a symmetric table with a bl
 [ablations.shared_subtables]
 kind = "replay"
 baseline_revision = "fe0d323bf4686dad08bdf1ae81af8bc3c4e60f04"
-witness = { arity = 8, rule = "parity" }
+witness = { arity = 8, rule = "and" }
 source = { before = 1370, after = 805, unit = "cells" }
 budget = 30
 band = "fast"
@@ -140,7 +140,7 @@ construction = "esolangs.languages.clockwise.generator:clockwise_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 793
+size = 757
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.clockwise.generator:clockwise_request"
@@ -180,3 +180,14 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/clockwise/tests/oracle_checks.py::check_raw_clockwise",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 11440, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.clockwise.generator:clockwise_request"
+notes = "Equal subtables merge in twos on the way to a shorter lookup. Chars at n=10 / 12: a & b not 0 9,880 -> 8,705 / 39,000 -> 20,788, a < b 9,876 -> 7,766 / 38,996 -> 17,901; cells at n=12 45,232 -> 21,135 and 18,220. Raced where smaller in cells and no longer in characters; by cells alone 240 of 4,416 tables grew in characters. 4,756 tables: 598 changed, none grew by either, 6,820 of their rows right, 74 of 74 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
