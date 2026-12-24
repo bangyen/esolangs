@@ -1,27 +1,22 @@
-"""Native suffix selection and the mask register."""
+"""The suffix masks and the register that selects one."""
+
+import random
 
 import pytest
 
 from esolangs.generation.projection import input_weights
-from esolangs.languages.forbin.generator import _mask_program, forbin, mask_inputs
+from esolangs.languages.forbin.generator import _mask_program, mask_inputs
 from esolangs.languages.forbin.interpreter import _Machine, _prepare_source
-from esolangs.languages.forbin.tests.resource_witnesses import resource_tables
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import measure_run
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("n", [6, 8, 10, 16])
-def test_mask_witness_rows_answer(n: int) -> None:
-    table, _ = resource_tables(n)
-    program = forbin(table)
-    k = mask_inputs(n)
-    high = (n - k) // 2
-    rows = (
-        [(1 << k) - 1]
-        + [(1 << (n - high + i)) + (1 << k) - 1 for i in range(high)]
-        + [0, table.index("1"), len(table) - 1]
-    )
+@pytest.mark.parametrize("n", [3, 6, 8, 10, 16])
+def test_random_rows_answer(n: int) -> None:
+    table = f"{random.Random(n).getrandbits(1 << n):0{1 << n}b}"
+    program = _mask_program(*input_weights(table, n), mask_inputs(n))
+    rows = [0, table.index("1"), len(table) - 1, *(1 << at for at in range(n))]
     image = _prepare_source(program)
     for row in rows:
         io = ReadFirstIO(f"{row:0{n}b}!", expected=n)

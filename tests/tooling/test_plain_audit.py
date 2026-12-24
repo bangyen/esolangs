@@ -71,7 +71,6 @@ eval
 fargo
 fish
 flipscript
-forbin
 globe
 hot
 iebel

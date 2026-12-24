@@ -36,14 +36,14 @@ _SIZES = {
     _@/": 2858; A Painter Ant: 2046; Backstroke: 3587; Bitwise Cyclic Tag: 4800;
     bit~: 1650; Bleh: 521; brainfuck: 862; cheeseburger: 1539; Chicken: 6092;
     Circlefuck: 323; CreativeScript v2: 644; Cyclic tag: 2505; Decleq: 1082;
-    Dimensional: 461; Emblema: 538; Fish: 254; Flipscript: 1400; Forbin: 1196;
-    Globe: 818; IEBEL: 736; im a queue: 1460; INTERCAL: 564; Jumpless Language:
-    1445; kxgxyo: 1714; LaserFuck: 4292; Lorry: 2024; Minsky Swap: 628; Nandypants:
-    766; oBrainfuck: 937; OwO: 2939; Qrain: 2569; REFRACTRAN: 990; Retrograde: 713;
-    ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707; Sonata:
-    339; Subleq: 704; Super SNUSP: 177; Tubes: 1674; Vertical bar: 1408; Whitespace:
-    358; Would you rather read IRC logs while dying in a trench or die in a trench
-    while reading IRC logs?: 955; ZTOALC L: 2563
+    Dimensional: 461; Emblema: 538; Fish: 254; Flipscript: 1400; Globe: 818; IEBEL:
+    736; im a queue: 1460; INTERCAL: 564; Jumpless Language: 1445; kxgxyo: 1714;
+    LaserFuck: 4292; Lorry: 2024; Minsky Swap: 628; Nandypants: 766; oBrainfuck:
+    937; OwO: 2939; Qrain: 2569; REFRACTRAN: 990; Retrograde: 713; ROTfuck: 1414;
+    S*bleq: 892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707; Sonata: 339; Subleq:
+    704; Super SNUSP: 177; Tubes: 1674; Vertical bar: 1408; Whitespace: 358; Would
+    you rather read IRC logs while dying in a trench or die in a trench while
+    reading IRC logs?: 955; ZTOALC L: 2563
     """,
     "thirds": """
     _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck: 1038; cheeseburger:
@@ -59,7 +59,7 @@ _SIZES = {
     Bleh: 144; Boolfuck: 180; brainfuck: 129; BrainIf: 557; Bruijndejx: 94;
     cheeseburger: 911; Chicken: 2809; Circlefuck: 106; Collatz Multiverse: 740;
     Container: 189; CreativeScript v2: 679; Decleq: 238; Dimensional: 355; EGL: 115;
-    Emblema: 405; Eval: 129; FALSE: 32; Fargo: 130; Flipscript: 169; Forbin: 191;
+    Emblema: 405; Eval: 129; FALSE: 32; Fargo: 130; Flipscript: 169; Forbin: 236;
     Globe: 423; IEBEL: 150; im a queue: 855; Inject: 141; INTERCAL: 403; LaserFuck:
     1562; Lorry: 662; Markont: 878; Minsky Swap: 175; Monotonic Boolfuck: 306;
     Nandypants: 127; oBrainfuck: 164; OwO: 2605; Painfuck: 74; Pilas: 106; Qrain:

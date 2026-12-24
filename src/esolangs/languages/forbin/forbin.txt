@@ -1,7 +1,8 @@
-main{c,d,e=0,0
-,1;for _:(*){a
-,a,a,a,a,a,a,b
-=(in 0);for _:
-1..b{c,d=d,e}}
-out 0,0,1,1,0,
-0,0,c;}
+main{a,a,a,a,a,
+a,a,c,a,a,a,a,a
+,a,a,d=(in 0);e
+=!d;f=0;for _:1
+..c{f=d}b g{
+out 0,0,1,1,0,0
+,0,g;}return(b
+f)}

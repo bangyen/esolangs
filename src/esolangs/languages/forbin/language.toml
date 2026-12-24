@@ -1,26 +1,23 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-constant_byte_reader_helper_cutoff = { tables = [{ arity = 1, rule = "one" }, { arity = 2, rule = "one" }], benchmark = false, test = "test_boolean_forbin.py::test_constants_read_whole_bytes_then_print_inline" }
-
 [curation]
 backlinks = 5
 admitted = 2026-08-14T11:00:53-04:00
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "inputs fill the registers in the best of four named orders; the last ones compute shared suffix-mask values. A prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a table symmetric in its essential inputs passes its answers by count to a register that slides one place per set input; inputs that interchange only within classes share a weight, each class one digit of the index; a loop reads an input and steps a small machine's state"
+qualification = "nested loops that run once or never branch on each input; the last inputs compute shared suffix-mask values, a prefix branch chooses a block and the middle inputs halve its parameter window to select the answer; a loop reads an input and steps a small machine's state"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 26, "1" = 25, "2" = 25, "3" = 24, "4" = 25, "5" = 24, "6" = 24, "7" = 23 }, source_units = 96 }
-"00001100" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 139 }
-"00110110" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2 }, source_units = 176 }
-"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 80 }
-"01101001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 14 }, source_units = 82 }
-"0110100110010110" = { commands_by_row = { "0" = 17, "1" = 17, "2" = 17, "3" = 17, "4" = 17, "5" = 17, "6" = 17, "7" = 17, "8" = 17, "9" = 17, "10" = 17, "11" = 17, "12" = 17, "13" = 17, "14" = 17, "15" = 17 }, source_units = 82 }
-"1101001101101101" = { commands_by_row = { "0" = 2, "1" = 2, "2" = 2, "3" = 2, "4" = 2, "5" = 2, "6" = 2, "7" = 2, "8" = 2, "9" = 2, "10" = 2, "11" = 2, "12" = 2, "13" = 2, "14" = 2, "15" = 2 }, source_units = 237 }
-"11111110" = { commands_by_row = { "0" = 26, "1" = 25, "2" = 25, "3" = 24, "4" = 25, "5" = 24, "6" = 24, "7" = 23 }, source_units = 96 }
+"00000001" = { commands_by_row = { "0" = 32, "1" = 31, "2" = 31, "3" = 30, "4" = 29, "5" = 28, "6" = 26, "7" = 23 }, source_units = 150 }
+"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 128 }
+"00110110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8, "4" = 6, "5" = 6, "6" = 8, "7" = 8 }, source_units = 155 }
+"0110" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 8, "3" = 8 }, source_units = 112 }
+"01101001" = { commands_by_row = { "0" = 32, "1" = 31, "2" = 31, "3" = 28, "4" = 31, "5" = 28, "6" = 28, "7" = 27 }, source_units = 150 }
+"0110100110010110" = { commands_by_row = { "0" = 41, "1" = 40, "2" = 40, "3" = 37, "4" = 40, "5" = 37, "6" = 37, "7" = 36, "8" = 40, "9" = 37, "10" = 37, "11" = 36, "12" = 37, "13" = 36, "14" = 36, "15" = 33 }, source_units = 150 }
+"1101001101101101" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 10, "3" = 10, "4" = 8, "5" = 8, "6" = 10, "7" = 10, "8" = 8, "9" = 8, "10" = 10, "11" = 10, "12" = 8, "13" = 8, "14" = 10, "15" = 10 }, source_units = 207 }
+"11111110" = { commands_by_row = { "0" = 32, "1" = 29, "2" = 29, "3" = 26, "4" = 31, "5" = 28, "6" = 30, "7" = 29 }, source_units = 150 }
 
 [schemes]
 folds_without_tree = true
@@ -47,17 +44,6 @@ version = 1
 archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
-[ablations.named_orders_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1330, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.forbin.generator:forbin_request"
-notes = "Each input is read into whichever register its tree level tests, so the tree takes the given order or any named one whose diagram has a tenth fewer nodes (decision.folding_orders). chars at n = 8 / 10 / 12: a < b 585 -> 544, 1244 -> 671, 3287 -> 798; a == b 577 -> 505, 1156 -> 643, 2847 -> 770; a and b share a bit 585 -> 524, 1252 -> 651, 3311 -> 778; parity of a & b 601 -> 585, 1268 -> 867, 3327 -> 1089. Random tables keep their source, as this witness does."
-
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
@@ -78,7 +64,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1330
+size = 1364
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -87,7 +73,7 @@ construction = "esolangs.languages.forbin.generator:forbin_request"
 arity = 12
 rule = "random"
 seed = 1847
-size = 3405
+size = 3445
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.forbin.generator:forbin_request"
@@ -98,13 +84,12 @@ construction = "esolangs.languages.forbin.generator:forbin_request"
 
 [resource_evidence.execution]
 # A statement is one unit however many names it assigns: the guards, shift
-# register and mask setup total O(n).
+# register and mask setup total O(n), and a walk steps one state an input.
 growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Variables are bits and closures: n inputs, a <= 128-cell block, and a name a
-# shared subtree (<= T/log T, O(log T) bits each) or mask (<= sqrt T).
+# Variables are bits and closures: n inputs, a block of cells and a name a mask.
 growth = "linear"
 unit = "bits"
 
@@ -130,7 +115,7 @@ tests = [
 kind = "measurement"
 audited = 2026-12-24
 witness = { arity = 3, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 139 }
+source = { unit = "chars", value = 128 }
 scale = 1
 budget = 10
 band = "fast"
@@ -141,22 +126,22 @@ notes = "Rebased construction smoke measurement only; original repair evidence i
 kind = "measurement"
 audited = 2026-12-03
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { unit = "chars", value = 1330 }
+source = { unit = "chars", value = 1364 }
 scale = 1
 rows = [0, 341, 682, 1023]
 budget = 10
 band = "fast"
 construction = "esolangs.languages.forbin.generator:forbin_request"
-notes = "Two column assignments per suffix level compute each unequal mask once. Equal halves reuse the child. One block argument supplies 4 to 64 answers. On 24 seeds per arity, source shrinks 34% at seven inputs and 40% at eight. The three-input corpus retains 46690 characters and 4096 commands. The ten-input seed drops from 3111 to 1332 characters. Across all 1024 rows, worst commands rise from 10 to 16 and peak bits from 133 to 251."
+notes = "Two column assignments per suffix level compute each mask once. One block argument supplies 4 to 64 answers. Without the masks the 12 benchmark tables are 1.71 times as long, 7 of them shorter with them."
 
 [ablations.looped_reads_20261224]
 kind = "measurement"
 witness = { arity = 10, rule = "parity" }
-source = { value = 88, unit = "chars" }
+source = { value = 156, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.forbin.generator:forbin_request"
-notes = "An input cost 20 characters of the opening assignment and a call; a loop over a list of stars reads them for one an input. A few-state walk, a count over all inputs, and a walk of two halves with the first in a queue or a stack use it. Chars at n=8 / 10 / 12: parity 275 -> 86 / 315 -> 88 / 355 -> 90, majority 395 -> 145 / 495 -> 163 / 575 -> 181, palindromes 593 -> 388 / 1,220 -> 410 / 3,103 -> 430. The fixed 12-table benchmark scores 0.634, 8 tables shorter and none longer. 1,432 random tables: 311 shorter, none longer, 3,184 of their rows right, 38 of 38 flipped controls caught."
+notes = "An input cost 20 characters of the opening assignment and a call; a loop over a list of stars reads them for one an input, stepping a small machine's state. Without the walk the 12 benchmark tables are 1.53 times as long, 6 of them shorter with it."
