@@ -23,7 +23,8 @@ leading inputs leave only two tables, two such lists (:func:`_halves`).
 A rest that splits again takes another.
 A table that few states answer (:mod:`esolangs.generation.machine`) races one
 such term for every level, repeated by a numeral (:func:`_walk`): two adjacent
-ones at n=12 1,700 -> 248 chars.
+ones at n=12 1,700 -> 248 chars.  :func:`_paired` walks two numbers' bits in
+step: ``a < b`` at n=12 4,403 -> 485 chars.
 
 Size:
     Worst 7T-5 chars through n=5 (no equal halves), 359 and 429 at n=6, 7
@@ -38,13 +39,14 @@ Size:
     First half's count above the second's, twelve inputs: 3,206 -> 468 chars.
 """
 
+from collections import Counter
 from collections.abc import Sequence
 from functools import cache
 from itertools import groupby, pairwise
 
 from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.lookup import counted_outputs
-from esolangs.generation.machine import Machine, machine, ranked
+from esolangs.generation.machine import Machine, machine, pair_moves, ranked
 from esolangs.generation.projection import (
     counted_lookup,
     essential_inputs,
@@ -84,6 +86,7 @@ def kiss(truth_table: str) -> str:
         used = essential_inputs(truth_table, n)
         if found := machine(read_at(truth_table, used, n)):
             best = min(best, _walk(found, n, used), key=len)
+        best = min(best, _paired(truth_table, n) or best, key=len)
     return _shared(truth_table, n, len(best)) or best
 
 
@@ -354,8 +357,7 @@ def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
     width = len(found.answers)
     moves, answers, start = ranked(found, lambda j: _select_length(width, j))
     zero, one = (_vector([_select(width, j) for j in half]) for half in moves)
-    reader = ("S", ("K", ("S", _KS))), (_THEN, ("K", zero))
-    step: _Term = ("S", (("S", _KS), reader)), (_THEN, ("K", one))
+    step = _reading(zero, one)
     leaves = _vector([_LEAF_TERM[str(int(answer))] for answer in answers])
     runs = [(on, len(list(run))) for on, run in groupby(i in kept for i in range(n))]
     bound = sum(on for on, _ in runs) > 1
@@ -369,6 +371,45 @@ def _walk(found: Machine, n: int, kept: Sequence[int]) -> str:
     if bound:
         term = _abstract("t", term), step
     return _render((term, _select(width, start)))
+
+
+def _reading(zero: _Term, one: _Term) -> _Term:
+    """Return the term that reads and gives the state the moves of that bit."""
+    reader = ("S", ("K", ("S", _KS))), (_THEN, ("K", zero))
+    return ("S", (("S", _KS), reader)), (_THEN, ("K", one))
+
+
+def _paired(truth_table: str, n: int) -> str | None:
+    """Walk two numbers' bits in step, or return None without such a machine.
+
+    ``S (c (C . G_0)) (c (C . G_1))`` reads a bit of the first number and
+    appends to ``C`` the reading step whose moves follow it.  A numeral
+    repeats that for the first number; ``C``, run on the answers and the start,
+    then reads the second.
+    """
+    if (found := pair_moves(truth_table, n)) is None:
+        return None
+    rows, answers = found
+    width, half = len(answers), n // 2
+    uses = Counter(to for row in rows for to in (0, *row) if to is not None)
+    used = sorted(range(width), key=lambda state: -uses[state])
+    cheap = sorted(range(width), key=lambda j: _select_length(width, j))
+    code: dict[int | None, int] = dict(zip(used, cheap, strict=True))
+    # A move no row makes takes the state spelled shortest.
+    code[None] = cheap[0]
+    old = sorted(range(width), key=code.__getitem__)
+    vectors = [
+        _vector([_select(width, code[rows[state][pair]]) for state in old])
+        for pair in range(4)
+    ]
+    leaves = _vector([_LEAF_TERM[str(int(answers[state]))] for state in old])
+    # d g C is c (C . g).
+    after: _Term = ("S", ("K", "c")), ("S", ("K", "C"))
+    zero, one = (("d", _reading(*vectors[at : at + 2])) for at in (0, 2))
+    pick = _abstract("d", (("S", zero), one)), after
+    reader = _abstract("c", _abstract("C", pick))
+    finish = _abstract("C", (("C", leaves), _select(width, code[0])))
+    return _render((((_church(half), reader), finish), _I))
 
 
 def _vector(items: Sequence[_Term]) -> _Term:

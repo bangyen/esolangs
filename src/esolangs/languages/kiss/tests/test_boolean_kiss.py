@@ -3,11 +3,13 @@
 import pytest
 
 import esolangs
+from esolangs.languages.kiss.generator import _paired
 from tests.support.event_io import ReadFirstIO, count_steps
 from tests.support.generator_support import (
     assert_every_row,
     assert_three_parts,
     assert_two_halves,
+    assert_two_numbers,
     constant_programs,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
@@ -145,3 +147,14 @@ def test_one_term_repeats_for_every_input() -> None:
             rows[int("".join(f"{row:06b}"[i] for i in kept), 2)] for row in range(64)
         )
         assert _evaluate("Kiss", _walk(machine(rows), 6, kept), inputs=6) == table
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
+
+    def walks(table: str, n: int) -> list[str]:
+        walk = _paired(table, n)
+        assert walk is not None
+        return [walk]
+
+    assert_two_numbers("Kiss", 388, walks)

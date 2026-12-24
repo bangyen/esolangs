@@ -126,3 +126,15 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/kiss/tests/oracle_checks.py::check_raw_kiss",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1309, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.kiss.generator:kiss_request"
+notes = "Reading a bit of the first number appends the reading step whose moves follow it; the result, run on the start state, reads the second. Chars at n=8 / 10 / 12: a & b not 0 519 -> 377 / 1,309 -> 388 / 4,403 -> 388, a < b 519 -> 474 / 1,309 -> 485 / 4,403 -> 485. 1,437 tables: 61 changed, none grew, 732 of their rows right, 7 of 7 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."
