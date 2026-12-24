@@ -13,14 +13,16 @@ Size:
     n=10 and: 42 codels.
     Where its area is smaller, a shared route (:mod:`..shared`) holds the
     subtable index on the stack: two adjacent ones, n=16, 790 codels.
-    A state machine is walked (:mod:`..walk`), its loop drawn once: the same
-    table at n=12, 140 codels against 582.
+    A state machine is walked by a loop to the input's end (:mod:`..ring`): the
+    same table, 68 codels at any n from 4.  Where the last inputs are ignored
+    the loop may count them (:mod:`..walk`).
     n=8 majority: 40 codels (scale 1), counting its essential inputs.
     Constants use 4n+6-2b codels (scale 1), 2n+3-b steps and
     4+bl(2n+2-b)+bl(2n-1)+bl(n) written bits.
 """
 
 from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.projection import essential_inputs
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.languages.piet.generator.balance import balance, folded
 from esolangs.languages.piet.generator.operations import _operations, strip
@@ -39,13 +41,17 @@ def _area(image: Raster) -> int:
 
 
 def _default(table: str) -> Raster:
-    """Return the strip, or the shared route or the walk where that is smaller."""
+    """Return the strip, or the shared route or a walk where that is smaller."""
+    from esolangs.languages.piet.ring import ringed
     from esolangs.languages.piet.shared import shared_piet
     from esolangs.languages.piet.walk import walked
 
     default = _generate(table)
     default = shared_piet(table, _area(default)) or default
     n = _validate_truth_table(table)
+    default = ringed(table, n, _area(default)) or default
+    if n - 1 in essential_inputs(table, n):
+        return default
     return walked(table, n, _area(default)) or default
 
 

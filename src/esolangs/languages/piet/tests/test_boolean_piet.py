@@ -144,9 +144,28 @@ def _check_walks() -> None:
         assert image is not None
         assert _codels(image) == codels
         assert _evaluate("Piet", image, inputs=n) == table
-    # The loop is drawn once: sixteen inputs cost two codels more than six.
+
+
+def _check_rings() -> None:
+    """A ring answers every row at one size for any number of inputs."""
+    from esolangs.languages.piet.ring import ringed
+
+    for word, n, codels in (("11", 4, 68), ("11", 7, 68), ("01011", 7, 144)):
+        for first in (0, 1):  # an ignored first input is read and dropped
+            rows = [f"{row:0{n}b}" for row in range(1 << n)] * (1 + first)
+            table = "".join(str(int(word in row)) for row in rows)
+            image = ringed(table, n + first, 10**4)
+            assert image is not None
+            assert _codels(image) == codels + 4 * first
+            assert _evaluate("Piet", image, inputs=n + first) == table
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 16))
-    assert _codels(generate(table)) == 138
+    assert _codels(generate(table)) == 68
+    # Ignored last inputs: the counted walk is smaller.
+    rows = [f"{row:07b}".split("0") for row in range(1 << 7)]
+    ignored = "".join(str(sum(len(run) // 3 for run in row) % 2) * 4 for row in rows)
+    ring = ringed(ignored, 9, 10**4)
+    assert ring is not None
+    assert (_codels(generate(ignored)), _codels(ring)) == (212, 234)
 
 
 @pytest.mark.medium
@@ -160,8 +179,12 @@ def test_larger_asymmetric_function_executes_through_png(*, balanced: bool) -> N
 @pytest.mark.medium
 def test_emitted_pixels_are_linear_in_the_table() -> None:
     # The walk undercuts the shared route from six inputs.
-    with patch("esolangs.languages.piet.walk.walked", return_value=None):
+    with (
+        patch("esolangs.languages.piet.ring.ringed", return_value=None),
+        patch("esolangs.languages.piet.walk.walked", return_value=None),
+    ):
         _check_shared_route()
+    _check_rings()
     _check_walks()
     _check_lookup_witnesses()
     for inputs in range(1, 9):

@@ -9,7 +9,7 @@ backlinks = 65
 
 [proof_status]
 labels = ["finite lookup"]
-qualification = "two-row strips of packed pairs; literal products; signed sums of the inputs; or a walk: a ring of two cells a state on the stack, rolled by the input and then by the cell on top, the turn to the next state's pair, a whole lap added marking an answer; steps in a row, or one row looped by a pointer turn into the white row below"
+qualification = "two-row strips of packed pairs; literal products; signed sums of the inputs; or a loop to the input's end over a wheel of three cells a state on the stack, rolled by the input and then by the turn that brings up, the third cell the answer; or, last inputs ignored, a counted walk: a ring of two cells a state on the stack, rolled by the input and then by the cell on top, the turn to the next state's pair, a whole lap added marking an answer; steps in a row, or one row looped by a pointer turn into the white row below"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 14 }
