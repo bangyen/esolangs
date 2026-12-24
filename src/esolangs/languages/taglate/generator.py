@@ -154,7 +154,7 @@ def _crossed(truth_table: str, n: int) -> str | None:
     count, just ahead of the leaves, runs down to zero, dropping one a lap;
     the rest go once the leaf it stops at is past them, beside the second
     class's factor.  None unless two classes stand one after the other.  Two
-    classes of six at n=12: 919 -> 155 chars.
+    classes of six take 155 chars at n=12.
     """
     counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
     if counted is None:
