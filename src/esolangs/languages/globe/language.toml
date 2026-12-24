@@ -27,6 +27,7 @@ witness = { arity = 16, rule = "random", seed = 1847 }
 source = { before = 19692, after = 12275, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 3080, 31171, 54126, 65518, 65535]
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.globe.generator:globe_request"

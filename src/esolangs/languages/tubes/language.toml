@@ -104,6 +104,7 @@ witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 7140, after = 6228, unit = "cells" }
 budget = 30
 band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.tubes.generator:tubes_request"

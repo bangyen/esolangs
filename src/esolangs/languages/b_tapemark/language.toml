@@ -208,6 +208,7 @@ witness = { arity = 14, rule = "random", seed = 1847 }
 source = { value = 10106, unit = "cells" }
 budget = 30
 band = "fast"
+rows = [0, 770, 7793, 13532, 16380, 16383]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"
@@ -220,6 +221,7 @@ witness = { arity = 12, rule = "random", seed = 1847 }
 source = { before = 14410, after = 4816, unit = "cells" }
 budget = 30
 band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-20
 construction = "esolangs.languages.b_tapemark.generator:b_tapemark_request"

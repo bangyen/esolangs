@@ -195,6 +195,7 @@ witness = { arity = 12, rule = "parity" }
 source = { before = 49776, after = 3277, unit = "chars" }
 budget = 30
 band = "fast"
+rows = [0, 193, 604, 1949, 3383, 4095]
 scale = 1
 audited = 2026-12-22
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
