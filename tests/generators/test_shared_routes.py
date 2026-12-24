@@ -82,7 +82,8 @@ _SIZES = {
     !dragon!eater!67!loves!eating!children!: 2384; ///: 430; 1-866-025-4037: 985;
     artppeice: 1729; Backstroke: 1763; BFStack: 903; Blindfolded Arithmetic: 683;
     Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Kiss: 3884; Minsky Swap: 487;
-    Monotonic Boolfuck: 521; Painfuck: 264; Pilas: 1376; Sonata: 335; Suffolk: 2516;
+    Monotonic Boolfuck: 521; Painfuck: 264; Pilas: 1376; SLOW ACV MAMMALIAN: 7503;
+    Sonata: 335; Suffolk: 2516;
     Thue: 493; Underload: 232; Unlambda: 922; Very logical esolang: 4502; Yayimhere-like
     esolang II: 8021
     """,

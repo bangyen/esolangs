@@ -44,9 +44,10 @@ levels (:mod:`._horner`).  Neighbouring inputs the table cannot tell apart
 add their bits undoubled, so that arm reaches any n where the counts fit
 (n=12 parity 49,776 -> 3,277 chars).
 The ring races them too (:func:`._horner._ringed`): at I/O 255 doublings turn through
-every power of two, so an input adds a weight of either sign in any order, and
-the table is one slot a sum, about 215 at most (n=12 ``a < b`` on two halves
-84,664 -> 5,148 chars).
+every power of two and an odd factor adds the input so many times, so an input has a
+weight of either sign in any order, and the table is one slot a sum, about 215 at
+most (n=12 ``a < b`` on two halves 84,664 -> 5,148 chars; inputs weighing 1 to 12,
+past half, 84,664 -> 7,503).
 A state machine of at most 22 states races them as one loop, a pass an input
 (:mod:`._walk`): O(n) commands, and at I/O 255 only.
 A constant leading or trailing half races a one-bit guard: its constant

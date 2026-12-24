@@ -11,7 +11,8 @@ last essential one, read in the tail.
 
 The ring (:func:`_ring`) keeps only the sum modulo the I/O modulus.  At 255
 eight doublings are the identity, so an input weighs any power of two of either
-sign, in any order, by the doublings after it.
+sign, in any order, by the doublings after it.  An odd factor adds the input's
+cell that many times (:func:`_times`), 39 chars each.
 """
 
 from collections import Counter
@@ -82,13 +83,31 @@ def _loop(st: _Sums, runs: tuple[int, ...], gaps: Sequence[int], bit: int) -> li
     return out
 
 
+#: With array 0 ``[h, 0, S, B]``: the same cells with ``S + 2 (B + h)`` for S.
+_TWICE = ["DIGEST", "EXCRETE", "CONSUME", "CONSUME", "EXCRETE"] * 2
+#: The same to ``[h, 0, S + B + h]``.
+_ONCE = ["EXCRETE", "DIGEST", "EXCRETE", *["CONSUME"] * 3]
+
+
+def _times(st: _Sums, cell: int, odd: int) -> list[str]:
+    """Add array 0's last cell, ``cell``, ``odd`` times over to the cell before it.
+
+    Each DIGEST appends the whole sum, and popping the older sums leaves the
+    newest.  ``st`` stands on array 0 as :meth:`._sums._Sums.reduce` leaves it
+    and one cell more; the sum modulo the I/O modulus is all it keeps of them.
+    """
+    st.n0 = (st.n0 + (odd - 1) * cell + odd * st.h0) % st.io_modulus
+    st.size0 = 3
+    return _TWICE * (odd // 2) + _ONCE
+
+
 def _ring(st: _Sums, weights: Sequence[int]) -> list[str] | None:
     """Read the inputs into array 0's sum by weight, onto ``st``.
 
-    Weights are 0 or signed powers of two.  ``st`` stands on a launch array and
-    ends on array 0 with the least row's sum: a positive weight counts on a 1,
-    a negative one on a 0.  Trailing ignored inputs stay unread.  None where
-    I/O 256, whose doublings only shift, would have to halve.
+    ``st`` stands on a launch array and ends on array 0 with the least row's
+    sum: a positive weight counts on a 1, a negative one on a 0.  Trailing ignored
+    inputs stay unread.  None where I/O 256, whose doublings only shift, would
+    have to halve.
     """
     out: list[str] = []
 
@@ -99,10 +118,16 @@ def _ring(st: _Sums, weights: Sequence[int]) -> list[str] | None:
     emit("EXCRETE", *["SPRINT"] * (len(_CYCLE) - _CYCLE.index(st.ptr)))
     reads = [(i, weight) for i, weight in enumerate(weights) if weight]
     last = -1
+    # Whether array 0 is ``[h, 0, S]``.
+    flat = False
     for (i, weight), (_, after) in zip(reads, [*reads[1:], (0, 1)], strict=True):
         if ignored := i - last - 1:
             out.extend(st.discard(ignored))
         last = i
+        odd, turn = _odd(weight)
+        if odd > 1 and (ignored or not flat):
+            out.extend(st.reduce())
+        before = st.n0
         if weight > 0:
             emit("ACCEPT")
         else:
@@ -110,13 +135,23 @@ def _ring(st: _Sums, weights: Sequence[int]) -> list[str] | None:
             walk = _CYCLE.index(_ODD)
             emit(*["SPRINT"] * walk, "DIGEST", "ACCEPT", "DIGEST", bit=1)
             emit(*["SPRINT"] * (len(_CYCLE) - walk))
-        turn = abs(weight).bit_length() - abs(after).bit_length()
+        if odd > 1:
+            out.extend(_times(st, st.n0 - before, odd))
+        turn -= _odd(after)[1]
         if turn < 0:
             if st.io_modulus != 255:
                 return None
             turn += 8
         emit(*["DIGEST", "EXCRETE"] * turn)
+        flat = odd > 1 and not turn
     return out
+
+
+def _odd(weight: int) -> tuple[int, int]:
+    """Return a weight's odd part, unsigned, and how often that is doubled."""
+    weight = abs(weight)
+    turn = (weight & -weight).bit_length() - 1
+    return weight >> turn, turn
 
 
 def _launch(array: int, doublings: int, io_modulus: int) -> int:
@@ -267,7 +302,7 @@ def _ringed(lookup: WeightedLookup, io_modulus: int, resume: str) -> str | None:
     jump: about 215 sums at most.
     """
     rows = len(lookup.table)
-    if rows >= io_modulus or any(abs(w) & abs(w) - 1 for w in lookup.weights):
+    if rows >= io_modulus:
         return None
     late = _gaps(lookup.weights)[1]
     programs = []

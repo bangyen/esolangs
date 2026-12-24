@@ -1,4 +1,4 @@
-"""The ring: array 0's sum modulo the I/O modulus, an input weighing +-2^j."""
+"""The ring: array 0's sum modulo the I/O modulus, an input of any weight."""
 
 import random
 
@@ -59,9 +59,30 @@ def test_io_256_only_shifts() -> None:
         assert boolean._ringed(_lookup((1, 2), 7), 256, resume) is None
 
 
+def test_an_odd_factor_adds_the_input_so_many_times() -> None:
+    """Odd weights and their doubles, of either sign, ignored inputs among them."""
+    for weights in (
+        (3,),
+        (-5, 3),
+        (1, 1, 3, 3),
+        (6, -7, 0, 0, 12, -1),
+        (0, 9, 0, 5, 40, 0, 0),
+        (11, 13, -15, 17, 19, -21),
+    ):
+        lookup = _lookup(weights, 1847)
+        for resume in ("at", "after"):
+            source = boolean._ringed(lookup, 255, resume)
+            assert source is not None
+            rows = list(range(1 << len(weights)))
+            _check(source, lookup, rows, leapfrog_resume=resume)
+    falling = _lookup((-12, 3, 5, 0, -7), 7)
+    source = boolean._ringed(falling, 256, "after")
+    assert source is not None
+    _check(source, falling, list(range(32)), io_modulus=256)
+
+
 def test_what_the_ring_cannot_index_is_declined() -> None:
-    """A weight that is no power of two, and more sums than residues."""
-    assert boolean._ringed(_lookup((3, 1), 7), 255, "after") is None
+    """More sums than residues."""
     assert boolean._ringed(_lookup((128, 64, 32, 16, 8, 4, 2, 1), 7), 255, "at") is None
 
 
