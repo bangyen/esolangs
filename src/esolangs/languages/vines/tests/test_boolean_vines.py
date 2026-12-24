@@ -7,12 +7,17 @@ from esolangs.generation.machine import machine
 from esolangs.generation.projection import (
     counted_lookups,
     input_weights,
+    named_orders,
+    read_at,
     signed_lookups,
 )
 from esolangs.languages.vines.descriptor import PAIR
 from esolangs.languages.vines.generator import (
     _counter,
     _drawn,
+    _layout,
+    _levels,
+    _levels_grid,
     _machine_grid,
     _machine_layouts,
 )
@@ -134,3 +139,33 @@ def test_an_input_is_walked_once_a_unit_of_its_weight() -> None:
         assert drawn, weights
     past_fifteen = "0" * 15 + "1"
     assert _counter(past_fifteen) is None
+
+
+def test_an_input_may_have_moves_of_its_own() -> None:
+    """Either answer rarer, an ignored input, a full digit of states and one more."""
+
+    def ranges(row: int) -> bool:
+        return 450 < row < 1270 or 1761 < row < 2130 or 2867 < row < 3810
+
+    table = _table(ranges, 12)
+    assert len(str(esolangs.generate("Vines", table).source)) == 2140
+    edges = (0, 450, 451, 1269, 1270, 1762, 2129, 2130, 2868, 3809, 3810, 4095)
+    _check(_layout(table).source, table, edges)
+    for rule, n in (
+        (lambda row: row in {3, 17, 40, 58}, 6),
+        (lambda row: row not in {3, 17, 40, 58}, 6),
+        (lambda row: row == 1, 1),
+    ):
+        table = _table(rule, n)
+        for order in named_orders(range(n)):
+            drawn = _levels_grid(n, order, read_at(table, order, n))
+            assert drawn is not None
+            _check(_drawn(*drawn).source, table)
+    # The third of five inputs is ignored.
+    table = _table(lambda row: row & 27 in {2, 9, 25}, 5)
+    drawn = _levels_grid(5, order := [0, 1, 3, 4], read_at(table, order, 5))
+    assert drawn is not None
+    _check(_drawn(*drawn).source, table)
+    # Two numbers of four bits are equal by sixteen states, of five by more.
+    assert _levels(_table(lambda row: row >> 4 == row & 15, 8)) is not None
+    assert _levels(_table(lambda row: row >> 5 == row & 31, 10)) is None

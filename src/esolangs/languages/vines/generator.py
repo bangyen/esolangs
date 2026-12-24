@@ -23,9 +23,13 @@ address, seven rows of three characters an input.  Where the table is by a
 weighted sum, an input is walked once a unit of its weight and the state counts
 (12 inputs weighing 1 to 3 past half: 8,762 -> 1,138 chars).
 
+Where each input leaves at most sixteen distinct subtables, a walk may instead
+have a table of moves for each (:func:`_levels_grid`; three ranges at n=12:
+8,671 -> 2,140 chars).
+
 Where the table is parts xored, one plane holds a small table for each and
-the reads run in turn, each one's vine the next's first input (three xored
-fifths: 7,791 -> 6,975 chars).
+the reads run in turn, each one's vine the next's first input (three tables of
+six inputs: 9,455 chars).
 
 Size:
     lookup: about 1.5 chars a row (``b`` and ``@`` per 1 bit) and a newline
@@ -36,14 +40,16 @@ Size:
 from __future__ import annotations
 
 import itertools
+from collections import Counter
 from collections.abc import Iterator, Sequence
 
-from esolangs.generation.helpers import _validate_truth_table
+from esolangs.generation.helpers import _validate_truth_table, subtable_levels
 from esolangs.generation.machine import Machine, machines
 from esolangs.generation.projection import (
     counted_lookups,
     essential_inputs,
     input_weights,
+    named_orders,
     read_at,
     signed_lookups,
     split_chains,
@@ -579,6 +585,107 @@ def _counter(table: str) -> Machine | None:
     return None
 
 
+#: The rows an input costs the walk of :func:`_levels_grid`, bottom first.  The
+#: left vine points at the input it holds.  A copy of it nudges its pointer by
+#: that bit, then by the state on the right, and reads the next state.
+_LEVEL = (" \\||", "\\|||", "|^\\", "b^", "**", "//", " //", "  ||")
+
+
+def _levels(table: str) -> tuple[list[list[list[tuple[int, int]]]], list[bool]] | None:
+    """Return each input's moves on 0 and on 1, and the last states' answers.
+
+    A move is a state and the next one, a state being a distinct subtable: the
+    one most moves reach is 0, which none need write.  None if a level has more
+    states than a hex digit.
+    """
+    levels, leaves = subtable_levels(table)
+    if len(levels) > 15 or max(map(len, levels)) > 16:
+        return None
+    moves = []
+    code = {0: 0}
+    for level in levels:
+        reached = Counter(to for pair in level for to in pair).most_common()
+        after = {to: i for i, (to, _) in enumerate(reached)}
+        moves.append(
+            [
+                [(code[state], after[pair[bit]]) for state, pair in enumerate(level)]
+                for bit in (0, 1)
+            ]
+        )
+        code = after
+    return moves, [bool(leaves[to]) for to in code]
+
+
+def _levels_grid(
+    n: int, order: list[int], table: str
+) -> tuple[_Grid, list[int]] | None:
+    """Draw a walk of the inputs ``order`` with a table of moves for each.
+
+    Cell ``i`` holds the ``i``th input walked, and cell ``i b s``, three hex
+    digits, where bit ``b`` takes state ``s``.  The last moves are to F for the
+    rarer answer and else 0, NOTed where the rarer is 0.
+    """
+    if (found := _levels(table)) is None:
+        return None
+    moves, answers = found
+    invert = answers[0]
+    grid: _Grid = {}
+    _stamp(grid, 0, 2, "00", "b|", "*|")
+    row = 3
+    # The last read is the answer's: no slant takes it to a next step.
+    for step in (*[_LEVEL] * (len(order) - 1), _LEVEL[:5]):
+        _stamp(grid, row, 0, *step)
+        row += len(step)
+    _stamp(grid, row, 1, *("oqd@" if invert else "qd@"))
+    place = {i: at for at, i in enumerate(order, 1)}
+    col = 4
+    inputs: list[int] = []
+    for i in range(n):
+        inputs.append(col)
+        if i in place:
+            col = _store(grid, col, "0", 0, place[i])
+        else:
+            _put(grid, 0, col, "0")
+            col += 1
+    vines: list[tuple[str, str]] = []
+    for at, halves in enumerate(moves, 1):
+        for bit, half in enumerate(halves):
+            cells: dict[int, list[int]] = {}
+            for state, to in half:
+                if to:
+                    cells.setdefault(15 if at == len(moves) else to, []).append(state)
+            for value, states in cells.items():
+                states.sort()
+                climb = "".join(
+                    "b" * (state - below) + "@"
+                    for below, state in itertools.pairwise([states[0], *states])
+                )
+                vines.append((f"{value:X}{at:X}{'0F'[bit]}{states[0]:X}", climb))
+    # The tall ones first: the rows above the others end sooner.
+    for seed, climb in sorted(vines, key=lambda vine: -len(vine[1])):
+        top = _nudge(grid, col, seed[1:])
+        grid[0, col] = seed[0]
+        for up, ch in enumerate(climb):
+            _put(grid, top + up, col, ch)
+        col += len(seed)
+    # A byte is two cells, and a level 256.
+    size = f"{128 * (len(moves) + 1):X}"
+    _stamp(grid, 0, col, f" {size}", "\\" * len(size))
+    return grid, inputs
+
+
+def _levels_layouts(truth_table: str, least: int) -> Iterator[TemplateLayout]:
+    """Yield the layouts of the walks by level, unless none can be under ``least``."""
+    n = _validate_truth_table(truth_table)
+    essential = essential_inputs(truth_table, n)
+    # An input's eight rows, less the slants' trailing blanks.
+    if not essential or 30 * len(essential) >= least:
+        return
+    for order in named_orders(essential):
+        if drawn := _levels_grid(n, order, read_at(truth_table, order, n)):
+            yield _drawn(*drawn)
+
+
 def _layout(truth_table: str) -> TemplateLayout:
     """Return the shortest of the table's, its complement's and its machines' layouts.
 
@@ -589,6 +696,8 @@ def _layout(truth_table: str) -> TemplateLayout:
     least = min(len(layout.source) for layout in layouts)
     layouts += _machine_layouts(truth_table, least)
     layouts += _chained_layouts(truth_table)
+    least = min(len(layout.source) for layout in layouts)
+    layouts += _levels_layouts(truth_table, least)
     return min(layouts, key=lambda layout: len(layout.source))
 
 

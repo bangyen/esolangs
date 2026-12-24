@@ -58,7 +58,7 @@ _SIZES = {
     5028; Dimensional: 600; FALSE: 223; FRACTRAN: 698; im a queue: 1170; LaserFuck:
     4132; oBrainfuck: 1136; OwO: 4534; Q-BAL: 141; Quassaunt: 1780; ROTfuck: 1733;
     Shakespeare: 3706; Sonata: 344; Super SNUSP: 199; Vertical bar: 1074; Vines:
-    6975; Whitespace: 384; Would you rather read IRC logs while dying in a trench or
+    3147; Whitespace: 384; Would you rather read IRC logs while dying in a trench or
     die in a trench while reading IRC logs?: 827
     """,
     "machine": """
