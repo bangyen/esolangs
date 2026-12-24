@@ -1,25 +1,25 @@
 # Language-owned data, one section per dataset; aggregators read
 # only their own section and skip this file when it is absent.
 
-[construction_boundaries]
-pair_lookup_essential_arity = { tables = [{ arity = 1, rule = "dense" }, { arity = 2, rule = "parity" }], benchmark = false, test = "test_boolean_piet.py::test_every_three_input_function_executes_through_png" }
-
 [curation]
 backlinks = 65
 
+[catalogue]
+folding_constant = "a strip has no jump, so a row number must pass every pair of a constant span"
+
 [proof_status]
 labels = ["finite lookup"]
-qualification = "two-row strips of packed pairs; literal products; signed sums of the inputs; or a loop to the input's end over a wheel of three cells a state on the stack, rolled by the input and then by the turn that brings up, the third cell the answer; or, last inputs ignored, a counted walk: a ring of two cells a state on the stack, rolled by the input and then by the cell on top, the turn to the next state's pair, a whole lap added marking an answer; steps in a row, or one row looped by a pointer turn into the white row below"
+qualification = "two-row strips of packed pairs; a signed sum of the inputs read by one comparison or one remainder; or a loop to the input's end over a wheel of three cells a state on the stack, rolled by the input and then by the turn that brings up, the third cell the answer"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 14 }
-"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
-"00110110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15 }, source_units = 34 }
-"0110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7 }, source_units = 14 }
-"01101001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 18 }
-"0110100110010110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11, "4" = 11, "5" = 11, "6" = 11, "7" = 11, "8" = 11, "9" = 11, "10" = 11, "11" = 11, "12" = 11, "13" = 11, "14" = 11, "15" = 11 }, source_units = 22 }
-"1101001101101101" = { commands_by_row = { "0" = 20, "1" = 20, "2" = 20, "3" = 20, "4" = 20, "5" = 20, "6" = 20, "7" = 20, "8" = 20, "9" = 20, "10" = 20, "11" = 20, "12" = 20, "13" = 20, "14" = 20, "15" = 20 }, source_units = 42 }
-"11111110" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 16 }
+"00000001" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9 }, source_units = 18 }
+"00001100" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 20 }
+"00110110" = { commands_by_row = { "0" = 19, "1" = 19, "2" = 19, "3" = 19, "4" = 19, "5" = 19, "6" = 19, "7" = 19 }, source_units = 44 }
+"0110" = { commands_by_row = { "0" = 11, "1" = 11, "2" = 11, "3" = 11 }, source_units = 22 }
+"01101001" = { commands_by_row = { "0" = 13, "1" = 13, "2" = 13, "3" = 13, "4" = 13, "5" = 13, "6" = 13, "7" = 13 }, source_units = 26 }
+"0110100110010110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 15, "8" = 15, "9" = 15, "10" = 15, "11" = 15, "12" = 15, "13" = 15, "14" = 15, "15" = 15 }, source_units = 30 }
+"1101001101101101" = { commands_by_row = { "0" = 29, "1" = 29, "2" = 29, "3" = 29, "4" = 29, "5" = 29, "6" = 29, "7" = 29, "8" = 29, "9" = 29, "10" = 29, "11" = 29, "12" = 29, "13" = 29, "14" = 29, "15" = 29 }, source_units = 68 }
+"11111110" = { commands_by_row = { "0" = 10, "1" = 10, "2" = 10, "3" = 10, "4" = 10, "5" = 10, "6" = 10, "7" = 10 }, source_units = 20 }
 
 [ablations]
 archive_refs = [
@@ -47,24 +47,13 @@ trick_prototype = 2026-11-02
 [ablations.two_row_strip]
 kind = "measurement"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1492, unit = "codels" }
+source = { value = 1644, unit = "codels" }
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.piet.generator:piet_request"
-notes = "Two rows instead of three, a pair of table rows a push instead of three, and an odd push's spare codel taken by the next: 4,056 -> 1,492 codels here. Entries are pushed last first with their count below the row number, so one roll selects, and the last input is read after it, so no row number is kept. Random tables save 71.9% at n=4, 63.8% n=7, 63.1% n=10, 50.1% n=13. Packed lanes never beat the strip in 400 tables at n=1..10, so the default no longer tries them."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 1492, unit = "codels" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.piet.generator:piet_request"
-notes = "The first half is pushed under the wheel. A turn copies the input just read twice, brings the held one up from a fixed depth, turns by the held one plus three times the other, past the held bits and the wheel's marks. Three copies of the held bit had no room for the read one's copy: the turn down the ring runs a command too. Codels at n=10 / 12 / 14: a < b unchanged, a = b unchanged, a & b not 0 506 -> 174 / 1,140 -> 186 / 2,768 -> 198. 527 corpus tables: 4 changed, none grew, 78,606 -> 74,674, 16 of their rows right; 109 random machines forced onto the route, 1,140 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a & b not 0."
+notes = "Two rows instead of three, and a pair of table rows a push instead of three. Entries are pushed last first with their count below the row number, so one roll selects, and the last input is read after it, so no row number is kept. Packed lanes never beat the strip in 400 tables at n=1..10, so the default does not try them."
 
 [interpreter_ablations]
 archive_refs = [
@@ -81,7 +70,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 1492
+size = 1644
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"
@@ -89,7 +78,7 @@ construction = "esolangs.languages.piet.generator:piet_request"
 [[evidence.anchors]]
 arity = 10
 rule = "parity"
-size = 46
+size = 54
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"
@@ -97,7 +86,7 @@ construction = "esolangs.languages.piet.generator:piet_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 42
+size = 56
 unit = "codels"
 scale = 1
 construction = "esolangs.languages.piet.generator:piet_request"

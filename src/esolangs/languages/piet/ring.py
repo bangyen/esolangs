@@ -16,31 +16,21 @@ needed at a bend.  The wheel's pushes stand before it as a strip.
 
 Size:
     3S pushes for S states and about 40 codels, whatever the inputs: two adjacent
-    ones, n=12: 68 codels.  :mod:`.walk` counts the inputs instead, for the tables
-    that ignore the last ones.
+    ones, n=12: 78 codels.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator, Sequence
-from itertools import chain, combinations_with_replacement, pairwise, product
+from collections.abc import Sequence
+from itertools import chain, combinations_with_replacement, pairwise
 
-from esolangs.generation.machine import (
-    STATES,
-    Machine,
-    machine,
-    numberings,
-    paired,
-    stays,
-)
+from esolangs.generation.machine import STATES, Machine, machine
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.languages.piet.generator.operations import (
-    _ADD,
     _DUPLICATE,
     _GREATER,
     _IN_NUMBER,
-    _INITIAL,
     _NOT,
     _OUT_NUMBER,
     _POINTER,
@@ -48,11 +38,10 @@ from esolangs.languages.piet.generator.operations import (
     _PUSH,
     _ROLL,
     Pixel,
-    _columns,
+    _blocks,
     _next_colour,
     _number,
     _Operation,
-    _price,
     _push,
 )
 from esolangs.raster import Raster
@@ -73,56 +62,16 @@ _TEST = (
 #: ``a b -> b a``.
 _SWAP = (_push(2), _push(1), _Operation(_ROLL))
 
-#: Bring the held input up, add it to three copies of the one read, and turn.
-_FETCHED = (_Operation(_ROLL), *(_Operation(_ADD),) * 3, _Operation(_ROLL))
-
 #: A codel's colour and its block.
 type _Cell = tuple[Pixel, int]
 
 _BLACK: _Cell = BLACK, -1
 
 
-def held_ring(table: str, n: int, beat: int) -> Raster | None:
-    """Return the narrowest ring that reads the halves in step, or None.
-
-    The first half waits under the wheel, its first input on top.  A lap reads one
-    of the second's, brings the held one up and turns by it once and by the other
-    three times, past the answer, which stays the third of a state's five entries.
-    """
-    if (found := paired(table, n, min(STATES, beat // 6))) is None:
-        return None
-    moves = stays(found)
-    k = len(found.answers)
-    size = 5 * k
-    held = [_Operation(_IN_NUMBER)]
-    for at in range(2, n // 2 + 1):
-        # Sink the input under those before it.
-        held += [_Operation(_IN_NUMBER), *_number(at), _push(1), _Operation(_ROLL)]
-    wheels = set()
-    for places in ([*range(k)], [*range(k)][::-1]):
-        entries = []
-        for place in range(k):
-            state = places.index((places[0] + place) % k)
-            turns = [
-                (5 * (places[moves[pair][state]] - places[state]) - at) % size
-                for at, pair in ((0, 0), (1, 2), (3, 1), (4, 3))
-            ]
-            entries += [*turns[:2], int(bool(found.answers[state])), *turns[2:]]
-        wheels.add((*held, *_pushed(entries)))
-    best = None
-    for pushes in sorted(wheels, key=lambda pushes: (_columns(pushes), str(pushes))):
-        if 2 * _columns(pushes) >= beat:
-            break
-        image = _draw(pushes, size, held=True)
-        if image is not None and 2 * len(image.rows[0]) < beat:
-            best, beat = image, 2 * len(image.rows[0])
-    return best
-
-
 def ringed(table: str, n: int, beat: int) -> Raster | None:
-    """Return the narrowest ring over the orders tried, None from ``beat`` codels.
+    """Return the ring for ``table``, None from ``beat`` codels.
 
-    None as well where every ring tried puts two blocks of a colour together.
+    None as well where no widening parts two blocks of a colour.
     """
     used = essential_inputs(table, n)
     # A state takes three columns at least.
@@ -133,164 +82,72 @@ def ringed(table: str, n: int, beat: int) -> Raster | None:
         return None
     # The ring stops at the input's end, so it walks the ignored last inputs.
     ahead = [_Operation(_IN_NUMBER), _Operation(_POP)] * used[0]
-    wheels = {(*ahead, *_wheel(*drawn)) for drawn in _orders(found)}
-    size = 3 * len(found.answers)
-    best = None
-    for pushes in sorted(wheels, key=lambda pushes: (_columns(pushes), str(pushes))):
-        if 2 * _columns(pushes) >= beat:
-            break
-        image = _draw(pushes, size)
-        if image is not None and 2 * len(image.rows[0]) < beat:
-            best, beat = image, 2 * len(image.rows[0])
-    return best
+    image = _draw([*ahead, *_wheel(found)], 3 * len(found.answers))
+    return image if image is not None and 2 * len(image.rows[0]) < beat else None
 
 
-def _orders(found: Machine) -> Iterator[tuple[Machine, list[int]]]:
-    """Yield the states around the wheel: by age, by use, chained, and as numbered.
-
-    A chain goes on to the oldest left that the last one moves to, or of all.
-    """
-    uses = Counter(to for half in found.moves for to in half)
-    ages = [*range(len(found.answers))]
-    left = [state for state in ages if state != found.start]
-    tail = [found.start]
-    while left:
-        ahead = {half[tail[-1]] for half in found.moves}
-        tail.append(next((state for state in left if state in ahead), left[0]))
-        left.remove(tail[-1])
-    for order in (ages, sorted(ages, key=lambda state: uses[state]), tail):
-        yield found, order
-        yield found, order[::-1]
-    for drawn in numberings(found):
-        yield drawn, ages
-        yield drawn, ages[::-1]
-
-
-def _wheel(found: Machine, order: list[int]) -> list[_Operation]:
+def _wheel(found: Machine) -> list[_Operation]:
     """Return the pushes of the wheel, the start state's entries last."""
-    size = 3 * len(order)
-    at = {state: 3 * place for place, state in enumerate(order)}
-    turn = at[found.start]
-    entries = []
-    for state in order[turn // 3 :] + order[: turn // 3]:
+    count = len(found.answers)
+    entries: list[int] = []
+    for state in (*range(found.start, count), *range(found.start)):
         # A move no row makes goes where the state's other one does.
         made = [to for half in found.moves if (to := half[state]) is not None]
         for bit, to in enumerate((made[0], made[-1]) if made else (state, state)):
-            entries.append((at[to] - at[state] - bit) % size)
+            entries.append((3 * (to - state) - bit) % (3 * count))
         entries.append(int(bool(found.answers[state])))
-    return _pushed(entries)
+    return [push for entry in reversed(entries) for push in _number(entry)]
 
 
-def _pushed(entries: Sequence[int]) -> list[_Operation]:
-    """Return the pushes that leave ``entries``, the first on top."""
-    pushes: list[_Operation] = []
-    last = None
-    for entry in reversed(entries):
-        choices = [_number(entry)]
-        if entry == last:
-            choices.append((_Operation(_DUPLICATE),))
-        pushes += min(choices, key=_price)
-        last = entry
-    return pushes
-
-
-def _draw(
-    pushes: Sequence[_Operation], size: int, *, held: bool = False
-) -> Raster | None:
-    """Return the pushes and the ring, widened until no two blocks merge.
-
-    With ``held``, the lower lane first brings an input up from under the wheel,
-    its size and three copies of the input read.
-    """
-    fetch: list[_Operation] = []
-    if held:
-        fetch = [
-            _Operation(_DUPLICATE),
-            *_row(size + 5),
-            *_row(size + 4),
-            *_FETCHED,
-        ]
-    strip, colour = _strip(pushes)
+def _draw(pushes: Sequence[_Operation], size: int) -> Raster | None:
+    """Return the pushes and the ring, widened until no two blocks merge."""
+    blocks, colour = _blocks(pushes)
+    strip = _numbered(blocks, pushes)
+    if strip[1][-1] != _BLACK:
+        # The pushes end over black, where the pointer turns the lane up.
+        strip[0].append(strip[0][-1])
+        strip[1].append(_BLACK)
     start = max(len(strip[0]) - 1, 0)
-    pairs = sorted(
-        product(_counts(size), repeat=2), key=lambda pair: _codels(pair[0] + pair[1])
-    )
-    best: Raster | None = None
-    for turn, back in pairs:
-        upper = [*turn, *_TEST]
-        lower = [*fetch, _Operation(_DUPLICATE), *back, *_SWAP, _Operation(_ROLL)]
-        # The upper lane is as long as the lower: one block takes the rest.
-        need = max(0, _codels(lower) - _codels(upper) - 1)
-        #: Only a push counts its block's codels.
-        wide = [at for at, command in enumerate(upper) if command.change != _PUSH]
-        for spare in range(need, need + _SPARE + 1):
-            # The exit is four columns past the pointer's.
-            width = len(strip[0]) + _codels(upper) + spare + 5
-            if best is not None and width >= len(best.rows[0]):
-                break
-            options = combinations_with_replacement(wide, spare - need)
-            for widened, rest in product(options, wide if need else wide[:1]):
-                blocks = Counter(widened)
-                blocks[rest] += need
-                ring = _ring(upper, lower, colour, blocks, held=held)
-                if ring is None:
-                    continue
-                rows = [strip[row] + ring[row] for row in (0, 1)]
-                if not _merges(rows, start):
-                    best = Raster(tuple(tuple(cell[0] for cell in row) for row in rows))
-                    break
-    return best
+    upper = [*_number(size), *_TEST]
+    #: Only a push counts its block's codels.
+    wide = [at for at, command in enumerate(upper) if command.change != _PUSH]
+    for spare in range(_SPARE + 1):
+        for widened in combinations_with_replacement(wide, spare):
+            ring = _ring(upper, size, colour, Counter(widened))
+            if ring is None:
+                continue
+            rows = [strip[row] + ring[row] for row in (0, 1)]
+            if not _merges(rows, start):
+                return Raster(tuple(tuple(cell[0] for cell in row) for row in rows))
+    return None
 
 
-def _codels(commands: Sequence[_Operation]) -> int:
-    return sum(command.size for command in commands)
-
-
-def _row(value: int) -> tuple[_Operation, ...]:
-    """Push ``value`` in the fewest codels."""
-    return min(_counts(value), key=_codels)
-
-
-def _counts(value: int) -> list[tuple[_Operation, ...]]:
-    """Return the ways to push ``value`` along one row."""
-    return list(dict.fromkeys(_number(value, most) for most in (4, 5, 6, 8, None)))
-
-
-def _strip(pushes: Sequence[_Operation]) -> tuple[list[list[_Cell]], Pixel]:
-    """Return the pushes as two rows ending over black, and the next colour."""
-    rows: list[list[_Cell]] = [[], []]
-    colour, spare = _INITIAL, False
-    for block, command in enumerate(pushes):
-        size, last = command.size, block == len(pushes) - 1
-        # The last block keeps an odd count, whose exit stands over black.
-        if spare and size > 2 and not (last and size % 2):
-            rows[1][-1] = colour, block
-            size -= 1
-        cell = colour, block
-        rows[0] += [cell] * ((size + 1) // 2)
-        rows[1] += [cell] * (size // 2)
-        spare = size % 2 == 1
-        if spare:
-            rows[1].append(_BLACK)
-        elif last:
-            rows[0].append(cell)
-            rows[1][-1:] = [_BLACK, _BLACK]
-        colour = _next_colour(colour, command.change)
-    return rows, colour
+def _numbered(
+    rows: list[list[Pixel]], commands: Sequence[_Operation]
+) -> list[list[_Cell]]:
+    """Return the blocks' codels, each with its command's place."""
+    places = [
+        at
+        for at, command in enumerate(commands)
+        for _ in range((command.size + 1) // 2)
+    ]
+    return [
+        [
+            _BLACK if cell == BLACK else (cell, at)
+            for cell, at in zip(row, places, strict=True)
+        ]
+        for row in rows
+    ]
 
 
 def _ring(
-    upper: Sequence[_Operation],
-    lower: Sequence[_Operation],
-    first: Pixel,
-    widened: Counter[int],
-    *,
-    held: bool,
+    upper: Sequence[_Operation], size: int, first: Pixel, widened: Counter[int]
 ) -> list[list[_Cell]] | None:
     """Return the ring's two rows with the exit, None if the lower lane is longer.
 
-    The turn down runs a command too: the roll, or a copy of a bit that has to wait.
+    The turn down runs a command too: the roll.
     """
+    lower = [_Operation(_DUPLICATE), *_number(size), *_SWAP, _Operation(_ROLL)]
     # Blocks are numbered from the strip's end down, below the black's.
     block, colour = -3, first
     top: list[_Cell] = []
@@ -306,7 +163,7 @@ def _ring(
         top.append((leaving, block))
     halt = top[-1]
     lane: list[_Cell] = []
-    colour = _next_colour(colour, _DUPLICATE if held else _ROLL)
+    colour = _next_colour(colour, _ROLL)
     for command in lower:
         block -= 1
         lane += [(colour, block)] * command.size

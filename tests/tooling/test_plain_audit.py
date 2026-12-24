@@ -95,7 +95,6 @@ obrainfuck
 one_866_025_4037
 one_i
 owo
-piet
 q_bal
 qrain
 refractran
