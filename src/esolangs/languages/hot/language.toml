@@ -2,7 +2,7 @@
 # only their own section and skip this file when it is absent.
 
 [catalogue]
-folding_ignored_read = "a level that reads and drops an input costs 40 characters plus its place in the chain, a real one half the pairs: 48 against 75 at n=8, where the list over every input ships instead (58); from n=9 the projection wins and its cost stays fixed while a real input doubles the list"
+folding_ignored_read = "a level that reads and drops an input costs 40 characters plus its place in the chain, a real one half the pairs: 54 against 75 at n=8, 121 at n=9 and 246 at n=10, one more input before the last on a random table; its cost stays fixed while a real input doubles the list"
 
 [curation]
 backlinks = 11
@@ -10,7 +10,7 @@ admitted = 2026-10-16T17:25:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "AA0 branches on one framed input. Equal halves use A0A0, and interchangeable inputs can index a [list of outputs by their counts](hot-lookup.md#counts-by-class). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list. A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each"
+qualification = "AA0 branches on one framed input. Equal halves use A0A0, and interchangeable inputs can index a [list of outputs by their counts](hot-lookup.md#counts-by-class). Where shorter, the root's read is applied to one list a level of the distinct subtables, each read keeping a selector for the next list. A [stored lookup](hot-lookup.md) iterates one read-and-drop level per input over entries of two rows each; a table [few states answer](hot-lookup.md#states) repeats one row of reads over the states"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 28, "1" = 28, "2" = 28, "3" = 28, "4" = 28, "5" = 28, "6" = 28, "7" = 28 }, source_units = 42 }
@@ -59,7 +59,7 @@ version = 1
 arity = 10
 rule = "random"
 seed = 1847
-size = 720
+size = 661
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.hot.generator:hot_request"
@@ -67,7 +67,7 @@ construction = "esolangs.languages.hot.generator:hot_request"
 [[evidence.anchors]]
 arity = 8
 rule = "majority"
-size = 92
+size = 80
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.hot.generator:hot_request"
@@ -84,7 +84,7 @@ construction = "esolangs.languages.hot.generator:hot_request"
 kind = "replay"
 baseline_revision = "d1442a0b01455859bb22a011976ba6ace13aa40d"
 witness = { arity = 4, rule = "random", seed = 1853 }
-source = { before = 109, after = 82, unit = "chars" }
+source = { before = 109, after = 72, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -96,7 +96,7 @@ notes = "Church pairs held the outputs by count of ones on a symmetric table alo
 kind = "replay"
 baseline_revision = "3c9b815f8e723ea08b5bbfbe7525149e4bccf801"
 witness = { arity = 8, rule = "random", seed = 1847 }
-source = { before = 1857, after = 314, unit = "chars" }
+source = { before = 1857, after = 294, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 85, 170, 255]
@@ -109,7 +109,7 @@ notes = "A stored lookup races the tree and shared routes: D prints the frame, t
 kind = "replay"
 baseline_revision = "620dfd5111d610778d0a5c410c14e9fb808e307a"
 witness = { arity = 10, rule = "random", seed = 1847 }
-source = { before = 1223, after = 720, unit = "chars" }
+source = { before = 1223, after = 661, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 341, 682, 1023]
@@ -129,6 +129,32 @@ scale = 1
 audited = 2026-12-04
 construction = "esolangs.languages.hot.generator:hot_request"
 notes = "The marker in AA0 lets the input bit choose the branch. Eight-input majority uses the set-count list and fell from 1999 to 228 characters. Three-input programs total 13524 characters, down from 98234."
+
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "e297f42564f766416f935446d7f9954108ff8c11"
+witness = { arity = 10, rule = "parity" }
+source = { before = 112, after = 83, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.hot.generator:hot_request"
+notes = "A table at most 15 states answer walks them: STEP x = x T_1 .. T_k, T_j = AA0 h l with the selectors of the states a 1 and a 0 go to, repeated by a Church numeral and applied to the start's selector and an answer a state. With the shorter numerals, chars at n=6 / 8 / 10 / 12: two adjacent ones 196 -> 126, 290 -> 130, 378 -> 131, 466 -> 141; contains 101 196 -> 181, 314 -> 187, 651 -> 188, 831 -> 198; runs of ones by threes 196 -> 181, 314 -> 294, 720 -> 388, 1,793 -> 398. 168 tables with ignored inputs at n=5..10 40,523 -> 32,297. Row % 5, a < b and carry are unchanged at n=12. A loop that stops at the input's end marker is the same size at any n and was longer on every table tried. None of the 2,542 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/hotcheck.py)."
+
+[ablations.numerals]
+kind = "replay"
+baseline_revision = "e297f42564f766416f935446d7f9954108ff8c11"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { before = 720, after = 661, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.hot.generator:hot_request"
+notes = "A Church numeral was (S B)^k 0, 11 characters a count. It is now the shortest of a successor, a product S (K a) b and a square 2 a: 10 takes 50, 11 61, 16 43. Every lookup repeats its step by one: random tables lose 15 to 20 characters at n=5..8 and 59 at n=10 and 12 (8.9% at n=5, 6.4% at n=8, 8.2% at n=10, 2.6% at n=12). Rewrites of the lookup stay within 4T + 24n + 2, from 4T + 24n - 15."
 
 [resource_evidence]
 version = 3

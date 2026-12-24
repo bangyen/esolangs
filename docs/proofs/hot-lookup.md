@@ -4,7 +4,8 @@
 
 - `E` holds T/2 entries, high index first, one combinator for two rows:
   `C`, `B`, `0` and `D` for 00, 01, 10 and 11 (last input 0, then 1).
-- `N` is the Church numeral n − 1, spelled `(S B)^(n−1) 0`.
+- `N` is the Church numeral n − 1, the shortest of a successor `S B m`, a
+  product `S (K a) b` and a square `2 a`, from `1 = 0K`.
 - `STEP k d s = k (W d) (AA0 s (d s))`, with `W d f = d (d f)`.
 - `c = AA0 P Q`, with `P = S(SS(CB))0` and `Q = S(S(KB))(CC)`.
 
@@ -26,18 +27,19 @@ head, so the remaining entries cannot matter:
 | `0` | 0, 0 | 1, 0 |
 | `D` | 1, 0 | 1, 0 |
 
-The size is T/2 + 11n + 98 from n = 2:
+The size is T/2 + |N| + 110 from n = 2, with |N| at most 32 log₂ n + 2:
+a numeral doubles in 21 characters and adds 1 in 11.
 
 | Part | Chars |
 | --- | --- |
 | leading `D` | 1 |
-| numeral | 11n − 12 |
+| numeral | \|N\| |
 | `(STEP)` | 76 |
 | `0K` | 2 |
 | `(c)` | 31 |
 | entries | T/2 |
 
-Rewrites are at most 4T + 24n − 15, walked at n = 3..9.
+Rewrites are at most 4T + 24n + 2, walked at n = 3..9.
 
 An ignored input stores nothing, but its level can cost more than the
 entries it saves, so the list over every input races this one. Its level is
@@ -54,5 +56,14 @@ keeps `s`, 0 first drops w entries. The entry left when every input is read
 is the one at the sum of the set weights, and `P` prints it. An ignored input
 is `A0A0`.
 
-Parity takes 10n + 12 characters and at most 7n + 7 rewrites, every row run
+Parity takes at most 10n + 12 characters and 14n + 9 rewrites, every row run
 at n = 4..10.
+
+## States
+
+A table few states answer walks them. State j of k is the selector of its
+j-th argument, and `T_j = AA0 h l` reads an input and leaves the state a 1 or a
+0 goes to. `STEP x = x T_1 .. T_k`, so `M STEP s A_1 .. A_k` reduces the
+innermost step first, reads the m inputs in order and prints the answer of the
+state left, for the numeral `M` of m. Its size is a constant for the machine
+plus |M|. Two adjacent ones take 141 characters at n = 12.

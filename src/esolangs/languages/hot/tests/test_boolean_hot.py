@@ -91,7 +91,7 @@ def test_three_input_corpus_size() -> None:
 def _check_majority_sizes() -> None:
     from esolangs.languages.hot.interpreter import _Machine
 
-    for n, size in ((2, 27), (3, 42), (7, 82), (8, 92)):
+    for n, size in ((2, 27), (3, 42), (7, 82), (8, 80)):
         table = "".join(str(int(2 * row.bit_count() > n)) for row in range(1 << n))
         for options in ({}, {"width": 1}, {"balance": True}):
             program = esolangs.generate("Hot", table, **options).source
@@ -166,6 +166,50 @@ def test_the_lookup_reads_every_entry_code() -> None:
 
 def test_parts_are_looked_up_one_after_the_other() -> None:
     """One table of six inputs xor another: 2,278 chars as one lookup."""
-    assert_two_halves("Hot", 545)
+    assert_two_halves("Hot", 510)
     # Three tables of five inputs xored: 1,506 chars as two lookups.
-    assert_three_parts("Hot", 798, 5)
+    assert_three_parts("Hot", 753, 5)
+    _check_walks()
+    _check_numerals()
+
+
+def _check_walks() -> None:
+    """One step is repeated; ignored inputs outside the walk are read plainly."""
+    from esolangs.languages.hot.generator import _LEAVES, _select, hot
+    from esolangs.languages.hot.interpreter import _Machine
+    from esolangs.languages.hot.walk import walked
+
+    for rule, sizes in (
+        (lambda row: row & row >> 1 > 0, (130, 141)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (294, 398)),
+    ):
+        for n, size in zip((8, 12), sizes, strict=True):
+            table = "".join(str(int(rule(row))) for row in range(1 << n))
+            assert len(hot(table)) == size
+        small = "".join(str(int(rule(row))) for row in range(16))
+        for kept in ([0, 1, 2, 3], [1, 2, 3, 4], [0, 2, 3, 5], [2, 3, 5, 6]):
+            code = walked(small, kept, 7, _select, _LEAVES)
+            assert code is not None
+            for row in range(1 << 7):
+                bits = f"{row:07b}"
+                io = ReadFirstIO(bits, expected=7)
+                machine = _Machine(code, io)
+                while not machine.halted:
+                    machine.step()
+                assert io.getvalue() == small[int("".join(bits[i] for i in kept), 2)]
+
+
+def _check_numerals() -> None:
+    """``numeral(k) C x`` outputs k zeros before x runs."""
+    from math import log2
+
+    from esolangs.languages.hot.interpreter import _advance, _prepare_source
+    from esolangs.languages.hot.walk import numeral
+
+    for count in range(1, 41):
+        assert len(numeral(count)) <= 32 * log2(count) + 2
+        state, zeros = _prepare_source(f"{numeral(count)}C(DK)"), 0
+        while state[0] != "D":
+            state, out = _advance(state, None)
+            zeros += out == 0
+        assert zeros == count

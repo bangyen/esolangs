@@ -11,12 +11,15 @@ which spells each distinct subtable once, and :func:`lookup`, which stores every
 Where the leading inputs leave only two tables, one list finds which and its
 entry stands for a second's first read (:func:`_halves`).
 A rest that splits again takes another.
+A table few states answer walks them, one row of reading terms repeated
+(:mod:`esolangs.languages.hot.walk`; two adjacent ones 466 -> 141 chars at n=12,
+[ablations.state_machine]).
 All routes emit the framed output after the last read.
 
 Size:
-    Worst 13, 29, 67 and 141 chars at n=1..4, then the lookup's T/2+11n+98.
-    n=10 random 1847: 720 chars.
-    n=8 majority: 92 chars, n=8 zero: 35 chars.  The shared route pays per
+    Worst 13, 29, 67 and 141 chars at n=1..4, then the lookup's T/2+O(log n).
+    n=10 random 1847: 661 chars.
+    n=8 majority: 80 chars, n=8 zero: 35 chars.  The shared route pays per
     distinct subtable: on a narrow mod-3 counter 305 chars at n=8 (2,301 as
     a tree), 493 at n=12 (36,855) and 681 at n=16 (589,815).
 """
@@ -40,6 +43,7 @@ from esolangs.generation.projection import (
     split_chains,
 )
 from esolangs.generation.requests import GenerationRequest
+from esolangs.languages.hot.walk import numeral, walked
 from esolangs.runtime._program import Program
 
 _LEAVES = {"0": "DCC", "1": "DDC"}
@@ -108,7 +112,7 @@ def _counted(classed: WeightedLookup) -> str:
         dropper = _group(_dropper(abs(weight)))
         # λs. AA0 (d s) s drops at a 1 instead.
         step = f"S(S(K(AA0)){dropper})(0K)" if weight < 0 else f"S(AA0){dropper}"
-        parts.append(min(f"{step}(" * count, f"{_numeral(count)}({step})(", key=len))
+        parts.append(min(f"{step}(" * count, f"{numeral(count)}({step})(", key=len))
     text = "".join(parts) + _PAIR_HIGH
     stored = "".join(_PAIRS[bit * 2] for bit in reversed(classed.table))
     return f"D{text}{')' * (text.count('(') - text.count(')'))}{stored}"
@@ -118,18 +122,11 @@ def _counted(classed: WeightedLookup) -> str:
 #: ``(d, s) = (D_m, Sel)`` it builds the next level's dropper ``D_2m``
 #: and selector, which reads a bit and on 0 drops the m-entry high half.
 _STEP = "S(S(KS)(S(K(S(KS)))(S(K(S(KK)))(S(S(KS)K)(K(S(S(KS)K)(0K)))))))(K(S(AA0)))"
-#: The Church successor ``S B``.
-_SUCC = "S(S(KS)K)"
 
 
 #: ``IGN k d s = k d (A0A0 s)``: an ignored input's level reads a bit and
 #: keeps the dropper.
 _IGNORE = "S(S(KS)(S(K(S(KS)))(S(KK))))(K(K(A0A0)))"
-
-
-def _numeral(count: int) -> str:
-    """The Church numeral ``count`` >= 1, ``(S B)^count 0``."""
-    return f"{_SUCC}(" * (count - 1) + f"{_SUCC}0" + ")" * (count - 1)
 
 
 #: The two answers of a pair, at last input 0 then 1, as one combinator.
@@ -147,7 +144,8 @@ def lookup(truth_table: str) -> str:
     ``D N STEP 0 K c`` then every entry, high index first: the numeral N
     iterates :data:`_STEP` from the dropper ``K`` and the continuation
     ``c``.  An entry is a :data:`_PAIRS` code for two rows, and ``c`` reads
-    the last input to pick the code's reader: T/2+11n+98 characters.  An
+    the last input to pick the code's reader: T/2+110 characters and N, at most
+    32 log2 n + 2.  An
     ignored input's level costs 40 characters, so the list over every input
     races the one over the essential inputs.
     """
@@ -168,7 +166,7 @@ def _listed(truth_table: str, kept: list[int], n: int) -> str:
     if not levels:
         return f"D{reader}{stored}"
     if len(kept) == levels:
-        return f"D{_numeral(levels)}({_STEP})0K{reader}{stored}"
+        return f"D{numeral(levels)}({_STEP})0K{reader}{stored}"
     return f"D{_levels(kept, levels)}({_STEP})K{reader}{stored}"
 
 
@@ -203,7 +201,7 @@ def _levels(kept: list[int], levels: int, before: str = "") -> str:
         while i < levels and i in kept:
             i += 1
         if i > run:
-            chain = f"S({_numeral(i - run)})({chain})"
+            chain = f"S({numeral(i - run)})({chain})"
         while i < levels and i not in kept:
             chain, i = f"S(K({_IGNORE}))({chain})", i + 1
     return chain
@@ -248,7 +246,7 @@ def _halves(tables: Sequence[str]) -> str:
     chain = ""
     for wanted, run in groupby(range(1, last), lambda i: i in kept):
         count = len(list(run))
-        steps = [f"{_numeral(count)}({_STEP})"] if wanted else [_IGNORE] * count
+        steps = [f"{numeral(count)}({_STEP})"] if wanted else [_IGNORE] * count
         for step in steps:
             chain = f"S(K({step}))({chain})" if chain else step
     held = f"S(S(K({chain}))S)(KK)" if chain else "SS(KK)"
@@ -269,6 +267,10 @@ def hot(truth_table: str) -> str:
     # The last input is read by the list's reader, so it cannot be the bit.
     halves = map(_halves, split_chains(truth_table, n))
     best = min([best, *signed, *halves], key=len)
+    kept = essential_inputs(truth_table, n)
+    walk = walked(read_at(truth_table, kept, n), kept, n, _select, _LEAVES)
+    if walk is not None:
+        best = min(best, walk, key=len)
     return _shared(truth_table, len(best)) or best
 
 
