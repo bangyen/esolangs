@@ -7,6 +7,7 @@ import pytest
 import esolangs
 from esolangs.languages.suffolk import generator as boolean
 from esolangs.languages.suffolk.tests.lookup_support import _suffolk_lookup
+from esolangs.languages.suffolk.walk import walk
 from esolangs.runtime.io import ScriptedIO
 from scripts.benchmark import WrittenState
 from tests.generators.boolean_runners import _runner
@@ -40,6 +41,7 @@ class TestSuffolk:
         # The walk takes a pass an input, these bounds a pass a record.
         with patch.object(boolean, "walk", return_value=None):
             _check_stored_input_records()
+        _check_walked_records()
 
         from esolangs.languages.suffolk.interpreter import _Machine
 
@@ -120,6 +122,28 @@ def test_eof_continuation_only_prints_complete_records(table: str) -> None:
             machine._exhausted = False
     assert io.past_end > 1
     assert io.getvalue() == "".join(table[row] for row in rows)
+
+
+def _check_walked_records() -> None:
+    """A walk prints an answer a record and nothing for one cut short."""
+    from esolangs.languages.suffolk.interpreter import _Machine
+
+    for n in (2, 5, 8):
+        table = "".join(str(int("11" in f"{row:0{n}b}")) for row in range(1 << n))
+        source = walk(table, n)
+        assert source is not None
+        records = (3, 0, (1 << n) - 1, 1, 3)
+        for cut in range(n):
+            stdin = "".join(f"{r:0{n}b}" for r in records) + "1" * cut
+            io = ScriptedIO(stdin)
+            machine = _Machine(source, io)
+            # A pass a read, and one more that finds no input left.
+            for _ in range(len(source) * (len(stdin) + 2)):
+                if machine.halted:
+                    break
+                machine.step()
+            assert io.getvalue() == "".join(table[r] for r in records), cut
+            assert machine.halted
 
 
 def _check_stored_input_records() -> None:
