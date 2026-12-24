@@ -82,7 +82,7 @@ def _check_constants() -> None:
                     assert io.getvalue() == bit
                     assert (machine.state.remaining, io.past_end) == (0, 0)
                     assert io.input_char() == ord("Q")
-    assert three_input_corpus_size("Monotonic Boolfuck") == 18939
+    assert three_input_corpus_size("Monotonic Boolfuck") == 18889
 
 
 def _check_shared_non_symmetric_subtable() -> None:

@@ -24,6 +24,8 @@ _RULES = {
     ),
     # Two adjacent ones: a state machine walks the inputs.
     "machine": lambda row: row & row >> 1 > 0,
+    # Inputs weigh 1 to 12: 79 sums, or 3,823 of least weights with signs.
+    "weights": lambda row: 2 * sum(i + 1 for i in range(12) if row >> i & 1) > 78,
 }
 _SIZES = {
     "held": """
@@ -73,6 +75,14 @@ _SIZES = {
     160; Vertical bar: 167; Very logical esolang: 467; Would you rather read IRC
     logs while dying in a trench or die in a trench while reading IRC logs?: 99;
     ZTOALC L: 289
+    """,
+    "weights": """
+    !dragon!eater!67!loves!eating!children!: 2384; ///: 430; 1-866-025-4037: 985;
+    artppeice: 1729; Backstroke: 1763; BFStack: 903; Blindfolded Arithmetic: 683;
+    Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Kiss: 3884; Minsky Swap: 487;
+    Monotonic Boolfuck: 521; Painfuck: 264; Pilas: 1376; Sonata: 335; Suffolk: 2516;
+    Thue: 493; Underload: 232; Unlambda: 922; Very logical esolang: 4502; Yayimhere-like
+    esolang II: 8021
     """,
 }
 _CASES = [

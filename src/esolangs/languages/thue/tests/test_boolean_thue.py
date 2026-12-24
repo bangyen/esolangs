@@ -199,7 +199,7 @@ def test_one_rule_a_row_through_three_inputs() -> None:
         assert rows == {(n + 7) * width + 18 * n - 4}
         assert all(size <= (n + 7) * width + 18 * n - 4 for size in counted)
     total = sum(len(boolean.thue(f"{value:08b}")) for value in range(256))
-    assert total == 25760
+    assert total == 25754
 
 
 def test_thue_answers_the_same_under_every_draw(subtests: pytest.Subtests) -> None:

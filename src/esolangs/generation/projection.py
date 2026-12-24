@@ -350,12 +350,8 @@ def counted_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
     found = []
     if (counted := counted_lookup(projected)) is not None:
         found.append(counted)
-    kept = [i for i, weight in enumerate(projected.weights) if weight]
-    if (summed := signed_sum(projected.table, len(kept), negative=False)) is not None:
-        weights = [0] * len(projected.weights)
-        for i, weight in zip(kept, summed.weights, strict=True):
-            weights[i] = weight
-        lookup = WeightedLookup(tuple(weights), summed.outputs)
+    if (summed := _projected_sum(projected, negative=False)) is not None:
+        lookup = WeightedLookup(summed.weights, summed.outputs)
         if lookup not in found:
             found.append(lookup)
     return found
@@ -493,14 +489,30 @@ def signed_sum(table: str, n: int, *, negative: bool = True) -> SignedSum | None
     return SignedSum(tuple(weights), low, "".join(columns))
 
 
-def _projected_sum(projected: WeightedLookup) -> SignedSum | None:
+def _projected_sum(
+    projected: WeightedLookup, *, negative: bool = True
+) -> SignedSum | None:
     """Return :func:`signed_sum` of two or more read inputs, an ignored one at 0."""
     kept = [i for i, weight in enumerate(projected.weights) if weight]
-    if len(kept) < 2 or (summed := signed_sum(projected.table, len(kept))) is None:
+    if len(kept) < 2:
+        return None
+    summed = signed_sum(projected.table, len(kept), negative=negative)
+    if summed is None:
         return None
     found = dict(zip(kept, summed.weights, strict=True))
     weights = tuple(found.get(i, 0) for i in range(len(projected.weights)))
     return summed._replace(weights=weights)
+
+
+def _both_ways(summed: SignedSum | None) -> list[WeightedLookup]:
+    """Return a sum's index and the one with every weight negated."""
+    if summed is None:
+        return []
+    weights, outputs = summed.weights, summed.outputs
+    return [
+        WeightedLookup(weights, outputs),
+        WeightedLookup(tuple(-weight for weight in weights), outputs[::-1]),
+    ]
 
 
 def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
@@ -508,15 +520,16 @@ def signed_lookups(projected: WeightedLookup) -> list[WeightedLookup]:
 
     The index is the sum of ``abs(weight)`` over the inputs that are 1 at a
     positive weight and 0 at a negative one, so it starts at 0 and a reader
-    only ever moves forward.  Negating every weight reverses the table.
+    only ever moves forward.  Negating every weight reverses the table.  The
+    least positive weights follow where they take fewer sums: signs are chosen
+    an input at a time, and inputs weighing 1 to 12 past half take 3,823 sums
+    with them, 79 without.
     """
-    if (summed := _projected_sum(projected)) is None:
-        return []
-    weights, _, outputs = summed
-    return [
-        WeightedLookup(weights, outputs),
-        WeightedLookup(tuple(-weight for weight in weights), outputs[::-1]),
-    ]
+    signed = _projected_sum(projected)
+    plain = _projected_sum(projected, negative=False)
+    if signed and plain and len(plain.outputs) >= len(signed.outputs):
+        plain = None
+    return _both_ways(signed) + _both_ways(plain)
 
 
 class SplitLookup(NamedTuple):
@@ -645,8 +658,11 @@ def _staged(
     def cheapest(outputs: str) -> WeightedLookup:
         plain = input_weights(outputs, len(outputs).bit_length() - 1)
         found = (plain, *counted_lookups(plain))
-        # A reader that only steps forward cannot use a negative weight.
-        return min((*found, *(signed_lookups(plain) if signed else ())), key=price)
+        # A reader that only steps forward cannot use a negative weight.  The
+        # positive sums are not turned: a price of the table alone would miss
+        # what negating costs, 14 characters of Suffolk's.
+        turned = _both_ways(_projected_sum(plain)) if signed else ()
+        return min((*found, *turned), key=price)
 
     kept = (i for i, weight in enumerate(projected.weights) if weight)
     states, stages = [], []

@@ -257,6 +257,22 @@ def test_signed_lookups_index_by_a_set_or_a_clear_input() -> None:
     assert signed_lookups(input_weights("01", 1)) == []
 
 
+def test_signed_lookups_add_positive_weights_that_take_fewer_sums() -> None:
+    """Input 2 is ignored, the others weigh 8 to 1 past half: 37 sums, or 222."""
+    used = (0, 1, 3, 4, 5, 6, 7, 8)
+
+    def total(row: int) -> int:
+        return sum(8 - at for at, i in enumerate(used) if row >> (8 - i) & 1)
+
+    table = "".join(str(int(2 * total(row) > 36)) for row in range(512))
+    signed, _, plain, turned = signed_lookups(input_weights(table, 9))
+    assert (len(signed.table), len(plain.table)) == (222, 37)
+    assert plain.weights == (8, 7, 0, 6, 5, 4, 3, 2, 1)
+    assert turned.weights == tuple(-w for w in plain.weights)
+    assert turned.table == plain.table[::-1]
+    assert all(plain.table[total(row)] == table[row] for row in range(512))
+
+
 def test_split_lookups_answer_through_a_bit_of_the_leading_inputs() -> None:
     """A split answers whichever sign the bit's own weight has."""
     rows = [f"{row:07b}" for row in range(128)]
