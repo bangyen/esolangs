@@ -150,18 +150,6 @@
     "arm: if branch: -> parts.append(arm(entries, 0, here) + \">\" + \">\" * (split == 0))",
 ]
 
-# Unreached, not proved: the fallbacks keep the proved print-tail ceiling.
-# The 1.09 L + 1800 estimate cleared base + tail by 919-1934 tokens on 60
-# symmetric tables (n = 2..20), and by more for every base_len to 200,000
-# on a real print state, so the refine always runs and always fits.
-"slow_acv_mammalian/generator.py" = [
-    "arm: elif (refined := base_len + len(tail_tokens) + 520) < target: -> return tail_tokens, target, st_end",
-    "arm: if base_len + len(refined_tokens) < refined: -> return tail_tokens, target, st_end",
-    "arm: if base_len + len(tail_tokens) >= target: -> target = (base_len * 126) // 100 + 3300",
-    "line: tail_tokens, st_end = _print_tail(target)",
-    "line: target = (base_len * 126) // 100 + 3300",
-]
-
 # Unreached under the full-suite coverage of weekly run 50852368297
 # (2026-12-21); guards and fallbacks past the tested arities, not
 # individually proved unreachable.

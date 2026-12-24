@@ -36,7 +36,7 @@ def test_constant_halves_race_the_toggle_table() -> None:
                         resume,
                         constant_half=(side, digit),
                     )
-                    raced = boolean._toggle_or_counted(
+                    raced = boolean._tables(
                         table, 4, io, resume, boolean._lookups(table, 4)
                     )
                     assert len(raced) <= min(len(whole), len(folded))
@@ -50,11 +50,7 @@ def test_constant_halves_race_the_toggle_table() -> None:
                     )
     table = "0" * 128 + dense(7)
     assert (
-        len(
-            boolean._toggle_or_counted(
-                table, 8, 255, "after", boolean._lookups(table, 8)
-            )
-        )
+        len(boolean._tables(table, 8, 255, "after", boolean._lookups(table, 8)))
         == 31098
     )
     assert len(boolean.slow_acv_mammalian(table)) == 3094

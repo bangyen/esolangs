@@ -485,7 +485,7 @@ class TestSlowAcvMammalian:
                     assert io.input_char() == ord("Q")
 
     def test_a_slot_is_the_same_width_for_either_digit(self) -> None:
-        """The table's stride is a leaf, and a leaf does not read the sum."""
+        """DIGEST and SPRINT are both six letters."""
         from esolangs.languages.slow_acv_mammalian.generator import _program
 
         sizes = {len(_program(table)) for table in ("0110", "1001", "0111")}
@@ -1146,13 +1146,11 @@ def test_balancing_an_empty_program_returns_it() -> None:
 @pytest.mark.medium
 @pytest.mark.parametrize("io_modulus", [256])
 @pytest.mark.parametrize("leapfrog_resume", ["after", "at"])
-def test_count_lookup_reuses_its_weight(io_modulus: int, leapfrog_resume: str) -> None:
+def test_symmetric_inputs_add_undoubled(io_modulus: int, leapfrog_resume: str) -> None:
     language = esolangs.Language("SLOW ACV MAMMALIAN")
     settings = language.settings(io_modulus=io_modulus, leapfrog_resume=leapfrog_resume)
     for table in (parity(8), "0" * 255 + "1"):
-        counted = boolean._toggle_or_counted(table, 8, io_modulus, leapfrog_resume, [])
-        assert len(counted) == 33405
-        # The Horner arm, its inputs one undoubled run, beats it.
+        # The Horner arm's inputs are one undoubled run.
         program = language.generate(table, settings=settings)
         assert len(program.source) == (634 if leapfrog_resume == "after" else 629)
         for row in (*(1 << count for count in range(8)), 0, 85, 170, 255):

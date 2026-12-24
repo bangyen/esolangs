@@ -225,3 +225,14 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
 notes = "The Horner loop now runs first and the table follows it, at token 2^k + 47 for the k doublings of a sum that starts at 1; the opening jump, its print plants and the head solve are gone: 23 SEEDs hold SPRINT on array 0 and two fixed hops reach the digits' heads.  chars, random n=4 / 5 / 6 / 7 / 8: 3355 -> 977, 3393 -> 1117, 3586 -> 1694, 4318 -> 2170, 6372 -> 3094; parity n=4 / 8 / 12: 3221 -> 503, 3249 -> 634, 3277 -> 670.  An ignored input is popped as before, from a reduced array when that is shorter; where scattered ones still push the loop past the table (0-3, 5, 7, 9 and 11 of 12), the table goes first as before.  9,524 random tables of 1..14 inputs, 1..8 of them essential, some interchangeable, in all four 256-cell dialects: 103,386 sampled rows right, 9 programs no shorter (at most 0.75%), 4 left to the ring.  notes/benchmark: 0.863 for the same program without the runs."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 12, rule = "and" }
+source = { value = 670, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.slow_acv_mammalian.generator:slow_acv_mammalian_request"
+notes = "Counted leaves, a jump per count to a shared print tail for symmetric tables, removed with that tail: 33,405 chars at n=8 where the Horner arm's one undoubled run needs 634 at any symmetric table.  Idle on 313 tables at n=1..16 and the programs are identical without them on 393 builds at n=1..12 in four dialects."

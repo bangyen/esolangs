@@ -35,6 +35,5 @@ ROUTES = {
     "split": ("_split", ()),
     "state walk": ("machine", None),
     "shared weights": ("_lookups", []),
-    "counted leaves": ("counted_outputs", None),
     "constant half": ("_constant_half", None),
 }

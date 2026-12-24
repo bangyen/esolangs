@@ -3,8 +3,6 @@
 from esolangs.languages.slow_acv_mammalian._sums import (
     _MODULUS,
     _W,
-    _advance_heads,
-    _print_chunk_seeds,
     _replay,
     _seeds_onto,
     _Sums,
@@ -21,11 +19,8 @@ _GREEDY_COUNTS = _W_STEP - 1
 #: Inverse of the array-16 head step, for solving exact ``SEED`` counts.
 _W_INV = pow(_W_STEP, -1, _MODULUS)
 
-#: The print arrays, indexed by the digit their middle cell holds.  A leaf
-#: SPRINTs from array 16 with head ``v``, landing on ``(16 + v) % 23``, and
-#: one more SEED steps ``v`` by 17, so the pair has to be reachable 17
-#: apart: ``(16 + v) % 23 == 18`` puts the next step on 12.  Both are even,
-#: which :func:`_exact_append` needs to plant their cells.
+#: The print arrays, indexed by the digit their middle cell holds.  Both
+#: are even, which :func:`_exact_append` needs to plant their cells.
 _PRINT = (18, 12)
 
 #: Arrays holding one planted weight each, for the bits :func:`_pool_bank`
@@ -46,47 +41,6 @@ def _plant(st: _Sums) -> list[str]:
     """Replay and return the ``EXCRETE`` that plants the accumulator as a cell."""
     _replay(st, ["EXCRETE"])
     return ["EXCRETE"]
-
-
-def _print_bank(st: _Sums, array: int, digit: int, target: int) -> list[str]:
-    """Place the digit in the middle and make the non-head sum the target."""
-    route = _route(st, array)
-    digit_tokens = _exact_append(st, digit)
-    rest = digit
-    maximum = st.io_modulus - 1
-    step = array + 1
-    inverse = pow(step, -1, _MODULUS)
-    ballast: list[str] = []
-
-    def append(seeds: int) -> None:
-        nonlocal rest
-        _advance_heads(st, seeds)
-        byte = (st.heads[array] + rest) % st.io_modulus
-        st.append(array, byte)
-        rest += byte
-        ballast.extend(["SEED"] * seeds + ["DIGEST", "EXCRETE"])
-
-    def exact(byte: int) -> None:
-        head = (byte - rest) % st.io_modulus
-        append((head - st.heads[array]) * inverse % _MODULUS)
-
-    # Each bulk append adds at least 224 with at most 22 tokens. Keep
-    # the running sum locally so planting does not rescan the bank.
-    while target - rest > 2 * maximum:
-        append(_print_chunk_seeds(st.heads[array], step, rest, _MODULUS, st.io_modulus))
-    # The initial gap exceeds twice the byte limit. A bulk append adds
-    # at most one byte, so the remaining gap still exceeds that limit.
-    assert maximum < target - rest <= 2 * maximum
-    exact(target - rest - maximum)
-    exact(maximum)
-    cells = st.cells[array]
-    pad = len(cells) - 2
-    assert pad >= 0
-    assert cells[-1]
-    assert rest == target
-    # Zero cells before the digit shift it into the position CONSUME reads.
-    cells[:0] = [0] * pad
-    return [*route, *["EXCRETE"] * pad, *digit_tokens, *ballast]
 
 
 def _route(st: _Sums, dest: int) -> list[str]:
@@ -336,7 +290,7 @@ def _pool_bank(st: _Sums, delta: int, pool: int) -> list[str]:
     ``SPRINT`` rides the cell it indexes over to array 16, and ``EXCRETE``
     drops the same byte there.  Nothing in the run depends on what array
     16 already holds, which is the whole point: a weight banked this way
-    may be any byte, so the leaf table's stride is a leaf and not the 256
+    may be any byte, so the table's stride is a slot and not the 256
     a solved chunk would force.
     """
     tokens = _route(st, pool)
@@ -364,13 +318,3 @@ def _arm_core(st: _Sums, weight: int, pool: int | None) -> list[str]:
     tokens = _route(st, _W)
     tokens += _w_raise(st, weight)
     return tokens + _route(st, 0)
-
-
-def _dispatch_head(st: _Sums) -> int:
-    """Seeds putting array 16's head on the class both print arrays need.
-
-    The second leaf adds one SEED, so the first head must leave room for
-    the step of 17 without wrapping.
-    """
-    want = (_PRINT[0] - _W) % _ARRAYS
-    return _seeds_onto(st.hw, _W_STEP, range(want, _GREEDY_MIN, _ARRAYS))
