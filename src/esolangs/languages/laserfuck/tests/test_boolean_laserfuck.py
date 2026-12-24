@@ -138,6 +138,27 @@ class TestLaserFuck:
                     machine.step()
                     assert machine.io.getvalue() == table[row]
 
+    @pytest.mark.parametrize(("n", "split"), [(8, 2), (9, 3), (10, 4)])
+    def test_chunks_one_answer_apart_clear_the_west_lane(self, n, split) -> None:
+        """The ring needs a column more than one-step moves do (hung in 2.9.0)."""
+        from esolangs.languages.laserfuck._chunks import laserfuck_chunks
+
+        size = 1 << (n - split)
+        chunk = random.Random(9).getrandbits(size)
+        table = "".join(
+            f"{chunk ^ ((1 << at) - 1):0{size}b}" for at in range(1 << split)
+        )
+        program = laserfuck_chunks(table, n, split)
+        for row in (0, 77, (1 << n) - 1):
+            result = esolangs.run(
+                "LaserFuck",
+                program,
+                stdin=f"{row:0{n}b}",
+                seed=2,
+                limits=esolangs.ExecutionLimits(max_steps=30_000),
+            )
+            assert result.unwrap().output == table[row]
+
     def test_a_chunk_a_row_ships_from_nine_inputs(self) -> None:
         table = f"{random.Random(1847).getrandbits(1 << 10):0{1 << 10}b}"
         assert grid_area(boolean.laserfuck(table)) == 3040

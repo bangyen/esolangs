@@ -192,6 +192,8 @@ def laserfuck_chunks(truth_table: str, n: int, split: int) -> str:
     beam = _Beam(
         max(
             max(map(len, pick)) + 2,
+            # The ring spans cells + 10 columns, clear of the west edge's lane.
+            cells + 11,
             cells + 9 + max(len("".join(move)) for move in moves),
         )
     )
