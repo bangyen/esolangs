@@ -20,18 +20,21 @@ of the pairs steps once on the first pass and on every later one.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 from esolangs.generation.machine import Machine
 from esolangs.generation.template import InputSlot, TemplateToken
 
-_Cell = tuple[int, int]
+Cell = tuple[int, int]
 
 
-class _Brush:
+class Brush:
     """Paint cells, stepping the same way on the first pass and later ones."""
 
-    def __init__(self, final: set[_Cell]) -> None:
+    def __init__(self, final: set[Cell]) -> None:
+        """``final`` is every cell that ends white."""
         self.final = final
-        self.painted: set[_Cell] = set()
+        self.painted: set[Cell] = set()
         self.x = self.y = 0
         self.text: list[str] = []
 
@@ -57,12 +60,20 @@ class _Brush:
         self.text.append("P")
         self.painted.add((x, y))
 
+    def fill(self, cells: Iterable[Cell]) -> None:
+        """Paint ``cells``, always the nearest next, the earliest of a tie."""
+        left = list(cells)
+        while left:
+            near = min(left, key=lambda c: abs(c[0] - self.x) + abs(c[1] - self.y))
+            left.remove(near)
+            self.paint(*near)
+
 
 def lanes(found: Machine, inputs: int, slot: InputSlot) -> list[TemplateToken]:
     """Return the program walking ``found`` over ``inputs`` inputs."""
     states = len(found.answers)
     width, drop = 4 * states, 4 * states + 1
-    stops: list[_Cell] = []
+    stops: list[Cell] = []
     for stage in range(inputs):
         x, y = width * stage, 2 + drop * stage
         lane = y + 2 * states  # the next lanes, before the run below the stops
@@ -86,13 +97,9 @@ def lanes(found: Machine, inputs: int, slot: InputSlot) -> list[TemplateToken]:
     stops += [(end + 1, lane + 2 * state + 1) for state, one in answers if one]
     stops += [(end + 3, lane + 2 * state + 1) for state, _ in answers]
     stops += [(end + 2, -1), (-1, 0)]
-    brush = _Brush(set(stops))
+    brush = Brush(set(stops))
     # Nearest next: stage by stage as listed was 73% longer on three states.
-    left = list(stops)
-    while left:
-        near = min(left, key=lambda c: abs(c[0] - brush.x) + abs(c[1] - brush.y))
-        left.remove(near)
-        brush.paint(*near)
+    brush.fill(stops)
     brush.go(0, 2 + 2 * found.start)
     home = "eee" + "n" * (lane + 2 * states) + "w" * (end + 2)
     out: list[TemplateToken] = [home + "".join(brush.text)]
