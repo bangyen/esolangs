@@ -40,30 +40,28 @@ archive_revision = "ba52adb67a87307935ae2ae906a72b33afdadc1f"
 archive_context = { audited = "2026-10-19" }
 
 [ablations.one_remainder_20261223]
-kind = "replay"
+kind = "measurement"
 witness = { arity = 12, rule = "and" }
-source = { before = 358, after = 56, unit = "chars" }
+source = { value = 56, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-23
+audited = 2026-12-24
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
-baseline_revision = "574d3cb54a8bfb7c73723fc2763c4a8574b17ab7"
-notes = "InputNumber modulo 10^k + 1 is b - a for halves a and b, modulo 10^k - 1 the digit-wise a + b, modulo 9 the count of ones; where the 1 rows are one circular range of a remainder, a shift and Divide or DivideBy test it. n = 12: a < b 2,246 to 82, a <= b 2,266 to 80, a > b 69, a == b 70, a != b 96, a + b >= 64 68, a range of rows 595 to 100; n = 8 majority 111 to 58. From seven inputs only: InputNumber reads past its last digit, and shorter programs read one input at a time."
+notes = "InputNumber modulo 10^k + 1 is b - a for halves a and b, modulo 10^k - 1 the digit-wise a + b, modulo 9 the count of ones; where the 1 rows are one circular range of a remainder, a shift and Divide or DivideBy test it. n = 12: a < b 2,246 to 82, a <= b 2,266 to 80, a > b 69, a == b 70, a != b 96, a + b >= 64 68, a range of rows 595 to 100; n = 8 majority 111 to 58. From seven inputs only: InputNumber reads past its last digit, and shorter programs read one input at a time. Was a comparison, 358 -> 56 chars, against 574d3cb54: both answer right and take all 12 digits, but it read them one at a time and this reads one number, which the replay rejects."
 
 [ablations.one_constant_20261220]
-kind = "replay"
+kind = "measurement"
 witness = { arity = 12, rule = "random", seed = 1847 }
-source = { before = 10451, after = 2266, unit = "chars" }
+source = { value = 2266, unit = "chars" }
 budget = 30
 band = "fast"
 rows = [0, 1365, 2730, 4095]
 scale = 1
-audited = 2026-12-20
+audited = 2026-12-24
 construction = "esolangs.languages.sendstuff.generator:sendstuff_request"
-baseline_revision = "60e884d4fedfc7513ad2cbb2f3e1fdb6a4c8313a"
-notes = "InputNumber reads all the bits as one decimal number V, and seven sends an input turn V*S + 1 into 10^(5a) 2^b for row 16a+b: a 1 multiplies by F and reduces modulo (F-1)S, a 0 survives a double reflection. A five-digit word per 16 rows, solved from the top, then answers as the parity of constant // y. Random tables: 27.9% n=8, 51.5% n=9, 65.3% n=10, 73.5% n=11, 78.3% n=12, 81.3% n=14, 83.3% n=16. Steps go from 4n+2 to 7n+7."
+notes = "InputNumber reads all the bits as one decimal number V, and seven sends an input turn V*S + 1 into 10^(5a) 2^b for row 16a+b: a 1 multiplies by F and reduces modulo (F-1)S, a 0 survives a double reflection. A five-digit word per 16 rows, solved from the top, then answers as the parity of constant // y. Random tables: 27.9% n=8, 51.5% n=9, 65.3% n=10, 73.5% n=11, 78.3% n=12, 81.3% n=14, 83.3% n=16. Steps go from 4n+2 to 7n+7. Was a comparison, 10,451 -> 2,266 chars, against 60e884d4f: both answer right and take all 12 digits, but it read them one at a time and this reads one number, which the replay rejects."
 
 [ablations.ranked_wide_names_20261217]
 kind = "measurement"
