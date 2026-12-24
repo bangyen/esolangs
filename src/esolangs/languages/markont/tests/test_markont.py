@@ -222,4 +222,5 @@ def test_balanced_lines_show_their_blocks() -> None:
             for above, below in pairwise(lines)
         )
         assert lines[0].startswith("when")
+        assert lines[-1] == "}"
         assert all(lines)

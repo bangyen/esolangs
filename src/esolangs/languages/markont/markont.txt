@@ -7,4 +7,5 @@ when(A<1){
 }when(A>1){
  SELL 1 O LIMIT 1
  BUY  2 O MARKET
- SELL 1 O MARKET}
+ SELL 1 O MARKET
+}

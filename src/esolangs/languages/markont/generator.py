@@ -101,9 +101,10 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
 
     Each of those starts a token after one ends, so a newline there splits
     no token.  Once the breaks are chosen, a ``}`` ending a line moves to the
-    ``when`` below it, a line inside a block is indented one space and its
-    leading ``BUY`` is padded to ``SELL``'s width: counted, the pad moves a
-    ``}`` down.
+    ``when`` below it and the last one to its own line.  That row costs up to
+    11% in side; the user chose it (2026-12-23).  A line inside a block is
+    indented one space and its leading ``BUY`` is padded to ``SELL``'s width:
+    counted, the pad moves a ``}`` down.
     """
     if not width:
         return layout_fragments(tuple(parts))
@@ -139,6 +140,8 @@ def _wrap(parts: list[str | InputSlot], width: int) -> TemplateLayout:
         else:
             out.append(atom)
         line += size
+    if line > 1:  # Unless the last ``}`` broke onto its own line already.
+        out[-1:] = ["\n", "}"]
     return layout_fragments(tuple(out))
 
 
