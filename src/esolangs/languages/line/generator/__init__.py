@@ -19,12 +19,13 @@ also races.  A complete input-order residual fold replaces the smaller tree
 when no larger; equal residuals share stems and constant residuals drain
 their remaining reads.
 
-A state machine drawn once in a counted loop (:mod:`.walk`) wins where its
-area is smallest: n=12 "two adjacent ones" 264,654 pixels, 8% of the lookup's.
+A state machine drawn once and looped over the inputs, held on the tape
+(:mod:`.walk`), wins where its area is smallest: n=12 "two adjacent ones"
+197,640 pixels, 6% of the lookup's; two 6-bit numbers sharing a bit 270,270.
 
 Size:
     Random grows linearly in T and narrow tables in n; n=8 random 1847:
-    754,800 pixels, n=10 parity: 166,424 pixels, n=10 and: 167,702 pixels.
+    754,800 pixels, n=10 parity: 123,952 pixels, n=10 and: 123,952 pixels.
 """
 
 from __future__ import annotations
@@ -211,6 +212,10 @@ def _project_loader(n: int, kept: Sequence[int], node: Node) -> Node:
 
 _SMALL_MAX = 5  # tight tree layout through n=5 (see small_tree)
 _BOOLEAN_UNIT = _UNIT
+#: Heights a balanced walk is tried at, in units: taller strands are fewer.  A
+#: parity of two inputs behind three is 427, 394 and 414 pixels wide at these,
+#: behind four 455, 428 and 404.
+_TALLS = (0, 5, 6)
 
 
 def _tree_plan(
@@ -422,7 +427,8 @@ def _balanced_request(table: TruthTable, unit: int) -> Raster:
     # lose on side to a drawing the default used to beat.
     best = _balance(table, _tabled(table, unit), unit)
     width, height = best.dimensions
-    for plan, node in walk_plans(table.bits, table.arity, unit, width * height):
+    walks = walk_plans(table.bits, table.arity, unit, width * height, _TALLS)
+    for plan, node in walks:
         side = max(plan.width, plan.height)
         if (side, plan.area) < (max(width, height), width * height):
             best = _raster(node, plan)

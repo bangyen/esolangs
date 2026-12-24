@@ -496,7 +496,7 @@ def test_a_state_machine_is_walked_where_smaller() -> None:
     table = "".join(str(int(row & row >> 1 > 0)) for row in range(1 << 12))
     for balance in (False, True):
         drawn = esolangs.generate("Line", table, balance=balance).source
-        assert drawn.dimensions == (783, 338)
+        assert drawn.dimensions == ((670, 370) if balance else (732, 270))
     for lead, trail in ((0, 0), (2, 0), (0, 2), (1, 1)):
         n = 5 + lead + trail
         table = "".join(
@@ -504,5 +504,26 @@ def test_a_state_machine_is_walked_where_smaller() -> None:
             for row in range(1 << n)
             for inner in [row >> trail & 31]
         )
-        for plan, node in walk_plans(table, n, 20, 10**7):
+        plans = list(walk_plans(table, n, 20, 10**7))
+        assert len(plans) == 4  # from either end, stepping either way
+        for plan, node in plans:
             assert _evaluate("Line", _raster(node, plan), inputs=n) == table
+            read_back = Raster(_raster(node, plan).rows)
+            assert _evaluate("Line", read_back, inputs=n) == table
+
+
+def test_two_numbers_are_read_in_step() -> None:
+    """A shared bit of two 6-bit numbers needs one number's bits held."""
+    for lead, trail in ((0, 0), (2, 0), (0, 2), (1, 1)):
+        n = 6 + lead + trail
+        table = "".join(
+            str(int((row >> trail + 3) & (row >> trail) & 7 > 0))
+            for row in range(1 << n)
+        )
+        for plan, node in walk_plans(table, n, 20, 10**7):
+            read_back = Raster(_raster(node, plan).rows)
+            assert _evaluate("Line", read_back, inputs=n) == table
+    table = "".join(str(int((row >> 6) & row & 63 > 0)) for row in range(1 << 12))
+    for balance in (False, True):
+        drawn = esolangs.generate("Line", table, balance=balance).source
+        assert drawn.dimensions == ((901, 406) if balance else (945, 286))

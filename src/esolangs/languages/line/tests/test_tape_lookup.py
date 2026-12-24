@@ -8,6 +8,7 @@ import pytest
 
 import esolangs
 from esolangs.generation.projection import InputProjection
+from esolangs.languages.line import generator
 from esolangs.languages.line.generator.tape import (
     least_height,
     split_graph,
@@ -123,8 +124,12 @@ def test_a_tally_answers_by_count_past_ignored_inputs(
                         assert _answer(frames, bits) == expected, (kept, bits)
 
 
-def test_a_tally_past_128_sums_holds_an_answer_a_cell() -> None:
+def test_a_tally_past_128_sums_holds_an_answer_a_cell(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """7 bits less than 7 others take 255 sums: 18,676,800 pixels as rows."""
+    # The walk of the first is 1120 by 302; this pins the tally.
+    monkeypatch.setattr(generator, "walk_plans", lambda *_: ())
     less = "".join(str(int(r >> 7 < r & 127)) for r in range(1 << 14))
     # Inputs weighing 1 to 10 past half: least signed weights take 942 sums.
     weighed = "".join(
