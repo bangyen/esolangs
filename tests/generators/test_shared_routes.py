@@ -58,12 +58,12 @@ _SIZES = {
     Multiverse: 1182; Container: 189; CreativeScript v2: 679; Decleq: 238;
     Dimensional: 355; EGL: 115; FALSE: 83; Fargo: 175; Flipscript: 428; Forbin: 423;
     FRACTRAN: 298; IEBEL: 150; im a queue: 1672; Inject: 141; INTERCAL: 403;
-    LaserFuck: 1562; Lorry: 1057; Monotonic Boolfuck: 306; Nandypants: 127;
-    oBrainfuck: 840; OwO: 2605; Painfuck: 74; Qrain: 217; Quassaunt: 1401; ROTfuck:
-    294; S*bleq: 214; Smallfuck: 212; Sonata: 130; StackFlow: 758; Stisp: 136;
-    Subleq: 133; Suffolk: 460; Trml: 48; Unsquare: 160; Vertical bar: 2512; Would
-    you rather read IRC logs while dying in a trench or die in a trench while
-    reading IRC logs?: 99; ZTOALC L: 289
+    LaserFuck: 1562; Lorry: 1057; Markont: 878; Monotonic Boolfuck: 306; Nandypants:
+    127; oBrainfuck: 840; OwO: 2605; Painfuck: 74; Qrain: 217; Quassaunt: 1401;
+    ROTfuck: 294; S*bleq: 214; Smallfuck: 212; Sonata: 130; StackFlow: 758; Stisp:
+    136; Subleq: 133; Suffolk: 460; Trml: 48; Tubes: 133; Unsquare: 160; Vertical
+    bar: 2512; Would you rather read IRC logs while dying in a trench or die in a
+    trench while reading IRC logs?: 99; ZTOALC L: 289
     """,
 }
 _CASES = [
