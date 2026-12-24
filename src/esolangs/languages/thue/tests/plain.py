@@ -31,5 +31,4 @@ ROUTES = {
     "pair packing": ("_PACK_FROM", 1 << 30),
     "deep packing": ("_LEVEL_SYMBOLS", 0),
     "state walk": ("walked", None),
-    "two-number walk": ("walk.paired_walk", None),
 }
