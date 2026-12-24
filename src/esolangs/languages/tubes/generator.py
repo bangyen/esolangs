@@ -9,9 +9,8 @@ A 0 goes down around a plain detour. ``◉`` on both arms makes the cell 1,
 which takes the merging ``┬`` left. A weight-0 input is a bare ``◇``.
 ``╚`` lifts the pointer onto the indexed entry, and ``◆`` prints it.
 
-The weights are the essential inputs' binary place values, or 1 each with
-the table by popcount for a symmetric table, whichever draws shorter.  Inputs
-the table cannot tell apart otherwise share a weight, the table by a count a
+The weights are the essential inputs' binary place values, or inputs the table
+cannot tell apart share a weight, whichever draws shorter, the table by a count a
 class: the even inputs' count above the odd ones' at n=10 is 210 chars
 against 1,805 ([ablations.class_weights]).
 
@@ -64,7 +63,6 @@ from esolangs.generation.projection import (
     input_weights,
     signed_sums,
     split_lookups,
-    symmetric_lookup,
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.tubes.walk import paired_walk, walk
@@ -513,11 +511,7 @@ def tubes(truth_table: str) -> str:
     n = _validate_truth_table(truth_table)
     projected = input_weights(truth_table, n)
     candidates = [SignedSum(projected.weights, 0, projected.table)]
-    symmetric = symmetric_lookup(projected)
-    if symmetric is not None:
-        candidates.append(SignedSum(symmetric.weights, 0, symmetric.table))
-    else:
-        candidates += signed_sums(projected)
+    candidates += signed_sums(projected)
     diagram = _diagram(truth_table)
     lookup = min(map(_draw, candidates), key=len)
     planes = (

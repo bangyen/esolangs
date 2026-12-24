@@ -24,7 +24,6 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "symmetric weights": ("symmetric_lookup", None),
     "signed weights": ("signed_sums", []),
     "diagram": ("_diagram", None),
     "plane": ("_plane", None),

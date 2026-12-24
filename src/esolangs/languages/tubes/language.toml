@@ -150,7 +150,7 @@ unit = "cells"
 
 [audits]
 trick_prototype = 2026-11-27
-plain_rewrite = 2026-11-27
+plain_rewrite = 2026-12-24
 blind_reimplementation = 2026-11-27
 
 [ablations.state_machine]
@@ -188,3 +188,14 @@ scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.tubes.generator:tubes_request"
 notes = "Both numbers are read first into one row of cells, a bit of each in turn and two more than it, so one three-way mover tells a marker, a 0 and a 1; the walk then goes back over them. The way in winds within the width of the states, which also cuts older walks (two adjacent ones at n=12 143 -> 132 cells). Cells at n=10 / 12 / 14: a < b 306 -> 306 / 573 -> 364 / 1,149 -> 378, a = b 306 -> 300 / 519 -> 322 / 924 -> 336, a & b not 0 1,041 -> 300 / 2,913 -> 322 / 8,097 -> 336. 284 corpus tables: 20 changed, none grew, 82,197 -> 74,208, 1,086 of their rows right; random machines of n from 4 to 12 forced onto the walk, 247 programs, 1,976 rows right, each wrong with its answer flipped; 112 more machines had no drawing. The witness rules name no such table, so its generator test pins a < b."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 1746, unit = "cells" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.tubes.generator:tubes_request"
+notes = "Unit weights looked up for symmetric tables removed: the signed sums find them too, and no program changes on 328 tables at n=1..11 nor on 366 random ones at n=3..11; none of 32 at each of n=14..16 is shorter with it."
