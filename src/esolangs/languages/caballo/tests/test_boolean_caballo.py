@@ -16,6 +16,7 @@ from tests.support.generator_support import (
     constant_programs,
 )
 from tests.support.witness_tables import SMALL_TABLES as TABLES
+from tests.support.witness_tables import row_bits
 
 
 @pytest.mark.medium
@@ -93,7 +94,7 @@ def _check_shared_route() -> None:
     assert shared_bounds(program, 8) == measure("Caballo", table, written=True)
     program = shared_caballo(parity(6))
     assert program is not None
-    assert len(esolangs.generate("Caballo", mod3_narrow(16)).source) == 279
+    assert len(esolangs.generate("Caballo", mod3_narrow(16)).source) == 107
     # Positive control: the last level's index-1 filter tests index 0 instead.
     at = program.rindex("d(1+di-)")
     cut = program[:at] + program[at + 1 :]
@@ -319,7 +320,7 @@ def _check_eight_input_size_ceiling() -> None:
 @pytest.mark.parametrize(
     ("name", "chars"),
     # Weights of both signs; before two ignored inputs; residues; one weight.
-    [("less", 104), ("trailing", 60), ("fifth", 106), ("majority", 79)],
+    [("less", 104), ("trailing", 60), ("fifth", 106), ("majority", 62)],
 )
 def test_inputs_fold_into_a_signed_sum(name: str, chars: int) -> None:
     answer = {
@@ -352,3 +353,25 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("Caballo", 675)
     # Three tables of four inputs xored: 558 chars as two lookups.
     assert_three_parts("Caballo", 303)
+    _check_walks()
+
+
+def _check_walks() -> None:
+    """Walks answer every row, ignored inputs among them."""
+    from esolangs.languages.caballo.walk import walked
+
+    for rule, size in (
+        (lambda row: row & row >> 1 > 0, 83),
+        (lambda row: row & 5 == 5, None),
+        (lambda row: (row & 0b110110).bit_count() % 3 == 1, None),
+    ):
+        table = "".join(str(int(rule(row))) for row in range(1 << 12))
+        if size is not None:
+            assert len(esolangs.generate("Caballo", table).source) == size
+        for n in (1, 3, 6):
+            code = walked(table[: 1 << n], n)
+            assert code is not None
+            for row in range(1 << n):
+                stdin = esolangs.encode_inputs("Caballo", row_bits(row, n))
+                output = esolangs.run("Caballo", code, stdin=stdin).unwrap().output
+                assert esolangs.read_answer("Caballo", output) == table[row], (n, row)

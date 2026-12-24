@@ -79,7 +79,7 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "a tree pushes a -48 for each test on its deepest path, so a node `a x z <one> r <zero>` tests its bit, and never leaves its one-branch, since each leaf prints its digit and spins in `z r` on a nonzero top; a stored lookup pushes the table first, in groups that sum to -1, so adding a group to the counter drops it and counts one down, then each further input drops half a group, and the last ones add to an entry that is a position in a de Bruijn string, read by a nested countdown; a shared route holds the subtable id on the stack and merges points with equal children by a loop adding w to every id but c"
+qualification = "a tree pushes a -48 for each test on its deepest path, so a node `a x z <one> r <zero>` tests its bit, and never leaves its one-branch, since each leaf prints its digit and spins in `z r` on a nonzero top; a stored lookup pushes the table first, in groups that sum to -1, so adding a group to the counter drops it and counts one down, then each further input drops half a group, and the last ones add to an entry that is a position in a de Bruijn string, read by a nested countdown; a shared route holds the subtable id on the stack and merges points with equal children by a loop adding w to every id but c; a table few states answer is walked instead, one loop round an input merging 2s + b into the next state's value"
 
 [resource_evidence]
 version = 3
@@ -110,3 +110,16 @@ unit = "characters"
 "0110100110010110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 131 }
 "1101001101101101" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], source_units = 173 }
 "11111110" = { commands_by_row = {}, commands_by_row_nulls = [0, 1, 2, 3, 4, 5, 6, 7], source_units = 77 }
+
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "272d2eabcb5a3bfb79cdacc9f9fbc3c825331769"
+witness = { arity = 10, rule = "parity" }
+source = { before = 299, after = 160, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.kxgxyo.generator:kxgxyo_request"
+notes = "A table at most 31 states answer walks them: a loop reads b into 2s + b and merges that into the next state's value, and an item under the last input ends it. Chars at n=6 / 8 / 10 / 12: two adjacent ones 298 -> 243, 638 -> 247, 984 -> 251, 1,214 -> 255; contains 101 302 -> 300, 670 -> 304, 1,193 -> 308, 1,501 -> 312; parity 187 -> 152 .. 355 -> 164; the longest run of ones is odd 3,609 -> 1,570 at n=12. 78 of 886 corpus tables changed and none grew. Every row of the forced walks of 302 tables ran right, ignored inputs among them, and each flipped answer was caught (notes/machine-walk3)."

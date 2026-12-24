@@ -7,7 +7,7 @@ admitted = 2026-10-15T02:01:50-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; a lookup folds the inputs into the row r by Horner's rule and forks a +1 or -1 empty stack at each run boundary of the table, d-stepping between them, or leaves the last input under r and steps two rows at a time, or sums the inputs at weights of either sign and walks the runs of the answers by that sum; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested"
+qualification = "the inputs are the initial stack; where shorter, a shared route keeps the subtable index on top and sums one zero-filter per subtable; a lookup folds the inputs into the row r by Horner's rule and forks a +1 or -1 empty stack at each run boundary of the table, d-stepping between them, or leaves the last input under r and steps two rows at a time, or sums the inputs at weights of either sign and walks the runs of the answers by that sum; selectors `dp` (keeps a 1 and pops it), `(p+dp-)` (keeps a 0 and pops it) build a tree leaving an empty stack of weight 1 on each 1 row, a 0 subtable no branch and a constant 1 its pops; `(i+-)` beside n pops makes that `[1]` and the 0 rows `[]`; more ones than zeros builds the complement; equal halves pop untested; a table few states answer is walked instead, one loop round an input mapping the state on top"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 14, "1" = 14, "2" = 14, "3" = 14, "4" = 14, "5" = 14, "6" = 14, "7" = 18 }, source_units = 17 }
@@ -15,7 +15,7 @@ qualification = "the inputs are the initial stack; where shorter, a shared route
 "00110110" = { commands_by_row = { "0" = 24, "1" = 24, "2" = 28, "3" = 28, "4" = 38, "5" = 42, "6" = 48, "7" = 44 }, source_units = 47 }
 "0110" = { commands_by_row = { "0" = 17, "1" = 31, "2" = 27, "3" = 27 }, source_units = 30 }
 "01101001" = { commands_by_row = { "0" = 26, "1" = 39, "2" = 39, "3" = 45, "4" = 35, "5" = 41, "6" = 41, "7" = 49 }, source_units = 48 }
-"0110100110010110" = { commands_by_row = { "0" = 35, "1" = 48, "2" = 48, "3" = 54, "4" = 48, "5" = 54, "6" = 54, "7" = 68, "8" = 44, "9" = 50, "10" = 50, "11" = 64, "12" = 50, "13" = 64, "14" = 64, "15" = 64 }, source_units = 67 }
+"0110100110010110" = { commands_by_row = { "0" = 112, "1" = 128, "2" = 128, "3" = 136, "4" = 128, "5" = 136, "6" = 136, "7" = 152, "8" = 128, "9" = 136, "10" = 136, "11" = 152, "12" = 136, "13" = 152, "14" = 152, "15" = 160 }, source_units = 58 }
 "1101001101101101" = { commands_by_row = { "0" = 59, "1" = 63, "2" = 67, "3" = 68, "4" = 53, "5" = 57, "6" = 69, "7" = 73, "8" = 67, "9" = 68, "10" = 76, "11" = 76, "12" = 69, "13" = 73, "14" = 77, "15" = 78 }, source_units = 84 }
 "11111110" = { commands_by_row = { "0" = 15, "1" = 15, "2" = 15, "3" = 15, "4" = 15, "5" = 15, "6" = 15, "7" = 20 }, source_units = 19 }
 
@@ -125,3 +125,17 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/caballo/tests/oracle_checks.py::check_raw_caballo",
 ]
+
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "272d2eabcb5a3bfb79cdacc9f9fbc3c825331769"
+witness = { arity = 10, rule = "parity" }
+source = { before = 178, after = 64, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+seed = 1
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.caballo.generator:caballo_request"
+notes = "A table at most 31 states answer walks them: a loop over a count of the inputs left maps the state by the next input. Chars at n=6 / 8 / 10 / 12: two adjacent ones 196 -> 77, 457 -> 79, 689 -> 81, 841 -> 83; contains 101 203 -> 97, 585 -> 99, 852 -> 101, 1,060 -> 103; majority 79 -> 62, 106 -> 65, 133 -> 68, 160 -> 71; the longest run of ones is odd 4,179 -> 678 at n=12. 95 of 886 corpus tables changed and none grew. Every row of the forced walks of 656 tables ran right, ignored inputs among them, and each flipped answer was caught (notes/machine-walk3)."

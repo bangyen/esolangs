@@ -22,11 +22,14 @@ leave two tables, one program leaves which in a cell of its own above the later
 inputs, and a second program runs on that stack.
 A rest that splits again takes another.
 
+A table few states answer may be walked, one loop round an input
+(:mod:`.walk`, [ablations.state_machine]).
+
 Size:
     31, 59 and 105 chars at most at n=2..4, 27T/8+16n-14 from n=5 (the
     paired lookup), about 64T/19+16n-13 from n=8 (the lesser lookup);
     n=10 and: 38 chars, n=10 random 1847:
-    2,774 chars.
+    2,774 chars, n=10 parity walked: 64 chars.
     Where shorter, a shared route (:mod:`.shared`)
     wins on few distinct subtables no short sum decides: a four-state
     automaton at n=8, 576 chars against 761.
@@ -52,6 +55,7 @@ from esolangs.generation.projection import (
 )
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.caballo.shared import shared_caballo
+from esolangs.languages.caballo.walk import walked
 from esolangs.runtime._program import Program
 
 
@@ -287,12 +291,13 @@ def paired_lookup(truth_table: str, *, held: bool = False) -> str:
 
 
 def caballo_request(request: GenerationRequest) -> Program:
-    """Emit the shortest program, or several one after the other."""
+    """Emit the shortest program, several one after the other, or a walk."""
     n = _validate_truth_table(request.table)
     best = _shortest(request.table)
     for tables in split_chains(request.table, n):
         best = min(best, _split(tables), key=len)
-    return best
+    walk = walked(request.table, n)
+    return best if walk is None else min(best, walk, key=len)
 
 
 def _split(tables: Sequence[str]) -> str:

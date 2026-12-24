@@ -16,17 +16,21 @@ table layouts. From seven inputs those layouts store each entry pair as one symb
 table ([ablations.pair_packing]).  Symbols pair again, one rule a distinct
 pair, while the program shrinks ([ablations.deep_packing]).
 
+A table few states answer is walked instead, two rules a state
+(:mod:`esolangs.languages.thue.walk`, [ablations.state_machine]).
+
 Size:
     Through n = 3, ``(n + 7)T + 18n - 4`` characters: one rule a row.
     Then ``T + 187`` characters below seven inputs, ``T/2 + 223`` from seven,
     ``T/4 + 367`` from ten and ``T/8 + 2671`` from fifteen; n=4
-    random 1847: 171 chars, n=10 random 1847: 623 chars, n=10 and: 104 chars.
+    random 1847: 170 chars, n=10 random 1847: 623 chars, n=10 and: 76 chars.
     Constants use n+35 chars, 2n+1 rewrites and 8(n+2)+bl(2n) written bits.
     Narrow queues expand before reading.
     Inputs the table cannot tell apart strip a weight a class, a
     negative one on a 0, from the outputs
-    by a count a class ([ablations.class_weights]): n=8 parity: 100 chars,
-    n=8 and: 100 chars. A small symmetric table instead matches a rule a count.
+    by a count a class ([ablations.class_weights]): n=8 parity: 74 chars,
+    n=8 and: 74 chars, both walked. A small symmetric table instead matches a rule
+    a count.
     Where the leading inputs leave only two tables, one is stripped or halved to
     the digit that reads the other.
 
@@ -62,6 +66,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.thue.walk import walked
 from esolangs.runtime._program import Program
 
 #: Entries are ``a``/``b`` so a ``0``/``1`` input line is never mistaken for
@@ -381,6 +386,8 @@ def _render(
         for layout in tables
         if (shared := _shared_layout(*layout, n)) is not None
     )
+    if (walk := walked(truth_table, n, used)) is not None:
+        layouts.append(walk)
     if constant is not None:
         layouts.append(constant)
     elif n <= _ROW_RULES_TO:

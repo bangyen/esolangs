@@ -11,17 +11,17 @@ backlinks = 158
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "one rule a row matches the read inputs through three; beyond, the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose"
+qualification = "one rule a row matches the read inputs through three; beyond, the table is the starting state, one character an entry, and the bit read rewrites every adjacent pair to one of its two members, so the state halves per essential input and the last character is the answer; an ignored input's round reads its line and deletes it; the rules never overlap, so the language's random rule choice has nothing to choose; a table few states answer is walked instead, two rules a state, one rewrite possible at a time"
 
 [generator_sizes]
-"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 74 }
-"00001100" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 6, "5" = 6, "6" = 6, "7" = 6 }, source_units = 130 }
+"00000001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
+"00001100" = { commands_by_row = { "0" = 8, "1" = 8, "2" = 8, "3" = 8, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 99 }
 "00110110" = { commands_by_row = { "0" = 13, "1" = 15, "2" = 10, "3" = 12, "4" = 15, "5" = 17, "6" = 12, "7" = 14 }, source_units = 115 }
 "0110" = { commands_by_row = { "0" = 5, "1" = 5, "2" = 5, "3" = 5 }, source_units = 61 }
-"01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 74 }
-"0110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 88 }
+"01101001" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
+"0110100110010110" = { commands_by_row = { "0" = 9, "1" = 9, "2" = 9, "3" = 9, "4" = 9, "5" = 9, "6" = 9, "7" = 9, "8" = 9, "9" = 9, "10" = 9, "11" = 9, "12" = 9, "13" = 9, "14" = 9, "15" = 9 }, source_units = 70 }
 "1101001101101101" = { commands_by_row = { "0" = 19, "1" = 21, "2" = 16, "3" = 18, "4" = 22, "5" = 24, "6" = 19, "7" = 21, "8" = 16, "9" = 18, "10" = 13, "11" = 15, "12" = 19, "13" = 21, "14" = 16, "15" = 18 }, source_units = 143 }
-"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 74 }
+"11111110" = { commands_by_row = { "0" = 7, "1" = 7, "2" = 7, "3" = 7, "4" = 7, "5" = 7, "6" = 7, "7" = 7 }, source_units = 69 }
 
 [ablations]
 archive_refs = [
@@ -84,7 +84,7 @@ version = 1
 arity = 4
 rule = "random"
 seed = 1847
-size = 171
+size = 170
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -101,7 +101,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 10
 rule = "and"
-size = 104
+size = 76
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -109,7 +109,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 8
 rule = "parity"
-size = 100
+size = 74
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -117,7 +117,7 @@ construction = "esolangs.languages.thue.generator:thue_request"
 [[evidence.anchors]]
 arity = 8
 rule = "and"
-size = 100
+size = 74
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.thue.generator:thue_request"
@@ -169,3 +169,17 @@ band = "fast"
 construction = "esolangs.languages.thue.generator:thue_request"
 seed = 0
 notes = "Rebased construction smoke measurement only; original repair evidence is scoped in its commit: correctness repair: a queued single-entry layout now carries R left after chunk expansion, before S reads. All9932 small candidate rows pass with one active rewrite, including the formerly broken LSaRE state; old failure control halts without output. Public default/narrow/balanced source comparisons stay byte-identical; default bounds, pins and anchors unchanged. Fold prose corrected to eight extra rules,78 newline-inclusive chars."
+
+[ablations.state_machine]
+kind = "replay"
+baseline_revision = "272d2eabcb5a3bfb79cdacc9f9fbc3c825331769"
+witness = { arity = 10, rule = "parity" }
+source = { before = 104, after = 76, unit = "chars" }
+budget = 30
+band = "fast"
+rows = [0, 341, 682, 1023]
+seed = 1
+scale = 1
+audited = 2026-12-23
+construction = "esolangs.languages.thue.generator:thue_request"
+notes = "A table at most 85 states answer walks them: the state is a character before the marker, a rule a state and digit moves both. Chars at n=6 / 8 / 10 / 12: two adjacent ones 251 -> 97, 309 -> 99, 363 -> 101, 417 -> 103; contains 101 251 -> 122, 323 -> 124, 395 -> 126, 467 -> 128; parity and AND 96 -> 72 .. 108 -> 78. 579 of 886 corpus tables changed and none grew. Every row of the forced walks of 1,592 tables ran right, ignored inputs among them, and each flipped answer was caught (notes/machine-walk3)."

@@ -1,4 +1,4 @@
-"""kxgxyo Boolean program generator: a decision tree races two other routes.
+"""kxgxyo Boolean program generator: a decision tree races three other routes.
 
 An input character's code is 48 plus its bit.  The tree pushes one -48 for
 each test on its deepest path, so a node reads, adds and tests its bit:
@@ -18,6 +18,7 @@ inputs leave only two tables: n=12 random xor halves 1,714 chars against
 2,559.  The shared route (shared.py) keeps the subtable id as a value: about
 34 chars a merge, and ``2m - m'`` merges a level of ``m`` subtables with
 ``m'`` children, so poly n on narrow tables.
+A walk (walk.py) runs a table's state machine, one loop round an input.
 
 Size:
     At most 3T/4 + O(sqrt T log T) chars, the lookup's; through n=4 the worst
@@ -37,17 +38,21 @@ from esolangs.generation.helpers import _validate_truth_table, subtree_ids
 from esolangs.generation.requests import GenerationRequest
 from esolangs.languages.kxgxyo.lookup import lookup_kxgxyo
 from esolangs.languages.kxgxyo.shared import shared_kxgxyo
+from esolangs.languages.kxgxyo.walk import walked
 from esolangs.runtime._program import Program
 
 
 def kxgxyo(truth_table: str) -> str:
     """Build a kxgxyo program printing ``truth_table[row]`` for the inputs.
 
-    The tree races the shared route and the stored lookup and wins ties.
+    The tree races the shared route, the stored lookup and a walk and wins ties.
     """
-    routes = (_tree(truth_table), shared_kxgxyo(truth_table))
-    lookup = lookup_kxgxyo(truth_table)
-    return min((*routes, lookup) if lookup else routes, key=len)
+    routes = [_tree(truth_table), shared_kxgxyo(truth_table)]
+    others = (
+        lookup_kxgxyo(truth_table),
+        walked(truth_table, _validate_truth_table(truth_table)),
+    )
+    return min([*routes, *filter(None, others)], key=len)
 
 
 def _tree(truth_table: str) -> str:

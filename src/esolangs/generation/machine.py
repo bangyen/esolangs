@@ -271,3 +271,27 @@ def state_cells(found: Machine, first: int, shift: int = 0) -> str:
         cells += [" " if to is None else chr(first + 3 * to - shift) for to in moves]
         cells.append(" " if answer is None else "01"[answer])
     return "".join(cells).rstrip()
+
+
+def numberings(found: Machine) -> Iterator[Machine]:
+    """Yield ``found`` numbered by eight rules, one answer's states all first.
+
+    Within an answer they go by age, by use, or by either backwards.  The best is
+    within 4% of the best of every numbering in Caballo and kxgxyo
+    (notes/machine-walk3/order.py).
+    """
+    uses = Counter(to for half in found.moves for to in half if to is not None)
+    ages = range(len(found.answers))
+    for first in (False, True):
+        for by in (ages, [uses[state] for state in ages]):
+            for sign in (1, -1):
+                order = sorted(
+                    ages, key=lambda s: (bool(found.answers[s]) == first, sign * by[s])
+                )
+                code = {state: at for at, state in enumerate(order)}
+                zero, one = (
+                    tuple(None if (to := half[s]) is None else code[to] for s in order)
+                    for half in found.moves
+                )
+                answers = tuple(found.answers[s] for s in order)
+                yield Machine((zero, one), answers, code[found.start])

@@ -32,7 +32,8 @@ from itertools import pairwise
 from esolangs.generation.helpers import subtree_ids
 
 
-def _merge(c: int, w: int) -> str:
+def merge(c: int, w: int) -> str:
+    """Return the code adding ``w`` to a top that is not ``c``."""
     return f"g k {-c} x z o k {w} x k 0 r x"
 
 
@@ -55,10 +56,10 @@ def _merge_level(points: dict[int, int]) -> tuple[list[str], dict[int, int]]:
         for other in values[1:]:
             gap = other - survivor
             if abs(shift + gap) <= abs(shift - gap):
-                merges.append(_merge(other + shift, gap))
+                merges.append(merge(other + shift, gap))
                 shift += gap
             else:
-                merges.append(_merge(survivor + shift, -gap))
+                merges.append(merge(survivor + shift, -gap))
                 shift -= gap
                 survivor = other
         kept[child] = survivor
@@ -106,7 +107,7 @@ def _shared(truth_table: str, *, shed: bool) -> str:
         if depth == n - 1 and len(value) == 2 and value[1] != value[0] + 1:
             zero, one = value[0], value[1]
             # Move one answer next to the other, whichever literal is shorter.
-            low, high = _merge(one, one - 1 - zero), _merge(zero, zero + 1 - one)
+            low, high = merge(one, one - 1 - zero), merge(zero, zero + 1 - one)
             if len(low) <= len(high):
                 steps.append(low)
                 value = {0: one - 1, 1: one}
