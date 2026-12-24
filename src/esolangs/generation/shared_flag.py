@@ -14,7 +14,7 @@ from esolangs.generation.helpers import (
     subtree_ids,
 )
 from esolangs.generation.shared_block import ContinuationCost as _Cost
-from esolangs.generation.shared_block import FoldedTree, repeated_block, repeated_blocks
+from esolangs.generation.shared_block import repeated_block, repeated_blocks
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,10 +28,8 @@ class FlagDialect:
     closer: str
     decrement: str
     retest: bool = False
-    #: The result cell's write and its undo, when they differ from the
-    #: flag's ``one`` and ``decrement`` (a result preset to 1, cleared by leaves).
+    #: The result cell's write, when it differs from the flag's ``one``.
     leaf: str = ""
-    unleaf: str = ""
     #: Make a zero bit a live guard; ``one`` clears it before entering the side.
     inverse: str = ""
 
@@ -96,7 +94,6 @@ def flag_tree_body(
     flip: bool = False,
     dialect: FlagDialect | None = None,
     fold_zero: bool | None = None,
-    analysis: FoldedTree | None = None,
 ) -> tuple[str, int]:
     """Return a flag tree ending at result, and its worst command count.
 
@@ -123,7 +120,6 @@ def flag_tree_body(
         binary_leaves=binary_leaves,
         fold_zero=bool(blocks) if fold_zero is None else fold_zero,
         pos=start,
-        analysis=analysis,
     )
     return tree.emit_all()
 
@@ -170,7 +166,6 @@ class _FlagTree:
         binary_leaves: bool,
         fold_zero: bool,
         pos: int,
-        analysis: FoldedTree | None,
     ) -> None:
         self.table, self.n, self.perm, self.result = truth_table, n, perm, result
         self.blocks, self.pending_levels = blocks, pending_levels
@@ -180,16 +175,14 @@ class _FlagTree:
         self.parts: list[str] = []
         self.count = 0
         self.octets: dict[tuple[int, int], tuple[str, int, _Cost[int]]] = {}
-        self.ids = subtree_ids(truth_table) if analysis is None else analysis.ids
+        self.ids = subtree_ids(truth_table)
         self.selected = {
             (depth, self.ids[depth][row >> (n - depth)]): i
             for i, (depth, row) in enumerate(blocks)
         }
         if len(self.selected) != len(blocks):
             raise ValueError("deferred definitions must name distinct residuals")
-        self.is_constant = (
-            constant_span_test(truth_table) if analysis is None else analysis.constant
-        )
+        self.is_constant = constant_span_test(truth_table)
 
     def flag(self, i: int) -> int:
         return 2 * self.perm[i] + 1
@@ -289,11 +282,7 @@ class _FlagTree:
         skipped = self.count - start
         self.emit(spelling.zero)
         self.move(self.result)
-        self.emit(
-            leaf
-            if self.table[combo + 1] == "1"
-            else spelling.unleaf or spelling.decrement
-        )
+        self.emit(leaf if self.table[combo + 1] == "1" else spelling.decrement)
         self.move(bit_cell)
         self.emit(spelling.closer)
         return _Cost(max(skipped, self.count - start + self.retest))

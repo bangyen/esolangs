@@ -447,8 +447,7 @@ the index, where its lookup chain drops it. Malbolge does not fold;
 
 Each word defers its largest repeat in its own body. A bank block needs
 a distinct unused flag at its depth or deeper because a shallower
-ancestor may overwrite its own flag before dispatch. Painfuck uses one
-cell per input level for the pool.
+ancestor may overwrite its own flag before dispatch.
 
 #### Run time and memory
 

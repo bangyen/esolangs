@@ -12,7 +12,7 @@ generation_work = 12
 
 [proof_status]
 labels = ["tree"]
-qualification = "streaming branches read and halt at a leaf; from five inputs a word of four-answer values is walked to one, under forks on the leading inputs; shared residuals, affine sums and set counts cover structured tables, and a small state machine walks the inputs, their halves in step if shorter"
+qualification = "streaming branches read and halt at a leaf; from five inputs a word of four-answer values is walked to one, under forks on the leading inputs; weighted input sums cover structured tables, and a small state machine walks the inputs, their halves in step if shorter"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 6, "1" = 6, "2" = 6, "3" = 6, "4" = 8, "5" = 8, "6" = 8, "7" = 8 }, source_units = 14 }
@@ -47,7 +47,7 @@ archive_context = { audited = "2026-10-19" }
 [audits]
 trick_prototype = 2026-11-02
 blind_reimplementation = 2026-10-30
-plain_rewrite = 2026-10-28
+plain_rewrite = 2026-12-24
 
 [interpreter_ablations]
 archive_refs = [
@@ -88,7 +88,7 @@ growth = "poly n"
 unit = "commands"
 
 [resource_evidence.workspace]
-# Flag trees use cells 0..2n; a lookup writes a word of at most 4n^2 rows
+# A lookup writes a word of at most 4n^2 rows
 # (n^2 cells of 4 answers): O(n^2) bits, the other inputs fork in code.
 growth = "poly n"
 unit = "bits"
@@ -148,3 +148,15 @@ seed = 0
 audited = 2026-12-19
 construction = "esolangs.languages.painfuck.generator:painfuck_request"
 notes = "The stream spent a split, a read and a print on every pair of rows. A word of values packs four answers a cell at 2.25 characters each, and set address bits move half the word further left onto a cell already passed. Leading inputs past 4n² rows fork. Random tables save 8.7, 38.5, 53.2, 61.0 and 64.9% at n=5..9, 67.7% at n=10 and 70.3% at n=13; none of some 1,000 sampled tables grew. The flag tree still wins adjacent-pair and half-parity tables by 17-48% from n=11. Commands rise from about 2n to at most 5n²+9n+60."
+
+[ablations.plain_audit_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 922, unit = "chars" }
+budget = 30
+band = "fast"
+seed = 0
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.painfuck.generator:painfuck_request"
+notes = "The shared flag tree with its banks, the OR/NOR chain and the parity sum removed: no program changes on 328 tables at n=1..11 nor on 304 random ones at n=3..11, and at n=14..16 the most any saved is 1.8%. The word lookup and the walks beat them. The count over classes stays: up to 10.3% at n=9."

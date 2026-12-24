@@ -21,9 +21,6 @@ def plain(table: str) -> str:
 
 
 ROUTES = {
-    "shared tree": ("_painfuck_ordered", None),
-    "zero chain": ("_zero_chain", None),
-    "parity sum": ("affine_form", None),
     "class counts": ("counted_lookup", None),
     "signed weights": ("signed_lookups", []),
     "packed words": ("word_lookup", "s" * 10**5),

@@ -6,39 +6,32 @@ from collections.abc import Iterable
 import pytest
 
 import esolangs
-from esolangs.debugger import make_vm
-from esolangs.generation.helpers import permute_truth_table
 from esolangs.generation.projection import essential_inputs
-from esolangs.generation.shared_block import repeated_bank
 from esolangs.languages.painfuck import generator as boolean
-from esolangs.languages.painfuck.generator import _constant, _painfuck_shared, painfuck
+from esolangs.languages.painfuck.generator import _constant, painfuck
 from esolangs.languages.painfuck.held import held_walks
 from esolangs.languages.painfuck.interpreter import _Machine, run
 from esolangs.languages.painfuck.lookup import _VALUES, _moves, word_lookup
 from esolangs.runtime.io import ScriptedIO
-from tests.support.evaluation import _evaluate
 from tests.support.event_io import ReadFirstIO
 from tests.support.generator_support import (
     assert_constant_output,
-    assert_shared_program,
     assert_three_parts,
     assert_two_halves,
     constant_programs,
-    measure_run,
-    multiple_tables,
 )
 from tests.support.held_walks import check_walks
 
 
 class TestPainfuck:
     @pytest.mark.medium
-    def test_commands_are_preshifted_for_the_trans_table(self, monkeypatch) -> None:
+    def test_commands_are_preshifted_for_the_trans_table(self) -> None:
         """The interpreter shifts commands through its cycles, so the source
         must be the inverse shift; the translated commands are the BF moves."""
         from esolangs.languages.painfuck.interpreter import _translate
 
         _check_constants()
-        _check_zero_fold_and_chain()
+        _check_one_odd_row()
         program = boolean.painfuck("0110")
         translated = _translate(program)
         assert "a" in translated  # [ loops
@@ -46,40 +39,6 @@ class TestPainfuck:
         assert translated.count("a") == translated.count("b")
         assert "eb" in translated  # the one arm halts before the loop closes
         assert "vri" in _translate(painfuck("1110"))
-
-        from esolangs.generation import shared_block
-        from esolangs.generation.algebraic import affine_form
-        from esolangs.generation.shared_flag import flag_tree_body
-
-        assert boolean.affine_form is affine_form
-        assert boolean.flag_tree_body is flag_tree_body
-        assert boolean.repeated_block is shared_block.repeated_block
-        assert boolean.repeated_bank is shared_block.repeated_bank
-        assert boolean.repeated_mixed_bank is shared_block.repeated_mixed_bank
-
-        def flipped_bias(table: str, n: int):
-            form = affine_form(table, n)
-            return None if form is None else form._replace(bias=1 - form.bias)
-
-        table = "".join(str(row.bit_count() & 1) for row in range(64))
-        # The walk is shorter here and reads none of what is damaged.
-        monkeypatch.setattr(boolean, "walk_programs", lambda *_: [])
-        monkeypatch.setattr(boolean, "held_walks", lambda *_: [])
-        with monkeypatch.context() as patch:
-            patch.setattr(boolean, "affine_form", flipped_bias)
-            damaged = boolean.painfuck(table)
-        assert _evaluate("Painfuck", damaged, inputs=6) == table.translate(
-            str.maketrans("01", "10")
-        )
-        monkeypatch.setattr(
-            boolean,
-            "flag_tree_body",
-            lambda table, *args, **kwargs: flag_tree_body(
-                table.translate(str.maketrans("01", "10")), *args, **kwargs
-            ),
-        )
-        damaged, _ = boolean._painfuck_shared("0001", (0, 1), ())
-        assert _evaluate("Painfuck", damaged, inputs=2) == "1110"
 
 
 def test_two_input_stream_tails() -> None:
@@ -159,68 +118,6 @@ def test_lookup_forks_and_ignored_inputs(n: int) -> None:
     _lookup_answers(table[:half] + quarter * 2, rows)
 
 
-@pytest.mark.medium
-@pytest.mark.parametrize("table", multiple_tables())
-def test_multiple_flags_execute_with_their_native_command_price(table) -> None:
-    n = len(table).bit_length() - 1
-    served = 0
-    for perm in (tuple(range(n)), tuple(reversed(range(n)))):
-        ordered = permute_truth_table(table, perm)
-        plans = [repeated_bank(ordered, ranked=ranked) for ranked in (False, True)]
-        for blocks, flags in dict.fromkeys(plans):
-            if len(blocks) < 2:
-                continue
-            served += 1
-            program, limit = _painfuck_shared(ordered, perm, blocks, flags)
-            bound = 2 * n + 5 + 3 * n.bit_length() + (n + 1) * len(program).bit_length()
-            for row, expected in enumerate(table):
-                stdin = esolangs.encode_inputs(
-                    "Painfuck", [int(bit) for bit in f"{row:0{n}b}"]
-                )
-                machine = make_vm("Painfuck", program, stdin=stdin)
-                commands, written = measure_run(machine, limit=limit)
-                assert machine.halted
-                assert machine.output == expected
-                assert commands <= limit
-                assert written.bits <= bound
-    assert served > 0
-
-
-@pytest.mark.medium
-def test_a_shared_bank_still_ships_for_adjacent_pairs(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(boolean, "walk_programs", lambda *_: [])
-    monkeypatch.setattr(boolean, "held_walks", lambda *_: [])
-    n = 12
-    table = "".join(str(int(bool(row & row >> 1))) for row in range(1 << n))
-    assert_shared_program(
-        "Painfuck",
-        table,
-        boolean._encode(word_lookup(table, n)),
-        (3 * n * n + 3) // 4 + 20 * n + 4,
-        rows=[0, 1, 3, 1 << (n - 1), (1 << n) - 2, (1 << n) - 1],
-    )
-
-
-def test_admission_bound_keeps_the_winning_shared_form() -> None:
-    """The admission bound keeps the shared form it was priced on.
-
-    Both tables are won by a shared form whose command count sits
-    under ``(3 * n * n + 3) // 4 + 20 * n + 4`` but over the bound
-    with either product of the quadratic term replaced by a sum;
-    a bound computed that way excludes the winner and falls back
-    to a longer form (368 and 675 characters respectively).
-    """
-    for table, expected in (
-        ("10000001000101100001011001101000", 297),
-        ("1000010101001101010111100001001111011110000000010101111010000110", 620),
-    ):
-        perm = tuple(range(len(table).bit_length() - 1))
-        tree = boolean._painfuck_ordered(table, perm, boolean.FoldedTree.build(table))
-        assert len(tree) == expected
-
-
 def _check_constants() -> None:
     for n, bit, _options, program in constant_programs("Painfuck", range(1, 13)):
         for row in ("0" * n, "1" * n):
@@ -240,13 +137,7 @@ def _check_constants() -> None:
             assert io.input_num() == 7
 
 
-def _check_zero_fold_and_chain() -> None:
-    from esolangs.languages.painfuck.interpreter import _translate
-
-    program, _ = _painfuck_shared("00000001", (0, 1, 2), ())
-    # The empty zero child has no flag protocol; only the result adds one.
-    assert _translate(program).count("a") == 3
-    assert _translate(program).count("ps") == 1
+def _check_one_odd_row() -> None:
     for n in range(1, 9):
         for table in ("0" + "1" * ((1 << n) - 1), "1" + "0" * ((1 << n) - 1)):
             program = painfuck(table)
