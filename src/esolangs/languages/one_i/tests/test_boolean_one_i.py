@@ -9,11 +9,16 @@ import esolangs
 from esolangs.generation.algebraic import parity_bias
 from esolangs.languages.one_i import generator
 from esolangs.languages.one_i import interpreter as native
+from esolangs.languages.one_i.generator import _paired
 from esolangs.languages.one_i.tests.witnesses import workspace_witness
 from scripts.benchmark import WrittenState
 from tests.support import generator_support as checks
 from tests.support.event_io import ReadFirstIO
-from tests.support.generator_support import assert_three_parts, assert_two_halves
+from tests.support.generator_support import (
+    assert_three_parts,
+    assert_two_halves,
+    assert_two_numbers,
+)
 from tests.support.witness_tables import SMALL_TABLES as TABLES
 
 
@@ -154,3 +159,8 @@ def test_parts_are_looked_up_one_after_the_other() -> None:
     assert_two_halves("1 + i", 547)
     # Three tables of four inputs xored: 430 chars as two lookups.
     assert_three_parts("1 + i", 203)
+
+
+def test_two_numbers_are_walked_in_step() -> None:
+    """Forced walks answer every row; two numbers sharing a 1 pin the size."""
+    assert_two_numbers("1 + i", 71, _paired)

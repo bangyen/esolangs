@@ -284,6 +284,32 @@ def machines(
             yield order, found
 
 
+def pair_moves(table: str, n: int) -> tuple[list[list[int | None]], list[bool]] | None:
+    """Return moves on two numbers' bits in step, and the answers, from state 0.
+
+    A state has a move for each of 00, 01, 10 and 11, None where no row makes
+    it.  None for an odd ``n`` or past ``STATES``.
+    """
+    half = n // 2
+    order = [i for pair in range(half) for i in (pair, half + pair)]
+    if n % 2 or (found := machine(read_at(table, order, n))) is None:
+        return None
+    number = {found.start: 0}
+    states = [found.start]
+    moves: list[list[int | None]] = []
+    # The list grows as it is read.
+    for state in states:
+        moves.append([])
+        for first in found.moves:
+            for second in found.moves:
+                to = None if (via := first[state]) is None else second[via]
+                if to is not None and to not in number:
+                    number[to] = len(states)
+                    states.append(to)
+                moves[-1].append(None if to is None else number[to])
+    return moves, [bool(found.answers[state]) for state in states]
+
+
 def state_cells(found: Machine, first: int, shift: int = 0) -> str:
     """Return three cells a state: its moves on 0 and on 1, and its answer.
 

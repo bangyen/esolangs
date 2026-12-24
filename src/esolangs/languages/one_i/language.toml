@@ -114,3 +114,14 @@ tests = [
     "src/esolangs/languages/one_i/tests/test_one_i.py::test_errors_halt",
     "src/esolangs/languages/one_i/tests/test_one_i.py::test_malformed_programs_raise",
 ]
+
+[ablations.two_numbers_20261224]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 2424, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.one_i.generator:one_i_request"
+notes = "The first number waits at the bottom of the stack and one step a pair rolls its next bit up. Chars at n=8 / 10 / 12: a & b not 0 391 -> 57 / 888 -> 64 / 2,074 -> 71; a < b keeps its weighted sum, 117 at n=12 against 132. 1,633 tables: 92 changed, none grew, 1,104 of their rows right, 11 of 11 flipped controls caught. The witness rules name no such table, so the generator test pins a & b not 0."

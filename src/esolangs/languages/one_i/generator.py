@@ -24,7 +24,8 @@ A rest that splits again takes another.
 A state machine (:func:`_walk`) also races them all: one step's text, called
 once an input, O(k) commands a call for k states.  At n=12 two adjacent ones
 take 86 chars against 453, contains 01011 233 against 1,478 and longest run
-parity 1,135 against 4,623.
+parity 1,135 against 4,623.  Another walk takes two numbers' bits in step
+(:func:`_paired`): sharing a 1 takes 71 chars against 2,074.
 
 Size:
     O(T); at most 4n + 4 steps as a tree, L on a straight line, O(n) with
@@ -44,8 +45,9 @@ Decisions:
 """
 
 import re
+from collections import Counter
 from collections.abc import Iterator, Sequence
-from itertools import pairwise
+from itertools import chain, pairwise, product
 
 from esolangs.generation.algebraic import parity_bias
 from esolangs.generation.helpers import (
@@ -53,7 +55,7 @@ from esolangs.generation.helpers import (
     subtable_levels,
     subtree_ids,
 )
-from esolangs.generation.machine import STATES, machine, numberings
+from esolangs.generation.machine import STATES, machine, numberings, pair_moves
 from esolangs.generation.projection import (
     SignedSum,
     counted_lookup,
@@ -79,7 +81,8 @@ def one_i(truth_table: str) -> str:
         best = _keep_leading_reads(line)
     for tables in split_chains(truth_table, n):
         best = min(best, _split(tables), key=len)
-    return min(best, _walk(truth_table, n, len(best)) or best, key=len)
+    walks = [_walk(truth_table, n, len(best)), *_paired(truth_table, n)]
+    return min([best, *filter(None, walks)], key=len)
 
 
 def _branching(truth_table: str, n: int) -> str:
@@ -293,6 +296,40 @@ def _walk(truth_table: str, n: int, limit: int) -> str | None:
             if best is None or len(program) < len(best):
                 best = program
     return best
+
+
+def _paired(truth_table: str, n: int) -> Iterator[str]:
+    """Yield the walks that take two numbers' bits in step.
+
+    ``B(:)`` stores a first bit at the bottom and brings the step back up, so
+    ``(i?`` runs it on the state over the first number's next bit, a below, and
+    reads the second's, b.  The next state is read off ``4s + 2a + b``, or
+    ``3s + a + b`` where no state tells 01 from 10.
+    """
+    if (found := pair_moves(truth_table, n)) is None:
+        return
+    moves, answers = found
+    half = n // 2
+    alike = all(None in row[1:3] or row[1] == row[2] for row in moves)
+    uses = Counter(to for row in moves for to in row)
+    states = range(len(answers))
+    ages: Counter[int | None] = Counter({state: state for state in states})
+    for first, by, sign in product((False, True), (uses, ages), (1, -1)):
+        old = sorted(states, key=lambda s: (answers[s] == first, sign * by[s]))
+        code: dict[int | None, int] = {state: at for at, state in enumerate(old)}
+        rows = [[code.get(to) for to in moves[state]] for state in old]
+        reads = [("$:+(+:+B+", rows)]
+        if alike:
+            merged = [[a, c if b is None else b, d] for a, b, c, d in rows]
+            reads.append(("$::++(+B+", merged))
+        for read, taken in reads:
+            child: list[int] = []
+            for to in chain.from_iterable(taken):
+                # A move no row makes takes the one before, adding no change.
+                child.append(to if to is not None else child[-1] if child else 0)
+            step = "[" + read + _step(child, add="(+") + "]"
+            program = step + "B(:)" * half + "$" + _number(code[0]) + "(i?" * half
+            yield program + _step([int(answers[state]) for state in old]) + "p"
 
 
 def _number(k: int) -> str:
