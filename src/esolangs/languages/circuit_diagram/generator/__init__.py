@@ -3,7 +3,8 @@
 The base is a shared tree of gates (:mod:`.tree`). Tables it draws larger
 ship as a lookup built from functions (:mod:`.folded_table`), one wire
 carrying the table and each input halving it, or, where few weighted sums of
-the inputs decide them, add those up (:mod:`.summed`).
+the inputs decide them, add those up (:mod:`.summed`), or, where few states
+do, walk a machine (:mod:`.walked`).
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -22,7 +23,8 @@ Size:
 
 Decisions:
     Signed weights compare two six-bit numbers in 2,070 cells
-    ([ablations.signed_sums]).
+    ([ablations.signed_sums]).  A walk finds three 1s in a row among eight
+    inputs in 910 ([ablations.state_walk]).
 """
 
 from collections.abc import Sequence
@@ -35,12 +37,14 @@ from esolangs.generation.projection import essential_inputs, read_at, signed_sum
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
+from esolangs.languages.circuit_diagram.generator.counted import Drawn
 from esolangs.languages.circuit_diagram.generator.folded_table import (
     FoldedTable,
     folded_tables,
 )
 from esolangs.languages.circuit_diagram.generator.summed import SummedTable
 from esolangs.languages.circuit_diagram.generator.tree import gate_tree
+from esolangs.languages.circuit_diagram.generator.walked import walked
 from esolangs.runtime._program import Program
 
 __all__ = ["circuit_diagram"]
@@ -54,10 +58,12 @@ def _essential_table(truth_table: str, n: int) -> tuple[list[int], str]:
 
 def _best(table: str, used: Sequence[int], inputs: int, width: int | None) -> str:
     """Return the drawing nearest ``width``, then of least area, then shortest."""
-    drawings: list[FoldedTable | SummedTable] = [*folded_tables(table, used, inputs)]
+    drawings: list[FoldedTable | Drawn] = [*folded_tables(table, used, inputs)]
     summed = signed_sum(table, len(used)) if len(used) > 1 else None
     if summed is not None and len(summed.outputs) <= len(table) // 2:
         drawings.append(SummedTable(summed, used, inputs))
+    if (walk := walked(table, used, inputs)) is not None:
+        drawings.append(walk)
 
     def rank(area: int, columns: int) -> tuple[int, int]:
         return 0 if width is None else max(0, columns - width), area

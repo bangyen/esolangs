@@ -12,7 +12,7 @@ admitted = 2026-08-24T18:35:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "a tree of gates sharing repeated subtables; where smaller, a lookup halved once per input, or few weighted sums added up in binary whose total is read or looked up"
+qualification = "a tree of gates sharing repeated subtables; where smaller, a lookup halved once per input, or few weighted sums added up in binary whose total is read or looked up, or a walk of at most 12 states, a wire holding each one's answer"
 evidence = "docs/proofs/circuit-diagram-sharing.md"
 
 [generator_sizes]
@@ -79,6 +79,18 @@ budget = 30
 band = "fast"
 construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
 notes = "signed_sum gives each input a weight, and an input adds its weight to one wire modulo a power of two: adding at bit t is the counter with its carry read from the bits from t up, a negative weight negates the port and moves the origin, and other weights call one adder a set bit. The wire starts at 0 or -1 and the sums run either way, so a comparison is the wire's top bit, an equality one gate over it, and majority at n=12 reads three of four count bits. Old to new cells (characters) at n=12: a < b of six bits each 4794 to 2070 (3425 to 1255), a = b 4743 to 1650 (3405 to 990), a + b carrying 3876 to 2070 (3065 to 1246), less with the bits interleaved 2400 to 2070, multiples of 3 1920 to 1216, of 5 3094 to 1520, of 7 3553 to 2730, equal counts of six and six 1920 to 1072, majority 1216 to 1035 (703 to 603), exactly one set 1216 to 510. At n=14 less 11058 to 2261, equal 10944 to 2416, carry 10032 to 2261. At n=6 majority 845 to 405 and less 845 to 795. Random tables, all through five inputs but count tests, and sums of weights 1, 2, 3 from n=8 keep their drawing (signed_sum finds weights 23, -5, 1 there). Of 120 cases at n=5..14 none grew; every row right through n=8 and 202 sampled rows above on each changed one, and every row on over 300 forced drawings of random signed sums with ignored ports at 2..6 inputs. A NOT dropped from one port answers wrong."
+
+[ablations.state_walk]
+kind = "measurement"
+audited = 2026-12-24
+witness = { arity = 8, rule = "majority" }
+source = { unit = "cells", value = 888 }
+scale = 1
+rows = [0, 15, 31, 255]
+budget = 30
+band = "fast"
+construction = "esolangs.languages.circuit_diagram.generator:circuit_diagram_request"
+notes = "A wire holds every state's answer, and one step function a port replaces each bit by the bit of the state it moves to, the inputs read last to first. Alone it cuts the 12 benchmark tables 11.4%, four of them, none larger. Cells at n = 8 / 10 / 12: three 1s in a row 1,500 -> 910, 2,432 -> 1,036, 4,335 -> 1,040; balanced brackets 1,455 -> 1,450, 2,320 -> 1,650, 4,131 -> 1,769; multiples of three 992 -> 988, 1,241 -> 1,008, 1,216 -> 1,056; majority at n=8 912 -> 888. One order of the states, the machine's own backwards, does as well as nine (0.8862 against 0.8861)."
 
 [interpreter_ablations]
 archive_refs = [

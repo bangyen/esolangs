@@ -23,6 +23,22 @@ if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
 
 
+class Drawn:
+    """A finished drawing."""
+
+    def __init__(self, text: list[str]) -> None:
+        """Keep the drawing's rows."""
+        self.text = text
+
+    def bounds(self) -> tuple[int, int]:
+        """Return the drawing's height and width."""
+        return len(self.text), max(map(len, self.text))
+
+    def render(self) -> str:
+        """Return the drawing."""
+        return "\n".join(self.text)
+
+
 class _Canvas:
     """Cells drawn in any order, rendered as rows."""
 

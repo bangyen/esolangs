@@ -59,7 +59,7 @@ def test_ports_ignored_after_the_last_count_keep_bare_rows() -> None:
     found 0`` on mod-3 of eleven inputs with a twelfth ignored."""
     kept = list(range(11))
     table = _table(13, kept, "100100100100")
-    code = circuit_diagram(table)
+    code = _counter("100100100100", kept, 13).render()
     assert ">-:" in code
     assert code.endswith(":\n-\n-")
     execute(table, code, range(0, 1 << 13, 61))

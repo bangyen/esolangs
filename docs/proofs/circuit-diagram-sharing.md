@@ -3,8 +3,9 @@
 Let a truth table have length $T=2^n$, indexed most significant input first.
 The default generator minimizes rectangle cells, then characters. It races
 a shared tree of gates against a lookup built from functions and, where few
-weighted sums of the inputs decide the table, an adder. An explicit width
-takes the least area that fits, else the narrowest drawing.
+weighted sums of the inputs decide the table, an adder, or, where at most 12
+states do, a walk. An explicit width takes the least area that fits, else the
+narrowest drawing.
 
 ## The lookup
 
@@ -97,6 +98,15 @@ $O(k)$ calls and a table of $2^k<2S$ entries. A symmetric table has weights
 one and $k=\lceil\log_2(m+1)\rceil$: $O(n\log n)$ cells. A row runs $m$
 calls at the main grid, each behind at most one NOT in its first
 generation: $O(n)$ commands.
+
+The walk reads a machine of at most 12 states last input to first. Its wire
+starts with each state's answer after the last move, and a port's call puts
+at each state the bit of the state it moves to. Ports are called first to
+last, so by induction from the end each bit is the answer from its state on
+the inputs still to read before it, and after the last port the start's bit
+is the table's. A state whose answer is settled has no bit; choosing one is
+an AND or an OR. The step function has constant size: $O(n)$ rows, constant
+columns past the ports' staircase, and $O(n)$ commands.
 
 ## Construction and admission
 

@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.languages.circuit_diagram.generator.counted import (
+    Drawn,
     _answer,
     _Canvas,
     _increment,
@@ -252,7 +253,7 @@ def _drawings(
         yield _staircase(lines, source, names, final, used, ports, negated)
 
 
-class SummedTable:
+class SummedTable(Drawn):
     """One adder drawing of a table that reads only a weighted sum."""
 
     def __init__(self, summed: SignedSum, used: Sequence[int], ports: int) -> None:
@@ -262,12 +263,4 @@ class SummedTable:
             for plan in _plans(summed)
             for drawn in _drawings(plan, summed.weights, used, ports)
         ]
-        self.text = min(drawings, key=lambda drawing: drawing[0])[1]
-
-    def bounds(self) -> tuple[int, int]:
-        """Return the drawing's height and width."""
-        return len(self.text), max(map(len, self.text))
-
-    def render(self) -> str:
-        """Return the drawing."""
-        return "\n".join(self.text)
+        super().__init__(min(drawings, key=lambda drawing: drawing[0])[1])

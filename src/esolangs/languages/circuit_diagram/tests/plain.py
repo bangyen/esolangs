@@ -148,4 +148,5 @@ ROUTES = {
     "lookup": ("folded_tables", _no_lookup),
     "letter blocks": ("folded_table.MAX_BLOCK", 1),
     "signed weights": ("signed_sum", None),
+    "state walk": ("walked", None),
 }
