@@ -10,12 +10,8 @@ behind them 0 (``j``).  Then each count drops a cell and laps the queue, which
 holds two zeros: that one and the seed's.  The next cell is the new state, and
 the level's others go.  The last level's cells are the answers.
 
-Two numbers' bits come in step from inputs read first, each to the front of its
-level: a lap of the queue for the first half's levels and one for the second's.
-
 Size:
-    ``n(2L + 1) + 2L + 49`` characters, ``8L + 18`` more for the halves in step,
-    and O(n^2 L^2) commands.  L is at most
+    ``n(2L + 1) + 2L + 49`` characters and O(n^2 L^2) commands.  L is at most
     39, so every cell is printable and a narrow seed can be bootstrapped.
 """
 
@@ -29,12 +25,8 @@ _PAST = "gyegze"
 _WIDEST = (126 - 49) // 2 + 1
 
 
-def walked_taglate(truth_table: str, *, halves: bool = False) -> str | None:
-    """Return the walk, or None where a level is wider than 39 subtables.
-
-    With ``halves``, the table's inputs are the halves of an even number in
-    step, and are read a half at a time.
-    """
+def walked_taglate(truth_table: str) -> str | None:
+    """Return the walk, or None where a level is wider than 39 subtables."""
     levels, answers = subtable_levels(truth_table)
     widest = max(map(len, levels))
     if widest > _WIDEST:
@@ -46,8 +38,5 @@ def walked_taglate(truth_table: str, *, halves: bool = False) -> str | None:
             for child in (one, zero):
                 seed += str(answers[child]) if last else chr(49 + 2 * child)
         seed += "1" * (2 * (widest - len(level))) + "\1"
-    read = "e" if halves else "h"
-    level_loop = f"{read}{_PAST}b{'e' * 2 * widest}j{_PAST}gyjf{_PAST}{_PAST}gzfegyfgzf"
-    lap = "e" * (2 * widest + 1)
-    load = f"gyh{lap}{lap}gzeegye{lap}h{lap}gzee" if halves else ""
-    return f"{seed}\0001\n{load}gy{level_loop}gzfi"
+    loop = f"h{_PAST}b{'e' * 2 * widest}j{_PAST}gyjf{_PAST}{_PAST}gzfegyfgzf"
+    return f"{seed}\0001\ngy{loop}gzfi"

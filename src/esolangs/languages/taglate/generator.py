@@ -1,45 +1,32 @@
-"""Taglate Boolean generator: halve the table a pass, scale one leaf, keep its bit.
+"""Taglate Boolean generator: halve the table in the queue by each input.
 
-A leaf packs the rows of the last inputs.  The queue is the leaves, which are
-nonzero, then zeros, constants and the other inputs as bits.  A pass ``gyfegz``
-drops a cell and rotates the next until a zero, so with the bit ahead of the
-leaves it keeps the even ones, and without it the odd ones; either way the
-level ends on the same cell.  Each trip around the queue also folds constants:
-an input becomes ``2**weight`` if it is 1, and their product shifts the leaf.
+The queue is the answers, which are nonzero as characters, then zeros.  A pass
+``gyfegz`` drops a cell and rotates the next until a zero, so with an input's
+bit ahead of the answers it keeps the even ones, and without it the odd ones;
+either way the level ends on the same cell (:func:`_halved`).
 
-Interchangeable inputs with at most 16 sums are one leaf, doubled a set
-input's weight in times (:func:`_counted`): majority at n=12 919 -> 85 chars.
-Two classes side by side count one down over leaves of the other
-(:func:`_crossed`).
-Where the leading inputs leave only two tables, a pass over them finds the
-bit a second pass halves by first, its seed carried through the first
-(:func:`_split`): n=12 random xor halves 651 chars against 904.
+Shorter still, a leaf packs eight rows into a cell and the last three inputs
+shift it to its answer (:func:`_packed`).  Inputs of at most 16 weighted sums
+are one leaf, doubled a set input's weight in times (:func:`_counted`):
+majority at n=12 919 -> 85 chars.  Few-state tables are walked by one loop
+(:mod:`.walk`): two adjacent ones at n=12 904 -> 140 chars.
 
 Size:
     T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
     75 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
-    Few-state tables are walked by one loop (:mod:`.walk`): two adjacent ones
-    at n=12 904 -> 140 chars, two numbers compared 919 -> 217, their bits in
-    step.
 """
 
 import re
 from collections.abc import Callable
-from itertools import groupby
 from math import isqrt
 
 from esolangs.generation.helpers import _validate_truth_table
-from esolangs.generation.lookup import constant_output
 from esolangs.generation.projection import (
     SignedSum,
-    WeightedLookup,
-    counted_lookup,
     essential_inputs,
     input_weights,
-    named_orders,
     read_at,
     signed_sums,
-    split_tables,
 )
 from esolangs.generation.reflow import wrap_program
 from esolangs.generation.requests import BalanceRequest, GenerationRequest
@@ -49,9 +36,9 @@ from esolangs.languages.taglate.interpreter import _PREFIX, _SUFFIX, percent_enc
 from esolangs.languages.taglate.walk import walked_taglate
 from esolangs.runtime._program import Program
 
-#: Constants and wide leaves are stored as astral characters: the seed reads
-#: ``ord % 65536``, so U+10000 + v carries any 16-bit value past every line
-#: break and surrogate.
+#: Packed leaves and their constants are stored as astral characters: the seed
+#: reads ``ord % 65536``, so U+10000 + v carries any 16-bit value past every
+#: line break and surrogate.
 _ASTRAL = 0x10000
 #: Rotate to the zero past the leaves.
 _HOP = "gyegz"
@@ -61,26 +48,42 @@ _HALVE = "gyfegz"
 #: and ``f`` a zero; a 0 skips that, is dropped, and the even leaves go.  It
 #: then drops one zero and rotates one, so both end on the same queue.
 _LEVEL = _HALVE + "fgy" + _HALVE + "fegz"
+#: The inputs a packed leaf holds: eight rows, the most one character may pack.
+_LEAF_INPUTS = 3
+
+
+def _halved(table: str, used: list[int], n: int) -> str:
+    """Halve the answers, a character each, by every essential input.
+
+    The seed is a ``0`` an input, the answers from the last row to the first
+    and zeros.  Each input's digit goes behind a ``0`` of its own, which it is
+    then taken from; the last input halves first.
+    """
+    if not used:
+        return table[0] + "\n" + "h" * n + "i"
+    levels = len(used)
+    # Level k takes a zero, and looks two past the answers' own.
+    lap = _HOP + "e" * (levels + 2)
+    parts = ["he" if i in used else "h" for i in range(n)]
+    parts += [lap, *("b" if i in used else "f" for i in range(n)), lap]
+    for left in range(levels - 1, -1, -1):
+        # The last level leaves one zero, which is dropped before the answer.
+        parts += ["e" * left, _LEVEL, "e" * (left + 1) if left else "f"]
+    seed = "0" * levels + read_at(table, used, n)[::-1] + "\0" * (levels + 2)
+    return seed + "\n" + "".join(parts) + "i"
+
 
 #: What a trip does to neighbouring cells, by kind: a read digit ``x`` times
-#: ``m``, less ``s``, is a factor ``f``; with printable constants it loses ``z``
-#: first and gains ``p`` last.  Factors multiply, the leaf ``v`` comes off its
-#: base ``b`` and takes the factor beside it, and ``j`` and ``0`` are dropped.
-#: Of a class only counted (:func:`_crossed`), a digit ``r`` less ``n`` is a bit
-#: ``q``, and bits add up.
+#: ``m``, less ``s``, is a factor ``f``.  Factors multiply, the leaf ``v`` comes
+#: off its base ``b`` and takes the factor beside it, and ``j`` and ``0`` are
+#: dropped.
 _STEPS = (
     ("xm", "c", "y"),
     ("[xy]s", "b", "f"),
-    ("xz", "b", "w"),
-    ("wm", "c", "u"),
-    ("up", "a", "f"),
     ("ff", "c", "f"),
     ("bv", "b", "v"),
     ("fv", "c", "v"),
     ("[j0]", "f", ""),
-    ("rn", "b", "q"),
-    ("qq", "a", "q"),
-    ("gx|ty", "b", "f"),
 )
 _STEP = re.compile("|".join(f"({pattern})" for pattern, _, _ in _STEPS) + "|.")
 
@@ -98,274 +101,115 @@ def _trip(cells: str) -> tuple[str, str]:
     return "".join(commands), "".join(left)
 
 
-def _one_input(used: int, n: int, *, inverted: bool) -> str:
-    """Print the one essential input, or 97 less it: ``0`` and ``1`` sum to 97."""
-    late = "h" * (n - 1 - used)
-    if inverted:
-        early = "h" * used + "e" + "f" * used if used else ""
-        return f"a\n{early}hb{late}i"
-    return f"\n{'h' * used}{'f' * used}h{late}i"
-
-
 def _tail_cells(
-    used: list[int],
-    first: int,
-    n: int,
-    *,
-    wide: bool,
-    weights: dict[int, int] | None = None,
+    weights: dict[int, int], first: int, n: int
 ) -> tuple[list[tuple[str, int]], str]:
     """The factors' cells, as kind and seed value, and the reads among them.
 
-    ``used`` are the leaf's inputs, most significant first; inputs from
-    ``first`` on are read here, an ignored one into a cell the next trip drops.
-    ``weights`` replace the binary ones; a negative one's factor counts the
-    input's zero, taken from a cell before it.
+    An input's factor is ``2**weight`` if it is 1.  Inputs from ``first`` on
+    are read here, one without a weight into a cell the next trip drops.
     """
-    cells: list[tuple[str, int]] = []
-    reads = []
-    weights = weights or {stream: 1 << k for k, stream in enumerate(reversed(used))}
+    cells: list[tuple[str, int]] = [("k", 1 << 15), ("k", 48)]
+    reads = ["ee"]
     for stream in range(first, n):
         constants: list[tuple[str, int]] = []
-        weight = weights.get(stream, 0)
-        if weight < 0:
-            scale = (1 << -weight) - 1
-            cells += [("g" if scale == 1 else "t", 49 * scale + 1), ("x", 0)]
-            cells += [("m", scale)] * (scale > 1)
-            reads.append("eh" + "e" * (scale > 1))
-            continue
-        if weight:
+        if weight := weights.get(stream, 0):
             scale = (1 << weight) - 1
-            constants = [("s", 48 * scale - 1)]
-            if weight > 1:
-                constants = [("m", scale), *constants]
-                if not wide:
-                    constants = [("z", 48), ("m", scale), ("p", 1)]
+            constants = [("m", scale)] * (scale > 1) + [("s", 48 * scale - 1)]
         cells += [("x" if constants else "j", 0), *constants]
         reads.append("h" + "e" * len(constants))
     return cells, "".join(reads)
 
 
-def _crossed(truth_table: str, n: int) -> str | None:
-    """Drop a leaf for each one of a class and shift the next by the other's.
-
-    A leaf is the answers at one count of the first class, by the second's
-    count from the top bit, over a 1 that keeps it nonzero.  The first
-    count, just ahead of the leaves, runs down to zero, dropping one a lap;
-    the rest go once the leaf it stops at is past them, beside the second
-    class's factor.  None unless two classes stand one after the other.  Two
-    classes of six take 155 chars at n=12.
-    """
-    counted = counted_lookup(WeightedLookup(*input_weights(truth_table, n)))
-    if counted is None:
-        return None
-    weights, table = counted
-    classes = [weight for weight, _ in groupby(filter(None, weights))]
-    if len(classes) != 2:
-        return None
-    low, high = sorted(classes)
-    rows = [table[i : i + high] for i in range(0, len(table), high)]
-    columns = ["".join(column) for column in zip(*rows, strict=True)]
-    programs = []
-    for dropped, leaves in ((high, rows), (low, columns)):
-        if len(leaves[0]) > 15:
-            continue
-        store = [("l", int(leaf, 2) << 16 - len(leaf) | 1) for leaf in leaves]
-        store.append(("o", 0))
-        # An input's cell comes from ``h``, so it seeds nothing.
-        cells: list[tuple[str, int | None]] = [("k", 1 << 15), ("k", 48)]
-        reads = "ee"
-        last = max(i for i, weight in enumerate(weights) if weight == dropped)
-        for i, weight in enumerate(weights):
-            if not weight:
-                cells.append(("j", None))
-                reads += "h"
-                continue
-            cells += (
-                [("r", None), ("n", 48)]
-                if weight == dropped
-                else [("x", None), ("s", 47)]
-            )
-            reads += "he"
-            if i == last:
-                cells += store
-                reads += "e" * len(store)
-        parts, tail = [reads], "".join(kind for kind, _ in cells)
-        kept = "l" * len(leaves) + "o"
-        while tail not in (f"kkq{kept}f", f"kkfq{kept}"):
-            commands, tail = _trip(tail)
-            parts.append(commands)
-        ahead = tail[2] == "q"
-        parts += [
-            "ee" if ahead else "eee",
-            "gyjfgyegzeeeegz",
-            "fegyfgzf",
-            "eee" if ahead else "ee",
-            "ceedai",
-        ]
-        seed = (value for _, value in cells if value is not None)
-        programs.append(
-            "".join(chr(v if v == 48 else _ASTRAL + v) for v in seed)
-            + "\n"
-            + "".join(parts)
-        )
-    return min(programs, key=len, default=None)
+def _spell(values: list[int]) -> str:
+    return "".join(chr(v if v == 48 else _ASTRAL + v) for v in values)
 
 
-def _halving(used: list[int], table: str, n: int, *, wide: bool) -> str:
+def _shifted(tail: str) -> str:
+    """Trip until the leaf has met every factor, then print its top bit."""
+    parts = []
+    while tail != "kkv":
+        commands, tail = _trip(tail)
+        parts.append(commands)
+    return "".join(parts) + "eedai"
+
+
+def _packed(table: str, used: list[int], n: int) -> str:
     """Halve to one leaf over all but its last inputs, then shift out its bit.
 
-    A wide leaf is eight rows, the most one character may pack, in the top
-    half of a 16-bit cell: shifted left, its top bit is the answer.  A
-    printable one is four, shifted right, and a loop keeps the low bit.
+    A leaf sits in the top half of a 16-bit cell: shifted left, its top bit is
+    the answer.  The factors fold while the bits travel.
     """
-    seed, commands = _passes(used, table, n, wide=wide, held="")
-    return seed + "\n" + commands + ("eedai" if wide else "eeedeegyjjegzfai")
-
-
-def _passes(
-    used: list[int], table: str, n: int, *, wide: bool, held: str
-) -> tuple[str, str]:
-    """Return :func:`_halving`'s seed, and its commands short of the finish.
-
-    ``held`` is a second program's seed, carried among the constants and
-    passed over by every trip.
-    """
-    within = min(3 if wide else 2, len(used))
+    projected = read_at(table, used, n)
+    within = min(_LEAF_INPUTS, len(used))
     levels = len(used) - within
     rows = 1 << within
-    leaves = [table[i : i + rows] for i in range(0, len(table), rows)]
     # Every pass keeps the odd leaves for a 0, hence the reversed order.
-    if wide:
-        values = [int(leaf, 2) << 16 - rows for leaf in reversed(leaves)]
-        # Only a leaf of zeros needs a base; it is one that no leaf cancels.
-        base = 0
-        if levels and 0 in values:
-            base = next(b for b in range(1, len(values) + 2) if b not in values)
-    else:
-        values = [int(leaf[::-1], 2) for leaf in reversed(leaves)]
-        base = 48
-    stored = [(base - value) % 65536 if base else value for value in values]
+    values = [
+        int(projected[at : at + rows], 2) << 16 - rows
+        for at in reversed(range(0, len(projected), rows))
+    ]
+    # Only a leaf of zeros needs a base; it is one that no leaf cancels.
+    base = 0
+    if levels and 0 in values:
+        base = next(b for b in range(1, len(values) + 2) if b not in values)
+    data = _spell([(base - value) % 65536 if base else value for value in values])
 
     first = used[levels - 1] + 1 if levels else 0
-    factors, reads = _tail_cells(used[levels:], first, n, wide=wide)
-    if wide:
-        cells = [("k", 1 << 15), ("k", 48), *factors]
-        reads = "ee" + reads
-    else:
-        cells = [*factors, ("o", 0), ("k", 48)]
-        reads += "ee"
+    weights = {stream: 1 << k for k, stream in enumerate(reversed(used[levels:]))}
+    cells, reads = _tail_cells(weights, first, n)
     if base:
         cells.append(("b", base))
         reads += "e"
-
-    def spell(value: int) -> str:
-        return chr(value if value in (0, 48) or not wide else _ASTRAL + value)
-
-    data = "".join(map(spell, stored))
-    constants = "".join(spell(value) for kind, value in cells if kind not in "xj")
+    constants = _spell([value for kind, value in cells if kind not in "xj"])
     tail = "".join(kind for kind, _ in cells)
-    if held:
-        # Between the two constants: the leaf still meets its factors, and
-        # ``0`` still follows the leaf's bit.
-        skip = "e" * len(held)
-        constants = constants[0] + held + constants[1:]
-        tail = tail[0] + "." * len(held) + tail[1:]
-        reads = "e" + skip + reads[1:]
-    if levels:
-        # Level k takes a zero, and looks two past the leaves' own.
-        seed = "0" * levels + data + "\0" * (levels + 2) + constants
-        inner = set(used[:levels])
-        lead = "".join("he" if i in inner else "h" for i in range(first))
-        digits = "".join("xs" if i in inner else "j" for i in range(first))
-        lap = _HOP + "e" * (levels + 2)
-        parts = [lead, lap, reads, _trip(digits)[0], lap]
-        for left in range(levels - 1, -1, -1):
-            commands, tail = _trip(tail)
-            parts += [commands, "e" * left, _LEVEL]
-            # The last level leaves one zero, which the next trip drops.
-            parts.append("e" * (left + 1) if left else "")
-        tail = f"0{tail}v0"
-    else:
-        seed = constants + data
-        parts = [reads + "e"]
-        tail += "v"
-    done = "k" + "." * len(held) + "kv" if wide else "fokv"
-    while tail != done:
+    if not levels:
+        return constants + data + "\n" + reads + "e" + _shifted(tail + "v")
+    # Level k takes a zero, and looks two past the leaves' own.
+    seed = "0" * levels + data + "\0" * (levels + 2) + constants
+    inner = set(used[:levels])
+    lead = "".join("he" if i in inner else "h" for i in range(first))
+    digits = "".join("xs" if i in inner else "j" for i in range(first))
+    lap = _HOP + "e" * (levels + 2)
+    parts = [lead, lap, reads, _trip(digits)[0], lap]
+    for left in range(levels - 1, -1, -1):
         commands, tail = _trip(tail)
-        parts.append(commands)
-    return seed, "".join(parts)
-
-
-def _split(truth_table: str, n: int) -> str | None:
-    """Halve a leading table, then another with its bit as the top input.
-
-    The first pass carries the second's seed behind its constants, so it
-    ends on the bit as a character ahead of that seed: where the second's
-    read of its top input would have left it.  None unless each pass reads
-    all its inputs and halves at least once.
-    """
-    programs = []
-    for m, bits, joined in split_tables(truth_table, n):
-        k = n - m + 1
-        halves = ((bits, m), (joined, k))
-        if any(x < 4 or len(essential_inputs(t, x)) < x for t, x in halves):
-            continue
-        second, later = _passes(list(range(k)), joined, k, wide=True, held="")
-        first, early = _passes(list(range(m)), bits, m, wide=True, held=second)
-        skip = "e" * len(second)
-        # The queue is ``k`` seed ``0`` leaf: divide the leaf by ``k``, add
-        # ``0``, and turn until the character follows all but the seed's first.
-        handed = "e" + skip + "ed" + skip + "a" + skip + "ee"
-        programs.append(first + "\n" + early + handed + later[2:] + "eedai")
-    return min(programs, key=len, default=None)
+        parts += [commands, "e" * left, _LEVEL]
+        # The last level leaves one zero, which the next trip drops.
+        parts.append("e" * (left + 1) if left else "")
+    return seed + "\n" + "".join(parts) + _shifted(f"0{tail}v0")
 
 
 def _counted(counted: SignedSum, n: int) -> str:
     """Shift one leaf of answers by the sum of weights.
 
     The leaf is the answers, at most 16 in a cell; each set input doubles
-    it its weight in times, a negative one's zero does, and the top bit is
-    the answer.
+    it its weight in times, and the top bit is the answer.
     """
-    weights = {i: weight for i, weight in enumerate(counted.weights) if weight}
-    factors, reads = _tail_cells([], 0, n, wide=True, weights=weights)
-    cells = [("k", 1 << 15), ("k", 48), *factors]
+    cells, reads = _tail_cells(dict(enumerate(counted.weights)), 0, n)
     leaf = int(counted.outputs, 2) << 16 - len(counted.outputs)
-    seed = "".join(
-        chr(value if value == 48 else _ASTRAL + value)
-        for value in (*(value for kind, value in cells if kind not in "xj"), leaf)
-    )
-    parts = ["ee" + reads + "e"]
-    tail = "".join(kind for kind, _ in cells) + "v"
-    while tail != "kkv":
-        commands, tail = _trip(tail)
-        parts.append(commands)
-    return seed + "\n" + "".join(parts) + "eedai"
+    seed = _spell([*(value for kind, value in cells if kind not in "xj"), leaf])
+    tail = "".join(kind for kind, _ in cells)
+    return seed + "\n" + reads + "e" + _shifted(tail + "v")
 
 
-def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
-    """Build a Taglate program computing the given truth table.
-
-    Constants use one seed character, n reads and a print.
-    ``wide=False`` keeps the four-row leaves, whose seed a bootstrap can
-    build: URL characters only count down to it.
-    """
-    n = _validate_truth_table(truth_table)
-
-    if (bit := constant_output(truth_table)) is not None:
-        return bit + "\n" + "h" * n + "i"
-    used = essential_inputs(truth_table, n)
-    if len(used) == 1:
-        return _one_input(used[0], n, inverted=truth_table[0] == "1")
-    halving = _halving(used, read_at(truth_table, used, n), n, wide=wide)
-    if wide:
-        summed = signed_sums(WeightedLookup(*input_weights(truth_table, n)))
-        routes = [_counted(s, n) for s in summed if len(s.outputs) <= 16]
-        rest = (_crossed(truth_table, n), _split(truth_table, n))
-        routes += [route for route in rest if route is not None]
-        halving = min([halving, *routes], key=len)
-    return halving
+def _programs(table: str) -> list[str]:
+    """Return each construction's program, the base first."""
+    n = _validate_truth_table(table)
+    used = essential_inputs(table, n)
+    programs = [_halved(table, used, n)]
+    if not used:
+        return programs
+    if _LEAF_INPUTS:
+        programs.append(_packed(table, used, n))
+    programs += [
+        _counted(counted, n)
+        for counted in signed_sums(input_weights(table, n))
+        if len(counted.outputs) <= 16 and min(counted.weights) >= 0
+    ]
+    if (walked := walked_taglate(table)) is not None:
+        programs.append(walked)
+    return programs
 
 
 #: Pair commands a selection may spend on two adjacent URL characters.
@@ -490,53 +334,35 @@ def _bootstraps(programs: list[str]) -> list[str]:
     return built
 
 
-def _programs(table: str, *, wide: bool = True) -> list[str]:
-    """The halving, and the walk (:mod:`.walk`) before it where shorter."""
-    program = _taglate_raw(table, wide=wide)
-    found = walked_taglate(table)
-    best = program if found is None else min(program, found, key=len)
-    # For two numbers, their bits in step.
-    if (n := len(table).bit_length() - 1) % 2 == 0:
-        _, order, *_ = named_orders(range(n))
-        found = walked_taglate(read_at(table, order, n), halves=True)
-        best = best if found is None else min(best, found, key=len)
-    return [best, program] if len(best) < len(program) else [program]
+def _wide_seed(program: str) -> bool:
+    """Whether the seed holds packed leaves, which no bootstrap can build.
+
+    URL characters only count down to a seed.
+    """
+    return any(ord(c) >= _ASTRAL for c in program.partition("\n")[0])
 
 
 def taglate(truth_table: str, width: int | None = None) -> str:
     """Return Taglate code; narrow seeds bootstrap an empty queue."""
     programs = _programs(truth_table)
     if width is None:
-        return programs[0]
-    if any(len(program.partition("\n")[0]) > width for program in programs):
-        fits = [p for p in programs if len(p.partition("\n")[0]) <= width]
-        programs = fits or _bootstraps(_programs(truth_table, wide=False))
-    return min(
-        (wrap_program(program, "taglate", width) for program in programs), key=len
-    )
-
-
-def _wide_seed(seed: str) -> bool:
-    """Whether ``seed`` holds wide leaves, which no bootstrap can build."""
-    return any(ord(c) >= _ASTRAL for c in seed)
+        return min(programs, key=len)
+    fits = [p for p in programs if len(p.partition("\n")[0]) <= width]
+    if not fits:
+        fits = _bootstraps([p for p in programs if not _wide_seed(p)])
+    return min((wrap_program(program, "taglate", width) for program in fits), key=len)
 
 
 def balance_taglate(table: str) -> str:
-    """Compare literal and bootstrapped folds of the queue constructions.
-
-    A wide seed cannot bootstrap (URL characters only count down to a
-    seed), so the nibble construction is folded beside it.
-    """
+    """Compare literal and bootstrapped folds of the queue constructions."""
     programs = _programs(table)
-    if _wide_seed(programs[-1].partition("\n")[0]):
-        programs = [*dict.fromkeys(programs + _programs(table, wide=False))]
     candidates = list(programs)
     regimes = []
     for program in programs:
         seed, _, commands = program.partition("\n")
         regimes.append((program, len(seed), max(len(seed), len(commands))))
     # A one-input table may need no seed.
-    seeded = [p for p in programs if p[0] != "\n" and not _wide_seed(p)]
+    seeded = [p for p in programs if not _wide_seed(p)]
     regimes += [(program, 1, len(program)) for program in _bootstraps(seeded)]
     for program, lower, upper in regimes:
         length = len(program.partition("\n")[2])
