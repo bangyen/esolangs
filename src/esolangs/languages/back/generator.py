@@ -5,30 +5,22 @@ The last tested input is held in answer cell ``n``; earlier tested cells feed
 ``+\>`` branches. Equal halves advance without a test. Pair leaves then
 preserve, complement, clear or set the held bit. The last cell
 of the halt's dump is the answer; earlier cells are input storage or scratch,
-not a preserved input copy. Fall-through sharing and the H-tree fold operate
-on this shorter tree.
+not a preserved input copy.
 Width requests retain the descending layout or one-column full parity reader.
-From ten inputs a chunk route races them: a top tree writes each leaf's ``2^m``
+A chunk route races the tree: a top tree writes each leaf's ``2^m``
 table bits into fresh cells left of the tape, and a mux over the last ``m``
-inputs reads one back into cell ``n``.  A table symmetric in the inputs it
-reads counts its zeros in two rows (``_counted``): majority at n=12 is 100
-cells against the comb's 2,009.  Classes of interchangeable inputs count by
-weight in four rows (``_weighed``).  Where the leading inputs leave only two
-tables, one comb finds which and a second tests that bit first (``_split``),
-and so on down a chain (three random 5-input tables xored: 4,009 -> 2,620
-chars).  A table that at most 40 states answer races a walk whose state is a row
-of the grid (:mod:`.walk`; two adjacent ones at n=12: 5,847 -> 156 chars), the
-inputs in named orders or paired from both ends (palindrome 1,400 -> 220 cells).
+inputs, half of them, reads one back into cell ``n``.
+A table that at most 40 states answer races a walk whose state is a row
+of the grid (:mod:`.walk`; two adjacent ones at n=12: 11,737 -> 144 cells), the
+inputs from the last, with their halves in step (a shared bit 9,184 -> 260) or
+paired from both ends (palindrome 12,870 -> 220).
 
 Size:
     O(T) cells; n=8 constant zero: 25 chars; n=8 random 1847: 1,455 chars,
     n=10 random 1847: 4,175 chars; n=12 random 1847: 12,333 chars.
     Area, rows x longest row: the comb is at most (3n+5)max(6n+1,T/2).
-    The fold's limit is 15.625T. Rudin-Shapiro variants attain the area caps.
 
 Decisions:
-    Popcount-symmetric tables reverse the comb's input cells: the drawing
-    stays fixed and the loader walk shortens ([ablations.symmetric_reverse_loader]).
     A node whose one-subtree equals the zero-subtree of the next node on its
     level draws none: the beam falls down the column onto that node's mirror
     and turns east into the zero side.  Straight-fall area: see
@@ -36,17 +28,12 @@ Decisions:
     setting the height.  A wrap of the level's last node onto its first
     (from eight rows up) was retired: 0.0% by area and by chars on random
     tables and on parity, majority, and/or and a threshold at n=7..12
-    ([ablations.wrap_race]).  The fold replaces the comb only when its area is
-    smaller (area then characters): from n=7, on tables whose one-edges share
-    little ([ablations.htree_fold]).  It spends characters, up to its area,
-    for area. The six-level fold reuses the comb's fall-through sharing
-    ([ablations.shared_fold_combs]). ``balance=True`` races the layouts by
-    squareness ([ablations.balance_htree]), at comb bases 2..6
-    ([ablations.balance_comb_base]).  A bend of the first nonadjacent
-    repeat through column 1 was retired: it saved at most 2.7% of characters
-    on average at n=7..10 (best single table 14.7%).  A complementing loader
-    (rows ``(INPUT, "+")``) under the reversed table was not shipped: nor/or
-    area 29-33% off at n=8 only, under 8% at n=10 and 0% at n=9, 11, 12.
+    ([ablations.wrap_race]).  ``balance=True`` races the layouts by
+    squareness with the tree folded into an H ([ablations.balance_htree]), at
+    comb bases 2..6 ([ablations.balance_comb_base]).  Counts and weighted sums
+    of the inputs, a folded default, two tables looked up in turn, other chunk
+    widths and other numberings of the walk were retired 2026-12-24: beside the
+    routes kept, none saved 10% on the 12 benchmark tables.
 """
 
 from collections.abc import Sequence
@@ -55,16 +42,10 @@ from itertools import pairwise
 
 from esolangs._bindings import TEMPLATE_CHAR
 from esolangs.generation.algebraic import parity_bias
-from esolangs.generation.grid import grid_rank, grid_width
+from esolangs.generation.grid import grid_area, grid_rank, grid_width
 from esolangs.generation.helpers import _validate_truth_table, move_text, subtree_ids
-from esolangs.generation.lookup import symmetric_outputs
-from esolangs.generation.projection import (
-    SignedSum,
-    WeightedLookup,
-    input_weights,
-    signed_sums,
-    split_chains,
-)
+from esolangs.generation.lookup import constant_output
+from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.template import (
     InputSlot,
@@ -87,11 +68,9 @@ _SubtreeIds = tuple[tuple[int, ...], ...]
 #: Pair leaves act on the input bit already held in the answer cell.
 _PAIR_FINISHERS = {"01": "*", "10": "-*", "00": "+-*", "11": "+--*"}
 _BACK_INPUT = InputSlot(1, PAIR)
-#: Subtrees this short stay combs; taller ones fold (25-28 cells per leaf).
-_FOLD_BASE = 5
+#: Comb bases the balance race folds at: a subtree this short stays a comb.
+_BALANCE_BASES = range(2, 7)
 _SHARED_FOLD_BASE = 6
-#: Comb bases the balance race folds at (inclusive); the default fold uses 5.
-_BALANCE_BASES = (2, 6)
 _MIRROR: dict[TemplateToken, TemplateToken] = {"/": "\\", "\\": "/"}
 
 
@@ -187,7 +166,7 @@ def _back_parity(truth_table: str, n: int) -> TemplateLayout | None:
 def _back_htree(
     table: str,
     weights: Sequence[int],
-    base: int = _FOLD_BASE,
+    base: int,
     *,
     ids: _SubtreeIds | None = None,
     shared_combs: bool = False,
@@ -450,198 +429,6 @@ def _packed_back(
     return _render(rows)
 
 
-def _counted(table: str, weights: Sequence[int]) -> TemplateLayout | None:
-    r"""Return two rows counting a symmetric table's zero inputs, or None.
-
-    ``$>`` leaves a one and steps right on a zero input, so the zeros are a
-    run of ones; the last counted input stays put, so a full run ends on
-    the answer cell.  ``+<`` a cell walks back to the zero before the run,
-    where later ignored inputs flip and are undone.
-    Where the answers by count change, the cell there takes the carried
-    answer (``+\`` detours to flip a cell ahead); a last hop short of the
-    answer cell clears it or, by the detour, sets it.  Row 0 runs
-    east and row 1 back west, off the edge onto the hops, whose detours ride
-    above them.
-    """
-    levels = len(table).bit_length() - 1
-    ones = symmetric_outputs(table, levels)
-    if ones is None:
-        return None
-    zeros = ones[::-1]
-    changes = [t for t in range(1, levels + 1) if zeros[t] != zeros[t - 1]]
-    # Inputs after the last counted one are undone on the zero the walk
-    # back ends on; the last counted one may leave the pointer on a one.
-    final = max(i for i, weight in enumerate(weights) if weight)
-    path: list[TemplateToken] = [*"<" * (levels - 1)]
-    for i, weight in enumerate(weights):
-        path += [_BACK_INPUT, " " if i == final else ">" if weight else "-"]
-        slots = len(path)
-        if i == final:
-            path += ["<", *"+<" * levels]
-    # The run and the zero before it are levels + 1 cells; ignored inputs
-    # leave that short of the answer cell n, so the walk back overshoots.
-    spare_cells = len(weights) - levels
-    path += [*"<" * spare_cells, *">" * (spare_cells + changes[0])]
-    path += ["-"] if zeros[0] == "1" else []
-    main: list[str] = []
-    detour: list[str] = []
-    for hop in (b - a for a, b in pairwise(changes)):
-        block = ">" * hop + "-" + "<" * hop
-        main += ["+", "\\", *" " * len(block), "+", "/", *">" * hop]
-        detour += [" ", "\\", *block, " ", "/", *" " * hop]
-    if hop := levels - changes[-1]:
-        # Both sides go to the answer cell: one clears it, the detour sets it.
-        main += ["+", "\\", *">" * hop, *"+- +/"]
-        detour += [" ", "\\", *">" * hop, *"+--", " ", "/"]
-    main.append("*")
-    detour.append(" ")
-    # Slots are read row by row, so they stay on row 0 in input order.
-    turn = max(slots, -(-len(path) // 2))
-    while path[turn - 1] == "+":
-        # A skip must not straddle the turn.
-        turn += 1
-    last = turn + len(main)
-    rows: list[dict[int, TemplateToken]] = [{turn: "\\"}, {turn: "/"}]
-    for i, cell in enumerate(path):
-        rows[i >= turn][i if i < turn else 2 * turn - 1 - i] = cell
-    for i, (low, high) in enumerate(zip(main, detour, strict=True)):
-        rows[1][last - i] = low
-        if high != " ":
-            rows[0][last - i] = high
-    return _render(rows)
-
-
-def _weighed(lookup: SignedSum) -> TemplateLayout:
-    r"""Return four rows summing the weights of the zero inputs.
-
-    As :func:`_counted`, but an input of weight w > 1 leaves a one on a zero
-    input and ``+\\`` then detours to mark w cells in all, so the run of
-    ones is the sum.  Row 0 reads east, its detours on row 1, and starts the
-    walk back; row 3 runs west over the hops, theirs on row 2.  The answer
-    goes to the cell past the longest run, the tape's last.  Two classes of
-    six at n=12: 2,993 -> 920 cells.
-    """
-    span = len(lookup.outputs) - 1
-    sums = lookup.outputs[::-1]
-    changes = [t for t in range(1, span + 1) if sums[t] != sums[t - 1]]
-    lanes: list[tuple[TemplateToken, str]] = []
-    for signed in lookup.weights:
-        weight = abs(signed)
-        block = ">" + "->" * (weight - 1)
-        guard = "+\\" + " " * len(block) + "+/"
-        detour = " \\" + block + " /"
-        if signed < 0:
-            # Counts a one: the slot clears a 1 on a zero, else is inert.
-            lanes += [("-", " "), (_BACK_INPUT, " ")]
-            lanes += zip(
-                *(("+>", "  ") if weight == 1 else (guard, detour)), strict=True
-            )
-            continue
-        lanes.append((_BACK_INPUT, " "))
-        if weight < 2:
-            lanes.append((">" if weight else "-", " "))
-        else:
-            lanes += zip(" " + guard, " " + detour, strict=True)
-    reads = len(lanes)
-    # The run and the zeros around it are span + 2 cells; ignored inputs can
-    # leave that short of n + 1, so the walk back overshoots.
-    spare = max(0, len(lookup.weights) - span - 1)
-    walk = "<" + "+<" * span + "<" * spare
-    walk += ">" * (spare + changes[0]) + "-" * (sums[0] == "1")
-    lanes += [(cell, " ") for cell in walk]
-    walked = len(lanes)
-    for old, new in pairwise(changes):
-        hop = new - old
-        block = ">" * hop + "-" + "<" * hop
-        main = "+\\" + " " * len(block) + "+/" + ">" * hop
-        lanes += zip(main, " \\" + block + " /" + " " * hop, strict=True)
-    far = ">" * (span + 1 - changes[-1])
-    lanes += zip("+\\" + far + " +/*", " \\" + far + "- / ", strict=True)
-    # A skip must not straddle the turn, nor the hops' lanes swap sides.
-    turn = min(walked, max(reads, -(-len(lanes) // 2)))
-    while turn > reads and lanes[turn - 1][0] == "+":
-        turn -= 1
-    width = max(turn, len(lanes) - turn)
-    rows: list[dict[int, TemplateToken]] = [{width: "\\"}, {}, {}, {width: "/"}]
-    for i, (cell, aside) in enumerate(lanes):
-        east = i < turn
-        column = i if east else width - 1 - (i - turn)
-        rows[0 if east else 3][column] = cell
-        if aside != " ":
-            rows[1 if east else 2][column] = aside
-    return _render(rows)
-
-
-def _summed(table: str, weights: Sequence[int]) -> list[TemplateLayout]:
-    """The count of a symmetric table, else a layout an index by sums."""
-    if (counted := _counted(table, weights)) is not None:
-        return [counted]
-    return [_weighed(s) for s in signed_sums(WeightedLookup(tuple(weights), table))]
-
-
-def _split(table: str, n: int) -> list[TemplateLayout]:
-    """Return the drawings that look each table up by the one before's answer.
-
-    Combs, one under the other
-    (:func:`~esolangs.generation.projection.split_chains`).
-    """
-    return [_split_combs(tables, n) for tables in split_chains(table, n)]
-
-
-def _split_combs(tables: Sequence[str], n: int) -> TemplateLayout:
-    r"""Send each comb's leaves down a bus to the next comb's root.
-
-    A comb leaves its answer in the cell of its last input, which the next
-    tests first; each comb's later inputs load a cell on, so the cell it
-    tests last and the one after its answer stay 0.  A leaf steps back a cell
-    and turns down one of two columns, each mirror under a ``+`` that the zero
-    skips, and the return row steps out to the answer again.  The last
-    input's cell is printed last.
-    """
-    ends, used = [], 0
-    for at, table in enumerate(tables):
-        used += len(table).bit_length() - 1 - (at > 0)
-        ends.append(used - 1)
-    cells = [i + sum(end <= i for end in ends) for i in range(n)]
-    units = _back_load(list(range(n - 1, -1, -1)), cells, [1] * n, n, cells[-1] - 1)
-
-    def comb(stage: str) -> _Grid:
-        inputs = len(stage).bit_length() - 1
-        context = _BackContext(stage, inputs - 1, inputs, ids=subtree_ids(stage))
-        context.plan()
-        return context.draw()[0]
-
-    grid: _Grid = {}
-    top = 0
-    for left, table in enumerate(tables):
-        part = comb(table)
-        grid.update({(top + r, left + c): token for (r, c), token in part.items()})
-        if left == len(tables) - 1:
-            break
-        rows, width = _extent(part)
-        for (row, column), token in part.items():
-            if token != "*":
-                continue
-            grid[top + row, left + column] = "<"
-            lane = left + width + 2 * (row & 1)
-            grid[top + row, lane] = "\\"
-            # The top row has no beam from above to skip.
-            if row:
-                grid[top + row - 1, lane] = "+"
-        top += rows
-        # The outer lane's ``+`` skips the inner's mirror.
-        grid[top, left + width] = grid[top, left + width + 2] = "/"
-        grid[top, left + width + 1] = "+"
-        grid[top, left + 2] = ">"
-        grid[top, left + 1] = "/"
-        grid[top + 1, left + 1] = "\\"
-        top += 1
-    height, width = _extent(grid)
-    height = max(height, 1 + len(units))
-    _place_load(grid, units, height)
-    return _reflect_back(grid, height, width)
-
-
 def back(truth_table: str, width: int | None = None) -> str:
     """Build a Back template; ``truth_table`` has length ``2**n``, MSB first."""
     return _layout(truth_table, width).source
@@ -654,11 +441,10 @@ def _layout(
     balance: bool = False,
 ) -> TemplateLayout:
     n = _validate_truth_table(truth_table)
-    weights, table = input_weights(truth_table, n)
-    if len(table) == 1:
+    if (answer := constant_output(truth_table)) is not None:
         # [ablations.constant_table_audit_20261101]: each run clears cell 0.
         units = [*(_BACK_INPUT, "-") * n, *(">" * n)]
-        units += (["-"] if table == "1" else []) + ["*"]
+        units += (["-"] if answer == "1" else []) + ["*"]
         flat = layout_fragments(units)
         if not balance and (width is None or width >= len(flat.source)):
             return flat
@@ -671,81 +457,40 @@ def _layout(
             )
         return vertical
 
+    weights, table = input_weights(truth_table, n)
     ids = subtree_ids(table)
     levels = len(table).bit_length() - 1
-    natural = tuple(range(levels))
+    comb = _back_ordered(table, width, weights, ids=ids)
+    if width is not None:
+        if 0 < width < grid_width(comb.source):
+            return _back_parity(truth_table, n) or comb
+        return comb
 
-    def comb(span: int | None) -> TemplateLayout:
-        order = natural
-        if span is None and symmetric_outputs(table, levels) is not None:
-            # Popcount symmetry keeps the comb fixed. Reversing the input
-            # cells shortens its loader walk ([ablations.symmetric_reverse_loader]).
-            order = tuple(reversed(order))
-        program = _back_ordered(table, order, span, weights, ids=ids)
-        if span is not None and span > 0 and grid_width(program.source) > span:
-            parity = _back_parity(truth_table, n)
-            if parity is not None:
-                return parity
-        return program
-
-    folded = None
-    default = comb(width)
-    if width is None and levels > _FOLD_BASE:
-        folded = _back_htree(table, weights, ids=ids)
-        default = min(default, folded, key=lambda layout: grid_rank(layout.source))
-    shared = None
-    if width is None and levels > _SHARED_FOLD_BASE + 1:
-        shared = _back_htree(
-            table, weights, _SHARED_FOLD_BASE, ids=ids, shared_combs=True
-        )
-    packed: list[TemplateLayout] = []
-    if width is None:
-        # The best chunk width sits at (levels-1)//2 +- 1 on random tables
-        # at n=3..17 ([ablations.fresh_chunks]); width 1 wins on tables
-        # whose top subtrees are mostly constant, as and/or
-        # ([ablations.unit_chunks]).
-        mid = (levels - 1) // 2
-        packed = [
-            p
-            for m in dict.fromkeys((1, *range(max(1, mid - 1), mid + 2)))
-            if (p := _packed_back(table, weights, m, ids=ids)) is not None
+    candidates = [comb]
+    # [ablations.fresh_chunks]: half the inputs are nearly the best width at
+    # every size.
+    packed = _packed_back(table, weights, max(1, (levels - 1) // 2), ids=ids)
+    if packed is not None:
+        candidates.append(packed)
+    if balance:
+        # The base changes the fold aspect ratio by a factor of two per level
+        # of parity (n=8: 63 x 80 at base 5, 46 x 102 at base 6).
+        candidates.append(_layout(truth_table, 1))
+        candidates += [
+            _back_htree(table, weights, base, ids=ids)
+            for base in _BALANCE_BASES
+            if levels > base
         ]
-    if not balance:
-        if shared is not None:
-            default = min(default, shared, key=lambda layout: grid_rank(layout.source))
-        if width is None:
-            default = min(
-                [
-                    default,
-                    *packed,
-                    *_summed(table, weights),
-                    *_split(truth_table, n),
-                ],
-                key=lambda layout: grid_rank(layout.source),
+        if levels > _SHARED_FOLD_BASE + 1:
+            candidates.append(
+                _back_htree(
+                    table, weights, _SHARED_FOLD_BASE, ids=ids, shared_combs=True
+                )
             )
-            area = grid_rank(default.source)[0]
-            grids = map(_render, grid_walks(truth_table, n, _BACK_INPUT, area))
-            default = min(
-                [default, *grids], key=lambda layout: grid_rank(layout.source)
-            )
-        return default
-
-    # The base changes the fold aspect ratio by a factor of two per level
-    # of parity (n=8: 63 x 80 at base 5, 46 x 102 at base 6).
-    candidates = [default, comb(1), *packed]
-    candidates.extend(
-        folded
-        if base == _FOLD_BASE and folded is not None
-        else _back_htree(table, weights, base, ids=ids)
-        for base in range(_BALANCE_BASES[0], _BALANCE_BASES[1] + 1)
-        if levels > base
-    )
-    if shared is not None:
-        candidates.append(shared)
-    candidates += _summed(table, weights)
-    area = min(grid_rank(layout.source)[0] for layout in candidates)
+    area = min(grid_area(layout.source) for layout in candidates)
     candidates += map(_render, grid_walks(truth_table, n, _BACK_INPUT, area))
-    return min(candidates, key=lambda layout: balance_score(layout.source))
+    rank = balance_score if balance else grid_rank
+    return min(candidates, key=lambda layout: rank(layout.source))
 
 
 def _back_pointer_walk(frm: int, to: int) -> list[str]:
@@ -760,7 +505,7 @@ def _back_load(
     levels: int,
     n: int,
 ) -> list[TemplateToken]:
-    """Load the inputs in ``order``, then visit the answer cell and home.
+    """Load the inputs in ``order``, visit the answer cell and come home.
 
     ``cells[i]`` is the tape cell input ``i`` loads into and ``weights[i]``
     is zero for an ignored input.
@@ -782,8 +527,11 @@ def _back_load(
         units.extend(_back_pointer_walk(at, borrowed[i]))
         units.extend(("-", _BACK_INPUT) if weights[i] else (_BACK_INPUT, "-"))
         at = borrowed[i]
-    units.extend(_back_pointer_walk(at, n))
-    units.extend("<" * n)
+    if n not in borrowed.values():
+        # The dump ends at the last cell visited, which has to be the answer.
+        units.extend(_back_pointer_walk(at, n))
+        at = n
+    units.extend("<" * at)
     return units
 
 
@@ -917,27 +665,17 @@ class _BackContext:
 
 def _back_ordered(
     truth_table: str,
-    perm: tuple[int, ...],
     width: int | None = None,
     weights: Sequence[int] | None = None,
     *,
     ids: _SubtreeIds | None = None,
 ) -> TemplateLayout:
-    r"""Build one Back template, loading its inputs in ``perm`` order.
-
-    ``truth_table`` is already permuted, so row indices are in the permuted
-    frame; ``perm`` only picks the cell each input loads into.
+    r"""Build one Back template, loading its inputs in order.
 
     A node tests the current cell, *then* advances, so level ``k`` tests cell
-    ``k`` and input ``perm[k]`` must load there, except the held final bit.
-    Getting it wrong computes a different function.
-
-    The load runs the inputs in name order (run k *is* input k) and walks the
-    pointer to cell ``perm.index(i)`` (the inverse), or cell ``n`` for the
-    final selector; reading ``perm`` forward computes a different function.
-    Filling in cell order would reorder the slots. With all inputs essential
-    and identity order, the reflected loader walks ``4n`` moves (``2n`` for one
-    input); reversal shortens it to ``2n``. All walks precede their input pair.
+    ``k`` and input ``k`` must load there, except the held final bit, which
+    loads into cell ``n``.  With all inputs essential the reflected loader walks
+    ``2n`` moves, each before its input pair.
     A ``-``/run pair is never split, so both bits still cost two rows.
 
     ``weights`` names the stream inputs, zero for an ignored one: the table
@@ -952,12 +690,10 @@ def _back_ordered(
         weights = [1] * levels
     n = len(weights)
 
-    # Invert the input order; the final selector is held in the answer cell.
-    essential = [i for i, weight in enumerate(weights) if weight]
     cells = [levels] * n
-    for level, i in enumerate(perm):
+    for level, i in enumerate(i for i, weight in enumerate(weights) if weight):
         # [ablations.answer_cell_preload_20261102]: the final bit is a leaf input.
-        cells[essential[i]] = n if level == levels - 1 else level
+        cells[i] = n if level == levels - 1 else level
 
     tree = subtree_ids(truth_table) if ids is None else ids
 

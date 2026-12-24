@@ -46,7 +46,6 @@ algebraic_programming_language
 artppeice
 at_slash_quote
 b_tapemark
-back
 backstroke
 befunge
 bfstack

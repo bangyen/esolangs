@@ -9,12 +9,13 @@ runs west; a 0 goes round the edge.  Either meets the column of its next state.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterator, Sequence
 from itertools import product
 from math import isqrt
 
-from esolangs.generation.machine import Machine, machine, numberings
-from esolangs.generation.projection import essential_inputs, named_orders, read_at
+from esolangs.generation.machine import Machine, machine
+from esolangs.generation.projection import essential_inputs, read_at
 from esolangs.generation.template import InputSlot, TemplateToken
 
 type _Cell = tuple[int, int]
@@ -25,9 +26,7 @@ type _Beam = tuple[int, int, int]
 #: The states' parts right of the columns.
 _PART = 6
 #: States a walk may have: 60 take 0.4 s a drawing, for the area of a 10-input tree.
-#: Machines of up to ``_FEW`` try every numbering.
 _STATES = 40
-_FEW = 12
 
 
 def grid_walks(
@@ -35,46 +34,50 @@ def grid_walks(
 ) -> Iterator[list[dict[int, TemplateToken]]]:
     """Yield walks of ``table`` as sparse rows, the inputs in each order.
 
-    They are the named ones and the two that pair the inputs' ends.  A walk that
-    cannot be smaller than ``area`` is not drawn.
+    They are from the last, with their halves in step, and with their ends
+    paired.  A walk that cannot be smaller than ``area`` is not drawn.
     """
     # No drawing of s states took less than 1.08 s^2 cells (234 machines).
     states = min(_STATES, isqrt(area))
     used = essential_inputs(table, n)
     if not used:
         return
-    orders = (*named_orders(used), *_paired_ends(used))
+    orders = (used[::-1], _in_step(used), _paired_ends(used))
     for order in dict.fromkeys(map(tuple, orders)):
         found = machine(read_at(table, list(order), n), states)
-        if found is None:
-            continue
-        load = _load(order, n, slot)
-        # Past a few states the numberings by age are within 7% of the best.
-        forms = [*numberings(found)][:: 1 if len(found.answers) <= _FEW else 4]
-        for form in dict.fromkeys(map(_first, forms)):
-            grid, wide, height = _states(form)
-            yield min(
-                (_drawn(grid, wide + more, height, load, wide) for more in range(9)),
-                key=lambda rows: len(rows) * (1 + max(rows[0])),
-            )
+        if found is not None:
+            grid, wide, height = _states(_numbered(found))
+            yield _drawn(grid, wide, height, _load(order, n, slot))
 
 
-def _paired_ends(inputs: Sequence[int]) -> Iterator[list[int]]:
-    """Yield ``inputs`` with the first beside the last, from outside in and back.
+def _in_step(inputs: Sequence[int]) -> list[int]:
+    """Return ``inputs`` with their halves in step, so two numbers meet bit by bit."""
+    half = (len(inputs) + 1) // 2
+    return [i for pair in range(half) for i in inputs[pair::half]]
+
+
+def _paired_ends(inputs: Sequence[int]) -> list[int]:
+    """Return ``inputs`` with the first beside the last, from outside in.
 
     A diagram of what mirrored inputs make in pairs keeps a constant width.
     """
     pairs = zip(inputs, reversed(inputs), strict=True)
-    ends = [*dict.fromkeys(i for pair in pairs for i in pair)]
-    yield from (ends, ends[::-1])
+    return [*dict.fromkeys(i for pair in pairs for i in pair)]
 
 
-def _first(found: Machine) -> Machine:
-    """Number the start 0, the others in turn, and fill a move never made."""
-    start = found.start
-    order = [start, *(s for s in range(len(found.answers)) if s != start)]
-    code = {state: at for at, state in enumerate(order)}
+def _numbered(found: Machine) -> Machine:
+    """Number the start 0, then those answering 1, the most used first.
+
+    A move never made is filled in.
+    """
     zeros, ones = found.moves
+    uses = Counter((*zeros, *ones))
+    rest = sorted(
+        (s for s in range(len(found.answers)) if s != found.start),
+        key=lambda s: (not found.answers[s], -uses[s]),
+    )
+    order = [found.start, *rest]
+    code = {state: at for at, state in enumerate(order)}
     moves = [
         (
             zeros[s] if zeros[s] is not None else ones[s],
@@ -201,7 +204,6 @@ def _drawn(
     wide: int,
     height: int,
     load: list[TemplateToken],
-    columns: int,
 ) -> list[dict[int, TemplateToken]]:
     """Lay the load over the states, a row's end going on at the next one's start."""
     span = wide + _PART
@@ -219,5 +221,5 @@ def _drawn(
     first = len(rows)
     rows += [{} for _ in range(height)]
     for (at, column), char in grid.items():
-        rows[first + at][column + (wide - columns) * (column >= columns)] = char
+        rows[first + at][column] = char
     return rows

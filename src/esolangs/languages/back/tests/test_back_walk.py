@@ -47,7 +47,7 @@ def test_every_grid_walk_is_right_on_every_row() -> None:
 def test_few_states_ship_a_grid_walk() -> None:
     for rule, area in (
         (lambda row: row & row >> 1 > 0, 144),
-        (lambda row: (row >> 6) & row & 63 > 0, 207),
+        (lambda row: (row >> 6) & row & 63 > 0, 260),
     ):
         table = "".join(str(int(rule(row))) for row in range(1 << 12))
         artifact = esolangs.generate("Back", table)
@@ -64,8 +64,8 @@ def test_a_walk_of_more_states_than_fit_the_area_is_not_drawn() -> None:
 
 def test_the_first_input_is_paired_with_the_last() -> None:
     """Rules on mirrored inputs, one ignored in the middle or at an end."""
-    assert [*_paired_ends([1, 3, 4, 7])] == [[1, 7, 3, 4], [4, 3, 7, 1]]
-    assert [*_paired_ends([0, 1, 2])] == [[0, 2, 1], [1, 2, 0]]
+    assert _paired_ends([1, 3, 4, 7]) == [1, 7, 3, 4]
+    assert _paired_ends([0, 1, 2]) == [0, 2, 1]
     palindrome = "".join(str(int((s := f"{r:012b}") == s[::-1])) for r in range(4096))
     source = str(esolangs.generate("Back", palindrome).source)
     assert grid_area(source) == 220
