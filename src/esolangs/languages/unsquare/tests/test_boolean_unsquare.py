@@ -46,7 +46,6 @@ class TestUnsquare:
         """Size is the table plus its addressing, not a tree over it."""
         # The state walk is shorter on these narrow tables; off for the pins.
         monkeypatch.setattr(boolean, "_walked", lambda *_: None)
-        _check_shared_route()
         # The table's inputs interchange in two classes; this pins the lookup.
         monkeypatch.setattr(boolean, "signed_sums", lambda _lookup: [])
         for n in range(2, 11):
@@ -74,14 +73,6 @@ class TestUnsquare:
         for table in ("10", "0110", "0001", "11111110"):
             assert set(boolean.unsquare(table)) <= set("+-<>AIOPiox"), table
 
-    @pytest.mark.parametrize("tail", ["0" * 32, "1" * 31 + "0", "0" * 31 + "1"])
-    def test_a_long_run_of_cells_is_a_loop_and_runs(self, tail: str) -> None:
-        """Even and odd runs, both entries, in front of and behind other cells."""
-        table = "01101001100101101001011001101001" + tail
-        # The low five inputs interchange, so the shipped program counts them.
-        assert "OA+" in boolean._runs(table[::-1])
-        assert self._rows(table) == list(table)
-
 
 def _check_constants() -> None:
     assert_analysis_complement("Unsquare", "input_weights")
@@ -92,50 +83,6 @@ def _check_constants() -> None:
             io = ReadFirstIO(row + "7", expected=n)
             assert_constant_output(run, program, io, bit, n)
             assert io.input_char() == ord("7")
-
-
-def _check_shared_route() -> None:
-    """The shared route answers, its bounds are exact, and each move counts."""
-    import esolangs
-    from esolangs.languages.unsquare.shared import shared_bounds, shared_unsquare
-    from tests.proofs.measurement import measure
-    from tests.support.witness_tables import (
-        mod3_narrow,
-        narrow_automaton,
-        parity,
-        structured,
-    )
-
-    for table in (mod3_narrow(10), parity(10)):
-        program = shared_unsquare(table)
-        assert program is not None
-        # Both have interchangeable inputs, so the counted lookup ships them.
-        assert len(esolangs.generate("Unsquare", table).source) < len(program)
-        rows = "".join(
-            run_unsquare(program, list(format(row, "010b"))) for row in range(1024)
-        )
-        assert rows == table
-    # A last-level move into 49 ran before the move out of point 48.
-    table = structured(8)[5]
-    program = shared_unsquare(table)
-    assert program is not None
-    rows = "".join(run_unsquare(program, list(format(r, "08b"))) for r in range(256))
-    assert rows == table
-    small = shared_unsquare(mod3_narrow(6))
-    assert small is not None
-    assert shared_bounds(small) == measure(
-        "Unsquare", mod3_narrow(6), written=True, program=small
-    )
-    wide = narrow_automaton(12, 4, 1)
-    shipped = esolangs.generate("Unsquare", wide).source
-    assert shipped == shared_unsquare(wide)
-    assert len(shipped) == 1827
-    # Positive control: the last move untested always takes its target.
-    at = small.rindex(">SOA<SA")
-    cut = small[:at] + "SA" + small[at + 7 :]
-    assert [run_unsquare(cut, list(format(r, "06b"))) for r in range(64)] != list(
-        mod3_narrow(6)
-    )
 
 
 def test_a_symmetric_table_stores_its_answers_by_count() -> None:

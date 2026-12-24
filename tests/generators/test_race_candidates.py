@@ -109,8 +109,8 @@ def _wrong_row(
 
 @pytest.mark.weekly
 @pytest.mark.cost_evidence(
-    "candidates that answer wrong: bit~ nested branch and Unsquare shared route "
-    "(both shipped), EGL one-input constant half (92ced316d)"
+    "candidates that answer wrong: bit~ nested branch (shipped), EGL one-input "
+    "constant half (92ced316d)"
 )
 @pytest.mark.parametrize("name", _generators())
 def test_forced_race_candidates_answer(name: str) -> None:

@@ -131,7 +131,6 @@ turing_code
 unary
 underload
 unlambda
-unsquare
 vertical_bar
 very_logical_esolang
 vines

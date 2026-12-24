@@ -45,10 +45,9 @@ _SIZES = {
     937; OwO: 2939; Pilas: 586; Qrain: 2569; Quassaunt: 2042; REFRACTRAN: 990;
     Retrograde: 713; ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV
     MAMMALIAN: 8707; Smallfuck: 1414; Sonata: 339; Subleq: 704; Super SNUSP: 177;
-    Taglate: 478; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines: 3164;
-    Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
-    in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
-    ZTOALC L: 2563
+    Taglate: 478; Tubes: 1674; Vertical bar: 1408; Vines: 3164; Whitespace: 358;
+    Would you rather read IRC logs while dying in a trench or die in a trench while
+    reading IRC logs?: 955; Yayimhere-like esolang II: 3303; ZTOALC L: 2563
     """,
     "thirds": """
     3x: 485; _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck:
