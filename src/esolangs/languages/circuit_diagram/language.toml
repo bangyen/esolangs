@@ -12,7 +12,7 @@ admitted = 2026-08-24T18:35:38-04:00
 
 [proof_status]
 labels = ["tree"]
-qualification = "shared residual folds and a lookup halved once per input; a table of few weighted sums, or of interchangeable inputs, adds them up in binary and reads or looks up the total"
+qualification = "shared residual folds and a lookup halved once per input; a table of few weighted sums, or of interchangeable inputs, adds them up in binary and reads or looks up the total; or a walk: a stage an input, state t's wire 1 in t and never outside t or a state accepting all t does, next_t ORing the wires of the states moving into t (optionally above t) under the input's literal"
 evidence = "docs/proofs/circuit-diagram-sharing.md"
 
 [construction_boundaries]

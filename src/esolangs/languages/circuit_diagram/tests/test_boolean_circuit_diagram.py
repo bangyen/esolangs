@@ -629,7 +629,7 @@ def test_constants_read_first_and_leave_the_next_record(n) -> None:
 
 
 def test_three_input_corpus_size() -> None:
-    assert three_input_corpus_size("Circuit Diagram") == 31992
+    assert three_input_corpus_size("Circuit Diagram") == 30054
 
 
 def _check_complemented_projection_inverts_a_bare_input_rail() -> None:

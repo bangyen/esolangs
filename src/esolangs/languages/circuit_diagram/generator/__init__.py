@@ -6,7 +6,9 @@ below, replaces it where its rectangle is smaller. A table of few weighted
 sums of its inputs adds them up instead (:mod:`.summed`), and one that cannot
 tell some essential inputs apart counts each such class (:mod:`.counted`).
 Where the leading inputs leave only two tables, two lookups may be joined by
-one gate (:mod:`.split`).
+one gate (:mod:`.split`).  A table a small state machine answers is also drawn
+as a stage an input, a wire a state (:mod:`.walk`; at n=12 ``11`` adjacent
+3,137 -> 1,118 chars, ``111`` contained 3,245 -> 1,962).
 
 Each of ``n`` inputs arrives on its own line as a ``-`` input port (not one
 ``-n-`` multi-wire, which would need a ``<`` splitter tree back to rails).
@@ -102,6 +104,7 @@ from esolangs.languages.circuit_diagram.generator.tracks import (
     balanced_and_or,
     track_fold,
 )
+from esolangs.languages.circuit_diagram.generator.walk import walk_circuit
 from esolangs.runtime._program import Program
 
 # Gate characters used by muxes and the two self-fed constant forms.
@@ -823,7 +826,13 @@ def _smallest_circuit(
     ]
     least = min(map(_layout_area, candidates))
     ties = (drawing for drawing in candidates if _layout_area(drawing) == least)
-    return min((drawing.render() for drawing in ties), key=len)
+    best = min((drawing.render() for drawing in ties), key=len)
+    walked = walk_circuit(truth_table, inputs, least)
+    if walked is None or _layout_area(walked) >= least:
+        return best
+    # A walk's rows trim less, so it must not cost characters for its area.
+    text = walked.render()
+    return text if len(text) < len(best) else best
 
 
 def circuit_diagram(truth_table: str, width: int | None = None) -> str:
