@@ -26,9 +26,9 @@ Size:
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from functools import cache, lru_cache, partial
-from typing import NamedTuple, cast
+from typing import Any, NamedTuple, cast
 
 from esolangs.generation.helpers import _validate_truth_table, permute_truth_table
 from esolangs.generation.projection import (
@@ -389,18 +389,28 @@ def _balance(table: TruthTable, default: Raster, unit: int) -> Raster:
     _check_unit(unit)
     # Merging a last test shrinks one candidate, which can hand the race to a
     # less square one (59 of 443 tables at n=2..8), so both spellings race.
-    merged, tested = (_balanced(table, unit, merge=merge) for merge in (True, False))
-    choice = min(merged, tested, key=lambda choice: choice.score[:2])
+    drawn = _drawn(table, unit)
+    projection = project_inputs(table)
+    merged, tested = (
+        min(drawn, _packed(projection, unit, merge=merge), key=_race)
+        for merge in (True, False)
+    )
+    looked = _looked_up(projection, unit, min(merged.score.side, tested.score.side))
+    choice = min(merged, *looked, tested, key=_race)
     width, height = default.dimensions
     if (max(width, height), width * height) <= choice.score[:2]:
         return default
     return _raster(choice.node, choice.plan)
 
 
-def _balanced(table: TruthTable, unit: int, *, merge: bool) -> _Choice:
-    """The most balanced drawing, last tests merged or all drawn."""
-    small = table.arity <= _SMALL_MAX
-    choice = _balanced_choice(table, small=small, unit=unit)
+def _race(choice: _Choice) -> tuple[int, int]:
+    """Order drawings by side, then area."""
+    return choice.score[:2]
+
+
+def _drawn(table: TruthTable, unit: int) -> _Choice:
+    """The most balanced tree."""
+    choice = _balanced_choice(table, small=table.arity <= _SMALL_MAX, unit=unit)
     tree, plan = _smallest_tree(table, unit)
     score = _Score(max(plan.width, plan.height), plan.area, plan.width)
     if (
@@ -408,27 +418,36 @@ def _balanced(table: TruthTable, unit: int, *, merge: bool) -> _Choice:
         and score.area <= choice.score.area
     ):
         choice = _Choice(score, tree, plan)
-    projection = project_inputs(table)
+    return choice
+
+
+def _packed(projection: InputProjection, unit: int, *, merge: bool) -> _Choice:
+    """The packed drawing, last tests merged or all drawn."""
     stemmed = _stemmed(
         projection, _inline_boolean(projection, merge=merge), merge=merge
     )
-    packed = packed_plan(stemmed, unit, square=True)
-    score = _Score(max(packed.width, packed.height), packed.area, packed.width)
-    if score[:2] < choice.score[:2]:
-        choice = _Choice(score, stemmed, packed)
-    for lookup, flip in tape_plans(projection, unit, square=True):
-        score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
-        if score[:2] < choice.score[:2]:
-            choice = _Choice(score, _lookup_graph(projection, flip=flip), lookup)
-    for lookup, classed in tally_plans(projection, unit, square=True):
-        score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
-        if score[:2] < choice.score[:2]:
-            choice = _Choice(score, _tally_graph(projection, classed), lookup)
-    for lookup, split in split_plans(projection, unit, square=True):
-        score = _Score(max(lookup.width, lookup.height), lookup.area, lookup.width)
-        if score[:2] < choice.score[:2]:
-            choice = _Choice(score, split_graph(split, *projection[:2]), lookup)
-    return choice
+    return _planned(packed_plan(stemmed, unit, square=True), stemmed)
+
+
+def _planned(plan: CanvasPlan, node: Node) -> _Choice:
+    score = _Score(max(plan.width, plan.height), plan.area, plan.width)
+    return _Choice(score, node, plan)
+
+
+def _looked_up(projection: InputProjection, unit: int, side: int) -> list[_Choice]:
+    """The lookups no larger than ``side``, each kind's best first of equals."""
+    raced: list[_Choice] = []
+    kinds: tuple[tuple[Callable[..., Any], Callable[[Any], Node]], ...] = (
+        (tape_plans, lambda flip: _lookup_graph(projection, flip=flip)),
+        (tally_plans, lambda classed: _tally_graph(projection, classed)),
+        (split_plans, lambda split: split_graph(split, *projection[:2])),
+    )
+    for plans, graph in kinds:
+        for plan, detail in plans(projection, unit, square=side):
+            if max(plan.width, plan.height) <= side:
+                raced.append(_planned(plan, graph(detail)))
+                side = raced[-1].score.side
+    return raced
 
 
 def line_request(request: GenerationRequest) -> Program:

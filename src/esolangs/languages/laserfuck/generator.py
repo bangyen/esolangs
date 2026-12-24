@@ -45,7 +45,7 @@ Decisions:
     the identity order is built instead.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from itertools import zip_longest
 from math import isqrt
@@ -397,6 +397,8 @@ def _laserfuck_snaked(
 class _LaserTree:
     runs: list[list[tuple[int, str]]]
     upright: list[str]
+    #: Programs by reader and placement: all a width decides.
+    placed: dict[tuple[_LaserReader, bool, bool], str] = field(default_factory=dict)
 
     @property
     def span(self) -> int:
@@ -529,17 +531,13 @@ def _laserfuck_attach_tree(
     grid: _LaserGrid,
     reader: _LaserReader,
     tree: _LaserTree,
-    width: int | None,
     *,
+    straight: bool,
     vertical_tree: bool,
 ) -> None:
     """Place the tree straight, rotated, or hanging beneath its reader."""
     margin = MARGIN
     reader_rows, reader_exit_row, reader_exit_col = reader
-    # Carry straight on into the tree if the width allows reader + tree
-    # end to end; otherwise mirror it and hang it underneath (a '/' faces
-    # the beam left, so no return row is needed).
-    straight_width = margin + reader_exit_col + tree.span
     if vertical_tree:
         entry = margin + len(tree.upright) - 1
         exit_col = margin + reader_exit_col
@@ -552,9 +550,8 @@ def _laserfuck_attach_tree(
         else:
             grid.put(reader_exit_row, entry, "v")
         for offset, line in enumerate(tree.turned):
-            for index, char in enumerate(line):
-                grid.put(top + offset, margin + index, char)
-    elif width is None or straight_width + 1 <= width:
+            grid.put_run(top + offset, margin, line)
+    elif straight:
         # Laid from the runs, not from the padded rows: the tree is a
         # staircase, so ``upright`` is mostly blanks, and a blank is
         # re-padded by the next run on its row (or ``rstrip``ed off the
@@ -577,8 +574,7 @@ def _laserfuck_attach_tree(
         top = len(reader_rows)
         grid.put(reader_exit_row, fall, "v")
         for offset, line in enumerate(flipped):
-            for index, char in enumerate(line):
-                grid.put(top + offset, fall - 1 - entry + index, char)
+            grid.put_run(top + offset, fall - 1 - entry, line)
         grid.put(top, fall, "/")
 
 
@@ -652,6 +648,13 @@ def _laserfuck_assemble(
     vertical_tree: bool = False,
 ) -> str:
     """Place one reader and the tree on a grid and render the program."""
+    # Carry straight on into the tree if the width allows reader + tree
+    # end to end; otherwise mirror it and hang it underneath (a '/' faces
+    # the beam left, so no return row is needed).
+    straight = width is None or MARGIN + reader.exit_col + tree.span + 1 <= width
+    key = reader, straight, vertical_tree
+    if key in tree.placed:
+        return tree.placed[key]
     grid = _LaserGrid()
     _laserfuck_funnel(grid)
     # The rings go on rows 0 and 1; the beam leaves them still moving right
@@ -660,8 +663,11 @@ def _laserfuck_assemble(
         for index, char in enumerate(text):
             if char != " ":
                 grid.put(offset, MARGIN + index, char)
-    _laserfuck_attach_tree(grid, reader, tree, width, vertical_tree=vertical_tree)
-    return grid.render()
+    _laserfuck_attach_tree(
+        grid, reader, tree, straight=straight, vertical_tree=vertical_tree
+    )
+    program = tree.placed[key] = grid.render()
+    return program
 
 
 _FUNNEL = ((0, 1, "}"), (0, 2, "}"), (1, 0, "|"), (1, 1, "o"), (1, 2, "^"), (2, 1, "_"))

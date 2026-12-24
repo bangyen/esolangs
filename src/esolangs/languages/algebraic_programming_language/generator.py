@@ -33,7 +33,7 @@ Decisions:
     characters.
 """
 
-from functools import cached_property
+from functools import cached_property, lru_cache
 from math import lcm
 from string import ascii_uppercase
 
@@ -554,6 +554,19 @@ class _WidthLayouts:
         return self.operators, upto
 
 
+@lru_cache(maxsize=2)
+def _group_ends(source: str) -> dict[int, int]:
+    """Return the end of each parenthesized group by its start."""
+    ends: dict[int, int] = {}
+    starts: list[int] = []
+    for at, char in enumerate(source):
+        if char == "(":
+            starts.append(at)
+        elif char == ")":
+            ends[starts.pop()] = at + 1
+    return ends
+
+
 class _Splitter:
     """Split one Boolean tree's source into definitions under a width limit.
 
@@ -624,16 +637,27 @@ class _Splitter:
 
     def split(self) -> tuple[str, set[int]]:
         """Run the layout, returning the program and width-transition events."""
-        for char in self._source:
+        source, ends = self._source, _group_ends(self._source)
+        budget = self._limit - self._name_width - 3
+        at = 0
+        while at < len(source):
+            char = source[at]
             if char == "(":
+                size = ends[at] - at
+                if size <= budget:
+                    # Nothing inside a group that fits is ever defined.
+                    self._frames[-1].append((source[at : at + size], size, size))
+                    at += size
+                    continue
                 self._frames.append([("(", 1, 1)])
             elif char == ")":
                 parts = self._frames.pop()
                 parts.append((")", 1, 1))
-                self.trim(parts, self._limit - self._name_width - 3)
+                self.trim(parts, budget)
                 self._frames[-1].append(_join(parts))
             else:
                 self._frames[-1].append((char, 1, 1))
+            at += 1
         parts = self._frames[0]
         span = sum(length for _, length, _ in parts) + len(self._prefix)
         if span > self._limit:

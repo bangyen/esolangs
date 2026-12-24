@@ -38,6 +38,7 @@ from collections.abc import Callable, Iterable, Iterator, Sequence
 from functools import partial
 from itertools import count, pairwise
 from math import isqrt
+from operator import sub
 
 from esolangs.generation.projection import (
     InputProjection,
@@ -57,6 +58,8 @@ type Point = tuple[int, int]
 type Stroke = list[Point]
 type Token = tuple[str, int]
 
+#: Past any column.
+_FAR = 1 << 40
 _DOWN, _UP, _WEST = (1, 0), (-1, 0), (0, -1)
 #: Columns from one stroke's ink to the next: two blank pixels at the shipped
 #: unit.  Below it a leg is near the probe's length, and needs ``_CLEAR``.
@@ -147,34 +150,44 @@ def _cut(tokens: Iterable[Token], room: int, unit: int) -> list[list[Token]]:
     return parts
 
 
-def _extents(strokes: Iterable[Stroke]) -> tuple[dict[int, int], dict[int, int]]:
-    """The leftmost and rightmost column inked in each row."""
-    left: dict[int, int] = {}
-    right: dict[int, int] = {}
+def _extents(strokes: list[Stroke]) -> tuple[int, list[int], list[int]]:
+    """The top row, and the leftmost and rightmost column inked in each from it."""
+    rows = [y for stroke in strokes for y, _ in stroke]
+    top, size = min(rows), max(rows) - min(rows) + 1
+    left, right = [_FAR] * size, [-_FAR] * size
     for stroke in strokes:
         for ends in pairwise(stroke):
             (y, x), (end_y, end_x) = sorted(ends)
+            y -= top
+            if (last := end_y - top) == y:
+                left[y], right[y] = min(left[y], x), max(right[y], end_x)
+                continue
             lean = (end_x > x) - (end_x < x)
-            for row in range(y, end_y + 1):
-                low = high = x + lean * (row - y)
-                if y == end_y:
-                    high = end_x
-                if low < left.get(row, low + 1):
-                    left[row] = low
-                if high > right.get(row, high - 1):
-                    right[row] = high
-    return left, right
+            size = last + 1 - y
+            run = range(x, x + lean * size, lean) if lean else [x] * size
+            left[y : last + 1] = map(min, left[y : last + 1], run)
+            right[y : last + 1] = map(max, right[y : last + 1], run)
+    return top, left, right
+
+
+class _TooWideError(Exception):
+    """The drawing is wider than it is tall, and than ``limit``."""
 
 
 class _Band:
     """Strokes placed left to right between row 0 and row ``height``."""
 
-    def __init__(self, height: int, unit: int) -> None:
+    def __init__(self, height: int, unit: int, limit: int | None = None) -> None:
         self.height, self.unit = height, unit
+        #: The column past which the drawing is given up, if any.
+        self.limit = None if limit is None else max(limit, height + 4 * unit)
         self.straight = _straight(unit)
         self.strokes: list[Stroke] = []
         # The arrowhead faces down from (0, 0).
-        self.edge = [unit // 2 if row < unit else -height for row in range(height + 1)]
+        # The rows a gap reaches past each line stay clear.
+        beyond = [-_FAR] * (_gap(unit) - 1)
+        inked = (unit // 2 if row < unit else -height for row in range(height + 1))
+        self.edge = [*beyond, *inked, *beyond]
         #: The rightmost corner in each row.
         self.corners = [-height] * (height + 1)
         #: The path's end, on one of the two lines.
@@ -189,9 +202,14 @@ class _Band:
     def ink(self, stroke: Stroke) -> None:
         """Draw ``stroke`` where it stands."""
         self.strokes.append(stroke)
-        for row, column in _extents([stroke])[1].items():
-            self.edge[row] = max(self.edge[row], column)
+        top, _, right = _extents([stroke])
+        self._cover(top, right, 0)
         self._corner(stroke, 0)
+
+    def _cover(self, top: int, right: list[int], shift: int) -> None:
+        start = top + _gap(self.unit) - 1
+        rows = slice(start, start + len(right))
+        self.edge[rows] = map(max, self.edge[rows], [x + shift for x in right])
 
     def _corner(self, stroke: Stroke, shift: int) -> None:
         for y, x in stroke:
@@ -199,12 +217,11 @@ class _Band:
 
     def place(self, strokes: list[Stroke], after: int | None = None) -> int:
         """Shift ``strokes`` to the first clear columns, column 0 past ``after``."""
-        left, right = _extents(strokes)
-        edge, gap = self.edge, _gap(self.unit)
-        shift = max(
-            max(edge[max(0, row - gap + 1) : row + gap]) + gap - column
-            for row, column in left.items()
-        )
+        top, left, right = _extents(strokes)
+        gap = _gap(self.unit)
+        # A row's gap reaches the rows less than it away: each offset a slice.
+        near = [self.edge[top + at : top + at + len(left)] for at in range(2 * gap - 1)]
+        shift: int = gap + max(map(sub, map(max, *near), left))
         corners = self.corners
         shift = max(
             shift,
@@ -216,8 +233,9 @@ class _Band:
         )
         if after is not None:
             shift = max(shift, after + self.straight)
-        for row, column in right.items():
-            edge[row] = max(edge[row], column + shift)
+        if self.limit is not None and shift > self.limit:
+            raise _TooWideError
+        self._cover(top, right, shift)
         for stroke in strokes:
             self._corner(stroke, shift)
         self.strokes += [[(y, x + shift) for y, x in stroke] for stroke in strokes]
@@ -437,13 +455,14 @@ def tape_plan(
     counted: bool = False,
     flip: bool = False,
     tally: Sequence[int] = (),
+    limit: int | None = None,
 ) -> CanvasPlan:
     """Plan the lookup of ``core`` over at least two ``kept`` inputs of ``n``.
 
     ``flip`` (two rows a cell only) stores the complement and prints NOT.
     ``tally`` weighs the kept inputs, ``core`` the outputs by sum, a cell each.
     """
-    band = _Band(height, unit)
+    band = _Band(height, unit, limit)
     bit = bool(tally) or len(kept) <= _BIT_INPUTS
     reads = [[("i", 1)] * times for times in _reads(kept)]
     last = [] if bit else reads.pop()
@@ -473,7 +492,12 @@ def tape_plan(
 
 
 def split_plan(
-    split: SplitLookup, n: int, kept: tuple[int, ...], height: int, unit: int
+    split: SplitLookup,
+    n: int,
+    kept: tuple[int, ...],
+    height: int,
+    unit: int,
+    limit: int | None = None,
 ) -> CanvasPlan:
     """Plan two one-row-a-cell lookups, the second from the cell the first marked.
 
@@ -481,7 +505,7 @@ def split_plan(
     right, an entry or cell 0, gains one and is where the second returns to.
     """
     first, state, second = split
-    band = _Band(height, unit)
+    band = _Band(height, unit, limit)
     reads = [[("i", 1)] * times for times in _reads(kept)]
     lead = _lead(split)
     tokens: list[Token] = [("+", 1), _LEFT, *[_LEFT] * _taken(first.weights)]
@@ -533,7 +557,7 @@ def _lead(split: SplitLookup) -> int:
 
 
 def split_plans(
-    projection: InputProjection, unit: int, *, square: bool = False
+    projection: InputProjection, unit: int, *, square: int | None = None
 ) -> Iterator[tuple[CanvasPlan, SplitLookup]]:
     """Plan each split of the table into two one-row-a-cell lookups."""
     n, kept, core = projection
@@ -650,7 +674,7 @@ def _taken(tally: Sequence[int]) -> int:
 
 
 def tally_plans(
-    projection: InputProjection, unit: int, *, square: bool = False
+    projection: InputProjection, unit: int, *, square: int | None = None
 ) -> Iterator[tuple[CanvasPlan, WeightedLookup]]:
     """Plan the tally of a table with interchangeable kept inputs, with its lookup.
 
@@ -677,15 +701,22 @@ def tally_plans(
 
 
 def _heights(
-    plan_at: Callable[[int], CanvasPlan], unit: int, *, square: bool
+    plan_at: Callable[..., CanvasPlan], unit: int, *, square: int | None
 ) -> Iterator[CanvasPlan]:
-    """Plan a one-row-a-cell lookup at a few heights, or until one is taller."""
+    """Plan a one-row-a-cell lookup at a few heights, or as :func:`_squarer`."""
     least = least_height(2, unit)
-    if not square:
-        yield from (plan_at(least + extra * unit) for extra in range(5))
-        return
+    if square is None:
+        return (plan_at(least + extra * unit) for extra in range(5))
+    return _squarer(partial(plan_at, limit=square), least)
+
+
+def _squarer(plan_at: Callable[[int], CanvasPlan], least: int) -> Iterator[CanvasPlan]:
+    """Plan at growing heights until one is taller, skipping any given up."""
     for half in count():
-        plan = plan_at(isqrt(least * least << half))
+        try:
+            plan = plan_at(isqrt(least * least << half))
+        except _TooWideError:
+            continue
         yield plan
         if plan.height >= plan.width:
             return
@@ -704,9 +735,12 @@ def _last(node: Node) -> Node:
 
 
 def tape_plans(
-    projection: InputProjection, unit: int, *, square: bool = False
+    projection: InputProjection, unit: int, *, square: int | None = None
 ) -> Iterator[tuple[CanvasPlan, bool]]:
-    """Plan the lookup at a few heights; ``square`` goes on until one is taller.
+    """Plan the lookup at a few heights, or with ``square`` until one is taller.
+
+    ``square`` is the side to beat: a drawing wider than it and than its own
+    height is given up part drawn, as it neither wins nor ends the race.
 
     Heights past the least trade shorter turns for more lean: at most 4 units
     more is best through seven inputs, and 1 past that.
@@ -716,7 +750,7 @@ def tape_plans(
         return
     least = least_height(len(kept), unit)
     flips = (False,) if len(kept) <= _BIT_INPUTS else (False, True)
-    if not square:
+    if square is None:
         for extra in range(5 if len(kept) <= _BIT_INPUTS else 3):
             height = least + extra * unit
             for flip in flips:
@@ -727,10 +761,6 @@ def tape_plans(
                 )
         return
     for flip in flips:
-        for half in count():
-            plan = tape_plan(
-                core, n, kept, isqrt(least * least << half), unit, flip=flip
-            )
+        plan_at = partial(tape_plan, core, n, kept, unit=unit, flip=flip, limit=square)
+        for plan in _squarer(plan_at, least):
             yield plan, flip
-            if plan.height >= plan.width:
-                break

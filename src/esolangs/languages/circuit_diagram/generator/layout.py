@@ -8,6 +8,9 @@ from .folded_table import FoldedTable
 from .split import SplitTable
 from .summed import SummedTable
 
+#: What a horizontal run leaves: ``-``, or ``=`` over a vertical one.
+_CROSSED = bytes.maketrans(b" |", b"-=")
+
 
 class _Layout:
     """Wire segments and glyphs, rendered to characters only at the end.
@@ -222,24 +225,30 @@ class _Layout:
         # Size rows before painting so sparse drawings allocate only their
         # emitted cells. Feature maps need no second per-row representation.
         last = [-1] * height
-        for x, runs in self.vertical.items():
-            for a, b, _ in runs:
-                for y in range(a, b):
-                    last[y] = max(last[y], x)
+        opens: dict[int, list[int]] = {}
+        closes: dict[int, list[int]] = {}
+        for x in sorted(self.vertical):
+            for a, b, _ in self.vertical[x]:
+                last[a:b] = [x] * (b - a)
+                opens.setdefault(a, []).append(x)
+                closes.setdefault(b, []).append(x)
         for y, runs in self.horizontal.items():
             last[y] = max(last[y], max(b for _, b, _ in runs) - 1)
         for points in (self.junctions, self.glyphs):
             for x, y in points:
                 last[y] = max(last[y], x)
-        rows = [bytearray(b" " * (edge + 1)) for edge in last]
-        dashes = b"-" * (max(last) + 1)
+        # The bars crossing a row change only where a vertical run ends.
+        bars = bytearray(b" " * (max(last) + 1))
+        rows = []
+        for y, edge in enumerate(last):
+            for x in closes.get(y, ()):
+                bars[x] = ord(" ")
+            for x in opens.get(y, ()):
+                bars[x] = ord("|")
+            rows.append(bars[: edge + 1])
         for y, runs in self.horizontal.items():
             for a, b, _ in runs:
-                rows[y][a:b] = dashes[: b - a]
-        for x, runs in self.vertical.items():
-            for a, b, _ in runs:
-                for y in range(a, b):
-                    rows[y][x] = ord("=") if rows[y][x] in b"-=" else ord("|")
+                rows[y][a:b] = rows[y][a:b].translate(_CROSSED)
         for x, y in self.junctions:
             rows[y][x] = ord(".")
         for (x, y), char in self.glyphs.items():
