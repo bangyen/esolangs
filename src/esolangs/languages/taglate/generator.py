@@ -18,7 +18,8 @@ bit a second pass halves by first, its seed carried through the first
 Size:
     T/8 cells and O(n^2) chars; n=10 random 1847: 430 chars, n=10 parity:
     75 chars, n=9 random 1847: 324 chars.  An ignored input costs two.
-    The shared route takes mod3_narrow (n=16: 2,808 chars against 8,807).
+    Few-state tables are walked by one loop (:mod:`.walk`): two adjacent ones
+    at n=12 904 -> 140 chars.
 """
 
 import re
@@ -43,7 +44,7 @@ from esolangs.generation.requests import BalanceRequest, GenerationRequest
 from esolangs.generation.token_balance import CELL_ASPECT
 from esolangs.generation.wrap import balance_score
 from esolangs.languages.taglate.interpreter import _PREFIX, _SUFFIX, percent_encode
-from esolangs.languages.taglate.shared import shared_taglate
+from esolangs.languages.taglate.walk import walked_taglate
 from esolangs.runtime._program import Program
 
 #: Constants and wide leaves are stored as astral characters: the seed reads
@@ -344,8 +345,7 @@ def _counted(counted: SignedSum, n: int) -> str:
 def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
     """Build a Taglate program computing the given truth table.
 
-    Constants use one seed character, n reads and a print.  Where shorter,
-    the shared route (:mod:`.shared`) replaces the halving; ties keep it.
+    Constants use one seed character, n reads and a print.
     ``wide=False`` keeps the four-row leaves, whose seed a bootstrap can
     build: URL characters only count down to it.
     """
@@ -363,8 +363,7 @@ def _taglate_raw(truth_table: str, *, wide: bool = True) -> str:
         rest = (_crossed(truth_table, n), _split(truth_table, n))
         routes += [route for route in rest if route is not None]
         halving = min([halving, *routes], key=len)
-    shared = shared_taglate(truth_table, len(halving))
-    return shared if shared is not None and len(shared) < len(halving) else halving
+    return halving
 
 
 #: Pair commands a selection may spend on two adjacent URL characters.
@@ -476,14 +475,38 @@ def _bootstrapped(program: str) -> str:
     return "\n" + _seed_commands(seed) + commands
 
 
+def _bootstraps(programs: list[str]) -> list[str]:
+    """Bootstrap each program that could still be shortest.
+
+    A cell takes a command or more, so a bootstrap is no shorter than its seed:
+    a walk's spares the thousands of cells of a wide table's halving.
+    """
+    built: list[str] = []
+    for program in sorted(programs, key=len):
+        if not built or len(program) < min(map(len, built)):
+            built.append(_bootstrapped(program))
+    return built
+
+
+def _programs(table: str, *, wide: bool = True) -> list[str]:
+    """The halving, and the walk (:mod:`.walk`) before it where shorter."""
+    program = _taglate_raw(table, wide=wide)
+    walk = walked_taglate(table)
+    shorter = walk is not None and len(walk) < len(program)
+    return [walk, program] if walk is not None and shorter else [program]
+
+
 def taglate(truth_table: str, width: int | None = None) -> str:
     """Return Taglate code; narrow seeds bootstrap an empty queue."""
-    program = _taglate_raw(truth_table)
+    programs = _programs(truth_table)
     if width is None:
-        return program
-    if len(program.partition("\n")[0]) > width:
-        program = _bootstrapped(_taglate_raw(truth_table, wide=False))
-    return wrap_program(program, "taglate", width)
+        return programs[0]
+    if any(len(program.partition("\n")[0]) > width for program in programs):
+        fits = [p for p in programs if len(p.partition("\n")[0]) <= width]
+        programs = fits or _bootstraps(_programs(truth_table, wide=False))
+    return min(
+        (wrap_program(program, "taglate", width) for program in programs), key=len
+    )
 
 
 def _wide_seed(seed: str) -> bool:
@@ -491,22 +514,23 @@ def _wide_seed(seed: str) -> bool:
     return any(ord(c) >= _ASTRAL for c in seed)
 
 
-def balance_taglate(default: str, table: str) -> str:
+def balance_taglate(table: str) -> str:
     """Compare literal and bootstrapped folds of the queue constructions.
 
     A wide seed cannot bootstrap (URL characters only count down to a
     seed), so the nibble construction is folded beside it.
     """
-    programs = [default]
-    if _wide_seed(default.partition("\n")[0]):
-        programs.append(_taglate_raw(table, wide=False))
+    programs = _programs(table)
+    if _wide_seed(programs[-1].partition("\n")[0]):
+        programs = [*dict.fromkeys(programs + _programs(table, wide=False))]
     candidates = list(programs)
     regimes = []
     for program in programs:
         seed, _, commands = program.partition("\n")
         regimes.append((program, len(seed), max(len(seed), len(commands))))
-    if seed:  # A one-input table may need none.
-        regimes.append((_bootstrapped(programs[-1]), 1, len(seed) - 1))
+    # A one-input table may need no seed.
+    seeded = [p for p in programs if p[0] != "\n" and not _wide_seed(p)]
+    regimes += [(program, 1, len(program)) for program in _bootstraps(seeded)]
     for program, lower, upper in regimes:
         length = len(program.partition("\n")[2])
         # The seed adds one row: W=w, H=1+ceil(length/w); the floor of
@@ -526,4 +550,4 @@ def taglate_request(request: GenerationRequest) -> Program:
 
 def taglate_balance_request(request: BalanceRequest) -> Program:
     """Lay out source through the declared balance request interface."""
-    return balance_taglate(request.text_source(), request.table)
+    return balance_taglate(request.table)

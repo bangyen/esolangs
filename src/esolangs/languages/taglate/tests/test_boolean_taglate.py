@@ -29,36 +29,43 @@ def run_taglate(program: str, inputs: list[str]) -> str:
 
 
 @pytest.mark.medium
-def test_resource_layouts_and_shared_route_answer() -> None:
+def test_resource_layouts_and_the_walk_answer() -> None:
     _check_resource_layouts()
-    _check_shared_route()
+    _check_walk()
 
 
-def _check_shared_route() -> None:
-    """The shared route answers, wraps, has exact bounds, and each body counts."""
-    from esolangs.languages.taglate.shared import shared_bounds, shared_taglate
-    from tests.proofs.measurement import measure
-    from tests.support.witness_tables import mod3_narrow, parity
+def _check_walk() -> None:
+    """The walk answers literal, wrapped and bootstrapped, up to 39 subtables."""
+    from esolangs.languages.taglate.walk import walked_taglate
+    from tests.support.witness_tables import mod3_narrow
 
-    for table in (mod3_narrow(10), parity(9)):
-        program = shared_taglate(table)
+    # One essential level narrower than the next, and an ignored first input.
+    ignored = "0110100000010110" * 2
+    for table in (mod3_narrow(9), ignored):
+        program = walked_taglate(table)
         assert program is not None
         n = len(table).bit_length() - 1
         for source in (program, _taglate(boolean._bootstrapped(program), 7)):
             for combo in range(len(table)):
                 bits = [str(b) for b in row_bits(combo, n)]
                 assert run_taglate(source, bits) == table[combo]
-    assert shared_bounds(program) == measure(
-        "Taglate", table, written=True, program=program
-    )
-    assert len(boolean.taglate(mod3_narrow(16))) == 2808
-    # Positive control: the last body's second j dropped, no child is marked.
-    at = program.index("j", program.rindex("gyj") + 3)
-    cut = program[:at] + "e" + program[at + 1 :]
-    rows = "".join(
-        run_taglate(cut, [str(b) for b in row_bits(c, 9)]) for c in range(512)
-    )
-    assert rows != table
+    # 39 subtables at a level's most: the last names cell 38, ``}``; 40 decline.
+    for wide in (39, 40):
+        rows = [f"{k:06b}"[::-1] + "01" for k in range(wide)]
+        table = "".join(rows[min(k, wide - 1)] for k in range(64))
+        walk = walked_taglate(table)
+        assert (walk is None) == (wide == 40)
+        if walk is not None:
+            assert max(walk) == "}"
+            for combo in range(0, 512, 7):
+                bits = [str(b) for b in row_bits(combo, 9)]
+                assert run_taglate(walk, bits) == table[combo]
+    # Positive control: one count too few laps, and a dropped cell goes astray.
+    program = walked_taglate(ignored)
+    assert program is not None
+    cut = program.replace("gyjf", "gyje", 1)
+    got = [run_taglate(cut, [str(b) for b in row_bits(c, 5)]) for c in range(32)]
+    assert "".join(got) != ignored
 
 
 @pytest.mark.parametrize("n", [1, 3, 8])
@@ -207,7 +214,7 @@ def test_narrow_seed_truth_tables(width: int) -> None:
                     boolean, "_bootstrapped", wraps=boolean._bootstrapped
                 ) as boot:
                     artifact = language.generate(table, width=columns)
-                assert boot.call_count == int(columns < seed_width)
+                assert bool(boot.call_count) == (columns < seed_width)
                 assert_saved_rows(language, artifact, table, range(len(table)))
 
     tables = [f"{value:02b}" for value in range(4)]

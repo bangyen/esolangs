@@ -1,6 +1,9 @@
 """Taglate's one-leaf counted route: sizes, its limit and every row."""
 
+import random
+
 import esolangs
+from esolangs.languages.taglate.generator import _taglate_raw
 
 # Two interchangeable pairs over a triple: the pairs weigh four.
 _CLASSES = "0000000000010111" + "0001011101111111"
@@ -20,4 +23,16 @@ def test_interchangeable_inputs_shift_one_leaf_of_answers() -> None:
             assert artifact.evaluate(bits).answer == table[r]
     # Seventeen counts do not fit a 16-bit cell.
     wide = "".join(str(r.bit_count() & 1) for r in range(1 << 16))
-    assert len(esolangs.generate("Taglate", wide).source) > 200
+    assert len(_taglate_raw(wide)) > 200
+
+
+def test_two_lookups_in_turn_ship_where_the_walk_is_too_wide() -> None:
+    """A random table of five inputs xor one of nine passes 39 subtables."""
+    draw = random.Random(3)
+    first, second = ([draw.randrange(2) for _ in range(1 << k)] for k in (5, 9))
+    table = "".join(str(first[r >> 9] ^ second[r & 511]) for r in range(1 << 14))
+    artifact = esolangs.generate("Taglate", table)
+    assert len(artifact.source) == 1755
+    for r in draw.sample(range(1 << 14), 40):
+        bits = [r >> (13 - j) & 1 for j in range(14)]
+        assert artifact.evaluate(bits).answer == table[r]

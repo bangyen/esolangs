@@ -13,7 +13,7 @@ admitted = 2026-08-07T14:43:11-04:00
 
 [proof_status]
 labels = ["linear lookup"]
-qualification = "each pass halves the packed leaves by one input; the last inputs shift the remaining leaf to its answer bit; a narrow table races shared subtables"
+qualification = "each pass halves the packed leaves by one input; the last inputs shift the remaining leaf to its answer bit; a table of at most 39 subtables a level races a loop that drops the state's count of cells from the level's own"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 27, "1" = 27, "2" = 27, "3" = 27, "4" = 27, "5" = 27, "6" = 27, "7" = 27 }, source_units = 34 }
@@ -88,7 +88,7 @@ construction = "esolangs.languages.taglate.generator:taglate_request"
 
 [resource_evidence.execution]
 # Every row runs every token but a level's one skipped loop, and its passes
-# halve.
+# halve.  A walk laps O(n) cells O(1) times an input: O(n^2).
 growth = "linear"
 unit = "commands"
 
@@ -108,6 +108,17 @@ contract = "interpreter.py"
 tests = [
     "src/esolangs/languages/taglate/tests/oracle_checks.py::check_raw_taglate",
 ]
+
+[ablations.state_walk]
+kind = "measurement"
+witness = { arity = 10, rule = "random", seed = 1847 }
+source = { value = 430, unit = "chars" }
+budget = 30
+band = "fast"
+scale = 1
+audited = 2026-12-24
+construction = "esolangs.languages.taglate.generator:taglate_request"
+notes = "A loop walks the inputs over a table a level in the queue, 2L cells for the widest level's L subtables: the state is a count of cells to drop, so n(2L + 1) + 2L + 49 chars. It replaces the one-hot shared route, never the shorter of the two on 3,427 tables (mod3_narrow n=16 2,808 -> 168). Chars at n=8 / 10 / 12: two adjacent ones 252 -> 112, 430 -> 126, 904 -> 140; contains 101 252 -> 130, 430 -> 148, 904 -> 166; two runs of ones 263 -> 166, 443 -> 192, 919 -> 218; row % 7 == 0 85, 430 -> 214, 904 -> 244. a < b and random tables are unchanged. L stops at 39: past it a cell is not printable, and laps cost n^2 L^2 commands. Narrow and balanced layouts race it after wrapping. Against main none of 4,090 programs is longer, by length or balanced side, and each changed one answers every row checked (notes/te-walk/built.py). The split lookup still wins where a level passes 39 subtables. The witness rules name no table that walks; test_shared_routes pins two."
 
 [ablations.halving_passes]
 kind = "replay"

@@ -37,7 +37,7 @@ _SIZES = {
     Pilas: 586; Qrain: 2569; Quassaunt: 2042; REFRACTRAN: 990; Retrograde: 713;
     ROTfuck: 1414; S*bleq: 892; Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707;
     Smallfuck: 1414; Sonata: 339; StackFlow: 4026; Subleq: 704; Super SNUSP: 177;
-    Taglate: 651; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines: 3164;
+    Taglate: 478; Tubes: 1674; Unsquare: 424; Vertical bar: 1408; Vines: 3164;
     Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
     in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
     ZTOALC L: 2563
@@ -63,9 +63,9 @@ _SIZES = {
     Boolfuck: 306; Nandypants: 127; oBrainfuck: 840; OwO: 2605; Painfuck: 74; Qrain:
     217; Quassaunt: 1401; ROTfuck: 294; S*bleq: 214; SLOW ACV MAMMALIAN: 5893;
     Smallfuck: 212; Smu: 239; Sonata: 130; StackFlow: 758; Stisp: 136; Subleq: 133;
-    Suffolk: 460; Trml: 48; Tubes: 133; Unsquare: 160; Vertical bar: 2512; Would you
-    rather read IRC logs while dying in a trench or die in a trench while reading
-    IRC logs?: 99; ZTOALC L: 289
+    Suffolk: 460; Taglate: 140; Trml: 48; Tubes: 133; Unsquare: 160; Vertical bar:
+    2512; Would you rather read IRC logs while dying in a trench or die in a trench
+    while reading IRC logs?: 99; ZTOALC L: 289
     """,
 }
 _CASES = [
