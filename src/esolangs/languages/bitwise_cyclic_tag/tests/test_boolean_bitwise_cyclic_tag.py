@@ -210,3 +210,11 @@ def _check_diagram_terms() -> None:
             io = ScriptedIO()
             run_bct(program, io)
             assert io.getvalue() == table[row], row
+
+
+def test_the_place_in_the_program_holds_a_small_machines_state() -> None:
+    """Two adjacent ones at n=13: 18,656 chars in blocks."""
+    table = "".join(str(int(row & row >> 1 != 0)) for row in range(1 << 13))
+    assert len(boolean.bitwise_cyclic_tag(table)) == 6839
+    for row in (0, 3, 2730, 5461, 6144):
+        assert _bct_answer(table, row) == table[row]

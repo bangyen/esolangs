@@ -2,7 +2,9 @@
 
 Cyclic tag's block layout (:func:`tag_blocks`), one ``1c`` a production bit
 and a ``0`` a production, ships from three inputs.  The shared tag diagram
-(:class:`TagDiagram`), compiled alike, races it.
+(:class:`TagDiagram`), compiled alike, races it, and so does
+:func:`tag_walk`, where the place in the program holds a small machine's
+state: two adjacent ones at n=14 7,336 chars against 27,028.
 
 Below that the table is a forward walk.  Input ``i`` appends three zeros per
 unit of its place value over pairs of rows, the lowest input two, and a
@@ -52,6 +54,7 @@ from esolangs.generation.projection import (
 from esolangs.generation.requests import GenerationRequest
 from esolangs.generation.tag_blocks import tag_blocks
 from esolangs.generation.tag_diagram import TagDiagram
+from esolangs.generation.tag_walk import tag_walk
 from esolangs.generation.template import (
     InputSlot,
     TemplateLayout,
@@ -129,7 +132,9 @@ def _layout(truth_table: str) -> TemplateLayout:
     # A ``1`` per production bit, a closing ``0`` each, the comma and queue.
     size = 2 * plan.rule_bits() + plan.period + 1 + plan.queue_bits()
     if size < len(best.source):
-        return _compiled(plan.productions(), plan.queue())
+        best = _compiled(plan.productions(), plan.queue())
+    if (walk := tag_walk(n, used, projected, _INPUT, len(best.source))) is not None:
+        best = min(best, _compiled(*walk), key=lambda layout: len(layout.source))
     return best
 
 
