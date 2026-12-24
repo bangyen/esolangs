@@ -14,7 +14,7 @@ from types import MappingProxyType
 from esolangs.exceptions import TruthTableError
 from esolangs.generation.lookup import prefix_counts as _prefix_counts
 from esolangs.generation.lookup import prefix_totals as _prefix_totals
-from esolangs.generation.projection import _LEAF_BITS, essential_inputs, read_at
+from esolangs.generation.projection import _LEAF_BITS, read_at
 from esolangs.runtime._validate import _has_backing_type
 from esolangs.runtime.source_hints import with_hint
 
@@ -312,16 +312,6 @@ def permute_truth_table(truth_table: str, perm: tuple[int, ...]) -> str:
     """
     _validate_truth_table(truth_table)
     return read_at(truth_table, perm, len(perm))
-
-
-def stored_inputs(truth_table: str, perm: tuple[int, ...]) -> set[int]:
-    """Return the *stream* inputs a decision tree over ``perm`` has to keep.
-
-    Analyze the permuted table in O(T), then map essential levels through
-    ``perm`` to their positions in the original input stream.
-    """
-    n = _validate_truth_table(truth_table)
-    return {perm[k] for k in essential_inputs(truth_table, n)}
 
 
 def in_input_order[T](

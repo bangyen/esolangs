@@ -35,6 +35,7 @@ archive_refs = [
     "parity_accumulator",
     "balance_htree",
     "balance_comb_base",
+    "symmetric_reverse_loader",
     "constant_table_audit_20261101",
     "redundant_test_skip_20261102",
     "answer_cell_preload_20261102",
@@ -61,7 +62,7 @@ notes = "The chunk route writes each top leaf's 2^m bits into fresh zero cells -
 kind = "replay"
 baseline_revision = "3ea040e0617729cb169cf7bdc830144059191a0b"
 witness = { arity = 9, rule = "random", seed = 1847 }
-source = { before = 5512, after = 3645, unit = "cells" }
+source = { before = 5512, after = 3685, unit = "cells" }
 budget = 30
 band = "fast"
 rows = [0, 1, 341, 511]
