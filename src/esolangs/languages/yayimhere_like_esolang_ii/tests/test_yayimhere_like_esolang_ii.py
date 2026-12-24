@@ -12,10 +12,6 @@ from esolangs.languages.yayimhere_like_esolang_ii.generator import (
 from esolangs.languages.yayimhere_like_esolang_ii.interpreter import _Machine, run
 from esolangs.runtime.io import ScriptedIO
 from tests.support.fixtures import text
-from tests.support.generator_support import (
-    assert_a_heavy_class,
-    assert_halves_in_step,
-)
 
 
 def test_identity_echoes_bytes_and_halts() -> None:
@@ -94,7 +90,7 @@ def test_all_two_input_truth_tables() -> None:
             assert io.getvalue() == expected
 
 
-def test_crossed_subtrees() -> None:
+def test_three_input_parity() -> None:
     table = "01101001"
     source = yayimhere_like_esolang_ii(table)
     for value in range(8):
@@ -110,74 +106,7 @@ def test_catalog_links_to_the_full_wiki_title() -> None:
     )
 
 
-def test_selector_fragment_costs_compose_with_opaque_children() -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
-    from esolangs.languages.yayimhere_like_esolang_ii.interpreter import _Node
-
-    # a/m mark children; y is junk. Reaching a child with this stack is
-    # precisely the entry condition for another fragment at the next input.
-    cases = (
-        (g._BEFORE + "m" + g._BETWEEN + "a" + g._AFTER, 1, "ma", (706, 719)),
-        (g._SKIP_BEFORE + "a" + g._SKIP_AFTER, 1, "aa", (50, 50)),
-        (g._CROSSED + "am", 2, "amma", (1986, 1999, 1989, 2002)),
-        (g._LEAVES[0], 0, "", (15234,)),
-        (g._LEAVES[1], 0, "", (15133,)),
-    )
-    allocations = ((426, 434), (29, 29), (1144, 1152, 1147, 1155), (7701,), (7665,))
-    for (code, n, children, costs), nodes in zip(cases, allocations, strict=True):
-        for row, cost in enumerate(costs):
-            bits = [int(x) for x in f"{row:0{n}b}"] if n else []
-            io = ScriptedIO("".join(map(str, bits)))
-            machine = _Machine(code, io)
-            junk = machine._add(_Node("y"))
-            machine._args.append(junk)
-            initial = len(machine._nodes)
-            for _ in range(cost):
-                assert len(machine._args) <= 14
-                assert not any(machine._force)
-                assert machine._head != junk
-                assert machine._nodes[machine._head].op not in ("a", "m")
-                assert not machine.halted
-                machine.step()
-            assert len(machine._nodes) - initial == nodes[row]
-            assert machine._bytes == [48 + bit for bit in bits]
-            if children:
-                assert machine._nodes[machine._head].op == children[row]
-                pair, stream, _unused = machine._args
-                assert pair == machine._pair
-                assert machine._nodes[stream] == _Node("input", payload=n)
-                assert machine._tail is None
-                assert not machine._force
-            else:
-                assert machine.halted
-                assert io.getvalue() == str(g._LEAVES.index(code))
-
-
-@pytest.mark.medium
-def test_eight_input_list_replaces_the_oversized_shared_levels() -> None:
-    from esolangs.languages.yayimhere_like_esolang_ii.generator import (
-        yayimhere_like_esolang_ii,
-    )
-    from scripts.benchmark import WrittenState
-
-    profile = "100111010"
-    table = "".join(profile[row.bit_count()] for row in range(256))
-    source = yayimhere_like_esolang_ii(table)
-    io = ScriptedIO("0" + "1" * 7)
-    machine = _Machine(source, io)
-    meter = WrittenState(machine.workspace_snapshot())
-    steps = 0
-    while not machine.halted:
-        machine.step()
-        steps += 1
-        meter.sample(machine.workspace_snapshot())
-    assert len(source) == 32 * 8 + 843
-    assert io.getvalue() == "1"
-    assert io.progress() == 8
-    assert steps == 15251 + 948 * 8 + 117 * 7 - 99
-
-
-def test_list_fragments_compose_with_opaque_arguments() -> None:
+def test_fragment_costs_compose_with_opaque_arguments() -> None:
     from collections import Counter
 
     from esolangs.languages.yayimhere_like_esolang_ii import generator as g
@@ -185,7 +114,7 @@ def test_list_fragments_compose_with_opaque_arguments() -> None:
     def run(machine, steps, stop, apps, others):
         start = len(machine._nodes)
         for _ in range(steps):
-            assert len(machine._args) <= 13
+            assert len(machine._args) <= 14
             assert not any(machine._force)
             assert machine._nodes[machine._head].op not in ("m", "y")
             machine.step()
@@ -194,77 +123,39 @@ def test_list_fragments_compose_with_opaque_arguments() -> None:
         assert counts.pop("^", 0) == apps
         assert sum(counts.values()) == others
 
-    for reader, steps, apps in ((g._ITERATE, 55, 29), (g._T, 15, 6)):
-        code = "".join(g._tokens(g._app(reader, "y", "m")))
-        machine = _Machine(code, ScriptedIO(""))
-        run(machine, steps, "m", apps, 0)
-        machine._head = machine._args.pop()
-        run(machine, 3 if reader == g._ITERATE else 0, "y", 0, 0)
-        if reader == g._ITERATE:
-            assert machine._nodes[machine._args[-1]].op == "m"
-
-    for bit in (0, 1):
-        data = g._app("r", "a", g._app("r", "y"))
-        code = "".join(g._tokens(g._app(g._LIST_STEP, "m", data, "i")))
+    # m marks the next reader, a and h the halves and y the junk.
+    for bit, (steps, apps, others) in enumerate(((1136, 591, 51), (1149, 598, 52))):
+        code = f"^^^{g._PICK}m^^ra^rhy"
         machine = _Machine(code, ScriptedIO(str(bit)))
-        cursor = machine._nodes[machine._nodes[machine._head].first].second
-        tail = machine._nodes[machine._nodes[cursor].second].second
-        run(machine, 894 + 117 * bit, "m", 468 + 59 * bit, 51 + bit)
-        pair, stream, _junk, selected = machine._args
-        assert selected == (tail if bit else cursor)
+        run(machine, steps, "m", apps, others)
+        pair, stream, _junk, kept = machine._args
+        assert machine._nodes[kept].op == "ah"[bit]
         assert pair == machine._pair
         assert machine._nodes[stream].op == "input"
         assert machine._nodes[stream].payload == 1
 
-    for bit, literal in enumerate(("i", "r")):
-        data = g._app("r", literal, g._app("r", "y"))
-        code = "".join(g._tokens(g._app(g._LIST_DONE, data, "y")))
+    machine = _Machine(f"^^^{g._PICK_SKIP}may", ScriptedIO("0"))
+    run(machine, *(168, "m", 85, 2))
+    assert machine._nodes[machine._args[-1]].op == "a"
+
+    for bit, (steps, apps, others) in enumerate(
+        ((15259, 7406, 306), (15160, 7371, 307))
+    ):
         io = ScriptedIO("")
-        machine = _Machine(code, io)
-        run(machine, 15293 - 99 * bit, "count", 7423 - 35 * bit, 306 + bit)
+        machine = _Machine(f"^^{g._PICK_DONE}{'ir'[bit]}y", io)
+        run(machine, steps, "count", apps, others)
         assert io.getvalue() == str(bit)
         assert machine.halted
 
 
-@pytest.mark.parametrize(
-    ("bit", "extra_steps", "extra_apps"), [(0, 76, 36), (1, 90, 45)]
-)
-def test_shared_emitter_costs(bit, extra_steps, extra_apps) -> None:
-    from collections import Counter
-
-    from esolangs.languages.yayimhere_like_esolang_ii import generator as g
-
-    def measure(source):
-        io = ScriptedIO("")
-        machine = _Machine(source, io)
-        steps = 0
-        while not machine.halted:
-            assert len(machine._args) <= 20
-            assert not any(machine._force)
-            machine.step()
-            steps += 1
-        assert io.getvalue() == str(bit)
-        assert io.position() == 0
-        return steps, Counter(
-            node.op for node in machine._nodes[machine._source_nodes :]
-        )
-
-    plain = "^" + g._LEAVES[bit] + "i"
-    shared = g._SHARED_PREFIX + "^" + g._SHARED_LEAVES[bit] + "i" + g._SHARED_OUTPUT
-    before, plain_nodes = measure(plain)
-    after, shared_nodes = measure(shared)
-    assert after - before == extra_steps
-    assert shared_nodes == plain_nodes + Counter({"^": extra_apps})
-
-
-@pytest.mark.medium
-# Four-row codes take 59 s on Python 3.12, past the medium band's hard stop on CI.
-@pytest.mark.parametrize("held", [1, pytest.param(2, marks=pytest.mark.slow)])
-def test_every_code_answers_its_rows(held: int) -> None:
+# These take 59 s on Python 3.12, past the medium band's hard stop on CI.
+@pytest.mark.slow
+def test_every_code_answers_its_rows() -> None:
     """One tree of every code answers each row."""
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _CODES, _pairs
     from tests.support.generator_support import measure_run
 
+    held = 2
     codes = _CODES[held][1]
     table = "".join(f"{code:0{1 << held}b}" for code in range(len(codes)))
     n = len(table).bit_length() - 1
@@ -278,8 +169,7 @@ def test_every_code_answers_its_rows(held: int) -> None:
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("held", [1, 2])
-def test_the_decoder_skips_ignored_inputs_among_its_own(held: int) -> None:
+def test_the_decoder_skips_ignored_inputs_among_its_own() -> None:
     """Ignored inputs before, between and after the decoded ones."""
     from esolangs.languages.yayimhere_like_esolang_ii.generator import _pairs
 
@@ -288,7 +178,7 @@ def test_the_decoder_skips_ignored_inputs_among_its_own(held: int) -> None:
     table = "".join(
         small[int("".join(f"{row:0{n}b}"[i] for i in kept), 2)] for row in range(1 << n)
     )
-    source = _pairs(table, n, kept, held)
+    source = _pairs(table, n, kept, 2)
     for row in range(0, 1 << n, 3):
         io = ScriptedIO(f"{row:0{n}b}")
         machine = _Machine(source, io)
@@ -297,20 +187,13 @@ def test_the_decoder_skips_ignored_inputs_among_its_own(held: int) -> None:
         assert (io.getvalue(), io.progress()) == (table[row], n)
 
 
-def test_a_weight_can_be_a_large_part_of_the_table() -> None:
-    """The step once abstracted every level again."""
-    assert_a_heavy_class("Yayimhere-like esolang II")
-    _check_states()
-    _check_walks()
-
-
-def _check_states() -> None:
+def test_every_state_keeps_its_argument() -> None:
     """State j applied to its arguments and a digit is a_j, the digit, the junk."""
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _state
     from esolangs.languages.yayimhere_like_esolang_ii.interpreter import (
         _ARITY,
         _advance,
     )
-    from esolangs.languages.yayimhere_like_esolang_ii.walk import _state
 
     def leaves(term) -> list[str]:
         if isinstance(term, str):
@@ -339,13 +222,13 @@ def _check_states() -> None:
             assert unused == [str(i) for i in range(width) if i != j]
 
 
-def _check_walks() -> None:
+def test_a_walk_repeats_one_step() -> None:
     """One step is repeated, around ignored inputs and past them."""
-    from esolangs.languages.yayimhere_like_esolang_ii.walk import walked
+    from esolangs.languages.yayimhere_like_esolang_ii.generator import _walked
 
     for rule, sizes in (
         (lambda row: row & row >> 1 > 0, (1019, 1069)),
-        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (1559, 1609)),
+        (lambda row: (row & ~(row >> 1)).bit_count() % 3 == 1, (1587, 1637)),
     ):
         for n, size in zip((8, 12), sizes, strict=True):
             table = "".join(str(int(rule(row))) for row in range(1 << n))
@@ -353,7 +236,7 @@ def _check_walks() -> None:
         small = "".join(str(int(rule(row))) for row in range(16))
         for kept in ([0, 1, 2, 3], [1, 2, 4, 5]):
             n = 4 if kept[-1] == 3 else 7
-            code = walked(small, kept, n)
+            code = _walked(small, kept, n)
             assert code is not None
             for row in range(0, 1 << n, 1 if n == 4 else 9):
                 bits = f"{row:0{n}b}"
@@ -361,7 +244,3 @@ def _check_walks() -> None:
                 assert run(code, io) == 0
                 assert io.getvalue() == small[int("".join(bits[i] for i in kept), 2)]
                 assert io.progress() == n
-
-
-def test_two_numbers_are_read_in_step() -> None:
-    assert_halves_in_step("Yayimhere-like esolang II", 1583)

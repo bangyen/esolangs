@@ -128,7 +128,6 @@ vertical_bar
 very_logical_esolang
 vines
 whitespace
-yayimhere_like_esolang_ii
 ztoalc_l
 """.strip().splitlines()
 )

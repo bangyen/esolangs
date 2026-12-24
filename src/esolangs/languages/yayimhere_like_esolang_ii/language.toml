@@ -1,3 +1,6 @@
+[catalogue]
+folding_constant = "a constant half is as many pairs as any other: the picker halves a balanced tree, whose every leaf lies n deep"
+
 [curation]
 backlinks = 0
 admitted = 2026-12-01T23:07:03+00:00
@@ -13,7 +16,7 @@ version = 1
 [[evidence.anchors]]
 arity = 4
 rule = "parity"
-size = 893
+size = 897
 unit = "chars"
 scale = 1
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
@@ -40,21 +43,10 @@ construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere
 version = 1
 archive_context = {}
 
-[ablations.crossed]
-kind = "measurement"
-witness = { arity = 4, rule = "random", seed = 1853 }
-source = { value = 1171, unit = "chars" }
-budget = 30
-band = "fast"
-scale = 1
-audited = 2026-12-03
-construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Two bits choose one of two crossed cofactors, each emitted once. Before shared output: 3487 chars against 4209 without (n=4 random 1853; parity, 3393 against 5997, now counts). On random tables it saves 1.75/1.80/1.55% at n=7/8/9; it stays as the generator's sharing of B C C B tables (test_boolean_sharing_catalogue). The pair tree (1211 chars) now ships for this witness."
-
 [ablations.numerals_20261202]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 1271, unit = "chars" }
+source = { value = 1317, unit = "chars" }
 budget = 30
 band = "fast"
 scale = 1
@@ -62,29 +54,17 @@ audited = 2026-12-02
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
 notes = "closed-form leaf numerals (257 = succ(16^2), 49 = 7^2, 50 = 2*5^2) before shared output: 7129 chars against 11683 doubling from 1 (n=5 random 1847; 61599 against 101109 at n=8); 38.09/38.00/38.16% over random tables at n=7/8/9. Each leaf takes about 3,900 more steps (15242 against 11373). The pair tree (1341 chars), whose output arms use the same numerals, now ships for this witness."
 
-[ablations.shared_output_numerals]
-kind = "measurement"
-witness = { arity = 8, rule = "random", seed = 1847 }
-source = { value = 1889, unit = "chars" }
-scale = 1
-rows = [0, 85, 255]
-budget = 25
-band = "fast"
-audited = 2026-12-24
-construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Retain one selector tree and choose between plain output leaves and a shared continuation. The continuation stays below selector arguments and is emitted once. The n=12 audit table drops from 995875 to 289723 chars. The new end-to-end path adds 104 steps for zero and 118 for one. The selector measured 18161 here; the pair tree (2693) now ships. Was a comparison, 61,599 -> 1,889 chars, against 40076a5a6: that program reads raw 0 and 1 bytes, so it runs only on its own revision."
-
 [ablations.pair_tree]
 kind = "measurement"
 witness = { arity = 5, rule = "random", seed = 1847 }
-source = { value = 1271, unit = "chars" }
+source = { value = 1317, unit = "chars" }
 rows = [0, 10, 21, 31]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-19
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+987 chars, raced against the tree by length. Random 1847: 2,693 against 18,161 at n=8, 25,783 against 288,285 at n=12, 394,399 against 4,646,773 at n=16, before coded leaves; 96 of 256 three-input and 65,166 of 65,536 four-input tables take it. Worst steps rise from 15275+467n to 15149+553n+24bl(n)+80bit_count(n) (24,197 at n=16), still poly n. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
+notes = "The table as a balanced tree of pairs r L (r R) with i/r leaves, read by one shared picker applied Church-n times: 6T+26bl(n)+50bit_count(n)+947 chars. A decision tree of reading nodes took 18,161 at n=8, 288,285 at n=12 and 4,646,773 at n=16 on random 1847, before coded leaves, against 2,693, 25,783 and 394,399. A flat Church list indexed by dropping cells was as small but ran O(T) steps (772,197 at n=12)."
 
 [ablations.coded_leaves]
 kind = "measurement"
@@ -96,7 +76,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 2 or 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. r a m i code the four pairs of rows, and sixteen terms of 2.375 characters on average the groups of four; every code leaves the same number of arguments over, since no combinator discards. Random tables save 1.9, 13.6, 21.1, 38.3, 52.3, 59.9, 64.1, 66.6% at n=6..13. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Worst steps at n=12 rise from 22,041 to 22,966. Was a comparison, 25,783 -> 8,967 chars, against 620dfd511: that program reads raw 0 and 1 bytes, so it runs only on its own revision."
+notes = "A leaf was i or r, one row, under five characters of pair. A leaf is now a code for 4 rows: the decoder reads the last inputs as selectors s (s x y is x y on 0 and y x on 1) and applies the code to fixed arguments built from them and the output arms. Sixteen terms of 2.375 characters on average code the groups of four; every code leaves the same number of arguments over, since no combinator discards. On the 12 benchmark tables at n=8, 10 and 12 it saves 30.9% beside the state walk and shortens 7. Found by annealing (notes/leads-20261219b/yi_cost.cpp). Was a comparison, 25,783 -> 8,967 chars, against 620dfd511: that program reads raw 0 and 1 bytes, so it runs only on its own revision."
 
 [semantic_evidence]
 version = 1
@@ -110,32 +90,20 @@ tests = [
 
 [proof_status]
 labels = ["tree"]
-qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. A nonconstant symmetric table from two inputs uses a [list indexed by set-bit count](yayimhere-profile.md); from three inputs a shorter [pair tree](yayimhere-profile.md#pair-tree) ships instead, from six with leaves that code two or four rows; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
-
-[ablations.profile_list]
-kind = "measurement"
-witness = { arity = 4, rule = "parity" }
-source = { value = 893, unit = "chars" }
-rows = [0, 5, 10, 15]
-budget = 15
-band = "fast"
-scale = 1
-audited = 2026-12-04
-construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Each one advances an R pair. Literal i and r select different output arms at equal source cost. Four-input parity fell from 1819 to 1009 characters."
+qualification = "the input digit, Church 49 or 50, swaps the two continuations that many times; its sibling remains as an argument. The output leaf places unused arguments after Church 257. The table is a balanced [tree of pairs](yayimhere-profile.md) that one picker halves an input, its leaves coding one row or four; a table [few states answer](yayimhere-profile.md#states) repeats one reading term"
 
 [ablations.state_machine]
 kind = "replay"
 baseline_revision = "0392772331bfbe9ac938780dd69f942540fb958f"
 witness = { arity = 8, rule = "parity" }
-source = { before = 1135, after = 919, unit = "chars" }
+source = { before = 1135, after = 923, unit = "chars" }
 rows = [0, 85, 170, 255]
 budget = 30
 band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "A table few states answer walks them: STEP f s J st = st (\\ch tl. s T_1 .. T_k (ch C G) f J tl) repeated by a Church numeral, state j being a_j c U with the unused arguments U in the junk. Chars at n=6 / 8 / 10 / 12, with r_abstraction: two adjacent ones 1,487 -> 1,043, 2,059 -> 1,019, 3,529 -> 1,069, 9,613 -> 1,069; contains 101 1,487 -> 1,185, 2,085 -> 1,161, 3,597 -> 1,211, 9,791 -> 1,211; runs of ones by threes 1,487 -> 1,191, 2,085 -> 1,559, 3,597 -> 1,609, 9,791 -> 1,609; row % 5 1,487 -> 1,369, 2,033 -> 1,345, 2,259 -> 1,395, 2,403 -> 1,395; majority, a < b and carry gain by the abstraction alone. None of the 1,292 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/yiicheck.py). Worst steps of two sampled rows fell on all 18 named and random programs timed, 31,241 -> 28,030 for two adjacent ones at n=12."
+notes = "A table few states answer walks them: STEP f s J st = st (\\ch tl. s T_1 .. T_k (ch C G) f J tl) repeated by a Church numeral, state j being a_j c U with the unused arguments U in the junk. Chars at n=8 / 12: two adjacent ones 2,059 -> 1,019, 9,613 -> 1,069; runs of ones by threes 2,085 -> 1,587, 9,791 -> 1,637. On the 12 benchmark tables at n=8, 10 and 12 it saves 37.4% beside the coded leaves and shortens 6. None of the 1,292 tables compared grew; the changed ones answer every row checked and miss each flipped one (notes/machine-screen/yiicheck.py). Worst steps of two sampled rows fell on all 18 named and random programs timed, 31,241 -> 28,030 for two adjacent ones at n=12."
 
 [ablations.r_abstraction]
 kind = "replay"
@@ -148,19 +116,7 @@ band = "fast"
 scale = 1
 audited = 2026-12-24
 construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "Bracket abstraction spelled x. f x a as C f a, ^^^^rrr f a. r a f x = f x a too, four characters shorter a use: every program shrinks, random tables 152 characters from n=8 (7.4% at n=8, 4.4% at n=10, 1.7% at n=12) and 70 at n=5..7 (5.2% at n=5). A tree node takes 47 characters from 67 and 40 steps less; a crossed pair 473 from 467, with two nodes or more below it."
-
-[ablations.two_numbers_20261224]
-kind = "measurement"
-witness = { arity = 10, rule = "random", seed = 1847 }
-source = { value = 3249, unit = "chars" }
-budget = 30
-band = "fast"
-rows = [0, 49, 151, 488, 846, 1023]
-scale = 1
-audited = 2026-12-24
-construction = "esolangs.languages.yayimhere_like_esolang_ii.generator:yayimhere_like_esolang_ii_request"
-notes = "The input is a lazy list: the program holds two places in it, and each step reads at one and trades them. Chars at n=10 / 12 / 14: a < b 3,429 -> 1,583 / 9,607 -> 1,583 / 19,545 -> 1,683, a = b 3,413 -> 1,395 / 9,575 -> 1,395 / 19,545 -> 1,495, a & b not 0 3,391 -> 1,395 / 9,477 -> 1,395 / 33,729 -> 1,495. 527 corpus tables: 21 changed, none grew, 735,993 -> 618,999, 84 of their rows right; 200 random machines forced onto the route, 1,600 rows right, each with its answers flipped wrong on the row tried. The witness rules name no such table, so its generator test pins a < b."
+notes = "Bracket abstraction spelled x. f x a as C f a, ^^^^rrr f a. r a f x = f x a too, four characters shorter a use: every program shrinks, random tables 152 characters from n=8 (7.4% at n=8, 4.4% at n=10, 1.7% at n=12) and 70 at n=5..7 (5.2% at n=5)."
 
 [resource_evidence]
 version = 3
@@ -171,8 +127,8 @@ growth = "linear"
 unit = "characters"
 
 [resource_evidence.execution]
-# An input costs O(1) steps, a node or picker dropping its unread half lazily;
-# the Church counts and list reader run at most n times: O(n).
+# An input costs O(1) steps, a picker dropping its unread half lazily; the
+# Church counts run at most n times: O(n).
 growth = "poly n"
 unit = "steps"
 
@@ -184,10 +140,10 @@ unit = "bits"
 
 [generator_sizes]
 "00000001" = { commands_by_row = { "0" = 18427, "1" = 18440, "2" = 18440, "3" = 18453, "4" = 18448, "5" = 18461, "6" = 18469, "7" = 18391 }, source_units = 917 }
-"00001100" = { commands_by_row = { "0" = 16239, "1" = 16239, "2" = 16239, "3" = 16239, "4" = 16761, "5" = 16761, "6" = 16861, "7" = 16861 }, source_units = 927 }
-"00110110" = { commands_by_row = { "0" = 16835, "1" = 16835, "2" = 16761, "3" = 16761, "4" = 17442, "5" = 17368, "6" = 17368, "7" = 17468 }, source_units = 1067 }
-"0110" = { commands_by_row = { "0" = 17313, "1" = 17235, "2" = 17243, "3" = 17347 }, source_units = 867 }
-"01101001" = { commands_by_row = { "0" = 18419, "1" = 18341, "2" = 18349, "3" = 18453, "4" = 18357, "5" = 18461, "6" = 18453, "7" = 18375 }, source_units = 917 }
-"0110100110010110" = { commands_by_row = { "0" = 19389, "1" = 19311, "2" = 19319, "3" = 19423, "4" = 19327, "5" = 19431, "6" = 19423, "7" = 19345, "8" = 19335, "9" = 19439, "10" = 19431, "11" = 19353, "12" = 19423, "13" = 19345, "14" = 19353, "15" = 19457 }, source_units = 893 }
+"00001100" = { commands_by_row = { "0" = 17495, "1" = 17495, "2" = 17508, "3" = 17508, "4" = 17409, "5" = 17409, "6" = 17529, "7" = 17529 }, source_units = 955 }
+"00110110" = { commands_by_row = { "0" = 18803, "1" = 18816, "2" = 18717, "3" = 18730, "4" = 18816, "5" = 18730, "6" = 18730, "7" = 18842 }, source_units = 1147 }
+"0110" = { commands_by_row = { "0" = 17337, "1" = 17243, "2" = 17235, "3" = 17355 }, source_units = 871 }
+"01101001" = { commands_by_row = { "0" = 18451, "1" = 18357, "2" = 18349, "3" = 18469, "4" = 18341, "5" = 18461, "6" = 18469, "7" = 18375 }, source_units = 921 }
+"0110100110010110" = { commands_by_row = { "0" = 19429, "1" = 19335, "2" = 19327, "3" = 19447, "4" = 19319, "5" = 19439, "6" = 19447, "7" = 19353, "8" = 19311, "9" = 19431, "10" = 19439, "11" = 19345, "12" = 19447, "13" = 19353, "14" = 19345, "15" = 19465 }, source_units = 897 }
 "1101001101101101" = { commands_by_row = { "0" = 19814, "1" = 19827, "2" = 19926, "3" = 19840, "4" = 19926, "5" = 19939, "6" = 19840, "7" = 19853, "8" = 19926, "9" = 19840, "10" = 19840, "11" = 19952, "12" = 19840, "13" = 19853, "14" = 19952, "15" = 19866 }, source_units = 1171 }
 "11111110" = { commands_by_row = { "0" = 18328, "1" = 18341, "2" = 18341, "3" = 18354, "4" = 18349, "5" = 18362, "6" = 18370, "7" = 18490 }, source_units = 917 }

@@ -46,8 +46,7 @@ _SIZES = {
     Shakespeare: 3744; SLOW ACV MAMMALIAN: 8707; Smallfuck: 1414; Sonata: 339;
     Subleq: 704; Super SNUSP: 177; Tubes: 1674; Vertical bar: 1408; Vines: 3164;
     Whitespace: 358; Would you rather read IRC logs while dying in a trench or die
-    in a trench while reading IRC logs?: 955; Yayimhere-like esolang II: 3303;
-    ZTOALC L: 2563
+    in a trench while reading IRC logs?: 955; ZTOALC L: 2563
     """,
     "thirds": """
     3x: 485; _@/": 3109; A Painter Ant: 2035; bit~: 1169; brainfuck: 1038;
@@ -80,8 +79,7 @@ _SIZES = {
     artppeice: 1729; Backstroke: 1763; BFStack: 903; Blindfolded Arithmetic: 683;
     Boolfuck: 382; Decleq: 783; Eval: 314; Hot: 682; Kiss: 3884; Minsky Swap: 487;
     Monotonic Boolfuck: 521; Painfuck: 264; SLOW ACV MAMMALIAN: 7503; Sonata: 335;
-    Suffolk: 2516; Underload: 232; Unlambda: 922; Very logical esolang: 4502;
-    Yayimhere-like esolang II: 8021
+    Suffolk: 2516; Underload: 232; Unlambda: 922; Very logical esolang: 4502
     """,
 }
 _CASES = [
