@@ -128,7 +128,6 @@ smu
 sonata
 stackflow
 stisp
-subleq
 suffolk
 super_snusp
 taglate

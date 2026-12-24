@@ -1,20 +1,15 @@
 """Subleq generator tests."""
 
-from unittest.mock import patch
-
 import pytest
 
 import esolangs
-from esolangs.generation.branch_decoder import hoisted_tree
-from esolangs.languages.subleq import generator as subleq_module
+from esolangs.generation.bit_lookup import bit_lookup, pair_lookup
 from esolangs.languages.subleq.generator import subleq
 from esolangs.languages.subleq.interpreter import _Machine
 from esolangs.runtime.io import ScriptedIO
-from scripts.benchmark import WrittenState
 from tests.proofs._packed_subtract import bit_witness, numbered_table
 from tests.support.analysis_support import assert_analysis_complement
 from tests.support.event_io import assert_falloff, assert_oisc_constants, count_steps
-from tests.support.packed_decoder import packed_decoder
 
 
 def _execute_count(program: str, text: str) -> tuple[str, int, int]:
@@ -44,82 +39,38 @@ def test_public_candidate_computes_every_small_table(n) -> None:
     for value in range(1 << (1 << n)):
         table = f"{value:0{1 << n}b}"
         public = subleq(table)
-        assert len(public) <= len(packed_decoder(table, direct=True))
         for row, bit in enumerate(table):
             output, reads, steps = _execute_count(public, f"{row:0{n}b}")
             assert (output, reads) == (bit, n)
-            assert steps <= 5 * n + 3
+            assert steps <= 8 * n + 3
 
 
-@pytest.mark.medium
-def test_shared_parity_uses_direct_jumps_at_sixteen_inputs() -> None:
-    """Parity ships the summed read; this pins the tree beneath it."""
-    with (
-        patch.object(subleq_module, "subleq_summed", return_value=None),
-        patch.object(subleq_module, "_walks", return_value=[]),
-    ):
-        _shared_parity_tree()
-
-
-def _shared_parity_tree() -> None:
+def test_the_analyses_decide_every_answer() -> None:
+    """Complementing a route's table complements each answer it prints."""
     from tests.generators.generator_sections import named_table
 
-    for query, rule in (
-        ("hoisted_tree", "parity"),
-        ("_packed_nonconstant", "random 1847"),
-    ):
-        assert_analysis_complement(
-            "Subleq", query, named_table(10, rule), rows=(0, 1, 1023)
-        )
-    n = 16
-    table = "".join(str(row.bit_count() & 1) for row in range(1 << n))
-    program = subleq(table)
-    assert len(program) == 576
-    for row in (0, 1, 16, 255, 65535):
-        output, reads, steps = _execute_count(program, f"{row:0{n}b}")
-        assert (output, reads) == (table[row], n)
-        assert steps <= 5 * n + 3
+    table = named_table(10, "random 1847")
+    assert_analysis_complement("Subleq", "input_weights", table, rows=(0, 1, 1023))
 
 
 def _check_io_targets() -> None:
     for table in ("0110", "00110110", "0110" * 8):
         n = len(table).bit_length() - 1
-        for program in (
-            hoisted_tree(table, tuple(range(n)), direct=True),
-            packed_decoder(table, direct=True),
-        ):
+        weights = [1 << i for i in reversed(range(n))]
+        for build in (bit_lookup, pair_lookup):
+            program = build(weights, table, direct=True)
             cells = list(map(int, program.split()))
-            if cells[0] == 0:
-                code, end = cells[2], len(cells)
-            else:
-                code = 0
-                end = next(
-                    i
-                    for i in range(len(cells) - 4)
-                    if cells[i : i + 5] == [0, 1, -1, -48, 48]
-                )
-            sites = [i for i in range(code, end, 3) if -1 in cells[i : i + 2]]
-            assert len(sites) == n + (2 if code else 1)
+            halt = max(
+                i
+                for i in range(cells[2], len(cells) - 2, 3)
+                if cells[i : i + 3] == [0, 0, -1]
+            )
+            sites = [i for i in range(cells[2], halt, 3) if -1 in cells[i : i + 2]]
+            assert len(sites) == n + 1
             assert all(cells[i + 2] == 0 for i in sites)
             for row in range(1 << n):
                 output, consumed, _ = _execute_count(program, f"{row:0{n}b}")
                 assert (output, consumed) == (table[row], n)
-
-    from tests.proofs._witnesses import _subleq_worst
-
-    for n in (9, 10):
-        table = _subleq_worst(n)
-        program = packed_decoder(table, direct=True)
-        k = (n - 1).bit_length()
-        p = 1 << k
-        row = 2 * p - 1
-        io = ScriptedIO(f"{row:0{n}b}")
-        machine = _Machine(program, io)
-        written = WrittenState(machine.workspace_snapshot())
-        cap = 8 * n + 14 * p + 9
-        assert count_steps(machine, cap, written=written) == cap
-        assert io.getvalue() == table[row]
-        assert io.reads == n
 
 
 def test_numbered_blocks_answer() -> None:

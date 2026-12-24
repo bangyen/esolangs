@@ -481,8 +481,7 @@ measurements, witnesses and reopening conditions for the older audits.
 - INTERCAL uses exact per-program statement counts and worst-row written
   workspace. Its worst-case source size is the packed-word price at every
   arity. [Proof](proofs/intercal-size.md)
-- Subleq and S*bleq switch from one cell per bit to packed chunks at n=10
-  and n=11 respectively.
+- S*bleq switches from one cell per bit to packed chunks at n=11.
 
 The Malbolge suite executes boundary rows at every arity, all rows at ten,
 and every 128th row at fifteen and sixteen in the weekly run. At seventeen,

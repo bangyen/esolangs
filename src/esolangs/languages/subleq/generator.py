@@ -1,21 +1,14 @@
-"""Subleq Boolean program generator: a shared tree or a projected lookup.
+"""Subleq Boolean program generator: a stored table, a sum or a loop.
 
-Hoisted reads feed direct branches: on a 0 bit the byte is tested as read,
-on a 1 bit it is negated first; the shorter tree ships. Equal residuals share
-one entry; constant subtrees and ignored tests disappear. O(T/n) distinct
-residuals have O(n)-digit addresses. A lookup stores a bit a row or a digit
-a row pair; large tables use packed chunks. A sum of the inputs at weights
-of either sign also races (:mod:`summed_reads`; n=12, ``a < b`` on six bits
-each: 2,136 -> 368 chars), as does a count a class of interchangeable
-inputs, tested class by class.
-Where the table is two halves xored, one tree leaves a bit in a cell and a
-second tests it last.  A table that at most 127 states answer also races one
-loop over the inputs (:func:`_walked`; two adjacent ones at n=12: 406 ->
-133 chars).
-Unused byte-I/O branch operands are zero; literal-bearing constant cells stay.
+The base stores a digit a row and moves the load's address by each input's
+weight (:mod:`bit_lookup`).  Three routes race it: a digit a row pair (n=12
+random 8,554 -> 4,488 chars), a sum of the inputs at weights of either sign
+(:mod:`summed_reads`; n=12, ``a < b`` on six bits each: 368 chars), and, where
+at most 127 states answer, one loop over the inputs (:func:`_walked`; n=12
+divisible by 3: 133 chars).  Ignored inputs are read and dropped.
 
 Size:
-    O(T) text, the shortest lookup or tree; n=10 random 1847: 1,356
+    O(T) text, the shortest route; n=10 random 1847: 1,356
     chars, n=10 parity: 124 chars (the state loop).  A summed read is 6 cells
     an essential input, 3 an ignored one and 3 a change of output by count.
     Constants use 7n+7 chars and n+1 commands; written bits are loaded-image
@@ -23,35 +16,31 @@ Size:
 """
 
 from collections.abc import Iterator
-from functools import partial
 
-from esolangs.generation.branch_decoder import hoisted_tree
-from esolangs.generation.helpers import _validate_truth_table, in_input_order
+from esolangs.generation.bit_lookup import bit_lookup, pair_lookup
+from esolangs.generation.helpers import _validate_truth_table
 from esolangs.generation.lookup import constant_output
 from esolangs.generation.machine import Machine
-from esolangs.generation.packed_decoder import _packed_nonconstant, _sbleq_constant
-from esolangs.generation.projection import split_tables
+from esolangs.generation.packed_decoder import _sbleq_constant
+from esolangs.generation.projection import input_weights
 from esolangs.generation.requests import GenerationRequest
-from esolangs.generation.summed_reads import subleq_classed, subleq_summed
+from esolangs.generation.summed_reads import subleq_summed
 from esolangs.generation.tape_walk import walks
 from esolangs.runtime._program import Program
 
 
 def subleq(truth_table: str) -> str:
-    """Emit the shortest tree, lookup or summed read; constants read and print."""
+    """Emit the shortest lookup, sum or loop; constants read and print."""
     n = _validate_truth_table(truth_table)
     if (bit := constant_output(truth_table)) is not None:
         return _sbleq_constant(n, bit, direct=True)
-    lookup = _packed_nonconstant(truth_table, n, direct=True, race_bits=True)
-    trees = (
-        in_input_order(truth_table, partial(_subleq_shared, flip=flip))
-        for flip in (False, True)
-    )
-    chained = _subleq_chained(truth_table, n)
-    best = min(lookup, *trees, *chained, *_walks(truth_table, n), key=len)
+    weights, kept = input_weights(truth_table, n)
+    routes = [bit_lookup(weights, kept, direct=True), *_walks(truth_table, n)]
+    if len(kept) > 2:
+        routes.append(pair_lookup(weights, kept, direct=True))
+    best = min(routes, key=len)
     summed = subleq_summed(truth_table, n, len(best))
-    counts = filter(None, (summed, subleq_classed(truth_table, n)))
-    return min([best, *counts], key=len)
+    return best if summed is None else min(best, summed, key=len)
 
 
 def _walked(found: Machine, used: set[int], n: int) -> str:
@@ -101,20 +90,6 @@ def _walks(table: str, n: int) -> Iterator[str]:
     for found, used in walks(table, n):
         if len(used) == max(used) - min(used) + 1:
             yield _walked(found, used, n)
-
-
-def _subleq_chained(table: str, n: int) -> Iterator[str]:
-    """Yield two trees run in turn, the first one's answer in a cell."""
-    for m, first, rest in split_tables(table, n):
-        for flip in (False, True):
-            yield hoisted_tree(
-                first, tuple(range(m)), direct=True, flip=flip, rest=rest
-            )
-
-
-def _subleq_shared(table: str, perm: tuple[int, ...], *, flip: bool = False) -> str:
-    """Fold constants and equal halves; emit each residual once."""
-    return hoisted_tree(table, perm, direct=True, flip=flip)
 
 
 def subleq_request(request: GenerationRequest) -> Program:

@@ -2,35 +2,30 @@
 
 
 def plain(table: str) -> str:
-    """Double a sum and take each byte off it; it ends at minus (row + 48 (T - 1)).
+    """Store each answer's complement, and take it off the byte 49.
 
-    Taking it off the print's own operand points that at the row's cell.
+    The load starts at row 0 and moves up by the weight of each input read as 1.
     """
     n = len(table).bit_length() - 1
-    code: list[int] = []
+    weights, code = 6, 6 + n
+    load = code + 9 * n
+    cells = [0, 0, code, 48, 0, 49, *(-(1 << i) for i in reversed(range(n)))]
+    for i in range(n):
+        # The byte less 48 is 0 for a 0, which skips the next subtraction.
+        cells += [-1, 4, 0, 3, 4, code + 9 * (i + 1), weights + i, load, 0]
+    cells += [load + 9, 5, 0, 5, -1, 0, 0, 0, -1]
+    cells += [1 - int(answer) for answer in table]
+    return " ".join(map(str, cells))
 
-    def subtract(a: int, b: int) -> None:
-        code.extend((a, b, len(code) + 3))
 
-    show = 15 * n + 3
-    total, copy, cells = show + 6, show + 7, show + 8
-    for _ in range(n):
-        subtract(total, copy)
-        subtract(copy, total)
-        subtract(-1, copy)
-        subtract(copy, total)
-        subtract(copy, copy)
-    subtract(total, show)
-    subtract(cells - 48 * (len(table) - 1), -1)
-    code += [0, 0, -1, 0, 0, *(48 + int(answer) for answer in table)]
-    return " ".join(map(str, code))
+def _unprojected(table: str, n: int) -> tuple[tuple[int, ...], str]:
+    return tuple(1 << i for i in reversed(range(n))), table
 
 
 ROUTES = {
-    "tree": ("in_input_order", None),
-    "lookup": ("_packed_nonconstant", None),
-    "split": ("split_tables", ()),
+    "constants": ("constant_output", None),
+    "ignored inputs": ("input_weights", _unprojected),
+    "row pairs": ("pair_lookup", ...),
     "state walk": ("walks", ()),
     "summed reads": ("subleq_summed", None),
-    "class counts": ("subleq_classed", None),
 }

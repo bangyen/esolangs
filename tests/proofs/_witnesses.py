@@ -209,18 +209,6 @@ def _sendstuff_worst(n: int) -> str:
     return "".join(out) + order[0] + order[-1]
 
 
-# language-owners: ["Subleq"]
-def _subleq_worst(n: int) -> str:
-    """Mixed rows, so the packed decoder ships, with chunk 1 all zeros."""
-    from esolangs.generation.packed_decoder import _chunk_shift
-
-    p = 1 << _chunk_shift(n)
-    return "".join(
-        "1" if r == 0 else ("0" if p <= r < 2 * p else str((r * r).bit_count() & 1))
-        for r in range(1 << n)
-    )
-
-
 # language-owners: ["Eval", "Fish", "Sonata"]
 def _low_one(n: int) -> str:
     """One-hot at row T - 2: every input essential, no symmetry."""
